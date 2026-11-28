@@ -2472,28 +2472,48 @@ function saveRecentGifSearch(query){
 const MC_STICKERS=[
 "🤠","😎","🥳","😂","🤣","😊","😍","🥰","😘","🤗","🤩","😜","😝","🤪","😏","🙃","😇","🥹","😭","😤","😡","🤯","😱","😴","🤔","🫡","🤭","🫣","🤫","🤓","👻","💀","🤖","👽","🎃","😈","👑","🧙","🦄","🐸","🐵","🐶","🐱","🐼","🐻","🐨","🐯","🦁","🐮","🐷","🐰","🦊","🐹","🐭","🐔","🐧","🦋","🐝","🐞","🦖","🐢","🐙","🦀","🐬","🐳","🦈","🦩","🦚","🦜","🦔","🐣","🐥","🐾","🌈","☀️","🌙","⭐","✨","💫","⚡","🔥","💥","🎉","🎊","🎈","🎁","🎀","💎","💍","👗","👠","👜","💅","💄","🧸","🍓","🍒","🍉","🍍","🍕","🍟","🍔","🍩","🍪","🍰","🧁","☕","🥤","🍿","🧋","🌹","🌻","🌷","💐","❤️","🩷","💜","💙","💚","🫶"
 ];
+function stickerPickerMarkup(gridId,dm=false){
+ return '<div class="mc-sticker-picker"><div class="mc-sticker-picker-head"><h2>Stickers</h2><span class="mc-sticker-picker-subtitle">Choose a sticker</span></div><div class="mc-sticker-tabs" role="tablist" aria-label="Sticker formats"><button type="button" class="mc-sticker-tab active" data-sticker-tab="current" role="tab" aria-selected="true">Current</button><button type="button" class="mc-sticker-tab" data-sticker-tab="gif" role="tab" aria-selected="false">GIF</button><button type="button" class="mc-sticker-tab" data-sticker-tab="png" role="tab" aria-selected="false">PNG</button><button type="button" class="mc-sticker-tab" data-sticker-tab="webp" role="tab" aria-selected="false">WebP</button></div><div class="mc-sticker-content" id="'+gridId+'"></div></div>';
+}
+function renderStickerTab(grid,tab,peerId=null){
+ if(tab==="gif"){closeModal();openGifPicker(peerId?String(peerId):null);return;}
+ if(tab==="png"||tab==="webp"){
+  grid.innerHTML='<div class="mc-sticker-empty"><div class="mc-sticker-empty-icon">'+(tab==="png"?"🖼️":"✨")+'</div><strong>'+tab.toUpperCase()+' sticker collection</strong><p>There are no '+tab.toUpperCase()+' stickers in this collection yet.</p><small>Image sticker packs will appear here when added.</small></div>';return;
+ }
+ grid.innerHTML='<div class="mc-sticker-grid">'+MC_STICKERS.map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("")+'</div>';
+}
+function setupStickerPicker(gridId,peerId=null){
+ const grid=mcGetById(gridId);if(!grid)return;
+ let busy=false;renderStickerTab(grid,"current",peerId);
+ const picker=grid.closest(".mc-sticker-picker");
+ picker.querySelector(".mc-sticker-tabs").addEventListener("click",event=>{
+  const tab=event.target.closest("[data-sticker-tab]");if(!tab)return;
+  picker.querySelectorAll(".mc-sticker-tab").forEach(btn=>{const active=btn===tab;btn.classList.toggle("active",active);btn.setAttribute("aria-selected",active?"true":"false");});
+  renderStickerTab(grid,tab.dataset.stickerTab,peerId);
+ });
+ grid.addEventListener("click",async event=>{
+  const choice=event.target.closest("[data-sticker]");if(!choice||busy)return;
+  busy=true;grid.querySelectorAll("button").forEach(button=>button.disabled=true);
+  try{
+   let result;
+   if(peerId)result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify({stickerEmoji:choice.dataset.sticker})});
+   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify({emoji:choice.dataset.sticker})});}
+   if(result.message){
+    if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}
+    else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);
+   }
+   closeModal();if(peerId)loadDMList().catch(()=>{});toast("Sticker sent!");
+  }catch(error){busy=false;grid.querySelectorAll("button").forEach(button=>button.disabled=false);toast(error.message||"Could not send sticker.");}
+ });
+}
 function openStickerPicker(){
-  if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
-  let sending=false;
-  modal('<div class="mc-sticker-picker"><h2>🩷 Stickers</h2><div class="mc-sticker-grid" id="mcStickerGrid" aria-label="Animated stickers"></div></div>');
-  const grid=mcGetById("mcStickerGrid");if(!grid)return;
-  grid.innerHTML=MC_STICKERS.slice(0,120).map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("");
-  grid.addEventListener("click",async event=>{
-    const choice=event.target.closest("[data-sticker]");if(!choice||sending)return;
-    const sticker=choice.dataset.sticker,roomId=String(state.currentRoom||"");
-    sending=true;grid.querySelectorAll("button").forEach(button=>button.disabled=true);
-    try{
-      const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify({emoji:sticker})});
-      if(result.message&&String(state.currentRoom)===roomId)appendMessage(result.message);
-      closeModal();toast("Sticker sent!");
-    }catch(error){sending=false;grid.querySelectorAll("button").forEach(button=>button.disabled=false);toast(error.message||"Could not send sticker.");}
-  });
+ if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
+ modal(stickerPickerMarkup("mcStickerGrid"));setupStickerPicker("mcStickerGrid");
 }
 document.addEventListener("click",event=>{
-  const button=event.target?.closest?.("#stickerPickerBtn");if(!button)return;
-  event.preventDefault();event.stopPropagation();openStickerPicker();
+ const button=event.target?.closest?.("#stickerPickerBtn");if(!button)return;
+ event.preventDefault();event.stopPropagation();openStickerPicker();
 },true);
-
 async function openGifPicker(dmTarget=null){
   const dmTargetId=dmTarget?String(dmTarget):"";
   const roomIdAtOpen=String(state.currentRoom||"");
@@ -5395,11 +5415,7 @@ function dmMessageHTML(message, messages, user) {
 
 
 function openDMStickerPicker(peerId){
-  modal('<div class="mc-sticker-picker"><h2>🩷 Stickers</h2><div class="mc-sticker-grid" id="dmStickerGrid" aria-label="Stickers"></div></div>');
-  const grid=mcGetById("dmStickerGrid");if(!grid)return;
-  grid.innerHTML=MC_STICKERS.slice(0,120).map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("");
-  let busy=false;
-  grid.addEventListener("click",async event=>{const choice=event.target.closest("[data-sticker]");if(!choice||busy)return;busy=true;grid.querySelectorAll("button").forEach(b=>b.disabled=true);try{const result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify({stickerEmoji:choice.dataset.sticker})});if(result.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}closeModal();loadDMList().catch(()=>{});}catch(error){busy=false;grid.querySelectorAll('button').forEach(b=>b.disabled=false);toast(error.message||'Could not send sticker.');}});
+ modal(stickerPickerMarkup("dmStickerGrid",true));setupStickerPicker("dmStickerGrid",peerId);
 }
 function openRoomVoiceRecorder(roomId){
   if(!roomId){toast("Join a room before recording a voice note.");return;}
