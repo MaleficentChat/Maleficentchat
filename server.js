@@ -3635,6 +3635,13 @@ app.delete(
       const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null};
       const saved=await saveStoredRoomMessage(updated);
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
+      const attachmentUrl=String(deletedSnapshot.attachment?.url||"");
+      if(attachmentUrl.startsWith("/uploads/")){
+        const fileName=attachmentUrl.slice("/uploads/".length),filePath=path.resolve(UP,fileName);
+        if(fileName&&path.basename(fileName)===fileName&&path.dirname(filePath)===UP){
+          await fs.promises.unlink(filePath).catch(error=>{if(error.code!=="ENOENT")console.warn("Deleted room-message attachment could not be removed:",error.message);});
+        }
+      }
       await log(u,"MESSAGE_DELETE",m.username||m.id,{...deletedSnapshot,room:room.name||m.roomId,reason:"MESSAGE_DELETE"});
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({ok:true});
