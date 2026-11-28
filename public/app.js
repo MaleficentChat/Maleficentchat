@@ -249,8 +249,11 @@ function uploadProgressCard(id,fileName){
   const details=document.createElement("div");details.className="mc-upload-details";
   const status=document.createElement("span");status.textContent="Preparing upload…";
   const size=document.createElement("span");size.textContent="0 B";
-  details.append(status,size);card.append(heading,track,details);root.appendChild(card);
-  const item={card,fill,percent,status,size};
+  details.append(status,size);
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="mc-upload-cancel";cancel.textContent="Cancel upload";
+  card.append(heading,track,details,cancel);root.appendChild(card);
+  const item={card,fill,percent,status,size,cancel,xhr:null,cancelled:false};
+  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}};
   activeUploadCards.set(id,item);
   return item;
 }
@@ -259,7 +262,7 @@ function uploadWithProgress(url,options={}){
     const id="upload-"+Date.now()+"-"+Math.random().toString(36).slice(2);
     const file=options.body instanceof FormData?[...options.body.values()].find(value=>value instanceof File):null;
     const item=uploadProgressCard(id,file?.name||"Uploading attachment");
-    const xhr=new XMLHttpRequest();
+    const xhr=new XMLHttpRequest();item.xhr=xhr;
     xhr.open(options.method||"POST",url,true);
     xhr.withCredentials=true;
     Object.entries(options.headers||{}).forEach(([key,value])=>{if(value!=null)xhr.setRequestHeader(key,String(value));});
@@ -290,8 +293,8 @@ function uploadWithProgress(url,options={}){
       reject(new Error("Network error while uploading. Please try again."));
     });
     xhr.addEventListener("abort",()=>{
-      item.status.textContent="Upload cancelled";item.status.classList.add("is-error");
-      setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},4000);
+      item.status.textContent="Upload cancelled";item.status.classList.add("is-error");item.card.classList.add("has-error");
+      setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},1600);
       reject(new Error("Upload cancelled."));
     });
     xhr.send(options.body);
@@ -2203,6 +2206,8 @@ window.visualViewport?.addEventListener("resize",()=>{
 // Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
 const roomFileInput=mcGetById("file");
 const roomAttachButton=mcGetById("attach");
+const roomVoiceButton=mcGetById("roomVoiceBtn");
+if(roomVoiceButton&&!roomVoiceButton.dataset.bound){roomVoiceButton.dataset.bound="true";roomVoiceButton.addEventListener("click",()=>openRoomVoiceRecorder(String(state.currentRoom||"")));}
 const roomFileLabel=mcGetById("fileName");
 if(roomAttachButton && roomFileInput && !roomAttachButton.dataset.bound){
   roomAttachButton.dataset.bound="true";
@@ -2472,7 +2477,7 @@ function openStickerPicker(){
   let sending=false;
   modal('<div class="mc-sticker-picker"><h2>🩷 Stickers</h2><div class="mc-sticker-grid" id="mcStickerGrid" aria-label="Animated stickers"></div></div>');
   const grid=mcGetById("mcStickerGrid");if(!grid)return;
-  grid.innerHTML=MC_STICKERS.slice(0,120).map(emoji=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span>'+emoji+'</span></button>').join("");
+  grid.innerHTML=MC_STICKERS.slice(0,120).map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("");
   grid.addEventListener("click",async event=>{
     const choice=event.target.closest("[data-sticker]");if(!choice||sending)return;
     const sticker=choice.dataset.sticker,roomId=String(state.currentRoom||"");
@@ -4353,7 +4358,7 @@ if(composer && !composer.dataset.submitBound){
     if(state.replyTo)form.append("replyTo",String(state.replyTo));
     if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
     try{
-      const result=await api("/api/rooms/"+encodeURIComponent(state.currentRoom)+"/messages",{method:"POST",body:form});
+      const result=await api("/api/rooms/"+encodeURIComponent(state.currentRoom)+"/messages",{method:"POST",body:form,uploadProgress:!!file});
       if(result.guide){
         const rows=(result.commands||[]).map(item=>'<div style="padding:10px 12px;border:1px solid var(--border,#2a2a2a);border-radius:10px;background:rgba(117, 117, 117, .07);margin:7px 0"><b style="color:#c1c1c1">'+esc(item.usage||("/"+item.name))+'</b><div style="font-size:13px;margin-top:4px">'+esc(item.description||"")+'</div></div>').join("");
         modal('<div class="guide-command-dialog"><h2>📖 Your Command Guide</h2><p class="muted">Commands available to your <b>'+esc(result.rank||state.user.rank||"MEMBER")+'</b> rank only.</p><div style="max-height:55vh;overflow:auto;padding-right:3px">'+(rows||'<p class="muted">No commands are currently available for your rank.</p>')+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="primary" onclick="closeModal()">Close</button></div></div>');
@@ -5280,7 +5285,7 @@ function quotedMessagePreviewHTML(message){
 }
 function dmMediaPreviewHTML(message){
   const attachment=message.attachment,raw=String(message.text||"").trim();
-  if(message.stickerEmoji)return '<div class="dm-sticker-preview" aria-label="Sticker">'+esc(message.stickerEmoji)+'</div>';
+  if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
   const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
   if(doodle)return '<a class="dm-media-preview dm-doodle-preview" href="'+esc(doodle)+'" target="_blank" rel="noopener"><img class="dm-inline-image" src="'+esc(doodle)+'" alt="Doodle" loading="lazy"><span>✏️ Doodle</span></a>';
   if(message.youtube?.videoId)return youtubePreviewHTML(message.youtube.videoId,message.youtube.title||"YouTube video");
@@ -5380,10 +5385,23 @@ function dmMessageHTML(message, messages, user) {
 function openDMStickerPicker(peerId){
   modal('<div class="mc-sticker-picker"><h2>🩷 Stickers</h2><div class="mc-sticker-grid" id="dmStickerGrid" aria-label="Stickers"></div></div>');
   const grid=mcGetById("dmStickerGrid");if(!grid)return;
-  grid.innerHTML=MC_STICKERS.slice(0,120).map(emoji=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span>'+emoji+'</span></button>').join("");
+  grid.innerHTML=MC_STICKERS.slice(0,120).map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("");
   let busy=false;
   grid.addEventListener("click",async event=>{const choice=event.target.closest("[data-sticker]");if(!choice||busy)return;busy=true;grid.querySelectorAll("button").forEach(b=>b.disabled=true);try{const result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify({stickerEmoji:choice.dataset.sticker})});if(result.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}closeModal();loadDMList().catch(()=>{});}catch(error){busy=false;grid.querySelectorAll('button').forEach(b=>b.disabled=false);toast(error.message||'Could not send sticker.');}});
 }
+function openRoomVoiceRecorder(roomId){
+  if(!roomId){toast("Join a room before recording a voice note.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
+  modal('<div class="dm-voice-modal"><h2>🎤 Voice note · Main Chat</h2><div id="roomVoiceStatus">Ready to record</div><div id="roomVoiceTimer" class="dm-voice-timer">00:00</div><div id="roomVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="roomVoiceRecord">● Record</button><button type="button" class="mini" id="roomVoiceStop" disabled>■ Stop</button></div><div id="roomVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="roomVoiceActions"><button type="button" class="mini danger" id="roomVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="roomVoiceSend">📤 Send voice note</button></div></div>');
+  const status=mcGetById('roomVoiceStatus'),timer=mcGetById('roomVoiceTimer'),wave=mcGetById('roomVoiceWave'),record=mcGetById('roomVoiceRecord'),stop=mcGetById('roomVoiceStop'),preview=mcGetById('roomVoicePreview'),actions=mcGetById('roomVoiceActions');let stream=null,recorder=null,chunks=[],started=0,interval=null,blob=null,url=null;
+  const stopTracks=()=>{if(interval)clearInterval(interval);stream?.getTracks().forEach(t=>t.stop());stream=null;};const cleanup=()=>{stopTracks();if(url){URL.revokeObjectURL(url);url=null;}};
+  record.onclick=async()=>{record.disabled=true;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});url=URL.createObjectURL(blob);preview.innerHTML='<audio controls preload="metadata" src="'+url+'"></audio><small>'+timer.textContent+' · Preview before sending</small>';preview.classList.remove('hidden');actions.classList.remove('hidden');status.textContent='Preview your recording';wave.classList.remove('recording');stopTracks();};recorder.start();started=Date.now();status.textContent='Recording…';stop.disabled=false;wave.classList.add('recording');interval=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},250);}catch(e){record.disabled=false;status.textContent='Microphone permission is required';toast(e.message||'Microphone access denied.');}};
+  stop.onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();stop.disabled=true;record.disabled=true;}};
+  mcGetById('roomVoiceDelete').onclick=()=>{cleanup();closeModal();};
+  mcGetById('roomVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('roomVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);const sent=await api('/api/rooms/'+encodeURIComponent(roomId)+'/messages',{method:'POST',body:fd,uploadProgress:true});if(sent.message&&String(state.currentRoom)===String(roomId))appendMessage(sent.message);cleanup();closeModal();}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
+  const modalRoot=mcGetById('modal');modalRoot?.addEventListener('click',e=>{if(e.target.closest('.modal-close,.close-modal'))cleanup();},{once:true});
+}
+
 function openDMVoiceRecorder(peerId){
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
   modal('<div class="dm-voice-modal"><h2>🎤 Voice message</h2><div id="dmVoiceStatus">Ready to record</div><div id="dmVoiceTimer" class="dm-voice-timer">00:00</div><div id="dmVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="dmVoiceRecord">● Record</button><button type="button" class="mini" id="dmVoiceStop" disabled>■ Stop</button></div><div id="dmVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="dmVoiceActions"><button type="button" class="mini danger" id="dmVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="dmVoiceSend">📤 Send voice note</button></div></div>');
@@ -5392,7 +5410,7 @@ function openDMVoiceRecorder(peerId){
   record.onclick=async()=>{record.disabled=true;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});url=URL.createObjectURL(blob);preview.innerHTML='<audio controls preload="metadata" src="'+url+'"></audio><small>'+timer.textContent+' · Preview before sending</small>';preview.classList.remove('hidden');actions.classList.remove('hidden');status.textContent='Preview your recording';wave.classList.remove('recording');stopTracks();};recorder.start();started=Date.now();status.textContent='Recording…';stop.disabled=false;wave.classList.add('recording');interval=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},250);}catch(e){record.disabled=false;status.textContent='Microphone permission is required';toast(e.message||'Microphone access denied.');}};
   stop.onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();stop.disabled=true;record.disabled=true;}};
   mcGetById('dmVoiceDelete').onclick=()=>{cleanup();closeModal();};
-  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
+  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd,uploadProgress:true});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
   const modalRoot=mcGetById('modal');modalRoot?.addEventListener('click',e=>{if(e.target.closest('.modal-close,.close-modal'))cleanup();},{once:true});
 }
 
@@ -5603,7 +5621,7 @@ async function openDM(id) {
         fd.append("text", text);
         if (state.dmReplyTo) fd.append("replyTo", state.dmReplyTo);
         if (file) fd.append("file", file);
-        const sent = await api(`/api/dm/${encodeURIComponent(id)}`, {method:"POST",body:fd});
+        const sent = await api(`/api/dm/${encodeURIComponent(id)}`, {method:"POST",body:fd,uploadProgress:!!file});
         // Reconcile only this private conversation after a successful send.
         // The refresh updates the open message list, not the website or modal.
         // Render the acknowledged message immediately instead of reloading users,
