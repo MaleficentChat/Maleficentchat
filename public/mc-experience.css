@@ -1778,3 +1778,46 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .shadow-add-choice>span:nth-child(2){display:grid;gap:3px;flex:1;}.shadow-add-choice small{font-size:12px;color:var(--muted,#9bb0c4);}.shadow-add-arrow{font-size:22px;color:#69cde0;}
 .shadow-composer textarea{min-height:110px;resize:vertical;}.shadow-upload-control{display:block;padding:12px;border:1px dashed rgba(104,202,222,.4);border-radius:12px;}.shadow-upload-control input{display:block;margin-top:8px;width:100%;}
 .shadow-composer-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+/* Developer Space: compact navy-and-gold layout */
+.developer-space-topbar-hidden{display:none!important}
+.developer-space-summary{display:flex;flex-direction:column;gap:8px;padding:8px 10px;margin:6px 0 10px;border:1px solid #b99a52;border-radius:12px;background:#101b2c;color:#e8edf5}
+.developer-space-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.developer-space-actions button{flex:1;min-width:120px;background:#17263b!important;color:#e8edf5!important;border:1px solid #b99a52!important;padding:8px 10px!important;border-radius:9px!important}
+.developer-space-stat-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;padding:2px 0 5px;font-size:13px}
+.developer-space-stat-lines>div{padding:2px 0;color:#d8e0ed}
+.developer-storage-compact-card{margin:0!important;padding:8px 0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.developer-storage-compact-card .grid2,.developer-storage-compact-card #databaseUsageBar,.developer-storage-compact-card #databaseUsageFootnote{display:none!important}
+.developer-storage-compact{display:flex;flex-direction:column;gap:4px}
+.developer-storage-compact>div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.developer-storage-hidden{display:none!important}
+.developer-space-summary h3,.developer-space-summary p{margin:0!important}
+.developer-compact-action{padding:4px 0!important;margin:0!important;background:transparent!important;border:0!important}
+.developer-compact-action button,.developer-space-summary button{background:#17263b!important;border-color:#b99a52!important;color:#f0d78e!important}
+.developer-space-summary .danger{color:#ffb4b4!important;border-color:#9b5555!important}
+#viewManagement .owner-space-master-layout{margin-top:0!important}
+#viewManagement .owner-space-category{border-bottom-color:rgba(185,154,82,.35)!important}
+#viewManagement .owner-space-category>summary{color:#e1c16e;padding:9px 4px!important}
+#viewManagement .owner-space-category-content>section,#viewManagement .owner-space-category-content>.card{border:0!important;border-bottom:1px solid rgba(185,154,82,.2)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:7px 0!important;margin:0!important}
+#viewManagement .owner-settings-content{padding-top:4px!important}
+#viewManagement .owner-settings-grid{display:flex!important;flex-direction:column!important;gap:3px!important}
+#viewManagement .owner-settings-grid label{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+#viewManagement .owner-settings-grid input{width:78px!important;max-width:78px!important;margin:0!important;padding:5px 7px!important}
+#viewManagement .developer-rank-start{width:100%;margin:7px 0!important;padding:8px!important;background:#17263b!important;border:1px solid #526783!important}
+#viewManagement .developer-hidden-rank-checkboxes{display:none!important}
+#viewManagement .filtered-words-head h3{margin:0!important}
+#viewManagement .filtered-words-head button{margin:0!important}
+#viewManagement .developer-network-console{margin:0!important;padding:0!important;background:transparent!important;border:0!important}
+#viewManagement .developer-network-console h3{color:#e1c16e;margin:8px 0!important}
+#viewManagement .developer-network-console details{border-bottom:1px solid rgba(185,154,82,.2);padding:7px 0}
+#viewManagement .developer-network-console summary{color:#e6d19b;font-weight:600;cursor:pointer}
+#viewManagement .developer-admin-logs-standalone{margin-top:12px;border:1px solid #b99a52!important;border-radius:12px!important;background:#101b2c!important;padding:8px!important}
+#viewManagement .developer-admin-logs-standalone summary{color:#e1c16e;font-weight:700;padding:8px;cursor:pointer}
+#viewManagement .developer-admin-logs-standalone .admin-activity-logs-card{background:#17263b!important;border:0!important}
+#viewManagement .under-construction-admin-card{padding:8px!important}
+#viewManagement .under-construction-admin-card .construction-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#viewManagement .under-construction-admin-card .construction-switch{margin-left:auto}
+#viewManagement .construction-status-pill{padding:3px 8px;border-radius:20px;border:1px solid #b99a52;color:#e1c16e;font-size:12px}
+#viewManagement .construction-message-box,#viewManagement .construction-code-box{margin-top:8px}
+#viewManagement .under-construction-admin-card textarea,#viewManagement .under-construction-admin-card input{margin:3px 0!important}
+@media(max-width:600px){.developer-space-actions{display:grid;grid-template-columns:1fr 1fr}.developer-space-actions button{min-width:0;font-size:12px}.developer-space-stat-lines{grid-template-columns:1fr 1fr}}
