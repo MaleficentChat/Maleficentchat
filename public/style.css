@@ -12299,3 +12299,14 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-sticker-grid{width:100%;max-width:100%;margin:0!important;justify-content:center!important;align-content:start!important;}
 .mc-sticker-picker .mc-media-sticker img{width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;}
 .mc-sent-sticker{display:block!important;width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;border-radius:8px!important;}
+
+/* Sticker panel: centered, no horizontal clipping, vertically centered sticker art */
+.modal-card:has(.mc-sticker-picker){width:min(440px,94vw)!important;max-width:94vw!important;max-height:82vh!important;padding:18px!important;overflow:hidden!important;}
+.mc-sticker-picker{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important;}
+.mc-sticker-picker-head{align-self:stretch!important;text-align:left!important;}
+.mc-sticker-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-self:stretch!important;}
+.mc-sticker-content{flex:1 1 auto!important;min-height:0!important;max-height:56vh!important;overflow-y:auto!important;overflow-x:hidden!important;display:flex!important;justify-content:center!important;align-items:flex-start!important;}
+.mc-sticker-picker .mc-sticker-grid{display:grid!important;grid-template-columns:repeat(4,75px)!important;gap:8px!important;width:max-content!important;max-width:100%!important;margin:0 auto!important;padding:8px!important;justify-content:center!important;}
+.mc-sticker-picker .mc-sticker-choice{width:75px!important;height:75px!important;min-width:75px!important;max-width:75px!important;min-height:75px!important;max-height:75px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}
+.mc-sticker-picker .mc-media-sticker img{width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;display:block!important;margin:auto!important;}
+@media(max-width:380px){.mc-sticker-picker .mc-sticker-grid{grid-template-columns:repeat(3,75px)!important;}}
