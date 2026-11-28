@@ -3302,6 +3302,29 @@ function formatMentions(text){
   });
 }
 
+
+function imageMediaPreviewHTML(url,alt="Image",className=""){
+ const safe=esc(url),label=esc(alt);
+ return '<div class="mc-image-preview '+esc(className)+'"><img class="mc-preview-image" src="'+safe+'" alt="'+label+'" loading="lazy" data-mc-image-view="1"></div>';
+}
+function openMCImageViewer(src,alt="Image"){
+ if(!src)return;
+ document.querySelector(".mc-image-viewer")?.remove();
+ const viewer=document.createElement("div");viewer.className="mc-image-viewer";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Image viewer");
+ const image=document.createElement("img");image.src=src;image.alt=alt;image.className="mc-image-viewer-image";
+ const close=document.createElement("button");close.type="button";close.className="mc-image-viewer-icon mc-image-viewer-close";close.setAttribute("aria-label","Close image");close.title="Close";close.textContent="✕";
+ const download=document.createElement("a");download.className="mc-image-viewer-icon mc-image-viewer-download";download.setAttribute("aria-label","Download image");download.title="Download";download.textContent="⬇";download.href=src;download.download="image";
+ viewer.append(image,close,download);document.body.appendChild(viewer);
+ const dismiss=()=>{viewer.remove();document.removeEventListener("keydown",onKey);};
+ const onKey=e=>{if(e.key==="Escape")dismiss();};
+ close.addEventListener("click",dismiss);viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss();});document.addEventListener("keydown",onKey);
+}
+document.addEventListener("click",event=>{
+ const image=event.target instanceof Element?event.target.closest("[data-mc-image-view]"):null;
+ if(!image)return;
+ event.preventDefault();event.stopPropagation();openMCImageViewer(image.currentSrc||image.src,image.alt||"Image");
+});
+
 function youtubePreviewHTML(videoId, title="YouTube video") {
   const id=String(videoId||"");
   if(!/^[A-Za-z0-9_-]{11}$/.test(id)) return "";
