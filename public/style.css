@@ -12194,3 +12194,11 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #viewRooms.chatting .composer #message{grid-column:2;grid-row:1}
 #viewRooms.chatting .composer .send{grid-column:4;grid-row:1}
 @media(max-width:768px){#viewRooms.chatting .composer{grid-template-columns:40px minmax(0,1fr) 40px 58px!important;align-items:center!important}#viewRooms.chatting .composer .composer-voice-btn{grid-column:3!important;grid-row:1!important}#viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important}}
+
+/* Main chat composer: reserve dedicated compact microphone column on desktop and mobile. */
+#viewRooms.chatting .composer{grid-template-columns:40px minmax(0,1fr) 40px 62px!important;align-items:center!important;}
+#viewRooms.chatting .composer .chat-tools-toggle{grid-column:1!important;grid-row:1!important;}
+#viewRooms.chatting .composer #message{grid-column:2!important;grid-row:1!important;}
+#viewRooms.chatting .composer .composer-voice-btn{grid-column:3!important;grid-row:1!important;}
+#viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important;}
+#viewRooms.chatting .composer-file-name{position:absolute!important;left:50px!important;bottom:calc(100% + 3px)!important;max-width:calc(100% - 130px)!important;z-index:42!important;pointer-events:none!important;}
