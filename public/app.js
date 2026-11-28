@@ -1556,6 +1556,7 @@ async function start() {
 async function startAuthenticatedAppSafely(){
   try{
     await start();
+    if(state.user?.mutedUntil&&Number(state.user.mutedUntil)>Date.now())showMuteBanner(state.user.mutedUntil,state.user.muteReason||"");
   }catch(error){
     console.error("Maleficent Chat startup failed; attempting Main Chat recovery:",error);
     mcGetById("auth")?.classList.add("hidden");
@@ -8407,11 +8408,10 @@ async function toggleReportDropdown(refresh=false){
       const count=box.querySelector("#reportManagerCount");
       if(count)count.textContent=`Showing ${filtered.length} of ${allReports.length} reports`;
       box.querySelectorAll("[data-report-moderate]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");moderate(b.dataset.reportModerate);});
-      box.querySelectorAll("[data-report-evidence]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewPrivateMessageReport(b.dataset.reportEvidence);});\n      box.querySelectorAll("[data-report-evidence-message]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewReportEvidence(b.dataset.reportEvidenceMessage);});
+      box.querySelectorAll("[data-report-evidence]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewPrivateMessageReport(b.dataset.reportEvidence);});
+      box.querySelectorAll("[data-report-evidence-message]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewReportEvidence(b.dataset.reportEvidenceMessage);});
       box.querySelectorAll("[data-report-resolve]").forEach(b=>b.onclick=async()=>{await resolveReport(b.dataset.reportResolve);await toggleReportDropdown(true);});
-      box.querySelectorAll("[data-report-dismiss]").forEach(b=>b.onclick=async()=>{await dismissReport(b.dataset.reportDismiss);await toggleReportDropdown(true);});
       box.querySelectorAll("[data-report-assign]").forEach(b=>b.onclick=async()=>{await assignReport(b.dataset.reportAssign);await toggleReportDropdown(true);});
-      box.querySelectorAll("[data-report-delete-message]").forEach(b=>b.onclick=async()=>{box.classList.add("hidden");await deleteReportedMessage(b.dataset.reportDeleteMessage);await toggleReportDropdown(true);});
     };
     const filtersOpen=box.dataset.filtersOpen==="true";
     box.innerHTML=`<div class="notification-dropdown-head"><div><b>⚑ Report Management</b><small class="notification-unread-summary">${openCount} open · ${allReports.length} total</small></div><div class="dm-header-tools"><button class="mini" id="refreshReportManager" title="Refresh reports" aria-label="Refresh reports">↻</button><button class="mini" id="toggleReportFilters" title="Report filters and search" aria-label="Report filters and search" aria-expanded="${filtersOpen}">⚙</button></div></div>
