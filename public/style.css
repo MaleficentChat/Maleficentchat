@@ -12316,3 +12316,22 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-emoji-only{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;padding:0!important;}
 .mc-sticker-picker .mc-emoji-only-art{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;font-size:42px!important;line-height:1!important;filter:none!important;}
 .mc-sticker-picker .mc-emoji-only::before,.mc-sticker-picker .mc-emoji-only::after{display:none!important;content:none!important;}
+
+
+/* Emoji stickers in chat: transparent like WebP media, smaller and spaced below the username. */
+.mc-animated-sticker:not(.dm-sticker-preview):not(.mc-quote-sticker){
+  font-size:60px!important;
+  width:max-content!important;
+  max-width:88px!important;
+  min-height:0!important;
+  margin:12px 0 5px!important;
+  filter:none!important;
+  background:transparent!important;
+}
+.mc-animated-sticker:not(.dm-sticker-preview):not(.mc-quote-sticker)>span{
+  padding:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
