@@ -1853,7 +1853,7 @@ document
       // Keep the Rooms dropdown expanded while switching between other
       // navigation destinations. Its open state is independent of the active view.
       const openingAdminLogs=requestedView==="adminLogs";
-      state.view = openingAdminLogs ? "management" : requestedView;
+      state.view = requestedView;
 
       // Close the mobile navigation immediately so it cannot cover the selected view
       // while profile/settings data is loading.
@@ -1868,13 +1868,12 @@ document
           )
         );
 
-      await renderView();
       if(openingAdminLogs){
-        const logs=mcGetById("adminActivityLogsDropdown"),logsView=mcGetById("viewAdminLogs");
-        if(logs&&logsView){logs.remove();logsView.appendChild(logs);}
+        state.view="management";
+        await renderView(); // create/organize the staff-space DOM and move Admin Logs out
         state.view="adminLogs";
-        document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="adminLogs"));
       }
+      await renderView();
 
       // Defensive mobile recovery: ensure My Profile never opens as an empty black view.
       if (state.view === "profile") {
@@ -1986,14 +1985,12 @@ function organizeOwnerSpace(){
     const storage=layout.querySelector("#developerDatabaseUsageCard");if(storage){storage.classList.add("developer-storage-compact-card");const compact=document.createElement("div");compact.className="developer-storage-compact";const makeLine=(label,id)=>{const row=document.createElement("div"),name=document.createElement("b"),value=storage.querySelector("#"+id);name.textContent=label;if(value){row.append(name,value);compact.appendChild(row);}};makeLine("🧮 Tables & Data","databaseUsageTables");makeLine("🖼️ Stored Media","databaseUsageMedia");storage.querySelector(".grid2")?.remove();storage.querySelector("#databaseUsageBar")?.remove();storage.querySelector("#databaseUsageFootnote")?.remove();storage.appendChild(compact);summary.appendChild(storage);}
     root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
     const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
-    const siteConfigSection=Array.from(layout.querySelectorAll(".owner-space-category")).find(section=>section.querySelector("summary")?.textContent.includes("Site Configuration"));
-    if(network){network.remove();if(siteConfigSection)siteConfigSection.insertAdjacentElement("afterend",network);}
     /* Keep every categorized section intact so all Developer tools remain accessible. */
     const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
     const settings=layout.querySelector(".owner-settings-dropdown");if(settings){settings.open=true;settings.querySelector("summary")?.remove();}
     const rankGrid=layout.querySelector(".rank-check-grid");if(rankGrid){const ranks=Array.from(rankGrid.querySelectorAll("[data-filter-rank]")).map(box=>box.value);const selector=document.createElement("select");selector.className="developer-rank-start";ranks.forEach(rank=>{const option=document.createElement("option");option.value=rank;option.textContent=rank.replaceAll("_"," ");selector.appendChild(option);});rankGrid.insertAdjacentElement("beforebegin",selector);rankGrid.classList.add("developer-hidden-rank-checkboxes");const sync=()=>{const idx=ranks.indexOf(selector.value);rankGrid.querySelectorAll("[data-filter-rank]").forEach(box=>box.checked=ranks.indexOf(box.value)<=idx);};selector.addEventListener("change",sync);sync();}
     const construction=layout.querySelector(".under-construction-admin-card");if(construction){construction.querySelector(".under-construction-admin-heading h3")?.remove();construction.querySelectorAll(".construction-switch-row small").forEach(x=>x.remove());const status=construction.querySelector("#staffConstructionStatus"),switchRow=construction.querySelector(".construction-switch-row");if(status&&switchRow)switchRow.appendChild(status);construction.querySelector(".under-construction-admin-heading")?.remove();}
-    const logs=layout.querySelector("#adminActivityLogsDropdown");if(logs){logs.remove();logs.classList.add("developer-admin-logs-standalone");const logsView=mcGetById("viewAdminLogs");if(logsView)logsView.appendChild(logs);}layout.querySelectorAll(".owner-space-category").forEach(section=>{if(!section.querySelector(".owner-space-category-content")?.children.length)section.remove();});
+    const logs=layout.querySelector("#adminActivityLogsDropdown");if(logs){logs.remove();logs.classList.add("developer-admin-logs-standalone");const logsView=mcGetById("viewAdminLogs");if(logsView)logsView.appendChild(logs);}/* Keep the full seven-menu Developer Space structure, including currently empty menus. */
   }
 }
 
