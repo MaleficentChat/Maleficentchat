@@ -9178,7 +9178,7 @@ async function viewReportEvidence(reportId){
     if(!report){toast("Report evidence could not be found.");return;}
     const snap=report.messageSnapshot||{},attachment=snap.attachment||{},url=String(attachment.url||"");
     let media="";
-    if((/^https?:\\/\\//i.test(url)||url.startsWith("/uploads/"))){
+    if((url.startsWith("http://")||url.startsWith("https://")||url.startsWith("/uploads/"))){
       const safe=esc(url),type=String(attachment.type||"").toLowerCase();
       if(type.startsWith("image/"))media=`<img class="mc-report-evidence-media" src="${safe}" alt="Reported media">`;
       else if(type.startsWith("video/"))media=`<video class="mc-report-evidence-media" controls preload="metadata" src="${safe}"></video>`;
