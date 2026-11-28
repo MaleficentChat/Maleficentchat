@@ -1211,8 +1211,6 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
 
 async function start() {
   checkUnderConstruction();
-  if(constructionPoll)clearInterval(constructionPoll);
-  constructionPoll=setInterval(checkUnderConstruction,30000);
   mcGetById("auth").classList.add("hidden");
   mcGetById("app").classList.remove("hidden");
 
