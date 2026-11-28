@@ -12335,3 +12335,37 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   border:0!important;
   box-shadow:none!important;
 }
+
+
+/* Quoted emoji stickers must stay thumbnail-sized, never larger than the original. */
+.mc-quote-sticker.mc-animated-sticker{
+  display:inline-flex!important;
+  width:34px!important;
+  height:34px!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:34px!important;
+  max-height:34px!important;
+  margin:0 2px!important;
+  font-size:30px!important;
+  line-height:1!important;
+  animation:none!important;
+  transform:none!important;
+  filter:none!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  vertical-align:middle!important;
+}
+.mc-quote-sticker.mc-animated-sticker>span{
+  display:inline-flex!important;
+  padding:0!important;
+  margin:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  font-size:30px!important;
+  line-height:1!important;
+}
