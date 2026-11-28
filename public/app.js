@@ -5296,27 +5296,27 @@ function quotedMessagePreviewHTML(message){
   return text||esc(quotedMessagePlainPreview(message));
 }
 function dmMediaPreviewHTML(message){
-  const attachment=message.attachment,raw=String(message.text||"").trim();
-  if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
-  const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
-  if(doodle)return '<a class="dm-media-preview dm-doodle-preview" href="'+esc(doodle)+'" target="_blank" rel="noopener"><img class="dm-inline-image" src="'+esc(doodle)+'" alt="Doodle" loading="lazy"><span>✏️ Doodle</span></a>';
-  if(message.youtube?.videoId)return youtubePreviewHTML(message.youtube.videoId,message.youtube.title||"YouTube video");
-  if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
-  if(attachment?.url){
-    const url=esc(attachment.url),type=String(attachment.type||"");
-    if(type.startsWith("image/"))return '<a class="dm-media-preview" href="'+url+'" target="_blank" rel="noopener"><img class="dm-inline-image" src="'+url+'" alt="'+esc(attachment.name||"Image")+'" loading="lazy"></a>';
-    if(type.startsWith("video/"))return '<video class="dm-inline-video" controls playsinline preload="metadata" src="'+url+'"></video>';
-    if(type.startsWith("audio/"))return '<audio class="dm-inline-audio" controls preload="metadata" src="'+url+'"></audio>';
-    return '<a href="'+url+'" target="_blank" rel="noopener">📎 '+esc(attachment.name||"Attachment")+'</a>';
-  }
-  const yt=raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
-  if(yt)return youtubePreviewHTML(yt[1],"YouTube video");
-  if(/\.gif(?:\?.*)?$/i.test(raw))return '<a class="chat-gif" href="'+esc(raw)+'" target="_blank" rel="noopener"><img src="'+esc(raw)+'" alt="GIF" loading="lazy"></a>';
-  if(/\.(mp4|webm|mov)(?:\?.*)?$/i.test(raw))return '<video class="dm-inline-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
-  if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return '<a class="dm-media-preview" href="'+esc(raw)+'" target="_blank" rel="noopener"><img class="dm-inline-image" src="'+esc(raw)+'" alt="Shared image" loading="lazy"></a>';
-  return raw&&/^https?:\/\//i.test(raw)?'<a class="dm-media-link" href="'+esc(raw)+'" target="_blank" rel="noopener">'+esc(raw)+'</a>':"";
+ const attachment=message.attachment,raw=String(message.text||"").trim();
+ if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
+ const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
+ if(doodle)return imageMediaPreviewHTML(doodle,"Doodle","dm-doodle-preview");
+ if(message.youtube?.videoId)return youtubePreviewHTML(message.youtube.videoId,message.youtube.title||"YouTube video");
+ if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
+ if(attachment?.url){
+  const url=esc(attachment.url),type=String(attachment.type||"");
+  if(type.startsWith("image/"))return imageMediaPreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
+  if(type.startsWith("video/"))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+url+'"></video>';
+  if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
+  return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
+ }
+ const yt=raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+ if(yt)return youtubePreviewHTML(yt[1],"YouTube video");
+ if(/\.gif(?:\?.*)?$/i.test(raw))return '<a class="chat-gif" href="'+esc(raw)+'" target="_blank" rel="noopener"><img src="'+esc(raw)+'" alt="GIF" loading="lazy"></a>';
+ if(/\.(mp4|webm|mov)(?:\?.*)?$/i.test(raw))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
+ if(/\.(mp3|wav|ogg|m4a|aac)(?:\?.*)?$/i.test(raw))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
+ if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return imageMediaPreviewHTML(raw,"Shared image","dm-image-preview");
+ return raw&&/^https?:\/\//i.test(raw)?'<a class="dm-media-link" href="'+esc(raw)+'" target="_blank" rel="noopener">'+esc(raw)+'</a>':"";
 }
-
 function dmTextIsMedia(text){
   const raw=String(text||"").trim();
   if(!raw)return false;
