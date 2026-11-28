@@ -8395,7 +8395,7 @@ async function toggleReportDropdown(refresh=false){
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
           ${r.conversationUserId?'<small class="report-evidence-hint">🔒 Private-message evidence available</small>':""}</div>
           <div class="toolbar report-manager-actions">
-          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:""}
+          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`}
           ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
           <button class="mini" data-report-assign="${esc(r.id)}">Assign staff</button>
           
@@ -9172,4 +9172,19 @@ async function viewReportEvidence(reportId){
     }
     modal(`<section class="mc-report-evidence"><h2>📎 Report Evidence</h2><div class="mc-report-evidence-meta"><b>@${esc(report.reportedUserUsername||snap.username||"Unknown")}</b><small>${esc(report.category||"Reported message")} · ${esc(fmt(report.time))}</small></div><div class="mc-report-evidence-message">${esc(snap.text||report.messagePreview||"Message content unavailable")}</div>${media}<p><b>Report reason</b><br>${esc(report.reason||"No reason provided")}</p>${report.assignedToUsername?'<small>Assigned to @'+esc(report.assignedToUsername)+'</small>':''}</section>`);
   }catch(error){toast(error.message||"Could not load report evidence.");}
+}
+function showKickLock(until,reason="Community rules"){
+  const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="kick";
+  const expiry=typeof until==="number"?until:(Number(until)||Date.parse(until));
+  const safeReason=esc(reason||"Community rules");
+  const refresh=()=>{
+    const remaining=expiry-Date.now();
+    if(remaining<=0){
+      box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">👢</div><h1>Restriction expired</h1><p class="mc-lock-subtitle">You may log back in and return to chat.</p><div class="action-lock-reason"><b>Reason</b><br>${safeReason}</div><button type="button" class="primary mc-lock-button" id="mcKickLogin">Log in to return</button></div>`;
+      box.classList.remove("hidden");mcGetById("mcKickLogin")?.addEventListener("click",()=>{clearActionLock();mcGetById("app")?.classList.add("hidden");mcGetById("auth")?.classList.remove("hidden");});return;
+    }
+    const total=Math.floor(remaining/1000),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60,pad=n=>String(n).padStart(2,"0");
+    box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">👢</div><h1>You've been kicked</h1><p class="mc-lock-subtitle">You cannot join the chat right now.</p><h2>Time until you can rejoin</h2><div class="action-lock-countdown">${days}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}</div><small>Days : Hours : Minutes : Seconds</small><div class="action-lock-reason"><b>Reason</b><br>${safeReason}</div><div class="mc-lock-button disabled">Rejoin unavailable</div></div>`;
+    box.classList.remove("hidden");actionLockTimer=setTimeout(refresh,1000);
+  };refresh();
 }
