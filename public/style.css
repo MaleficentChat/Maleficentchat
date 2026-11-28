@@ -12176,3 +12176,12 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .doodle-swatch{width:26px;height:26px;padding:0!important;border-radius:7px!important;background:var(--swatch)!important;border:1px solid rgba(255,255,255,.35)!important;}
 .doodle-size-control{display:inline-flex;align-items:center;gap:7px;}
 .doodle-size-control input[type=range]{width:85px;}
+
+
+/* Compact GIF previews in room chat, private messages, and quoted media. */
+#viewRooms.chatting .msg:not(.dm-msg) .chat-gif{display:block!important;width:fit-content!important;max-width:min(200px,52vw)!important;overflow:hidden!important;border-radius:10px!important}
+#viewRooms.chatting .msg:not(.dm-msg) .chat-gif img{display:block!important;width:auto!important;max-width:min(200px,52vw)!important;max-height:180px!important;height:auto!important;object-fit:contain!important}
+#modal .dm-message-list .dm-msg .chat-gif{display:block!important;width:fit-content!important;max-width:min(170px,48vw)!important;overflow:hidden!important;border-radius:10px!important}
+#modal .dm-message-list .dm-msg .chat-gif img{display:block!important;width:auto!important;max-width:min(170px,48vw)!important;max-height:150px!important;height:auto!important;object-fit:contain!important}
+.quoted .mc-quote-thumb,.dm-quoted .mc-quote-thumb{display:block!important;width:auto!important;max-width:min(110px,30vw)!important;max-height:65px!important;height:auto!important;object-fit:contain!important;border-radius:6px!important;margin-top:4px!important}
+@media(max-width:520px){#viewRooms.chatting .msg:not(.dm-msg) .chat-gif,#viewRooms.chatting .msg:not(.dm-msg) .chat-gif img{max-width:min(200px,52vw)!important}#modal .dm-message-list .dm-msg .chat-gif,#modal .dm-message-list .dm-msg .chat-gif img{max-width:min(170px,48vw)!important}}
