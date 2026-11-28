@@ -1421,8 +1421,7 @@ async function start() {
     try{state.socket?.disconnect();}catch{}
   });
   state.socket.on("mute-notice", data => {
-    const message=String(data?.message||("You have been muted for "+Math.max(1,Number(data?.minutes)||1)+" minutes"));
-    modal(`<div class="warning-popup"><div class="warning-title">🔇 Muted</div><div class="warning-reason">${esc(message)}</div>${data?.reason?'<p class="muted">Reason: '+esc(data.reason)+'</p>':''}<button class="primary" onclick="closeModal()">OK</button></div>`);
+    showMuteBanner(data?.until||Date.now()+Math.max(1,Number(data?.minutes)||1)*60000,data?.reason||"");
     loadNotifications();
   });
   state.socket.on("warning-popup", data => {
@@ -6831,36 +6830,40 @@ async function deleteAccount() {
 /* ---------------- MODERATION ---------------- */
 
 async function moderate(id) {
-  try {
-    const d=await api(`/api/users/${encodeURIComponent(id)}/profile`);const target=d.user||{};
-    const actions=['WARN','MUTE','KICK','BAN'].map(action=>`<button class="mini" onclick="doModerate('${esc(id)}','${action}')">${action}</button>`).join('');
-    const revokes=[target.mutedUntil&&target.mutedUntil>Date.now()?`<button class="mini danger" onclick="doModerate('${esc(id)}','REVOKE_MUTE')">Revoke mute</button>`:'',target.kickedUntil&&target.kickedUntil>Date.now()?`<button class="mini danger" onclick="doModerate('${esc(id)}','REVOKE_KICK')">Revoke kick</button>`:'',target.banned?`<button class="mini danger" onclick="doModerate('${esc(id)}','REVOKE_BAN')">Revoke ban</button>`:''].join('');
-    modal(`<h2>Moderation · @${esc(target.username||'user')}</h2><p>Select an action. Revoke actions appear only while the restriction is active.</p><div class="toolbar">${actions}${revokes}</div><input id="modReason" placeholder="Reason"><input id="modMinutes" type="number" min="1" placeholder="Minutes (mute/kick)">`);
-  }catch(e){toast(e.message)}
+  try{
+    const d=await api(`/api/users/${encodeURIComponent(id)}/profile`),target=d.user||{};
+    const actions=[
+      ["WARN","⚠️","Warn"],["MUTE","🔇","Mute"],["KICK","👢","Kick"],["BAN","🚫","Ban"]
+    ].map(([action,icon,label])=>`<button type="button" class="mc-moderation-choice" data-mod-action="${action}"><span class="mc-moderation-choice-icon">${icon}</span><b>${label}</b></button>`).join("");
+    modal(`<section class="mc-moderation-menu"><h2>⚖️ Moderate · @${esc(target.username||"user")}</h2><div class="mc-moderation-actions">${actions}</div></section>`);
+    mcGetById("modalBody")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>openModerationAction(id,target,button.dataset.modAction)));
+  }catch(error){toast(error.message||"Could not open moderation.");}
 }
-
-async function doModerate(id, action) {
-  try {
-    await api(
-      `/api/moderation/${action.toLowerCase()}`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          userId: id,
-          reason:
-            mcGetById("modReason")?.value || "",
-          minutes:
-            mcGetById("modMinutes")?.value || ""
-        })
-      }
-    );
-
-    closeModal();
-
-    toast("Moderation action applied.");
-  } catch (error) {
-    toast(error.message);
-  }
+function openModerationAction(id,target,action){
+  const username=esc(target?.username||"user");
+  const titles={WARN:"⚠️ Issue Warning",MUTE:"🔇 Mute User",KICK:"👢 Kick User",BAN:"🚫 Ban User"};
+  const durations={MUTE:[1,2,5,10,15],KICK:[2,5,15,30,60,180,300,1440]};
+  const labels={1:"1 minute",2:"2 minutes",5:"5 minutes",10:"10 minutes",15:"15 minutes",30:"30 minutes",60:"1 hour",180:"3 hours",300:"5 hours",1440:"1 day"};
+  const durationLabel=action==="MUTE"?"Mute duration":"Kick duration";
+  const durationField=action==="MUTE"||action==="KICK"?`<label>${durationLabel}<select id="modMinutes" class="mc-mod-duration" required><option value="">Select duration</option>${durations[action].map(minutes=>`<option value="${minutes}">${labels[minutes]}</option>`).join("")}</select></label>`:"";
+  const reasonLabel=action==="WARN"?"Warning message":"Reason"+(action==="BAN"?"":" (optional)");
+  const placeholder=action==="WARN"?"Enter warning reason...":action==="MUTE"?"Reason for mute...":action==="KICK"?"Reason for kicking...":"Reason for ban...";
+  const reasonRequired=action==="WARN"||action==="BAN";
+  modal(`<section class="mc-moderation-form"><h2>${titles[action]}</h2><p class="muted">${action==="WARN"?"Issue a warning to":action==="MUTE"?"Mute":action==="KICK"?"Temporarily remove":"Permanently ban"} <b>@${username}</b>${action==="KICK"?" from chat?":action==="BAN"?" from Maleficent Chat?":"?"}</p>${durationField}<label>${reasonLabel}<textarea id="modReason" maxlength="240" rows="3" placeholder="${placeholder}" ${reasonRequired?"required":""}></textarea></label><div class="mc-moderation-form-actions"><button type="button" class="mini" id="modCancel">Cancel</button><button type="button" class="primary" id="modConfirm">${action==="WARN"?"Issue Warning":action==="MUTE"?"Mute":action==="KICK"?"Kick User":"Confirm Ban"}</button></div></section>`);
+  mcGetById("modCancel")?.addEventListener("click",()=>moderate(id));
+  mcGetById("modConfirm")?.addEventListener("click",async()=>{
+    const reason=mcGetById("modReason")?.value.trim()||"";
+    const minutes=Number(mcGetById("modMinutes")?.value||0);
+    if(reasonRequired&&!reason){toast("Please enter a reason.");return;}
+    if(durationField&&!minutes){toast("Please select a duration.");return;}
+    await doModerate(id,action,reason,minutes);
+  });
+}
+async function doModerate(id,action,reason="",minutes=0){
+  try{
+    await api(`/api/moderation/${action.toLowerCase()}`,{method:"POST",body:JSON.stringify({userId:id,reason,minutes})});
+    closeModal();toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
+  }catch(error){toast(error.message||"Moderation action failed.");}
 }
 
 function auditActionLabel(action) {
@@ -9095,3 +9098,62 @@ bootstrap();
 
 
 if(new URLSearchParams(location.search).get("parallelEmbed")==="1")startParallelEmbed();
+
+// Maleficent Chat moderation UI refresh: site-theme panels and in-chat notices.
+let mcMuteCountdownTimer=null;
+function showMuteBanner(until,reason=""){
+  const expiry=typeof until==="number"?until:(Number(until)||Date.parse(until));
+  if(!Number.isFinite(expiry)||expiry<=Date.now()){clearMuteBanner();return;}
+  if(mcMuteCountdownTimer)clearInterval(mcMuteCountdownTimer);
+  const composer=mcGetById("composer"),messages=mcGetById("messages");
+  let banner=mcGetById("mcMuteNotice");
+  if(!banner){banner=document.createElement("aside");banner.id="mcMuteNotice";banner.className="mc-mute-notice";banner.setAttribute("role","status");}
+  if(composer?.parentNode)composer.parentNode.insertBefore(banner,composer);
+  const safeReason=esc(reason||"No reason provided.");
+  const update=()=>{
+    const left=Math.max(0,expiry-Date.now());
+    if(left<=0){clearMuteBanner();return;}
+    const seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;
+    banner.innerHTML=`<div class="mc-mute-notice-head"><span>🔇</span><b>YOU ARE MUTED</b><strong>${mins}:${String(secs).padStart(2,"0")}</strong></div><div class="mc-mute-notice-reason">Reason: ${safeReason}</div>`;
+    banner.classList.remove("hidden");
+    if(composer){composer.classList.add("mc-composer-muted");composer.querySelectorAll("input,textarea,button").forEach(control=>{if(control.id==="chatToolsToggle")return;control.disabled=true;});}
+  };
+  update();mcMuteCountdownTimer=setInterval(update,1000);
+}
+function clearMuteBanner(){
+  if(mcMuteCountdownTimer)clearInterval(mcMuteCountdownTimer);mcMuteCountdownTimer=null;
+  mcGetById("mcMuteNotice")?.remove();
+  const composer=mcGetById("composer");composer?.classList.remove("mc-composer-muted");
+  composer?.querySelectorAll("input,textarea,button").forEach(control=>{control.disabled=false;});
+}
+function showPersistentWarning(notification){
+  if(!notification||!notification.id)return;
+  const id=String(notification.id);activeWarningNotificationId=id;
+  const reason=String(notification.text||notification.message||notification.reason||"Please review the community rules.");
+  mcGetById("persistentWarningOverlay")?.remove();
+  mcGetById("mcInlineWarning")?.remove();
+  const messages=mcGetById("messages");
+  const warning=document.createElement("aside");warning.id="mcInlineWarning";warning.className="mc-inline-warning";warning.setAttribute("role","alert");
+  warning.innerHTML=`<div class="mc-inline-warning-head"><span>⚠️</span><b>STAFF WARNING</b></div><strong>You have received a warning.</strong><p>${esc(reason)}</p><button type="button" class="primary" id="warningUnderstand">Dismiss</button>`;
+  if(messages)messages.prepend(warning);else modal(`<div class="mc-inline-warning"><div class="mc-inline-warning-head">⚠️ STAFF WARNING</div><p>${esc(reason)}</p><button class="primary" id="warningUnderstand">Dismiss</button></div>`);
+  mcGetById("warningUnderstand")?.addEventListener("click",acknowledgePersistentWarning);
+}
+async function acknowledgePersistentWarning(){
+  const id=activeWarningNotificationId;if(!id)return;
+  const button=mcGetById("warningUnderstand");if(button){button.disabled=true;button.textContent="Saving…";}
+  try{
+    await api("/api/notifications/"+encodeURIComponent(id)+"/acknowledge-warning",{method:"POST"});
+    activeWarningNotificationId=null;mcGetById("mcInlineWarning")?.remove();mcGetById("persistentWarningOverlay")?.remove();await loadNotifications();
+  }catch(error){if(button){button.disabled=false;button.textContent="Dismiss";}toast(error.message||"Could not acknowledge warning.");}
+}
+function showKickLock(until,reason="Community rules"){
+  const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="kick";
+  const refresh=()=>{const expiry=typeof until==="number"?until:(Number(until)||Date.parse(until)),remaining=expiry-Date.now();if(remaining<=0){clearActionLock();return;}
+    const total=Math.floor(remaining/1000),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60,pad=n=>String(n).padStart(2,"0");
+    box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">👢</div><h1>You've been kicked</h1><p class="mc-lock-subtitle">You cannot join the chat right now.</p><h2>Time until you can rejoin</h2><div class="action-lock-countdown">${days}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}</div><small>Days : Hours : Minutes : Seconds</small><div class="action-lock-reason"><b>Reason</b><br>${esc(reason||"Community rules")}</div><div class="mc-lock-button disabled">Rejoin unavailable</div></div>`;box.classList.remove("hidden");actionLockTimer=setTimeout(refresh,1000);
+  };refresh();
+}
+function showBanLock(reason="Community rules"){
+  const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="ban";
+  box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">🚫</div><h1>Access Restricted</h1><p class="mc-lock-subtitle">Your account has been banned from Maleficent Chat.</p><div class="action-lock-reason"><b>Ban reason</b><br>${esc(reason||"Community rules")}</div><p class="mc-lock-contact">Contact administration if you believe this was issued in error.</p></div>`;box.classList.remove("hidden");
+}
