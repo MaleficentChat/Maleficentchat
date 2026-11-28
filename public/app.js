@@ -3479,28 +3479,17 @@ function messageHTML(message) {
   }
 
   if (message.attachment) {
-    if(message.attachment.type==='video/youtube' && message.attachment.videoId){
+    const type=String(message.attachment.type||""),url=message.attachment.url||"";
+    if(type==="video/youtube"&&message.attachment.videoId){
       attachment=youtubePreviewHTML(message.attachment.videoId,message.attachment.name||"YouTube video");
-    } else if(message.attachment.type && message.attachment.type.startsWith("video/")){
-      attachment = `<video class="message-video-attachment" controls playsinline preload="metadata" src="${esc(message.attachment.url)}"></video>`;
-    } else if (
-      message.attachment.type &&
-      message.attachment.type.startsWith("image/")
-    ) {
-      attachment = `
-        <img
-          src="${esc(message.attachment.url)}"
-          alt="Attachment"
-          class="message-image"
-        >
-      `;
-    } else {
-      attachment = `
-        <audio
-          controls
-          src="${esc(message.attachment.url)}"
-        ></audio>
-      `;
+    }else if(type.startsWith("video/")){
+      attachment='<video class="message-video-attachment mc-compact-video" controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
+    }else if(type.startsWith("image/")){
+      attachment=imageMediaPreviewHTML(url,"Attachment","main-image-preview");
+    }else if(type.startsWith("audio/")){
+      attachment='<audio class="mc-compact-audio" controls preload="metadata" src="'+esc(url)+'"></audio>';
+    }else{
+      attachment='<a class="mc-file-preview" href="'+esc(url)+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(message.attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
     }
   }
 
