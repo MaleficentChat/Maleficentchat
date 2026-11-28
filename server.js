@@ -4670,24 +4670,11 @@ app.post(
 
     let until=null;
 
-    if(action==="MUTE"){
-      until=
-        Date.now()+
-        Math.max(
-          1,
-          Number(req.body.minutes)||10
-        )*
-        60000;
-    }
-
-    if(action==="KICK"){
-      until=
-        Date.now()+
-        Math.max(
-          1,
-          Number(req.body.minutes)||5
-        )*
-        60000;
+    if(action==="MUTE"||action==="KICK"){
+      const minutes=Number(req.body.minutes);
+      const allowedDurations=action==="MUTE"?[1,2,5,10,15]:[2,5,15,30,60,180,300,1440];
+      if(!allowedDurations.includes(minutes))return res.status(400).json({error:"Choose one of the allowed moderation durations."});
+      until=Date.now()+minutes*60000;
     }
 
     if(action==="BAN"){
