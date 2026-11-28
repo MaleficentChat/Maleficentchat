@@ -1556,7 +1556,7 @@ async function start() {
 async function startAuthenticatedAppSafely(){
   try{
     await start();
-    if(state.user?.mutedUntil&&Number(state.user.mutedUntil)>Date.now())showMuteBanner(state.user.mutedUntil,state.user.muteReason||"");
+    if(state.user?.mutedUntil&&(Number(state.user.mutedUntil)||Date.parse(state.user.mutedUntil))>Date.now())showMuteBanner(state.user.mutedUntil,state.user.muteReason||"");
   }catch(error){
     console.error("Maleficent Chat startup failed; attempting Main Chat recovery:",error);
     mcGetById("auth")?.classList.add("hidden");
@@ -8391,14 +8391,13 @@ async function toggleReportDropdown(refresh=false){
         const st=String(r.status||"OPEN").toUpperCase();
         return `<article class="report-dropdown-item report-manager-item">
           <div class="report-dropdown-copy"><b>${esc(category)} · @${esc(who)}</b><span>${esc(snap.text||r.messagePreview||r.reason||"No report text supplied")}</span>
-          ${snap.attachment?.type?.startsWith("image/")&&snap.attachment?.url?`<a href="${esc(snap.attachment.url)}" target="_blank" rel="noopener"><img class="reported-image" src="${esc(snap.attachment.url)}" alt="Reported image"></a>`:snap.attachment?.url?`<a href="${esc(snap.attachment.url)}" target="_blank" rel="noopener">Open reported attachment</a>`:""}
           <small>Reported by @${esc(r.reporterUsername||"Unknown")} · ${fmt(r.time)} · ${esc(st)}</small>
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
           ${r.conversationUserId?'<small class="report-evidence-hint">🔒 Private-message evidence available</small>':""}</div>
           <div class="toolbar report-manager-actions">
           ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`}
           ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
-          <button class="mini" data-report-assign="${esc(r.id)}">Assign staff</button>
+          <button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>
           
           ${st!=="RESOLVED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
           </div></article>`;
@@ -9135,7 +9134,7 @@ function showPersistentWarning(notification){
   const messages=mcGetById("messages");
   const warning=document.createElement("aside");warning.id="mcInlineWarning";warning.className="mc-inline-warning";warning.setAttribute("role","alert");
   warning.innerHTML=`<div class="mc-inline-warning-head"><span>⚠️</span><b>STAFF WARNING</b></div><strong>You have received a warning.</strong><p>${esc(reason)}</p><button type="button" class="primary" id="warningUnderstand">Dismiss</button>`;
-  if(messages)messages.prepend(warning);else modal(`<div class="mc-inline-warning"><div class="mc-inline-warning-head">⚠️ STAFF WARNING</div><p>${esc(reason)}</p><button class="primary" id="warningUnderstand">Dismiss</button></div>`);
+  if(messages?.parentNode)messages.parentNode.insertBefore(warning,messages);else modal(`<div class="mc-inline-warning"><div class="mc-inline-warning-head">⚠️ STAFF WARNING</div><p>${esc(reason)}</p><button class="primary" id="warningUnderstand">Dismiss</button></div>`);
   mcGetById("warningUnderstand")?.addEventListener("click",acknowledgePersistentWarning);
 }
 async function acknowledgePersistentWarning(){
