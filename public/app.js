@@ -1360,6 +1360,12 @@ async function start() {
   state.socket.on("gravity:invite", invite => window.GravityRun && window.GravityRun.showInvite(invite));
 
   state.socket.on("message:update", message => {
+    if(message?.deleted){
+      state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
+      const element=document.querySelector(`[data-mid="${message.id}"]`);
+      if(element)element.remove();
+      return;
+    }
     const index=(state.messages||[]).findIndex(item=>String(item.id)===String(message.id));
     if(index>=0)state.messages[index]={...state.messages[index],...message};
     const element=document.querySelector(`[data-mid="${message.id}"]`);
@@ -1438,7 +1444,7 @@ async function start() {
   state.socket.on("dm-updated", payload => {
     const updated=payload?.message;
     if(!updated?.id)return;
-    state.dmMessages=(state.dmMessages||[]).map(message=>String(message.id)===String(updated.id)?{...message,...updated}:message);
+    state.dmMessages=(state.dmMessages||[]).map(message=>String(message.id)===String(updated.id)?{...message,...updated}:message).filter(message=>!message.deleted);
     const peer=String(state.dmUserId||""),from=String(updated.from??""),to=String(updated.to??"");
     if(peer&&(from===peer||to===peer)){
       const list=mcGetById("dmMessages");
@@ -5344,6 +5350,7 @@ function dmTextIsMedia(text){
 }
 
 function dmMessageHTML(message, messages, user) {
+  if(message?.deleted)return "";
   const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
