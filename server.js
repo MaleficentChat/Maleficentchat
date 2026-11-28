@@ -3632,7 +3632,7 @@ app.delete(
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
         attachment:m.attachment||null,deletedBy:u.username,deletedAt:Date.now()
       };
-      const updated={...m,deleted:true,deletedSnapshot,text:"This message was deleted."};
+      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null};
       const saved=await saveStoredRoomMessage(updated);
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       await log(u,"MESSAGE_DELETE",m.username||m.id,{...deletedSnapshot,room:room.name||m.roomId,reason:"MESSAGE_DELETE"});
@@ -3880,7 +3880,8 @@ app.get(
     const to=Number(req.query.to||0);
     const messages=db.messages
       .filter(m=>{
-        const text=String(m.deletedSnapshot?.text ?? m.text ?? "").toLowerCase();
+        if(m.deleted)return false;
+        const text=String(m.text||"").toLowerCase();
         if(q && !text.includes(q)) return false;
         if(author && !String(m.username||"").toLowerCase().includes(author)) return false;
         if(roomId && m.roomId!==roomId) return false;
@@ -3901,7 +3902,7 @@ app.get(
     const u=current(req);
     const ids=Array.isArray(u.saved)?u.saved:[];
     const byId=new Map(db.messages.map(m=>[m.id,m]));
-    const messages=ids.map(x=>byId.get(x)).filter(Boolean).reverse();
+    const messages=ids.map(x=>byId.get(x)).filter(m=>Boolean(m)&&!m.deleted).reverse();
     res.json({messages,savedIds:ids});
   }
 );
@@ -4292,7 +4293,7 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
     const stored=await pool.query(`SELECT data->'attachment' AS attachment FROM private_messages WHERE id=$1 AND sender_id=$2`,[messageId,Number(u.id)]);
     if(!stored.rowCount)return res.status(404).json({error:"Message not found or it was not sent by you."});
     const {rows}=await pool.query(`UPDATE private_messages
-      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'deleted',true,'deletedAt',$3::bigint)
+      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'youtube',NULL,'stickerEmoji',NULL,'stickerMedia',NULL,'gifUrl',NULL,'type',NULL,'replyTo',NULL,'deleted',true,'deletedAt',$3::bigint)
       WHERE id=$1 AND sender_id=$2 AND data->'deleted' IS DISTINCT FROM 'true'::jsonb
       RETURNING sender_id,receiver_id,data`,[messageId,Number(u.id),Date.now()]);
     if(!rows.length)return res.status(404).json({error:"Message not found or it was not sent by you."});
