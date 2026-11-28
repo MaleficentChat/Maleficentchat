@@ -1821,3 +1821,10 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewManagement .construction-message-box,#viewManagement .construction-code-box{margin-top:8px}
 #viewManagement .under-construction-admin-card textarea,#viewManagement .under-construction-admin-card input{margin:3px 0!important}
 @media(max-width:600px){.developer-space-actions{display:grid;grid-template-columns:1fr 1fr}.developer-space-actions button{min-width:0;font-size:12px}.developer-space-stat-lines{grid-template-columns:1fr 1fr}}
+
+#viewManagement .owner-space-category-content input:not([type=checkbox]),#viewManagement .owner-space-category-content select,#viewManagement .owner-space-category-content textarea{background:#17263b!important;color:#e8edf5!important;border-color:#526783!important}
+#viewManagement .owner-space-category-content button{background:#17263b!important;color:#e1c16e!important;border:1px solid #b99a52!important}
+#viewManagement .under-construction-admin-card .construction-switch-row{flex-direction:row;align-items:center}
+#viewManagement .under-construction-admin-card .construction-status-pill{margin-left:auto;order:1}
+#viewManagement .under-construction-admin-card .construction-switch{order:2}
+#viewManagement .developer-storage-compact-card{border:0!important}
