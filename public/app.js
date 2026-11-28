@@ -1852,7 +1852,8 @@ document
       // Spaces stay inside this app shell; never open a separate browser tab.
       // Keep the Rooms dropdown expanded while switching between other
       // navigation destinations. Its open state is independent of the active view.
-      state.view = requestedView;
+      const openingAdminLogs=requestedView==="adminLogs";
+      state.view = openingAdminLogs ? "management" : requestedView;
 
       // Close the mobile navigation immediately so it cannot cover the selected view
       // while profile/settings data is loading.
@@ -1868,6 +1869,12 @@ document
         );
 
       await renderView();
+      if(openingAdminLogs){
+        const logs=mcGetById("adminActivityLogsDropdown"),logsView=mcGetById("viewAdminLogs");
+        if(logs&&logsView){logs.remove();logsView.appendChild(logs);}
+        state.view="adminLogs";
+        document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="adminLogs"));
+      }
 
       // Defensive mobile recovery: ensure My Profile never opens as an empty black view.
       if (state.view === "profile") {
