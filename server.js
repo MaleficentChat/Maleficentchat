@@ -1725,7 +1725,7 @@ app.get(
   "/api/bootstrap",
   (req,res)=>
     res.json({
-      user:(()=>{const u=current(req);return u?{...safeUser(u),invisible:!!u.invisible,hideMode:!!u.hideMode,deadMode:!!u.deadMode}:null;})(),
+      user:(()=>{const u=current(req);return u?{...safeUser(u),muteReason:u.muteReason||"",invisible:!!u.invisible,hideMode:!!u.hideMode,deadMode:!!u.deadMode}:null;})(),
 
       ranks:ranks.map(r=>({
         id:r,
