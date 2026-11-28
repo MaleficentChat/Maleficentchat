@@ -12290,3 +12290,12 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 /* Real media sticker pack tiles: GIF, PNG, WebP */
 .mc-sticker-picker .mc-media-sticker img{width:100%!important;height:100%!important;max-width:58px!important;max-height:58px!important;object-fit:contain!important;display:block!important;border-radius:5px!important;background:transparent!important;}
 .mc-sticker-picker .mc-sticker-choice.mc-media-sticker{padding:5px!important;}
+
+/* Sticker picker alignment and 75px sticker display across room chat and DMs */
+.mc-sticker-picker,.mc-sticker-picker *{box-sizing:border-box!important;}
+.mc-sticker-picker{width:100%;max-width:100%;min-width:0;margin:0 auto!important;overflow:hidden!important;}
+.mc-sticker-picker-head,.mc-sticker-tabs{width:100%;margin-left:0!important;margin-right:0!important;}
+.mc-sticker-content{width:100%;max-width:100%;margin:0!important;padding:0!important;overflow-x:hidden!important;}
+.mc-sticker-picker .mc-sticker-grid{width:100%;max-width:100%;margin:0!important;justify-content:center!important;align-content:start!important;}
+.mc-sticker-picker .mc-media-sticker img{width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;}
+.mc-sent-sticker{display:block!important;width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;border-radius:8px!important;}
