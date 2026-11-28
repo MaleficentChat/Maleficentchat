@@ -12202,3 +12202,16 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #viewRooms.chatting .composer .composer-voice-btn{grid-column:3!important;grid-row:1!important;}
 #viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important;}
 #viewRooms.chatting .composer-file-name{position:absolute!important;left:50px!important;bottom:calc(100% + 3px)!important;max-width:calc(100% - 130px)!important;z-index:42!important;pointer-events:none!important;}
+
+/* Shared sticker presentation and motion: room chat and PMs use the same animated sticker renderer. */
+.mc-animated-sticker{display:inline-flex;align-items:center;justify-content:center;line-height:1;transform-origin:center;filter:drop-shadow(0 3px 4px rgba(0,0,0,.22));}
+.mc-animated-sticker>span{display:inline-flex;align-items:center;justify-content:center;padding:.12em .18em;border-radius:.32em;background:rgba(255,255,255,.08);}
+.mc-animated-sticker[data-motion="1"]{animation:mcStickerBounce 1.35s ease-in-out infinite;}
+.mc-animated-sticker[data-motion="2"]{animation:mcStickerWiggle 1.8s ease-in-out infinite;}
+.mc-animated-sticker[data-motion="3"]{animation:mcStickerPulse 1.55s ease-in-out infinite;}
+.mc-animated-sticker[data-motion="4"]{animation:mcStickerFloat 2.1s ease-in-out infinite;}
+@keyframes mcStickerBounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes mcStickerWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes mcStickerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes mcStickerFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.mc-animated-sticker{animation:none!important}}
