@@ -8383,7 +8383,7 @@ async function toggleReportDropdown(refresh=false){
       }).slice(0,100);
       const rows=filtered.map(r=>{
         const snap=r.messageSnapshot||{};
-        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">View Profile</button>`:""}<button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>${st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button><button class="mini" data-report-dismiss="${esc(r.id)}">Dismiss</button>`:""}</div></article>`;}
+        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button><button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>${st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}</div></article>`;}
 
         const who=r.reportedUserUsername||snap.username||"Unknown";
         const category=r.category||(r.conversationUserId?"Private message":r.messageId?"Message":"Profile");
@@ -8395,10 +8395,10 @@ async function toggleReportDropdown(refresh=false){
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
           ${r.conversationUserId?'<small class="report-evidence-hint">🔒 Private-message evidence available</small>':""}</div>
           <div class="toolbar report-manager-actions">
-          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">View messages</button>`:""}
+          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:""}
           ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
           <button class="mini" data-report-assign="${esc(r.id)}">Assign staff</button>
-          ${r.messageId?`<button class="mini danger" data-report-delete-message="${esc(r.messageId)}">Delete reported message</button>`:""}
+          
           ${st!=="RESOLVED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
           </div></article>`;
       }).join("");
@@ -8407,7 +8407,7 @@ async function toggleReportDropdown(refresh=false){
       const count=box.querySelector("#reportManagerCount");
       if(count)count.textContent=`Showing ${filtered.length} of ${allReports.length} reports`;
       box.querySelectorAll("[data-report-moderate]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");moderate(b.dataset.reportModerate);});
-      box.querySelectorAll("[data-report-evidence]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewPrivateMessageReport(b.dataset.reportEvidence);});
+      box.querySelectorAll("[data-report-evidence]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewPrivateMessageReport(b.dataset.reportEvidence);});\n      box.querySelectorAll("[data-report-evidence-message]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");viewReportEvidence(b.dataset.reportEvidenceMessage);});
       box.querySelectorAll("[data-report-resolve]").forEach(b=>b.onclick=async()=>{await resolveReport(b.dataset.reportResolve);await toggleReportDropdown(true);});
       box.querySelectorAll("[data-report-dismiss]").forEach(b=>b.onclick=async()=>{await dismissReport(b.dataset.reportDismiss);await toggleReportDropdown(true);});
       box.querySelectorAll("[data-report-assign]").forEach(b=>b.onclick=async()=>{await assignReport(b.dataset.reportAssign);await toggleReportDropdown(true);});
@@ -9156,4 +9156,20 @@ function showKickLock(until,reason="Community rules"){
 function showBanLock(reason="Community rules"){
   const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="ban";
   box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">🚫</div><h1>Access Restricted</h1><p class="mc-lock-subtitle">Your account has been banned from Maleficent Chat.</p><div class="action-lock-reason"><b>Ban reason</b><br>${esc(reason||"Community rules")}</div><p class="mc-lock-contact">Contact administration if you believe this was issued in error.</p></div>`;box.classList.remove("hidden");
+}
+async function viewReportEvidence(reportId){
+  try{
+    const data=await api("/api/staff/dashboard"),report=(data.reports||[]).find(item=>String(item.id)===String(reportId));
+    if(!report){toast("Report evidence could not be found.");return;}
+    const snap=report.messageSnapshot||{},attachment=snap.attachment||{},url=String(attachment.url||"");
+    let media="";
+    if((/^https?:\\/\\//i.test(url)||url.startsWith("/uploads/"))){
+      const safe=esc(url),type=String(attachment.type||"").toLowerCase();
+      if(type.startsWith("image/"))media=`<img class="mc-report-evidence-media" src="${safe}" alt="Reported media">`;
+      else if(type.startsWith("video/"))media=`<video class="mc-report-evidence-media" controls preload="metadata" src="${safe}"></video>`;
+      else if(type.startsWith("audio/"))media=`<audio controls src="${safe}"></audio>`;
+      else media=`<a href="${safe}" target="_blank" rel="noopener">Open reported attachment</a>`;
+    }
+    modal(`<section class="mc-report-evidence"><h2>📎 Report Evidence</h2><div class="mc-report-evidence-meta"><b>@${esc(report.reportedUserUsername||snap.username||"Unknown")}</b><small>${esc(report.category||"Reported message")} · ${esc(fmt(report.time))}</small></div><div class="mc-report-evidence-message">${esc(snap.text||report.messagePreview||"Message content unavailable")}</div>${media}<p><b>Report reason</b><br>${esc(report.reason||"No reason provided")}</p>${report.assignedToUsername?'<small>Assigned to @'+esc(report.assignedToUsername)+'</small>':''}</section>`);
+  }catch(error){toast(error.message||"Could not load report evidence.");}
 }
