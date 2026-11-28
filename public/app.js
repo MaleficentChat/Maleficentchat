@@ -8393,7 +8393,7 @@ async function toggleReportDropdown(refresh=false){
           <div class="report-dropdown-copy"><b>${esc(category)} · @${esc(who)}</b><span>${esc(snap.text||r.messagePreview||r.reason||"No report text supplied")}</span>
           <small>Reported by @${esc(r.reporterUsername||"Unknown")} · ${fmt(r.time)} · ${esc(st)}</small>
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
-          ${r.conversationUserId?'<small class="report-evidence-hint">🔒 Private-message evidence available</small>':""}</div>
+          ${r.conversationUserId?'<small class="report-evidence-hint"></small>':""}</div>
           <div class="toolbar report-manager-actions">
           ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`}
           ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
