@@ -2473,13 +2473,13 @@ const MC_STICKERS=[
 "🤠","😎","🥳","😂","🤣","😊","😍","🥰","😘","🤗","🤩","😜","😝","🤪","😏","🙃","😇","🥹","😭","😤","😡","🤯","😱","😴","🤔","🫡","🤭","🫣","🤫","🤓","👻","💀","🤖","👽","🎃","😈","👑","🧙","🦄","🐸","🐵","🐶","🐱","🐼","🐻","🐨","🐯","🦁","🐮","🐷","🐰","🦊","🐹","🐭","🐔","🐧","🦋","🐝","🐞","🦖","🐢","🐙","🦀","🐬","🐳","🦈","🦩","🦚","🦜","🦔","🐣","🐥","🐾","🌈","☀️","🌙","⭐","✨","💫","⚡","🔥","💥","🎉","🎊","🎈","🎁","🎀","💎","💍","👗","👠","👜","💅","💄","🧸","🍓","🍒","🍉","🍍","🍕","🍟","🍔","🍩","🍪","🍰","🧁","☕","🥤","🍿","🧋","🌹","🌻","🌷","💐","❤️","🩷","💜","💙","💚","🫶"
 ];
 function stickerPickerMarkup(gridId,dm=false){
- return '<div class="mc-sticker-picker"><div class="mc-sticker-picker-head"><h2>Stickers</h2><span class="mc-sticker-picker-subtitle">Choose a sticker</span></div><div class="mc-sticker-tabs" role="tablist" aria-label="Sticker formats"><button type="button" class="mc-sticker-tab active" data-sticker-tab="current" role="tab" aria-selected="true">Current</button><button type="button" class="mc-sticker-tab" data-sticker-tab="gif" role="tab" aria-selected="false">GIF</button><button type="button" class="mc-sticker-tab" data-sticker-tab="png" role="tab" aria-selected="false">PNG</button><button type="button" class="mc-sticker-tab" data-sticker-tab="webp" role="tab" aria-selected="false">WebP</button></div><div class="mc-sticker-content" id="'+gridId+'"></div></div>';
+ return '<div class="mc-sticker-picker"><div class="mc-sticker-picker-head"><h2>Stickers</h2><span class="mc-sticker-picker-subtitle">Choose a sticker</span></div><div class="mc-sticker-tabs" role="tablist" aria-label="Sticker formats"><button type="button" class="mc-sticker-tab active" data-sticker-tab="current" role="tab" aria-selected="true">Current</button><button type="button" class="mc-sticker-tab" data-sticker-tab="gif" role="tab" aria-selected="false">GIF</button><button type="button" class="mc-sticker-tab" <button type="button" class="mc-sticker-tab" data-sticker-tab="webp" role="tab" aria-selected="false">WebP</button></div><div class="mc-sticker-content" id="'+gridId+'"></div></div>';
 }
 const MC_GIF_STICKERS=[{url:"https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif",preview:"https://media.giphy.com/media/ICOgUNjpvO0PC/200.gif",title:"Happy"},{url:"https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",preview:"https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/200.gif",title:"Love"},{url:"https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif",preview:"https://media.giphy.com/media/MDJ9IbxxvDUQM/200.gif",title:"Laugh"},{url:"https://media.giphy.com/media/111ebonMs90YLu/giphy.gif",preview:"https://media.giphy.com/media/111ebonMs90YLu/200.gif",title:"Dance"},{url:"https://media.giphy.com/media/ASd0Ukj0y3qMM/giphy.gif",preview:"https://media.giphy.com/media/ASd0Ukj0y3qMM/200.gif",title:"Excited"},{url:"https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/giphy.gif",preview:"https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/200.gif",title:"Wow"},{url:"https://media.giphy.com/media/3o7TKTDn976rzVgky4/giphy.gif",preview:"https://media.giphy.com/media/3o7TKTDn976rzVgky4/200.gif",title:"No"}];
 const MC_IMAGE_STICKERS=["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f436","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929"];
 function renderStickerTab(grid,tab,peerId=null){
  if(tab==="current"){grid.innerHTML='<div class="mc-sticker-grid">'+MC_STICKERS.map((emoji,index)=>'<button type="button" class="mc-sticker-choice" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-animated-sticker" data-motion="'+(index%4+1)+'"><span>'+emoji+'</span></span></button>').join("")+'</div>';return;}
- const list=tab==="gif"?MC_GIF_STICKERS:MC_IMAGE_STICKERS,ext=tab==="gif"?"gif":tab==="png"?"png":"webp";
+ const list=tab==="gif"?MC_GIF_STICKERS:MC_IMAGE_STICKERS,ext=tab==="gif"?"gif":"webp";
  const rows=list.map(item=>{const url=tab==="gif"?item.url:"https://fonts.gstatic.com/s/e/notoemoji/latest/"+item+"/"+(ext==="png"?"512.png":"512.webp"),preview=tab==="gif"?item.preview:url,title=tab==="gif"?item.title:item;return '<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(url)+'" data-sticker-type="image/'+ext+'" data-sticker-title="'+esc(title)+'" aria-label="Send '+esc(title)+' sticker"><img src="'+esc(preview)+'" alt="'+esc(title)+'" loading="lazy"></button>';}).join("");
  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>';
 }
@@ -2493,7 +2493,7 @@ function setupStickerPicker(gridId,peerId=null){
   renderStickerTab(grid,tab.dataset.stickerTab,peerId);
  });
  grid.addEventListener("click",async event=>{
-  const choice=event.target.closest("[data-sticker]");if(!choice||busy)return;
+  const choice=event.target.closest("[data-sticker], [data-sticker-media]");if(!choice||busy)return;
   busy=true;grid.querySelectorAll("button").forEach(button=>button.disabled=true);
   try{
    let result;
@@ -3530,7 +3530,7 @@ function messageHTML(message) {
     }else if(type.startsWith("video/")){
       attachment='<video class="message-video-attachment mc-compact-video" controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
     }else if(type.startsWith("image/")){
-      attachment=imageMediaPreviewHTML(url,"Attachment","main-image-preview");
+      attachment=message.stickerMedia?'<img class="mc-sent-sticker" src="'+esc(url)+'" alt="Sticker" loading="lazy">' : imageMediaPreviewHTML(url,"Attachment","main-image-preview");
     }else if(type.startsWith("audio/")){
       attachment='<audio class="mc-compact-audio" controls preload="metadata" src="'+esc(url)+'"></audio>';
     }else{
@@ -5326,7 +5326,7 @@ function dmMediaPreviewHTML(message){
  if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
  if(attachment?.url){
   const url=esc(attachment.url),type=String(attachment.type||"");
-  if(type.startsWith("image/"))return imageMediaPreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
+  if(type.startsWith("image/"))return message.stickerMedia?'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">' : imageMediaPreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
   if(type.startsWith("video/"))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+url+'"></video>';
   if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
   return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
