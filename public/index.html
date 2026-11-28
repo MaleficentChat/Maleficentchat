@@ -323,8 +323,6 @@
   <div id="viewWallet" class="view hidden"><div class="topbar"><div><h2>🏦 MC Wallet</h2><p class="muted">Diamonds, Gold, rewards and secure transfers.</p></div></div><div id="walletRoot"></div></div>
   <div id="viewStaffApplications" class="view hidden"><div id="staffApplicationFormRoot"></div></div>
   <div id="viewManagement" class="view hidden">
-  <div id="viewAdminLogs" class="view hidden"></div>
-  <div id="viewAdminLogs" class="view hidden"></div>
     <div class="topbar management-space-topbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div><h2 id="managementSpaceTitle">🛡️ Management Space</h2><p class="muted" id="managementSpaceDescription">Tools available to your rank and individual permissions.</p></div>
       <button class="mini primary management-space-back" type="button" onclick="returnToMainChat()">← Back to Main Chat</button>
@@ -332,6 +330,7 @@
     <div id="staff"></div>
     <div id="owner" class="hidden"></div>
   </div>
+  <div id="viewAdminLogs" class="view hidden"></div>
   <div id="viewWall" class="view hidden"><div class="topbar"><div><h2 id="wallViewTitle">🌘 Shadow Feed</h2><p class="muted">Private by default: posts are visible to accepted friends. Choose “Close Friends only” to share with just the people you select.</p></div><div class="toolbar"><button class="mini" id="manageCloseFriends" type="button">💚 Close Friends</button><button class="mini" id="wallSavedToggle" type="button" aria-pressed="false">🔖 Saved posts</button><button class="mini" id="wallFriendsToggle" type="button" aria-pressed="false">💜 Friends activity</button><button class="mini" id="wallReelsToggle" type="button" aria-pressed="false">🎬 Reels</button><button class="primary" id="newWallAdd" type="button">＋ Add</button><button class="mini" id="newWallReel" type="button" style="display:none" aria-hidden="true" tabindex="-1">Reel</button><button class="mini" id="newWallPost" type="button" hidden style="display:none!important" aria-hidden="true" tabindex="-1">Post</button></div></div><div id="wallFeed" class="wall-feed"></div></div>
   <div id="viewSuggestions" class="view hidden"><div class="topbar"><div><h2>💡 Suggestions</h2><p class="muted">Report a feature that is not working, suggest an improvement, or request an additional feature.</p></div></div><section class="card suggestions-submit-card"><form id="suggestionForm" class="stack"><label for="suggestionCategory">Reason for suggestion</label><select id="suggestionCategory" required><option value="Feature not working">Feature not working</option><option value="Improvement suggestion">Improvement suggestion</option><option value="Additional feature">Additional feature</option></select><label for="suggestionDescription">Describe your suggestion</label><textarea id="suggestionDescription" rows="5" maxlength="4000" required placeholder="Describe the issue or feature in detail…"></textarea><div class="toolbar"><span class="muted">Only the Developer can view submitted suggestions.</span><button class="primary" type="submit">Submit suggestion</button></div></form></section><div id="suggestionsList" class="stack"></div></div>
   <div id="viewShop" class="view hidden"><div class="topbar"><div><h2>🛍️ Premium / SVIP</h2><p class="muted">Premium requests and gold-funded temporary SVIP.</p></div></div><div id="rankShop" class="shop-grid"></div></div>
@@ -475,7 +474,7 @@
   document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!panel.classList.contains("hidden"))hide();});
 })();
 </script>
-<script src="/app.js?v=developer-space-20261129-6"></script>
+<script src="/app.js?v=developer-space-20261129-8"></script>
 <script src="/navigation-panels.js?v=20261119-2"></script>
 <script src="/ai-companion.js?v=premium-studio-20261114-2"></script>
 <script src="/calls.js?v=helper-isolation-20261121a"></script>
