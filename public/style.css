@@ -12278,3 +12278,11 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-report-evidence-message{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2,var(--surface-2));white-space:pre-wrap;overflow-wrap:anywhere}
 .mc-report-evidence-media{display:block;width:auto;height:auto;max-width:min(100%,420px);max-height:340px;object-fit:contain;border-radius:12px}
 .mc-report-evidence audio{max-width:100%}
+
+
+/* Sticker picker: compact, clean four-column tiles on mobile. */
+.mc-sticker-picker .mc-sticker-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;padding:5px!important;}
+.mc-sticker-picker .mc-sticker-choice{display:grid!important;place-items:center!important;aspect-ratio:1/1!important;min-height:0!important;height:auto!important;padding:4px!important;overflow:hidden!important;border-radius:10px!important;}
+.mc-sticker-picker .mc-sticker-choice .mc-animated-sticker{min-height:0!important;width:100%!important;font-size:28px!important;filter:none!important;}
+.mc-sticker-picker .mc-sticker-choice .mc-animated-sticker>span{padding:0!important;background:transparent!important;}
+.mc-sticker-picker .mc-sticker-content{overflow-y:auto!important;overscroll-behavior:contain!important;}
