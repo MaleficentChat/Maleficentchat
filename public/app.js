@@ -253,7 +253,7 @@ function uploadProgressCard(id,fileName){
   const cancel=document.createElement("button");cancel.type="button";cancel.className="mc-upload-cancel";cancel.textContent="Cancel upload";
   card.append(heading,track,details,cancel);root.appendChild(card);
   const item={card,fill,percent,status,size,cancel,xhr:null,cancelled:false};
-  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}};
+  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}});
   activeUploadCards.set(id,item);
   return item;
 }
