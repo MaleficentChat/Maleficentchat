@@ -12272,3 +12272,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-lock-button{padding:12px 18px;border:1px solid var(--border-strong);border-radius:12px;background:var(--panel-2);color:var(--text);font-weight:700}
 .mc-lock-button.disabled{opacity:.6}
 .mc-lock-themed .action-lock-reason{background:var(--panel-2,var(--surface-2));border-color:var(--border-strong,var(--border));color:var(--text)}
+
+.mc-report-evidence{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mc-report-evidence-meta{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:10px;background:var(--panel-2,var(--surface-2));border:1px solid var(--border)}
+.mc-report-evidence-message{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2,var(--surface-2));white-space:pre-wrap;overflow-wrap:anywhere}
+.mc-report-evidence-media{display:block;width:auto;height:auto;max-width:min(100%,420px);max-height:340px;object-fit:contain;border-radius:12px}
+.mc-report-evidence audio{max-width:100%}
