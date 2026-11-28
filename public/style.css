@@ -12286,3 +12286,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-sticker-choice .mc-animated-sticker{min-height:0!important;width:100%!important;font-size:28px!important;filter:none!important;}
 .mc-sticker-picker .mc-sticker-choice .mc-animated-sticker>span{padding:0!important;background:transparent!important;}
 .mc-sticker-picker .mc-sticker-content{overflow-y:auto!important;overscroll-behavior:contain!important;}
+
+/* Real media sticker pack tiles: GIF, PNG, WebP */
+.mc-sticker-picker .mc-media-sticker img{width:100%!important;height:100%!important;max-width:58px!important;max-height:58px!important;object-fit:contain!important;display:block!important;border-radius:5px!important;background:transparent!important;}
+.mc-sticker-picker .mc-sticker-choice.mc-media-sticker{padding:5px!important;}
