@@ -12215,3 +12215,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @keyframes mcStickerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes mcStickerFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.mc-animated-sticker{animation:none!important}}
+
+/* Compact YouTube media previews: requested 220px width */
+.youtube-message{width:min(100%,220px)!important;max-width:220px!important;}
+.youtube-message iframe{width:100%!important;max-width:220px!important;}
