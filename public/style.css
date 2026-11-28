@@ -12310,3 +12310,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-sticker-choice{width:75px!important;height:75px!important;min-width:75px!important;max-width:75px!important;min-height:75px!important;max-height:75px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}
 .mc-sticker-picker .mc-media-sticker img{width:75px!important;height:75px!important;max-width:75px!important;max-height:75px!important;object-fit:contain!important;display:block!important;margin:auto!important;}
 @media(max-width:380px){.mc-sticker-picker .mc-sticker-grid{grid-template-columns:repeat(3,75px)!important;}}
+
+/* Sticker picker cleanup: only Current emoji and WebP tabs; emoji tiles have no box. */
+.mc-sticker-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+.mc-sticker-picker .mc-emoji-only{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;padding:0!important;}
+.mc-sticker-picker .mc-emoji-only-art{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;font-size:42px!important;line-height:1!important;filter:none!important;}
+.mc-sticker-picker .mc-emoji-only::before,.mc-sticker-picker .mc-emoji-only::after{display:none!important;content:none!important;}
