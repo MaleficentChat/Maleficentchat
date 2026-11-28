@@ -5265,7 +5265,7 @@ function quotedMessagePreviewHTML(message){
   if(!message)return "Message";
   const text=message.text?esc(String(message.text).slice(0,160)):"";
   const attachment=message.attachment||{},safeUrl=esc(attachment.url||"");
-  if(message.stickerEmoji)return '<span class="mc-quote-sticker">'+esc(message.stickerEmoji)+'</span>';
+  if(message.stickerEmoji)return '<span class="mc-quote-sticker mc-animated-sticker" data-motion="'+Number(message.stickerMotion||1)+'"><span>'+esc(message.stickerEmoji)+'</span></span>';
   const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
   if(doodle)return '<span class="mc-quote-media">✏️ Doodle</span><img class="mc-quote-thumb" src="'+esc(doodle)+'" alt="Doodle preview" loading="lazy">';
   if(message.youtube?.videoId)return '<span class="mc-quote-media">▶️ '+esc(message.youtube.title||"YouTube video")+'</span><img class="mc-quote-thumb" src="https://i.ytimg.com/vi/'+esc(message.youtube.videoId)+'/mqdefault.jpg" alt="YouTube thumbnail" loading="lazy">';
