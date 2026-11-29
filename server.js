@@ -3088,6 +3088,17 @@ function malReply(user,rawText){
   return "✨ I'm here, @"+(user.displayName||user.username)+". Try @Mal time, @Mal date, or @Mal help.";
 }
 
+app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
+  if(!room)return res.status(404).json({error:"Room not found"});
+  if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
+  const {rows}=await pool.query("SELECT data FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1",[Number(req.params.id),String(req.params.messageId)]);
+  const message=rows[0]?.data;
+  if(!message||message.deleted||message.expiresAt&&Number(message.expiresAt)<=Date.now())return res.status(404).json({error:"Original message is no longer available."});
+  res.json({message:{...message,avatar:message.avatar||(db.users.find(user=>String(user.id)===String(message.userId))?.avatar||""),roomRank:roomRole(room.id,message.userId)}});
+});
+
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
