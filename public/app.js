@@ -6264,7 +6264,7 @@ async function staffFeatureBlockModal(user){
 }
 
 function rankFromProfile(user){
-  const actorRank=String(state.user?.rank||"MEMBER").toUpperCase();
+  const actorRank=rankSystem.normalize(state.user?.rank);
   const isOwner=actorRank==="DEVELOPER" || (state.user?.username==="Maleficent" && actorRank==="OWNER");
   const isCoowner=actorRank==="COOWNER";
   const isElite=actorRank==="ELITE";
