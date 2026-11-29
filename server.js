@@ -5530,7 +5530,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
       const application=appResult.rows[0],target=findUser(application.user_id);
       if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Applicant account not found.'});}
       if(target.username==='Maleficent'||String(target.rank).toUpperCase()==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
-      const ownerPower=String(actor.rank).toUpperCase()==='DEVELOPER'||(String(actor.rank).toUpperCase()==='OWNER'&&actor.username==='Maleficent');
+      const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
       const actorRankNow=rankSystem.normalize(actor.rank);
       if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
 
@@ -6577,7 +6577,7 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actorRank=String(actor.rank||'MEMBER').toUpperCase();
   const coownerPower=actorRank==='COOWNER';
   const elitePower=actorRank==='ELITE';
-  const ownerPower=actorRank==='OWNER'&&actor.username===DEFAULT_OWNER;
+  const ownerPower=actorRank==='OWNER';
   const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'ELITE':'MOD'));
   if(!ownerPower&&rankOrder[String(nr).toUpperCase()]>rankOrder[grantCeiling]) return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
   if(rankOrder[String(target.rank||'MEMBER').toUpperCase()]>=rankOrder[actorRank]) return res.status(403).json({error:'You cannot change an equal or higher rank.'});
