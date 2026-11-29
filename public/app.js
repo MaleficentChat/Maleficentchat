@@ -7950,11 +7950,8 @@ async function loadOwner() {
     };
     const auditTypes = [
       ["deleted_messages","Deleted messages","MESSAGE_DELETE, DELETE_MESSAGE, MESSAGE_DELETED"],
-      ["edited_messages","Edited messages","MESSAGE_EDIT, EDIT_MESSAGE, MESSAGE_UPDATED"],
       ["rank_changes","Rank changes","RANK_CHANGE, USER_RANK, RANK_UPDATE"],
-      ["account_changes","Account changes","ACCOUNT_MODIFY, USER_UPDATE, ACCOUNT_UPDATE"],
-      ["login_activity","Login / logout activity","LOGIN, LOGOUT"],
-      ["invisible_mode","Invisible mode changes","INVISIBLE_MODE"],
+      ["account_changes","Account changes & registrations","ACCOUNT_MODIFY, USER_UPDATE, ACCOUNT_UPDATE, USER_REGISTER"],
       ["feature_permissions","Feature permission changes","FEATURE_ACCESS_BULK_SAVE, FEATURE_ACCESS"],
       ["moderation_actions","Bans, mutes and kicks","BAN, UNBAN, MUTE, KICK, MODERATION"],
       ["reports","Reports and report resolution","REPORT"],
