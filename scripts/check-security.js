@@ -157,14 +157,12 @@ const staffAccessStart = server.indexOf("function canAccessStaffTarget(actor,tar
 const staffAccessEnd = server.indexOf("\n}", staffAccessStart);
 assert.ok(staffAccessStart >= 0 && staffAccessEnd > staffAccessStart,
   "shared staff-target authorization helper must exist");
-const rankListStart = server.indexOf("const ranks=[");
-const rankListEnd = server.indexOf("];", rankListStart);
-assert.ok(rankListStart >= 0 && rankListEnd > rankListStart,
-  "role ordering must exist for staff-target policy tests");
-const rankNames = [...server.slice(rankListStart, rankListEnd).matchAll(/\"([A-Z_]+)\"/g)].map(match => match[1]);
+const rankCatalog = require("../public/rank-system.js");
+const rankNames = rankCatalog.definitions.map(rank => rank.key);
 const vm = require("node:vm");
 const policyContext = {
-  rankOrder: Object.fromEntries(rankNames.map((rank, index) => [rank, index])),
+  rankSystem: rankCatalog,
+  rankOrder: rankCatalog.order,
   DEFAULT_OWNER: "Maleficent"
 };
 vm.runInNewContext(`${server.slice(staffAccessStart, staffAccessEnd + 2)}\nglobalThis.canAccessStaffTarget = canAccessStaffTarget;`, policyContext);
