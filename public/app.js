@@ -1869,9 +1869,8 @@ document
         );
 
       if(openingAdminLogs){
-        state.view="management";
-        await renderView(); // create/organize the staff-space DOM and move Admin Logs out
-        state.view="adminLogs";
+        await renderView(); // Load the audit view directly; do not build the entire Staff/Owner dashboard first.
+        return;
       }
       await renderView();
 
@@ -2113,6 +2112,23 @@ async function renderView() {
 
     case "staffApplications":
       return loadStaffApplication();
+
+    case "adminLogs": {
+      const host=mcGetById("viewAdminLogs");
+      if(!host)return;
+      host.innerHTML='<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button></form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>';
+      const target=mcGetById("systemAuditRows");
+      const loadAudit=async(query="")=>{
+        if(!target)return;
+        target.innerHTML='<p class="muted">Loading…</p>';
+        try{const result=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));target.innerHTML=(result.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events are visible for your rank or search.</p>';}
+        catch(error){target.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
+      };
+      loadAudit();
+      mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
+      mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
+      return;
+    }
 
     case "management": {
       const rank=String(state.user?.rank||"").toUpperCase();
