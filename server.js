@@ -5322,11 +5322,12 @@ function auditVisibilityKey(row){
   const action=String(row?.action||"").toUpperCase();
   const source=String(row?.source||"").toUpperCase();
   if(/FEATURE_ACCESS/.test(action))return "feature_permissions";
-  if(/INVISIBLE_MODE/.test(action))return "invisible_mode";
-  if(/LOGIN|LOGOUT/.test(action))return "login_activity";
+  if(/INVISIBLE_MODE/.test(action))return null;
+  if(/LOGIN|LOGOUT/.test(action)&&!/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return null;
+  if(/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return "account_changes";
   if(/RANK/.test(action))return "rank_changes";
   if(/MESSAGE.*DELETE|DELETE.*MESSAGE/.test(action))return "deleted_messages";
-  if(/MESSAGE.*EDIT|EDIT.*MESSAGE/.test(action))return "edited_messages";
+  if(/MESSAGE.*EDIT|EDIT.*MESSAGE/.test(action))return null;
   if(/REPORT/.test(action))return "reports";
   if(/BAN|UNBAN|MUTE|KICK|WARN|MODERAT/.test(action))return "moderation_actions";
   if(/ROOM/.test(action))return "room_changes";
@@ -5344,7 +5345,9 @@ function filterAuditRowsForRank(rows,user){
   const rankNames=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
   const viewerRank=String(user?.rank||"MEMBER").toUpperCase(), viewerLevel=rankNames.indexOf(viewerRank);
   return (rows||[]).filter(row=>{
-    const key=auditVisibilityKey(row), rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
+    const key=auditVisibilityKey(row);
+    if(!key)return false;
+    const rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
     if(rule.enabled===false)return false;
     const minimum=rankNames.indexOf(String(rule.minimumRank||"ADMIN").toUpperCase());
     return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
@@ -6193,7 +6196,7 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
 
   if(req.body.auditLogVisibility!==undefined){
     const incoming=req.body.auditLogVisibility;
-    const keys=["deleted_messages","edited_messages","rank_changes","account_changes","login_activity","invisible_mode","feature_permissions","moderation_actions","reports","room_changes","gold_transactions","site_settings","private_messages","file_uploads","profile_changes","staff_actions"];
+    const keys=["deleted_messages","rank_changes","account_changes","feature_permissions","moderation_actions","reports","room_changes","gold_transactions","site_settings","private_messages","file_uploads","profile_changes","staff_actions"];
     const allowedRanks=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid audit log visibility settings."});
     const next={...(db.settings.audit_log_visibility||{})};
