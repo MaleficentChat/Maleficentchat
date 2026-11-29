@@ -97,3 +97,14 @@ This document records the audit starting point; it does not claim the rebuild or
 - Updated feature-permission threshold migration so stored legacy rank thresholds normalize rather than resetting to defaults. Feature grant rank arrays now compare normalized aliases.
 - Expanded staff rank assignment feature-grant defaults to include Elite and Guardian.
 - These are focused source changes only; no complete permission matrix or end-to-end test run has been performed. The app has not been deployed.
+
+
+## Verified rank purchase update (2026-11-29)
+
+- Replaced the gold-funded temporary VIP purchase cards in the client shop with Verified rank purchase cards, retaining the same duration/Gold price plans.
+- New purchase API: `POST /api/shop/verified`; legacy `POST /api/shop/vip` is kept as a compatibility alias, but it now grants Verified.
+- Purchase is restricted to canonical User rank, subtracts Gold, sets `rank='verified'`, and stores expiry in the existing `vip_expires_at` column (legacy column name retained to avoid a risky data migration).
+- Expiry logic now expires both old VIP and Verified timed purchases, preserving existing old VIP accounts instead of leaving them indefinitely timed.
+- Rank shop labels changed from Premium/SVIP to Rank Shop; explanatory text now mentions Verified.
+- Existing plan prices/durations unchanged: 200 Gold/7 days, 2,000/30 days, 5,000/90 days, 10,000/365 days.
+- No deployment performed. Source changes committed on the rebuild branch only; runtime/database validation remains outstanding.
