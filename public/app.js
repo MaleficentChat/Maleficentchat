@@ -4946,6 +4946,7 @@ function renderUserProfileModal(user,data={}){
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}<div class="profile-action-hint">Tap ☰ above for profile actions.</div></div>`;
+    }
     else if(tab==='about') box.innerHTML=`<div class="profile-account-details public-profile-account-list">
       ${user.privacy?.bio!==false?`<div class="profile-info-row"><b>💬 About Me</b><span>${esc(user.bio||'This user has not written an About Me yet.')}</span></div>`:''}
       ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
@@ -4955,7 +4956,6 @@ function renderUserProfileModal(user,data={}){
       ${user.privacy?.interests!==false&&user.interests?.length?`<div class="profile-info-row"><b>✨ Interests</b><span>${user.interests.map(x=>esc(x)).join(' · ')}</span></div>`:''}
       ${isSelf?`<div class="profile-actions"><button class="primary" id="editAboutBtn">✏️ Edit About Me</button></div>`:''}
     </div>`;
-    else if(tab==='about') box.innerHTML='';
     else if(tab==='photos') renderProfilePhotos();
 
     else if(tab==='friends'){
