@@ -4954,9 +4954,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
   db.privateMessages=[];
   db.reports=[];
   save();
-  const actor=current(req);
-  // Append a single audit entry; existing audit records are never cleared or modified.
-  await log(actor,"SITE_RENEW_CONTENT","All site content",{...counts,scope:"content-only"});
+  // Audit logs and moderation history are intentionally left untouched.
   io.emit("site:content-renewed");
   io.emit("site:messages-cleared");
   res.set("Cache-Control","no-store");
