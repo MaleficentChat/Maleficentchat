@@ -3642,10 +3642,8 @@ function messageHTML(message) {
 
         if (!quoted) {
           return `
-            <div class="quoted">
-              <div class="quoted-label">
-                ↪ Replying to a message
-              </div>
+            <div class="quoted" onclick="jumpToMessage('${esc(message.replyTo)}')" title="Jump to original message">
+              <div class="quoted-label">↪ Replying to a message · Tap to jump</div>
             </div>
           `;
         }
@@ -4586,12 +4584,28 @@ function cancelReply() {
 }
 
 async function jumpToMessage(id) {
-  let element=document.querySelector(`[data-mid="${CSS.escape(String(id))}"]`);
-  if(!element&&state.currentRoom){
-    try{await refreshRoomMessageList(String(state.currentRoom),{force:true});}catch(error){console.warn("Quote target refresh failed",error);}
-    element=document.querySelector(`[data-mid="${CSS.escape(String(id))}"]`);
+  const targetId=String(id);
+  const findTarget=()=>Array.from(document.querySelectorAll("[data-mid]")).find(node=>String(node.dataset.mid)===targetId);
+  let element=findTarget();
+  const roomId=String(state.currentRoom?.id||state.currentRoom||"");
+  if(!element&&roomId){
+    try{await refreshRoomMessageList(roomId,{force:true});}catch(error){console.warn("Quote target refresh failed",error);}
+    element=findTarget();
   }
-  if(!element){toast("Original message could not be found in the loaded chat history.");return;}
+  if(!element&&roomId){
+    try{
+      const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages/"+encodeURIComponent(targetId));
+      if(result?.message&&String(state.currentRoom?.id||state.currentRoom||"")===roomId){
+        const target={...result.message,roomId};
+        const merged=new Map((state.messages||[]).map(m=>[String(m.id),m]));
+        merged.set(targetId,target);
+        state.messages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+        const list=mcGetById("messages");if(list)list.innerHTML=state.messages.map(messageHTML).join("");
+        element=findTarget();
+      }
+    }catch(error){console.warn("Targeted quote lookup failed",error);}
+  }
+  if(!element){toast("Original message could not be found or is no longer available.");return;}
   element.scrollIntoView({behavior:"smooth",block:"center"});
   element.classList.add("quote-highlight");
   setTimeout(()=>element.classList.remove("quote-highlight"),2200);
@@ -5776,12 +5790,27 @@ function cancelDMReply() {
 }
 
 async function jumpToDMMessage(id) {
-  let element=document.querySelector(`[data-dmid="${CSS.escape(String(id))}"]`);
-  if(!element&&state.dmUserId){
-    try{await refreshActiveDMMessageList(String(state.dmUserId));}catch(error){console.warn("DM quote target refresh failed",error);}
-    element=document.querySelector(`[data-dmid="${CSS.escape(String(id))}"]`);
+  const targetId=String(id);
+  const findTarget=()=>Array.from(document.querySelectorAll("[data-dmid]")).find(node=>String(node.dataset.dmid)===targetId);
+  let element=findTarget();
+  const peerId=String(state.dmUserId||"");
+  if(!element&&peerId){
+    try{await refreshActiveDMMessageList(peerId);}catch(error){console.warn("DM quote target refresh failed",error);}
+    element=findTarget();
   }
-  if(!element){toast("Original message could not be found in this conversation.");return;}
+  if(!element&&peerId){
+    try{
+      const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/messages/"+encodeURIComponent(targetId));
+      if(result?.message&&String(state.dmUserId||"")===peerId){
+        const merged=new Map((state.dmMessages||[]).map(m=>[String(m.id),m]));
+        merged.set(targetId,result.message);
+        state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+        const list=mcGetById("dmMessages");if(list)list.innerHTML=state.dmMessages.map(m=>dmMessageHTML(m,state.dmMessages,state.dmPeerUser||{})).join("");
+        element=findTarget();
+      }
+    }catch(error){console.warn("Targeted DM quote lookup failed",error);}
+  }
+  if(!element){toast("Original message could not be found or is no longer available.");return;}
   element.scrollIntoView({behavior:"smooth",block:"center"});
   element.classList.add("quote-highlight");
   setTimeout(()=>element.classList.remove("quote-highlight"),2200);
