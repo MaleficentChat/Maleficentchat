@@ -88,3 +88,12 @@ This document records the audit starting point; it does not claim the rebuild or
 - Local Node syntax and alias checks passed for the catalog: 13 definitions and tested aliases (Royal, Commissor, Chief Commissor, Instructor, SVIP, Moderator, User).
 
 **Not complete:** the backend feature grant maps, rank assignment ceilings, server-side authorization edge cases, database migration, rank dropdown text, shop/subscription entitlement preservation, badge image assets, Android client, comprehensive permission matrix, end-to-end tests, and deployment remain to be audited and implemented. No live deployment has been made.
+
+
+## Permission/grant implementation progress (continued)
+
+- Updated staff rank assignment UI/server ceilings: Staff up to Mod; CoOwner up to Elite; Elite up to CoOwner; Owner up to Owner. Developer is excluded from the Owner selector and protected by the owner endpoint.
+- Updated staff application review/grant roles and rank choices to canonical staff labels. Grant checks normalize legacy rank aliases before comparison.
+- Updated feature-permission threshold migration so stored legacy rank thresholds normalize rather than resetting to defaults. Feature grant rank arrays now compare normalized aliases.
+- Expanded staff rank assignment feature-grant defaults to include Elite and Guardian.
+- These are focused source changes only; no complete permission matrix or end-to-end test run has been performed. The app has not been deployed.
