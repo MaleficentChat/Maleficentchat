@@ -1933,7 +1933,7 @@ app.post(
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
-    if(String(u.rank).toUpperCase()==="VIP" && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
+    if(rankSystem.normalize(u.rank)==="VERIFIED" && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
       await pool.query(`UPDATE users SET rank='user',vip_expires_at=NULL WHERE id=$1`,[Number(u.id)]);
     }
@@ -6029,7 +6029,13 @@ app.get('/api/economy/history',auth,async(req,res)=>{
 app.get('/api/shop',auth,async(req,res)=>{
   res.json({
     premium:{price:6,lifetime:true},
-    vip:[
+    verified:[
+      {price:200,label:"7 days",interval:"7 days",days:7},
+      {price:2000,label:"1 month",interval:"1 month",days:30},
+      {price:5000,label:"3 months",interval:"3 months",days:90},
+      {price:10000,label:"1 year",interval:"1 year",days:365}
+    ],
+    vip: [
       {price:200,label:"7 days",interval:"7 days",days:7},
       {price:2000,label:"1 month",interval:"1 month",days:30},
       {price:5000,label:"3 months",interval:"3 months",days:90},
@@ -6085,17 +6091,17 @@ app.post('/api/premium/cancel',ownerOnly,async(req,res)=>{
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='MEMBER';v.isPremium=false;v.is_premium=false;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='member',is_premium=false,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`DELETE FROM premium_requests WHERE user_id=$1`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post('/api/shop/vip',auth,async(req,res)=>{
+app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
-  if(!plan) return res.status(400).json({error:"Invalid VIP plan."});
-  if(String(u.rank||'').toUpperCase()!=='MEMBER') return res.status(403).json({error:'Higher ranks cannot buy VIP'});
+  if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
+  if(rankSystem.normalize(u.rank)!=='MEMBER') return res.status(403).json({error:'Only User rank can purchase Verified.'});
   if((u.gold||0)<plan.price) return res.status(400).json({error:"Not enough gold."});
-  u.gold-=plan.price; u.rank="VIP";
-  await pool.query(`UPDATE users SET gold=gold-$2,rank='vip',vip_expires_at=CASE WHEN rank='vip' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
+  u.gold-=plan.price; u.rank="VERIFIED";
+  await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
   const row=await pool.query(`SELECT vip_expires_at FROM users WHERE id=$1`,[Number(u.id)]); u.vipExpiresAt=row.rows[0]?.vip_expires_at?new Date(row.rows[0].vip_expires_at).getTime():null;
-  notify(u.id,'vip','VIP purchase',`You bought VIP for ${plan.days} days.`);
-  const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'vip','VIP purchase',`User ${u.username} bought VIP ${plan.days} days package.`);
+  notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
+  const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
   save(); res.json({ok:true,gold:u.gold,vipExpiresAt:u.vipExpiresAt});
 });
 
