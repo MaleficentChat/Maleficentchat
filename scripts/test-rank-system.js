@@ -10,6 +10,10 @@ for(const [legacy,canonical] of Object.entries({
   MODERATOR:"MOD",SUPERADMIN:"SUPER_ADMIN",COMMISSOR:"ELITE",CHIEF_COMMISSOR:"ELITE",INSTRUCTOR:"GUARDIAN"
 }))assert.equal(ranks.normalize(legacy),canonical,legacy);
 for(const def of ranks.definitions)assert.equal(ranks.normalize(def.key),def.key);
+assert.equal(ranks.normalize("Super Admin"),"SUPER_ADMIN");
+assert.equal(ranks.normalize("Chief Commissor"),"ELITE");
+assert.equal(ranks.normalize("Co Owner"),"COOWNER");
+
 assert.equal(ranks.labels.EMERALD,"Emerald");
 assert.equal(ranks.icons.GUARDIAN,"🪽");
 assert.equal(ranks.get("EMERALD").type,"exclusive_user");
