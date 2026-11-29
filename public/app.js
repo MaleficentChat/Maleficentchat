@@ -7281,7 +7281,7 @@ async function loadStaff() {
         }catch(e){mcGetById("databaseUsageFootnote").textContent="Could not retrieve live storage metrics. "+(e?.message||"");}
       };
       void refreshDatabaseUsage();
-      if(!window.__mcDatabaseUsageRefresh){window.__mcDatabaseUsageRefresh=setInterval(()=>{if(mcGetById("developerDatabaseUsageCard"))void refreshDatabaseUsage();},30000);}
+      // The database-usage panel is no longer part of the Developer UI; don't keep a background polling timer for it.
     }
 
     // Put staff dashboard sections in the numbered order requested in the mobile screenshot.
@@ -8604,8 +8604,8 @@ if(!window.__mcNotificationBadgeResumeBound){
 // Notification counters are a background convenience, not a live chat
 // transport. Polling five APIs every 5 seconds was creating needless load.
 // Opening notification views and socket reconnects refresh immediately.
-setInterval(()=>{if(state.user)loadNotifications();},15000);
-setInterval(()=>{if(state.user)refreshTopDMUnreadBadge();},15000);
+setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},30000);
+setInterval(()=>{if(state.user&&!document.hidden)refreshTopDMUnreadBadge();},30000);
 setTimeout(()=>{if(state.user){loadNotifications();refreshTopDMUnreadBadge();}},1200);
 
 async function toggleNotificationDropdown(){
@@ -9102,7 +9102,7 @@ async function loadSettings(){
 // Check maintenance mode before login as well as after authentication, so visitors see the construction panel.
 checkUnderConstruction();
 if(constructionPoll)clearInterval(constructionPoll);
-constructionPoll=setInterval(checkUnderConstruction,15000);
+constructionPoll=setInterval(()=>{if(!document.hidden)checkUnderConstruction();},60000);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}));}
 
