@@ -1092,6 +1092,7 @@ let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
 let activeDMSyncTimer=null;
 let activeDMSyncInFlight=false;
+let activeDMSyncSignature="";
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
@@ -1151,12 +1152,17 @@ async function refreshActiveDMMessageList(peerId){
       :liveMessage);
   }
   const reconciled=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+  const signature=requestedPeer+":"+reconciled.map(m=>JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data])).join("|");
   state.dmMessages=reconciled;
   if(list){
+    const count=mcGetById("dmSearchCount");if(count)count.textContent=incoming.length+" messages";
+    // Polling remains the recovery path, but don't rebuild hundreds of message
+    // nodes every 8 seconds when the conversation has not changed.
+    if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
     list.innerHTML=reconciled.length?reconciled.map(m=>dmMessageHTML(m,reconciled,state.dmPeerUser||{})).join(""):'<p class="muted">No private messages yet.</p>';
     if(nearBottom)list.scrollTop=list.scrollHeight;
-    const count=mcGetById("dmSearchCount");if(count)count.textContent=incoming.length+" messages";
+    activeDMSyncSignature=signature;
   }
   return true;
 }
