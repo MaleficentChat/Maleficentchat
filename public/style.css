@@ -12474,3 +12474,11 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.quick-user-card) .quick-user-avatar>.avatar{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;overflow:hidden!important;line-height:0!important;box-sizing:border-box!important;}
 #modal:has(.quick-user-card) .quick-user-avatar>.avatar>img{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important;}
 #modal:has(.quick-user-card) .quick-user-top h2,#modal:has(.quick-user-card) .quick-user-top p,#modal:has(.quick-user-card) .quick-user-top small{width:100%!important;text-align:center!important;align-self:center!important;}
+
+
+/* Quick-profile: shift the avatar and identity block slightly right to compensate for the visual offset. */
+#modal:has(.quick-user-card) .quick-user-avatar,
+#modal:has(.quick-user-card) .quick-user-top h2,
+#modal:has(.quick-user-card) .quick-user-top p,
+#modal:has(.quick-user-card) .quick-user-top small,
+#modal:has(.quick-user-card) .quick-user-flag{position:relative!important;left:18px!important;}
