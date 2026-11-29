@@ -1979,9 +1979,20 @@ function organizeOwnerSpace(){
     if(back)actions.appendChild(back);
     if(hardRefresh){actions.appendChild(hardRefresh);hardRefresh.closest(".site-hard-refresh-card")?.remove();}
     if(clearMessages){actions.appendChild(clearMessages);const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)actions.appendChild(status);clearMessages.closest(".owner-message-refresh-card")?.remove();}
-    const summary=document.createElement("section");summary.className="developer-space-summary";summary.append(actions);const ipDetails=layout.querySelector(".ip-inspection-card")?.closest("details");if(ipDetails)actions.appendChild(ipDetails);
+    const dmCard=layout.querySelector(".owner-inspect-dms-card"),dmButton=dmCard?.querySelector("button");
+    if(dmButton){dmButton.textContent="💬 Private Message Inspection";dmButton.className="primary developer-top-action";dmButton.type="button";actions.appendChild(dmButton);dmCard.remove();}
+    const actionButtons=[back,hardRefresh,dmButton,clearMessages].filter(Boolean);
+    actions.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;";
+    actionButtons.forEach(button=>{button.classList.add("developer-top-action");button.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;height:auto;box-sizing:border-box;padding:10px 8px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;white-space:normal;";});
+    if(back){back.textContent="← Back to Main Chat";back.className="primary developer-top-action";}
+    if(hardRefresh){hardRefresh.textContent="⟳ Hard Refresh";hardRefresh.className="primary developer-top-action";hardRefresh.closest(".site-hard-refresh-card")?.remove();}
+    if(clearMessages){clearMessages.textContent="🧹 Clear Messages";clearMessages.className="primary developer-top-action";const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)status.remove();clearMessages.closest(".owner-message-refresh-card")?.remove();}
+    const summary=document.createElement("section");summary.className="developer-space-summary";summary.append(actions);
+    const ipDetails=layout.querySelector(".ip-inspection-card")?.closest("details");
+    const userGroup=groups.get("users")?.content;
+    if(ipDetails&&userGroup){ipDetails.style.margin="8px 0";ipDetails.style.padding="0";userGroup.prepend(ipDetails);}
     const stats=layout.querySelector(".developer-statistics-card");if(stats){const lines=(stats.querySelector("p")?.innerHTML||"").split("<br>").filter(Boolean);const list=document.createElement("div");list.className="developer-space-stat-lines";lines.forEach(line=>{const row=document.createElement("div");row.innerHTML=line;list.appendChild(row);});stats.replaceWith(list);summary.appendChild(list);}
-    const storage=layout.querySelector("#developerDatabaseUsageCard");if(storage){storage.classList.add("developer-storage-compact-card");const compact=document.createElement("div");compact.className="developer-storage-compact";const makeLine=(label,id)=>{const row=document.createElement("div"),name=document.createElement("b"),value=storage.querySelector("#"+id);name.textContent=label;if(value){row.append(name,value);compact.appendChild(row);}};makeLine("🧮 Tables & Data","databaseUsageTables");makeLine("🖼️ Stored Media","databaseUsageMedia");storage.querySelector(".grid2")?.remove();storage.querySelector("#databaseUsageBar")?.remove();storage.querySelector("#databaseUsageFootnote")?.remove();storage.appendChild(compact);summary.appendChild(storage);}
+    layout.querySelector("#developerDatabaseUsageCard")?.remove();
     root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
     const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
     /* Keep every categorized section intact so all Developer tools remain accessible. */
@@ -7416,7 +7427,10 @@ async function loadStaff() {
           auditTarget.innerHTML=(d.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events are visible for your rank or search.</p>';
         }catch(error){auditTarget.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
       };
-      loadAdminActivityLogs();
+      const logsDropdown=mcGetById('adminActivityLogsDropdown');
+      if(logsDropdown&&!logsDropdown.dataset.auditLoaded){
+        logsDropdown.addEventListener('toggle',()=>{if(logsDropdown.open&&!logsDropdown.dataset.auditLoaded){logsDropdown.dataset.auditLoaded='1';loadAdminActivityLogs();}}, {once:false});
+      }
     }
     mcGetById('refreshSystemCenter')?.addEventListener('click',()=>loadStaff());
     mcGetById('showAllAuditRows')?.addEventListener('click',async()=>{try{const d=await api('/api/staff/system-center/audit');const target=mcGetById('systemAuditRows');target.innerHTML=(d.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events recorded.</p>';if(mcGetById('systemAuditSearch'))mcGetById('systemAuditSearch').value='';}catch(err){toast(err.message);}});
