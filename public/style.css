@@ -12523,3 +12523,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #onlineUsers .online-user-rank-badge.mc-rank-emerald{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;}
 #onlineUsers .online-user-rank-badge.mc-rank-emerald .mc-rank-badge-icon{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;font-size:0!important;line-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;}
 #onlineUsers .online-user-rank-badge.mc-rank-emerald .mc-rank-emerald-image{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;object-fit:contain!important;}
+
+
+/* Public profile: move the three-line menu slightly left to clear the close control. */
+#modal:has(.profile-modal) .profile-action-group .profile-hamburger{transform:translateX(-5px)!important;}
