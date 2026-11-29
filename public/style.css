@@ -12558,7 +12558,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .name-sticker-preview-handle{font-size:11px;color:var(--muted);margin:2px 0 7px}
 .name-sticker-preview-action{width:100%;border:0;border-radius:8px;padding:7px 10px;background:var(--accent);color:#fff;font-weight:700}
 .name-sticker-preview-action:disabled{opacity:.65}
-.name-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:440px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;contain:content}
+.name-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:440px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;contain:content}.name-sticker-grid img{content-visibility:auto}.name-sticker-card img{width:42px;height:42px}
 .name-sticker-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:5px;border:1px solid var(--border);border-radius:9px;background:var(--panel-2);color:var(--text);cursor:pointer}
 .name-sticker-card.selected{border-color:var(--accent-2);box-shadow:0 0 0 1px var(--accent-2)}
 .name-sticker-card img{width:48px;height:48px;object-fit:contain;display:block}
