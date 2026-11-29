@@ -78,6 +78,8 @@ async function initDB() {
     ALTER TABLE device_fingerprints ADD COLUMN IF NOT EXISTS ip_hash VARCHAR(255);
     CREATE TABLE IF NOT EXISTS private_nicknames(id SERIAL PRIMARY KEY,owner_id INT REFERENCES users(id) ON DELETE CASCADE,target_user_id INT REFERENCES users(id) ON DELETE CASCADE,nickname VARCHAR(50) NOT NULL,UNIQUE(owner_id,target_user_id));
     CREATE TABLE IF NOT EXISTS admin_logs(id SERIAL PRIMARY KEY,action_type VARCHAR(100),performed_by INT REFERENCES users(id) ON DELETE SET NULL,target_user_id INT REFERENCES users(id) ON DELETE SET NULL,details TEXT,created_at TIMESTAMP DEFAULT NOW());
+CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC);
+    CREATE INDEX IF NOT EXISTS admin_logs_actor_created_idx ON admin_logs(performed_by,created_at DESC);
     CREATE TABLE IF NOT EXISTS profile_notes(id SERIAL PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,added_by INT REFERENCES users(id) ON DELETE SET NULL,note TEXT,created_at TIMESTAMP DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS profile_guestbook(id BIGSERIAL PRIMARY KEY,target_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,author_id INT REFERENCES users(id) ON DELETE SET NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','HIDDEN')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE INDEX IF NOT EXISTS profile_guestbook_target_status_time_idx ON profile_guestbook(target_user_id,status,created_at DESC);
@@ -140,6 +142,7 @@ async function initDB() {
       created_at TIMESTAMP DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS room_messages_room_created_idx ON room_messages(room_id, created_at);
+CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messages(room_id,created_at DESC,id DESC);
 
     -- Immutable-by-default evidence snapshots created before a room is cleared.
     -- No cascading foreign keys: evidence remains available if a room/account is later removed.
@@ -166,6 +169,7 @@ async function initDB() {
     );
     CREATE INDEX IF NOT EXISTS private_messages_pair_idx ON private_messages(sender_id,receiver_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS private_messages_reverse_pair_idx ON private_messages(receiver_id,sender_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS private_messages_receiver_unread_idx ON private_messages(receiver_id,created_at DESC) WHERE data->>'read' IS DISTINCT FROM 'true';
 
     CREATE TABLE IF NOT EXISTS native_device_tokens(
       id BIGSERIAL PRIMARY KEY,
@@ -188,6 +192,8 @@ async function initDB() {
       data JSONB,
       created_at TIMESTAMP DEFAULT NOW()
     );
+CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
+    CREATE INDEX IF NOT EXISTS reports_reported_created_idx ON reports(reported_id,created_at DESC);
 
     CREATE TABLE IF NOT EXISTS gifts(
       id SERIAL PRIMARY KEY,
@@ -233,6 +239,7 @@ async function initDB() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(post_id,user_id,emoji)
     );
+CREATE INDEX IF NOT EXISTS wall_post_reactions_post_emoji_idx ON wall_post_reactions(post_id,emoji);
     CREATE TABLE IF NOT EXISTS wall_post_saves(
       post_id BIGINT NOT NULL REFERENCES wall_posts(id) ON DELETE CASCADE,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -272,6 +279,8 @@ async function initDB() {
       is_read BOOLEAN DEFAULT false,
       created_at TIMESTAMP DEFAULT NOW()
     );
+CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id,created_at DESC);
+    CREATE INDEX IF NOT EXISTS notifications_user_unread_created_idx ON notifications(user_id,is_read,created_at DESC);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
     CREATE TABLE IF NOT EXISTS wall_comments(
       id SERIAL PRIMARY KEY,
@@ -280,6 +289,7 @@ async function initDB() {
       content TEXT,
       created_at TIMESTAMP DEFAULT NOW()
     );
+CREATE INDEX IF NOT EXISTS wall_comments_post_created_idx ON wall_comments(post_id,created_at ASC);
     CREATE TABLE IF NOT EXISTS achievements(
       id SERIAL PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE,
       name TEXT NOT NULL, icon TEXT DEFAULT '🏆', earned_at TIMESTAMP DEFAULT NOW(),
