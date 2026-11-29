@@ -665,40 +665,8 @@ function showPrivateMessagePopup(message){
 }
 
 let activeWarningNotificationId=null;
-function showPersistentWarning(notification){
-  if(!notification||!notification.id)return;
-  const id=String(notification.id);
-  if(activeWarningNotificationId===id&&mcGetById("persistentWarningOverlay"))return;
-  activeWarningNotificationId=id;
-  const reason=String(notification.text||notification.message||notification.reason||"Please review the community rules.");
-  // Use a dedicated body-level overlay instead of the shared dialog system:
-  // profile/settings dialogs and their close handlers must never suppress a warning.
-  mcGetById("persistentWarningOverlay")?.remove();
-  const overlay=document.createElement("div");
-  overlay.id="persistentWarningOverlay";
-  overlay.setAttribute("role","alertdialog");
-  overlay.setAttribute("aria-modal","true");
-  overlay.setAttribute("aria-labelledby","persistentWarningTitle");
-  overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:rgba(4, 4, 4, .97);backdrop-filter:blur(14px);";
-  overlay.innerHTML=`<div style="width:min(620px,94vw);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box;padding:clamp(24px,6vw,44px);border:1px solid rgba(126, 126, 126, .6);border-radius:26px;background:linear-gradient(155deg,#161616,#0d0d0d 68%);box-shadow:0 24px 100px rgba(0, 0, 0, .8);text-align:center;color:#ffffff"><div aria-hidden="true" style="font-size:clamp(68px,18vw,112px);line-height:1.1">⚠️</div><h1 id="persistentWarningTitle" style="font-size:clamp(46px,13vw,76px);font-weight:900;letter-spacing:.04em;color:#d2d2d2;margin:12px 0 24px">WARNING</h1><div style="overflow-wrap:anywhere;white-space:pre-wrap;font-size:clamp(18px,4.8vw,24px);line-height:1.5;padding:22px 18px;border:1px solid rgba(126, 126, 126, .25);border-radius:18px;background:rgba(126, 126, 126, .1);margin:0 0 26px">${esc(reason)}</div><button class="primary" id="warningUnderstand" type="button" style="width:min(340px,100%);min-height:56px;font-size:18px;font-weight:800;border-radius:15px">I understand</button></div>`;
-  document.body.appendChild(overlay);
-  mcGetById("warningUnderstand")?.addEventListener("click",acknowledgePersistentWarning);
-}
-async function acknowledgePersistentWarning(){
-  const id=activeWarningNotificationId;
-  if(!id)return;
-  const button=mcGetById("warningUnderstand");
-  if(button){button.disabled=true;button.textContent="Saving…";}
-  try{
-    await api("/api/notifications/"+encodeURIComponent(id)+"/acknowledge-warning",{method:"POST"});
-    activeWarningNotificationId=null;
-    mcGetById("persistentWarningOverlay")?.remove();
-    await loadNotifications();
-  }catch(error){
-    if(button){button.disabled=false;button.textContent="I understand";}
-    toast(error.message||"Could not acknowledge this warning. It will remain on screen.");
-  }
-}
+
+async 
 // Preserve previous modal layers so closing a nested option returns to the
 // exact screen beneath it, including its live DOM and event handlers.
 const modalHistory=[];
@@ -1039,30 +1007,8 @@ mcGetById("logout").onclick = async () => {
 };
 
 let actionLockTimer=null;
-function showKickLock(until,reason="Community rules"){
-  const box=mcGetById("actionLock"); if(!box)return;
-  if(actionLockTimer)clearTimeout(actionLockTimer);
-  box.dataset.lockType="kick";
-  const safeReason=esc(reason||"Community rules");
-  const refresh=()=>{
-    const expiry=typeof until==="number"?until:(Number(until)||Date.parse(until));
-    const remaining=expiry-Date.now();
-    if(remaining<=0){clearActionLock();return;}
-    const total=Math.floor(remaining/1000);
-    const days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
-    const pad=n=>String(n).padStart(2,"0");
-    box.innerHTML=`<div class="action-lock-card action-lock-full"><div class="action-lock-icon">🦶🏼</div><h1>You have been kicked</h1><h2>Reason</h2><p class="action-lock-reason">${safeReason}</p><div class="action-lock-countdown-label">You can return in</div><div class="action-lock-countdown">${days}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}</div><small>Days : Hours : Minutes : Seconds</small></div>`;
-    box.classList.remove("hidden");
-    actionLockTimer=setTimeout(refresh,1000);
-  };refresh();
-}
-function showBanLock(reason="Community rules"){
-  const box=mcGetById("actionLock");if(!box)return;
-  if(actionLockTimer)clearTimeout(actionLockTimer);
-  box.dataset.lockType="ban";
-  box.innerHTML=`<div class="action-lock-card action-lock-full"><div class="action-lock-icon">🚫</div><h1>You have been banned</h1><h2>Reason</h2><p class="action-lock-reason">${esc(reason||"Community rules")}</p></div>`;
-  box.classList.remove("hidden");
-}
+
+
 function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);actionLockTimer=null;const box=mcGetById("actionLock");if(box){box.classList.add("hidden");box.innerHTML="";box.dataset.lockType="";}}
 
 // Socket.IO provides instant delivery; REST reconciliation is the safety net
@@ -3820,65 +3766,8 @@ function toggleMessageMore(messageId){
   trigger?.setAttribute("aria-expanded","true");
   requestAnimationFrame(()=>positionMessageMorePanel(submenu,messageId));
 }
-function closeMessageMenus(){
-  document.querySelectorAll(".message-actions-menu,.message-more-submenu").forEach(m=>{
-    m.classList.add("hidden");
-    if(m.classList.contains("is-floating")){
-      m.classList.remove("is-floating");
-      ["position","left","top","right","bottom","width","min-width","max-width","max-height","overflow-y","z-index","transform"].forEach(prop=>m.style.removeProperty(prop));
-      if(m.classList.contains("message-more-submenu"))restoreMessageMorePanel(m);
-      else restoreMessageMenu(m);
-    }
-  });
-  document.querySelectorAll(".message-more-trigger").forEach(b=>b.setAttribute("aria-expanded","false"));
-}
-function positionMessageMenu(menu,id){
-  const message=document.querySelector('.msg[data-mid="'+CSS.escape(String(id))+'"]');
-  const bubble=message?.querySelector(".msg-body");
-  const viewport=document.getElementById("messages");
-  const trigger=message?.querySelector(".message-more-button");
-  if(!menu||!message||!bubble||!viewport||!trigger)return;
-  const area=viewport.getBoundingClientRect();
-  const bubbleRect=bubble.getBoundingClientRect();
-  const triggerRect=trigger.getBoundingClientRect();
-  const vv=window.visualViewport;
-  const composer=document.querySelector("#viewRooms.chatting .chat-card > .composer, #viewRooms.chatting .composer");
-  const composerTop=composer?.getBoundingClientRect().top;
-  const edge=10,gap=8;
-  const safeTop=Math.max(area.top,vv?.offsetTop??0)+edge;
-  const safeBottom=Math.min(
-    area.bottom,
-    vv?vv.offsetTop+vv.height:window.innerHeight,
-    Number.isFinite(composerTop)?composerTop-edge:Infinity
-  );
-  const safeHeight=Math.max(0,safeBottom-safeTop);
-  const width=Math.min(246,Math.max(210,area.width-2*edge));
-  menu.style.setProperty("position","fixed","important");
-  menu.style.setProperty("box-sizing","border-box","important");
-  menu.style.setProperty("width",width+"px","important");
-  menu.style.setProperty("min-width","0","important");
-  menu.style.setProperty("max-width",Math.max(0,area.width-2*edge)+"px","important");
-  menu.style.setProperty("max-height",safeHeight+"px","important");
-  menu.style.setProperty("height",Math.min(menu.scrollHeight,safeHeight)+"px","important");
-  menu.style.setProperty("overflow-y","auto","important");
-  menu.style.setProperty("z-index","2147483000","important");
-  menu.style.setProperty("transform","none","important");
-  menu.style.setProperty("bottom","auto","important");
-  menu.style.setProperty("right","auto","important");
-  let left=message.classList.contains("mine")
-    ? bubbleRect.left-width-gap
-    : bubbleRect.right+gap;
-  left=Math.max(area.left+edge,Math.min(left,area.right-width-edge));
-  const measuredHeight=Math.min(menu.scrollHeight,safeHeight);
-  // Anchor beside the message's own ⋯ trigger. If the panel would run into
-  // the composer, shift it upward only as much as needed.
-  const actualHeight=Math.min(Math.max(measuredHeight,menu.getBoundingClientRect().height),safeHeight);
-  const top=Math.max(safeTop,Math.min(triggerRect.top,safeBottom-actualHeight));
-  menu.style.setProperty("left",left+"px","important");
-  menu.style.setProperty("top",top+"px","important");
-  menu.style.setProperty("bottom","auto","important");
-  menu.classList.add("is-floating");
-}
+
+
 document.getElementById("messages")?.addEventListener("scroll",()=>{
   if(document.querySelector(".message-actions-menu.is-floating:not(.hidden)"))closeMessageMenus();
 },{passive:true});
@@ -8466,27 +8355,7 @@ function bindNotificationFilters(root,scope){root?.querySelectorAll('[data-notif
 function notificationActorLabel(n){return n?.system?(String(n.type||"").toLowerCase()==="system-announcement"?"Maleficent Chat":"System"):String(n?.actorName||n?.title||n?.type||"Notification");}
 function notificationAvatarMarkup(n,small=false){const size=small?"notification-avatar-sm":"notification-avatar";if(n?.avatar)return `<span class="notification-avatar-wrap ${small?'compact':''}"><img class="${size}" src="${esc(n.avatar)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-fallback');this.parentElement.textContent='${esc((notificationActorLabel(n)||'?').slice(0,1).toUpperCase())}'"></span>`;const glyph=n?.system?"🤖":esc((notificationActorLabel(n)||"?").slice(0,1).toUpperCase());return `<span class="notification-avatar-wrap ${small?'compact':''} ${n?.system?'notification-system-avatar':'notification-default-avatar'}"><span class="${size} notification-avatar-fallback">${glyph}</span></span>`;}
 function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",achievement:"🏆",wall:"📝",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
-async function toggleNotificationDropdown(){
-  const box=mcGetById('notificationDropdown'); if(!box)return;
-  if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
-  box.innerHTML='<div class="notification-dropdown-head"><b>🔔 Notifications</b></div><p class="muted notification-empty">Loading notifications…</p>';
-  box.classList.remove('hidden');
-  try{
-    const d=await api('/api/notifications');
-    const rows=(d.notifications||[]).slice(0,20);
-    const unreadCount=rows.filter(n=>!n.read).length;
-    box.innerHTML=`<div class="notification-dropdown-head"><div><b>🔔 Notifications</b><small class="notification-unread-summary">${unreadCount} unread</small></div><button class="mini" id="dropdownMarkAll" ${unreadCount?'':'disabled'}>Mark all read</button></div><div class="notification-dropdown-list">${rows.map(n=>`<button class="notification-dropdown-item ${n.read?'':'unread'}" data-dropdown-notif="${esc(n.id)}" data-notif-row data-category="${notificationCategory(n)}" data-unread="${!n.read}">${notificationAvatarMarkup(n,true)}<span class="notification-dropdown-copy"><b>${esc(notificationActorLabel(n))}</b><span>${esc(n.text||n.message||n.title||'')}</span><small>${fmt(n.time)}</small></span><i class="notification-dropdown-kind">${notificationKindIcon(n)}</i></button>`).join('')||'<p class="muted notification-empty">✨ You’re all caught up.</p>'}</div>`;
-    box.classList.remove('hidden');
-
-    box.querySelectorAll('[data-dropdown-notif]').forEach(b=>b.onclick=async()=>{
-      try{await api('/api/notifications/'+encodeURIComponent(b.dataset.dropdownNotif)+'/read',{method:'PATCH'});b.classList.remove('unread');loadNotifications();toggleNotificationDropdown();}catch(e){toast(e.message)}
-    });
-    mcGetById('dropdownMarkAll')?.addEventListener('click',async e=>{e.stopPropagation();try{await api('/api/notifications/read',{method:'POST'});box.classList.add('hidden');loadNotifications();toast('All notifications marked as read.');}catch(err){toast(err.message)}});
-  }catch(e){
-    box.innerHTML='<div class="notification-dropdown-head"><b>🔔 Notifications</b></div><p class="muted notification-empty">'+esc(e.message||'Could not load notifications.')+'</p>';
-    box.classList.remove('hidden');
-  }
-}
+async 
 
 /* ---------------- NOTIFICATIONS ---------------- */
 
@@ -9175,13 +9044,7 @@ async function acknowledgePersistentWarning(){
     activeWarningNotificationId=null;mcGetById("mcInlineWarning")?.remove();mcGetById("persistentWarningOverlay")?.remove();await loadNotifications();
   }catch(error){if(button){button.disabled=false;button.textContent="Dismiss";}toast(error.message||"Could not acknowledge warning.");}
 }
-function showKickLock(until,reason="Community rules"){
-  const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="kick";
-  const refresh=()=>{const expiry=typeof until==="number"?until:(Number(until)||Date.parse(until)),remaining=expiry-Date.now();if(remaining<=0){clearActionLock();return;}
-    const total=Math.floor(remaining/1000),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60,pad=n=>String(n).padStart(2,"0");
-    box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">👢</div><h1>You've been kicked</h1><p class="mc-lock-subtitle">You cannot join the chat right now.</p><h2>Time until you can rejoin</h2><div class="action-lock-countdown">${days}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}</div><small>Days : Hours : Minutes : Seconds</small><div class="action-lock-reason"><b>Reason</b><br>${esc(reason||"Community rules")}</div><div class="mc-lock-button disabled">Rejoin unavailable</div></div>`;box.classList.remove("hidden");actionLockTimer=setTimeout(refresh,1000);
-  };refresh();
-}
+
 function showBanLock(reason="Community rules"){
   const box=mcGetById("actionLock");if(!box)return;if(actionLockTimer)clearTimeout(actionLockTimer);box.dataset.lockType="ban";
   box.innerHTML=`<div class="action-lock-card action-lock-full mc-lock-themed"><div class="action-lock-icon">🚫</div><h1>Access Restricted</h1><p class="mc-lock-subtitle">Your account has been banned from Maleficent Chat.</p><div class="action-lock-reason"><b>Ban reason</b><br>${esc(reason||"Community rules")}</div><p class="mc-lock-contact">Contact administration if you believe this was issued in error.</p></div>`;box.classList.remove("hidden");
