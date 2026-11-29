@@ -5199,7 +5199,7 @@ function renderUserProfileModal(user,data={}){
     }
     mcGetById('profileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(user,data));
     mcGetById('profileRankBtn')?.addEventListener('click',()=>rankFromProfile(user));
-    mcGetById('profileEditBtn')?.addEventListener('click',()=>openProfileEditMenu());
+    mcGetById('profileEditBtn')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
     mcGetById('staffProfileEditBtn')?.addEventListener('click',()=>openProfileEditMenu(user));
 
     mcGetById('editProfileFromModal')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
@@ -6517,7 +6517,7 @@ async function loadProfile(user){
   mcGetById('profile').innerHTML=`<div class="my-profile-wrap"><div class="profile-settings-card ${profileTheme?esc(profileTheme.id):''} profile-theme-${['obsidian','midnight','rose','emerald'].includes(user.theme)?esc(user.theme):'obsidian'}">
     <div class="profile-settings-head" ${banner}>
       ${user.banner?'<img class="profile-cover-image" src="'+esc(user.banner)+'" alt="" aria-hidden="true" loading="eager">':''}
-      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-edit-launch" onclick="openProfileEditMenu()" title="Edit account" aria-label="Edit account">✏️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button></div>
+      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-public-preview" id="profilePublicPreviewBtn" type="button" title="View public profile" aria-label="View public profile">👁️</button><button class="mini profile-edit-launch" onclick="openProfileEditMenu()" title="Edit account" aria-label="Edit account">✏️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button></div>
       <div class="profile-media-actions"><button class="mini profile-media-action" type="button" onclick="uploadAvatar()">📷 Change picture</button>${user.avatar?'<button class="mini danger profile-media-action" type="button" onclick="deleteAvatar()">Remove picture</button>':''}<button class="mini profile-media-action" type="button" onclick="uploadBanner()">🖼️ Change background</button>${user.banner?'<button class="mini danger profile-media-action" type="button" onclick="deleteBanner()">Remove background</button>':''}</div>
       ${avatar(user,'big-avatar')}
       <div class="profile-rank">${rank(user.rank)}${user.verified?' · ✓ Verified':''}</div>
@@ -6547,7 +6547,7 @@ async function loadProfile(user){
       <button class="settings-row danger-row" onclick="deleteAccount()"><span>⊘</span><b>Delete account</b><small>This action is permanent</small><strong>›</strong></button>
     </div>`;}
   };
-  document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); render('account');
+  document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
 
 async function saveMyProfile(fields,message){try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(fields)});state.user=r.user;applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');renderMessages();closeModal();updateNav();await loadProfile(state.user);toast(message||'Saved.');}catch(e){toast(e.message)}}
