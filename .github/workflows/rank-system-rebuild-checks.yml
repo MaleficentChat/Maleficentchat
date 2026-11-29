@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - rank-system-rebuild-2026
+      - emerald-developer-rank-fix-2026-11-29
   pull_request:
     branches:
       - main

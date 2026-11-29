@@ -32,7 +32,7 @@
   const order=Object.fromEntries(definitions.map((d,i)=>[d.key,i]));
   const byKey=Object.fromEntries(definitions.map(d=>[d.key,Object.freeze(d)]));
   function normalize(value){
-    const key=String(value==null?"MEMBER":value).trim().toUpperCase().replace(/[\\s-]+/g,"_");
+    const key=String(value==null?"MEMBER":value).trim().toUpperCase().replace(/[\s-]+/g,"_");
     return aliases[key]||(order[key]!==undefined?key:"MEMBER");
   }
   function get(value){return byKey[normalize(value)];}

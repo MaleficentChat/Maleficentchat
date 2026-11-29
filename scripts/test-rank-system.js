@@ -10,6 +10,10 @@ for(const [legacy,canonical] of Object.entries({
   MODERATOR:"MOD",SUPERADMIN:"SUPER_ADMIN",COMMISSOR:"ELITE",CHIEF_COMMISSOR:"ELITE",INSTRUCTOR:"GUARDIAN"
 }))assert.equal(ranks.normalize(legacy),canonical,legacy);
 for(const def of ranks.definitions)assert.equal(ranks.normalize(def.key),def.key);
+assert.equal(ranks.normalize("Super Admin"),"SUPER_ADMIN");
+assert.equal(ranks.normalize("Chief Commissor"),"ELITE");
+assert.equal(ranks.normalize("Co Owner"),"COOWNER");
+
 assert.equal(ranks.labels.EMERALD,"Emerald");
 assert.equal(ranks.icons.GUARDIAN,"🪽");
 assert.equal(ranks.get("EMERALD").type,"exclusive_user");
@@ -20,6 +24,9 @@ assert.ok(ranks.order.EMERALD>ranks.order.PREMIUM&&ranks.order.EMERALD<ranks.ord
 const server=fs.readFileSync("server.js","utf8");
 assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANKS\.slice\(1\),premium:GRANT_RANKS\.slice\(3\),emerald:GRANT_RANKS\.slice\(4\),mod:GRANT_RANKS\.slice\(5\),admin:GRANT_RANKS\.slice\(6\),superAdmin:GRANT_RANKS\.slice\(7\),elite:GRANT_RANKS\.slice\(8\),guardian:GRANT_RANKS\.slice\(9\),coowner:GRANT_RANKS\.slice\(10\),owner:GRANT_RANKS\.slice\(11\)\}/);
 assert.match(server,/rank_catalog_migration_version/);
+assert.match(server,/canonical\.includes\("PREMIUM"\)&&!canonical\.includes\("EMERALD"\)/);
+assert.match(server,/Only the permanent Developer account can grant Developer rank/);
+assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
 assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 // Policy-version migration must preserve explicit Owner Space customizations.
