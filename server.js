@@ -463,14 +463,23 @@ function ensureFeatureGrants(){
     pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
   }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    for(const [key,ranks] of Object.entries(REQUESTED_FEATURE_GRANTS)) if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key)) db.settings.feature_grants[key]=[...ranks];
+    // Policy version updates must not overwrite owner-customized feature grants,
+    // command ranks, or mode permissions. Missing entries are initialized above
+    // (feature grants) or below (command/mode management) from safe defaults.
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     db.settings.command_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){const item=db.settings.command_management[key]||{};db.settings.command_management[key]={...item,name:String(item.name||key),ranks:[...ranks]};}
+    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
+      if(!db.settings.command_management[key]){
+        db.settings.command_management[key]={name:key,ranks:[...ranks]};
+      }else if(!Array.isArray(db.settings.command_management[key].ranks)){
+        db.settings.command_management[key].ranks=[...ranks];
+      }
+    }
     db.settings.mode_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)) db.settings.mode_management[key]=[...ranks];
+    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
+      if(!Array.isArray(db.settings.mode_management[key])) db.settings.mode_management[key]=[...ranks];
+    }
     Promise.all([
-      pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)])
