@@ -169,7 +169,7 @@ function applySystemRule(target, rule, reason, source){
   const minutes=Math.max(1,Math.min(10080,Number(rule.durationMinutes)||5));
   const until=Date.now()+minutes*60000;
   const why=cleanText(reason||rule.reason||"Automated moderation").slice(0,240);
-  if(String(target.rank||"").toUpperCase()==="DEVELOPER") return false;
+  if(rankSystem.normalize(target.rank)==="DEVELOPER") return false;
   if(action==="WARN"){target.warnings=(target.warnings||0)+1;target.lastWarningReason=why;}
   else if(action==="MUTE"){target.mutedUntil=until;target.muteReason=why;}
   else if(action==="KICK"){target.kickedUntil=until;target.kickReason=why;target.online=false;}
@@ -497,8 +497,8 @@ function hasFeature(u,key){
   if(!u) return false;
   // News publishing is a fixed staff-rank permission: Admin and every rank above.
   if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) return hasRank(u,"ADMIN");
-  if(String(u.rank).toUpperCase()==="DEVELOPER") return true;
-  if(u.username===DEFAULT_OWNER && u.rank==="OWNER") return true;
+  if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
+  if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
@@ -837,8 +837,8 @@ function makeToken(userId){const b64=o=>Buffer.from(JSON.stringify(o)).toString(
 function verifyToken(token){try{const [h,p,sig]=String(token||"").split(".");if(!h||!p||!sig)return null;const e=crypto.createHmac("sha256",TOKEN_SECRET).update(h+"."+p).digest("base64url");if(sig!==e)return null;const x=JSON.parse(Buffer.from(p,"base64url").toString("utf8"));return x.exp>=Math.floor(Date.now()/1000)?x:null;}catch{return null;}}
 function roomRankCanEnter(user,room){
   if(!user||!room)return false;
-  const userRank=String(user.rank||"MEMBER").toUpperCase();
-  const requiredRank=String(room.rankRequired||"MEMBER").toUpperCase();
+  const userRank=rankSystem.normalize(user.rank);
+  const requiredRank=rankSystem.normalize(room.rankRequired||"MEMBER");
   const userLevel=rankOrder[userRank],requiredLevel=rankOrder[requiredRank];
   // Unknown or stale rank values must never accidentally grant access.
   return Number.isInteger(userLevel)&&Number.isInteger(requiredLevel)&&userLevel>=requiredLevel;
@@ -1044,7 +1044,7 @@ function normalizedList(value,max=80){
 }
 async function networkAccessDecision(req,userOverride=null){
   const actor=userOverride||current(req);
-  if(String(actor?.rank||"").toUpperCase()==="DEVELOPER"&&String(actor?.username||"")==="Maleficent")return {allowed:true,ip:clientIp(req)};
+  if(rankSystem.normalize(actor?.rank)==="DEVELOPER"&&String(actor?.username||"")==="Maleficent")return {allowed:true,ip:clientIp(req)};
   const config=await getDeveloperNetworkSecurity();
   const ip=clientIp(req);
   const matchingRule=(config.ipRules||[]).find(rule=>rule.enabled!==false&&networkRuleMatches(ip,rule.pattern));
@@ -1113,8 +1113,8 @@ async function auth(req,res,next){
   if(u.kickedUntil&&Number(u.kickedUntil)>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:Number(u.kickedUntil),moderationLock:"KICK"});
 
   const construction=db.settings?.under_construction||{};
-  if(String(u.rank||"").toUpperCase()!=="DEVELOPER" &&
-     String(u.rank||"").toUpperCase()!=="OWNER" &&
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" &&
+     rankSystem.normalize(u.rank)!=="OWNER" &&
      construction.enabled===true){
     return res.status(503).json({error:"The site is under construction.",underConstruction:true});
   }
@@ -1151,7 +1151,7 @@ app.get("/api/under-construction/status",async(req,res)=>{
     const setting=db.settings?.under_construction||{};
     // Maintenance stays enabled until the owner/developer explicitly switches it off.
     const enabled=setting.enabled===true;
-    const u=current(req),rankName=String(u?.rank||"").toUpperCase();
+    const u=current(req),rankName=rankSystem.normalize(u?.rank);
     const exempt=rankName==="DEVELOPER"||rankName==="OWNER";
     const canManage=!!u&&(rankName==="DEVELOPER"||rankName==="OWNER");
     res.json({enabled:enabled&&!exempt,configuredEnabled:enabled,until:0,exempt,canManage,message:String(setting.message||"")});
@@ -1422,7 +1422,7 @@ async function checkRestrictedMediaBuffer(res,user,buffer){
 
 
 function awardXp(u,n=5){
-  if(String(u?.rank).toUpperCase()==="DEVELOPER"){u.xp=(u.xp||0)+Math.max(0,Number(n)||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;return;}
+  if(rankSystem.normalize(u?.rank)==="DEVELOPER"){u.xp=(u.xp||0)+Math.max(0,Number(n)||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;return;}
   const day=new Date()
     .toISOString()
     .slice(0,10);
@@ -2267,7 +2267,7 @@ app.delete(
   async(req,res)=>{
     const u=current(req);
     if(!u)return res.status(401).json({error:"Login required"});
-    if(u.username===DEFAULT_OWNER||String(u.rank||"").toUpperCase()==="OWNER"||String(u.rank||"").toUpperCase()==="DEVELOPER"){
+    if(u.username===DEFAULT_OWNER||rankSystem.normalize(u.rank)==="OWNER"||rankSystem.normalize(u.rank)==="DEVELOPER"){
       return res.status(400).json({error:"The permanent Owner/Developer account cannot be deleted."});
     }
     try{
@@ -2289,7 +2289,7 @@ app.delete(
 
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
-  const actorRank=String(actor?.rank||"").toUpperCase();
+  const actorRank=rankSystem.normalize(actor?.rank);
   if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
     return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
   }
@@ -2368,7 +2368,7 @@ app.post("/api/me/status",auth,(req,res)=>{
 });
 
 app.post("/api/me/hide-mode",auth,(req,res)=>{
-  const u=current(req),rank=String(u?.rank||"").toUpperCase(),enable=!!req.body?.enabled;
+  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
   if(enable&&!modeRankAllowed("ghost",rank))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
   u.hideMode=enable;
   if(u.hideMode){u.deadMode=false;u.invisible=false;}
@@ -2466,7 +2466,7 @@ async function ensureParallelSplitColumns(){
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS rooms_parallel_split_code_unique_idx ON rooms(split_parent_id,LOWER(split_code)) WHERE split_parent_id IS NOT NULL`);
 }
 function parallelSplitRankAllowed(user){
-  const rank=String(user?.rank||"MEMBER").toUpperCase();
+  const rank=rankSystem.normalize(user?.rank);
   return Number.isInteger(rankOrder[rank]) && Number.isInteger(rankOrder["PREMIUM"]) && rankOrder[rank]>=rankOrder["PREMIUM"];
 }
 function parallelSplitRoomShape(row,parent,user){
@@ -2475,7 +2475,7 @@ function parallelSplitRoomShape(row,parent,user){
 app.get("/api/splits",auth,async(req,res)=>{
   try{
     await ensureParallelSplitColumns();
-    const actor=current(req),rank=String(actor.rank||"").toUpperCase();
+    const actor=current(req),rank=rankSystem.normalize(actor.rank);
     const elevated=["OWNER","DEVELOPER"].includes(rank);
     const {rows}=await pool.query(`SELECT s.id,s.split_name,s.created_by,s.split_parent_id,p.name AS parent_name,u.username AS creator
       FROM rooms s LEFT JOIN rooms p ON p.id=s.split_parent_id LEFT JOIN users u ON u.id=s.created_by
@@ -2560,7 +2560,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   const {rows}=await pool.query(`SELECT r.*,u.username AS creator FROM rooms r LEFT JOIN users u ON r.created_by=u.id ORDER BY r.is_default DESC,r.created_at ASC,r.id ASC`);
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
-  const canSeeRoomPins=["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(String(viewer.rank||"").toUpperCase().replace(/\s+/g,""));
+  const canSeeRoomPins=["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank));
    const allRooms=rows.map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
@@ -2570,7 +2570,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
     if(!roomIsPrivate(room))return true;
     if(roomOwnerOrGlobal(viewer,room)||roomRole(room.id,viewer.id)!=="USER")return true;
     return verifyRoomJoinToken(joinToken,viewer.id,room);
-  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!["OWNER","DEVELOPER"].includes(String(viewer.rank||"").toUpperCase()))delete safe.roomCode;return safe;});
+  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank)))delete safe.roomCode;return safe;});
   res.json({rooms});
 });
 
@@ -2786,7 +2786,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const permissionNeeded=role==="USER"?"manage_staff":"assign_ranks";
   if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,permissionNeeded))return res.status(403).json({error:"Your room role does not have permission to "+(role==="USER"?"manage or remove room staff.":"assign room ranks.")});
   if(role!=="USER"&&(!Array.isArray(db.settings?.feature_grants?.room_rank_assign)||!db.settings.feature_grants.room_rank_assign.length))return res.status(403).json({error:"Room-rank assignment is disabled in Feature Granting."});
-  if(String(target.rank||"").toUpperCase()==="DEVELOPER"&&String(actor.rank||"").toUpperCase()!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
+  if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
   const targetGlobalRank=String(target.rank||"MEMBER").toUpperCase();
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||String(target.username||"").toLowerCase()==="maleficent";
   if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change room ranks for an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
