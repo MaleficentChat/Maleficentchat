@@ -138,7 +138,7 @@ assert.match(doodle, /doodleStudioSave["']?\)?\.onclick=saveDoodle/,
   "Doodle Studio save button must be wired to its save handler");
 assert.match(doodle, /doodleStudioShare["']?\)?\.onclick=shareToChat/,
   "Doodle Studio send button must be wired to its chat-share handler");
-assert.match(doodle, /status\(["']Saved to your private gallery["']\)[\s\S]*?await loadGallery\(\)/,
+assert.match(doodle, /status\(["']Saved to your private gallery\.?["']\)[\s\S]*?await loadGallery\(\)/,
   "saving a doodle must refresh the saved gallery immediately");
 
 const staffNoteReadStart = server.indexOf("app.get('/api/admin/profile-note/:userId'");
