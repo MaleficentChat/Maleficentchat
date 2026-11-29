@@ -127,3 +127,5 @@ This document records the audit starting point; it does not claim the rebuild or
 
 - The new 13-rank ladder adds Verified between VIP and Premium and Emerald between Premium and Mod. Default feature-grant tier boundaries are now explicitly aligned: Premium begins at Premium, Emerald at Emerald, Mod at Mod, Admin at Admin, Super Admin at Super Admin, Elite at Elite, Guardian at Guardian, CoOwner at CoOwner, and Owner at Owner.
 - Former Royal/Commissor/Instructor tier references were mapped to Emerald/Elite/Guardian, respectively. This prevents array-slice offsets from accidentally granting Mod-level defaults to Emerald or shifting staff permission tiers down one rank.
+
+- A non-destructive one-time catalog migration adds Verified to existing saved feature-grant lists that already include VIP. This preserves custom grants and avoids resetting Owner Space settings. The migration is tracked by a separate rank-catalog version marker.
