@@ -498,6 +498,7 @@ assert.ok(developerLookupRoute.includes("riskSignals:signals"),"Developer IP loo
 assert.ok(developerLookupRoute.includes("network.vpnDetected"),"Developer IP lookup must include VPN/proxy signals when available");
 assert.equal(server.split('app.get("/api/developer/network-security/lookup"').length-1,1,"Developer IP lookup must have one active route handler");
 assert.equal(server.split('app.post("/api/me/profile-music"').length-1,1,"Profile music upload must have one active route handler");
+for(const handler of ["closeMessageMenus","positionMessageMenu","toggleNotificationDropdown","showPersistentWarning","acknowledgePersistentWarning","showKickLock","showBanLock"]){assert.equal(activeClient.split("function "+handler+"(").length-1,1,"Frontend handler "+handler+" must have one implementation");}
 
 assert.match(server, /const safeInlineMime=/,
   "legacy active-content uploads must never be served inline");
