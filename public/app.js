@@ -6736,11 +6736,25 @@ async function deleteAccount() {
 async function moderate(id) {
   try{
     const d=await api(`/api/users/${encodeURIComponent(id)}/profile`),target=d.user||{};
+    const now=Date.now(),activeMute=Number(target.mutedUntil)>now,activeKick=Number(target.kickedUntil)>now,activeBan=!!target.banned;
     const actions=[
-      ["WARN","⚠️","Warn"],["MUTE","🔇","Mute"],["KICK","👢","Kick"],["BAN","🚫","Ban"]
-    ].map(([action,icon,label])=>`<button type="button" class="mc-moderation-choice" data-mod-action="${action}"><span class="mc-moderation-choice-icon">${icon}</span><b>${label}</b></button>`).join("");
+      ["WARN","⚠️","Warn","WARN"],
+      [activeMute?"UNMUTE":"MUTE","🔇",activeMute?"Unmute":"Mute",activeMute?"UNMUTE":"MUTE"],
+      [activeKick?"REVOKE_KICK":"KICK","👢",activeKick?"Unkick":"Kick",activeKick?"REVOKE_KICK":"KICK"],
+      [activeBan?"REVOKE_BAN":"BAN","🚫",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
+    ].map(([action,icon,label])=>`<button type="button" class="mc-moderation-choice ${action.startsWith("REVOKE")||action==="UNMUTE"?"mc-moderation-reversal":""}" data-mod-action="${action}"><span class="mc-moderation-choice-icon">${icon}</span><b>${label}</b></button>`).join("");
     modal(`<section class="mc-moderation-menu"><h2>⚖️ Moderate · @${esc(target.username||"user")}</h2><div class="mc-moderation-actions">${actions}</div></section>`);
-    mcGetById("modalBody")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>openModerationAction(id,target,button.dataset.modAction)));
+    mcGetById("modalBody")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
+      const action=button.dataset.modAction;
+      if(["UNMUTE","REVOKE_KICK","REVOKE_BAN"].includes(action)){
+        const label={UNMUTE:"unmute",REVOKE_KICK:"unkick",REVOKE_BAN:"unban"}[action];
+        if(!confirm("Apply "+label+" to @"+(target.username||"this user")+"?"))return;
+        button.disabled=true;
+        api("/api/moderation/"+action,{method:"POST",body:JSON.stringify({userId:id,reason:"Reversed from Moderate User panel"})})
+          .then(()=>{toast({UNMUTE:"User unmuted.",REVOKE_KICK:"Kick removed; user can rejoin.",REVOKE_BAN:"User unbanned."}[action]);moderate(id);})
+          .catch(error=>{toast(error.message||"Could not reverse moderation.");button.disabled=false;});
+      }else openModerationAction(id,target,action);
+    }));
   }catch(error){toast(error.message||"Could not open moderation.");}
 }
 function openModerationAction(id,target,action){
