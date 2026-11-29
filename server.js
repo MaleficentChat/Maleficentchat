@@ -514,7 +514,7 @@ function featureAllowed(key){
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
     const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
     const grants=db.settings.feature_grants?.[alias];
-    if(Array.isArray(grants) && !grants.map(x=>String(x).toUpperCase()).includes(String(u.rank).toUpperCase())) return res.status(403).json({error:"Your rank does not have this feature."});
+    if(Array.isArray(grants) && !grants.map(x=>String(x).toUpperCase()).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
     next();
   };
@@ -6055,14 +6055,14 @@ app.get('/api/shop',auth,async(req,res)=>{
 });
 app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
   const actor=current(req),blockedRanks=['PREMIUM','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
-  if(blockedRanks.includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
+  if(blockedRanks.includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
   const cost=50000,client=await pool.connect();let updated;
   try{
     await client.query('BEGIN');
     const locked=await client.query('SELECT id,username,rank,diamonds FROM users WHERE id=$1 FOR UPDATE',[Number(actor.id)]);
     if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Account not found.'});}
     const account=locked.rows[0];
-    if(blockedRanks.includes(String(account.rank||'').toUpperCase())){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank cannot purchase Premium.'});}
+    if(blockedRanks.includes(rankSystem.normalize(account.rank))){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank cannot purchase Premium.'});}
     if(Number(account.diamonds||0)<cost){await client.query('ROLLBACK');return res.status(400).json({error:'You need 50,000 Diamonds to purchase lifetime Premium.'});}
     updated=await client.query("UPDATE users SET diamonds=COALESCE(diamonds,0)-$1,rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$2 RETURNING diamonds",[cost,Number(actor.id)]);
     await client.query("INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'PREMIUM_PURCHASE',$4)",[id(),Number(actor.id),cost,'Lifetime Premium purchase']);
