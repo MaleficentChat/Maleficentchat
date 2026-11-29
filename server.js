@@ -1031,7 +1031,10 @@ async function findBannedAccountLink(req,excludeUserId=null){
   const ua=String(req.headers["user-agent"]||"").slice(0,500);
   if(!ip||ip==="unknown"||!ua)return null;
   const normalized=networkIpNorm(ip);
-  if(!normalized||normalized==="127.0.0.1"||normalized==="::1"||normalized.startsWith("10.")||normalized.startsWith("192.168.")||normalized.startsWith("172.16.")||normalized.startsWith("172.17.")||normalized.startsWith("172.18.")||normalized.startsWith("172.19.")||normalized.startsWith("172.2")||normalized.startsWith("172.3")||normalized.startsWith("169.254.")||normalized.startsWith("fc")||normalized.startsWith("fd")||normalized.startsWith("fe80:"))return null;
+  const v4=networkIpv4Number(normalized);
+  const privateV4=v4!==null&&((v4>>>24)===10||((v4>>>20)&0xfff)===0xac1||((v4>>>16)&0xffff)===0xc0a8||((v4>>>16)&0xffff)===0xa9fe||((v4>>>24)===127)||((v4>>>24)===0));
+  const privateV6=normalized==="::1"||normalized.startsWith("fc")||normalized.startsWith("fd")||normalized.startsWith("fe80:")||normalized.startsWith("::ffff:127.")||normalized.startsWith("::ffff:10.")||normalized.startsWith("::ffff:192.168.")||normalized.startsWith("::ffff:172.16.");
+  if(!normalized||privateV4||privateV6)return null;
   const q=await pool.query(`SELECT u.id,u.username,COUNT(*)::int AS matching_events
     FROM users u JOIN user_ip_history h ON h.user_id=u.id
     WHERE u.banned=true AND host(h.ip_address)=$1 AND h.user_agent=$2 AND u.id<>COALESCE($3,0)
@@ -1862,7 +1865,7 @@ app.post(
     try{
       const bannedLink=await findBannedAccountLink(req,null);
       if(bannedLink)return res.status(403).json({error:"Registration blocked: this network/device is linked to a banned account.",reason:"Linked account enforcement"});
-    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Registration check failed:",e?.message||e);}
+    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Registration check failed:",e?.message||e);return res.status(503).json({error:"Account-link security check is temporarily unavailable. Please try again."});}
 
     const normalizedEmail=String(email||"").trim().toLowerCase();
     const normalizedDob=String(dateOfBirth||"").trim();
@@ -2012,7 +2015,7 @@ app.post(
         save();
         return res.status(403).json({error:"You have been banned",reason:u.banReason,moderationLock:"BAN"});
       }
-    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Login check failed:",e?.message||e);}
+    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Login check failed:",e?.message||e);return res.status(503).json({error:"Account-link security check is temporarily unavailable. Please try again."});}
 
     if(["VERIFIED","VIP"].includes(rankSystem.normalize(u.rank)) && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
