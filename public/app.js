@@ -916,7 +916,7 @@ function canFeature(key){
     delete_message:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_delete_messages)&&state.featureGrants.room_delete_messages.length>0
   };
   if(roomOwnedFeature[key])return true;
-  if(String(state.user.rank).toUpperCase()==='DEVELOPER') return true;
+  if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
   if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
   const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
   const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
@@ -2096,7 +2096,7 @@ async function renderView() {
     case "adminLogs": {
       const host=mcGetById("viewAdminLogs");
       if(!host)return;
-      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase())?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
       const target=mcGetById("systemAuditRows");
       const loadAudit=async(query="")=>{
         if(!target)return;
@@ -2107,16 +2107,16 @@ async function renderView() {
       loadAudit();
       mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
       mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
-      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase())){toast("Only Owner and Developer can clear audit logs.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
+      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only Owner and Developer can clear audit logs.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
       return;
     }
 
     case "management": {
-      const rank=String(state.user?.rank||"").toUpperCase();
+      const rank=rankSystem.normalize(state.user?.rank);
       const labels={
         MOD:["🛡️","Moderator Space"], ADMIN:["⭐","Admin Space"],
-        SUPER_ADMIN:["🌟","Superadmin Space"], ELITE:["👻","Commissor Space"],
-        GUARDIAN:["⚔️","Instructor Space"], COOWNER:["🦉","Coowner Space"],
+        SUPER_ADMIN:["🌟","Superadmin Space"], ELITE:["🔥","Elite Space"],
+        GUARDIAN:["🪽","Guardian Space"], COOWNER:["🦉","Coowner Space"],
         OWNER:["👑","Owner Space"], DEVELOPER:["🛠️","Developer Space"]
       };
       if(!Object.prototype.hasOwnProperty.call(labels,rank)){
@@ -2299,7 +2299,7 @@ mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfile
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
   if(!list||!form)return;
-  const developer=String(state.user?.username||'').toLowerCase()==='maleficent'||String(state.user?.rank||'').toUpperCase()==='DEVELOPER';
+  const developer=String(state.user?.username||'').toLowerCase()==='maleficent'||rankSystem.normalize(state.user?.rank)==='DEVELOPER';
   try{
     const data=await api('/api/suggestions');
     const items=data.suggestions||[];
@@ -2365,7 +2365,7 @@ async function loadWall(){
         </div>
         <div class="social-post-options hidden" id="wallOptions-${esc(p.id)}">
           <div class="wall-extra-reactions">${emojis.filter(e=>e!=='❤️').map(e=>{const us=Array.isArray(rx[e])?rx[e].map(String):[];return `<button type="button" class="${us.includes(String(state.user?.id))?'reacted':''}" data-wall-reaction="${esc(e)}" data-wall-id="${esc(p.id)}">${e} <b>${us.length}</b></button>`}).join('')}</div>
-          ${(canFeature('pin_news')||['OWNER','DEVELOPER'].includes(String(state.user?.rank||'').toUpperCase()))?`<button type="button" data-wall-feature="${esc(p.id)}" data-featured="${p.featured?'true':'false'}">${p.featured?'Unfeature':'📌 Feature post'}</button>`:''}
+          ${(canFeature('pin_news')||['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank)))?`<button type="button" data-wall-feature="${esc(p.id)}" data-featured="${p.featured?'true':'false'}">${p.featured?'Unfeature':'📌 Feature post'}</button>`:''}
           ${(String(p.user_id)===String(state.user?.id)||canFeature('delete_news'))?`<button class="danger" type="button" data-wall-delete="${esc(p.id)}">🗑 Delete post</button>`:''}
           <button type="button" data-wall-report="${esc(p.id)}">⚑ Report post</button>
           ${state.user?.username==='Maleficent'? `<button type="button" data-wall-pin="${esc(p.id)}">📌 Pin post</button>`:''}
@@ -2453,7 +2453,7 @@ if(mcGetById('newWallPost'))mcGetById('newWallPost').onclick=async()=>{
 
 async function loadRankShop(){
   const d=await api('/api/shop'); const c=mcGetById('rankShop'); if(!c)return;
-  const rank=window.MCRanks?.normalize(state.user?.rank)||String(state.user?.rank||'MEMBER').toUpperCase();
+  const rank=window.MCRanks?.normalize(state.user?.rank)||rankSystem.normalize(state.user?.rank);
   const canBuyVerified=rank==='MEMBER';
   const canBuyPremium=!['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rank);
   const verifiedPlans=d.verified||d.vip||[];
@@ -2907,10 +2907,10 @@ function isParallelSplitRoom(room){return !!(room&&(room.splitParentId!=null||St
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
-  const normalizedRoomRank=String(state.user?.rank||"").toUpperCase().replace(/[\s_-]/g,"");
+  const normalizedRoomRank=rankSystem.normalize(state.user?.rank);
   const canManagePins=["COOWNER","OWNER","DEVELOPER"].includes(normalizedRoomRank);
   const allRooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
-  const canViewHiddenRooms=["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase());
+  const canViewHiddenRooms=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
   const hiddenRooms=allRooms.filter(room=>room.public===false);
   const hiddenToggle=mcGetById("hiddenRoomsToggle");
   if(hiddenToggle){
@@ -3034,13 +3034,13 @@ function handleRoomCodeInput(input){
 }
 
 function toggleHiddenRoomsView(){
-  if(!["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase()))return;
+  if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))return;
   state.showHiddenRoomsOnly=!state.showHiddenRoomsOnly;
   if(mcGetById("roomSearch"))mcGetById("roomSearch").value="";
   renderRooms();
 }
 function toggleRoomAccess(){
-  const isPrivileged=["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase());
+  const isPrivileged=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
   if(isPrivileged){toggleHiddenRoomsView();return;}
   const panel=mcGetById("mcRoomAccess");
   const button=mcGetById("hiddenRoomsToggle");
@@ -4863,7 +4863,7 @@ function renderUserProfileModal(user,data={}){
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar(user,'big-avatar')}</div>
 
-      <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (String(state.user?.rank||"").toUpperCase()==="DEVELOPER" || (state.user?.username==="Maleficent" && String(state.user?.rank||"").toUpperCase()==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>' : '')}</div></div>
+      <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>' : '')}</div></div>
       <div class="profile-rank">${rank(user.rank)}${user.verified?' · ✓ Verified':''}</div>
       <div class="profile-name mc-name-color-target mc-username-effect-target" data-username="${esc(user.username)}" data-user-id="${esc(user.id)}" data-name-color="${esc(user.settings?.usernameColor||user.profileColor||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" style="--mc-color:${esc(user.settings?.usernameColor||user.profileColor||'currentColor')};--mc-strength:${Number(user.settings?.usernameColorIntensity||65)/100};--mc-speed:${Number(user.settings?.usernameColorSpeed||50)/100}">${esc(user.displayName)}${user._nickname?` <span class="nickname-badge">“${esc(user._nickname)}”</span>`:''}</div>
       ${user.profileMusicUrl?`<div class="profile-music-pill"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
@@ -6366,8 +6366,8 @@ async function openProfileActionDrawer(user,data={}){
     mcGetById('drawerEditStaffPoints')?.addEventListener('click',()=>openStaffPointsEditor(user,staffPointInfo?.staffPoints||0));return;
   }
   const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
-  const isOwner=String(state.user?.rank||'').toUpperCase()==='DEVELOPER' || (state.user?.username==='Maleficent' && String(state.user?.rank||'').toUpperCase()==='OWNER');
-  const actorIsDeveloper=String(state.user?.rank||'').toUpperCase()==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
+  const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
+  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
   const targetIsDeveloper=String(user.rank||'').toUpperCase()==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
   const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   const canShareWallet=!blocked;
@@ -7043,10 +7043,10 @@ async function renderStaffApplications(){
   const appRows=staffApps.applications||[];
   const appList=mcGetById('staffApplicationsList'),appCount=mcGetById('staffApplicationCount');
   if(appCount)appCount.textContent=String(appRows.filter(x=>x.status==='PENDING').length)+' pending · '+appRows.length+' total';
-  const developerCanDelete=String(state.user?.rank||"").toUpperCase()==="DEVELOPER";
+  const developerCanDelete=rankSystem.normalize(state.user?.rank)==="DEVELOPER";
   if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${developerCanDelete?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
   appList?.querySelectorAll('[data-staff-app-delete]').forEach(btn=>btn.onclick=async()=>{
-    if(String(state.user?.rank||"").toUpperCase()!=="DEVELOPER"){toast("Developer rank required.");return;}
+    if(rankSystem.normalize(state.user?.rank)!=="DEVELOPER"){toast("Developer rank required.");return;}
     const id=btn.dataset.staffAppDelete;
     const application=appRows.find(v=>String(v.id)===String(id));
     if(!application||!confirm("Permanently delete the staff application from @"+application.username+"? This cannot be undone."))return;
@@ -7196,10 +7196,10 @@ async function loadStaff() {
       ${['GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank)) ? '<details class="staff-compact-dropdown"><summary>🗃️ Cleared Room Messages Inspection</summary><section class="card cleared-room-evidence-card"><div class="toolbar" style="justify-content:space-between;align-items:flex-start"><div><h3>Cleared Room Messages Inspection</h3></div><button class="mini" type="button" id="refreshClearedRoomEvidence">↻ Refresh</button></div><form id="clearedRoomEvidenceSearch" class="toolbar"><input id="clearedRoomEvidenceQuery" maxlength="100" placeholder="Filter by room name or staff username"><button class="mini primary" type="submit">Search</button></form><div id="clearedRoomEvidenceList"><p class="muted">Loading cleared-room evidence…</p></div></section></details>' : ''}
       ${canHardRefreshSite ? '<section class="site-hard-refresh-card"><button class="primary" type="button" id="hardRefreshSiteButton">⟳ Hard Refresh</button></section>' : ''}
       ${['OWNER','DEVELOPER'].includes(staffRank) ? '<section class="site-renew-card"><button class="danger" type="button" id="siteRenewButton">♻️ Renew Site</button><small class="muted">Clear site content while preserving accounts, settings, rules and audit logs.</small></section>' : ''}
-      ${(String(state.user?.rank||'').toUpperCase()==='DEVELOPER'||String(state.user?.rank||'').toUpperCase()==='OWNER') ? '<details class="staff-compact-dropdown"><summary>🚧 Under Construction</summary><section class="card under-construction-admin-card"><div class="under-construction-admin-heading"><div><h3>🚧 Under Construction</h3></div><span class="construction-status-pill" id="staffConstructionStatus" aria-live="polite">Checking status…</span></div><div class="construction-switch-row"><span><b>Maintenance mode</b></span><span class="construction-switch"><input type="checkbox" id="staffUnderConstructionToggle" role="switch" aria-label="Under Construction mode" aria-checked="false" onchange="toggleUnderConstruction(this.checked)"><span class="construction-switch-track" aria-hidden="true"></span></span></div><div class="construction-message-box"><label for="staffConstructionMessage">Maintenance Message</label><textarea id="staffConstructionMessage" maxlength="1000" rows="3" placeholder="Write the message users should see above the shutdown code box"></textarea></div><div class="construction-code-box"><label for="staffConstructionCode" id="staffConstructionCodeLabel">Create Shutdown Code<input type="password" id="staffConstructionCode" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Create shutdown code" aria-describedby="staffConstructionCodeHelp"></label></div><p class="muted construction-last-result" id="staffConstructionResult" aria-live="polite"></p></section></details>' : ''}
-      ${["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase()) ? '<details class="staff-compact-dropdown"><summary>🔎 Personalized IP Inspection</summary><section class="card ip-inspection-card"><div><h3 hidden>🔎 Personalized IP Inspection</h3><p class="muted">Your rank: <b>'+esc(String(state.user?.rank||"").toUpperCase())+'</b> · </p><div class="ip-access-profile" role="status">'+(String(state.user?.rank||"").toUpperCase()==="GUARDIAN"?"⚔️ Instructor access · Email + approximate location only":rankSystem.normalize(state.user?.rank)==="COOWNER"?"👻 Co-owner access · IP and network details, without browser/device details":"🛠️ Developer access · Full recorded IP and network details")+'</div></div><form id="ipInspectionForm" class="ip-inspection-form"><input id="ipInspectionSearch" placeholder="Search an account by @username" maxlength="100" autocomplete="off"><button class="primary" type="submit">🔎 Inspect</button></form><div id="ipInspectionSuggestions" class="ip-inspection-suggestions" hidden></div><div id="ipInspectionResults"></div><details class="staff-compact-dropdown developer-network-security-dropdown" id="developerNetworkConsole"><summary>🛡️ Developer Network Security</summary><section class="card developer-network-console" style="margin-top:10px"><details><summary>🚫 IP Ban / Range Ban</summary><form id="devIpRuleForm" class="stack" style="margin-top:10px"><label>IP, wildcard, or IPv4 CIDR<input id="devIpRulePattern" maxlength="64" required placeholder="45.67.1.* or 45.67.0.0/16"></label><label>Reason<input id="devIpRuleReason" maxlength="240" placeholder="Spam / ban evasion"></label><button class="primary" type="submit">Add IP / range ban</button></form><div id="devIpRulesList" class="stack"></div></details><details><summary>🌐 VPN, country and region restrictions</summary><form id="devNetworkPolicyForm" class="stack" style="margin-top:10px"><label class="check-row"><input type="checkbox" id="devBlockVpn"> Automatically block detected VPN / proxy / Tor / hosting IPs</label><label>Allowed countries (leave blank to allow all)<textarea id="devAllowedCountries" rows="2" placeholder="IN or INDIA"></textarea></label><label>Blocked countries<textarea id="devBlockedCountries" rows="2" placeholder="COUNTRY CODE or country name"></textarea></label><label>Block VPN / proxy only from these countries<textarea id="devBlockedVpnCountries" rows="2" placeholder="IN or INDIA"></textarea></label><label>Blocked states / regions<textarea id="devBlockedRegions" rows="2" placeholder="MAHARASHTRA"></textarea></label><button class="primary" type="submit">Save network restrictions</button></form></details><details><summary>🧭 IP history timeline and risk signals</summary><form id="devNetworkAccountForm" class="toolbar" style="margin-top:10px"><input id="devNetworkAccountSearch" maxlength="80" placeholder="Search username"><button class="primary" type="submit">Inspect timeline</button></form><div id="devNetworkAccountResults"></div></details><details><summary>🗺️ One-click IP lookup</summary><form id="devIpLookupForm" class="toolbar" style="margin-top:10px"><input id="devIpLookupAddress" maxlength="64" required placeholder="Public IPv4 address"><button class="primary" type="submit">Look up IP</button></form><div id="devIpLookupResults"></div></details></section></details></section></details>' : ''}
+      ${(rankSystem.normalize(state.user?.rank)==='DEVELOPER'||rankSystem.normalize(state.user?.rank)==='OWNER') ? '<details class="staff-compact-dropdown"><summary>🚧 Under Construction</summary><section class="card under-construction-admin-card"><div class="under-construction-admin-heading"><div><h3>🚧 Under Construction</h3></div><span class="construction-status-pill" id="staffConstructionStatus" aria-live="polite">Checking status…</span></div><div class="construction-switch-row"><span><b>Maintenance mode</b></span><span class="construction-switch"><input type="checkbox" id="staffUnderConstructionToggle" role="switch" aria-label="Under Construction mode" aria-checked="false" onchange="toggleUnderConstruction(this.checked)"><span class="construction-switch-track" aria-hidden="true"></span></span></div><div class="construction-message-box"><label for="staffConstructionMessage">Maintenance Message</label><textarea id="staffConstructionMessage" maxlength="1000" rows="3" placeholder="Write the message users should see above the shutdown code box"></textarea></div><div class="construction-code-box"><label for="staffConstructionCode" id="staffConstructionCodeLabel">Create Shutdown Code<input type="password" id="staffConstructionCode" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Create shutdown code" aria-describedby="staffConstructionCodeHelp"></label></div><p class="muted construction-last-result" id="staffConstructionResult" aria-live="polite"></p></section></details>' : ''}
+      ${["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)) ? '<details class="staff-compact-dropdown"><summary>🔎 Personalized IP Inspection</summary><section class="card ip-inspection-card"><div><h3 hidden>🔎 Personalized IP Inspection</h3><p class="muted">Your rank: <b>'+esc(rankSystem.normalize(state.user?.rank))+'</b> · </p><div class="ip-access-profile" role="status">'+(rankSystem.normalize(state.user?.rank)==="GUARDIAN"?"⚔️ Instructor access · Email + approximate location only":rankSystem.normalize(state.user?.rank)==="COOWNER"?"👻 Co-owner access · IP and network details, without browser/device details":"🛠️ Developer access · Full recorded IP and network details")+'</div></div><form id="ipInspectionForm" class="ip-inspection-form"><input id="ipInspectionSearch" placeholder="Search an account by @username" maxlength="100" autocomplete="off"><button class="primary" type="submit">🔎 Inspect</button></form><div id="ipInspectionSuggestions" class="ip-inspection-suggestions" hidden></div><div id="ipInspectionResults"></div><details class="staff-compact-dropdown developer-network-security-dropdown" id="developerNetworkConsole"><summary>🛡️ Developer Network Security</summary><section class="card developer-network-console" style="margin-top:10px"><details><summary>🚫 IP Ban / Range Ban</summary><form id="devIpRuleForm" class="stack" style="margin-top:10px"><label>IP, wildcard, or IPv4 CIDR<input id="devIpRulePattern" maxlength="64" required placeholder="45.67.1.* or 45.67.0.0/16"></label><label>Reason<input id="devIpRuleReason" maxlength="240" placeholder="Spam / ban evasion"></label><button class="primary" type="submit">Add IP / range ban</button></form><div id="devIpRulesList" class="stack"></div></details><details><summary>🌐 VPN, country and region restrictions</summary><form id="devNetworkPolicyForm" class="stack" style="margin-top:10px"><label class="check-row"><input type="checkbox" id="devBlockVpn"> Automatically block detected VPN / proxy / Tor / hosting IPs</label><label>Allowed countries (leave blank to allow all)<textarea id="devAllowedCountries" rows="2" placeholder="IN or INDIA"></textarea></label><label>Blocked countries<textarea id="devBlockedCountries" rows="2" placeholder="COUNTRY CODE or country name"></textarea></label><label>Block VPN / proxy only from these countries<textarea id="devBlockedVpnCountries" rows="2" placeholder="IN or INDIA"></textarea></label><label>Blocked states / regions<textarea id="devBlockedRegions" rows="2" placeholder="MAHARASHTRA"></textarea></label><button class="primary" type="submit">Save network restrictions</button></form></details><details><summary>🧭 IP history timeline and risk signals</summary><form id="devNetworkAccountForm" class="toolbar" style="margin-top:10px"><input id="devNetworkAccountSearch" maxlength="80" placeholder="Search username"><button class="primary" type="submit">Inspect timeline</button></form><div id="devNetworkAccountResults"></div></details><details><summary>🗺️ One-click IP lookup</summary><form id="devIpLookupForm" class="toolbar" style="margin-top:10px"><input id="devIpLookupAddress" maxlength="64" required placeholder="Public IPv4 address"><button class="primary" type="submit">Look up IP</button></form><div id="devIpLookupResults"></div></details></section></details></section></details>' : ''}
       ${["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(staffRank) ? '<details class="filter-words-details staff-applications-dropdown" id="staffApplicationsDropdown"><summary>📝 Staff Applications <span class="staff-app-count" id="staffApplicationCount">Loading…</span></summary><div class="staff-applications-content" id="staffApplicationsList"><p class="muted">Loading applications…</p></div></details>' : ''}
-      ${["COOWNER","OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase()) ? `<details class="filter-words-details system-notifications-dropdown" id="systemNotificationsDropdown">
+      ${["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)) ? `<details class="filter-words-details system-notifications-dropdown" id="systemNotificationsDropdown">
         <summary>🔔 System Notification</summary>
         <div class="system-notifications-content">
           
@@ -7238,7 +7238,7 @@ async function loadStaff() {
 
     // Developer-only storage monitor; the server enforces access independently.
     const databaseUsageCard=mcGetById("developerDatabaseUsageCard");
-    if(databaseUsageCard&&String(state.user?.rank||"").toUpperCase()==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"){
+    if(databaseUsageCard&&rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"){
       const fmtBytes=value=>{const n=Math.max(0,Number(value)||0);if(!n)return "0 B";const units=["B","KB","MB","GB","TB"];let v=n,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++;}return v.toFixed(i===0?0:2)+" "+units[i];};
       const refreshDatabaseUsage=async()=>{
         try{
@@ -7260,9 +7260,9 @@ async function loadStaff() {
 
     // Put staff dashboard sections in the numbered order requested in the mobile screenshot.
     const staffRoot=mcGetById("staff");
-    if(!["COOWNER","OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase()))staffRoot?.querySelector("#systemNotificationsDropdown")?.remove();
+    if(!["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))staffRoot?.querySelector("#systemNotificationsDropdown")?.remove();
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
-    if(developerNetworkConsole&&!(String(state.user?.rank||"").toUpperCase()==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
+    if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
     staffRoot?.querySelector("#staffFilterManagementDropdown")?.remove();
     const canManageGuidesAndFilters=["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(staffRank);
     if(canManageGuidesAndFilters&&staffRoot){
@@ -7290,7 +7290,7 @@ async function loadStaff() {
     if(statsGrid&&!statsGrid.children.length)statsGrid.remove();
     mcGetById("hardRefreshSiteButton")?.addEventListener("click",hardRefreshSiteCache);
    mcGetById("siteRenewButton")?.addEventListener("click",renewSiteContent);
-    if(['GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(String(state.user?.rank||'').toUpperCase())){
+    if(['GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))){
       mcGetById('refreshClearedRoomEvidence')?.addEventListener('click',()=>loadClearedRoomEvidence());
       mcGetById('clearedRoomEvidenceSearch')?.addEventListener('submit',e=>{e.preventDefault();loadClearedRoomEvidence(mcGetById('clearedRoomEvidenceQuery')?.value||'');});
       loadClearedRoomEvidence();
@@ -7336,7 +7336,7 @@ async function loadStaff() {
     ipSearch?.addEventListener('focus',()=>{if(ipSearch.value.trim())ipSearch.dispatchEvent(new Event('input'));});
     mcGetById('ipInspectionForm')?.addEventListener('submit',e=>{e.preventDefault();loadIpInspection((ipSearch?.value||'').trim().replace(/^@/,''));});
 
-    const developerOnly=String(state.user?.rank||"").toUpperCase()==="DEVELOPER";
+    const developerOnly=rankSystem.normalize(state.user?.rank)==="DEVELOPER";
     if(!developerOnly)mcGetById('developerNetworkConsole')?.remove();
     async function loadDeveloperNetworkConfig(){
       if(!developerOnly)return;
@@ -7377,7 +7377,7 @@ async function loadStaff() {
     });
     if(developerOnly)loadDeveloperNetworkConfig();
 
-    if(String(state.user?.rank||'').toUpperCase()==='DEVELOPER'&&String(state.user?.username||'')==='Maleficent'){
+    if(rankSystem.normalize(state.user?.rank)==='DEVELOPER'&&String(state.user?.username||'')==='Maleficent'){
       loadDeveloperNetworkSecurity('',true);
       mcGetById('devIpRuleForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/developer/network-security/ip-rules',{method:'POST',body:JSON.stringify({pattern:mcGetById('devIpRulePattern').value.trim(),reason:mcGetById('devIpRuleReason').value.trim()})});mcGetById('devIpRulePattern').value='';mcGetById('devIpRuleReason').value='';toast('IP / range ban added.');await loadDeveloperNetworkSecurity();}catch(err){toast(err.message);}});
       mcGetById('devIpRulesList')?.addEventListener('click',async e=>{const btn=e.target.closest('[data-dev-delete-ip-rule]');if(!btn)return;try{await api('/api/developer/network-security/ip-rules/'+encodeURIComponent(btn.dataset.devDeleteIpRule),{method:'DELETE'});toast('IP / range ban removed.');await loadDeveloperNetworkSecurity();}catch(err){toast(err.message);}});
@@ -7427,7 +7427,7 @@ async function loadStaff() {
 
 async function loadDeveloperNetworkSecurity(query='',populatePolicy=false){
   const root=mcGetById('developerNetworkConsole');
-  if(!root||String(state.user?.rank||'').toUpperCase()!=='DEVELOPER'||String(state.user?.username||'')!=='Maleficent')return;
+  if(!root||rankSystem.normalize(state.user?.rank)!=='DEVELOPER'||String(state.user?.username||'')!=='Maleficent')return;
   try{
     const url='/api/developer/network-security'+(query?'?q='+encodeURIComponent(query):'');
     const d=await api(url),cfg=d.config||{};
@@ -7469,7 +7469,7 @@ async function loadIpInspection(query=''){
   results.innerHTML='<p class="muted">Loading IP history and approximate network details…</p>';
   try{
     const d=await api('/api/staff/ip-inspection?q='+encodeURIComponent(query));
-    const rows=d.records||[], matches=d.sameIpAccounts||[], viewerRank=String(state.user?.rank||'').toUpperCase();
+    const rows=d.records||[], matches=d.sameIpAccounts||[], viewerRank=rankSystem.normalize(state.user?.rank);
     if(!rows.length){results.innerHTML='<p class="muted">No accounts matched that search, or your rank cannot inspect those accounts.</p>';return;}
     const rowHtml=rows.map(r=>{
       const n=r.network||{};
@@ -7626,7 +7626,7 @@ async function clearUserActionHistory(userId){
 function isOwnerExempt(){
   // The server is authoritative for permission checks. Do not hard-code the owner username here:
   // OWNER_USERNAME may be configured differently in Render, which otherwise disables the UI toggle.
-  const r=String(state.user?.rank||"").toUpperCase();
+  const r=rankSystem.normalize(state.user?.rank);
   return r==="DEVELOPER"||r==="OWNER";
 }
 function hideConstructionPanel(){
@@ -7765,7 +7765,7 @@ async function loadGuide(){
 
 async function loadCommunityRules(){
  const host=mcGetById('communityRules');if(!host)return;
- const owner=['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'].includes(String(state.user?.rank||'').toUpperCase());
+ const owner=['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank));
  try{
   const data=await api('/api/community-rules');let rules=(data.rules||[]).map(r=>({id:String(r.id),text:String(r.text||'')}));
   let editMode=false;const editing=new Set();const drafts=new Map();
@@ -8741,7 +8741,7 @@ function withRoomOptionsContext(roomId,callback){
   }catch(error){state.currentRoom=previous;throw error;}
 }
 function canRoomCardPin(room){
-  const rank=String(state.user?.rank||"").toUpperCase().replace(/[\\s_-]/g,"");
+  const rank=rankSystem.normalize(state.user?.rank).replace(/[\\s_-]/g,"");
   return ["COOWNER","OWNER","DEVELOPER"].includes(rank);
 }
 window.openRoomCardOptions=function(roomId,gear){
@@ -8802,7 +8802,7 @@ function canEditRoomFromMenu(room){
     canFeature("edit_room");
 }
 async function toggleRoomPinById(roomId){
-  const rank=String(state.user?.rank||"").toUpperCase().replace(/[\s_-]/g,"");
+  const rank=rankSystem.normalize(state.user?.rank);
   if(!["COOWNER","OWNER","DEVELOPER"].includes(rank)){toast("Only Co-owner, Owner, or Developer can pin rooms.");return;}
   const room=(state.rooms||[]).find(r=>String(r.id)===String(roomId));
   if(!room){toast("Room not found. Refresh the room list and try again.");return;}
@@ -8964,7 +8964,7 @@ async function showInvite(roomOrId=state.currentRoom) {
   const room=roomOrId&&typeof roomOrId==="object"?roomOrId:state.rooms.find(r=>String(r.id)===String(roomOrId));
   if(!room)return;
   if(room.public!==false){modal("<h2>Public room</h2><p class=\"muted\">This room is public and does not need an access code.</p>");return;}
-  if(String(room.ownerId||"")!==String(state.user?.id)&&!["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase())){toast("Only the room owner, Owner, or Developer can view this room code.");return;}
+  if(String(room.ownerId||"")!==String(state.user?.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only the room owner, Owner, or Developer can view this room code.");return;}
   const code=String(room.roomCode||"").trim();
   if(!/^\d{5} \d{5}$/.test(code)){toast("Room code is not available yet. Refresh the room list and try again.");return;}
   modal("<div class=\"room-code-share\"><h2>🔐 Room code</h2><p class=\"muted\">Share this 10-digit code. They can enter it in the code bar above the room list.</p><div class=\"room-code-display\" id=\"roomCodeDisplay\">"+esc(code)+"</div><div class=\"toolbar\"><button type=\"button\" class=\"primary\" id=\"copyRoomCode\">Copy room code</button></div></div>");
