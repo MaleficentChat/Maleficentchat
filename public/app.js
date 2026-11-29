@@ -4944,16 +4944,8 @@ function renderUserProfileModal(user,data={}){
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${user.online&&user.currentRoom?(user.currentRoom.icon?esc(user.currentRoom.icon)+' ':'')+esc(user.currentRoom.name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
-      <div class="profile-achievement-showcase" id="profileAchievementShowcase"></div><div class="profile-actions"><button class="mini" id="profileAchievementsBtn">🏆 Achievement Collection</button>${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}<div class="profile-action-hint">Tap ☰ above for profile actions.</div></div>`;
-    if(user.privacy?.achievements!==false){
-      api('/api/achievements/'+encodeURIComponent(user.id)).then(result=>{
-        const panel=mcGetById('profileAchievementShowcase');if(!panel)return;
-        const icons={'First Message':'💬','Chatterbox':'🗣️','Chatterbox+':'📣','Legendary Chatter':'🌌','Gamer':'🎮','Game Night':'🕹️','Arcade Legend':'👾','Popular':'💜','Beloved':'💎','Rising Star':'✨','Veteran':'⚔️','Mythic Soul':'🔮'};
-        const featured=(result.showcase||[]).slice(0,3);
-        panel.innerHTML=featured.length?'<b>✦ Featured Trophies</b><div class="ac-featured">'+featured.map(name=>'<span class="ac-feature-chip">'+(icons[name]||'🏆')+' '+esc(name)+'</span>').join('')+'</div>':'';
-      }).catch(()=>{});
-    }else{const panel=mcGetById('profileAchievementShowcase');if(panel)panel.remove();}
-    } else if(tab==='about') box.innerHTML=`<div class="profile-account-details public-profile-account-list">
+      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}<div class="profile-action-hint">Tap ☰ above for profile actions.</div></div>`;
+    else if(tab==='about') box.innerHTML=`<div class="profile-account-details public-profile-account-list">
       ${user.privacy?.bio!==false?`<div class="profile-info-row"><b>💬 About Me</b><span>${esc(user.bio||'This user has not written an About Me yet.')}</span></div>`:''}
       ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
       ${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}
@@ -5113,10 +5105,8 @@ function renderUserProfileModal(user,data={}){
         toast('Account @'+expected+' deleted.');
       }catch(e){toast(e.message||'Could not delete this account.');}
     });
-    mcGetById('profileAchievementsBtn')?.addEventListener('click',()=>showAchievements(user));
     mcGetById('profileNoteBtn')?.addEventListener('click',()=>staffProfileNoteModal(user));
     mcGetById('profileFeatureBlockBtn')?.addEventListener('click',()=>staffFeatureBlockModal(user));
-    mcGetById('selfAchievementsBtn')?.addEventListener('click',()=>showAchievements(user));
     mcGetById('profileLikeBtn')?.addEventListener('click',async(event)=>{
       const button=event.currentTarget;
       if(button.disabled)return;
@@ -6313,63 +6303,6 @@ async function openDailyRewardsPanel(){
 }
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
-
-function renderAchievementBadges(user){ return '<button class="mini" id="profileAchievementsBtn">🏆 Achievements</button>'; }
-async function showAchievements(user){
-  try{
-    const d=await api('/api/achievements/'+encodeURIComponent(user.id));
-    const catalog=[
-      {name:'First Message',icon:'💬',tier:'Common',key:'messages',goal:1,desc:'Send your first chat message.'},
-      {name:'Chatterbox',icon:'🗣️',tier:'Rare',key:'messages',goal:100,desc:'Send 100 messages.'},
-      {name:'Chatterbox+',icon:'📣',tier:'Epic',key:'messages',goal:1000,desc:'Send 1,000 messages.'},
-      {name:'Legendary Chatter',icon:'🌌',tier:'Legendary',key:'messages',goal:10000,desc:'Send 10,000 messages.'},
-      {name:'Gamer',icon:'🎮',tier:'Common',key:'games',goal:1,desc:'Play your first game.'},
-      {name:'Game Night',icon:'🕹️',tier:'Rare',key:'games',goal:25,desc:'Play 25 games.'},
-      {name:'Arcade Legend',icon:'👾',tier:'Legendary',key:'games',goal:100,desc:'Play 100 games.'},
-      {name:'Popular',icon:'💜',tier:'Rare',key:'likes',goal:10,desc:'Receive 10 profile likes.'},
-      {name:'Beloved',icon:'💎',tier:'Epic',key:'likes',goal:50,desc:'Receive 50 profile likes.'},
-      {name:'Rising Star',icon:'✨',tier:'Common',key:'xp',goal:500,desc:'Earn 500 lifetime XP.'},
-      {name:'Veteran',icon:'⚔️',tier:'Epic',key:'xp',goal:5000,desc:'Earn 5,000 lifetime XP.'},
-      {name:'Mythic Soul',icon:'🔮',tier:'Legendary',key:'xp',goal:25000,desc:'Earn 25,000 lifetime XP.'}
-    ];
-    const earned=new Set((d.achievements||[]).map(item=>item.name));
-    let selected=(d.showcase||[]).filter(name=>earned.has(name)).slice(0,3);
-    const current=Number(state.user?.id)===Number(user.id);
-    const progress=d.progress||{};
-    const render=()=>{
-      const unlocked=catalog.filter(item=>earned.has(item.name));
-      const featured=selected.map(name=>catalog.find(item=>item.name===name)).filter(Boolean);
-      const cards=catalog.map(item=>{
-        const count=Math.max(0,Number(progress[item.key]||0)),done=earned.has(item.name),pct=Math.min(100,Math.round(count/item.goal*100));
-        return `<article class="ac-card ${done?'is-earned':'is-locked'} ac-${item.tier.toLowerCase()}">
-          <div class="ac-icon">${item.icon}</div><div class="ac-copy"><div class="ac-title-row"><b>${esc(item.name)}</b><span class="ac-tier">${item.tier}</span></div>
-          <p>${item.desc}</p><div class="ac-progress"><span style="width:${done?100:pct}%"></span></div><small>${done?'✓ Unlocked':count.toLocaleString()+' / '+item.goal.toLocaleString()}</small></div>
-          ${current&&done?`<button type="button" class="ac-pin ${selected.includes(item.name)?'selected':''}" data-ac-pin="${esc(item.name)}" aria-pressed="${selected.includes(item.name)}">${selected.includes(item.name)?'★ Pinned':'☆ Pin'}</button>`:''}
-        </article>`;
-      }).join('');
-      modal(`<div class="achievement-collection"><div class="ac-header"><div><span class="ac-eyebrow">LEGACY COLLECTION</span><h2>🏆 Achievement Collection</h2><p>${esc(user.displayName||user.username||'Member')} · ${unlocked.length}/${catalog.length} unlocked</p></div><div class="ac-score">${Math.round(unlocked.length/catalog.length*100)}%<small>complete</small></div></div>
-        <div class="ac-showcase"><div class="ac-showcase-head"><b>✦ Profile Showcase</b><small>${current?'Choose up to 3 trophies to feature':'Featured trophies'}</small></div>
-          <div class="ac-featured">${featured.length?featured.map(item=>`<span class="ac-feature-chip">${item.icon} ${esc(item.name)}</span>`).join(''):'<span class="muted">No trophies featured yet.</span>'}</div>
-          ${current?'<div class="ac-showcase-foot"><small id="acSelectedCount">'+selected.length+'/3 selected</small><button type="button" class="primary" id="acSaveShowcase">Save showcase</button></div>':''}
-        </div><div class="ac-grid">${cards}</div></div>`);
-      if(current){
-        document.querySelectorAll('[data-ac-pin]').forEach(button=>button.addEventListener('click',()=>{
-          const name=button.dataset.acPin;
-          if(selected.includes(name))selected=selected.filter(value=>value!==name);
-          else if(selected.length<3)selected.push(name);
-          else {toast('Your profile can showcase up to three achievements.');return;}
-          render();
-        }));
-        mcGetById('acSaveShowcase')?.addEventListener('click',async()=>{
-          const button=mcGetById('acSaveShowcase');button.disabled=true;button.textContent='Saving…';
-          try{const result=await api('/api/achievements/showcase',{method:'PUT',body:JSON.stringify({achievementNames:selected})});selected=result.showcase||selected;toast('Your achievement showcase is updated!');render();}
-          catch(error){toast(error.message);button.disabled=false;button.textContent='Save showcase';}
-        });
-      }
-    };
-    render();
-  }catch(error){toast(error.message||'Could not load achievements.');}
-}
 
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
@@ -9096,7 +9029,7 @@ async function loadSettings(){
       </div></div>
       <div class="panel"><h3>🔒 Privacy & visibility</h3><label><input type="checkbox" id="setLastSeen" ${s.lastSeen!==false?'checked':''}> Show last seen</label><label><input type="checkbox" id="setOnline" ${s.online!==false?'checked':''}> Show online status</label><button class="primary" id="savePrivacy">Save privacy</button></div>
     </div>
-    <div class="panel"><h3>🔔 Notifications</h3><p class="muted">Turn off notification types you do not want to receive.</p><label><input type="checkbox" id="nMessages" ${np.messages!==false?'checked':''}> Private messages</label><label><input type="checkbox" id="nMentions" ${np.mentions!==false?'checked':''}> Mentions</label><label><input type="checkbox" id="nReplies" ${np.replies!==false?'checked':''}> Replies</label><label><input type="checkbox" id="nSecurity" ${np.security!==false?'checked':''}> Security alerts</label><label><input type="checkbox" id="nStaff" ${np.staff!==false?'checked':''}> Staff / reports</label><label><input type="checkbox" id="nGamification" ${np.gamification!==false?'checked':''}> Gold / level / achievements</label><label><input type="checkbox" id="nOther" ${np.other!==false?'checked':''}> Other notifications</label><button class="primary" id="saveNotifications">Save notifications</button></div>
+    <div class="panel"><h3>🔔 Notifications</h3><p class="muted">Turn off notification types you do not want to receive.</p><label><input type="checkbox" id="nMessages" ${np.messages!==false?'checked':''}> Private messages</label><label><input type="checkbox" id="nMentions" ${np.mentions!==false?'checked':''}> Mentions</label><label><input type="checkbox" id="nReplies" ${np.replies!==false?'checked':''}> Replies</label><label><input type="checkbox" id="nSecurity" ${np.security!==false?'checked':''}> Security alerts</label><label><input type="checkbox" id="nStaff" ${np.staff!==false?'checked':''}> Staff / reports</label><label><input type="checkbox" id="nGamification" ${np.gamification!==false?'checked':''}> Gold / level</label><label><input type="checkbox" id="nOther" ${np.other!==false?'checked':''}> Other notifications</label><button class="primary" id="saveNotifications">Save notifications</button></div>
     <div class="panel"><h3>🛡️ Security & sessions</h3><p class="muted">${sessions.length} active session record${sessions.length===1?'':'s'}.</p><button class="mini" id="viewLoginHistory">View login history</button><button class="mini danger" id="logoutAllDevices">Log out all other devices</button></div>
 <div class="panel danger-panel"><h3>⚠️ Account actions</h3><p class="muted">Deleting your account removes your account and personal conversations permanently.</p><button class="mini danger" onclick="deleteAccount()">Delete my account</button></div>
 `;
