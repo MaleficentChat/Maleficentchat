@@ -5036,7 +5036,7 @@ app.get("/api/staff/ip-inspection/diagnostics",auth,ownerOnly,(req,res)=>{
 app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
   const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
   if(!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
-  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[String(target?.rank||"MEMBER").toUpperCase()]??999)<(rankOrder[viewerRank]??-1));
+  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   const term=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);
   try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30)});}
   catch(error){console.error("[IP_INSPECTION] SQL account search unavailable; using persisted users:",error?.message||error);}
@@ -5273,8 +5273,8 @@ app.get("/api/developer/network-security/lookup",auth,async(req,res)=>{const a=d
 app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const qname=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);const u=(db.users||[]).find(x=>String(x.username||"").toLowerCase()===qname.toLowerCase());if(!u)return res.status(404).json({error:"Account not found."});const q=await pool.query("SELECT host(ip_address) AS ip_address,event_type,recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 ORDER BY recorded_at DESC LIMIT 200",[Number(u.id)]);const events=q.rows,ips=[...new Set(events.map(x=>networkIpNorm(x.ip_address)).filter(Boolean))],geo={};await Promise.all(ips.slice(0,40).map(async ip=>{if(networkIpv4Number(ip)!==null)geo[ip]=await lookupIpNetworkDetails(ip);}));const recent=events.filter(x=>Date.now()-new Date(x.recorded_at).getTime()<7200000).length,signals=[];if(ips.length>=5)signals.push("Frequent IP changes");if(ips.length>=10)signals.push("High IP churn");if(recent>=10)signals.push("Many IP-history events in the last 2 hours");if(events.some(x=>geo[networkIpNorm(x.ip_address)]?.vpnDetected))signals.push("VPN / proxy signal in history");const riskScore=Math.min(100,(ips.length>=10?45:ips.length>=5?25:0)+(recent>=10?25:0)+(signals.some(x=>x.startsWith("VPN"))?30:0));res.json({username:u.username,distinctIpCount:ips.length,riskScore,riskSignals:signals,events:events.map(x=>({...x,network:geo[networkIpNorm(x.ip_address)]||{}})),deviceFingerprintRegistered:!!(await pool.query("SELECT 1 FROM device_fingerprints WHERE user_id=$1 LIMIT 1",[Number(u.id)])).rowCount,disclaimer:"Local heuristic only, not a global blacklist or proof of abuse. IP locations are approximate."});});
 
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
-  const actor=current(req),viewerRank=String(actor?.rank||"").toUpperCase();
-  if(!["INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
+  const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
+  if(!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
   const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
   const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[String(target?.rank||"MEMBER").toUpperCase()]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
@@ -5346,7 +5346,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
       ip_address:row.ip_address
     }));
     const personalizedRecords=viewerRank==="GUARDIAN"?records.map(row=>({username:row.username,email:row.email||"",network:{country:row.network?.country||"",region:row.network?.region||"",city:row.network?.city||""}})):viewerRank==="COOWNER"?records.map(({user_agent,id,user_id,...row})=>({...row,network:Object.fromEntries(Object.entries(row.network||{}).filter(([key])=>key!=="postalCode"))})):records;
-    const personalizedMatches=viewerRank==="INSTRUCTOR"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
+    const personalizedMatches=viewerRank==="GUARDIAN"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
     return res.json({
       accessProfile:viewerRank,
       accessFields:viewerRank==="INSTRUCTOR"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],
@@ -5517,7 +5517,7 @@ app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   }catch(e){console.error('Staff application deletion failed:',e);res.status(500).json({error:'Could not delete this staff application.'});}
 });
 app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
-  const actor=current(req);if(!['COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Commissor rank or higher required to review staff applications.'});
+  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   const requested=rankSystem.normalize(req.body.rank);
   if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(rankSystem.normalize(requested)))return res.status(400).json({error:'Choose a valid staff rank.'});
   try{
@@ -5622,7 +5622,7 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasRank(u,"COMMISSOR")) return res.status(403).json({error:"Commissor rank or higher required"});
+    if(!hasRank(u,"ELITE")) return res.status(403).json({error:"Elite rank or higher required"});
     res.json({words:db.bannedWords||[]});
   }
 );
@@ -5633,8 +5633,8 @@ app.post(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"COMMISSOR")){
-      return res.status(403).json({error:"Commissor rank or higher required"});
+    if(!hasRank(u,"ELITE")){
+      return res.status(403).json({error:"Elite rank or higher required"});
     }
 
     const w=
@@ -5696,8 +5696,8 @@ function coownerOrAbove(req,res,next){
 
 function normalizeAllowedRanks(v, fallback){
   const list=Array.isArray(v)?v:[];
-  const allowed=["OWNER","ADMIN","STAFF","TRUSTED","PREMIUM","VIP","USER","MEMBER","MOD","SUPER_ADMIN","COMMISSOR","COOWNER"];
-  const out=[...new Set(list.map(x=>String(x||"").toUpperCase()).filter(x=>allowed.includes(x)))];
+  const allowed=["OWNER","ADMIN","STAFF","TRUSTED","PREMIUM","VIP","USER","MEMBER","MOD","SUPER_ADMIN","ELITE","COOWNER"];
+  const out=[...new Set(list.map(x=>rankSystem.normalize(x)).filter(x=>allowed.includes(x)))];
   return out.length?out:fallback;
 }
 
@@ -6117,7 +6117,7 @@ app.get('/api/community-rules',auth,(req,res)=>{
 });
 app.put('/api/owner/community-rules',auth,async(req,res)=>{
   const editor=current(req);
-  if(!editor || !["INSTRUCTOR","COMMISSOR","COOWNER","OWNER","DEVELOPER"].includes(String(editor.rank||"").toUpperCase()))return res.status(403).json({error:'Community rules editing requires Commissor rank or higher.'});
+  if(!editor || !["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(editor.rank)))return res.status(403).json({error:'Community rules editing requires Elite rank or higher.'});
   const input=Array.isArray(req.body?.rules)?req.body.rules:[];
   if(input.length>100)return res.status(400).json({error:'You can publish up to 100 rules.'});
   const rules=[];
@@ -7990,7 +7990,7 @@ function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
   if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"COMMISSOR"))return res.status(403).json({error:"Posting and deleting room announcements requires Commissor or higher."});
+  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Posting and deleting room announcements requires Elite or higher."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
@@ -8023,7 +8023,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
   if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"COMMISSOR"))return res.status(403).json({error:"Deleting announcements requires Commissor or higher."});
+  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Deleting announcements requires Elite or higher."});
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
