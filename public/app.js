@@ -7126,6 +7126,14 @@ async function loadStaff() {
           <div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div>
         </section>
       </details>` : ''}
+      ${canUseAdminPanel ? `<details class="staff-compact-dropdown active-moderation-actions-dropdown" id="activeModerationActionsDropdown">
+        <summary>🛡️ Active Moderation <span class="muted" id="activeModerationCount">${(data.activeActions||[]).length} active</span></summary>
+        <section class="card active-moderation-actions-card">
+          <p class="muted">Review accounts with active mutes, kicks, or bans. Actions are reversible here when your rank has permission.</p>
+          <label>Filter active actions<select id="staffActionFilter"><option value="">All active actions</option><option value="MUTED">Muted</option><option value="KICKED">Kicked</option><option value="BANNED">Banned</option></select></label>
+          <div id="activeActionUsers" class="stack"><p class="muted">Loading active actions…</p></div>
+        </section>
+      </details>` : ''}
 
       </div>
 
@@ -7312,11 +7320,33 @@ async function loadStaff() {
       const filter=mcGetById("staffActionFilter")?.value||"";
       const rows=(data.activeActions||[]).filter(x=>!filter||(filter==="BANNED"&&x.banned)||(filter==="MUTED"&&x.mutedUntil)||(filter==="KICKED"&&x.kickedUntil));
       const activeActionTarget=mcGetById("activeActionUsers");
-      // This optional widget is absent from the current dashboard layout; skip it safely.
       if(!activeActionTarget)return;
-      activeActionTarget.innerHTML=rows.map(x=>`<div class="user-card"><div style="flex:1"><b>${esc(x.displayName)}</b> @${esc(x.username)}<div class="muted">${rank(x.rank)} · ${x.banned?"Banned":x.kickedUntil?"Kicked until "+fmt(x.kickedUntil):"Muted until "+fmt(x.mutedUntil)}</div><div class="muted">${esc(x.reason||"")}</div></div><button class="mini" onclick="openUser('${esc(x.id)}')">Open</button></div>`).join("")||'<p class="muted">No users currently have this action.</p>';
+      const count=mcGetById("activeModerationCount");if(count)count.textContent=rows.length+" shown · "+(data.activeActions||[]).length+" active";
+      activeActionTarget.innerHTML=rows.map(x=>{
+        const states=[];
+        if(x.banned)states.push("Banned");
+        if(x.kickedUntil)states.push("Kicked until "+fmt(x.kickedUntil));
+        if(x.mutedUntil)states.push("Muted until "+fmt(x.mutedUntil));
+        const actions=[];
+        if(x.banned)actions.push('<button class="mini danger" type="button" data-reverse-moderation="REVOKE_BAN" data-user-id="'+esc(x.id)+'">Unban</button>');
+        if(x.kickedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="REVOKE_KICK" data-user-id="'+esc(x.id)+'">Unkick</button>');
+        if(x.mutedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="UNMUTE" data-user-id="'+esc(x.id)+'">Unmute</button>');
+        return '<div class="user-card active-moderation-user"><div style="flex:1;min-width:0"><b>'+esc(x.displayName||x.username)+'</b> @'+esc(x.username)+'<div class="muted">'+rank(x.rank)+' · '+states.join(' · ')+'</div><div class="muted">'+esc(x.reason||"")+'</div></div><div class="toolbar active-moderation-actions">'+actions.join("")+'<button class="mini" type="button" data-open-moderation-user="'+esc(x.id)+'">Profile</button></div></div>';
+      }).join("")||'<p class="muted">No users currently have this action.</p>';
     };
     mcGetById("staffActionFilter")?.addEventListener("change",renderActiveActions);
+    mcGetById("activeActionUsers")?.addEventListener("click",async e=>{
+      const reverse=e.target.closest("[data-reverse-moderation]");
+      const open=e.target.closest("[data-open-moderation-user]");
+      if(open){openUser(open.dataset.openModerationUser);return;}
+      if(!reverse)return;
+      const action=reverse.dataset.reverseModeration,userId=reverse.dataset.userId;
+      const actionLabel={REVOKE_BAN:"unban",REVOKE_KICK:"unkick",UNMUTE:"unmute"}[action]||action;
+      if(!confirm("Apply "+actionLabel+" to this account?"))return;
+      reverse.disabled=true;
+      try{await api("/api/moderation/"+action,{method:"POST",body:JSON.stringify({userId,reason:"Removed from Active Moderation list"})});toast("Account "+actionLabel+"ed.".replace("unbaned","unbanned").replace("unkickeded","unkicked"));await loadStaff();}
+      catch(err){toast(err.message||"Could not reverse moderation action.");reverse.disabled=false;}
+    });
     renderActiveActions();
   }catch(e){toast(e.message)}
 }
