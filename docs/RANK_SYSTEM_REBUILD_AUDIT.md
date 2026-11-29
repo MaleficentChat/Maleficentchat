@@ -1,0 +1,78 @@
+# Maleficent Chat Rank-System Rebuild
+
+Working branch: `rank-system-rebuild-2026`
+
+## Target rank labels
+
+Regular user ranks: User (Member), VIP, Verified, Premium, Emerald.
+Staff roles: Mod, Admin, Super Admin, Elite, Guardian.
+Leadership: CoOwner, Owner.
+System authority: Developer.
+
+## Legacy-name mapping (migration compatibility only)
+
+- MEMBER -> User
+- VIP -> VIP
+- SVIP / SUPER_VIP -> VIP (temporary aliases only; validate subscription fields before migration)
+- VERIFIED -> Verified
+- PREMIUM -> Premium
+- ROYAL -> Emerald
+- MODERATOR / MOD -> Mod
+- ADMIN -> Admin
+- SUPERADMIN / SUPER_ADMIN -> Super Admin
+- COMMISSOR / CHIEF_COMMISSOR -> Elite
+- INSTRUCTOR -> Guardian
+- COOWNER -> CoOwner
+- OWNER -> Owner
+- DEVELOPER -> Developer
+
+Compatibility aliases must not remain in visible UI. Data migration must preserve users and must not automatically downgrade active VIP/premium entitlements without checking their entitlement columns and expiration.
+
+## Audit snapshot (2026-11-29)
+
+Files inspected: `server.js`, `public/app.js`, `db.js`, `public/index.html`.
+
+### Server-side findings
+- `server.js` contains a rank array/order, rank icon mapping, rank comparison helpers, grantable rank array, a very large feature-grant map, rank tiers, command permissions, and mode permissions.
+- Legacy labels currently include VIP, PREMIUM, ROYAL, MOD, ADMIN, SUPER_ADMIN, COMMISSOR, INSTRUCTOR, COOWNER, OWNER, DEVELOPER.
+- Server feature grants and rank-tier defaults are split across multiple structures. A single canonical config is needed, while current runtime checks need careful migration.
+- Hard-coded Developer protection and Developer-only suggestions/system controls are present.
+
+### Client-side findings
+- `public/app.js` duplicates rank icons, hierarchy/order, feature checks, staff-space labels, AI companion allowlists, room-creation eligibility, room pin/delete checks, announcement thresholds, shop purchase exclusions, online-list sorting, rank promotion UI, and staff visibility checks.
+- Multiple direct string comparisons bypass central rank checks.
+- Developer Space is bespoke and contains management panels. Existing rank names are embedded in UI copy and selectors.
+- VIP/Premium shop logic is distinct from rank labels and must be preserved/validated.
+
+### Database findings
+- `db.js` stores rank as text and has migration/normalization logic.
+- A permanent Developer account is seeded and protected; preserve the account and credentials.
+- Rank-related settings and filter affected-rank defaults contain legacy names.
+- Existing premium/VIP expiry and boolean columns must remain intact.
+
+### HTML findings
+- Visible shop title uses legacy “Premium / SVIP” text.
+- Rank-related feature grant checkbox styling and UI markup exist.
+- The site includes suggestions wording that names Developer.
+
+## Implementation requirements
+
+1. Separate **user tier** from **staff/authority role**. Emerald must not outrank staff authority merely because it is the final exclusive user tier.
+2. Preserve accounts, credentials, messages, media, wallets, XP, VIP expiry, premium state, and unrelated profile data.
+3. Normalize aliases safely, with database backup and reversible migration.
+4. Replace rank UI labels and selectors; ensure hidden legacy aliases are not shown.
+5. Rework grants and permission checks using explicit role/feature permissions, not a single mixed numeric hierarchy.
+6. Audit staff spaces, profiles, chat, rooms, reports, moderation, suggestions, economy/shop, rank grants, feature-grant panels, filters, online sorting, and special modes.
+7. Add 13 distinct transparent badge assets, with subtle animation where supported. Do not fake animation by changing file extensions.
+8. Validate authorization server-side; client UI hiding is not security.
+9. Test rank matrix and legacy account migration before deployment.
+10. Deploy only after tests and data-preservation review; verify the live MC site.
+
+## Initial high-risk hotspots
+
+- `server.js`: rank order/comparison and feature grant arrays (roughly lines 244-460), middleware protection, user serialization, and endpoints.
+- `public/app.js`: rank constants (roughly lines 148-184), `can()` helpers, staff panel labels (roughly 1650+), rank/shop UI, and direct checks throughout.
+- `db.js`: Developer seed and user normalization (roughly lines 352-443), filter defaults and persistence.
+- `public/index.html`: shop/rank guide labels and feature grant UI.
+
+This document records the audit starting point; it does not claim the rebuild or deployment is complete.
