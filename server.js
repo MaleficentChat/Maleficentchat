@@ -6137,9 +6137,14 @@ app.post('/api/name-stickers/buy',auth,async(req,res)=>{
 app.post('/api/name-stickers/equip',auth,async(req,res)=>{
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
-  if(stickerId){const owned=await pool.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(actor.id),stickerId]);if(!owned.rowCount)return res.status(403).json({error:'You must own this sticker first.'});}
-  await pool.query('UPDATE users SET equipped_name_sticker=$1 WHERE id=$2',[stickerId||null,Number(actor.id)]);
-  actor.equippedNameSticker=stickerId||'';io.emit('presence');res.json({ok:true,equipped:stickerId||''});
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    if(stickerId){const owned=await client.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(actor.id),stickerId]);if(!owned.rowCount){await client.query('ROLLBACK');return res.status(403).json({error:'You must own this sticker first.'});}}
+    const updated=await client.query('UPDATE users SET equipped_name_sticker=$1 WHERE id=$2 RETURNING equipped_name_sticker',[stickerId||null,Number(actor.id)]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Account not found.'});}
+    await client.query('COMMIT');actor.equippedNameSticker=stickerId||'';io.emit('presence');res.json({ok:true,equipped:updated.rows[0].equipped_name_sticker||''});
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Name sticker equip failed:',e);res.status(500).json({error:'Could not equip sticker. Please try again.'});}finally{client.release();}
 });
 app.get('/api/shop',auth,async(req,res)=>{
   res.json({
