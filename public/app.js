@@ -767,6 +767,7 @@ const MC_USERNAME_EFFECTS=[
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
 function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
+function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 function openUsernameStudio(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
  let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
@@ -775,8 +776,8 @@ function openUsernameStudio(targetUser=null){
  const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><small>'+esc(x.status)+'</small><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
  const colorButtons=colors.map(c=>'<button type="button" class="mc-color-dot'+(color===c?' active':'')+'" data-color="'+c+'" aria-label="'+c+'" title="'+c+'" aria-pressed="'+(color===c)+'"><span class="mc-color-swatch" style="background-color:'+c+' !important"></span></button>').join("");
  const effectButtons=Object.entries(effects).map(([id,n])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+n+'</button>').join("");
- modal('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="styles" role="tab">🪽 Styles</button><button data-tab="colors" role="tab">🎨 Colors</button><button data-tab="effects" role="tab">✨ Effects</button><button data-tab="settings" role="tab">⚡ Settings</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section><section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');
- if(self)loadNameStickerShop("mcNameStickerShop");
+ modal('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="styles" role="tab">🪽 Styles</button><button data-tab="colors" role="tab">🎨 Colors</button><button data-tab="effects" role="tab">✨ Effects</button><button data-tab="settings" role="tab">⚡ Settings</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>');
+ 
  const panel=mcGetById("mcStudioTabPanel"),sampleName=esc(target?.displayName||target?.username||"Your name");
  function preview(){const sample=panel.querySelector("#mcStudioSample");if(!sample)return;sample.classList.add("mc-name-color-target","mc-username-effect-target");sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);sample.style.setProperty("color",color,"important");sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");if(effect==="rainbow"||effect==="shimmer")sample.style.removeProperty("color");}
  function showTab(tab){document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -6479,6 +6480,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self},
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:canEditUsername||canModify},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:'Browse, buy and equip name stickers',show:self},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:self||canModify},
@@ -6493,6 +6495,7 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('profileMusic')?.addEventListener('click',openAccountProfileMusicMenu);
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
+  mcGetById('animatedNameStickers')?.addEventListener('click',()=>openAnimatedNameStickers());
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
   mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
   mcGetById('editDetails')?.addEventListener('click',()=>openAccountDetailsEditor(self?null:user));
