@@ -6517,9 +6517,10 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self},
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:canEditUsername||canModify},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Borders',desc:'Browse, buy and equip profile borders',show:self},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:'Browse, buy and equip name stickers',show:self},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Borders',desc:'Browse, buy and equip profile borders',show:self},
+    
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:self||canModify},
