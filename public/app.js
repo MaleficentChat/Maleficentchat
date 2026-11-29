@@ -7820,7 +7820,7 @@ async function loadOwner() {
         </section>
 
 
-      <details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card">
+      <details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card">
         <h3>⚙️ Site Settings</h3>
         <details class="filter-words-details owner-settings-dropdown">
           <summary hidden>Site settings</summary>
