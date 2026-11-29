@@ -7344,7 +7344,7 @@ async function loadStaff() {
       const actionLabel={REVOKE_BAN:"unban",REVOKE_KICK:"unkick",UNMUTE:"unmute"}[action]||action;
       if(!confirm("Apply "+actionLabel+" to this account?"))return;
       reverse.disabled=true;
-      try{await api("/api/moderation/"+action,{method:"POST",body:JSON.stringify({userId,reason:"Removed from Active Moderation list"})});toast("Account "+actionLabel+"ed.".replace("unbaned","unbanned").replace("unkickeded","unkicked"));await loadStaff();}
+      try{await api("/api/moderation/"+action,{method:"POST",body:JSON.stringify({userId,reason:"Removed from Active Moderation list"})});toast({REVOKE_BAN:"Account unbanned.",REVOKE_KICK:"Kick removed; account can rejoin.",UNMUTE:"Account unmuted."}[action]||"Moderation action reversed.");await loadStaff();}
       catch(err){toast(err.message||"Could not reverse moderation action.");reverse.disabled=false;}
     });
     renderActiveActions();
