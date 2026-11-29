@@ -669,7 +669,6 @@ function showPrivateMessagePopup(message){
 
 let activeWarningNotificationId=null;
 
-async 
 // Preserve previous modal layers so closing a nested option returns to the
 // exact screen beneath it, including its live DOM and event handlers.
 const modalHistory=[];
