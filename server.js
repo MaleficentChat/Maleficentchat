@@ -5258,8 +5258,13 @@ app.delete("/api/developer/network-security/ip-rules/:id",auth,developerOnly,asy
 app.get("/api/developer/network-security/lookup",auth,developerOnly,async(req,res)=>{
   const ip=String(req.query.ip||"").trim();
   if(!networkRuleIsValid(ip)||ip.includes("*")||ip.includes("/"))return res.status(400).json({error:"Enter a single IPv4 address to look up."});
-  try{const network=await lookupIpNetworkDetails(ip),signals=[];if(network.vpnDetected)signals.push("VPN / proxy / hosting signal");if((db.settings?.developer_network_security?.ipRules||[]).some(rule=>rule.enabled!==false&&networkRuleMatches(ip,rule.pattern)))signals.push("Matches a developer IP ban rule");res.json({ip,network,riskScore:Math.min(100,signals.reduce((score,signal)=>score+(signal.includes("ban")?70:35),0)),riskSignals:signals,mapUrl:/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(String(network.coordinates||""))?"https://www.openstreetmap.org/?mlat="+encodeURIComponent(network.coordinates.split(",")[0])+"&mlon="+encodeURIComponent(network.coordinates.split(",")[1])+"&zoom=10":null});}
-  catch(error){res.status(500).json({error:"IP lookup failed."});}
+  try{
+    const network=await lookupIpNetworkDetails(ip),signals=[];
+    if(network.vpnDetected)signals.push("VPN / proxy / hosting signal");
+    if((db.settings?.developer_network_security?.ipRules||[]).some(rule=>rule.enabled!==false&&networkRuleMatches(ip,rule.pattern)))signals.push("Matches a developer IP ban rule");
+    const mapUrl=/^-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?$/.test(String(network.coordinates||""))?"https://www.openstreetmap.org/?mlat="+encodeURIComponent(network.coordinates.split(",")[0])+"&mlon="+encodeURIComponent(network.coordinates.split(",")[1])+"&zoom=10":null;
+    res.json({ip,network,riskScore:Math.min(100,signals.reduce((score,signal)=>score+(signal.includes("ban")?70:35),0)),riskSignals:signals,mapUrl});
+  }catch(error){res.status(500).json({error:"IP lookup failed."});}
 });
 
 
@@ -5283,10 +5288,10 @@ async function evaluateDeveloperNetworkPolicy(ip){
  const c=db.settings?.developer_network_security||{};const rule=(c.ipRules||[]).find(r=>r.enabled!==false&&networkRuleMatches(ip,r.pattern));if(rule)return {blocked:true,reason:rule.reason||"IP / range ban"};
  if(!(c.ipRules||[]).some(r=>r.enabled!==false)&&(c.blockVpn!==true)&&!(c.allowedCountries||[]).length&&!(c.blockedCountries||[]).length&&!(c.blockedRegions||[]).length)return {blocked:false};
  const n=await lookupIpNetworkDetails(networkIpNorm(ip)),country=String(n.country||"").toLowerCase(),region=String(n.region||"").toLowerCase(),code=String(n.countryCode||n.country_code||"").toLowerCase();
- if(country||code){if((c.allowedCountries||[]).length&&!(c.allowedCountries||[]).some(x=>x===country||x===code||country.includes(x)||x.includes(country)))return {blocked:true,reason:"Country is not on the developer allowlist"};if((c.blockedCountries||[]).some(x=>x===country||x===code||country.includes(x)ncludes(x)||x.includes(region)))return {blocked:true,reason:"Access from this region is blocked"};}
+ if(country||code){if((c.allowedCountries||[]).length&&!(c.allowedCountries||[]).some(x=>x===country||x===code||country.includes(x)||x.includes(country)))return {blocked:true,reason:"Country is not on the developer allowlist"};if((c.blockedCountries||[]).some(x=>x===country||x===code||country.includes(x)||x.includes(country)))return {blocked:true,reason:"Access from this country is blocked"};if((c.blockedRegions||[]).some(x=>region.includes(x)||x.includes(region)))return {blocked:true,reason:"Access from this region is blocked"};}
  if(c.blockVpn&&n.vpnDetected)return {blocked:true,reason:"VPN / proxy / hosting network is blocked"};return {blocked:false,network:n};
 }
-app.get("/api/developer/network-security",auth,(req,res)=>{const a=developerNetworkAccess(req,res);if(a)res.json({config:a.cfg});});
+
 app.post("/api/developer/network-security/rules",auth,(req,res)=>{
  const a=developerNetworkAccess(req,res);if(!a)return;const pattern=String(req.body?.pattern||"").trim().slice(0,64);
  const valid=networkRuleIsValid(pattern);
@@ -5295,7 +5300,8 @@ app.post("/api/developer/network-security/rules",auth,(req,res)=>{
  a.cfg.ipRules.unshift({id:crypto.randomUUID(),pattern,reason:String(req.body?.reason||"Developer network ban").slice(0,240),enabled:true,createdAt:Date.now(),createdBy:a.actor.username});save();log(a.actor,"DEVELOPER_IP_RANGE_BAN",pattern);res.json({ok:true,config:a.cfg});
 });
 app.delete("/api/developer/network-security/rules/:id",auth,(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const old=a.cfg.ipRules.length;a.cfg.ipRules=a.cfg.ipRules.filter(r=>String(r.id)!==String(req.params.id));if(old===a.cfg.ipRules.length)return res.status(404).json({error:"Rule not found."});save();log(a.actor,"DEVELOPER_IP_RANGE_UNBAN",String(req.params.id));res.json({ok:true,config:a.cfg});});
-app.put("/api/developer/network-security/policy",auth,(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const b=req.body||{};a.cfg.blockVpn=b.blockVpn===true;a.cfg.allowedCountries=networkPolicyList(b.allowe
+app.put("/api/developer/network-security/policy",auth,(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const b=req.body||{};a.cfg.blockVpn=b.blockVpn===true;a.cfg.allowedCountries=networkPolicyList(b.allowedCountries);a.cfg.blockedCountries=networkPolicyList(b.blockedCountries);a.cfg.blockedRegions=networkPolicyList(b.blockedRegions);save();log(a.actor,"DEVELOPER_NETWORK_POLICY_UPDATE","network policy");res.json({ok:true,config:a.cfg});});
+
 app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const qname=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);const u=(db.users||[]).find(x=>String(x.username||"").toLowerCase()===qname.toLowerCase());if(!u)return res.status(404).json({error:"Account not found."});const q=await pool.query("SELECT host(ip_address) AS ip_address,event_type,recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 ORDER BY recorded_at DESC LIMIT 200",[Number(u.id)]);const events=q.rows,ips=[...new Set(events.map(x=>networkIpNorm(x.ip_address)).filter(Boolean))],geo={};await Promise.all(ips.slice(0,40).map(async ip=>{if(networkIpv4Number(ip)!==null)geo[ip]=await lookupIpNetworkDetails(ip);}));const recent=events.filter(x=>Date.now()-new Date(x.recorded_at).getTime()<7200000).length,signals=[];if(ips.length>=5)signals.push("Frequent IP changes");if(ips.length>=10)signals.push("High IP churn");if(recent>=10)signals.push("Many IP-history events in the last 2 hours");if(events.some(x=>geo[networkIpNorm(x.ip_address)]?.vpnDetected))signals.push("VPN / proxy signal in history");const riskScore=Math.min(100,(ips.length>=10?45:ips.length>=5?25:0)+(recent>=10?25:0)+(signals.some(x=>x.startsWith("VPN"))?30:0));res.json({username:u.username,distinctIpCount:ips.length,riskScore,riskSignals:signals,events:events.map(x=>({...x,network:geo[networkIpNorm(x.ip_address)]||{}})),deviceFingerprintRegistered:!!(await pool.query("SELECT 1 FROM device_fingerprints WHERE user_id=$1 LIMIT 1",[Number(u.id)])).rowCount,disclaimer:"Local heuristic only, not a global blacklist or proof of abuse. IP locations are approximate."});});
 
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
