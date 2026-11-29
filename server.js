@@ -453,6 +453,15 @@ function ensureFeatureGrants(){
   db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
   for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=[...v];
   for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
+  // One-time rank catalog migration: Verified is the tier immediately above
+  // VIP, so preserve legacy VIP grants for Verified without replacing custom
+  // grant lists or resetting the user's Owner Space settings.
+  if(Number(db.settings.rank_catalog_migration_version||0)<1){
+    for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
+    db.settings.rank_catalog_migration_version=1;
+    pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
+    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
+  }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
     for(const [key,ranks] of Object.entries(REQUESTED_FEATURE_GRANTS)) if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key)) db.settings.feature_grants[key]=[...ranks];
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
