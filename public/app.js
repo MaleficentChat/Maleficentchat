@@ -898,7 +898,7 @@ function modal(html) {
   // Every panel opened from profile actions gets its own close control.
   // The public profile is the exception: its close button is moved into the
   // profile action row by renderUserProfileModal().
-  if(!body.querySelector(".profile-modal")&&!body.querySelector(".dm-chat-header")) addProfileEditPanelClose();
+  if(!body.querySelector(".profile-modal")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")) addProfileEditPanelClose();
   overlay.classList.remove("hidden");
   overlay.setAttribute("aria-hidden","false");
 }
@@ -4399,7 +4399,7 @@ function openDoodleComposer(dmTarget=null){
     else{const data=await api('/api/rooms/'+encodeURIComponent(state.currentRoom)+'/messages',{method:'POST',body:form});if(data.message&&String(data.message.roomId)===String(state.currentRoom))appendMessage(data.message);closeModal();toast('Doodle sent to the room!');}
   }catch(e){btn.disabled=false;btn.textContent='➤ Send to Room';toast(e.message||'Could not send doodle.')}});
 }
-mcGetById('doodleBtn')?.addEventListener('click',openDoodleComposer);
+mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
 
 
 async function openReelSharePicker(dmTarget=null){
@@ -5502,6 +5502,11 @@ async function openDM(id) {
     }else{
       const users = await api("/api/users");
       user = (users.users || []).find(x => String(x.id) === String(id));
+      // User lists may omit offline/hidden accounts; resolve the peer directly as fallback.
+      if(!user){
+        try{const profile=await api(`/api/users/${encodeURIComponent(id)}/profile`);user=profile.user||profile;}
+        catch{}
+      }
     }
     if (!user) {
       toast("User not found.");
