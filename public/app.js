@@ -191,6 +191,10 @@ const rank = r => {
   const symbol=RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡";
   return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${symbol}</span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span></span>`;
 };
+const rankBadgeIcon = r => {
+  const normalized=rankSystem.normalize(r),symbol=RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡";
+  return `<span class="online-user-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${symbol}</span></span>`;
+};
 
 
 // Upload progress UI shared by every multipart API request.
@@ -3298,7 +3302,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(user.customStatus||(user.online?"Available":"Away"))}</small>
         </div>
-        <span class="online-user-rank-badge" title="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}" aria-label="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph mc-rank-badge-icon">${rankIcon[rankSystem.normalize(user.rank)]||'⚡'}</span><span class="mc-rank-badge-shine" aria-hidden="true"></span></span>
+        ${rankBadgeIcon(user.rank)}
         
       </div>
     `).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
@@ -3608,7 +3612,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `<span class="online-user-rank-badge" title="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}" aria-label="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph mc-rank-badge-icon">${rankIcon[rankSystem.normalize(message.rank)]||"⚡"}</span><span class="mc-rank-badge-shine" aria-hidden="true"></span></span>` : ''}
+            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}</button>
 
           </span>
