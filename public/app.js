@@ -531,7 +531,7 @@ async function startParallelEmbed(){
 
 function openParallelSplits(){
   if(!state.user||!state.currentRoom){toast("Open a room first.");return;}
-  const rank=String(state.user.rank||"MEMBER").toUpperCase();
+  const rank=rankSystem.normalize(state.user.rank);
   const threshold="PREMIUM";
   const canCreate=Number.isInteger(rankOrder[rank])&&rankOrder[rank]>=rankOrder[threshold];
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
@@ -922,7 +922,7 @@ function canFeature(key){
   const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
   const grantKey=key==='publish_news'?'news_posting':key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
-  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>String(x).toUpperCase()).includes(String(state.user.rank||'').toUpperCase());
+  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
   return required ? can(required) : false;
 }
@@ -3295,7 +3295,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(user.customStatus||(user.online?"Available":"Away"))}</small>
         </div>
-        <span class="online-user-rank-badge" title="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}" aria-label="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph">${rankIcon[String(user.rank||'MEMBER').toUpperCase()]||'⚡'}</span></span>
+        <span class="online-user-rank-badge" title="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}" aria-label="${esc(String(user.rank||'MEMBER').replaceAll('_',' '))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph">${rankIcon[rankSystem.normalize(user.rank)]||'⚡'}</span></span>
         
       </div>
     `).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
@@ -3605,7 +3605,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `<span class="online-user-rank-badge" title="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}" aria-label="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph">${rankIcon[String(message.rank||"MEMBER").toUpperCase().replace(/[ -]+/g,"_")]||"⚡"}</span></span>` : ''}
+            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `<span class="online-user-rank-badge" title="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}" aria-label="${esc(String(message.rank||"MEMBER").replaceAll("_"," "))}"><span class="mc-rank-ring" aria-hidden="true"></span><span class="mc-rank-glyph">${rankIcon[rankSystem.normalize(message.rank)]||"⚡"}</span></span>` : ''}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}</button>
 
           </span>
@@ -6310,7 +6310,7 @@ function openWalletConvertModal(){
 async function loadWallet(){
   const root=mcGetById("walletRoot");if(!root)return;root.innerHTML="<div class='wallet-loading'>Loading wallet…</div>";
   try{
-    const data=await api("/api/wallet"),transactions=data.transactions||[],rank=String(state.user?.rank||"MEMBER").toUpperCase(),canReward=["COOWNER","OWNER","DEVELOPER"].includes(rank);
+    const data=await api("/api/wallet"),transactions=data.transactions||[],rank=rankSystem.normalize(state.user?.rank),canReward=["COOWNER","OWNER","DEVELOPER"].includes(rank);
     state.user.diamonds=Number(data.wallet?.diamonds||0);state.user.gold=Number(data.wallet?.gold||0);updateNav();
     const txHtml=transactions.map(tx=>{const outgoing=String(tx.sender_id)===String(state.user.id),currency=tx.currency==="DIAMONDS"?"💎":"🪙",unit=tx.currency==="DIAMONDS"?"Diamonds":"Gold";let title=tx.type==="TRANSFER"?(outgoing?"Sent to @"+(tx.recipient_username||"member"):"Received from @"+(tx.sender_username||"member")):tx.type==="DAILY_REWARD"?"Daily reward":tx.type==="STAFF_REWARD"?"Staff reward":tx.type==="CONVERT"?"Diamond conversion":String(tx.type||"Transaction").replaceAll("_"," ").toLowerCase();let sign=(tx.type==="TRANSFER"&&outgoing)||tx.type==="CONVERT"?"−":"+";return "<div class='wallet-transaction'><span class='wallet-transaction-icon'>"+currency+"</span><div class='wallet-transaction-copy'><b>"+esc(title)+"</b>"+(tx.note?"<small>"+esc(tx.note)+"</small>":"")+"<small>"+fmt(tx.created_at)+"</small></div><strong class='"+(sign==="−"?"wallet-negative":"wallet-positive")+"'>"+sign+Number(tx.amount||0).toLocaleString()+" "+unit+"</strong></div>";}).join("")||"<p class='muted'>Your wallet activity will appear here.</p>";
     const staffPanel=canReward?"<details class='wallet-panel wallet-staff-panel wallet-collapse'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🛡️</span><span class='wallet-collapse-copy'><b>Staff Treasury</b><small>Currency management</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content'><form id='walletStaffRewardForm' class='wallet-staff-form'><label>Recipient<div class='wallet-recipient-search-wrap'><input id='walletRewardUser' maxlength='26' placeholder='Search username…' autocomplete='off' required><div id='walletStaffRecipientSuggestions' class='wallet-staff-recipient-suggestions hidden'></div></div></label><label>Currency<div class='wallet-currency-toggle'><button type='button' class='active' data-wallet-currency='DIAMONDS'>💎 Diamonds</button><button type='button' data-wallet-currency='GOLD'>🪙 Gold</button></div><input id='walletRewardCurrency' type='hidden' value='DIAMONDS'></label><label>Amount<input id='walletRewardAmount' type='number' min='1' max='"+(rank==="COOWNER"?10:rank==="OWNER"?100:Number.MAX_SAFE_INTEGER)+"' step='1' placeholder='Enter amount' required></label><label>Reason<input id='walletRewardReason' maxlength='240' placeholder='Why are you granting this reward?' required></label><button class='primary wallet-grant-button' type='submit'>🎁 Grant Reward</button></form></div></details>":"";
@@ -6368,11 +6368,11 @@ async function openProfileActionDrawer(user,data={}){
   const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
-  const targetIsDeveloper=String(user.rank||'').toUpperCase()==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
+  const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
   const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   const canShareWallet=!blocked;
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
-  const targetIsStaff=(rankOrder[String(user.rank||'MEMBER').toUpperCase()]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
+  const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
   const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
   const canGiveRank=hierarchyAllowsRoomActions&&(isOwner||canFeature('staff_rank_assignment'));
   const canRoomRank=hierarchyAllowsRoomActions&&(canFeature('room_rank_assign')||['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole));
@@ -6550,7 +6550,7 @@ function openProfileEditMenu(targetUser=null){
   const canEditEmail=self||canFeature('edit_email');
   const canChangePassword=self||canFeature('change_password');
   const canViewAccount=self||canFeature('manage_staff_accounts');
-  const canDelete=self?(!['OWNER','DEVELOPER'].includes(String(user.rank||'').toUpperCase())):(can('COOWNER')&&canAccessStaffTarget(user));
+  const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
   const sections=[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
@@ -7855,7 +7855,7 @@ async function loadOwner() {
 
                 </div>
 
-                ${user.username === "Maleficent" || String(user.rank).toUpperCase() === "DEVELOPER"
+                ${user.username === "Maleficent" || rankSystem.normalize(user.rank) === "DEVELOPER"
                   ? '<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>'
                   : '<button class="mini" type="button" onclick="ownerEdit(\''+esc(user.id)+'\')">Manage</button>'}
 
