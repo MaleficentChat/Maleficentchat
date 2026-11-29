@@ -12542,3 +12542,8 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #onlineUsers .online-user-rank-badge img.mc-rank-badge-image,
 #onlineUsers .online-user-grid .online-user-rank-badge img.mc-rank-badge-image{box-sizing:border-box!important;display:block!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;object-fit:contain!important;}
 #onlineUsers .online-user-grid .online-user-rank-badge{right:5px!important;top:7px!important;transform:none!important;}
+
+/* Lightweight WebP sticker picker: smaller lazy previews, smooth scrolling */
+.mc-sticker-picker .mc-media-sticker img{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important;object-fit:contain!important;content-visibility:auto!important;}
+.mc-sticker-picker .mc-sticker-content{scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;}
+.mc-sticker-picker .mc-sticker-grid{contain:content!important;}
