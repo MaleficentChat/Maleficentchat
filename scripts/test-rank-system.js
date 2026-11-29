@@ -16,6 +16,7 @@ assert.equal(ranks.normalize("Co Owner"),"COOWNER");
 
 assert.equal(ranks.labels.EMERALD,"Emerald");
 assert.equal(ranks.icons.GUARDIAN,"🪽");
+assert.deepEqual(["MEMBER","VIP","VERIFIED","EMERALD","PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].map(key=>ranks.icons[key]),["⚡","💎","✅","💚","⚜️","🛡️","🌟","⚔️","🔱","🪽","🤝","👑","🛠️"]);
 assert.equal(ranks.get("EMERALD").type,"exclusive_user");
 assert.equal(ranks.isStaff("ELITE"),true);
 assert.equal(ranks.isStaff("VERIFIED"),false);
