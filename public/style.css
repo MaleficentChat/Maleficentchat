@@ -12494,3 +12494,13 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .profile-modal .profile-name{font-size:17px!important;line-height:1.05!important;margin:0!important;}
 #modal .profile-modal .profile-handle{font-size:11px!important;line-height:1.05!important;margin:0!important;}
 
+
+
+/* Public profile tabs: match the Edit Profile settings-tab strip. */
+#modal .profile-modal .profile-tabs{display:flex!important;justify-content:flex-start!important;gap:0!important;padding:0!important;background:#efefef!important;color:#212121!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;}
+#modal .profile-modal .profile-tabs::-webkit-scrollbar{display:none!important;}
+#modal .profile-modal .profile-tab{flex:0 0 auto!important;border:0!important;background:transparent!important;color:#212121!important;padding:13px 14px!important;font-weight:800!important;white-space:nowrap!important;border-radius:0!important;}
+#modal .profile-modal .profile-tab.active,#modal .profile-modal .profile-tab:hover{background:#dddddd!important;color:#212121!important;}
+#modal .profile-modal .public-profile-account-list .profile-info-row{display:grid!important;grid-template-columns:minmax(110px,38%) minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:12px 0!important;border-bottom:1px solid rgba(255,255,255,.07)!important;}
+#modal .profile-modal .public-profile-account-list .profile-info-row span{min-width:0!important;overflow-wrap:anywhere!important;}
+@media(max-width:600px){#modal .profile-modal .profile-tab{padding:13px 12px!important;font-size:12px!important;}}
