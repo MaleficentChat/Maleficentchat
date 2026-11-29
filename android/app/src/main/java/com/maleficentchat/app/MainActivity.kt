@@ -27,9 +27,14 @@ class MainActivity : Activity() {
         web.settings.domStorageEnabled = true
         web.addJavascriptInterface(NativeBridge(), "MaleficentNative")
         web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                val target = request.url
+                return target.scheme != "https" || target.host != "maleficentchat-74cd.onrender.com"
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (!url.startsWith("https://maleficentchat.onrender.com")) return
+                if (!url.startsWith("https://maleficentchat-74cd.onrender.com")) return
                 FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                     val safeToken = org.json.JSONObject.quote(token)
                     val script = """
@@ -57,7 +62,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        web.loadUrl("https://maleficentchat.onrender.com/")
+        web.loadUrl("https://maleficentchat-74cd.onrender.com/")
         setContentView(web)
     }
 
