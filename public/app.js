@@ -894,7 +894,7 @@ function modal(html) {
   overlay.setAttribute("aria-hidden","false");
 }
 
-function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
+function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
