@@ -619,6 +619,7 @@ function safeUser(u){
   return {
     id:u.id,
     username:u.username,
+    nameSticker:u.equippedNameSticker||u.equipped_name_sticker||'',
     displayName:u.displayName,
     rank:u.rank,
     avatar:u.avatar||"",
@@ -6099,6 +6100,47 @@ app.get('/api/economy/history',auth,async(req,res)=>{
 });
 
 // Rank shop: premium requests and gold-funded temporary VIP.
+// Persistent animated display-name sticker collection.
+const NAME_STICKER_CATALOG=["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f415","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929","1f970","1f979","1f61c","1f92a","1f643","1f62e","1f631","1f633","1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e","1f916","1f47d","1f43b","1f43c","1f98a","1f436","1f437","1f438","1f435","1f412","1f427","1f426","1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e","1f33a","1f338","1f339","1f340","1f344","1f34a","1f353","1f355","1f354","1f36d","1f369","1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8","1f3ae","1f3af","1f6a8","1f48c","1f48b","1f49d","1f49e","1f49f","1f4af","1f4ac","1f4ad"];
+async function ensureNameStickerSchema(){
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS equipped_name_sticker TEXT");
+  await pool.query('CREATE TABLE IF NOT EXISTS name_sticker_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,sticker_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,sticker_id))');
+  await pool.query("CREATE INDEX IF NOT EXISTS name_sticker_ownership_user_idx ON name_sticker_ownership(user_id)");
+  const q=await pool.query("SELECT id,equipped_name_sticker FROM users WHERE equipped_name_sticker IS NOT NULL");
+  for(const row of q.rows){const user=db.users?.find(x=>String(x.id)===String(row.id));if(user)user.equippedNameSticker=row.equipped_name_sticker;}
+}
+function isValidNameSticker(id){return NAME_STICKER_CATALOG.includes(String(id||''));}
+app.get('/api/name-stickers',auth,async(req,res)=>{
+  const u=current(req);
+  const ownedQ=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(u.id)]);
+  const q=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(u.id)]);
+  res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:ownedQ.rows.map(x=>x.sticker_id),equipped:q.rows[0]?.equipped_name_sticker||'',diamonds:Number(u.diamonds||0)});
+});
+app.post('/api/name-stickers/buy',auth,async(req,res)=>{
+  const actor=current(req),stickerId=String(req.body?.stickerId||'');
+  if(!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
+  const cost=10,client=await pool.connect();let balance;
+  try{
+    await client.query('BEGIN');
+    const locked=await client.query('SELECT id,diamonds FROM users WHERE id=$1 FOR UPDATE',[Number(actor.id)]);
+    if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Account not found.'});}
+    if(Number(locked.rows[0].diamonds||0)<cost){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough Diamonds.'});}
+    const already=await client.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(actor.id),stickerId]);
+    if(already.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'You already own this sticker.'});}
+    const upd=await client.query('UPDATE users SET diamonds=COALESCE(diamonds,0)-$1 WHERE id=$2 RETURNING diamonds',[cost,Number(actor.id)]);
+    await client.query('INSERT INTO name_sticker_ownership(user_id,sticker_id) VALUES($1,$2)',[Number(actor.id),stickerId]);
+    await client.query("INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'SHOP_PURCHASE',$4)",[id(),Number(actor.id),cost,'Animated name sticker: '+stickerId]);
+    await client.query('COMMIT');balance=Number(upd.rows[0].diamonds||0);
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Name sticker purchase failed:',e);return res.status(500).json({error:'Purchase failed. Please try again.'});}finally{client.release();}
+  actor.diamonds=balance;io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,diamonds:balance,gold:actor.gold});res.json({ok:true,diamonds:balance,stickerId});
+});
+app.post('/api/name-stickers/equip',auth,async(req,res)=>{
+  const actor=current(req),stickerId=String(req.body?.stickerId||'');
+  if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
+  if(stickerId){const owned=await pool.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(actor.id),stickerId]);if(!owned.rowCount)return res.status(403).json({error:'You must own this sticker first.'});}
+  await pool.query('UPDATE users SET equipped_name_sticker=$1 WHERE id=$2',[stickerId||null,Number(actor.id)]);
+  actor.equippedNameSticker=stickerId||'';io.emit('presence');res.json({ok:true,equipped:stickerId||''});
+});
 app.get('/api/shop',auth,async(req,res)=>{
   res.json({
     premium:{price:6,lifetime:true},
@@ -8264,6 +8306,7 @@ async function initAICompanionTables(){
 (async function bootstrap(){
   try {
     await initDB();
+    await ensureNameStickerSchema();
     await initAICompanionTables();
     await initSocialFeatureTables(pool);
     await migrateExistingUploads();
