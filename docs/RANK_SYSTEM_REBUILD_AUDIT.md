@@ -116,3 +116,9 @@ This document records the audit starting point; it does not claim the rebuild or
 
 - Diamond purchase and Premium-request endpoints now normalize legacy rank aliases before applying the Premium+ restriction list. Canonical Elite and Guardian are blocked as staff, including legacy Commissor/Instructor aliases.
 - Shop visibility uses the same canonical restriction list. This closes the mismatch where canonical Elite/Guardian accounts could see or request Premium because the UI/server still listed old rank names.
+
+
+### Rank grant UI normalization
+
+- Profile rank editor now normalizes the acting rank before Owner/Developer grant-ceiling checks, preventing legacy aliases from accidentally changing the visible grant options.
+- Staff rank assignment backend already validates canonical rank, target hierarchy, protected Developer/Owner accounts and rank ceilings. No grant ceiling was raised by this change.
