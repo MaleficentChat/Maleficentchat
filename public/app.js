@@ -1620,9 +1620,9 @@ function updateNav() {
     mcGetById("topProfile").innerHTML = avatar(state.user, "top-avatar");
   }
 
-  const staffSpaceLabels={MOD:"Moderator Space",ADMIN:"Admin Space",SUPER_ADMIN:"Superadmin Space",COMMISSOR:"Commissor Space",INSTRUCTOR:"Instructor Space",COOWNER:"Coowner Space",OWNER:"Owner Space",DEVELOPER:"Developer Space"};
-  const currentStaffRank=String(state.user?.rank||"").toUpperCase().replaceAll(" ","_").replaceAll("-","_");
-  const aiCompanionRanks=["PREMIUM","MODERATOR","MOD","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","CHIEF_COMMISSOR","COOWNER","ELITE","OWNER","DEVELOPER"];
+  const staffSpaceLabels={MOD:"Mod Space",ADMIN:"Admin Space",SUPER_ADMIN:"Super Admin Space",ELITE:"Elite Space",GUARDIAN:"Guardian Space",COOWNER:"CoOwner Space",OWNER:"Owner Space",DEVELOPER:"Developer Space"};
+  const currentStaffRank=rankSystem.normalize(state.user?.rank);
+  const aiCompanionRanks=["PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
   document.querySelectorAll("#aiCompanionNav").forEach(el=>el.classList.toggle("hidden",!aiCompanionRanks.includes(currentStaffRank)));
   const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||canFeature("view_staff_dashboard");
   document.querySelectorAll(".staff-only").forEach(el =>
@@ -1639,7 +1639,7 @@ function updateNav() {
       el.classList.toggle(
         "hidden",
         !(
-          (String(state.user.rank).toUpperCase() === "DEVELOPER" || (state.user.rank === "OWNER" && state.user.username === "Maleficent"))
+          (rankSystem.normalize(state.user.rank) === "DEVELOPER" || (rankSystem.normalize(state.user.rank) === "OWNER" && state.user.username === "Maleficent"))
         )
       )
     );
@@ -1658,8 +1658,8 @@ function updateNav() {
   if(brandNewsPublishButton)brandNewsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
 
   // Room creation is Premium+ by default; staff ranks are explicitly eligible too.
-  const roomCreatorRanks=["PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  const mayCreateRooms=roomCreatorRanks.includes(String(state.user?.rank||"").toUpperCase())||canFeature("create_room")||canFeature("create_rooms");
+  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const mayCreateRooms=roomCreatorRanks.includes(rankSystem.normalize(state.user?.rank))||canFeature("create_room")||canFeature("create_rooms");
   document.querySelectorAll("#newRoom, .room-create-button").forEach(el=>el.classList.toggle("hidden",!mayCreateRooms));
   document.querySelectorAll(".coowner-only").forEach(el=>{
     if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
@@ -2796,7 +2796,7 @@ function maleficentUserAge(user=state.user) {
   return age>=0&&age<=120?age:null;
 }
 function isMaleficentStaff(user=state.user) {
-  return ["MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(String(user?.rank||"").toUpperCase());
+  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
 }
 function roomForMainChat() {
   const rooms=state.rooms||[];
@@ -3241,8 +3241,7 @@ function statusEmoji(status){
 }
 function moodEmoji(value){const s=String(value||'').toLowerCase();const map=[['happy','😊'],['chill','😌'],['loved','🥰'],['energetic','⚡'],['listening','🎧'],['gaming','🎮'],['quiet','🌙'],['focused','🧠'],['break','☕'],['sleepy','🥱'],['magical','✨'],['disturb','🚫'],['birthday','🎂']];return map.find(([k])=>s.includes(k))?.[1]||'☻';}
 function isStaffUser(user){
-  const rankName=String(user?.rank||"").toUpperCase().replace(/[\\s-]+/g,"_");
-  return ["MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(rankName);
+  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
 }
 
 let onlineSortMode="online-rank";
@@ -4231,8 +4230,8 @@ function openPresenceModes(){
   });
 }
 function canUsePartyMode(){
-  const rank=String(state.user?.rank||"").toUpperCase();
-  return ["SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(rank)||state.user?.username==="Maleficent";
+  const rank=rankSystem.normalize(state.user?.rank);
+  return ["SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rank)||state.user?.username==="Maleficent";
 }
 let partySparkleCanvas=null,partySparkleCtx=null,partySparkleRAF=0,partySparkles=[],partySoundEnabled=true;
 let partySparkleLastFrame=0;
@@ -7003,7 +7002,7 @@ async function loadStaffApplication(){
     const data=await api('/api/staff-applications/mine');
     const existing=data.application;
     const locked=!!existing&&['PENDING','APPROVED'].includes(String(existing.status).toUpperCase());
-    const rankOptions=['MOD','ADMIN','SUPER_ADMIN','COMMISSOR','COOWNER'];
+    const rankOptions=['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'];
     root.innerHTML=`<section class="card staff-application-card">
       <div class="staff-application-heading"><span class="staff-application-icon">🛡️</span><div><h3>Join the Staff Team</h3><p class="muted">Answer every question thoughtfully. Staff applications are reviewed by the team.</p></div></div>
       ${existing?`<div class="staff-application-status"><b>Latest application: ${esc(existing.status||'PENDING')}</b><span>${esc(existing.status==='REJECTED'?'You may submit a new application.':existing.status==='APPROVED'?'Your application was approved.':'Your application is waiting for review.')}</span></div>`:''}
@@ -7188,7 +7187,7 @@ async function loadStaff() {
     const filterWords=await api('/api/staff/filter-word');
     const systemCenter=await api('/api/staff/system-center').catch(()=>null);
     const canUseAdminPanel=['ADMIN','SUPER_ADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(staffRank);
-    const staffRankOrder=['MEMBER','VIP','PREMIUM','ROYAL','MOD','ADMIN','SUPER_ADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'];
+    const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const canHardRefreshSite=staffRankOrder.indexOf(String(state.user?.rank||'').toUpperCase())>=staffRankOrder.indexOf('INSTRUCTOR');
 
 
@@ -8817,9 +8816,9 @@ function editRoom() {
   if(!room)return;
   if(!canEditRoomFromMenu(room)){toast("You do not have permission to edit this room.");return;}
   if(room.isDefault || /^main room$/i.test(String(room.name||"").trim())){toast("Main Room is protected.");return;}
-  const ranks=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  const rankLabels={MEMBER:"Member",VIP:"VIP",PREMIUM:"Premium",MOD:"Moderator",ADMIN:"Admin",SUPER_ADMIN:"Super Admin",COMMISSOR:"Commissor",COOWNER:"Co-owner",OWNER:"Owner",ROYAL:"Legacy rank — Royal",INSTRUCTOR:"Legacy rank — Instructor"};
-  const savedRequiredRank=String(room.rankRequired||"MEMBER").toUpperCase();
+  const ranks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const rankLabels={MEMBER:"User",VIP:"VIP",VERIFIED:"Verified",PREMIUM:"Premium",EMERALD:"Emerald",MOD:"Mod",ADMIN:"Admin",SUPER_ADMIN:"Super Admin",ELITE:"Elite",GUARDIAN:"Guardian",COOWNER:"CoOwner",OWNER:"Owner",DEVELOPER:"Developer"};
+  const savedRequiredRank=rankSystem.normalize(room.rankRequired||"MEMBER");
   const rankChoices=ranks.includes(savedRequiredRank)?ranks:[savedRequiredRank,...ranks];
   const savedAgeCriteria=Number(room.minAge??0)>=20?"adult":Number(room.maxAge??120)<=19?"teen":"global";
   const initialPhoto=String(room.banner||"");
@@ -8974,8 +8973,8 @@ async function showInvite(roomOrId=state.currentRoom) {
 /* ---------------- CREATE ROOM ---------------- */
 
 function openRoomCreationModal() {
-  const ranks=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  const rankLabels={MEMBER:"Member",VIP:"VIP",PREMIUM:"Premium",ROYAL:"Royal",MOD:"Moderator",ADMIN:"Admin",SUPER_ADMIN:"Super Admin",COMMISSOR:"Commissor",INSTRUCTOR:"Instructor",COOWNER:"Co-owner",OWNER:"Owner",DEVELOPER:"Developer"};
+  const ranks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const rankLabels={MEMBER:"User",VIP:"VIP",VERIFIED:"Verified",PREMIUM:"Premium",EMERALD:"Emerald",MOD:"Mod",ADMIN:"Admin",SUPER_ADMIN:"Super Admin",ELITE:"Elite",GUARDIAN:"Guardian",COOWNER:"CoOwner",OWNER:"Owner",DEVELOPER:"Developer"};
   modal(`
     <div class="room-editor room-editor-create">
       <div class="room-create-heading">
