@@ -8353,7 +8353,6 @@ function bindNotificationFilters(root,scope){root?.querySelectorAll('[data-notif
 function notificationActorLabel(n){return n?.system?(String(n.type||"").toLowerCase()==="system-announcement"?"Maleficent Chat":"System"):String(n?.actorName||n?.title||n?.type||"Notification");}
 function notificationAvatarMarkup(n,small=false){const size=small?"notification-avatar-sm":"notification-avatar";if(n?.avatar)return `<span class="notification-avatar-wrap ${small?'compact':''}"><img class="${size}" src="${esc(n.avatar)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-fallback');this.parentElement.textContent='${esc((notificationActorLabel(n)||'?').slice(0,1).toUpperCase())}'"></span>`;const glyph=n?.system?"🤖":esc((notificationActorLabel(n)||"?").slice(0,1).toUpperCase());return `<span class="notification-avatar-wrap ${small?'compact':''} ${n?.system?'notification-system-avatar':'notification-default-avatar'}"><span class="${size} notification-avatar-fallback">${glyph}</span></span>`;}
 function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",achievement:"🏆",wall:"📝",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
-async 
 
 /* ---------------- NOTIFICATIONS ---------------- */
 
