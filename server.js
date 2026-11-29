@@ -2376,7 +2376,7 @@ app.post("/api/me/hide-mode",auth,(req,res)=>{
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode});
 });
 app.post("/api/me/dead-mode",auth,(req,res)=>{
-  const u=current(req),rank=String(u?.rank||"").toUpperCase(),enable=!!req.body?.enabled;
+  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
   if(enable&&!modeRankAllowed("dead",rank))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
   if(enable && !u.deadMode)u.deadModePreviousInvisible=!!u.invisible;
   u.deadMode=enable;
@@ -2487,7 +2487,7 @@ app.get("/api/splits",auth,async(req,res)=>{
 app.delete("/api/splits/:id",auth,async(req,res)=>{
   try{
     await ensureParallelSplitColumns();
-    const actor=current(req),rank=String(actor.rank||"").toUpperCase();
+    const actor=current(req),rank=rankSystem.normalize(actor.rank);
     const found=await pool.query("SELECT id,created_by FROM rooms WHERE id=$1 AND split_parent_id IS NOT NULL LIMIT 1",[Number(req.params.id)]);
     const dimension=found.rows[0];if(!dimension)return res.status(404).json({error:"Dimension not found."});
     const elevated=["OWNER","DEVELOPER"].includes(rank);
@@ -2907,7 +2907,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
 app.put("/api/rooms/:id/pin",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
-  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(String(actor.rank||"").toUpperCase().replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
+  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(actor.rank).replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
   const pinned=typeof req.body?.pinned==="boolean"?req.body.pinned:!db.settings?.room_pins?.[String(room.id)];
   db.settings ||= {};db.settings.room_pins ||= {};db.settings.room_pins[String(room.id)]=pinned;
   save();log(actor,pinned?"ROOM_PIN":"ROOM_UNPIN",room.name,{roomId:String(room.id)});
@@ -3141,7 +3141,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(systemNetworkWindows.size>5000){for(const [k,v] of systemNetworkWindows)if(!v.length||now-v[v.length-1]>120000)systemNetworkWindows.delete(k);}
   }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
-  if(!req.file && String(u.rank||"").toUpperCase()!=="DEVELOPER"){
+  if(!req.file && rankSystem.normalize(u.rank)!=="DEVELOPER"){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
     const prev=systemModerationWindows.get(key)||{times:[],texts:[]};
     prev.times=prev.times.filter(t=>now-t<10000); prev.times.push(now);
@@ -5573,7 +5573,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
 
 app.get("/api/developer/database-usage",auth,async(req,res)=>{
   const u=current(req);
-  if(!u||String(u.rank||"").toUpperCase()!=="DEVELOPER"||String(u.username||"").toLowerCase()!=="maleficent")return res.status(403).json({error:"Developer access only"});
+  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER"||String(u.username||"").toLowerCase()!=="maleficent")return res.status(403).json({error:"Developer access only"});
   try{
     const [size,media,tables]=await Promise.all([
       pool.query("SELECT pg_database_size(current_database())::bigint AS database_bytes"),
@@ -6188,7 +6188,7 @@ function commandSettings(){
 }
 function commandAllowed(u,key){
   if(!u)return false;
-  if(String(u.rank||"").toUpperCase()==="DEVELOPER")return true;
+  if(rankSystem.normalize(u.rank)==="DEVELOPER")return true;
   const minimum=commandSettings()[key];
   return !!minimum&&hasRank(u,minimum);
 }
