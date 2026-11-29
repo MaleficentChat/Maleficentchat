@@ -2622,7 +2622,7 @@ async function createRoomHandler(req,res){
     return rejectRoomCreation(403,`Create room requires ${featureRank("create_room")} or an explicit create-room permission.`);
   }
   const name=cleanText(req.body.name).trim().slice(0,50);
-  const rankRequired=String(req.body.rankRequired||"MEMBER").toUpperCase();
+  const rankRequired=rankSystem.normalize(req.body.rankRequired||"MEMBER");
   const limit=Number(req.body.limit??100),slowMode=Number(req.body.slowMode??0);
   // Room age restrictions have been retired. Every room is open to all ages.
   const minAge=0,maxAge=120;
@@ -2841,7 +2841,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
   }
   if(fields.name!==undefined){fields.name=cleanText(fields.name).trim().slice(0,50);if(!fields.name)return res.status(400).json({error:"Room name is required."});}
   if(fields.rankRequired!==undefined){
-    fields.rankRequired=String(fields.rankRequired||"").toUpperCase();
+    fields.rankRequired=rankSystem.normalize(fields.rankRequired||"MEMBER");
     if(!ranks.includes(fields.rankRequired))return res.status(400).json({error:"Choose a valid current rank for this room."});
   }
   if(fields.limit!==undefined){fields.limit=Number(fields.limit);if(!Number.isInteger(fields.limit)||fields.limit<2||fields.limit>500)return res.status(400).json({error:"Member limit must be between 2 and 500."});}
@@ -2994,8 +2994,8 @@ app.post(
     }
 
  
-    const userRank=String(u.rank||"MEMBER").toUpperCase();
-    const requiredRank=String(r.rankRequired||"MEMBER").toUpperCase();
+    const userRank=rankSystem.normalize(u.rank);
+    const requiredRank=rankSystem.normalize(r.rankRequired||"MEMBER");
     if(!isAgeRoom && !isStaffAccount && !roomRankCanEnter(u,r)){
       return res.status(403).json({error:`This room requires ${requiredRank.replaceAll("_"," ")} rank or higher.`});
     }
@@ -3111,8 +3111,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
   if(u.mutedUntil&&u.mutedUntil>Date.now())return res.status(403).json({error:"You are muted until "+new Date(u.mutedUntil).toLocaleString()});
-  if(req.file && String(u.rank).toUpperCase()!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
-  if(String(u.rank).toUpperCase()!=="DEVELOPER" && req.file){
+  if(req.file && rankSystem.normalize(u.rank)!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && req.file){
     const mime=String(req.file.mimetype||"").toLowerCase();
     const ext=path.extname(String(req.file.originalname||"")).toLowerCase();
     const allowedAudioExt=[".mp3",".m4a",".wav",".ogg",".aac",".flac",".opus",".weba"];
@@ -3465,11 +3465,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(commandKey!=="clear")return res.status(400).json({error:"Unknown command. Available commands: /clear, /Abrakadabra, /welcome, /ship, /roast, /aura, /rose, /bread, and /brain."});
 
   }
-  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && String(u.rank).toUpperCase()!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
+  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && rankSystem.normalize(u.rank)!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
   const reportOnlyMatch=reportOnlyFilteredWord(text);
-  if(reportOnlyMatch && String(u.rank).toUpperCase()!=="DEVELOPER"){
+  if(reportOnlyMatch && rankSystem.normalize(u.rank)!=="DEVELOPER"){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
       reportedUserId:u.id,reportedUserUsername:u.username,reportedUserDisplayName:u.displayName||u.username,
@@ -3488,7 +3488,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const matchedFilter=filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
-  if(matchedFilter && String(u.rank).toUpperCase()!=="DEVELOPER" && affected.includes(String(u.rank).toUpperCase())){
+  if(matchedFilter && rankSystem.normalize(u.rank)!=="DEVELOPER" && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
     const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
@@ -5137,7 +5137,7 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
   try{
     const actor=current(req), target=findUser(req.params.id);
     if(!target)return res.status(404).json({error:'User not found'});
-    if(!hasRank(actor,'MOD')||String(target.id)===String(actor.id)||rankOrder[String(target.rank).toUpperCase()]>=rankOrder[String(actor.rank).toUpperCase()]){
+    if(!hasRank(actor,'MOD')||String(target.id)===String(actor.id)||rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[rankSystem.normalize(actor.rank)]){
       return res.status(403).json({error:'Staff permission required to view these insights.'});
     }
     const targetIps=await pool.query('SELECT DISTINCT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1',[Number(target.id)]);
@@ -5252,7 +5252,7 @@ app.get("/api/developer/network-security/lookup",auth,developerOnly,async(req,re
 
 function developerNetworkAccess(req,res){
  const actor=current(req);
- if(String(actor?.rank||"").toUpperCase()!=="DEVELOPER"){res.status(403).json({error:"Developer account access required."});return null;}
+ if(rankSystem.normalize(actor?.rank)!=="DEVELOPER"){res.status(403).json({error:"Developer account access required."});return null;}
  db.settings ||= {}; db.settings.developer_network_security ||= {ipRules:[],blockVpn:false,allowedCountries:[],blockedCountries:[],blockedRegions:[]};
  const cfg=db.settings.developer_network_security;cfg.ipRules||=[];cfg.allowedCountries||=[];cfg.blockedCountries||=[];cfg.blockedRegions||=[];
  return {actor,cfg};
@@ -5290,7 +5290,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
   if(!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
   const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
-  const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[String(target?.rank||"MEMBER").toUpperCase()]??999)<(rankOrder[viewerRank]??-1));
+  const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
   try{
     const search=String(req.query.q||"").trim().slice(0,100).replace(/^@/,"");
@@ -5543,7 +5543,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
       if(!appResult.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Pending application not found.'});}
       const application=appResult.rows[0],target=findUser(application.user_id);
       if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Applicant account not found.'});}
-      if(target.username==='Maleficent'||String(target.rank).toUpperCase()==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
+      if(target.username==='Maleficent'||rankSystem.normalize(target.rank)==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
       const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
       const actorRankNow=rankSystem.normalize(actor.rank);
       if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
