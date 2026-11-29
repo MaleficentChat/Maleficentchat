@@ -6102,7 +6102,7 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const row=await pool.query(`SELECT vip_expires_at FROM users WHERE id=$1`,[Number(u.id)]); u.vipExpiresAt=row.rows[0]?.vip_expires_at?new Date(row.rows[0].vip_expires_at).getTime():null;
   notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
   const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
-  save(); res.json({ok:true,gold:u.gold,vipExpiresAt:u.vipExpiresAt});
+  save(); res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
 });
 
 app.get('/api/bots',auth,async(req,res)=>{const rows=(await pool.query(`SELECT * FROM bots ORDER BY id`)).rows;res.json({bots:rows});});
