@@ -4895,12 +4895,13 @@ app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
 });
 
 app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
+  if(String(req.body?.confirmation||"")!=="RENEW SITE")return res.status(400).json({error:"Type RENEW SITE in the confirmation prompt to authorize this action."});
   const client=await pool.connect();
   const mediaKeys=new Set();
   const collectUploads=value=>{
     if(value==null)return;
     if(typeof value==="string"){
-      const re=/\\/uploads\\/([^?#\\s"'<>]+)/g;let match;
+      const re=/\/uploads\/([^?#\s"'<>]+)/g;let match;
       while((match=re.exec(value))){try{mediaKeys.add(decodeURIComponent(match[1]));}catch{mediaKeys.add(match[1]);}}
       return;
     }
