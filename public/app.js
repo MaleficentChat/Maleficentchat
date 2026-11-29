@@ -768,6 +768,28 @@ const MC_USERNAME_EFFECTS=[
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
 function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
+async function openProfileBorders(){
+ let catalog=MC_PROFILE_BORDERS,owned=[],equipped="default",gold=Number(state.user?.gold||0);
+ try{const data=await api("/api/profile-borders");catalog=data.catalog||catalog;owned=data.owned||[];equipped=data.equipped||"default";gold=Number(data.gold??gold);}catch(e){toast("Border shop connection unavailable.");}
+ let selected=equipped,view="preview",busy=false;
+ const sid=id=>String(id||"default").replace(/[^a-z0-9-]/gi,"");
+ const own=id=>id==="default"||owned.includes(id);
+ const item=()=>catalog.find(x=>x.id===selected)||catalog[0];
+ const preview=()=>'<div class="mc-border-live-preview mc-profile-border-'+sid(selected)+'"><div class="mc-border-preview-avatar">'+avatar(state.user||{},"")+'</div><div class="mc-border-preview-name">'+esc(state.user?.displayName||state.user?.username||"Maleficent")+'</div><small>@'+esc(state.user?.username||"username")+'</small><div class="mc-border-preview-status">Online · Profile preview</div></div>';
+ const grid=()=>'<div class="mc-border-grid">'+catalog.map(x=>'<button type="button" class="mc-border-tile mc-profile-border-'+sid(x.id)+(x.id===selected?' selected':'')+'" data-border="'+sid(x.id)+'"><div class="mc-border-tile-sample mc-profile-border-'+sid(x.id)+'"><span>'+esc(state.user?.displayName||"Maleficent")+'</span></div><b>'+esc(x.name)+'</b><small>'+(own(x.id)?(x.id===equipped?'EQUIPPED':'OWNED'):Number(x.price).toLocaleString()+' Gold')+'</small></button>').join("")+'</div>';
+ function render(){
+  modal('<section class="mc-profile-border-shop"><header><div><h2>🖼️ Profile Borders</h2><small>Gold: '+gold.toLocaleString()+'</small></div><button type="button" class="mini" id="mcBorderClose" aria-label="Close">×</button></header><div class="mc-border-shop-body">'+(view==="grid"?grid():'<div class="mc-border-carousel"><button type="button" class="mc-border-arrow" id="mcBorderPrev">‹</button>'+preview()+'<button type="button" class="mc-border-arrow" id="mcBorderNext">›</button></div><div class="mc-border-item-info"><b>'+esc(item().name)+'</b><small>'+esc(item().description||"")+'</small></div>')+'</div><footer>'+(view==="grid"?'<button type="button" class="secondary" id="mcBorderBack">Back to Preview</button>':'<button type="button" class="secondary" id="mcBorderGrid">VIEW GRID</button>')+'<button type="button" class="primary" id="mcBorderAction" '+(busy?'disabled':'')+'>'+(selected===equipped?'Equipped':own(selected)?'Equip Border':'Buy · '+Number(item().price).toLocaleString()+' Gold')+'</button></footer></section>');
+  mcGetById("mcBorderClose")?.addEventListener("click",closeModal);
+  mcGetById("mcBorderGrid")?.addEventListener("click",()=>{view="grid";render();});
+  mcGetById("mcBorderBack")?.addEventListener("click",()=>{view="preview";render();});
+  mcGetById("mcBorderPrev")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i-1+catalog.length)%catalog.length]?.id||"default";render();});
+  mcGetById("mcBorderNext")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i+1)%catalog.length]?.id||"default";render();});
+  document.querySelectorAll("[data-border]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.border;view="preview";render();}));
+  mcGetById("mcBorderAction")?.addEventListener("click",async()=>{if(busy||selected===equipped)return;busy=true;try{const r=await api(own(selected)?"/api/profile-borders/equip":"/api/profile-borders/purchase",{method:"POST",body:{borderId:selected}});gold=Number(r.gold??gold);owned=r.owned||owned;equipped=r.equipped||equipped;state.user.profileBorderId=equipped;state.user.ownedProfileBorders=owned;state.user.gold=gold;toast(own(selected)?"Border equipped!":"Border purchased and equipped!");}catch(e){toast(e.message||"Border action failed.");}busy=false;render();});
+ }
+ render();
+}
+
 function openUsernameStudio(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
  let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
