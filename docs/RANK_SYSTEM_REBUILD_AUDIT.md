@@ -129,3 +129,12 @@ This document records the audit starting point; it does not claim the rebuild or
 - Former Royal/Commissor/Instructor tier references were mapped to Emerald/Elite/Guardian, respectively. This prevents array-slice offsets from accidentally granting Mod-level defaults to Emerald or shifting staff permission tiers down one rank.
 
 - A non-destructive one-time catalog migration adds Verified to existing saved feature-grant lists that already include VIP. This preserves custom grants and avoids resetting Owner Space settings. The migration is tracked by a separate rank-catalog version marker.
+
+### Broader rank-check audit follow-up
+
+- Updated staff-space labels and application grant dropdowns to Elite / Guardian / CoOwner; removed old Commissor/Instructor rank labels from the browser UI.
+- Canonicalized rank checks across room rank requirements, room create/edit rank selection, staff hierarchy, wallet rewards, filtered-word moderation, upload protections, maintenance bypass, account deletion/modification, command rank access, private-room code visibility, room pins, staff application protection, message-inspection hierarchy, and Developer-only tools.
+- Feature grant tier definitions and all references now use Emerald / Elite / Guardian names; no obsolete tier property references remain.
+- Added a regression test for the 13-rank order, alias normalization, user-vs-staff rank distinction, feature-grant tier boundaries, and the non-destructive Verified grant migration.
+- Added a GitHub Actions workflow to run `npm run check` on branch pushes and PRs into `main`. Its result has not yet been confirmed in the Actions UI.
+- The branch still has not been deployed. This is a code audit pass, not an end-to-end test of every rank-gated feature.
