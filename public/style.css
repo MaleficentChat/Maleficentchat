@@ -12515,6 +12515,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @media(prefers-reduced-motion:reduce){.mc-rank-badge-icon{animation:none!important}}
 
 /* Emerald rank crystal badge */
-.mc-rank-emerald .mc-rank-badge-image{display:block;width:1.25em;height:1.25em;object-fit:contain;filter:drop-shadow(0 0 3px rgba(44,255,135,.58));animation:mc-emerald-badge-glow 2.8s ease-in-out infinite;}
-#onlineUsers .mc-rank-emerald-image{width:100%;height:100%;object-fit:contain;}
+.mc-rank-emerald .mc-rank-badge-image{display:block;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 3px rgba(44,255,135,.58));animation:mc-emerald-badge-glow 2.8s ease-in-out infinite;}
+#onlineUsers .mc-rank-emerald-image{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;object-fit:contain;}
 @keyframes mc-emerald-badge-glow{0%,100%{filter:drop-shadow(0 0 2px rgba(44,255,135,.45)) brightness(1)}50%{filter:drop-shadow(0 0 6px rgba(44,255,135,.85)) brightness(1.12)}}
