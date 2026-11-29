@@ -6581,20 +6581,18 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 });
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
-  const actor=current(req), target=findUser(req.params.id), nr=String(req.body.rank||'');
-  if(!target) return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'staff_rank_assignment')) return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
-  if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username==='Maleficent') return res.status(403).json({error:'Developer account is protected.'});
-  if(!ranks.includes(nr)) return res.status(400).json({error:'Invalid rank.'});
-  const actorRank=String(actor.rank||'MEMBER').toUpperCase();
-  const coownerPower=actorRank==='COOWNER';
-  const elitePower=actorRank==='ELITE';
-  const ownerPower=actorRank==='OWNER';
+  const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
+  if(!target)return res.status(404).json({error:'User not found'});
+  if(!hasFeature(actor,'staff_rank_assignment'))return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
+  if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
+  const actorRank=rankSystem.normalize(actor.rank);
+  const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
   const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'ELITE':'MOD'));
-  if(!ownerPower&&rankOrder[String(nr).toUpperCase()]>rankOrder[grantCeiling]) return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
-  if(rankOrder[String(target.rank||'MEMBER').toUpperCase()]>=rankOrder[actorRank]) return res.status(403).json({error:'You cannot change an equal or higher rank.'});
-  const previousRank=String(target.rank||'MEMBER').toUpperCase();
-  target.rank=nr; save(); log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
+  if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
+  if(rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[actorRank])return res.status(403).json({error:'You cannot change an equal or higher rank.'});
+  const previousRank=rankSystem.normalize(target.rank);
+  target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
   try{await sendRankChangeBotDM(target,nr);}catch(err){console.error("Rank-change private message failed:",err.message);}
   res.json({user:safeUser(target)});
 });
