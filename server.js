@@ -620,6 +620,8 @@ function safeUser(u){
     id:u.id,
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||'',
+    profileBorderId:u.profileBorderId||u.profile_data?.profileBorderId||"default",
+    ownedProfileBorders:Array.isArray(u.ownedProfileBorders)?u.ownedProfileBorders:(Array.isArray(u.profile_data?.ownedProfileBorders)?u.profile_data.ownedProfileBorders:[]),
     displayName:u.displayName,
     rank:u.rank,
     avatar:u.avatar||"",
@@ -6040,6 +6042,65 @@ app.post('/api/history/clear',auth,async(req,res)=>{
 });
 
 // Gold economy: purchases are validated and committed in PostgreSQL, not trusted to the browser.
+
+// Profile borders: authoritative catalog and ownership stored in users.profile_data.
+const PROFILE_BORDER_CATALOG=[
+ {id:"default",name:"Classic",price:0,description:"No border"},
+ {id:"goldline",name:"Golden Line",price:250,description:"Elegant gold edge"},
+ {id:"neonblue",name:"Neon Blue",price:350,description:"Electric blue glow"},
+ {id:"double",name:"Double Frame",price:350,description:"Double elegant outline"},
+ {id:"dotted",name:"Dotted",price:250,description:"Fine dotted edge"},
+ {id:"aurora",name:"Aurora",price:500,description:"Animated aurora shimmer"},
+ {id:"rose",name:"Rose Glow",price:350,description:"Soft pink glow"},
+ {id:"royal",name:"Royal",price:750,description:"Royal gold and violet"},
+ {id:"shadow",name:"Shadow",price:250,description:"Sleek raised edge"},
+ {id:"silver",name:"Silver",price:500,description:"Metallic silver border"},
+ {id:"rainbow",name:"Prismatic",price:750,description:"Color-shifting frame"},
+ {id:"flame",name:"Ember",price:500,description:"Warm ember edge"}
+];
+app.get('/api/profile-borders',auth,async(req,res)=>{
+ const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profileBorderId||u.profile_data?.profileBorderId||"default",gold:Number(u.gold||0)});
+});
+app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
+ const u=current(req),borderId=String(req.body.borderId||"");
+ const item=PROFILE_BORDER_CATALOG.find(x=>x.id===borderId&&x.id!=="default");
+ if(!item)return res.status(400).json({error:"Invalid border."});
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const q=await client.query("SELECT gold,profile_data FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
+  if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
+  const pd=q.rows[0].profile_data||{},owned=Array.isArray(pd.ownedProfileBorders)?pd.ownedProfileBorders:[];
+  if(owned.includes(borderId)){await client.query("ROLLBACK");return res.status(409).json({error:"You already own this border."});}
+  const debit=await client.query("UPDATE users SET gold=gold-$1,profile_data=profile_data || $2::jsonb WHERE id=$3 AND gold >= $1 RETURNING gold",[item.price,JSON.stringify({ownedProfileBorders:[...owned,borderId],profileBorderId:borderId}),Number(u.id)]);
+  if(!debit.rowCount){await client.query("ROLLBACK");return res.status(400).json({error:"Not enough Gold."});}
+  const balance=Number(debit.rows[0].gold);
+  await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,item_id,description) VALUES($1,$1,'PROFILE_BORDER_PURCHASE',$2,$3,$4,$5)",[Number(u.id),-item.price,balance,borderId,"Purchased profile border: "+item.name]);
+  await client.query("COMMIT");
+  u.gold=balance;u.ownedProfileBorders=[...owned,borderId];u.profileBorderId=borderId;u.profile_data={...(u.profile_data||{}),ownedProfileBorders:u.ownedProfileBorders,profileBorderId:borderId};
+  save();io.to("user:"+u.id).emit("gold:update",{gold:balance});
+  res.json({ok:true,gold:balance,owned:u.ownedProfileBorders,equipped:borderId});
+ }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border purchase failed:",err);res.status(500).json({error:"Could not purchase border. Gold was not charged."});}
+ finally{client.release();}
+});
+app.post('/api/profile-borders/equip',auth,async(req,res)=>{
+ const u=current(req),borderId=String(req.body.borderId||"default");
+ if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:"Invalid border."});
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const q=await client.query("SELECT profile_data FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
+  if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
+  const pd=q.rows[0].profile_data||{},owned=Array.isArray(pd.ownedProfileBorders)?pd.ownedProfileBorders:[];
+  if(borderId!=="default"&&!owned.includes(borderId)){await client.query("ROLLBACK");return res.status(403).json({error:"You do not own this border."});}
+  await client.query("UPDATE users SET profile_data=profile_data || $1::jsonb WHERE id=$2",[JSON.stringify({profileBorderId:borderId}),Number(u.id)]);
+  await client.query("COMMIT");
+  u.profileBorderId=borderId;u.ownedProfileBorders=owned;u.profile_data={...(u.profile_data||{}),profileBorderId:borderId,ownedProfileBorders:owned};
+  save();res.json({ok:true,equipped:borderId,owned,gold:Number(u.gold||0)});
+ }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border equip failed:",err);res.status(500).json({error:"Could not equip border."});}
+ finally{client.release();}
+});
+
 app.get('/api/economy/catalog',auth,async(req,res)=>{
   const u=current(req), userId=Number(u.id);
   const [items,inventory,ledger]=await Promise.all([
