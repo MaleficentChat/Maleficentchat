@@ -6581,7 +6581,7 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 });
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
+  const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
   if(!target)return res.status(404).json({error:'User not found'});
   if(!hasFeature(actor,'staff_rank_assignment'))return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
   if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
