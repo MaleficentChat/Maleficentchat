@@ -4953,7 +4953,15 @@ function renderUserProfileModal(user,data={}){
         panel.innerHTML=featured.length?'<b>✦ Featured Trophies</b><div class="ac-featured">'+featured.map(name=>'<span class="ac-feature-chip">'+(icons[name]||'🏆')+' '+esc(name)+'</span>').join('')+'</div>':'';
       }).catch(()=>{});
     }else{const panel=mcGetById('profileAchievementShowcase');if(panel)panel.remove();}
-    } else if(tab==='about') box.innerHTML=`<div class="about-card"><h3>About Me</h3>${user.privacy?.bio!==false?`<p>${esc(user.bio||'This user has not written an About Me yet.')}</p>`:''}${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}${user.privacy?.pronouns!==false&&user.pronouns?`<div class="profile-info-row"><b>Pronouns</b><span>${esc(user.pronouns)}</span></div>`:''}${user.privacy?.website!==false&&user.website?`<div class="profile-info-row"><b>🔗 Website</b><span><a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">${esc(user.website)}</a></span></div>`:''}${user.privacy?.interests!==false&&user.interests?.length?`<div class="tag-list">${user.interests.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:''}${isSelf?`<button class="primary" id="editAboutBtn">✏️ Edit About Me</button>`:''}</div>`;
+    } else if(tab==='about') box.innerHTML=`<div class="profile-account-details public-profile-account-list">
+      ${user.privacy?.bio!==false?`<div class="profile-info-row"><b>💬 About Me</b><span>${esc(user.bio||'This user has not written an About Me yet.')}</span></div>`:''}
+      ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
+      ${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}
+      ${user.privacy?.pronouns!==false&&user.pronouns?`<div class="profile-info-row"><b>Pronouns</b><span>${esc(user.pronouns)}</span></div>`:''}
+      ${user.privacy?.website!==false&&user.website?`<div class="profile-info-row"><b>🔗 Website</b><span><a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">${esc(user.website)}</a></span></div>`:''}
+      ${user.privacy?.interests!==false&&user.interests?.length?`<div class="profile-info-row"><b>✨ Interests</b><span>${user.interests.map(x=>esc(x)).join(' · ')}</span></div>`:''}
+      ${isSelf?`<div class="profile-actions"><button class="primary" id="editAboutBtn">✏️ Edit About Me</button></div>`:''}
+    </div>`;
     else if(tab==='about') box.innerHTML='';
     else if(tab==='photos') renderProfilePhotos();
 
