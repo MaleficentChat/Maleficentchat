@@ -22,4 +22,10 @@ assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANK
 assert.match(server,/rank_catalog_migration_version/);
 assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
+// Policy-version migration must preserve explicit Owner Space customizations.
+const migration=server.slice(server.indexOf("if(Number(db.settings.feature_grant_policy_version"),server.indexOf("function ensureFeaturePermissions"));
+assert.doesNotMatch(migration,/db\.settings\.feature_grants\[key\]=\[\.\.\.ranks\]/);
+assert.match(migration,/if\(!db\.settings\.command_management\[key\]\)/);
+assert.match(migration,/if\(!Array\.isArray\(db\.settings\.mode_management\[key\]\)\)/);
+assert.match(migration,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/);
 console.log("Rank-system tests passed.");
