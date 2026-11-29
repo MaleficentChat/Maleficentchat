@@ -891,21 +891,21 @@ function avatar(u, cls = "avatar") {
 
 function can(requiredRank) {
   if (!state.user) return false;
-  const userRank=String(state.user.rank||"").toUpperCase();
-  const neededRank=String(requiredRank||"").toUpperCase();
+  const userRank=rankSystem.normalize(state.user.rank);
+  const neededRank=rankSystem.normalize(requiredRank);
   return (rankOrder[userRank] ?? -1) >= (rankOrder[neededRank] ?? 999);
 }
 
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
-  const actorRank=String(state.user.rank||"").toUpperCase(),targetRank=String(user.rank||"").toUpperCase();
+  const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
 function canFeature(key){
   if(!state.user) return false;
   // News publishing is always available to Admin and every higher staff rank.
-  if(key==='publish_news'||key==='news_posting')return (rankOrder[String(state.user.rank||'').toUpperCase()]??-1)>=(rankOrder.ADMIN??999);
+  if(key==='publish_news'||key==='news_posting')return (rankOrder[rankSystem.normalize(state.user.rank)]??-1)>=(rankOrder.ADMIN??999);
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const roomOwnedFeature={
     edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
@@ -7814,7 +7814,7 @@ async function loadOwner() {
 <label>XP per message<input id="ownerXpPerMessage" type="number" min="0" value="${Number(data.settings?.xp_per_message??data.settings?.xpPerMessage??5)}"></label>
 <label>Daily XP limit<input id="ownerDailyXp" type="number" min="1" value="${Number(data.settings?.daily_xp_limit??data.settings?.dailyXpLimit??500)}"></label><label>Daily reward gold<input id="ownerDailyRewardGold" type="number" min="0" value="${Number(data.settings?.daily_reward_gold??25)}"></label><label>Daily reward XP<input id="ownerDailyRewardXp" type="number" min="0" value="${Number(data.settings?.daily_reward_xp??15)}"></label>
 <label>Filter mute duration (minutes)<input id="ownerFilterDuration" type="number" min="1" value="${Number(data.settings?.filter_mute_duration??data.settings?.filterMuteDurationMinutes??5)}"></label>
-</div><div class="owner-filter-ranks"><label class="owner-filter-ranks-label">Filter word affected ranks</label><details id="ownerFilterRanksDropdown" class="owner-filter-ranks-dropdown"><summary><span id="ownerFilterRanksSummary">${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).map(r=>({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',EMERALD:'Royal',MOD:'Moderator',ADMIN:'Admin',SUPER_ADMIN:'Superadmin',ELITE:'Commissor',GUARDIAN:'Instructor',COOWNER:'Coowner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)).join(', ')||'Select affected ranks'}</span><span aria-hidden="true">▾</span></summary><div class="owner-filter-ranks-list">${['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].map(r=>`<button type="button" class="owner-filter-rank-option ${((data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)?'selected':'')}" data-filter-rank="${r}" aria-pressed="${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)}">${({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',EMERALD:'Royal',MOD:'Moderator',ADMIN:'Admin',SUPER_ADMIN:'Superadmin',ELITE:'Commissor',GUARDIAN:'Instructor',COOWNER:'Coowner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)}</button>`).join('')}</div></details></div><button class="primary" onclick="saveOwnerSiteState()">Save Site Settings</button>
+</div><div class="owner-filter-ranks"><label class="owner-filter-ranks-label">Filter word affected ranks</label><details id="ownerFilterRanksDropdown" class="owner-filter-ranks-dropdown"><summary><span id="ownerFilterRanksSummary">${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).map(r=>({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',VERIFIED:'Verified',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)).join(', ')||'Select affected ranks'}</span><span aria-hidden="true">▾</span></summary><div class="owner-filter-ranks-list">${['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].map(r=>`<button type="button" class="owner-filter-rank-option ${((data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)?'selected':'')}" data-filter-rank="${r}" aria-pressed="${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)}">${({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',EMERALD:'Royal',MOD:'Moderator',ADMIN:'Admin',SUPER_ADMIN:'Superadmin',ELITE:'Commissor',GUARDIAN:'Instructor',COOWNER:'Coowner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)}</button>`).join('')}</div></details></div><button class="primary" onclick="saveOwnerSiteState()">Save Site Settings</button>
           </div>
         </details>
       </div>
@@ -7932,7 +7932,7 @@ async function loadOwner() {
       ["profile_changes","Profile and avatar changes","PROFILE, AVATAR, BIO"],
       ["staff_actions","Staff dashboard actions","STAFF_"]
     ];
-    const auditRanks = ["MEMBER","VIP","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+    const auditRanks = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     const defaultAuditVisibility = Object.fromEntries(auditTypes.map(([key])=>[key,{enabled:true,minimumRank:"ADMIN"}]));
     const auditVisibility = {...defaultAuditVisibility,...(data.settings?.audit_log_visibility||{})};
     const renderOwnerAuditVisibility = (query="") => {
@@ -7960,7 +7960,7 @@ async function loadOwner() {
     const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await loadOwner();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
     if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
 
-    const commandKeys=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"],rankChoices=["MEMBER","VIP","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],commandLabels={rose:"Rose",bread:"Bread",brain:"Brain",welcome:"Welcome",ship:"Ship",bank:"Bank",steal:"Steal",roast:"Roast",aura:"Aura",anonymous:"Anonymous message",abrakadabra:"Abrakadabra",clear:"Clear room"};
+    const commandKeys=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"],rankChoices=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],commandLabels={rose:"Rose",bread:"Bread",brain:"Brain",welcome:"Welcome",ship:"Ship",bank:"Bank",steal:"Steal",roast:"Roast",aura:"Aura",anonymous:"Anonymous message",abrakadabra:"Abrakadabra",clear:"Clear room"};
     const commandData=(await api("/api/owner/command-management").catch(()=>({commands:{}}))).commands||{},commandHost=mcGetById("ownerCommandManagementRows");
     if(commandHost)commandHost.innerHTML=commandKeys.map(key=>{const item=commandData[key]||{name:key,ranks:rankChoices},chosen=Array.isArray(item.ranks)?item.ranks:rankChoices;return '<div class="card" style="margin:8px 0"><b>'+esc(commandLabels[key]||key)+'</b><label>Command name<input data-command-name="'+key+'" maxlength="24" value="'+esc(item.name||key)+'"></label><div class="rank-check-grid">'+rankChoices.map(rank=>'<label><input type="checkbox" data-command-rank="'+key+'" value="'+rank+'" '+(chosen.includes(rank)?'checked':'')+'> '+rank+'</label>').join('')+'</div></div>';}).join('');
     mcGetById("saveOwnerCommandManagement")?.addEventListener("click",async()=>{const commands={};commandKeys.forEach(key=>commands[key]={name:mcGetById('[data-command-name="'+key+'"]')?.value||key,ranks:[...document.querySelectorAll('[data-command-rank="'+key+'"]:checked')].map(x=>x.value)});const status=mcGetById("ownerCommandManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({commandManagement:commands})});if(status)status.textContent="Saved.";toast("Command settings saved.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
