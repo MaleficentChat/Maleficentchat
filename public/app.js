@@ -145,43 +145,18 @@ dmReplyText: null,
 
 
 
-const rankIcon = {
-  MEMBER: "⚡",
-  VIP: "💎",
-  SVIP: "💎",
-  SUPER_VIP: "💎",
-  CLASSIC: "⚜️",
-  PREMIUM: "🏅",
-  ROYAL: "🔱",
-  MODERATOR: "🛡️",
-  MOD: "🛡️",
-  ADMIN: "⭐",
-  SUPER_ADMIN: "🌟",
-  COMMISSOR: "👻",
-  CHIEF_COMMISSOR: "👻",
-  INSTRUCTOR: "⚔️",
-  ELITE: "⚔️",
-  COOWNER: "🦉",
-  OWNER: "👑",
-  DEVELOPER: "🛠️"
+const rankSystem=window.MCRanks||{definitions:[],icons:{},order:{},normalize:v=>String(v||"MEMBER").toUpperCase()};
+const rankIcon={...rankSystem.icons,
+  SVIP:rankSystem.icons.VIP,SUPER_VIP:rankSystem.icons.VIP,CLASSIC:rankSystem.icons.MEMBER,
+  ROYAL:rankSystem.icons.EMERALD,MODERATOR:rankSystem.icons.MOD,SUPERADMIN:rankSystem.icons.SUPER_ADMIN,
+  COMMISSOR:rankSystem.icons.ELITE,CHIEF_COMMISSOR:rankSystem.icons.ELITE,INSTRUCTOR:rankSystem.icons.GUARDIAN
 };
-
-const rankOrder = {
-  MEMBER: 0,
-  VIP: 1,
-  PREMIUM: 2,
-  ROYAL: 3,
-  MOD: 4,
-  ADMIN: 5,
-  SUPER_ADMIN: 6,
-  COMMISSOR: 7,
-  INSTRUCTOR: 8,
-  COOWNER: 9,
-  OWNER: 10,
-  DEVELOPER: 11
+const rankOrder={...rankSystem.order,
+  SVIP:rankSystem.order.VIP,SUPER_VIP:rankSystem.order.VIP,CLASSIC:rankSystem.order.MEMBER,
+  ROYAL:rankSystem.order.EMERALD,MODERATOR:rankSystem.order.MOD,SUPERADMIN:rankSystem.order.SUPER_ADMIN,
+  COMMISSOR:rankSystem.order.ELITE,CHIEF_COMMISSOR:rankSystem.order.ELITE,INSTRUCTOR:rankSystem.order.GUARDIAN
 };
-
-const ranks = Object.keys(rankOrder);
+const ranks=rankSystem.definitions.map(r=>r.key);
 
 const esc = s =>
   String(s ?? "").replace(/[&<>"']/g, c => ({
