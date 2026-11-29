@@ -174,6 +174,8 @@ assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "OWNER"}, {id: "
   "the Developer account must remain protected from lower-ranked staff");
 assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "MOD"}, {id: "2", rank: "UNKNOWN"}), false,
   "unknown target ranks must fail closed");
+assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "UNKNOWN"}, {id: "2", rank: "MEMBER"}), false,
+  "unknown actor ranks must fail closed");
 
 console.log("Staff note rank-access regression checks passed.");
 
