@@ -145,19 +145,15 @@ dmReplyText: null,
 
 
 
-const rankSystem=window.MCRanks||{definitions:[],icons:{},order:{},normalize:v=>String(v||"MEMBER").toUpperCase()};
-const rankIcon={...rankSystem.icons,
-  SVIP:rankSystem.icons.VIP,SUPER_VIP:rankSystem.icons.VIP,CLASSIC:rankSystem.icons.MEMBER,
-  ROYAL:rankSystem.icons.EMERALD,MODERATOR:rankSystem.icons.MOD,SUPERADMIN:rankSystem.icons.SUPER_ADMIN,
-  COMMISSOR:rankSystem.icons.ELITE,CHIEF_COMMISSOR:rankSystem.icons.ELITE,INSTRUCTOR:rankSystem.icons.GUARDIAN
-};
-const rankOrder={...rankSystem.order,
-  SVIP:rankSystem.order.VIP,SUPER_VIP:rankSystem.order.VIP,CLASSIC:rankSystem.order.MEMBER,
-  ROYAL:rankSystem.order.EMERALD,MODERATOR:rankSystem.order.MOD,SUPERADMIN:rankSystem.order.SUPER_ADMIN,
-  COMMISSOR:rankSystem.order.ELITE,CHIEF_COMMISSOR:rankSystem.order.ELITE,INSTRUCTOR:rankSystem.order.GUARDIAN
-};
+const rankSystem=window.MCRanks||{definitions:[],icons:{},order:{},normalize:v=>String(v||"MEMBER").toUpperCase(),labels:{}};
+const rankIcon={...rankSystem.icons};
+const rankOrder={...rankSystem.order};
+Object.entries(rankSystem.aliases||{}).forEach(([alias,canonical])=>{
+  rankIcon[alias]=rankSystem.icons[canonical];
+  rankOrder[alias]=rankSystem.order[canonical];
+});
 const ranks=rankSystem.definitions.map(r=>r.key);
-
+const rankLabel=value=>rankSystem.labels[rankSystem.normalize(value)]||String(value||"User");
 const esc = s =>
   String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -188,8 +184,10 @@ const fmt = t => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
 };
 
-const rank = r =>
-  `<span class="rank">${rankIcon[r] || "⚡"} ${esc(r)}</span>`;
+const rank = r => {
+  const normalized=rankSystem.normalize(r);
+  return `<span class="rank">${rankIcon[normalized] || "⚡"} ${esc(rankLabel(normalized))}</span>`;
+};
 
 
 // Upload progress UI shared by every multipart API request.
