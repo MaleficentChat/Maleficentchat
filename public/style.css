@@ -12466,3 +12466,11 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @media(max-width:600px){
   #modal:has(.quick-user-card) .modal-card{width:min(270px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;}
 }
+
+
+/* Quick-profile correction: center the avatar itself and make the photo fill a clean circular ring. */
+#modal:has(.quick-user-card) .quick-user-top{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;}
+#modal:has(.quick-user-card) .quick-user-avatar{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;margin:12px auto 5px!important;padding:0!important;box-sizing:border-box!important;border:3px solid #f5f5f5!important;border-radius:50%!important;overflow:hidden!important;transform:none!important;left:auto!important;right:auto!important;}
+#modal:has(.quick-user-card) .quick-user-avatar>.avatar{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;overflow:hidden!important;line-height:0!important;box-sizing:border-box!important;}
+#modal:has(.quick-user-card) .quick-user-avatar>.avatar>img{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important;}
+#modal:has(.quick-user-card) .quick-user-top h2,#modal:has(.quick-user-card) .quick-user-top p,#modal:has(.quick-user-card) .quick-user-top small{width:100%!important;text-align:center!important;align-self:center!important;}
