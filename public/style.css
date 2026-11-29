@@ -12424,3 +12424,45 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @media(max-width:600px){
   #modal:has(.quick-user-card) .modal-card{width:min(340px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;}
 }
+
+/* Compact centered quick profile: centered details, level left and close right. */
+#modal:has(.quick-user-card){
+  align-items:center!important;
+  justify-content:center!important;
+  padding:12px!important;
+}
+#modal:has(.quick-user-card) .modal-card{
+  width:min(270px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  margin:0!important;
+  max-height:min(65dvh,520px)!important;
+}
+#modal:has(.quick-user-card) .quick-user-card{
+  max-height:min(65dvh,520px)!important;
+}
+#modal:has(.quick-user-card) .quick-user-top{
+  padding:16px 12px 14px!important;
+  align-items:center!important;
+  text-align:center!important;
+}
+#modal:has(.quick-user-card) .quick-user-level{
+  left:10px!important;top:10px!important;padding:4px 7px!important;font-size:12px!important;
+}
+#modal:has(.quick-user-card) .quick-user-close{
+  right:9px!important;top:8px!important;width:27px!important;height:27px!important;font-size:20px!important;
+}
+#modal:has(.quick-user-card) .quick-user-avatar{
+  width:58px!important;height:58px!important;margin:12px auto 5px!important;
+}
+#modal:has(.quick-user-card) .quick-user-top h2{font-size:19px!important;margin:0!important;}
+#modal:has(.quick-user-card) .quick-user-top p{font-size:13px!important;margin:3px 0 5px!important;}
+#modal:has(.quick-user-card) .quick-user-top small{font-size:12px!important;}
+#modal:has(.quick-user-card) .quick-user-flag{font-size:22px!important;margin:1px 0!important;}
+#modal:has(.quick-user-card) .quick-user-row{
+  min-height:46px!important;padding:9px 13px!important;gap:9px!important;font-size:14px!important;
+}
+#modal:has(.quick-user-card) .quick-user-row span{width:22px!important;font-size:17px!important;}
+#modal:has(.quick-user-card) .quick-user-row i{font-size:18px!important;}
+@media(max-width:600px){
+  #modal:has(.quick-user-card) .modal-card{width:min(270px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;}
+}
