@@ -241,44 +241,19 @@ function id(){
   return crypto.randomUUID();
 }
 
-const ranks=[
-  "MEMBER",
-  "VIP",
-  "PREMIUM",
-  "ROYAL",
-  "MOD",
-  "ADMIN",
-  "SUPER_ADMIN",
-  "COMMISSOR",
-  "INSTRUCTOR",
-  "COOWNER",
-  "OWNER",
-  "DEVELOPER"
-];
-
-const rankIcons={
-  MEMBER:"⚡",
-  VIP:"💎",
-  PREMIUM:"🏅",
-  ROYAL:"⚜️",
-  MOD:"🛡️",
-  ADMIN:"⭐",
-  SUPER_ADMIN:"🌟",
-  COMMISSOR:"👻",
-  INSTRUCTOR:"⚔️",
-  COOWNER:"👻",
-  OWNER:"👑",
-  DEVELOPER:"🛠️"
+const rankSystem=require("./public/rank-system.js");
+const ranks=rankSystem.definitions.map(r=>r.key);
+const rankIcons={...rankSystem.icons};
+const rankOrder={...rankSystem.order,
+  SVIP:rankSystem.order.VIP,SUPER_VIP:rankSystem.order.VIP,CLASSIC:rankSystem.order.MEMBER,
+  ROYAL:rankSystem.order.EMERALD,MODERATOR:rankSystem.order.MOD,SUPERADMIN:rankSystem.order.SUPER_ADMIN,
+  COMMISSOR:rankSystem.order.ELITE,CHIEF_COMMISSOR:rankSystem.order.ELITE,INSTRUCTOR:rankSystem.order.GUARDIAN
 };
-
-const rankOrder=Object.fromEntries(
-  ranks.map((r,i)=>[r,i])
-);
 
 function hasRank(u,r){
   if(!u)return false;
-  const userRank=String(u.rank||"MEMBER").toUpperCase().replace(/[\\s-]+/g,"_");
-  const requiredRank=String(r||"").toUpperCase().replace(/[\\s-]+/g,"_");
+  const userRank=rankSystem.normalize(u.rank);
+  const requiredRank=rankSystem.normalize(r);
   return Number.isInteger(rankOrder[userRank])&&Number.isInteger(rankOrder[requiredRank])&&rankOrder[userRank]>=rankOrder[requiredRank];
 }
 
