@@ -12383,3 +12383,18 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .owner-space-category-content>*,.owner-space-category-content .card{border-top:0!important;box-shadow:none!important}
 .owner-space-category-content{border-top:0!important}
 .developer-network-security-dropdown>summary{padding:12px!important;border:1px solid var(--border-strong,var(--border))!important;border-radius:12px!important;background:var(--panel-2)!important;font-weight:700!important}
+
+
+/* Owner site settings: full-width stacked fields and compact rank-picker list */
+.owner-settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:14px 0}
+.owner-settings-grid label{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;width:100%;box-sizing:border-box}
+.owner-settings-grid input,.owner-settings-grid select{width:100%;max-width:none;min-width:0;box-sizing:border-box;min-height:44px;padding:10px 12px;text-align:left}
+.owner-filter-ranks{display:grid;gap:7px;margin:12px 0 16px;width:100%}
+.owner-filter-ranks-label{display:block;text-align:left;font-weight:700;color:var(--text,#fff)}
+.owner-filter-ranks-dropdown{width:100%;position:relative}
+.owner-filter-ranks-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 12px;border:1px solid var(--border-strong,rgba(255,255,255,.18));border-radius:10px;background:var(--panel-2,#202020);color:var(--text,#fff);cursor:pointer;box-sizing:border-box;list-style:none;text-align:left}
+.owner-filter-ranks-dropdown>summary::-webkit-details-marker{display:none}
+.owner-filter-ranks-list{display:grid;gap:5px;padding:8px;margin-top:6px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--panel,#181818);max-height:260px;overflow:auto}
+.owner-filter-rank-option{display:block;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text,#fff);text-align:left;cursor:pointer}
+.owner-filter-rank-option.selected{border-color:var(--accent,#c5a34a);background:var(--accent-soft,rgba(197,163,74,.15));font-weight:700}
+.owner-filter-rank-option.selected::after{content:'✓';float:right;color:var(--accent-2,#e6c66b)}
