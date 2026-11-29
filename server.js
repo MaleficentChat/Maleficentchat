@@ -466,7 +466,10 @@ function ensureFeatureGrants(){
 function ensureFeaturePermissions(){
   db.featurePermissions ||= {};
   for(const f of FEATURE_CONTROLS){
-    if(!ranks.includes(db.featurePermissions[f.key])) db.featurePermissions[f.key]=f.defaultRank;
+    const saved=db.featurePermissions[f.key];
+    const normalized=saved==null?null:rankSystem.normalize(saved);
+    if(normalized&&ranks.includes(normalized)) db.featurePermissions[f.key]=normalized;
+    else db.featurePermissions[f.key]=rankSystem.normalize(f.defaultRank);
   }
 }
 
@@ -489,7 +492,7 @@ function hasFeature(u,key){
   const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting",wall_post:"friend_wall_posting"};
   const grantKey=aliases[key]||key;
   const rankGrants=db.settings?.feature_grants?.[grantKey];
-  if(Array.isArray(rankGrants)) return rankGrants.map(x=>String(x).toUpperCase()).includes(String(u.rank||"").toUpperCase());
+  if(Array.isArray(rankGrants)) return rankGrants.some(x=>rankSystem.normalize(x)===rankSystem.normalize(u.rank));
   return hasRank(u,featureRank(key));
 }
 
