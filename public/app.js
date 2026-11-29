@@ -768,6 +768,20 @@ const MC_USERNAME_EFFECTS=[
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
 function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
+const MC_PROFILE_BORDERS=[
+ {id:"default",name:"Classic",price:0,description:"No border"},
+ {id:"goldline",name:"Golden Line",price:250,description:"Elegant gold edge"},
+ {id:"neonblue",name:"Neon Blue",price:350,description:"Electric blue glow"},
+ {id:"double",name:"Double Frame",price:350,description:"Double elegant outline"},
+ {id:"dotted",name:"Dotted",price:250,description:"Fine dotted edge"},
+ {id:"aurora",name:"Aurora",price:500,description:"Animated aurora shimmer"},
+ {id:"rose",name:"Rose Glow",price:350,description:"Soft pink glow"},
+ {id:"royal",name:"Royal",price:750,description:"Royal gold and violet"},
+ {id:"shadow",name:"Shadow",price:250,description:"Sleek raised edge"},
+ {id:"silver",name:"Silver",price:500,description:"Metallic silver border"},
+ {id:"rainbow",name:"Prismatic",price:750,description:"Color-shifting frame"},
+ {id:"flame",name:"Ember",price:500,description:"Warm ember edge"}
+];
 async function openProfileBorders(){
  let catalog=MC_PROFILE_BORDERS,owned=[],equipped="default",gold=Number(state.user?.gold||0);
  try{const data=await api("/api/profile-borders");catalog=data.catalog||catalog;owned=data.owned||[];equipped=data.equipped||"default";gold=Number(data.gold??gold);}catch(e){toast("Border shop connection unavailable.");}
