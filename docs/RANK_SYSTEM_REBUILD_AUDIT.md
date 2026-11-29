@@ -76,3 +76,15 @@ Files inspected: `server.js`, `public/app.js`, `db.js`, `public/index.html`.
 - `public/index.html`: shop/rank guide labels and feature grant UI.
 
 This document records the audit starting point; it does not claim the rebuild or deployment is complete.
+
+
+## Implementation progress (2026-11-29)
+
+- Updated `public/rank-system.js` to the 13-rank canonical catalog with display labels, icons, user-tier metadata, staff-authority metadata, and legacy normalization aliases.
+- Kept Emerald (user tier 4) below Mod (staff order 5); the catalog does not treat Emerald as staff authority.
+- Updated `public/app.js` rank badge rendering to display canonical labels and resolve icons/order through the catalog.
+- Updated `server.js` grantable feature-rank list to include Verified, Emerald, Elite, and Guardian canonical IDs.
+- Removed a duplicate catalog file; `public/rank-system.js` is the single client/server catalog source.
+- Local Node syntax and alias checks passed for the catalog: 13 definitions and tested aliases (Royal, Commissor, Chief Commissor, Instructor, SVIP, Moderator, User).
+
+**Not complete:** the backend feature grant maps, rank assignment ceilings, server-side authorization edge cases, database migration, rank dropdown text, shop/subscription entitlement preservation, badge image assets, Android client, comprehensive permission matrix, end-to-end tests, and deployment remain to be audited and implemented. No live deployment has been made.
