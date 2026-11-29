@@ -186,14 +186,17 @@ const fmt = t => {
 
 const RANK_BADGE_SYMBOLS={MEMBER:"⚡",VIP:"💎",VERIFIED:"✅",EMERALD:"💚",PREMIUM:"⚜️",MOD:"🛡️",ADMIN:"🌟",SUPER_ADMIN:"⚔️",ELITE:"🔱",GUARDIAN:"🪽",COOWNER:"🤝",OWNER:"👑",DEVELOPER:"🛠️"};
 Object.assign(rankIcon,RANK_BADGE_SYMBOLS);
+const EMERALD_BADGE_IMAGE='data:image/png;base64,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';
+const rankBadgeVisual = normalized => normalized==="EMERALD"
+  ? `<img class="mc-rank-badge-image mc-rank-emerald-image" src="${EMERALD_BADGE_IMAGE}" alt="" aria-hidden="true">`
+  : (RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡");
 const rank = r => {
-  const normalized=rankSystem.normalize(r);
-  const symbol=RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡";
-  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${symbol}</span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span></span>`;
+  const normalized=rankSystem.normalize(r),visual=rankBadgeVisual(normalized);
+  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${visual}</span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span></span>`;
 };
 const rankBadgeIcon = r => {
-  const normalized=rankSystem.normalize(r),symbol=RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡";
-  return `<span class="online-user-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${symbol}</span></span>`;
+  const normalized=rankSystem.normalize(r),visual=rankBadgeVisual(normalized);
+  return `<span class="online-user-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${visual}</span></span>`;
 };
 
 
