@@ -1695,7 +1695,7 @@ function renderSidebarRoomList(){
     const roomId=String(item.dataset.sidebarRoomId||"");
     const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
     if(!room)return;
-    const rank=String(state.user?.rank||"").toUpperCase().replace(/[\\s_-]/g,"");
+    const rank=rankSystem.normalize(state.user?.rank);
     const canPin=["COOWNER","OWNER","DEVELOPER"].includes(rank);
     const protectedMain=!!room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim());
     const canEdit=!protectedMain&&(canEditRoomFromMenu(room)||canFeature("edit_room"));
@@ -1885,7 +1885,7 @@ function returnToMainChat(){
 }
 
 function organizeOwnerSpace(){
-  const rank=String(state.user?.rank||"").toUpperCase();
+  const rank=rankSystem.normalize(state.user?.rank);
   if(!["OWNER","DEVELOPER"].includes(rank))return;
   const root=mcGetById("viewManagement"),staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
   if(!root||!staffRoot||!ownerRoot)return;
@@ -3119,7 +3119,7 @@ function roomInviteFromHash(){
 }
 function postRoomAnnouncementForRoom(roomId){
   const announcementRank=String(state.user?.rank||"").toUpperCase().replace(/[\s_-]/g,"");
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Commissor or higher.");return;}
+  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
   api(`/api/rooms/${encodeURIComponent(roomId)}/announcements`,{method:"POST",body:JSON.stringify({text:text.trim()})})
@@ -4137,12 +4137,12 @@ function appendMessage(message) {
 }
 
 function canUsePresenceMode(mode){
-  const rank=String(state.user?.rank||"").toUpperCase();
+  const rank=rankSystem.normalize(state.user?.rank);
   if(rank==="DEVELOPER"||state.user?.username==="Maleficent")return true;
   const fallback={ghost:["OWNER"],dead:["GUARDIAN","COOWNER","OWNER"],invisible:["ELITE","GUARDIAN","COOWNER","OWNER"]};
   const configured=state.modeManagement?.[mode];
   const allowed=Array.isArray(configured)?configured:fallback[mode]||[];
-  return allowed.map(x=>String(x||"").toUpperCase()).includes(rank);
+  return allowed.map(x=>rankSystem.normalize(x)).includes(rank);
 }
 
 async function togglePresenceMode(mode){
@@ -7161,7 +7161,7 @@ async function loadStaffFilterManagement(){
 async function loadStaff() {
   try {
     const data=await api('/api/staff/dashboard');
-    const staffRank=String(state.user?.rank||'').toUpperCase();
+    const staffRank=rankSystem.normalize(state.user?.rank);
 
     // Moderators are intentionally limited to the Statistics card in their staff space.
     // Return before requesting Admin-only endpoints, which previously rejected MOD and
@@ -7188,12 +7188,12 @@ async function loadStaff() {
     const systemCenter=await api('/api/staff/system-center').catch(()=>null);
     const canUseAdminPanel=['ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(staffRank);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
-    const canHardRefreshSite=staffRankOrder.indexOf(String(state.user?.rank||'').toUpperCase())>=staffRankOrder.indexOf('GUARDIAN');
+    const canHardRefreshSite=staffRankOrder.indexOf(rankSystem.normalize(state.user?.rank))>=staffRankOrder.indexOf('GUARDIAN');
 
 
 
     mcGetById('staff').innerHTML=`
-      ${['GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(String(state.user?.rank||'').toUpperCase()) ? '<details class="staff-compact-dropdown"><summary>🗃️ Cleared Room Messages Inspection</summary><section class="card cleared-room-evidence-card"><div class="toolbar" style="justify-content:space-between;align-items:flex-start"><div><h3>Cleared Room Messages Inspection</h3></div><button class="mini" type="button" id="refreshClearedRoomEvidence">↻ Refresh</button></div><form id="clearedRoomEvidenceSearch" class="toolbar"><input id="clearedRoomEvidenceQuery" maxlength="100" placeholder="Filter by room name or staff username"><button class="mini primary" type="submit">Search</button></form><div id="clearedRoomEvidenceList"><p class="muted">Loading cleared-room evidence…</p></div></section></details>' : ''}
+      ${['GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank)) ? '<details class="staff-compact-dropdown"><summary>🗃️ Cleared Room Messages Inspection</summary><section class="card cleared-room-evidence-card"><div class="toolbar" style="justify-content:space-between;align-items:flex-start"><div><h3>Cleared Room Messages Inspection</h3></div><button class="mini" type="button" id="refreshClearedRoomEvidence">↻ Refresh</button></div><form id="clearedRoomEvidenceSearch" class="toolbar"><input id="clearedRoomEvidenceQuery" maxlength="100" placeholder="Filter by room name or staff username"><button class="mini primary" type="submit">Search</button></form><div id="clearedRoomEvidenceList"><p class="muted">Loading cleared-room evidence…</p></div></section></details>' : ''}
       ${canHardRefreshSite ? '<section class="site-hard-refresh-card"><button class="primary" type="button" id="hardRefreshSiteButton">⟳ Hard Refresh</button></section>' : ''}
       ${['OWNER','DEVELOPER'].includes(staffRank) ? '<section class="site-renew-card"><button class="danger" type="button" id="siteRenewButton">♻️ Renew Site</button><small class="muted">Clear site content while preserving accounts, settings, rules and audit logs.</small></section>' : ''}
       ${(String(state.user?.rank||'').toUpperCase()==='DEVELOPER'||String(state.user?.rank||'').toUpperCase()==='OWNER') ? '<details class="staff-compact-dropdown"><summary>🚧 Under Construction</summary><section class="card under-construction-admin-card"><div class="under-construction-admin-heading"><div><h3>🚧 Under Construction</h3></div><span class="construction-status-pill" id="staffConstructionStatus" aria-live="polite">Checking status…</span></div><div class="construction-switch-row"><span><b>Maintenance mode</b></span><span class="construction-switch"><input type="checkbox" id="staffUnderConstructionToggle" role="switch" aria-label="Under Construction mode" aria-checked="false" onchange="toggleUnderConstruction(this.checked)"><span class="construction-switch-track" aria-hidden="true"></span></span></div><div class="construction-message-box"><label for="staffConstructionMessage">Maintenance Message</label><textarea id="staffConstructionMessage" maxlength="1000" rows="3" placeholder="Write the message users should see above the shutdown code box"></textarea></div><div class="construction-code-box"><label for="staffConstructionCode" id="staffConstructionCodeLabel">Create Shutdown Code<input type="password" id="staffConstructionCode" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Create shutdown code" aria-describedby="staffConstructionCodeHelp"></label></div><p class="muted construction-last-result" id="staffConstructionResult" aria-live="polite"></p></section></details>' : ''}
@@ -8268,7 +8268,7 @@ async function ownerFeatureGrants(){
        inspect_ip_details:'Security & privacy',inspect_similar_ips:'Security & privacy',view_user_history:'Security & privacy',view_username_history:'Security & privacy',manage_profile_notes:'Staff & moderation',manage_account_locks:'Security & privacy',manage_avatar:'Accounts & profiles',delete_accounts:'Owner tools',manage_bans:'Staff & moderation',manage_mutes:'Staff & moderation',manage_kicks:'Staff & moderation',manage_warnings:'Staff & moderation',manage_automated_filters:'Staff & moderation',manage_vpn_proxy_rules:'Security & privacy',manage_multi_account_rules:'Security & privacy',manage_spam_flood_rules:'Staff & moderation',manage_user_feature_exceptions:'Owner tools',manage_rank_feature_grants:'Owner tools',manage_individual_feature_grants:'Owner tools',manage_owner_space:'Owner tools',manage_site_refresh:'Owner tools',view_system_diagnostics:'Owner tools',manage_site_themes:'Owner tools',manage_economy_settings:'Owner tools',manage_premium_settings:'Owner tools',manage_notifications_settings:'Owner tools',manage_room_permissions:'Owner tools',manage_room_themes:'Owner tools',manage_room_staff:'Owner tools',manage_suggestions_settings:'Owner tools',manage_feature_granting:'Owner tools'
     };
     const ranks=d.ranks||['MEMBER','VIP','PREMIUM','MOD','ADMIN','SUPER_ADMIN','ELITE','COOWNER','OWNER'];
-    const rankLabels={MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',EMERALD:'Royal',MOD:'Moderator',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Commissor',GUARDIAN:'Instructor',COOWNER:'Co-owner',OWNER:'Owner'};
+    const rankLabels={MEMBER:'User',VIP:'VIP',VERIFIED:'Verified',PREMIUM:'Premium',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'};
     const keys=Object.keys(d.features||{}).filter(key=>!['schedule_message','expire_message'].includes(key)), categories={};
     keys.forEach(key=>{const category=categoryFor[key]||'Other site features';if(!categories[category])categories[category]=[];categories[category].push(key);});
     function renderRow(key){
