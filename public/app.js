@@ -799,7 +799,7 @@ async function openProfileBorders(){
   mcGetById("mcBorderPrev")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i-1+catalog.length)%catalog.length]?.id||"default";render();});
   mcGetById("mcBorderNext")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i+1)%catalog.length]?.id||"default";render();});
   document.querySelectorAll("[data-border]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.border;view="preview";render();}));
-  mcGetById("mcBorderAction")?.addEventListener("click",async()=>{if(busy||selected===equipped)return;busy=true;try{const r=await api(own(selected)?"/api/profile-borders/equip":"/api/profile-borders/purchase",{method:"POST",body:{borderId:selected}});gold=Number(r.gold??gold);owned=r.owned||owned;equipped=r.equipped||equipped;state.user.profileBorderId=equipped;state.user.ownedProfileBorders=owned;state.user.gold=gold;toast(own(selected)?"Border equipped!":"Border purchased and equipped!");}catch(e){toast(e.message||"Border action failed.");}busy=false;render();});
+  mcGetById("mcBorderAction")?.addEventListener("click",async()=>{if(busy||selected===equipped)return;busy=true;try{const r=await api(own(selected)?"/api/profile-borders/equip":"/api/profile-borders/purchase",{method:"POST",body:JSON.stringify({borderId:selected})});gold=Number(r.gold??gold);owned=r.owned||owned;equipped=r.equipped||equipped;state.user.profileBorderId=equipped;state.user.ownedProfileBorders=owned;state.user.gold=gold;toast(own(selected)?"Border equipped!":"Border purchased and equipped!");}catch(e){toast(e.message||"Border action failed.");}busy=false;render();});
  }
  render();
 }
