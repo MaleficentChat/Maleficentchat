@@ -514,7 +514,7 @@ function featureAllowed(key){
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
     const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
     const grants=db.settings.feature_grants?.[alias];
-    if(Array.isArray(grants) && !grants.map(x=>String(x).toUpperCase()).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
+    if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
     next();
   };
@@ -1224,21 +1224,12 @@ app.post("/api/staff/under-construction",express.json(),auth,ownerOnly,async(req
 });
 
 function staff(r){
-  return [
-    "MOD",
-    "ADMIN",
-    "SUPER_ADMIN",
-    "COMMISSOR",
-    "INSTRUCTOR",
-    "COOWNER",
-    "OWNER",
-    "DEVELOPER"
-  ].includes(String(r).toUpperCase());
+  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
 }
 
 function ownerOnly(req,res,next){
   const u=current(req);
-  if(!u || !(String(u.rank).toUpperCase()==="DEVELOPER" || String(u.rank).toUpperCase()==="OWNER")){
+  if(!u || !(["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))){
     return res.status(403).json({error:"Owner/Developer only"});
   }
   next();
@@ -1246,7 +1237,7 @@ function ownerOnly(req,res,next){
 
 function developerOnly(req,res,next){
   const u=current(req);
-  if(!u || String(u.rank).toUpperCase()!=="DEVELOPER" || u.username!=="Maleficent"){
+  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER" || u.username!=="Maleficent"){
     return res.status(403).json({error:"Permanent Developer account only"});
   }
   next();
@@ -2570,7 +2561,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
 });
 
 function roomAgeAllowed(user,room){
-  const staff=["MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(String(user?.rank||"").toUpperCase());
+  const staff=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
   // Staff may enter any room; the age-appropriate shortcut still routes them to Teen Chat.
   if(staff)return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
@@ -2612,8 +2603,8 @@ async function createRoomHandler(req,res){
   // Keep server authorization aligned with the room-creation UI.
   // Premium/Royal and designated staff ranks may create rooms; explicit feature grants
   // remain available for other accounts configured by the Owner/Developer.
-  const roomCreatorRanks=["PREMIUM","ROYAL","MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  if(!roomCreatorRanks.includes(String(u.rank||"").toUpperCase()) && !(featureGrantAllowed(u,"create_rooms")||hasFeature(u,"create_room"))) {
+  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  if(!roomCreatorRanks.includes(rankSystem.normalize(u.rank)) && !(featureGrantAllowed(u,"create_rooms")||hasFeature(u,"create_room"))) {
     return rejectRoomCreation(403,`Create room requires ${featureRank("create_room")} or an explicit create-room permission.`);
   }
   const name=cleanText(req.body.name).trim().slice(0,50);
@@ -4581,18 +4572,18 @@ app.post('/api/staff/system-notifications',auth,featureAllowed('view_staff_dashb
   const message=String(req.body?.message||'').trim().slice(0,2000);
   const targetRank=String(req.body?.targetRank||'ALL').trim().toUpperCase();
   const targetRange=String(req.body?.targetRange||'EXACT').trim().toUpperCase();
-  const allowedTargets=['ALL','MEMBER','VIP','PREMIUM','ROYAL','MOD','ADMIN','SUPER_ADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'];
+  const allowedTargets=['ALL','MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
   const allowedRanges=['EXACT','AND_ABOVE','AND_BELOW'];
   if(!title||!message)return res.status(400).json({error:'Enter both a notification title and message.'});
   if(!allowedTargets.includes(targetRank))return res.status(400).json({error:'Choose a valid recipient rank.'});
   if(!allowedRanges.includes(targetRange))return res.status(400).json({error:'Choose a valid recipient range.'});
   try{
     const q=await pool.query('SELECT id,rank FROM users ORDER BY id');
-    const rankLevels={MEMBER:0,USER:0,VIP:1,PREMIUM:2,ROYAL:3,MOD:4,MODERATOR:4,ADMIN:5,SUPER_ADMIN:6,COMMISSOR:7,INSTRUCTOR:8,COOWNER:9,OWNER:10,DEVELOPER:11};
+    const rankLevels=rankSystem.order;
     const selectedLevel=rankLevels[targetRank];
     const audience=q.rows.filter(row=>{
       if(targetRank==='ALL')return true;
-      const userLevel=rankLevels[String(row.rank||'MEMBER').toUpperCase()];
+      const userLevel=rankLevels[rankSystem.normalize(row.rank)];
       if(userLevel===undefined||selectedLevel===undefined)return false;
       if(targetRange==='AND_ABOVE')return userLevel>=selectedLevel;
       if(targetRange==='AND_BELOW')return userLevel<=selectedLevel;
@@ -5416,14 +5407,14 @@ function auditVisibilityKey(row){
 }
 function filterAuditRowsForRank(rows,user){
   const settings=db.settings?.audit_log_visibility||{};
-  const rankNames=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  const viewerRank=String(user?.rank||"MEMBER").toUpperCase(), viewerLevel=rankNames.indexOf(viewerRank);
+  const rankNames=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const viewerRank=rankSystem.normalize(user?.rank), viewerLevel=rankNames.indexOf(viewerRank);
   return (rows||[]).filter(row=>{
     const key=auditVisibilityKey(row);
     if(!key)return false;
     const rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
     if(rule.enabled===false)return false;
-    const minimum=rankNames.indexOf(String(rule.minimumRank||"ADMIN").toUpperCase());
+    const minimum=rankNames.indexOf(rankSystem.normalize(rule.minimumRank||"ADMIN"));
     return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
   });
 }
@@ -6198,12 +6189,13 @@ app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
 });
 
 
-const GUIDE_RANKS = ["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
+const GUIDE_RANKS = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
 function normalizeGuideContent(value){
   const all=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
   const out={};
   for(const rank of GUIDE_RANKS){
-    const entries=Array.isArray(all[rank])?all[rank]:[];
+    const legacyKeys={EMERALD:["ROYAL"],MOD:["MODERATOR"],SUPER_ADMIN:["SUPERADMIN"],ELITE:["COMMISSOR","CHIEF_COMMISSOR"],GUARDIAN:["INSTRUCTOR"],VIP:["SVIP","SUPER_VIP"]};
+    const entries=[...(Array.isArray(all[rank])?all[rank]:[]),...(legacyKeys[rank]||[]).flatMap(key=>Array.isArray(all[key])?all[key]:[])];
     out[rank]=entries.slice(0,100).map((item,i)=>({
       id:String(item?.id||("guide-"+Date.now()+"-"+i)),
       title:cleanText(item?.title||"").trim().slice(0,100),
@@ -6219,16 +6211,16 @@ function guideContentStore(){
 }
 app.get("/api/guide",auth,(req,res)=>{
   const u=current(req);if(!u)return res.status(401).json({error:"Please log in."});
-  const rank=String(u.rank||"MEMBER").toUpperCase();
+  const rank=rankSystem.normalize(u.rank);
   res.json({rank,guides:guideContentStore()[rank]||[]});
 });
 app.get("/api/owner/guide/:rank",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase();
+  const rank=rankSystem.normalize(req.params.rank);
   if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
   res.json({rank,guides:guideContentStore()[rank]||[]});
 });
 app.post("/api/owner/guide",auth,coownerOrAbove,async(req,res)=>{
-  const rank=String(req.body.rank||"").toUpperCase(),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
+  const rank=rankSystem.normalize(req.body.rank),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
   if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
   if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
   const store=guideContentStore();if(store[rank].length>=100)return res.status(400).json({error:"This rank already has the maximum of 100 guide entries."});
