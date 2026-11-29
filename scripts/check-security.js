@@ -103,6 +103,10 @@ assert.match(mobileStyles, /#viewRooms\.chatting \.composer\{[^}]*display:grid/s
   "the mobile chat composer must use a real grid layout so its input and send button stay visible");
 assert.doesNotMatch(server + activeClient + fs.readFileSync("public/index.html", "utf8") + fs.readFileSync("package.json", "utf8"), /\bAbly\b|ably-live|@ably\//i,
   "Socket.IO must be the only active realtime transport");
+const currentIndex=fs.readFileSync("public/index.html","utf8");
+assert.doesNotMatch(currentIndex,/viewEntertainment|entertainment\\.js|entertainment\\.css/i,"the removed Entertainment section must not be loaded or rendered");
+assert.doesNotMatch(server,/require\\(["\\]\\.\\/entertainment["\\]\\)/,"obsolete Entertainment API routes must not be registered");
+assert.doesNotMatch(activeClient,/case ["\\]entertainment["\\]/,"the frontend must not expose an Entertainment navigation case");
 
 assert.match(server, /UPDATE rooms SET is_default=false WHERE name IN \(\x27Main Room\x27,\x27Teen Chat\x27,\x27Adult Chat\x27\)/,
   "legacy Main Room must not remain a default room");
