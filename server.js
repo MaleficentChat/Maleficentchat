@@ -1025,6 +1025,21 @@ function recordLoginFailure(req,username){
 }
 function clearLoginIdentityFailures(req,username){loginAttemptWindows.delete(loginThrottleKeys(req,username).identity);}
 
+// Find a previously banned account with a repeatedly observed exact public-IP + user-agent pair.
+async function findBannedAccountLink(req,excludeUserId=null){
+  const ip=clientIp(req);
+  const ua=String(req.headers["user-agent"]||"").slice(0,500);
+  if(!ip||ip==="unknown"||!ua)return null;
+  const normalized=networkIpNorm(ip);
+  if(!normalized||normalized==="127.0.0.1"||normalized==="::1"||normalized.startsWith("10.")||normalized.startsWith("192.168.")||normalized.startsWith("172.16.")||normalized.startsWith("172.17.")||normalized.startsWith("172.18.")||normalized.startsWith("172.19.")||normalized.startsWith("172.2")||normalized.startsWith("172.3")||normalized.startsWith("169.254.")||normalized.startsWith("fc")||normalized.startsWith("fd")||normalized.startsWith("fe80:"))return null;
+  const q=await pool.query(`SELECT u.id,u.username,COUNT(*)::int AS matching_events
+    FROM users u JOIN user_ip_history h ON h.user_id=u.id
+    WHERE u.banned=true AND host(h.ip_address)=$1 AND h.user_agent=$2 AND u.id<>COALESCE($3,0)
+    GROUP BY u.id,u.username HAVING COUNT(*)>=2
+    ORDER BY COUNT(*) DESC LIMIT 1`,[normalized,ua,excludeUserId?Number(excludeUserId):null]);
+  return q.rows[0]||null;
+}
+
 async function recordUserIp(req,user,eventType){
   const ip=clientIp(req);
   if(!ip || ip==="unknown") return;
@@ -1843,6 +1858,11 @@ app.post(
       const sameIp=await pool.query(`SELECT id FROM device_fingerprints WHERE ip_hash=$1 LIMIT 1`,[ipHash]);
       if(sameIp.rowCount)return res.status(409).json({error:"Only one account allowed per device"});
     }
+    // Stop account creation when this exact public IP + browser signature is repeatedly tied to a banned account.
+    try{
+      const bannedLink=await findBannedAccountLink(req,null);
+      if(bannedLink)return res.status(403).json({error:"Registration blocked: this network/device is linked to a banned account.",reason:"Linked account enforcement"});
+    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Registration check failed:",e?.message||e);}
 
     const normalizedEmail=String(email||"").trim().toLowerCase();
     const normalizedDob=String(dateOfBirth||"").trim();
@@ -1976,6 +1996,23 @@ app.post(
     clearLoginIdentityFailures(req,loginUsername);
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
+
+    // Auto-ban accounts whose current public IP + browser signature repeatedly matches a banned account.
+    try{
+      const bannedLink=await findBannedAccountLink(req,u.id);
+      if(bannedLink){
+        u.banned=true;
+        u.banReason="Automatic linked-account ban: repeated public IP and browser signature match with banned account @"+bannedLink.username;
+        u.online=false;
+        await pool.query("UPDATE users SET banned=true,ban_reason=$2 WHERE id=$1",[Number(u.id),u.banReason]).catch(()=>{});
+        db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:u.id,action:"BAN",reason:u.banReason,expiresAt:null});
+        systemAudit({target:u.id,actor:"SYSTEM",action:"BAN",reason:u.banReason,source:"banned-account-link-login",durationMinutes:0});
+        notify(u.id,"moderation","Account automatically banned",u.banReason);
+        io.to("user:"+u.id).emit("ban-lock",{reason:u.banReason});
+        save();
+        return res.status(403).json({error:"You have been banned",reason:u.banReason,moderationLock:"BAN"});
+      }
+    }catch(e){console.error("[BANNED_ACCOUNT_LINK] Login check failed:",e?.message||e);}
 
     if(["VERIFIED","VIP"].includes(rankSystem.normalize(u.rank)) && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
