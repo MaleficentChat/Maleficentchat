@@ -12482,3 +12482,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.quick-user-card) .quick-user-top p,
 #modal:has(.quick-user-card) .quick-user-top small,
 #modal:has(.quick-user-card) .quick-user-flag{position:relative!important;left:18px!important;}
+
+/* Public profile: keep only the glass inline close control. */
+#modal:has(.profile-modal) .modal-card>.modal-close{display:none!important;}
