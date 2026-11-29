@@ -4894,6 +4894,74 @@ app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
   });
 });
 
+app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
+  const client=await pool.connect();
+  const mediaKeys=new Set();
+  const collectUploads=value=>{
+    if(value==null)return;
+    if(typeof value==="string"){
+      const re=/\\/uploads\\/([^?#\\s"'<>]+)/g;let match;
+      while((match=re.exec(value))){try{mediaKeys.add(decodeURIComponent(match[1]));}catch{mediaKeys.add(match[1]);}}
+      return;
+    }
+    if(Array.isArray(value)){value.forEach(collectUploads);return;}
+    if(typeof value==="object")Object.values(value).forEach(collectUploads);
+  };
+  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,confessionReports:0,wallPosts:0,wallComments:0,wallReactions:0,wallSaves:0,wallReportHistory:0,media:0};
+  try{
+    await client.query("BEGIN");
+    const [roomData,dmData,evidenceData,reportData,wallMedia]=await Promise.all([
+      client.query("SELECT data FROM room_messages"),
+      client.query("SELECT data,message FROM private_messages"),
+      client.query("SELECT messages FROM room_clear_evidence"),
+      client.query("SELECT data FROM reports"),
+      client.query("SELECT media_url FROM wall_posts")
+    ]);
+    roomData.rows.forEach(row=>collectUploads(row.data));
+    dmData.rows.forEach(row=>{collectUploads(row.data);collectUploads(row.message);});
+    evidenceData.rows.forEach(row=>collectUploads(row.messages));
+    reportData.rows.forEach(row=>collectUploads(row.data));
+    wallMedia.rows.forEach(row=>collectUploads(row.media_url));
+    counts.roomMessages=Number((await client.query("DELETE FROM room_messages")).rowCount||0);
+    counts.privateMessages=Number((await client.query("DELETE FROM private_messages")).rowCount||0);
+    counts.clearedRoomRecords=Number((await client.query("DELETE FROM room_clear_evidence")).rowCount||0);
+    counts.reports=Number((await client.query("DELETE FROM reports")).rowCount||0);
+    counts.confessionReports=Number((await client.query("DELETE FROM social_confession_reports")).rowCount||0);
+    counts.wallReactions=Number((await client.query("DELETE FROM wall_post_reactions")).rowCount||0);
+    counts.wallSaves=Number((await client.query("DELETE FROM wall_post_saves")).rowCount||0);
+    counts.wallComments=Number((await client.query("DELETE FROM wall_comments")).rowCount||0);
+    counts.wallPosts=Number((await client.query("DELETE FROM wall_posts")).rowCount||0);
+    counts.wallReportHistory=Number((await client.query("DELETE FROM history WHERE action='wall_report'")).rowCount||0);
+    if(mediaKeys.size){
+      const mediaDelete=await client.query("DELETE FROM stored_media WHERE media_key=ANY($1::text[]) RETURNING media_key",[Array.from(mediaKeys)]);
+      counts.media=Number(mediaDelete.rowCount||0);
+      for(const row of mediaDelete.rows)mediaKeys.add(row.media_key);
+    }
+    await client.query("COMMIT");
+  }catch(error){
+    try{await client.query("ROLLBACK");}catch{}
+    console.error("Site renew content deletion failed:",error);
+    return res.status(500).json({error:"Site renewal stopped. No database deletions were committed."});
+  }finally{client.release();}
+  for(const key of mediaKeys){
+    if(!key||key.split(/[\\/]/).some(part=>!part||part==="."||part===".."))continue;
+    const full=path.resolve(UP,key);
+    if(!full.startsWith(UP+path.sep))continue;
+    try{await fs.promises.unlink(full);}catch(error){if(error.code!=="ENOENT")console.warn("Site renew upload cleanup failed:",error?.message||error);}
+  }
+  db.messages=[];
+  db.privateMessages=[];
+  db.reports=[];
+  save();
+  const actor=current(req);
+  // Append a single audit entry; existing audit records are never cleared or modified.
+  await log(actor,"SITE_RENEW_CONTENT","All site content",{...counts,scope:"content-only"});
+  io.emit("site:content-renewed");
+  io.emit("site:messages-cleared");
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list","personal media vault","scrapbook"]});
+});
+
 app.post("/api/owner/refresh-site-messages",auth,ownerOnly,async(req,res)=>{
   // Explicit Owner Space data reset, separate from browser-cache refresh.
   // Preserve accounts/settings/reports/audit logs; delete chat records and archived copies.
