@@ -1933,7 +1933,7 @@ app.post(
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
-    if(rankSystem.normalize(u.rank)==="VERIFIED" && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
+    if(["VERIFIED","VIP"].includes(rankSystem.normalize(u.rank)) && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
       await pool.query(`UPDATE users SET rank='user',vip_expires_at=NULL WHERE id=$1`,[Number(u.id)]);
     }
