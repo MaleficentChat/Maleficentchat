@@ -111,3 +111,8 @@ This document records the audit starting point; it does not claim the rebuild or
 
 - Follow-up fix: rank shop eligibility now uses canonical normalization (legacy `USER` and `MEMBER` aliases both qualify), and plan buttons use the API's numeric `days` field instead of parsing plan labels. On successful purchase, client state is updated to Verified and receives the expiry timestamp so it cannot keep displaying purchase cards as eligible.
 - The Verified purchase API response now includes canonical `rank` and `verifiedExpiresAt` fields.
+
+### Premium eligibility alignment
+
+- Diamond purchase and Premium-request endpoints now normalize legacy rank aliases before applying the Premium+ restriction list. Canonical Elite and Guardian are blocked as staff, including legacy Commissor/Instructor aliases.
+- Shop visibility uses the same canonical restriction list. This closes the mismatch where canonical Elite/Guardian accounts could see or request Premium because the UI/server still listed old rank names.
