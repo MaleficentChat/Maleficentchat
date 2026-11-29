@@ -12526,4 +12526,4 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 
 /* Public profile: move the three-line menu slightly left to clear the close control. */
-#modal:has(.profile-modal) .profile-action-group .profile-hamburger{transform:translateX(-5px)!important;}
+#modal:has(.profile-modal) .profile-action-group .profile-hamburger{transform:translateX(-10px)!important;}
