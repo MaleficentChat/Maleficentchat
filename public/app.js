@@ -1950,7 +1950,7 @@ function organizeOwnerSpace(){
     groups.set(key,{content,matcher});
   });
   const classify=node=>{
-    if(node.classList?.contains("owner-statistics-card"))return "system";
+    if(node.classList?.contains("owner-statistics-card"))return "config";
     const text=String(node.innerText||node.textContent||"").toLowerCase();
     for(const [key,{matcher}] of groups)if(matcher.test(text))return key;
     return "config";
@@ -1958,7 +1958,8 @@ function organizeOwnerSpace(){
   [staffRoot,ownerRoot].forEach(source=>{
     Array.from(source.children).forEach(node=>{
       node.dataset.ownerSpaceSource=source===ownerRoot?"owner":"staff";
-      groups.get(classify(node)).content.appendChild(node);
+      const group=groups.get(classify(node))||groups.get("config");
+      if(group?.content)group.content.appendChild(node);
       node.style.margin="0";
       node.style.border="0";
       node.style.borderRadius="0";
