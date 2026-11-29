@@ -4195,6 +4195,15 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.json({messages:rows.reverse().map(r=>r.data)});
 });
 
+app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"),async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const u=current(req),peer=findUser(req.params.id);if(!peer)return res.status(404).json({error:"User not found"});
+  if(privateMessagesBlocked(u,peer))return res.status(403).json({error:"Messaging blocked"});
+  const {rows}=await pool.query("SELECT data FROM private_messages WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND data->>'id'=$3 LIMIT 1",[Number(u.id),Number(peer.id),String(req.params.messageId)]);
+  const message=rows[0]?.data;if(!message||message.deleted)return res.status(404).json({error:"Original message is no longer available."});
+  res.json({message});
+});
+
 app.post("/api/translate",auth,async(req,res)=>{
   const text=String(req.body?.text||"").trim().slice(0,4000);
   if(!text)return res.status(400).json({error:"There is no text to translate."});
