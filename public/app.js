@@ -3642,7 +3642,7 @@ function messageHTML(message) {
 
         if (!quoted) {
           return `
-            <div class="quoted" onclick="jumpToMessage('${esc(message.replyTo)}')" title="Jump to original message">
+            <div class="quoted" data-quote-jump="room" data-quote-id="${esc(message.replyTo)}" role="button" tabindex="0" title="Jump to original message">
               <div class="quoted-label">↪ Replying to a message · Tap to jump</div>
             </div>
           `;
@@ -3655,7 +3655,7 @@ function messageHTML(message) {
           avatar: quoted.avatar || ""
         };
         return `
-          <div class="quoted" onclick="jumpToMessage('${esc(quoted.id)}')" title="Jump to original message">
+          <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
             <span class="quoted-avatar">${avatar(quotedAuthor)}</span>
             <div class="quoted-content">
               <div class="quoted-author-name">${esc(quotedAuthor.displayName)}</div>
@@ -4583,6 +4583,21 @@ function cancelReply() {
   );
 }
 
+// Delegated quote-card tap handling for mobile.
+document.addEventListener("click",function(event){
+ const card=event.target.closest("[data-quote-jump]");
+ if(!card)return;
+ event.preventDefault();event.stopPropagation();
+ const id=card.getAttribute("data-quote-id");if(!id)return;
+ card.getAttribute("data-quote-jump")==="dm"?jumpToDMMessage(id):jumpToMessage(id);
+},true);
+document.addEventListener("keydown",function(event){
+ if(event.key!=="Enter"&&event.key!==" ")return;
+ const card=event.target.closest("[data-quote-jump]");if(!card)return;
+ event.preventDefault();const id=card.getAttribute("data-quote-id");if(!id)return;
+ card.getAttribute("data-quote-jump")==="dm"?jumpToDMMessage(id):jumpToMessage(id);
+},true);
+
 async function jumpToMessage(id) {
   const targetId=String(id);
   const findTarget=()=>Array.from(document.querySelectorAll("[data-mid]")).find(node=>String(node.dataset.mid)===targetId);
@@ -5415,7 +5430,10 @@ function dmMessageHTML(message, messages, user) {
             ? `
               <div
                 class="quoted dm-quoted"
-                onclick="jumpToDMMessage('${esc(message.replyTo)}')"
+                data-quote-jump="dm"
+                data-quote-id="${esc(message.replyTo)}"
+                role="button"
+                tabindex="0"
                 title="Jump to original message"
               >
                 <div class="quoted-label">
