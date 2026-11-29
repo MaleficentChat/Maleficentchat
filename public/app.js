@@ -3388,7 +3388,9 @@ function openMCImageViewer(src,alt="Image"){
  const viewer=document.createElement("div");viewer.className="mc-image-viewer";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Image viewer");
  const image=document.createElement("img");image.src=src;image.alt=alt;image.className="mc-image-viewer-image";
  const close=document.createElement("button");close.type="button";close.className="mc-image-viewer-icon mc-image-viewer-close";close.setAttribute("aria-label","Close image");close.title="Close";close.textContent="✕";
- const download=document.createElement("a");download.className="mc-image-viewer-icon mc-image-viewer-download";download.setAttribute("aria-label","Download image");download.title="Download";download.textContent="⬇";download.href=src;download.download="image";
+ const download=document.createElement("button");download.type="button";download.className="mc-image-viewer-icon mc-image-viewer-download";download.setAttribute("aria-label","Download image");download.title="Download image";download.textContent="⬇";
+ download.addEventListener("click",async event=>{event.stopPropagation();download.disabled=true;download.textContent="…";try{const response=await fetch(src,{credentials:"same-origin"});if(!response.ok)throw new Error("Download failed");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");link.href=objectUrl;const extension=(blob.type.split("/")[1]||"jpg").replace(/[^a-z0-9]/gi,"");link.download="maleficent-chat-image."+extension;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);}catch(error){const fallback=document.createElement("a");fallback.href=src;fallback.download="maleficent-chat-image";fallback.target="_blank";fallback.rel="noopener";fallback.click();}finally{download.disabled=false;download.textContent="⬇";}});
+
  viewer.append(image,close,download);document.body.appendChild(viewer);
  const dismiss=()=>{viewer.remove();document.removeEventListener("keydown",onKey);};
  const onKey=e=>{if(e.key==="Escape")dismiss();};
@@ -4575,30 +4577,16 @@ function cancelReply() {
   );
 }
 
-function jumpToMessage(id) {
-  const element =
-    document.querySelector(
-      `[data-mid="${CSS.escape(id)}"]`
-    );
-
-  if (!element) {
-    return;
+async function jumpToMessage(id) {
+  let element=document.querySelector(`[data-mid="${CSS.escape(String(id))}"]`);
+  if(!element&&state.currentRoom){
+    try{await refreshRoomMessageList(String(state.currentRoom),{force:true});}catch(error){console.warn("Quote target refresh failed",error);}
+    element=document.querySelector(`[data-mid="${CSS.escape(String(id))}"]`);
   }
-
-  element.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-
-  element.classList.add(
-    "quote-highlight"
-  );
-
-  setTimeout(() => {
-    element.classList.remove(
-      "quote-highlight"
-    );
-  }, 1500);
+  if(!element){toast("Original message could not be found in the loaded chat history.");return;}
+  element.scrollIntoView({behavior:"smooth",block:"center"});
+  element.classList.add("quote-highlight");
+  setTimeout(()=>element.classList.remove("quote-highlight"),2200);
 }
 
 async function editMsg(id) {
@@ -5803,26 +5791,16 @@ function cancelDMReply() {
   }
 }
 
-function jumpToDMMessage(id) {
-  const element = document.querySelector(
-    `[data-dmid="${CSS.escape(String(id))}"]`
-  );
-
-  if (!element) {
-    toast("Original message is no longer visible.");
-    return;
+async function jumpToDMMessage(id) {
+  let element=document.querySelector(`[data-dmid="${CSS.escape(String(id))}"]`);
+  if(!element&&state.dmUserId){
+    try{await refreshActiveDMMessageList(String(state.dmUserId));}catch(error){console.warn("DM quote target refresh failed",error);}
+    element=document.querySelector(`[data-dmid="${CSS.escape(String(id))}"]`);
   }
-
-  element.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-
+  if(!element){toast("Original message could not be found in this conversation.");return;}
+  element.scrollIntoView({behavior:"smooth",block:"center"});
   element.classList.add("quote-highlight");
-
-  setTimeout(() => {
-    element.classList.remove("quote-highlight");
-  }, 1400);
+  setTimeout(()=>element.classList.remove("quote-highlight"),2200);
 }
 
 /* ---------------- SAVED / SEARCH ---------------- */
