@@ -456,18 +456,44 @@ function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
 }
+function inheritPremiumTierToEmerald(values){
+  const ranks=canonicalRankGrantList(values);
+  // Emerald is the exclusive user tier above Premium: when Premium is granted
+  // access, Emerald inherits it unless it was already explicitly included.
+  if(ranks.includes("PREMIUM")&&!ranks.includes("EMERALD")){
+    ranks.splice(ranks.indexOf("PREMIUM")+1,0,"EMERALD");
+  }
+  return ranks;
+}
 function ensureFeatureGrants(){
   db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
-  for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=[...v];
+  for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=inheritPremiumTierToEmerald(v);
   for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
-  // One-time rank catalog migration: Verified is the tier immediately above
-  // VIP, so preserve legacy VIP grants for Verified without replacing custom
-  // grant lists or resetting the user's Owner Space settings.
+  // One-time rank catalog migration: Verified inherits existing VIP grants.
+  // Custom grant lists are retained; only the missing tier inheritance is added.
   if(Number(db.settings.rank_catalog_migration_version||0)<1){
     for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
     db.settings.rank_catalog_migration_version=1;
     pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
     pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
+  }
+  // One-time Emerald inheritance repair for already-persisted grants. This is
+  // additive: no saved rank is removed, and Emerald is added only where Premium
+  // already had access. It never adds staff-only ranks or resets custom arrays.
+  if(Number(db.settings.rank_catalog_migration_version||0)<2){
+    let changed=false;
+    for(const [key,values] of Object.entries(db.settings.feature_grants)){
+      if(!Array.isArray(values))continue;
+      const canonical=canonicalRankGrantList(values);
+      if(canonical.includes("PREMIUM")&&!canonical.includes("EMERALD")){
+        canonical.splice(canonical.indexOf("PREMIUM")+1,0,"EMERALD");
+        db.settings.feature_grants[key]=canonical;
+        changed=true;
+      }
+    }
+    db.settings.rank_catalog_migration_version=2;
+    if(changed)pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Emerald grant migration failed:",e));
+    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
   }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
     // Policy version updates must not overwrite owner-customized feature grants,
@@ -6630,13 +6656,16 @@ app.patch(
       req.params.id
     );
 
+    const actor=current(req);
+    const requestedRank=String(req.body.rank||"").trim().toUpperCase();
+    const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER"&&actor?.username===DEFAULT_OWNER;
     if(
       !v||
-      !ranks.includes(req.body.rank)||
-      String(req.body.rank).toUpperCase()==="DEVELOPER"
+      !ranks.includes(requestedRank)||
+      (requestedRank==="DEVELOPER"&&!developerGrantAllowed)
     ){
       return res.status(400).json({
-        error:"Invalid"
+        error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid"
       });
     }
 
@@ -6649,8 +6678,8 @@ app.patch(
       });
     }
 
-    const previousRank=String(v.rank||'MEMBER').toUpperCase();
-    v.rank=req.body.rank;
+    const previousRank=rankSystem.normalize(v.rank);
+    v.rank=requestedRank;
 
     save();
 
