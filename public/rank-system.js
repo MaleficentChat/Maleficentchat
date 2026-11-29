@@ -5,19 +5,19 @@
 (function(root){
   "use strict";
   const definitions=[
-    {key:"MEMBER",label:"User",type:"user",icon:"👤",userTier:0},
-    {key:"VIP",label:"VIP",type:"user",icon:"👑",userTier:1},
-    {key:"VERIFIED",label:"Verified",type:"user",icon:"☑️",userTier:2},
-    {key:"PREMIUM",label:"Premium",type:"user",icon:"💎",userTier:3},
+    {key:"MEMBER",label:"User",type:"user",icon:"⚡",userTier:0},
+    {key:"VIP",label:"VIP",type:"user",icon:"💎",userTier:1},
+    {key:"VERIFIED",label:"Verified",type:"user",icon:"✅",userTier:2},
+    {key:"PREMIUM",label:"Premium",type:"user",icon:"⚜️",userTier:3},
     {key:"EMERALD",label:"Emerald",type:"exclusive_user",icon:"💚",userTier:4},
     {key:"MOD",label:"Mod",type:"staff",icon:"🛡️",authority:10},
-    {key:"ADMIN",label:"Admin",type:"staff",icon:"⚔️",authority:20},
-    {key:"SUPER_ADMIN",label:"Super Admin",type:"staff",icon:"🔱",authority:30},
-    {key:"ELITE",label:"Elite",type:"senior_staff",icon:"🔥",authority:40},
+    {key:"ADMIN",label:"Admin",type:"staff",icon:"🌟",authority:20},
+    {key:"SUPER_ADMIN",label:"Super Admin",type:"staff",icon:"⚔️",authority:30},
+    {key:"ELITE",label:"Elite",type:"senior_staff",icon:"🔱",authority:40},
     {key:"GUARDIAN",label:"Guardian",type:"senior_staff",icon:"🪽",authority:50},
-    {key:"COOWNER",label:"CoOwner",type:"leadership",icon:"👑",authority:60},
+    {key:"COOWNER",label:"CoOwner",type:"leadership",icon:"🤝",authority:60},
     {key:"OWNER",label:"Owner",type:"leadership",icon:"👑",authority:70},
-    {key:"DEVELOPER",label:"Developer",type:"system",icon:"⚙️",authority:80}
+    {key:"DEVELOPER",label:"Developer",type:"system",icon:"🛠️",authority:80}
   ];
   const aliases={
     USER:"MEMBER",MEMBER:"MEMBER",VIP:"VIP",SVIP:"VIP",SUPER_VIP:"VIP",
