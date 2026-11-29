@@ -2123,7 +2123,7 @@ async function renderView() {
     case "adminLogs": {
       const host=mcGetById("viewAdminLogs");
       if(!host)return;
-      host.innerHTML='<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase())?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>';
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(String(state.user?.rank||"").toUpperCase())?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
       const target=mcGetById("systemAuditRows");
       const loadAudit=async(query="")=>{
         if(!target)return;
