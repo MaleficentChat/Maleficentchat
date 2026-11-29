@@ -169,7 +169,7 @@ function applySystemRule(target, rule, reason, source){
   const minutes=Math.max(1,Math.min(10080,Number(rule.durationMinutes)||5));
   const until=Date.now()+minutes*60000;
   const why=cleanText(reason||rule.reason||"Automated moderation").slice(0,240);
-  if(String(target.rank||"").toUpperCase()==="DEVELOPER") return false;
+  if(rankSystem.normalize(target.rank)==="DEVELOPER") return false;
   if(action==="WARN"){target.warnings=(target.warnings||0)+1;target.lastWarningReason=why;}
   else if(action==="MUTE"){target.mutedUntil=until;target.muteReason=why;}
   else if(action==="KICK"){target.kickedUntil=until;target.kickReason=why;target.online=false;}
@@ -241,51 +241,33 @@ function id(){
   return crypto.randomUUID();
 }
 
-const ranks=[
-  "MEMBER",
-  "VIP",
-  "PREMIUM",
-  "ROYAL",
-  "MOD",
-  "ADMIN",
-  "SUPER_ADMIN",
-  "COMMISSOR",
-  "INSTRUCTOR",
-  "COOWNER",
-  "OWNER",
-  "DEVELOPER"
-];
-
-const rankIcons={
-  MEMBER:"⚡",
-  VIP:"💎",
-  PREMIUM:"🏅",
-  ROYAL:"⚜️",
-  MOD:"🛡️",
-  ADMIN:"⭐",
-  SUPER_ADMIN:"🌟",
-  COMMISSOR:"👻",
-  INSTRUCTOR:"⚔️",
-  COOWNER:"👻",
-  OWNER:"👑",
-  DEVELOPER:"🛠️"
+const rankSystem=require("./public/rank-system.js");
+const ranks=rankSystem.definitions.map(r=>r.key);
+const rankIcons={...rankSystem.icons};
+const rankOrder={...rankSystem.order,
+  SVIP:rankSystem.order.VIP,SUPER_VIP:rankSystem.order.VIP,CLASSIC:rankSystem.order.MEMBER,
+  ROYAL:rankSystem.order.EMERALD,MODERATOR:rankSystem.order.MOD,SUPERADMIN:rankSystem.order.SUPER_ADMIN,
+  COMMISSOR:rankSystem.order.ELITE,CHIEF_COMMISSOR:rankSystem.order.ELITE,INSTRUCTOR:rankSystem.order.GUARDIAN
 };
-
-const rankOrder=Object.fromEntries(
-  ranks.map((r,i)=>[r,i])
-);
 
 function hasRank(u,r){
   if(!u)return false;
-  const userRank=String(u.rank||"MEMBER").toUpperCase().replace(/[\\s-]+/g,"_");
-  const requiredRank=String(r||"").toUpperCase().replace(/[\\s-]+/g,"_");
+  const userRank=rankSystem.normalize(u.rank);
+  const requiredRank=rankSystem.normalize(r);
   return Number.isInteger(rankOrder[userRank])&&Number.isInteger(rankOrder[requiredRank])&&rankOrder[userRank]>=rankOrder[requiredRank];
 }
 
 // Staff may inspect or manage staff-only records only for accounts strictly below their rank.
 function canAccessStaffTarget(actor,target){
   if(!actor||!target||String(actor.id)===String(target.id))return false;
-  const actorRank=String(actor.rank||"").toUpperCase(), targetRank=String(target.rank||"").toUpperCase();
+  const rankKey=value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+  const isKnownRank=value=>{
+    const key=rankKey(value);
+    return Object.prototype.hasOwnProperty.call(rankSystem.aliases,key)||Object.prototype.hasOwnProperty.call(rankSystem.order,key);
+  };
+  // Unknown rank values must fail closed instead of normalizing to Member.
+  if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
+  const actorRank=rankSystem.normalize(actor.rank), targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
@@ -380,20 +362,20 @@ const FEATURE_CONTROLS=[
   {key:"room_clear_own",name:"Clear messages in owned rooms",category:"Room Staff",defaultRank:"OWNER"}
 ];
 
-const GRANT_RANKS=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER"];
+const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
 const FEATURE_GRANT_DEFAULTS={
   send_messages:GRANT_RANKS,
   doodle_studio:GRANT_RANKS,
   private_messages:GRANT_RANKS,
   gif_sending:GRANT_RANKS,
-  profile_note:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  account_modifications:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
+  profile_note:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  account_modifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   change_password:["OWNER"],
   edit_email:["OWNER"],
   manage_xp_level:["OWNER"],
-  create_rooms:["PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"],
-  edit_rooms:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  delete_rooms:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
+  create_rooms:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],
+  edit_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  delete_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   join_rooms:GRANT_RANKS,
   delete_own_room:GRANT_RANKS,
   friend_wall_posting:GRANT_RANKS,
@@ -408,48 +390,48 @@ const FEATURE_GRANT_DEFAULTS={
   clear_history_button:GRANT_RANKS,
   view_online_users:GRANT_RANKS,
   invisible_mode:["OWNER"],
-  manage_filter_words:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
+  manage_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   premium_granting:["OWNER"],
-  reports_management:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  moderate_users:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  bypass_filter_words:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  bypass_mute:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  share_gold:["VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  delete_message:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  view_ips:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
+  reports_management:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  moderate_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  bypass_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  bypass_mute:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  share_gold:["VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  delete_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  view_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   view_emails:["OWNER"],
   manage_ranks:["OWNER"],manage_settings:["OWNER"],manage_gold:["OWNER"],manage_diamonds:["OWNER"],manage_bots:["OWNER"],manage_mal_ai:["OWNER"],manage_aurora:["OWNER"],manage_feature_lab:["OWNER"],
-  manage_news:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],delete_news:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  report_message:GRANT_RANKS,moderate_user:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],clear_room:["COOWNER","OWNER"],
-  edit_message:GRANT_RANKS,pin_message:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],save_message:GRANT_RANKS,react_message:GRANT_RANKS,
-  schedule_message:GRANT_RANKS,expire_message:GRANT_RANKS,use_youtube:GRANT_RANKS,room_announcement:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],view_pinned:GRANT_RANKS,
-  manage_staff_accounts:["OWNER"],staff_rank_assignment:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],profile_like:GRANT_RANKS,enter_private_club:GRANT_RANKS,wall_post:GRANT_RANKS,room_rank_assign:["OWNER","COOWNER","COMMISSOR"],room_moderate:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_manage_staff:["OWNER","COOWNER","COMMISSOR"],room_edit_own:["OWNER","COOWNER","COMMISSOR"],room_delete_messages:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_clear_own:["OWNER","COOWNER","COMMISSOR"],
+  manage_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  report_message:GRANT_RANKS,moderate_user:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],clear_room:["COOWNER","OWNER"],
+  edit_message:GRANT_RANKS,pin_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],save_message:GRANT_RANKS,react_message:GRANT_RANKS,
+  schedule_message:GRANT_RANKS,expire_message:GRANT_RANKS,use_youtube:GRANT_RANKS,room_announcement:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_pinned:GRANT_RANKS,
+  manage_staff_accounts:["OWNER"],staff_rank_assignment:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],profile_like:GRANT_RANKS,enter_private_club:GRANT_RANKS,wall_post:GRANT_RANKS,room_rank_assign:["OWNER","COOWNER","ELITE"],room_moderate:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_manage_staff:["OWNER","COOWNER","ELITE"],room_edit_own:["OWNER","COOWNER","ELITE"],room_delete_messages:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_clear_own:["OWNER","COOWNER","ELITE"],
   // Extended catalog: site, account, community, media, moderation and owner tools.
-  account_register:GRANT_RANKS,account_login:GRANT_RANKS,account_settings:GRANT_RANKS,change_own_password:GRANT_RANKS,change_own_email:GRANT_RANKS,account_export:GRANT_RANKS,manage_sessions:["OWNER"],view_login_history:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_device_sessions:["OWNER"],manage_push_notifications:GRANT_RANKS,
+  account_register:GRANT_RANKS,account_login:GRANT_RANKS,account_settings:GRANT_RANKS,change_own_password:GRANT_RANKS,change_own_email:GRANT_RANKS,account_export:GRANT_RANKS,manage_sessions:["OWNER"],view_login_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_device_sessions:["OWNER"],manage_push_notifications:GRANT_RANKS,
   search_users:GRANT_RANKS,view_profiles:GRANT_RANKS,friend_requests:GRANT_RANKS,manage_friends:GRANT_RANKS,block_users:GRANT_RANKS,nickname_users:GRANT_RANKS,profile_status:GRANT_RANKS,profile_frames:GRANT_RANKS,profile_backgrounds:GRANT_RANKS,profile_colors:GRANT_RANKS,profile_pronouns:GRANT_RANKS,profile_showcase:GRANT_RANKS,presence_modes:GRANT_RANKS,ghost_mode:GRANT_RANKS,dead_mode:GRANT_RANKS,
-  search_rooms:GRANT_RANKS,leave_rooms:GRANT_RANKS,room_passwords:GRANT_RANKS,room_member_limits:GRANT_RANKS,room_rank_restrictions:GRANT_RANKS,room_friends_only:GRANT_RANKS,room_topics:GRANT_RANKS,room_rules:GRANT_RANKS,room_staff_list:GRANT_RANKS,room_mute_users:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_kick_users:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_block_users:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_edit_rules:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],room_persistence:GRANT_RANKS,room_themes:GRANT_RANKS,room_message_search:GRANT_RANKS,
-  reply_messages:GRANT_RANKS,quote_messages:GRANT_RANKS,delete_own_messages:GRANT_RANKS,copy_messages:GRANT_RANKS,hide_messages:GRANT_RANKS,mention_users:GRANT_RANKS,chat_unread_counts:GRANT_RANKS,chat_attachments:GRANT_RANKS,chat_image_upload:GRANT_RANKS,chat_video_upload:GRANT_RANKS,chat_audio_upload:GRANT_RANKS,chat_youtube_music:GRANT_RANKS,chat_message_search:GRANT_RANKS,chat_message_expiry:GRANT_RANKS,chat_scheduled_messages:GRANT_RANKS,chat_doodle_share:GRANT_RANKS,chat_doodle_save:GRANT_RANKS,chat_aurora_announcements:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  dm_search:GRANT_RANKS,dm_unread_counts:GRANT_RANKS,dm_previews:GRANT_RANKS,dm_reply:GRANT_RANKS,dm_pin:GRANT_RANKS,dm_mute:GRANT_RANKS,dm_archive:GRANT_RANKS,dm_filters:GRANT_RANKS,dm_nicknames:GRANT_RANKS,dm_preferences:GRANT_RANKS,dm_report:GRANT_RANKS,inspect_private_messages:["OWNER"],manage_dm_reports:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  news_read:GRANT_RANKS,news_comment:GRANT_RANKS,news_react:GRANT_RANKS,news_report:GRANT_RANKS,news_pin:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],wall_read:GRANT_RANKS,wall_search:GRANT_RANKS,wall_comment:GRANT_RANKS,wall_react:GRANT_RANKS,wall_report:GRANT_RANKS,wall_pin:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],suggestions_submit:GRANT_RANKS,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],
+  search_rooms:GRANT_RANKS,leave_rooms:GRANT_RANKS,room_passwords:GRANT_RANKS,room_member_limits:GRANT_RANKS,room_rank_restrictions:GRANT_RANKS,room_friends_only:GRANT_RANKS,room_topics:GRANT_RANKS,room_rules:GRANT_RANKS,room_staff_list:GRANT_RANKS,room_mute_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_kick_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_block_users:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_edit_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_persistence:GRANT_RANKS,room_themes:GRANT_RANKS,room_message_search:GRANT_RANKS,
+  reply_messages:GRANT_RANKS,quote_messages:GRANT_RANKS,delete_own_messages:GRANT_RANKS,copy_messages:GRANT_RANKS,hide_messages:GRANT_RANKS,mention_users:GRANT_RANKS,chat_unread_counts:GRANT_RANKS,chat_attachments:GRANT_RANKS,chat_image_upload:GRANT_RANKS,chat_video_upload:GRANT_RANKS,chat_audio_upload:GRANT_RANKS,chat_youtube_music:GRANT_RANKS,chat_message_search:GRANT_RANKS,chat_message_expiry:GRANT_RANKS,chat_scheduled_messages:GRANT_RANKS,chat_doodle_share:GRANT_RANKS,chat_doodle_save:GRANT_RANKS,chat_aurora_announcements:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  dm_search:GRANT_RANKS,dm_unread_counts:GRANT_RANKS,dm_previews:GRANT_RANKS,dm_reply:GRANT_RANKS,dm_pin:GRANT_RANKS,dm_mute:GRANT_RANKS,dm_archive:GRANT_RANKS,dm_filters:GRANT_RANKS,dm_nicknames:GRANT_RANKS,dm_preferences:GRANT_RANKS,dm_report:GRANT_RANKS,inspect_private_messages:["OWNER"],manage_dm_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  news_read:GRANT_RANKS,news_comment:GRANT_RANKS,news_react:GRANT_RANKS,news_report:GRANT_RANKS,news_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],wall_read:GRANT_RANKS,wall_search:GRANT_RANKS,wall_comment:GRANT_RANKS,wall_react:GRANT_RANKS,wall_report:GRANT_RANKS,wall_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],suggestions_submit:GRANT_RANKS,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],
   games_access:GRANT_RANKS,gravity_run:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
   premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,achievement_access:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
-  view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],edit_site_rules:["INSTRUCTOR","COMMISSOR","COOWNER","OWNER","DEVELOPER"],edit_room_rules:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  leaderboard_access:GRANT_RANKS,saved_messages:GRANT_RANKS,advanced_search:GRANT_RANKS,staff_application_submit:GRANT_RANKS,staff_application_review:["OWNER","COOWNER","COMMISSOR"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],audit_log_settings:["OWNER"],under_construction_control:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],
-  inspect_ip_details:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_account_locks:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_vpn_proxy_rules:["OWNER"],manage_multi_account_rules:["OWNER"],manage_spam_flood_rules:["ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],view_system_diagnostics:["OWNER"],manage_site_themes:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_permissions:["OWNER"],manage_room_themes:["OWNER"],manage_room_staff:["OWNER","COOWNER","COMMISSOR"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
+  view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],edit_site_rules:["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"],edit_room_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  leaderboard_access:GRANT_RANKS,saved_messages:GRANT_RANKS,advanced_search:GRANT_RANKS,staff_application_submit:GRANT_RANKS,staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],audit_log_settings:["OWNER"],under_construction_control:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_account_locks:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_vpn_proxy_rules:["OWNER"],manage_multi_account_rules:["OWNER"],manage_spam_flood_rules:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],view_system_diagnostics:["OWNER"],manage_site_themes:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_permissions:["OWNER"],manage_room_themes:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
 };
 
 const FEATURE_GRANT_POLICY_VERSION=6;
-const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(2),royal:GRANT_RANKS.slice(3),mod:GRANT_RANKS.slice(4),admin:GRANT_RANKS.slice(5),superAdmin:GRANT_RANKS.slice(6),commissor:GRANT_RANKS.slice(7),instructor:GRANT_RANKS.slice(8),coowner:GRANT_RANKS.slice(9),owner:GRANT_RANKS.slice(10)};
+const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
 const REQUESTED_FEATURE_GRANTS_EXPLICIT={
 send_messages:RANK_TIERS.all,private_messages:RANK_TIERS.vip,gif_sending:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.all,chat_file_upload:RANK_TIERS.vip,chat_attachments:RANK_TIERS.vip,chat_image_upload:RANK_TIERS.vip,chat_video_upload:RANK_TIERS.vip,chat_audio_upload:RANK_TIERS.vip,use_youtube:RANK_TIERS.vip,chat_youtube_music:RANK_TIERS.vip,
-edit_message:RANK_TIERS.royal,pin_message:RANK_TIERS.mod,save_message:RANK_TIERS.all,react_message:RANK_TIERS.all,reply_messages:RANK_TIERS.all,quote_messages:RANK_TIERS.all,copy_messages:RANK_TIERS.all,hide_messages:RANK_TIERS.all,delete_own_messages:RANK_TIERS.premium,mention_users:RANK_TIERS.all,chat_unread_counts:RANK_TIERS.all,chat_message_search:RANK_TIERS.all,report_message:RANK_TIERS.all,
-join_rooms:RANK_TIERS.all,view_pinned:RANK_TIERS.all,search_rooms:RANK_TIERS.all,leave_rooms:RANK_TIERS.all,room_passwords:RANK_TIERS.all,create_rooms:RANK_TIERS.premium,edit_rooms:RANK_TIERS.premium,room_rank_assign:RANK_TIERS.mod,room_moderate:RANK_TIERS.mod,room_delete_messages:RANK_TIERS.mod,room_manage_staff:RANK_TIERS.commissor,manage_room_staff:RANK_TIERS.commissor,room_edit_own:RANK_TIERS.superAdmin,delete_rooms:RANK_TIERS.superAdmin,room_announcement:RANK_TIERS.superAdmin,chat_aurora_announcements:RANK_TIERS.superAdmin,
+edit_message:RANK_TIERS.emerald,pin_message:RANK_TIERS.mod,save_message:RANK_TIERS.all,react_message:RANK_TIERS.all,reply_messages:RANK_TIERS.all,quote_messages:RANK_TIERS.all,copy_messages:RANK_TIERS.all,hide_messages:RANK_TIERS.all,delete_own_messages:RANK_TIERS.premium,mention_users:RANK_TIERS.all,chat_unread_counts:RANK_TIERS.all,chat_message_search:RANK_TIERS.all,report_message:RANK_TIERS.all,
+join_rooms:RANK_TIERS.all,view_pinned:RANK_TIERS.all,search_rooms:RANK_TIERS.all,leave_rooms:RANK_TIERS.all,room_passwords:RANK_TIERS.all,create_rooms:RANK_TIERS.premium,edit_rooms:RANK_TIERS.premium,room_rank_assign:RANK_TIERS.mod,room_moderate:RANK_TIERS.mod,room_delete_messages:RANK_TIERS.mod,room_manage_staff:RANK_TIERS.elite,manage_room_staff:RANK_TIERS.elite,room_edit_own:RANK_TIERS.superAdmin,delete_rooms:RANK_TIERS.superAdmin,room_announcement:RANK_TIERS.superAdmin,chat_aurora_announcements:RANK_TIERS.superAdmin,
 friend_wall_posting:RANK_TIERS.all,wall_post:RANK_TIERS.all,wall_commenting:RANK_TIERS.all,wall_comment:RANK_TIERS.all,wall_liking:RANK_TIERS.all,wall_react:RANK_TIERS.all,wall_read:RANK_TIERS.all,wall_search:RANK_TIERS.all,wall_report:RANK_TIERS.all,wall_pin:RANK_TIERS.premium,wall_upload:RANK_TIERS.vip,nickname_users:RANK_TIERS.vip,room_clear_own:RANK_TIERS.admin,clear_room:RANK_TIERS.admin,room_member_limits:RANK_TIERS.admin,room_rank_restrictions:RANK_TIERS.admin,room_topics:RANK_TIERS.admin,room_friends_only:RANK_TIERS.admin,
-change_avatar:RANK_TIERS.all,change_bio:RANK_TIERS.all,account_register:RANK_TIERS.all,account_login:RANK_TIERS.all,account_settings:RANK_TIERS.all,change_own_password:RANK_TIERS.all,change_own_email:RANK_TIERS.all,account_modifications:RANK_TIERS.mod,profile_note:RANK_TIERS.mod,manage_profile_notes:RANK_TIERS.mod,change_password:RANK_TIERS.instructor,edit_email:RANK_TIERS.commissor,view_emails:RANK_TIERS.commissor,
+change_avatar:RANK_TIERS.all,change_bio:RANK_TIERS.all,account_register:RANK_TIERS.all,account_login:RANK_TIERS.all,account_settings:RANK_TIERS.all,change_own_password:RANK_TIERS.all,change_own_email:RANK_TIERS.all,account_modifications:RANK_TIERS.mod,profile_note:RANK_TIERS.mod,manage_profile_notes:RANK_TIERS.mod,change_password:RANK_TIERS.guardian,edit_email:RANK_TIERS.elite,view_emails:RANK_TIERS.elite,
 dm_search:RANK_TIERS.vip,dm_unread_counts:RANK_TIERS.vip,dm_previews:RANK_TIERS.vip,dm_reply:RANK_TIERS.vip,dm_pin:RANK_TIERS.vip,dm_mute:RANK_TIERS.vip,dm_archive:RANK_TIERS.vip,dm_filters:RANK_TIERS.vip,dm_nicknames:RANK_TIERS.vip,dm_preferences:RANK_TIERS.vip,dm_report:RANK_TIERS.vip,inspect_private_messages:RANK_TIERS.owner,manage_dm_reports:RANK_TIERS.mod,
-suggestions_submit:RANK_TIERS.all,view_rules:RANK_TIERS.all,submit_reports:RANK_TIERS.all,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],manage_reports:RANK_TIERS.mod,reports_management:RANK_TIERS.mod,report_resolve:RANK_TIERS.mod,edit_room_rules:RANK_TIERS.mod,room_edit_rules:RANK_TIERS.mod,report_assign:RANK_TIERS.superAdmin,edit_site_rules:RANK_TIERS.commissor,
+suggestions_submit:RANK_TIERS.all,view_rules:RANK_TIERS.all,submit_reports:RANK_TIERS.all,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],manage_reports:RANK_TIERS.mod,reports_management:RANK_TIERS.mod,report_resolve:RANK_TIERS.mod,edit_room_rules:RANK_TIERS.mod,room_edit_rules:RANK_TIERS.mod,report_assign:RANK_TIERS.superAdmin,edit_site_rules:RANK_TIERS.elite,
 news_posting:RANK_TIERS.admin,manage_news:RANK_TIERS.admin,delete_news:RANK_TIERS.admin,news_pin:RANK_TIERS.admin,news_read:RANK_TIERS.all,news_comment:RANK_TIERS.all,news_react:RANK_TIERS.all,news_report:RANK_TIERS.all,
-view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,moderate_users:RANK_TIERS.mod,moderate_user:RANK_TIERS.mod,delete_message:RANK_TIERS.mod,bypass_filter_words:RANK_TIERS.mod,bypass_mute:RANK_TIERS.mod,staff_rank_assignment:RANK_TIERS.mod,staff_dashboard_access:RANK_TIERS.mod,staff_application_review:RANK_TIERS.commissor,view_user_history:RANK_TIERS.mod,view_username_history:RANK_TIERS.mod,manage_mutes:RANK_TIERS.mod,manage_kicks:RANK_TIERS.mod,manage_warnings:RANK_TIERS.mod,staff_notifications:RANK_TIERS.mod,manage_bans:RANK_TIERS.admin,manage_account_locks:RANK_TIERS.admin,audit_log_access:RANK_TIERS.admin,inspect_ip_details:RANK_TIERS.instructor,inspect_similar_ips:RANK_TIERS.instructor,view_ips:RANK_TIERS.instructor,site_hard_refresh:RANK_TIERS.instructor,manage_site_refresh:RANK_TIERS.instructor,invisible_mode:RANK_TIERS.commissor,presence_modes:RANK_TIERS.commissor,manage_filter_words:RANK_TIERS.commissor,manage_automated_filters:RANK_TIERS.commissor,manage_spam_flood_rules:RANK_TIERS.commissor,grant_premium:RANK_TIERS.owner,premium_granting:RANK_TIERS.owner,manage_multi_account_rules:RANK_TIERS.owner,system_notifications:RANK_TIERS.coowner,ghost_mode:RANK_TIERS.owner,dead_mode:RANK_TIERS.instructor
+view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,moderate_users:RANK_TIERS.mod,moderate_user:RANK_TIERS.mod,delete_message:RANK_TIERS.mod,bypass_filter_words:RANK_TIERS.mod,bypass_mute:RANK_TIERS.mod,staff_rank_assignment:RANK_TIERS.mod,staff_dashboard_access:RANK_TIERS.mod,staff_application_review:RANK_TIERS.elite,view_user_history:RANK_TIERS.mod,view_username_history:RANK_TIERS.mod,manage_mutes:RANK_TIERS.mod,manage_kicks:RANK_TIERS.mod,manage_warnings:RANK_TIERS.mod,staff_notifications:RANK_TIERS.mod,manage_bans:RANK_TIERS.admin,manage_account_locks:RANK_TIERS.admin,audit_log_access:RANK_TIERS.admin,inspect_ip_details:RANK_TIERS.guardian,inspect_similar_ips:RANK_TIERS.guardian,view_ips:RANK_TIERS.guardian,site_hard_refresh:RANK_TIERS.guardian,manage_site_refresh:RANK_TIERS.guardian,invisible_mode:RANK_TIERS.elite,presence_modes:RANK_TIERS.elite,manage_filter_words:RANK_TIERS.elite,manage_automated_filters:RANK_TIERS.elite,manage_spam_flood_rules:RANK_TIERS.elite,grant_premium:RANK_TIERS.owner,premium_granting:RANK_TIERS.owner,manage_multi_account_rules:RANK_TIERS.owner,system_notifications:RANK_TIERS.coowner,ghost_mode:RANK_TIERS.owner,dead_mode:RANK_TIERS.guardian
 };const REQUESTED_FEATURE_GRANTS={
   ...REQUESTED_FEATURE_GRANTS_EXPLICIT,
   ...Object.fromEntries(Object.entries(FEATURE_GRANT_DEFAULTS)
@@ -458,30 +440,53 @@ view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,modera
 };
 
 const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
-const REQUESTED_MODE_RANKS={invisible:["COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"],dead:["INSTRUCTOR","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
+const REQUESTED_MODE_RANKS={invisible:["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],dead:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
 function modeRankAllowed(mode,rank){
-  const normalized=String(rank||"").toUpperCase();
+  const normalized=rankSystem.normalize(rank);
   if(normalized==="DEVELOPER")return true;
   const configured=db.settings?.mode_management?.[mode];
   const allowed=Array.isArray(configured)?configured:REQUESTED_MODE_RANKS[mode]||[];
-  return allowed.map(x=>String(x||"").toUpperCase()).includes(normalized);
+  return allowed.map(x=>rankSystem.normalize(x)).includes(normalized);
 }
 
 const OWNER_USER_PERMISSIONS=[
   "can_mute","can_kick","can_ban","can_warn","can_delete_messages","can_view_ips","can_view_emails","can_edit_rooms","can_delete_rooms","can_create_rooms","can_grant_features","can_manage_users","can_clear_history","can_add_notes","can_send_global_announcement","can_share_gold","can_manage_ranks","can_edit_usernames","can_edit_emails","can_manage_reports","can_manage_announcements","can_manage_clubs","can_manage_news","can_manage_profiles","can_view_deleted_messages","can_manage_settings"
 ];
+function canonicalRankGrantList(values){
+  const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
+  return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
+}
 function ensureFeatureGrants(){
   db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
   for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=[...v];
+  for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
+  // One-time rank catalog migration: Verified is the tier immediately above
+  // VIP, so preserve legacy VIP grants for Verified without replacing custom
+  // grant lists or resetting the user's Owner Space settings.
+  if(Number(db.settings.rank_catalog_migration_version||0)<1){
+    for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
+    db.settings.rank_catalog_migration_version=1;
+    pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
+    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
+  }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    for(const [key,ranks] of Object.entries(REQUESTED_FEATURE_GRANTS)) if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key)) db.settings.feature_grants[key]=[...ranks];
+    // Policy version updates must not overwrite owner-customized feature grants,
+    // command ranks, or mode permissions. Missing entries are initialized above
+    // (feature grants) or below (command/mode management) from safe defaults.
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     db.settings.command_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){const item=db.settings.command_management[key]||{};db.settings.command_management[key]={...item,name:String(item.name||key),ranks:[...ranks]};}
+    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
+      if(!db.settings.command_management[key]){
+        db.settings.command_management[key]={name:key,ranks:[...ranks]};
+      }else if(!Array.isArray(db.settings.command_management[key].ranks)){
+        db.settings.command_management[key].ranks=[...ranks];
+      }
+    }
     db.settings.mode_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)) db.settings.mode_management[key]=[...ranks];
+    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
+      if(!Array.isArray(db.settings.mode_management[key])) db.settings.mode_management[key]=[...ranks];
+    }
     Promise.all([
-      pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)])
@@ -491,7 +496,10 @@ function ensureFeatureGrants(){
 function ensureFeaturePermissions(){
   db.featurePermissions ||= {};
   for(const f of FEATURE_CONTROLS){
-    if(!ranks.includes(db.featurePermissions[f.key])) db.featurePermissions[f.key]=f.defaultRank;
+    const saved=db.featurePermissions[f.key];
+    const normalized=saved==null?null:rankSystem.normalize(saved);
+    if(normalized&&ranks.includes(normalized)) db.featurePermissions[f.key]=normalized;
+    else db.featurePermissions[f.key]=rankSystem.normalize(f.defaultRank);
   }
 }
 
@@ -505,8 +513,8 @@ function hasFeature(u,key){
   if(!u) return false;
   // News publishing is a fixed staff-rank permission: Admin and every rank above.
   if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) return hasRank(u,"ADMIN");
-  if(String(u.rank).toUpperCase()==="DEVELOPER") return true;
-  if(u.username===DEFAULT_OWNER && u.rank==="OWNER") return true;
+  if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
+  if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
@@ -514,7 +522,7 @@ function hasFeature(u,key){
   const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting",wall_post:"friend_wall_posting"};
   const grantKey=aliases[key]||key;
   const rankGrants=db.settings?.feature_grants?.[grantKey];
-  if(Array.isArray(rankGrants)) return rankGrants.map(x=>String(x).toUpperCase()).includes(String(u.rank||"").toUpperCase());
+  if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
   return hasRank(u,featureRank(key));
 }
 
@@ -531,12 +539,12 @@ function featureAllowed(key){
     // Keep the configured site Owner bypass consistent with hasFeature().
     // Without this, an explicit rank-grant array can reject the Owner before
     // the normal feature check gets a chance to apply the Owner override.
-    if(String(u.rank).toUpperCase()==="DEVELOPER" || (u.username===DEFAULT_OWNER && String(u.rank).toUpperCase()==="OWNER")) return next();
+    if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
     const individual=userFeatureGrant(u,key);
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
     const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
     const grants=db.settings.feature_grants?.[alias];
-    if(Array.isArray(grants) && !grants.map(x=>String(x).toUpperCase()).includes(String(u.rank).toUpperCase())) return res.status(403).json({error:"Your rank does not have this feature."});
+    if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
     next();
   };
@@ -845,8 +853,8 @@ function makeToken(userId){const b64=o=>Buffer.from(JSON.stringify(o)).toString(
 function verifyToken(token){try{const [h,p,sig]=String(token||"").split(".");if(!h||!p||!sig)return null;const e=crypto.createHmac("sha256",TOKEN_SECRET).update(h+"."+p).digest("base64url");if(sig!==e)return null;const x=JSON.parse(Buffer.from(p,"base64url").toString("utf8"));return x.exp>=Math.floor(Date.now()/1000)?x:null;}catch{return null;}}
 function roomRankCanEnter(user,room){
   if(!user||!room)return false;
-  const userRank=String(user.rank||"MEMBER").toUpperCase();
-  const requiredRank=String(room.rankRequired||"MEMBER").toUpperCase();
+  const userRank=rankSystem.normalize(user.rank);
+  const requiredRank=rankSystem.normalize(room.rankRequired||"MEMBER");
   const userLevel=rankOrder[userRank],requiredLevel=rankOrder[requiredRank];
   // Unknown or stale rank values must never accidentally grant access.
   return Number.isInteger(userLevel)&&Number.isInteger(requiredLevel)&&userLevel>=requiredLevel;
@@ -1052,7 +1060,7 @@ function normalizedList(value,max=80){
 }
 async function networkAccessDecision(req,userOverride=null){
   const actor=userOverride||current(req);
-  if(String(actor?.rank||"").toUpperCase()==="DEVELOPER"&&String(actor?.username||"")==="Maleficent")return {allowed:true,ip:clientIp(req)};
+  if(rankSystem.normalize(actor?.rank)==="DEVELOPER"&&String(actor?.username||"")==="Maleficent")return {allowed:true,ip:clientIp(req)};
   const config=await getDeveloperNetworkSecurity();
   const ip=clientIp(req);
   const matchingRule=(config.ipRules||[]).find(rule=>rule.enabled!==false&&networkRuleMatches(ip,rule.pattern));
@@ -1095,6 +1103,15 @@ async function auth(req,res,next){
       error:"Login required"
     });
   }
+  // Expire only timed User-tier purchases (legacy VIP or Verified). Permanent
+  // VIPs without an expiry and Premium/staff/leadership ranks are untouched.
+  const timedRank=rankSystem.normalize(u.rank);
+  const timedExpiry=Number(u.vipExpiresAt||u.vip_expires_at||0);
+  if((timedRank==='VIP'||timedRank==='VERIFIED')&&timedExpiry>0&&timedExpiry<=Date.now()){
+    u.rank='MEMBER';u.vipExpiresAt=null;u.vip_expires_at=null;
+    await pool.query("UPDATE users SET rank='member',vip_expires_at=NULL WHERE id=$1",[Number(u.id)]);
+    save();
+  }
   const tokenClaims=tokenClaimsFromRequest(req);
   const matchingToken=tokenClaims&&String(tokenClaims.sub)===String(u.id)?tokenClaims:null;
   const sessionUid=req.session?.userId;
@@ -1112,8 +1129,8 @@ async function auth(req,res,next){
   if(u.kickedUntil&&Number(u.kickedUntil)>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:Number(u.kickedUntil),moderationLock:"KICK"});
 
   const construction=db.settings?.under_construction||{};
-  if(String(u.rank||"").toUpperCase()!=="DEVELOPER" &&
-     String(u.rank||"").toUpperCase()!=="OWNER" &&
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" &&
+     rankSystem.normalize(u.rank)!=="OWNER" &&
      construction.enabled===true){
     return res.status(503).json({error:"The site is under construction.",underConstruction:true});
   }
@@ -1150,7 +1167,7 @@ app.get("/api/under-construction/status",async(req,res)=>{
     const setting=db.settings?.under_construction||{};
     // Maintenance stays enabled until the owner/developer explicitly switches it off.
     const enabled=setting.enabled===true;
-    const u=current(req),rankName=String(u?.rank||"").toUpperCase();
+    const u=current(req),rankName=rankSystem.normalize(u?.rank);
     const exempt=rankName==="DEVELOPER"||rankName==="OWNER";
     const canManage=!!u&&(rankName==="DEVELOPER"||rankName==="OWNER");
     res.json({enabled:enabled&&!exempt,configuredEnabled:enabled,until:0,exempt,canManage,message:String(setting.message||"")});
@@ -1237,21 +1254,12 @@ app.post("/api/staff/under-construction",express.json(),auth,ownerOnly,async(req
 });
 
 function staff(r){
-  return [
-    "MOD",
-    "ADMIN",
-    "SUPER_ADMIN",
-    "COMMISSOR",
-    "INSTRUCTOR",
-    "COOWNER",
-    "OWNER",
-    "DEVELOPER"
-  ].includes(String(r).toUpperCase());
+  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
 }
 
 function ownerOnly(req,res,next){
   const u=current(req);
-  if(!u || !(String(u.rank).toUpperCase()==="DEVELOPER" || String(u.rank).toUpperCase()==="OWNER")){
+  if(!u || !(["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))){
     return res.status(403).json({error:"Owner/Developer only"});
   }
   next();
@@ -1259,7 +1267,7 @@ function ownerOnly(req,res,next){
 
 function developerOnly(req,res,next){
   const u=current(req);
-  if(!u || String(u.rank).toUpperCase()!=="DEVELOPER" || u.username!=="Maleficent"){
+  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER" || u.username!=="Maleficent"){
     return res.status(403).json({error:"Permanent Developer account only"});
   }
   next();
@@ -1430,7 +1438,7 @@ async function checkRestrictedMediaBuffer(res,user,buffer){
 
 
 function awardXp(u,n=5){
-  if(String(u?.rank).toUpperCase()==="DEVELOPER"){u.xp=(u.xp||0)+Math.max(0,Number(n)||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;return;}
+  if(rankSystem.normalize(u?.rank)==="DEVELOPER"){u.xp=(u.xp||0)+Math.max(0,Number(n)||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;return;}
   const day=new Date()
     .toISOString()
     .slice(0,10);
@@ -1955,7 +1963,7 @@ app.post(
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
-    if(String(u.rank).toUpperCase()==="VIP" && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
+    if(["VERIFIED","VIP"].includes(rankSystem.normalize(u.rank)) && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
       await pool.query(`UPDATE users SET rank='user',vip_expires_at=NULL WHERE id=$1`,[Number(u.id)]);
     }
@@ -2275,7 +2283,7 @@ app.delete(
   async(req,res)=>{
     const u=current(req);
     if(!u)return res.status(401).json({error:"Login required"});
-    if(u.username===DEFAULT_OWNER||String(u.rank||"").toUpperCase()==="OWNER"||String(u.rank||"").toUpperCase()==="DEVELOPER"){
+    if(u.username===DEFAULT_OWNER||rankSystem.normalize(u.rank)==="OWNER"||rankSystem.normalize(u.rank)==="DEVELOPER"){
       return res.status(400).json({error:"The permanent Owner/Developer account cannot be deleted."});
     }
     try{
@@ -2297,7 +2305,7 @@ app.delete(
 
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
-  const actorRank=String(actor?.rank||"").toUpperCase();
+  const actorRank=rankSystem.normalize(actor?.rank);
   if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
     return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
   }
@@ -2376,7 +2384,7 @@ app.post("/api/me/status",auth,(req,res)=>{
 });
 
 app.post("/api/me/hide-mode",auth,(req,res)=>{
-  const u=current(req),rank=String(u?.rank||"").toUpperCase(),enable=!!req.body?.enabled;
+  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
   if(enable&&!modeRankAllowed("ghost",rank))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
   u.hideMode=enable;
   if(u.hideMode){u.deadMode=false;u.invisible=false;}
@@ -2384,7 +2392,7 @@ app.post("/api/me/hide-mode",auth,(req,res)=>{
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode});
 });
 app.post("/api/me/dead-mode",auth,(req,res)=>{
-  const u=current(req),rank=String(u?.rank||"").toUpperCase(),enable=!!req.body?.enabled;
+  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
   if(enable&&!modeRankAllowed("dead",rank))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
   if(enable && !u.deadMode)u.deadModePreviousInvisible=!!u.invisible;
   u.deadMode=enable;
@@ -2474,7 +2482,7 @@ async function ensureParallelSplitColumns(){
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS rooms_parallel_split_code_unique_idx ON rooms(split_parent_id,LOWER(split_code)) WHERE split_parent_id IS NOT NULL`);
 }
 function parallelSplitRankAllowed(user){
-  const rank=String(user?.rank||"MEMBER").toUpperCase();
+  const rank=rankSystem.normalize(user?.rank);
   return Number.isInteger(rankOrder[rank]) && Number.isInteger(rankOrder["PREMIUM"]) && rankOrder[rank]>=rankOrder["PREMIUM"];
 }
 function parallelSplitRoomShape(row,parent,user){
@@ -2483,7 +2491,7 @@ function parallelSplitRoomShape(row,parent,user){
 app.get("/api/splits",auth,async(req,res)=>{
   try{
     await ensureParallelSplitColumns();
-    const actor=current(req),rank=String(actor.rank||"").toUpperCase();
+    const actor=current(req),rank=rankSystem.normalize(actor.rank);
     const elevated=["OWNER","DEVELOPER"].includes(rank);
     const {rows}=await pool.query(`SELECT s.id,s.split_name,s.created_by,s.split_parent_id,p.name AS parent_name,u.username AS creator
       FROM rooms s LEFT JOIN rooms p ON p.id=s.split_parent_id LEFT JOIN users u ON u.id=s.created_by
@@ -2495,7 +2503,7 @@ app.get("/api/splits",auth,async(req,res)=>{
 app.delete("/api/splits/:id",auth,async(req,res)=>{
   try{
     await ensureParallelSplitColumns();
-    const actor=current(req),rank=String(actor.rank||"").toUpperCase();
+    const actor=current(req),rank=rankSystem.normalize(actor.rank);
     const found=await pool.query("SELECT id,created_by FROM rooms WHERE id=$1 AND split_parent_id IS NOT NULL LIMIT 1",[Number(req.params.id)]);
     const dimension=found.rows[0];if(!dimension)return res.status(404).json({error:"Dimension not found."});
     const elevated=["OWNER","DEVELOPER"].includes(rank);
@@ -2568,7 +2576,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   const {rows}=await pool.query(`SELECT r.*,u.username AS creator FROM rooms r LEFT JOIN users u ON r.created_by=u.id ORDER BY r.is_default DESC,r.created_at ASC,r.id ASC`);
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
-  const canSeeRoomPins=["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(String(viewer.rank||"").toUpperCase().replace(/\s+/g,""));
+  const canSeeRoomPins=["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank));
    const allRooms=rows.map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
@@ -2578,12 +2586,12 @@ app.get("/api/rooms",auth,async(req,res)=>{
     if(!roomIsPrivate(room))return true;
     if(roomOwnerOrGlobal(viewer,room)||roomRole(room.id,viewer.id)!=="USER")return true;
     return verifyRoomJoinToken(joinToken,viewer.id,room);
-  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!["OWNER","DEVELOPER"].includes(String(viewer.rank||"").toUpperCase()))delete safe.roomCode;return safe;});
+  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank)))delete safe.roomCode;return safe;});
   res.json({rooms});
 });
 
 function roomAgeAllowed(user,room){
-  const staff=["MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(String(user?.rank||"").toUpperCase());
+  const staff=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
   // Staff may enter any room; the age-appropriate shortcut still routes them to Teen Chat.
   if(staff)return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
@@ -2625,12 +2633,12 @@ async function createRoomHandler(req,res){
   // Keep server authorization aligned with the room-creation UI.
   // Premium/Royal and designated staff ranks may create rooms; explicit feature grants
   // remain available for other accounts configured by the Owner/Developer.
-  const roomCreatorRanks=["PREMIUM","ROYAL","MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  if(!roomCreatorRanks.includes(String(u.rank||"").toUpperCase()) && !(featureGrantAllowed(u,"create_rooms")||hasFeature(u,"create_room"))) {
+  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  if(!roomCreatorRanks.includes(rankSystem.normalize(u.rank)) && !(featureGrantAllowed(u,"create_rooms")||hasFeature(u,"create_room"))) {
     return rejectRoomCreation(403,`Create room requires ${featureRank("create_room")} or an explicit create-room permission.`);
   }
   const name=cleanText(req.body.name).trim().slice(0,50);
-  const rankRequired=String(req.body.rankRequired||"MEMBER").toUpperCase();
+  const rankRequired=rankSystem.normalize(req.body.rankRequired||"MEMBER");
   const limit=Number(req.body.limit??100),slowMode=Number(req.body.slowMode??0);
   // Room age restrictions have been retired. Every room is open to all ages.
   const minAge=0,maxAge=120;
@@ -2701,7 +2709,7 @@ function roomRoleCan(roomId,userId,permission){
   const configured=db.settings?.room_role_permissions?.[role];
   return typeof configured?.[permission]==="boolean"?configured[permission]:!!ROOM_ROLE_PERMISSION_DEFAULTS[role][permission];
 }
-function roomOwnerOrGlobal(u,room){return roomRole(room.id,u.id)==="ROOM_OWNER"||["OWNER","COOWNER","COMMISSOR","DEVELOPER"].includes(String(u.rank||"").toUpperCase())||String(room.ownerId||room.owner_id||room.createdBy||room.created_by||"")===String(u.id);}
+function roomOwnerOrGlobal(u,room){return roomRole(room.id,u.id)==="ROOM_OWNER"||["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(u.rank))||String(room.ownerId||room.owner_id||room.createdBy||room.created_by||"")===String(u.id);}
 function requirePrivateRoomAccess(req,res,room,actor=current(req)){
   if(!roomIsPrivate(room)||verifyRoomJoinToken(req.headers["x-room-join-token"],actor?.id,room))return true;
   res.status(403).json({error:"Join this private room before viewing its details."});
@@ -2794,8 +2802,8 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const permissionNeeded=role==="USER"?"manage_staff":"assign_ranks";
   if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,permissionNeeded))return res.status(403).json({error:"Your room role does not have permission to "+(role==="USER"?"manage or remove room staff.":"assign room ranks.")});
   if(role!=="USER"&&(!Array.isArray(db.settings?.feature_grants?.room_rank_assign)||!db.settings.feature_grants.room_rank_assign.length))return res.status(403).json({error:"Room-rank assignment is disabled in Feature Granting."});
-  if(String(target.rank||"").toUpperCase()==="DEVELOPER"&&String(actor.rank||"").toUpperCase()!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
-  const targetGlobalRank=String(target.rank||"MEMBER").toUpperCase();
+  if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
+  const targetGlobalRank=rankSystem.normalize(target.rank);
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||String(target.username||"").toLowerCase()==="maleficent";
   if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change room ranks for an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
@@ -2807,7 +2815,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.body.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  const role=roomRole(room.id,actor.id),level=roomRoleLevel(role),global=["OWNER","COOWNER","COMMISSOR","DEVELOPER"].includes(String(actor.rank||"").toUpperCase());
+  const role=roomRole(room.id,actor.id),level=roomRoleLevel(role),global=["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(actor.rank));
   const action=String(req.body.action||"").toUpperCase(),reason=cleanText(req.body.reason||"Room rule violation").slice(0,240);
   if(target.id===actor.id)return res.status(400).json({error:"You cannot moderate yourself."});
   const targetGlobalRank=String(target.rank||"MEMBER").toUpperCase();
@@ -2849,7 +2857,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
   }
   if(fields.name!==undefined){fields.name=cleanText(fields.name).trim().slice(0,50);if(!fields.name)return res.status(400).json({error:"Room name is required."});}
   if(fields.rankRequired!==undefined){
-    fields.rankRequired=String(fields.rankRequired||"").toUpperCase();
+    fields.rankRequired=rankSystem.normalize(fields.rankRequired||"MEMBER");
     if(!ranks.includes(fields.rankRequired))return res.status(400).json({error:"Choose a valid current rank for this room."});
   }
   if(fields.limit!==undefined){fields.limit=Number(fields.limit);if(!Number.isInteger(fields.limit)||fields.limit<2||fields.limit>500)return res.status(400).json({error:"Member limit must be between 2 and 500."});}
@@ -2915,7 +2923,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
 app.put("/api/rooms/:id/pin",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
-  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(String(actor.rank||"").toUpperCase().replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
+  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(actor.rank).replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
   const pinned=typeof req.body?.pinned==="boolean"?req.body.pinned:!db.settings?.room_pins?.[String(room.id)];
   db.settings ||= {};db.settings.room_pins ||= {};db.settings.room_pins[String(room.id)]=pinned;
   save();log(actor,pinned?"ROOM_PIN":"ROOM_UNPIN",room.name,{roomId:String(room.id)});
@@ -2989,7 +2997,7 @@ app.post(
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room rules").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    const isStaffAccount=["MOD","MODERATOR","ADMIN","SUPER_ADMIN","SUPERADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(String(u.rank||"").toUpperCase());
+    const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
     if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
@@ -3002,8 +3010,8 @@ app.post(
     }
 
  
-    const userRank=String(u.rank||"MEMBER").toUpperCase();
-    const requiredRank=String(r.rankRequired||"MEMBER").toUpperCase();
+    const userRank=rankSystem.normalize(u.rank);
+    const requiredRank=rankSystem.normalize(r.rankRequired||"MEMBER");
     if(!isAgeRoom && !isStaffAccount && !roomRankCanEnter(u,r)){
       return res.status(403).json({error:`This room requires ${requiredRank.replaceAll("_"," ")} rank or higher.`});
     }
@@ -3119,8 +3127,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
   if(u.mutedUntil&&u.mutedUntil>Date.now())return res.status(403).json({error:"You are muted until "+new Date(u.mutedUntil).toLocaleString()});
-  if(req.file && String(u.rank).toUpperCase()!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
-  if(String(u.rank).toUpperCase()!=="DEVELOPER" && req.file){
+  if(req.file && rankSystem.normalize(u.rank)!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && req.file){
     const mime=String(req.file.mimetype||"").toLowerCase();
     const ext=path.extname(String(req.file.originalname||"")).toLowerCase();
     const allowedAudioExt=[".mp3",".m4a",".wav",".ogg",".aac",".flac",".opus",".weba"];
@@ -3149,7 +3157,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(systemNetworkWindows.size>5000){for(const [k,v] of systemNetworkWindows)if(!v.length||now-v[v.length-1]>120000)systemNetworkWindows.delete(k);}
   }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
-  if(!req.file && String(u.rank||"").toUpperCase()!=="DEVELOPER"){
+  if(!req.file && rankSystem.normalize(u.rank)!=="DEVELOPER"){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
     const prev=systemModerationWindows.get(key)||{times:[],texts:[]};
     prev.times=prev.times.filter(t=>now-t<10000); prev.times.push(now);
@@ -3179,7 +3187,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandDefs=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
     if(typedCommand==="guide"){
       if(args)return res.status(400).json({error:"Use /guide without extra text."});
-      const rank=String(u.rank||"MEMBER").toUpperCase();
+      const rank=rankSystem.normalize(u.rank);
       const commandSettings=db.settings?.command_management||{};
       const descriptions={
         rose:{usage:"/rose [username]",description:"Send a rose to yourself or another user."},
@@ -3202,7 +3210,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       for(const key of commandDefs){
         const config=commandSettings[key]||{};
         const allowedRanks=(key==="bank"||key==="convert")?RANK_TIERS.all:(Array.isArray(config.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[key]||RANK_TIERS.all));
-        if(rank!=="DEVELOPER"&&!allowedRanks.map(x=>String(x||"").toUpperCase()).includes(rank))continue;
+        if(rank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(rank))continue;
         const item=descriptions[key];if(!item)continue;
         visible.push({name:String(config.name||key),usage:"/"+String(config.name||key)+(item.usage||("/"+key)).slice(("/"+key).length),description:item.description});
       }
@@ -3217,8 +3225,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandKey=commandDefs.find(key=>String(commandSettings[key]?.name||key).toLowerCase()===typedCommand)||typedCommand;
     if(commandDefs.includes(commandKey)){
       const config=commandSettings[commandKey],allowedRanks=(commandKey==="bank"||commandKey==="convert")?RANK_TIERS.all:(Array.isArray(config?.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[commandKey]||RANK_TIERS.all));
-      const actorRank=String(u.rank||"MEMBER").toUpperCase();
-      if(actorRank!=="DEVELOPER"&&!allowedRanks.includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
+      const actorRank=rankSystem.normalize(u.rank);
+      if(actorRank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
     }
     const canonicalCommand=commandKey;
 
@@ -3473,11 +3481,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(commandKey!=="clear")return res.status(400).json({error:"Unknown command. Available commands: /clear, /Abrakadabra, /welcome, /ship, /roast, /aura, /rose, /bread, and /brain."});
 
   }
-  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && String(u.rank).toUpperCase()!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
+  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && rankSystem.normalize(u.rank)!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
   const reportOnlyMatch=reportOnlyFilteredWord(text);
-  if(reportOnlyMatch && String(u.rank).toUpperCase()!=="DEVELOPER"){
+  if(reportOnlyMatch && rankSystem.normalize(u.rank)!=="DEVELOPER"){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
       reportedUserId:u.id,reportedUserUsername:u.username,reportedUserDisplayName:u.displayName||u.username,
@@ -3496,7 +3504,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const matchedFilter=filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
-  if(matchedFilter && String(u.rank).toUpperCase()!=="DEVELOPER" && affected.includes(String(u.rank).toUpperCase())){
+  if(matchedFilter && rankSystem.normalize(u.rank)!=="DEVELOPER" && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
     const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
@@ -3864,7 +3872,7 @@ app.post(
 // Cleared-room evidence is restricted server-side to Instructor and higher ranks.
 function requireClearedRoomEvidenceAccess(req,res,next){
   const viewer=current(req);
-  if(!viewer||!hasRank(viewer,"INSTRUCTOR"))return res.status(403).json({error:"Cleared room message inspection requires Instructor rank or higher."});
+  if(!viewer||!hasRank(viewer,"GUARDIAN"))return res.status(403).json({error:"Cleared room message inspection requires Guardian rank or higher."});
   next();
 }
 app.get("/api/staff/cleared-room-evidence",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
@@ -4285,7 +4293,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
     const construction=db.settings?.under_construction||{};
-    if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(String(u.rank||"").toUpperCase()))return res.status(503).json({error:"The site is under construction."});
+    if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))return res.status(503).json({error:"The site is under construction."});
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const m={id:id(),from:u.id,to:v.id,text:message.slice(0,4000),attachment:null,replyTo:null,time:Date.now(),read:false,delivered:true};
@@ -4505,7 +4513,7 @@ app.post('/api/wallet/convert',auth,async(req,res)=>{
   }catch(error){console.error('Wallet conversion failed:',error);res.status(500).json({error:'Could not convert Diamonds right now.'});}
 });
 app.post('/api/wallet/reward',auth,async(req,res)=>{
-  const actor=current(req),rank=String(actor.rank||'').toUpperCase();
+  const actor=current(req),rank=rankSystem.normalize(actor.rank);
   if(!['COOWNER','OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only Coowner, Owner and Developer can grant Gold or Diamond rewards.'});
   const currency=String(req.body?.currency||'DIAMONDS').toUpperCase();
   if(!['DIAMONDS','GOLD'].includes(currency))return res.status(400).json({error:'Choose Gold or Diamonds.'});
@@ -4594,18 +4602,18 @@ app.post('/api/staff/system-notifications',auth,featureAllowed('view_staff_dashb
   const message=String(req.body?.message||'').trim().slice(0,2000);
   const targetRank=String(req.body?.targetRank||'ALL').trim().toUpperCase();
   const targetRange=String(req.body?.targetRange||'EXACT').trim().toUpperCase();
-  const allowedTargets=['ALL','MEMBER','VIP','PREMIUM','ROYAL','MOD','ADMIN','SUPER_ADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'];
+  const allowedTargets=['ALL','MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
   const allowedRanges=['EXACT','AND_ABOVE','AND_BELOW'];
   if(!title||!message)return res.status(400).json({error:'Enter both a notification title and message.'});
   if(!allowedTargets.includes(targetRank))return res.status(400).json({error:'Choose a valid recipient rank.'});
   if(!allowedRanges.includes(targetRange))return res.status(400).json({error:'Choose a valid recipient range.'});
   try{
     const q=await pool.query('SELECT id,rank FROM users ORDER BY id');
-    const rankLevels={MEMBER:0,USER:0,VIP:1,PREMIUM:2,ROYAL:3,MOD:4,MODERATOR:4,ADMIN:5,SUPER_ADMIN:6,COMMISSOR:7,INSTRUCTOR:8,COOWNER:9,OWNER:10,DEVELOPER:11};
+    const rankLevels=rankSystem.order;
     const selectedLevel=rankLevels[targetRank];
     const audience=q.rows.filter(row=>{
       if(targetRank==='ALL')return true;
-      const userLevel=rankLevels[String(row.rank||'MEMBER').toUpperCase()];
+      const userLevel=rankLevels[rankSystem.normalize(row.rank)];
       if(userLevel===undefined||selectedLevel===undefined)return false;
       if(targetRange==='AND_ABOVE')return userLevel>=selectedLevel;
       if(targetRange==='AND_BELOW')return userLevel<=selectedLevel;
@@ -5056,9 +5064,9 @@ app.get("/api/staff/ip-inspection/diagnostics",auth,ownerOnly,(req,res)=>{
   res.json({sources,privateOrUnavailable:Object.fromEntries(Object.entries(sources).map(([key,value])=>[key,isPrivateIp(value)])),trustProxy:app.get("trust proxy")});
 });
 app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
-  const actor=current(req),viewerRank=String(actor?.rank||"").toUpperCase();
-  if(!["INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
-  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[String(target?.rank||"MEMBER").toUpperCase()]??999)<(rankOrder[viewerRank]??-1));
+  const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
+  if(!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
+  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   const term=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);
   try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30)});}
   catch(error){console.error("[IP_INSPECTION] SQL account search unavailable; using persisted users:",error?.message||error);}
@@ -5145,7 +5153,7 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
   try{
     const actor=current(req), target=findUser(req.params.id);
     if(!target)return res.status(404).json({error:'User not found'});
-    if(!hasRank(actor,'MOD')||String(target.id)===String(actor.id)||rankOrder[String(target.rank).toUpperCase()]>=rankOrder[String(actor.rank).toUpperCase()]){
+    if(!hasRank(actor,'MOD')||String(target.id)===String(actor.id)||rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[rankSystem.normalize(actor.rank)]){
       return res.status(403).json({error:'Staff permission required to view these insights.'});
     }
     const targetIps=await pool.query('SELECT DISTINCT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1',[Number(target.id)]);
@@ -5260,7 +5268,7 @@ app.get("/api/developer/network-security/lookup",auth,developerOnly,async(req,re
 
 function developerNetworkAccess(req,res){
  const actor=current(req);
- if(String(actor?.rank||"").toUpperCase()!=="DEVELOPER"){res.status(403).json({error:"Developer account access required."});return null;}
+ if(rankSystem.normalize(actor?.rank)!=="DEVELOPER"){res.status(403).json({error:"Developer account access required."});return null;}
  db.settings ||= {}; db.settings.developer_network_security ||= {ipRules:[],blockVpn:false,allowedCountries:[],blockedCountries:[],blockedRegions:[]};
  const cfg=db.settings.developer_network_security;cfg.ipRules||=[];cfg.allowedCountries||=[];cfg.blockedCountries||=[];cfg.blockedRegions||=[];
  return {actor,cfg};
@@ -5295,10 +5303,10 @@ app.get("/api/developer/network-security/lookup",auth,async(req,res)=>{const a=d
 app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a=developerNetworkAccess(req,res);if(!a)return;const qname=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);const u=(db.users||[]).find(x=>String(x.username||"").toLowerCase()===qname.toLowerCase());if(!u)return res.status(404).json({error:"Account not found."});const q=await pool.query("SELECT host(ip_address) AS ip_address,event_type,recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 ORDER BY recorded_at DESC LIMIT 200",[Number(u.id)]);const events=q.rows,ips=[...new Set(events.map(x=>networkIpNorm(x.ip_address)).filter(Boolean))],geo={};await Promise.all(ips.slice(0,40).map(async ip=>{if(networkIpv4Number(ip)!==null)geo[ip]=await lookupIpNetworkDetails(ip);}));const recent=events.filter(x=>Date.now()-new Date(x.recorded_at).getTime()<7200000).length,signals=[];if(ips.length>=5)signals.push("Frequent IP changes");if(ips.length>=10)signals.push("High IP churn");if(recent>=10)signals.push("Many IP-history events in the last 2 hours");if(events.some(x=>geo[networkIpNorm(x.ip_address)]?.vpnDetected))signals.push("VPN / proxy signal in history");const riskScore=Math.min(100,(ips.length>=10?45:ips.length>=5?25:0)+(recent>=10?25:0)+(signals.some(x=>x.startsWith("VPN"))?30:0));res.json({username:u.username,distinctIpCount:ips.length,riskScore,riskSignals:signals,events:events.map(x=>({...x,network:geo[networkIpNorm(x.ip_address)]||{}})),deviceFingerprintRegistered:!!(await pool.query("SELECT 1 FROM device_fingerprints WHERE user_id=$1 LIMIT 1",[Number(u.id)])).rowCount,disclaimer:"Local heuristic only, not a global blacklist or proof of abuse. IP locations are approximate."});});
 
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
-  const actor=current(req),viewerRank=String(actor?.rank||"").toUpperCase();
-  if(!["INSTRUCTOR","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
+  const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
+  if(!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank does not have IP Inspection access."});
   const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
-  const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[String(target?.rank||"MEMBER").toUpperCase()]??999)<(rankOrder[viewerRank]??-1));
+  const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
   try{
     const search=String(req.query.q||"").trim().slice(0,100).replace(/^@/,"");
@@ -5367,8 +5375,8 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
       signals:row.network.vpnSignals||[],method:row.network.vpnDetectionMethod||"provider flag",
       ip_address:row.ip_address
     }));
-    const personalizedRecords=viewerRank==="INSTRUCTOR"?records.map(row=>({username:row.username,email:row.email||"",network:{country:row.network?.country||"",region:row.network?.region||"",city:row.network?.city||""}})):viewerRank==="COOWNER"?records.map(({user_agent,id,user_id,...row})=>({...row,network:Object.fromEntries(Object.entries(row.network||{}).filter(([key])=>key!=="postalCode"))})):records;
-    const personalizedMatches=viewerRank==="INSTRUCTOR"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
+    const personalizedRecords=viewerRank==="GUARDIAN"?records.map(row=>({username:row.username,email:row.email||"",network:{country:row.network?.country||"",region:row.network?.region||"",city:row.network?.city||""}})):viewerRank==="COOWNER"?records.map(({user_agent,id,user_id,...row})=>({...row,network:Object.fromEntries(Object.entries(row.network||{}).filter(([key])=>key!=="postalCode"))})):records;
+    const personalizedMatches=viewerRank==="GUARDIAN"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
     return res.json({
       accessProfile:viewerRank,
       accessFields:viewerRank==="INSTRUCTOR"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],
@@ -5429,14 +5437,14 @@ function auditVisibilityKey(row){
 }
 function filterAuditRowsForRank(rows,user){
   const settings=db.settings?.audit_log_visibility||{};
-  const rankNames=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-  const viewerRank=String(user?.rank||"MEMBER").toUpperCase(), viewerLevel=rankNames.indexOf(viewerRank);
+  const rankNames=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const viewerRank=rankSystem.normalize(user?.rank), viewerLevel=rankNames.indexOf(viewerRank);
   return (rows||[]).filter(row=>{
     const key=auditVisibilityKey(row);
     if(!key)return false;
     const rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
     if(rule.enabled===false)return false;
-    const minimum=rankNames.indexOf(String(rule.minimumRank||"ADMIN").toUpperCase());
+    const minimum=rankNames.indexOf(rankSystem.normalize(rule.minimumRank||"ADMIN"));
     return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
   });
 }
@@ -5506,9 +5514,9 @@ app.get('/api/staff-applications/mine',auth,async(req,res)=>{
 app.post('/api/staff-applications',auth,async(req,res)=>{
   try{
     await ensureStaffApplicationsTable();
-    const u=current(req),requestedRank=String(req.body.requestedRank||'').toUpperCase();
+    const u=current(req),requestedRank=rankSystem.normalize(req.body.requestedRank||'');
     const activity=String(req.body.activity||'').trim().slice(0,180),reason=String(req.body.reason||'').trim().slice(0,2500),experience=String(req.body.experience||'').trim().slice(0,2000);
-    if(!['MOD','ADMIN','SUPER_ADMIN','COMMISSOR','COOWNER'].includes(requestedRank))return res.status(400).json({error:'Choose a rank from Moderator to Co-owner.'});
+    if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(requestedRank))return res.status(400).json({error:'Choose a staff rank from Mod through CoOwner.'});
     if(!activity||!reason||!experience)return res.status(400).json({error:'Please complete every question before submitting.'});
     const pending=await pool.query("SELECT id FROM staff_applications WHERE user_id=$1 AND status IN ('PENDING','APPROVED') LIMIT 1",[Number(u.id)]);
     if(pending.rowCount)return res.status(409).json({error:'You already have a pending or approved staff application.'});
@@ -5518,18 +5526,18 @@ app.post('/api/staff-applications',auth,async(req,res)=>{
   }catch(e){console.error('Staff application submission failed:',e);res.status(500).json({error:'Could not submit your application. Please try again.'});}
 });
 app.get('/api/staff/applications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
-  const actor=current(req);if(!['COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Commissor rank or higher required to review staff applications.'});
+  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("SELECT a.id,a.user_id AS \"userId\",a.username,a.display_name AS \"displayName\",a.requested_rank AS \"requestedRank\",a.activity,a.reason,a.experience,a.status,a.created_at AS \"createdAt\",a.reviewed_at AS \"reviewedAt\",reviewer.username AS \"reviewedBy\" FROM staff_applications a LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by ORDER BY CASE WHEN a.status='PENDING' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300");res.json({applications:q.rows.map(x=>({...x,id:String(x.id),userId:String(x.userId),createdAt:new Date(x.createdAt).getTime(),reviewedAt:x.reviewedAt?new Date(x.reviewedAt).getTime():null}))});}
   catch(e){console.error('Staff application list failed:',e);res.status(500).json({error:'Could not load staff applications.'});}
 });
 app.post('/api/staff/applications/:id/reject',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
-  const actor=current(req);if(!['COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Commissor rank or higher required to review staff applications.'});
+  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("UPDATE staff_applications SET status='REJECTED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1 AND status='PENDING' RETURNING username",[req.params.id,Number(actor.id)]);if(!q.rowCount)return res.status(404).json({error:'Pending application not found.'});await log(actor,'STAFF_APPLICATION_REJECT',q.rows[0].username,{applicationId:req.params.id});res.json({ok:true});}
   catch(e){console.error('Staff application rejection failed:',e);res.status(500).json({error:'Could not reject this application.'});}
 });
 app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   const actor=current(req);
-  if(String(actor.rank||'').toUpperCase()!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
+  if(rankSystem.normalize(actor.rank)!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
   try{
     await ensureStaffApplicationsTable();
     const q=await pool.query('DELETE FROM staff_applications WHERE id=$1 RETURNING username',[req.params.id]);
@@ -5539,9 +5547,9 @@ app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   }catch(e){console.error('Staff application deletion failed:',e);res.status(500).json({error:'Could not delete this staff application.'});}
 });
 app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
-  const actor=current(req);if(!['COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Commissor rank or higher required to review staff applications.'});
-  const requested=String(req.body.rank||'').toUpperCase();
-  if(!['MOD','ADMIN','SUPER_ADMIN','COMMISSOR','INSTRUCTOR','COOWNER'].includes(requested))return res.status(400).json({error:'Choose a valid staff rank.'});
+  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const requested=rankSystem.normalize(req.body.rank);
+  if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(rankSystem.normalize(requested)))return res.status(400).json({error:'Choose a valid staff rank.'});
   try{
     await ensureStaffApplicationsTable();
     const client=await pool.connect();
@@ -5551,19 +5559,20 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
       if(!appResult.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Pending application not found.'});}
       const application=appResult.rows[0],target=findUser(application.user_id);
       if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Applicant account not found.'});}
-      if(target.username==='Maleficent'||String(target.rank).toUpperCase()==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
-      const ownerPower=String(actor.rank).toUpperCase()==='DEVELOPER'||(String(actor.rank).toUpperCase()==='OWNER'&&actor.username==='Maleficent');
-      const actorRankNow=String(actor.rank||"").toUpperCase();
-      if(!ownerPower&&!["MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
+      if(target.username==='Maleficent'||rankSystem.normalize(target.rank)==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
+      const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
+      const actorRankNow=rankSystem.normalize(actor.rank);
+      if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
 
       if(!ownerPower&&!hasFeature(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
       const assignableRanks=Array.isArray(db.settings?.staff_application_grant_ranks)?db.settings.staff_application_grant_ranks:["MOD"];
       const coownerPower=actorRankNow==="COOWNER";
-      if(!ownerPower&&!coownerPower&&!assignableRanks.includes(requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
-      const hierarchy=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
-      const hierarchyIndex=rank=>{const normalized=String(rank||"MEMBER").toUpperCase();return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
-      const grantCeiling=coownerPower?"INSTRUCTOR":"MOD";
-      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(coownerPower?'Instructor':'Moderator')+' or below only.'});}
+      const elitePower=actorRankNow==="ELITE";
+      if(!ownerPower&&!coownerPower&&!elitePower&&!assignableRanks.some(rank=>rankSystem.normalize(rank)===requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
+      const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+      const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
+      const grantCeiling=elitePower?"COOWNER":(coownerPower?"ELITE":"MOD");
+      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Elite':'Mod'))+' or below only.'});}
       if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
       await client.query("UPDATE staff_applications SET status='APPROVED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1",[req.params.id,Number(actor.id)]);
@@ -5580,7 +5589,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
 
 app.get("/api/developer/database-usage",auth,async(req,res)=>{
   const u=current(req);
-  if(!u||String(u.rank||"").toUpperCase()!=="DEVELOPER"||String(u.username||"").toLowerCase()!=="maleficent")return res.status(403).json({error:"Developer access only"});
+  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER"||String(u.username||"").toLowerCase()!=="maleficent")return res.status(403).json({error:"Developer access only"});
   try{
     const [size,media,tables]=await Promise.all([
       pool.query("SELECT pg_database_size(current_database())::bigint AS database_bytes"),
@@ -5643,7 +5652,7 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasRank(u,"COMMISSOR")) return res.status(403).json({error:"Commissor rank or higher required"});
+    if(!hasRank(u,"ELITE")) return res.status(403).json({error:"Elite rank or higher required"});
     res.json({words:db.bannedWords||[]});
   }
 );
@@ -5654,8 +5663,8 @@ app.post(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"COMMISSOR")){
-      return res.status(403).json({error:"Commissor rank or higher required"});
+    if(!hasRank(u,"ELITE")){
+      return res.status(403).json({error:"Elite rank or higher required"});
     }
 
     const w=
@@ -5717,8 +5726,8 @@ function coownerOrAbove(req,res,next){
 
 function normalizeAllowedRanks(v, fallback){
   const list=Array.isArray(v)?v:[];
-  const allowed=["OWNER","ADMIN","STAFF","TRUSTED","PREMIUM","VIP","USER","MEMBER","MOD","SUPER_ADMIN","COMMISSOR","COOWNER"];
-  const out=[...new Set(list.map(x=>String(x||"").toUpperCase()).filter(x=>allowed.includes(x)))];
+  const allowed=["OWNER","ADMIN","STAFF","TRUSTED","PREMIUM","VIP","USER","MEMBER","MOD","SUPER_ADMIN","ELITE","COOWNER"];
+  const out=[...new Set(list.map(x=>rankSystem.normalize(x)).filter(x=>allowed.includes(x)))];
   return out.length?out:fallback;
 }
 
@@ -5867,7 +5876,7 @@ app.post('/api/wall/:id/save',auth,async(req,res)=>{
   res.json({ok:true,saved:!existing.rowCount});
 });
 app.post('/api/wall/:id/feature',auth,async(req,res)=>{
-  const u=current(req),rank=String(u.rank||'').toUpperCase();
+  const u=current(req),rank=rankSystem.normalize(u.rank);
   if(!hasFeature(u,'pin_news')&&!['OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only authorized staff can feature community posts.'});
   const postId=Number(req.params.id),featured=req.body?.featured===true;
   if(!Number.isSafeInteger(postId)||postId<1)return res.status(400).json({error:'Invalid post id.'});
@@ -5891,9 +5900,9 @@ app.post('/api/wall/:id/reaction',auth,async(req,res)=>{
   res.json({ok:true,reacted:!existing.rowCount});
 });
 async function wallPostHandler(req,res){
-  const u=current(req), grants=db.settings?.feature_grants?.wall_post||["OWNER","ADMIN"], rank=String(u.rank||'').toUpperCase();
+  const u=current(req), grants=canonicalRankGrantList(db.settings?.feature_grants?.wall_post||["OWNER","ADMIN"]), rank=rankSystem.normalize(u.rank);
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(String(u.rank).toUpperCase()!=="DEVELOPER" && u.username!==DEFAULT_OWNER&&!grants.map(x=>String(x).toUpperCase()).includes(rank))return res.status(403).json({error:"Your rank cannot create wall posts."});
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && u.username!==DEFAULT_OWNER&&!grants.map(x=>rankSystem.normalize(x)).includes(rank))return res.status(403).json({error:"Your rank cannot create wall posts."});
   const content=cleanText(req.body.content||"").trim().slice(0,5000), media=req.file;
   const audience=String(req.body.audience||'friends')==='close_friends'?'close_friends':'friends';
   await ensureCloseFriendsTable();
@@ -6050,7 +6059,13 @@ app.get('/api/economy/history',auth,async(req,res)=>{
 app.get('/api/shop',auth,async(req,res)=>{
   res.json({
     premium:{price:6,lifetime:true},
-    vip:[
+    verified:[
+      {price:200,label:"7 days",interval:"7 days",days:7},
+      {price:2000,label:"1 month",interval:"1 month",days:30},
+      {price:5000,label:"3 months",interval:"3 months",days:90},
+      {price:10000,label:"1 year",interval:"1 year",days:365}
+    ],
+    vip: [
       {price:200,label:"7 days",interval:"7 days",days:7},
       {price:2000,label:"1 month",interval:"1 month",days:30},
       {price:5000,label:"3 months",interval:"3 months",days:90},
@@ -6060,15 +6075,15 @@ app.get('/api/shop',auth,async(req,res)=>{
   });
 });
 app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
-  const actor=current(req),blockedRanks=['PREMIUM','MOD','MODERATOR','ADMIN','SUPER_ADMIN','SUPERADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'];
-  if(blockedRanks.includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
+  const actor=current(req),blockedRanks=['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
+  if(blockedRanks.includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
   const cost=50000,client=await pool.connect();let updated;
   try{
     await client.query('BEGIN');
     const locked=await client.query('SELECT id,username,rank,diamonds FROM users WHERE id=$1 FOR UPDATE',[Number(actor.id)]);
     if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Account not found.'});}
     const account=locked.rows[0];
-    if(blockedRanks.includes(String(account.rank||'').toUpperCase())){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank cannot purchase Premium.'});}
+    if(blockedRanks.includes(rankSystem.normalize(account.rank))){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank cannot purchase Premium.'});}
     if(Number(account.diamonds||0)<cost){await client.query('ROLLBACK');return res.status(400).json({error:'You need 50,000 Diamonds to purchase lifetime Premium.'});}
     updated=await client.query("UPDATE users SET diamonds=COALESCE(diamonds,0)-$1,rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$2 RETURNING diamonds",[cost,Number(actor.id)]);
     await client.query("INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'PREMIUM_PURCHASE',$4)",[id(),Number(actor.id),cost,'Lifetime Premium purchase']);
@@ -6087,7 +6102,7 @@ app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
 });
 app.post('/api/shop/premium/request',auth,async(req,res)=>{
   const u=current(req);
-  if(['PREMIUM','MOD','MODERATOR','ADMIN','SUPER_ADMIN','SUPERADMIN','COMMISSOR','INSTRUCTOR','COOWNER','OWNER','DEVELOPER'].includes(String(u.rank).toUpperCase())) return res.status(403).json({error:'Only ranks below Premium may request Premium.'});
+  if(['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:'Only ranks below Premium may request Premium.'});
   await pool.query(`INSERT INTO premium_requests(user_id,status) VALUES($1,'pending')`,[Number(u.id)]);
   const owners=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','developer')`); for(const x of owners.rows)notify(x.id,'staff','Premium requested',`${u.username} requested Premium.`);
   res.json({ok:true,message:'Premium request sent to owner.'});
@@ -6106,18 +6121,18 @@ app.post('/api/premium/cancel',ownerOnly,async(req,res)=>{
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='MEMBER';v.isPremium=false;v.is_premium=false;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='member',is_premium=false,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`DELETE FROM premium_requests WHERE user_id=$1`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post('/api/shop/vip',auth,async(req,res)=>{
+app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
-  if(!plan) return res.status(400).json({error:"Invalid VIP plan."});
-  if(String(u.rank||'').toUpperCase()!=='MEMBER') return res.status(403).json({error:'Higher ranks cannot buy VIP'});
+  if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
+  if(rankSystem.normalize(u.rank)!=='MEMBER') return res.status(403).json({error:'Only User rank can purchase Verified.'});
   if((u.gold||0)<plan.price) return res.status(400).json({error:"Not enough gold."});
-  u.gold-=plan.price; u.rank="VIP";
-  await pool.query(`UPDATE users SET gold=gold-$2,rank='vip',vip_expires_at=CASE WHEN rank='vip' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
+  u.gold-=plan.price; u.rank="VERIFIED";
+  await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
   const row=await pool.query(`SELECT vip_expires_at FROM users WHERE id=$1`,[Number(u.id)]); u.vipExpiresAt=row.rows[0]?.vip_expires_at?new Date(row.rows[0].vip_expires_at).getTime():null;
-  notify(u.id,'vip','VIP purchase',`You bought VIP for ${plan.days} days.`);
-  const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'vip','VIP purchase',`User ${u.username} bought VIP ${plan.days} days package.`);
-  save(); res.json({ok:true,gold:u.gold,vipExpiresAt:u.vipExpiresAt});
+  notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
+  const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
+  save(); res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
 });
 
 app.get('/api/bots',auth,async(req,res)=>{const rows=(await pool.query(`SELECT * FROM bots ORDER BY id`)).rows;res.json({bots:rows});});
@@ -6132,7 +6147,7 @@ app.get('/api/community-rules',auth,(req,res)=>{
 });
 app.put('/api/owner/community-rules',auth,async(req,res)=>{
   const editor=current(req);
-  if(!editor || !["INSTRUCTOR","COMMISSOR","COOWNER","OWNER","DEVELOPER"].includes(String(editor.rank||"").toUpperCase()))return res.status(403).json({error:'Community rules editing requires Commissor rank or higher.'});
+  if(!editor || !["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(editor.rank)))return res.status(403).json({error:'Community rules editing requires Elite rank or higher.'});
   const input=Array.isArray(req.body?.rules)?req.body.rules:[];
   if(input.length>100)return res.status(400).json({error:'You can publish up to 100 rules.'});
   const rules=[];
@@ -6189,7 +6204,7 @@ function commandSettings(){
 }
 function commandAllowed(u,key){
   if(!u)return false;
-  if(String(u.rank||"").toUpperCase()==="DEVELOPER")return true;
+  if(rankSystem.normalize(u.rank)==="DEVELOPER")return true;
   const minimum=commandSettings()[key];
   return !!minimum&&hasRank(u,minimum);
 }
@@ -6204,12 +6219,13 @@ app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
 });
 
 
-const GUIDE_RANKS = ["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
+const GUIDE_RANKS = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
 function normalizeGuideContent(value){
   const all=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
   const out={};
   for(const rank of GUIDE_RANKS){
-    const entries=Array.isArray(all[rank])?all[rank]:[];
+    const legacyKeys={EMERALD:["ROYAL"],MOD:["MODERATOR"],SUPER_ADMIN:["SUPERADMIN"],ELITE:["COMMISSOR","CHIEF_COMMISSOR"],GUARDIAN:["INSTRUCTOR"],VIP:["SVIP","SUPER_VIP"]};
+    const entries=[...(Array.isArray(all[rank])?all[rank]:[]),...(legacyKeys[rank]||[]).flatMap(key=>Array.isArray(all[key])?all[key]:[])];
     out[rank]=entries.slice(0,100).map((item,i)=>({
       id:String(item?.id||("guide-"+Date.now()+"-"+i)),
       title:cleanText(item?.title||"").trim().slice(0,100),
@@ -6225,16 +6241,16 @@ function guideContentStore(){
 }
 app.get("/api/guide",auth,(req,res)=>{
   const u=current(req);if(!u)return res.status(401).json({error:"Please log in."});
-  const rank=String(u.rank||"MEMBER").toUpperCase();
+  const rank=rankSystem.normalize(u.rank);
   res.json({rank,guides:guideContentStore()[rank]||[]});
 });
 app.get("/api/owner/guide/:rank",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase();
+  const rank=rankSystem.normalize(req.params.rank);
   if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
   res.json({rank,guides:guideContentStore()[rank]||[]});
 });
 app.post("/api/owner/guide",auth,coownerOrAbove,async(req,res)=>{
-  const rank=String(req.body.rank||"").toUpperCase(),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
+  const rank=rankSystem.normalize(req.body.rank),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
   if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
   if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
   const store=guideContentStore();if(store[rank].length>=100)return res.status(400).json({error:"This rank already has the maximum of 100 guide entries."});
@@ -6260,16 +6276,16 @@ app.get("/api/owner/command-management",auth,ownerOnly,(req,res)=>{ensureFeature
 app.get("/api/owner/mode-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({modes:{...REQUESTED_MODE_RANKS,...(db.settings?.mode_management||{})}});});
 app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.commandManagement!==undefined){
-    const incoming=req.body.commandManagement, commands={...(db.settings.command_management||{})}, allowed=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"], valid=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER"];
+    const incoming=req.body.commandManagement, commands={...(db.settings.command_management||{})}, allowed=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"], valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid command settings."});
     const seen=new Set();
-    for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>String(x).toUpperCase()).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
+    for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
     db.settings.command_management=commands;
   }
   if(req.body.modeManagement!==undefined){
-    const incoming=req.body.modeManagement,valid=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
+    const incoming=req.body.modeManagement,valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid mode settings."});
-    const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>String(x).toUpperCase()).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
+    const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
   }
 
   if(req.body.systemModeration!==undefined){
@@ -6294,13 +6310,13 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.auditLogVisibility!==undefined){
     const incoming=req.body.auditLogVisibility;
     const keys=["deleted_messages","rank_changes","account_changes","feature_permissions","moderation_actions","reports","room_changes","gold_transactions","site_settings","private_messages","file_uploads","profile_changes","staff_actions"];
-    const allowedRanks=["MEMBER","VIP","PREMIUM","ROYAL","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","INSTRUCTOR","COOWNER","OWNER","DEVELOPER"];
+    const allowedRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid audit log visibility settings."});
     const next={...(db.settings.audit_log_visibility||{})};
     for(const key of keys){
       if(incoming[key]===undefined)continue;
       const rule=incoming[key];
-      const minimumRank=String(rule?.minimumRank||"ADMIN").toUpperCase();
+      const minimumRank=rankSystem.normalize(rule?.minimumRank||"ADMIN");
       if(!rule||typeof rule!=="object"||!allowedRanks.includes(minimumRank))return res.status(400).json({error:"Invalid audit visibility rule for "+key+"."});
       next[key]={enabled:rule.enabled!==false,minimumRank};
     }
@@ -6311,7 +6327,7 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.goldPerMessage!==undefined){db.settings.gold_per_message=Math.max(0,Number(req.body.goldPerMessage)||0);db.settings.goldPerMessage=db.settings.gold_per_message;}
   if(req.body.xpPerMessage!==undefined){db.settings.xp_per_message=Math.max(0,Number(req.body.xpPerMessage)||0);db.settings.xpPerMessage=db.settings.xp_per_message;}
   if(req.body.dailyXpLimit!==undefined){db.settings.daily_xp_limit=Math.max(1,Number(req.body.dailyXpLimit)||500);db.settings.dailyXpLimit=db.settings.daily_xp_limit;}
-  if(req.body.filterAffectedRanks!==undefined) db.settings.filter_affected_ranks=GRANT_RANKS.filter(r=>Array.isArray(req.body.filterAffectedRanks)&&req.body.filterAffectedRanks.map(x=>String(x).toUpperCase()).includes(r));
+  if(req.body.filterAffectedRanks!==undefined) db.settings.filter_affected_ranks=GRANT_RANKS.filter(r=>Array.isArray(req.body.filterAffectedRanks)&&req.body.filterAffectedRanks.map(x=>rankSystem.normalize(x)).includes(r));
   if(req.body.filterMuteDuration!==undefined){db.settings.filter_mute_duration=Math.min(10080,Math.max(1,Number(req.body.filterMuteDuration)||5));db.settings.filterMuteDurationMinutes=db.settings.filter_mute_duration;}
   if(req.body.xpPerLevel!==undefined) db.settings.xpPerLevel=Math.max(10,Number(req.body.xpPerLevel));
   if(req.body.goldPerMinute!==undefined) db.settings.goldPerMinute=Math.max(0,Number(req.body.goldPerMinute));
@@ -6349,7 +6365,7 @@ function normalizeFeatureRanks(v,fallback){if(!Array.isArray(v))return [...fallb
 function featureGrantAllowed(u,key){
   if(!u)return false;
   if(isUserFeatureBlocked(u,key))return false;
-  const rankName=String(u.rank||'MEMBER').toUpperCase()==='USER'?'MEMBER':String(u.rank||'MEMBER').toUpperCase();
+  const rankName=rankSystem.normalize(u.rank);
   if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
@@ -6357,9 +6373,9 @@ function featureGrantAllowed(u,key){
   const alias=aliases[key]||key;
   let configured=db.settings?.feature_grants?.[alias];
   if(!Array.isArray(configured))configured=db.settings?.feature_grants?.[key]||[];
-  return configured.map(x=>String(x).toUpperCase()==='USER'?'MEMBER':String(x).toUpperCase()).includes(rankName);
+  return canonicalRankGrantList(configured).includes(rankName);
 }
-app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:db.settings.feature_grants});});
+app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
 app.get('/api/owner/user/:id/feature-grants',ownerOnly,async(req,res)=>{
   const target=findUser(req.params.id);if(!target)return res.status(404).json({error:"User not found."});
   const {rows}=await pool.query(`SELECT g.feature_name,g.granted,g.granted_by,u.username AS granted_by_username FROM feature_grants g LEFT JOIN users u ON u.id=g.granted_by WHERE g.user_id=$1`,[Number(target.id)]);
@@ -6431,11 +6447,11 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
-  const rank=String(actor.rank||'').toUpperCase();
+  const rank=rankSystem.normalize(actor.rank);
   if((rankOrder[rank]??-1)<(rankOrder.SUPER_ADMIN??6))return res.status(403).json({error:'Username Studio for other accounts requires Super Admin or higher.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own Username Studio for your account.'});
-  if(target.username===DEFAULT_OWNER||String(target.rank||'').toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
-  if((rankOrder[String(target.rank||'').toUpperCase()]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
+  if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
+  if((rankOrder[rankSystem.normalize(target.rank)]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
   const body=req.body||{},validDecorations=['','celestial-wings','shadow-wings','royal-crown','rose-glow','frosted'],validAnimations=['none','glow','pulse','rainbow','shimmer'];
   const color=String(body.usernameColor||body.profileColor||'').trim();
   if(color&&!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:'Choose a valid color.'});
@@ -6590,19 +6606,18 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 });
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
-  const actor=current(req), target=findUser(req.params.id), nr=String(req.body.rank||'');
-  if(!target) return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'staff_rank_assignment')) return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
-  if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username==='Maleficent') return res.status(403).json({error:'Developer account is protected.'});
-  if(!ranks.includes(nr)) return res.status(400).json({error:'Invalid rank.'});
-  const actorRank=String(actor.rank||'MEMBER').toUpperCase();
-  const coownerPower=actorRank==='COOWNER';
-  const ownerPower=actorRank==='OWNER'&&actor.username===DEFAULT_OWNER;
-  const grantCeiling=ownerPower?'COOWNER':(coownerPower?'INSTRUCTOR':'MOD');
-  if(!ownerPower&&rankOrder[String(nr).toUpperCase()]>rankOrder[grantCeiling]) return res.status(403).json({error:'Your rank can assign '+grantCeiling+' or below only.'});
-  if(rankOrder[String(target.rank||'MEMBER').toUpperCase()]>=rankOrder[actorRank]) return res.status(403).json({error:'You cannot change an equal or higher rank.'});
-  const previousRank=String(target.rank||'MEMBER').toUpperCase();
-  target.rank=nr; save(); log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
+  const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
+  if(!target)return res.status(404).json({error:'User not found'});
+  if(!hasFeature(actor,'staff_rank_assignment'))return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
+  if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
+  const actorRank=rankSystem.normalize(actor.rank);
+  const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
+  const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'ELITE':'MOD'));
+  if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
+  if(rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[actorRank])return res.status(403).json({error:'You cannot change an equal or higher rank.'});
+  const previousRank=rankSystem.normalize(target.rank);
+  target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
   try{await sendRankChangeBotDM(target,nr);}catch(err){console.error("Rank-change private message failed:",err.message);}
   res.json({user:safeUser(target)});
 });
@@ -8003,7 +8018,7 @@ function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
   if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"COMMISSOR"))return res.status(403).json({error:"Posting and deleting room announcements requires Commissor or higher."});
+  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Posting and deleting room announcements requires Elite or higher."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
@@ -8036,7 +8051,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
   if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"COMMISSOR"))return res.status(403).json({error:"Deleting announcements requires Commissor or higher."});
+  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Deleting announcements requires Elite or higher."});
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
@@ -8317,11 +8332,11 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
 app.get('/api/staff-points/:id',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
   if(String(actor.id)!==String(target.id)&&!hasRank(actor,'MOD'))return res.status(403).json({error:'Staff points are visible only to the account owner and staff.'});
-  res.json({staffPoints:Math.max(0,Math.floor(Number(target.staffPoints)||0)),canEdit:['OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase())});
+  res.json({staffPoints:Math.max(0,Math.floor(Number(target.staffPoints)||0)),canEdit:['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))});
 });
 app.patch('/api/staff-points/:id',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
-  if(!['OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Only Owner and Developer can edit staff points.'});
+  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Only Owner and Developer can edit staff points.'});
   const value=Number(req.body.points);if(!Number.isSafeInteger(value)||value<0||value>1000000)return res.status(400).json({error:'Enter a whole number from 0 to 1,000,000.'});
   try{const q=await pool.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{staffPoints}',to_jsonb($1::int),true) WHERE id=$2 RETURNING id",[value,Number(target.id)]);if(!q.rowCount)return res.status(404).json({error:'User not found.'});target.staffPoints=value;save();res.json({ok:true,staffPoints:value});}
   catch(e){console.error('[STAFF POINTS] update:',e?.message||e);res.status(500).json({error:'Could not update staff points.'});}
@@ -8335,7 +8350,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
     const resolveInspectionUser=async username=>{try{const q=await pool.query('SELECT id,username,rank FROM users WHERE LOWER(username)=LOWER($1) LIMIT 1',[username]);if(q.rowCount)return q.rows[0];}catch(error){console.error('Private-message inspection account SQL lookup failed:',error?.message||error);}const legacy=(db.users||[]).find(u=>String(u.username||'').toLowerCase()===username.toLowerCase());return legacy?{id:legacy.id,username:legacy.username,rank:legacy.rank}:null;};
     const first=await resolveInspectionUser(username1);if(!first)return res.status(404).json({error:'User not found: '+username1});
     const users=[first];let sql='',params=[];
-    const canInspectTarget=target=>String(actor.id)===String(target.id)||((rankOrder[String(target.rank||'').toUpperCase()]??999)<(rankOrder[String(actor.rank||'').toUpperCase()]??-1));
+    const canInspectTarget=target=>String(actor.id)===String(target.id)||((rankOrder[rankSystem.normalize(target.rank)]??999)<(rankOrder[rankSystem.normalize(actor.rank)]??-1));
     if(!canInspectTarget(first))return res.status(403).json({error:'You can only inspect your own messages or messages belonging to users strictly below your rank.'});
     if(username2){const second=await resolveInspectionUser(username2);if(!second)return res.status(404).json({error:'User not found: '+username2});if(!canInspectTarget(second))return res.status(403).json({error:'You cannot inspect messages involving an equal-rank or higher-rank staff member.'});users.push(second);sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE ((m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1))';params=[first.id,second.id];}
     else{sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 OR m.receiver_id=$1)';params=[first.id];}

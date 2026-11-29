@@ -409,7 +409,7 @@ async function loadState(defaultState) {
     username: row.username,
     password: row.password,
     passwordHash: row.password && row.password.startsWith("$2") ? row.password : undefined,
-    rank: (String(row.rank || "member").toUpperCase()==="USER"?"MEMBER":String(row.rank || "member").toUpperCase()),
+    rank: require("./public/rank-system.js").normalize(row.rank),
     gold: Number(row.gold || 0),
     diamonds: Number(row.diamonds || 0),
     xp: Number(row.xp || 0),

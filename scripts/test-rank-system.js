@@ -1,0 +1,31 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const ranks=require("../public/rank-system.js");
+assert.equal(ranks.definitions.length,13);
+assert.deepEqual(ranks.definitions.map(x=>x.key),[
+  "MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"
+]);
+for(const [legacy,canonical] of Object.entries({
+  USER:"MEMBER",SVIP:"VIP",SUPER_VIP:"VIP",CLASSIC:"MEMBER",ROYAL:"EMERALD",
+  MODERATOR:"MOD",SUPERADMIN:"SUPER_ADMIN",COMMISSOR:"ELITE",CHIEF_COMMISSOR:"ELITE",INSTRUCTOR:"GUARDIAN"
+}))assert.equal(ranks.normalize(legacy),canonical,legacy);
+for(const def of ranks.definitions)assert.equal(ranks.normalize(def.key),def.key);
+assert.equal(ranks.labels.EMERALD,"Emerald");
+assert.equal(ranks.icons.GUARDIAN,"🪽");
+assert.equal(ranks.get("EMERALD").type,"exclusive_user");
+assert.equal(ranks.isStaff("ELITE"),true);
+assert.equal(ranks.isStaff("VERIFIED"),false);
+assert.ok(ranks.order.VERIFIED>ranks.order.VIP&&ranks.order.VERIFIED<ranks.order.PREMIUM);
+assert.ok(ranks.order.EMERALD>ranks.order.PREMIUM&&ranks.order.EMERALD<ranks.order.MOD);
+const server=fs.readFileSync("server.js","utf8");
+assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANKS\.slice\(1\),premium:GRANT_RANKS\.slice\(3\),emerald:GRANT_RANKS\.slice\(4\),mod:GRANT_RANKS\.slice\(5\),admin:GRANT_RANKS\.slice\(6\),superAdmin:GRANT_RANKS\.slice\(7\),elite:GRANT_RANKS\.slice\(8\),guardian:GRANT_RANKS\.slice\(9\),coowner:GRANT_RANKS\.slice\(10\),owner:GRANT_RANKS\.slice\(11\)\}/);
+assert.match(server,/rank_catalog_migration_version/);
+assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
+assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
+// Policy-version migration must preserve explicit Owner Space customizations.
+const migration=server.slice(server.indexOf("if(Number(db.settings.feature_grant_policy_version"),server.indexOf("function ensureFeaturePermissions"));
+assert.doesNotMatch(migration,/db\.settings\.feature_grants\[key\]=\[\.\.\.ranks\]/);
+assert.match(migration,/if\(!db\.settings\.command_management\[key\]\)/);
+assert.match(migration,/if\(!Array\.isArray\(db\.settings\.mode_management\[key\]\)\)/);
+assert.match(migration,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/);
+console.log("Rank-system tests passed.");

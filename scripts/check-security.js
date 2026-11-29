@@ -44,8 +44,8 @@ assert.match(server, /equippedCosmetics:Array\.isArray\(u\.equippedCosmetics\)/,
   "equipped cosmetics must be included in safe profile data");
 assert.match(server, /u\.equippedCosmetics=equipped\.rows/,
   "equipping a cosmetic must update the live profile state");
-assert.match(fs.readFileSync("public/app.js", "utf8"), /equipped-profile-frame[\s\S]*equipped-profile-badge/,
-  "profile UI must render equipped frames and badges");
+assert.match(fs.readFileSync("public/app.js", "utf8"), /equipped-profile-frame[\s\S]*big-avatar/,
+  "profile UI must render the equipped avatar frame around the avatar");
 assert.match(server, /Owner private-message inspection failed/,
   "owner private-message inspection must report database failures clearly");
 assert.match(server, /sender_username:row\.sender_username\|\|data\.fromUsername/,
@@ -86,8 +86,8 @@ assert.match(activeClient, /state\.socket\.on\("message"/,
   "the browser must subscribe to Socket.IO room-message events");
 assert.match(activeClient, /state\.socket\.on\("dm"/,
   "the browser must subscribe to Socket.IO private-message events");
-assert.match(activeClient, /function startActiveDMMessageBackgroundSync\(\)[\s\S]*?setInterval\(async\(\)=>[\s\S]*?refreshActiveDMMessageList\(peerId\)[\s\S]*?\},2000\)/,
-  "the active private conversation must have single-flight recovery for missed realtime events");
+assert.match(activeClient, /function startActiveDMMessageBackgroundSync\(\)[\s\S]*?setInterval\(async\(\)=>[\s\S]*?activeDMSyncInFlight[\s\S]*?refreshActiveDMMessageList\(peerId\)[\s\S]*?\},8000\)/,
+  "the active private conversation must have guarded background recovery for missed realtime events");
 assert.match(activeClient, /startActiveDMMessageBackgroundSync\(\)/,
   "active private-message recovery must start after login");
 assert.match(server, /app\.post\(["']\/api\/news["'][\s\S]*?io\.emit\(["']news["']\)/,
@@ -133,12 +133,13 @@ assert.ok(
   "a valid signed client token must be resolved before a possibly stale cookie session"
 );
 
-const doodleSaveStart = app.indexOf("$('doodleSave')?.addEventListener");
-const doodleSendStart = app.indexOf("$('doodleSend')?.addEventListener", doodleSaveStart);
-assert.ok(doodleSaveStart >= 0 && doodleSendStart > doodleSaveStart,
-  "Doodle Studio save and send handlers must exist");
-assert.match(app.slice(doodleSaveStart, doodleSendStart), /await loadDoodleLibrary\(\)/,
-  "saving a doodle must refresh the saved-drawings library immediately");
+const doodle = fs.readFileSync("public/doodle-studio.js", "utf8");
+assert.match(doodle, /doodleStudioSave["']?\)?\.onclick=saveDoodle/,
+  "Doodle Studio save button must be wired to its save handler");
+assert.match(doodle, /doodleStudioShare["']?\)?\.onclick=shareToChat/,
+  "Doodle Studio send button must be wired to its chat-share handler");
+assert.match(doodle, /status\(["']Saved to your private gallery\.?["']\)[\s\S]*?await loadGallery\(\)/,
+  "saving a doodle must refresh the saved gallery immediately");
 
 const staffNoteReadStart = server.indexOf("app.get('/api/admin/profile-note/:userId'");
 const staffNoteReadEnd = server.indexOf("\n", staffNoteReadStart);
@@ -156,14 +157,12 @@ const staffAccessStart = server.indexOf("function canAccessStaffTarget(actor,tar
 const staffAccessEnd = server.indexOf("\n}", staffAccessStart);
 assert.ok(staffAccessStart >= 0 && staffAccessEnd > staffAccessStart,
   "shared staff-target authorization helper must exist");
-const rankListStart = server.indexOf("const ranks=[");
-const rankListEnd = server.indexOf("];", rankListStart);
-assert.ok(rankListStart >= 0 && rankListEnd > rankListStart,
-  "role ordering must exist for staff-target policy tests");
-const rankNames = [...server.slice(rankListStart, rankListEnd).matchAll(/\"([A-Z_]+)\"/g)].map(match => match[1]);
+const rankCatalog = require("../public/rank-system.js");
+const rankNames = rankCatalog.definitions.map(rank => rank.key);
 const vm = require("node:vm");
 const policyContext = {
-  rankOrder: Object.fromEntries(rankNames.map((rank, index) => [rank, index])),
+  rankSystem: rankCatalog,
+  rankOrder: rankCatalog.order,
   DEFAULT_OWNER: "Maleficent"
 };
 vm.runInNewContext(`${server.slice(staffAccessStart, staffAccessEnd + 2)}\nglobalThis.canAccessStaffTarget = canAccessStaffTarget;`, policyContext);
@@ -175,6 +174,8 @@ assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "OWNER"}, {id: "
   "the Developer account must remain protected from lower-ranked staff");
 assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "MOD"}, {id: "2", rank: "UNKNOWN"}), false,
   "unknown target ranks must fail closed");
+assert.equal(policyContext.canAccessStaffTarget({id: "1", rank: "UNKNOWN"}, {id: "2", rank: "MEMBER"}), false,
+  "unknown actor ranks must fail closed");
 
 console.log("Staff note rank-access regression checks passed.");
 
@@ -271,7 +272,7 @@ for (const route of [
     `private room route ${route} must require a verified room session`);
 }
 
-const joinClientStart = app.indexOf("async function joinRoom(id) {");
+const joinClientStart = app.indexOf("async function joinRoom(id");
 const joinClientEnd = app.indexOf("\nfunction ", joinClientStart + 1);
 const joinClient = app.slice(joinClientStart, joinClientEnd);
 assert.ok(joinClientStart >= 0 && joinClientEnd > joinClientStart, "client room-join flow must exist");
@@ -411,7 +412,7 @@ assert.ok(roomCreateStart>=0&&roomCreateEnd>roomCreateStart,"room creation modal
 const roomCreateSource=app.slice(roomCreateStart,roomCreateEnd);
 assert.match(roomCreateSource,/id="rVisibility"[\s\S]*Secret Society — hidden, invitation key required/,
   "room creation must visibly offer numeric-code secret rooms");
-assert.match(roomCreateSource,/public:\$\("rVisibility"\)\.value!=="secret"/,
+assert.match(roomCreateSource,/form\.append\("public",String\([\s\S]*rVisibility[\s\S]*secret/,
   "secret-room creation must persist private visibility through the existing room API");
 assert.match(roomCreateSource,/showInvite\(created\.room\)/,
   "creating a secret room must display its numeric room code");
@@ -461,8 +462,10 @@ const friendsFeedStart=server.indexOf("app.get('/api/wall/friends'");
 const friendsFeedEnd=server.indexOf("app.post('/api/wall/:id/save'",friendsFeedStart);
 assert.ok(friendsFeedStart>=0&&friendsFeedEnd>friendsFeedStart,"accepted-friends feed route must exist");
 const friendsFeedRoute=server.slice(friendsFeedStart,friendsFeedEnd);
-assert.match(friendsFeedRoute,/status\|\|''\)\.toUpperCase\(\)==='ACCEPTED'/,
-  "Friends Activity must include accepted friends only");
+assert.match(server,/function acceptedWallFriendIds\(userId\)[\s\S]*?status\|\|''\)\.toUpperCase\(\)==='ACCEPTED'/,
+  "Friends Activity must derive its feed recipients from accepted friendships");
+assert.match(friendsFeedRoute,/acceptedWallFriendIds\(userId\)/,
+  "Friends Activity must use the accepted-friends helper");
 assert.match(friendsFeedRoute,/w\.user_id=ANY\(\$1::int\[\]\)/,
   "Friends Activity must query only accepted friends' posts");
 assert.match(server,/Your rank cannot create wall posts/,
@@ -508,6 +511,6 @@ assert.ok(indexHtml.includes('id="onlineUsers"') && !activeClient.includes('$("u
   "the retired Users search binding must not crash startup when the People panel is used");
 assert.match(activeClient,/if\(state\.view==="users"\)[\s\S]*?renderOnline\("all"\)/,
   "Find People navigation must open the current People panel");
-assert.match(activeClient,/const requestPremiumButton=\$\('requestPremium'\);if\(requestPremiumButton\)/,
+assert.match(activeClient,/const requestPremiumButton=mcGetById\(['"]requestPremium['"]\);if\(requestPremiumButton\)/,
   "rank-restricted shop views must not dereference a missing Premium request button");
 console.log("Session revocation, upload validation, TLS and social privacy checks passed.");
