@@ -1037,7 +1037,7 @@ async function findBannedAccountLink(req,excludeUserId=null){
   if(!normalized||privateV4||privateV6)return null;
   const q=await pool.query(`SELECT u.id,u.username,COUNT(*)::int AS matching_events
     FROM users u JOIN user_ip_history h ON h.user_id=u.id
-    WHERE u.banned=true AND host(h.ip_address)=$1 AND h.user_agent=$2 AND u.id<>COALESCE($3,0)
+    WHERE COALESCE(u.profile_data->>'banned','false')='true' AND host(h.ip_address)=$1 AND h.user_agent=$2 AND u.id<>COALESCE($3,0)
     GROUP BY u.id,u.username HAVING COUNT(*)>=2
     ORDER BY COUNT(*) DESC LIMIT 1`,[normalized,ua,excludeUserId?Number(excludeUserId):null]);
   return q.rows[0]||null;
@@ -2007,7 +2007,7 @@ app.post(
         u.banned=true;
         u.banReason="Automatic linked-account ban: repeated public IP and browser signature match with banned account @"+bannedLink.username;
         u.online=false;
-        await pool.query("UPDATE users SET banned=true,ban_reason=$2 WHERE id=$1",[Number(u.id),u.banReason]).catch(()=>{});
+        await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('banned',true,'banReason',$2) WHERE id=$1",[Number(u.id),u.banReason]).catch(err=>console.error("[BANNED_ACCOUNT_LINK] Ban persistence failed:",err?.message||err));
         db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:u.id,action:"BAN",reason:u.banReason,expiresAt:null});
         systemAudit({target:u.id,actor:"SYSTEM",action:"BAN",reason:u.banReason,source:"banned-account-link-login",durationMinutes:0});
         notify(u.id,"moderation","Account automatically banned",u.banReason);
