@@ -4780,7 +4780,7 @@ function renderUserProfileModal(user,data={}){
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
   const liked=!!data.likedByMe;
-  modal(`<div class="profile-modal kp-public-profile" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
+  modal(`<div class="profile-modal kp-public-profile mc-profile-border-${esc(String(user.profileBorderId||'default').replace(/[^a-z0-9-]/gi,''))}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
     <div class="profile-banner" ${bannerStyle}>
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar(user,'big-avatar')}</div>
@@ -6483,6 +6483,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:canEditUsername||canModify},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:'Browse, buy and equip name stickers',show:self},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Borders',desc:'Browse, buy and equip profile borders',show:self},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:self||canModify},
@@ -6498,6 +6499,7 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
   mcGetById('animatedNameStickers')?.addEventListener('click',()=>openAnimatedNameStickers());
+  mcGetById('profileBorders')?.addEventListener('click',()=>openProfileBorders());
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
   mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
   mcGetById('editDetails')?.addEventListener('click',()=>openAccountDetailsEditor(self?null:user));
