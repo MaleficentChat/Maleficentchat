@@ -12569,3 +12569,4 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-name-sticker-accessory{display:inline-block;width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-left:3px;flex:0 0 auto;animation:mc-name-sticker-float 2.8s ease-in-out infinite}
 @keyframes mc-name-sticker-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .profile-name .mc-name-sticker-accessory{width:25px;height:25px;margin-left:5px}
+.name-sticker-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:15px;font-weight:700}.name-sticker-shop-heading span{color:#d5ae4e;font-size:13px;white-space:nowrap}
