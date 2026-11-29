@@ -186,7 +186,8 @@ const fmt = t => {
 
 const rank = r => {
   const normalized=rankSystem.normalize(r);
-  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}"><span class="mc-rank-badge-icon" aria-hidden="true"><img class="mc-rank-art" src="/rank-badges/${normalized.toLowerCase()}.svg" alt="" loading="lazy" onerror="this.hidden=true"></span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span><span class="mc-rank-badge-shine" aria-hidden="true"></span></span>`;
+  const glyph=rankSystem.icon(normalized);
+  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}"><span class="mc-rank-badge-icon" aria-hidden="true"><img class="mc-rank-art" src="/rank-badges/${normalized.toLowerCase()}.svg" alt="" decoding="async" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="mc-rank-art-fallback" hidden>${glyph}</span></span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span><span class="mc-rank-badge-shine" aria-hidden="true"></span></span>`;
 };
 
 
