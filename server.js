@@ -1073,6 +1073,15 @@ async function auth(req,res,next){
       error:"Login required"
     });
   }
+  // Expire only timed User-tier purchases (legacy VIP or Verified). Permanent
+  // VIPs without an expiry and Premium/staff/leadership ranks are untouched.
+  const timedRank=rankSystem.normalize(u.rank);
+  const timedExpiry=Number(u.vipExpiresAt||u.vip_expires_at||0);
+  if((timedRank==='VIP'||timedRank==='VERIFIED')&&timedExpiry>0&&timedExpiry<=Date.now()){
+    u.rank='MEMBER';u.vipExpiresAt=null;u.vip_expires_at=null;
+    await pool.query("UPDATE users SET rank='member',vip_expires_at=NULL WHERE id=$1",[Number(u.id)]);
+    save();
+  }
   const tokenClaims=tokenClaimsFromRequest(req);
   const matchingToken=tokenClaims&&String(tokenClaims.sub)===String(u.id)?tokenClaims:null;
   const sessionUid=req.session?.userId;
