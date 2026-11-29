@@ -3404,11 +3404,20 @@ function openMCImageViewer(src,alt="Image"){
  const onKey=e=>{if(e.key==="Escape")dismiss();};
  close.addEventListener("click",dismiss);viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss();});document.addEventListener("keydown",onKey);
 }
+// Capture image taps before message-level handlers (reply/menu) can intercept them.
 document.addEventListener("click",event=>{
  const image=event.target instanceof Element?event.target.closest("[data-mc-image-view]"):null;
  if(!image)return;
- event.preventDefault();event.stopPropagation();openMCImageViewer(image.currentSrc||image.src,image.alt||"Image");
-});
+ event.preventDefault();event.stopPropagation();
+ openMCImageViewer(image.currentSrc||image.src,image.alt||"Image");
+},true);
+document.addEventListener("keydown",event=>{
+ if(event.key!=="Enter"&&event.key!==" ")return;
+ const image=event.target instanceof Element?event.target.closest("[data-mc-image-view]"):null;
+ if(!image)return;
+ event.preventDefault();event.stopPropagation();
+ openMCImageViewer(image.currentSrc||image.src,image.alt||"Image");
+},true);
 
 function youtubePreviewHTML(videoId, title="YouTube video") {
   const id=String(videoId||"");
