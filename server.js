@@ -5424,6 +5424,16 @@ async function ensureAdminLogsTable(){
   await pool.query("CREATE TABLE IF NOT EXISTS admin_logs(id BIGSERIAL PRIMARY KEY,action_type TEXT NOT NULL DEFAULT 'ACTION',performed_by BIGINT,target_user_id BIGINT,details JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await pool.query('CREATE INDEX IF NOT EXISTS admin_logs_created_at_idx ON admin_logs(created_at DESC,id DESC)');
 }
+app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
+  if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
+  try{
+    await ensureAdminLogsTable();
+    const deleted=await pool.query("DELETE FROM admin_logs");
+    db.moderationHistory=[];
+    save();
+    res.json({ok:true,cleared:Number(deleted.rowCount||0)});
+  }catch(error){console.error("Audit log clearing failed:",error);res.status(500).json({error:"Could not clear audit logs."});}
+});
 app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   const actor=current(req);
   if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
