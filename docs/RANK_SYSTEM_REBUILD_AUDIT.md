@@ -104,7 +104,10 @@ This document records the audit starting point; it does not claim the rebuild or
 - Replaced the gold-funded temporary VIP purchase cards in the client shop with Verified rank purchase cards, retaining the same duration/Gold price plans.
 - New purchase API: `POST /api/shop/verified`; legacy `POST /api/shop/vip` is kept as a compatibility alias, but it now grants Verified.
 - Purchase is restricted to canonical User rank, subtracts Gold, sets `rank='verified'`, and stores expiry in the existing `vip_expires_at` column (legacy column name retained to avoid a risky data migration).
-- Expiry logic now expires both old VIP and Verified timed purchases, preserving existing old VIP accounts instead of leaving them indefinitely timed.
+- Authenticated requests now expire timed VIP/Verified purchases when `vip_expires_at` passes, resetting only those timed user-tier ranks to User. VIP without an expiry and Premium/staff ranks are not downgraded. The legacy expiry column remains unchanged.
 - Rank shop labels changed from Premium/SVIP to Rank Shop; explanatory text now mentions Verified.
 - Existing plan prices/durations unchanged: 200 Gold/7 days, 2,000/30 days, 5,000/90 days, 10,000/365 days.
 - No deployment performed. Source changes committed on the rebuild branch only; runtime/database validation remains outstanding.
+
+- Follow-up fix: rank shop eligibility now uses canonical normalization (legacy `USER` and `MEMBER` aliases both qualify), and plan buttons use the API's numeric `days` field instead of parsing plan labels. On successful purchase, client state is updated to Verified and receives the expiry timestamp so it cannot keep displaying purchase cards as eligible.
+- The Verified purchase API response now includes canonical `rank` and `verifiedExpiresAt` fields.
