@@ -486,14 +486,14 @@ assert.match(server, /socket\.use\(\(packet,next\)=>[\s\S]*authVersionCheckedAt/
   "already-connected Socket.IO clients must revalidate account-wide token revocation");
 
 const developerLookupStart=server.indexOf('app.get("/api/developer/network-security/lookup"');
-const developerLookupEnd=server.indexOf("\\n});",developerLookupStart);
+const developerLookupEnd=server.indexOf("\n});",developerLookupStart);
 assert.ok(developerLookupStart>=0&&developerLookupEnd>developerLookupStart,"Developer IP lookup route must exist");
 const developerLookupRoute=server.slice(developerLookupStart,developerLookupEnd);
-assert.match(developerLookupRoute,/riskScore:Math\\.min\\(100/,"Developer IP lookup must return a local risk score");
-assert.match(developerLookupRoute,/riskSignals:signals/,"Developer IP lookup must return explanatory risk signals");
-assert.match(developerLookupRoute,/network\\.vpnDetected/,"Developer IP lookup must include VPN/proxy signals when available");
-assert.equal((server.match(/app\\.get\\(["']\\/api\\/developer\\/network-security\\/lookup["']/g)||[]).length,1,"Developer IP lookup must have one active route handler");
-assert.equal((server.match(/app\\.post\\(["']\\/api\\/me\\/profile-music["']/g)||[]).length,1,"Profile music upload must have one active route handler");
+assert.ok(developerLookupRoute.includes("riskScore:Math.min(100"),"Developer IP lookup must return a local risk score");
+assert.ok(developerLookupRoute.includes("riskSignals:signals"),"Developer IP lookup must return explanatory risk signals");
+assert.ok(developerLookupRoute.includes("network.vpnDetected"),"Developer IP lookup must include VPN/proxy signals when available");
+assert.equal(server.split('app.get("/api/developer/network-security/lookup"').length-1,1,"Developer IP lookup must have one active route handler");
+assert.equal(server.split('app.post("/api/me/profile-music"').length-1,1,"Profile music upload must have one active route handler");
 
 assert.match(server, /const safeInlineMime=/,
   "legacy active-content uploads must never be served inline");
