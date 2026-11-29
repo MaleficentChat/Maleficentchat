@@ -1511,6 +1511,7 @@ ensureFeaturePermissions();
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
+  "https://maleficentchat-74cd.onrender.com",
   "https://maleficentchat.onrender.com",
   "https://maleficent-chat.onrender.com",
   "https://maleficent-chat-4cce7c68.base44.app",
