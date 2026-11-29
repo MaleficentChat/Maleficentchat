@@ -1679,13 +1679,13 @@ function openRoomsMorePanel(){
     dashboard=document.createElement("div");
     dashboard.id="roomsMoreDashboard";
     dashboard.className="rooms-more-dashboard";
-    dashboard.innerHTML='<button type="button" data-room-dashboard-action="refresh">⟳ Refresh</button>';
+    dashboard.innerHTML='<button type="button" data-room-dashboard-action="refresh">⟳ Refresh</button><button type="button" data-room-dashboard-action="create">＋ Create Room</button><button type="button" data-room-dashboard-action="hidden">🔒 Hidden Rooms</button>';
     content.insertBefore(dashboard,content.firstChild);
     dashboard.addEventListener("click",async event=>{
       const btn=event.target.closest("[data-room-dashboard-action]");
       if(!btn)return;
       const action=btn.dataset.roomDashboardAction;
-      if(action==="refresh"){
+      if(action==="hidden"){const toggle=mcGetById("hiddenRoomsToggle");if(toggle){toggle.click();mcGetById("roomCodeSearch")?.focus({preventScroll:true});}return;}\n      if(action==="create"){const create=mcGetById("newRoom");if(create&&!create.classList.contains("hidden"))create.click();else toast("Room creation is unavailable for this account.");return;}\n      if(action==="refresh"){
         btn.disabled=true;btn.textContent="⟳ Refreshing…";
         try{
           await loadRooms();
