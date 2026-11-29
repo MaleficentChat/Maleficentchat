@@ -260,6 +260,13 @@ function hasRank(u,r){
 // Staff may inspect or manage staff-only records only for accounts strictly below their rank.
 function canAccessStaffTarget(actor,target){
   if(!actor||!target||String(actor.id)===String(target.id))return false;
+  const rankKey=value=>String(value||"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  const isKnownRank=value=>{
+    const key=rankKey(value);
+    return Object.prototype.hasOwnProperty.call(rankSystem.aliases,key)||Object.prototype.hasOwnProperty.call(rankSystem.order,key);
+  };
+  // Unknown rank values must fail closed instead of normalizing to Member.
+  if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
   const actorRank=rankSystem.normalize(actor.rank), targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
