@@ -12398,3 +12398,29 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .owner-filter-rank-option{display:block;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text,#fff);text-align:left;cursor:pointer}
 .owner-filter-rank-option.selected{border-color:var(--accent,#c5a34a);background:var(--accent-soft,rgba(197,163,74,.15));font-weight:700}
 .owner-filter-rank-option.selected::after{content:'✓';float:right;color:var(--accent-2,#e6c66b)}
+
+
+/* Fix compact avatar popup width: avoid the conflicting 50vw rule that made it too narrow. */
+#modal:has(.quick-user-card){padding:12px!important;align-items:flex-end!important;justify-content:center!important;}
+#modal:has(.quick-user-card) .modal-card{
+  width:min(340px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  max-height:min(72dvh,620px)!important;
+  margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+#modal:has(.quick-user-card) .quick-user-card{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  max-height:min(72dvh,620px)!important;
+  overflow-y:auto!important;
+}
+#modal:has(.quick-user-card) .quick-user-row{white-space:normal!important;}
+@media(max-width:600px){
+  #modal:has(.quick-user-card) .modal-card{width:min(340px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;}
+}
