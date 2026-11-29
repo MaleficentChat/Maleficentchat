@@ -2787,7 +2787,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,permissionNeeded))return res.status(403).json({error:"Your room role does not have permission to "+(role==="USER"?"manage or remove room staff.":"assign room ranks.")});
   if(role!=="USER"&&(!Array.isArray(db.settings?.feature_grants?.room_rank_assign)||!db.settings.feature_grants.room_rank_assign.length))return res.status(403).json({error:"Room-rank assignment is disabled in Feature Granting."});
   if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
-  const targetGlobalRank=String(target.rank||"MEMBER").toUpperCase();
+  const targetGlobalRank=rankSystem.normalize(target.rank);
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||String(target.username||"").toLowerCase()==="maleficent";
   if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change room ranks for an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
@@ -3171,7 +3171,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandDefs=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
     if(typedCommand==="guide"){
       if(args)return res.status(400).json({error:"Use /guide without extra text."});
-      const rank=String(u.rank||"MEMBER").toUpperCase();
+      const rank=rankSystem.normalize(u.rank);
       const commandSettings=db.settings?.command_management||{};
       const descriptions={
         rose:{usage:"/rose [username]",description:"Send a rose to yourself or another user."},
@@ -3209,8 +3209,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandKey=commandDefs.find(key=>String(commandSettings[key]?.name||key).toLowerCase()===typedCommand)||typedCommand;
     if(commandDefs.includes(commandKey)){
       const config=commandSettings[commandKey],allowedRanks=(commandKey==="bank"||commandKey==="convert")?RANK_TIERS.all:(Array.isArray(config?.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[commandKey]||RANK_TIERS.all));
-      const actorRank=String(u.rank||"MEMBER").toUpperCase();
-      if(actorRank!=="DEVELOPER"&&!allowedRanks.includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
+      const actorRank=rankSystem.normalize(u.rank);
+      if(actorRank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
     }
     const canonicalCommand=commandKey;
 
@@ -4277,7 +4277,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
     const construction=db.settings?.under_construction||{};
-    if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(String(u.rank||"").toUpperCase()))return res.status(503).json({error:"The site is under construction."});
+    if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))return res.status(503).json({error:"The site is under construction."});
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const m={id:id(),from:u.id,to:v.id,text:message.slice(0,4000),attachment:null,replyTo:null,time:Date.now(),read:false,delivered:true};
@@ -4497,7 +4497,7 @@ app.post('/api/wallet/convert',auth,async(req,res)=>{
   }catch(error){console.error('Wallet conversion failed:',error);res.status(500).json({error:'Could not convert Diamonds right now.'});}
 });
 app.post('/api/wallet/reward',auth,async(req,res)=>{
-  const actor=current(req),rank=String(actor.rank||'').toUpperCase();
+  const actor=current(req),rank=rankSystem.normalize(actor.rank);
   if(!['COOWNER','OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only Coowner, Owner and Developer can grant Gold or Diamond rewards.'});
   const currency=String(req.body?.currency||'DIAMONDS').toUpperCase();
   if(!['DIAMONDS','GOLD'].includes(currency))return res.status(400).json({error:'Choose Gold or Diamonds.'});
@@ -5521,7 +5521,7 @@ app.post('/api/staff/applications/:id/reject',auth,featureAllowed('view_staff_da
 });
 app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   const actor=current(req);
-  if(String(actor.rank||'').toUpperCase()!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
+  if(rankSystem.normalize(actor.rank)!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
   try{
     await ensureStaffApplicationsTable();
     const q=await pool.query('DELETE FROM staff_applications WHERE id=$1 RETURNING username',[req.params.id]);
@@ -5860,7 +5860,7 @@ app.post('/api/wall/:id/save',auth,async(req,res)=>{
   res.json({ok:true,saved:!existing.rowCount});
 });
 app.post('/api/wall/:id/feature',auth,async(req,res)=>{
-  const u=current(req),rank=String(u.rank||'').toUpperCase();
+  const u=current(req),rank=rankSystem.normalize(u.rank);
   if(!hasFeature(u,'pin_news')&&!['OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only authorized staff can feature community posts.'});
   const postId=Number(req.params.id),featured=req.body?.featured===true;
   if(!Number.isSafeInteger(postId)||postId<1)return res.status(400).json({error:'Invalid post id.'});
@@ -5884,9 +5884,9 @@ app.post('/api/wall/:id/reaction',auth,async(req,res)=>{
   res.json({ok:true,reacted:!existing.rowCount});
 });
 async function wallPostHandler(req,res){
-  const u=current(req), grants=db.settings?.feature_grants?.wall_post||["OWNER","ADMIN"], rank=String(u.rank||'').toUpperCase();
+  const u=current(req), grants=canonicalRankGrantList(db.settings?.feature_grants?.wall_post||["OWNER","ADMIN"]), rank=rankSystem.normalize(u.rank);
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(String(u.rank).toUpperCase()!=="DEVELOPER" && u.username!==DEFAULT_OWNER&&!grants.map(x=>String(x).toUpperCase()).includes(rank))return res.status(403).json({error:"Your rank cannot create wall posts."});
+  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && u.username!==DEFAULT_OWNER&&!grants.map(x=>rankSystem.normalize(x)).includes(rank))return res.status(403).json({error:"Your rank cannot create wall posts."});
   const content=cleanText(req.body.content||"").trim().slice(0,5000), media=req.file;
   const audience=String(req.body.audience||'friends')==='close_friends'?'close_friends':'friends';
   await ensureCloseFriendsTable();
@@ -6431,11 +6431,11 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
-  const rank=String(actor.rank||'').toUpperCase();
+  const rank=rankSystem.normalize(actor.rank);
   if((rankOrder[rank]??-1)<(rankOrder.SUPER_ADMIN??6))return res.status(403).json({error:'Username Studio for other accounts requires Super Admin or higher.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own Username Studio for your account.'});
-  if(target.username===DEFAULT_OWNER||String(target.rank||'').toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
-  if((rankOrder[String(target.rank||'').toUpperCase()]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
+  if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
+  if((rankOrder[rankSystem.normalize(target.rank)]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
   const body=req.body||{},validDecorations=['','celestial-wings','shadow-wings','royal-crown','rose-glow','frosted'],validAnimations=['none','glow','pulse','rainbow','shimmer'];
   const color=String(body.usernameColor||body.profileColor||'').trim();
   if(color&&!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:'Choose a valid color.'});
@@ -8316,11 +8316,11 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
 app.get('/api/staff-points/:id',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
   if(String(actor.id)!==String(target.id)&&!hasRank(actor,'MOD'))return res.status(403).json({error:'Staff points are visible only to the account owner and staff.'});
-  res.json({staffPoints:Math.max(0,Math.floor(Number(target.staffPoints)||0)),canEdit:['OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase())});
+  res.json({staffPoints:Math.max(0,Math.floor(Number(target.staffPoints)||0)),canEdit:['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))});
 });
 app.patch('/api/staff-points/:id',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
-  if(!['OWNER','DEVELOPER'].includes(String(actor.rank||'').toUpperCase()))return res.status(403).json({error:'Only Owner and Developer can edit staff points.'});
+  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Only Owner and Developer can edit staff points.'});
   const value=Number(req.body.points);if(!Number.isSafeInteger(value)||value<0||value>1000000)return res.status(400).json({error:'Enter a whole number from 0 to 1,000,000.'});
   try{const q=await pool.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{staffPoints}',to_jsonb($1::int),true) WHERE id=$2 RETURNING id",[value,Number(target.id)]);if(!q.rowCount)return res.status(404).json({error:'User not found.'});target.staffPoints=value;save();res.json({ok:true,staffPoints:value});}
   catch(e){console.error('[STAFF POINTS] update:',e?.message||e);res.status(500).json({error:'Could not update staff points.'});}
@@ -8334,7 +8334,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
     const resolveInspectionUser=async username=>{try{const q=await pool.query('SELECT id,username,rank FROM users WHERE LOWER(username)=LOWER($1) LIMIT 1',[username]);if(q.rowCount)return q.rows[0];}catch(error){console.error('Private-message inspection account SQL lookup failed:',error?.message||error);}const legacy=(db.users||[]).find(u=>String(u.username||'').toLowerCase()===username.toLowerCase());return legacy?{id:legacy.id,username:legacy.username,rank:legacy.rank}:null;};
     const first=await resolveInspectionUser(username1);if(!first)return res.status(404).json({error:'User not found: '+username1});
     const users=[first];let sql='',params=[];
-    const canInspectTarget=target=>String(actor.id)===String(target.id)||((rankOrder[String(target.rank||'').toUpperCase()]??999)<(rankOrder[String(actor.rank||'').toUpperCase()]??-1));
+    const canInspectTarget=target=>String(actor.id)===String(target.id)||((rankOrder[rankSystem.normalize(target.rank)]??999)<(rankOrder[rankSystem.normalize(actor.rank)]??-1));
     if(!canInspectTarget(first))return res.status(403).json({error:'You can only inspect your own messages or messages belonging to users strictly below your rank.'});
     if(username2){const second=await resolveInspectionUser(username2);if(!second)return res.status(404).json({error:'User not found: '+username2});if(!canInspectTarget(second))return res.status(403).json({error:'You cannot inspect messages involving an equal-rank or higher-rank staff member.'});users.push(second);sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE ((m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1))';params=[first.id,second.id];}
     else{sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 OR m.receiver_id=$1)';params=[first.id];}
