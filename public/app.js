@@ -2455,7 +2455,7 @@ async function loadRankShop(){
   const d=await api('/api/shop'); const c=mcGetById('rankShop'); if(!c)return;
   const rank=window.MCRanks?.normalize(state.user?.rank)||String(state.user?.rank||'MEMBER').toUpperCase();
   const canBuyVerified=rank==='MEMBER';
-  const canBuyPremium=!['PREMIUM','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rank);
+  const canBuyPremium=!['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rank);
   const verifiedPlans=d.verified||d.vip||[];
   c.innerHTML=`<div class="panel shop-item"><div class="shop-icon">🏅</div><h3>Premium — $6 lifetime</h3><p>Request Premium from the owner, or unlock it instantly for 50,000 Diamonds.</p>${canBuyPremium?'<button class="primary" id="requestPremium">Request Premium — $6</button>':'<p class="muted">Premium purchase is unavailable for your current rank.</p>'}${canBuyPremium?'<button class="mini" id="buyPremiumDiamonds" style="margin-top:8px">💎 Buy with 50,000 Diamonds</button>':'<p class="muted">Premium purchase is unavailable for your current rank.</p>'}</div>${canBuyVerified?verifiedPlans.map(v=>`<div class="panel shop-item"><div class="shop-icon">☑️</div><h3>Verified — ${v.label}</h3><p>${v.price} gold</p><button class="mini" data-verified-plan="${v.days||30}">${v.price} gold</button></div>`).join(''):'<div class="panel shop-item"><div class="shop-icon">☑️</div><h3>Verified</h3><p>Higher ranks cannot purchase Verified</p></div>'}`;
   const requestPremiumButton=mcGetById('requestPremium');if(requestPremiumButton)requestPremiumButton.onclick=async()=>{try{await api('/api/shop/premium/request',{method:'POST'});toast('Premium request sent to owner.')}catch(e){toast(e.message)}};
