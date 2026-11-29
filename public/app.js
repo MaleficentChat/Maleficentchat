@@ -184,9 +184,12 @@ const fmt = t => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
 };
 
+const RANK_BADGE_SYMBOLS={MEMBER:"⚡",VIP:"💎",VERIFIED:"✅",EMERALD:"💚",PREMIUM:"⚜️",MOD:"🛡️",ADMIN:"🌟",SUPER_ADMIN:"⚔️",ELITE:"🔱",GUARDIAN:"🪽",COOWNER:"🤝",OWNER:"👑",DEVELOPER:"🛠️"};
+Object.assign(rankIcon,RANK_BADGE_SYMBOLS);
 const rank = r => {
   const normalized=rankSystem.normalize(r);
-  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}"><span class="mc-rank-badge-icon" aria-hidden="true">${rankIcon[normalized] || "⚡"}</span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span><span class="mc-rank-badge-shine" aria-hidden="true"></span></span>`;
+  const symbol=RANK_BADGE_SYMBOLS[normalized]||rankIcon[normalized]||"⚡";
+  return `<span class="rank mc-rank-badge mc-rank-${normalized.toLowerCase()}" data-rank="${normalized}" title="${esc(rankLabel(normalized))}" aria-label="${esc(rankLabel(normalized))}"><span class="mc-rank-badge-icon mc-rank-motion" aria-hidden="true">${symbol}</span><span class="mc-rank-badge-label">${esc(rankLabel(normalized))}</span></span>`;
 };
 
 
