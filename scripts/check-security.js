@@ -86,8 +86,8 @@ assert.match(activeClient, /state\.socket\.on\("message"/,
   "the browser must subscribe to Socket.IO room-message events");
 assert.match(activeClient, /state\.socket\.on\("dm"/,
   "the browser must subscribe to Socket.IO private-message events");
-assert.match(activeClient, /function startActiveDMMessageBackgroundSync\(\)[\s\S]*?setInterval\(async\(\)=>[\s\S]*?refreshActiveDMMessageList\(peerId\)[\s\S]*?\},2000\)/,
-  "the active private conversation must have single-flight recovery for missed realtime events");
+assert.match(activeClient, /function startActiveDMMessageBackgroundSync\(\)[\s\S]*?setInterval\(async\(\)=>[\s\S]*?activeDMSyncInFlight[\s\S]*?refreshActiveDMMessageList\(peerId\)[\s\S]*?\},8000\)/,
+  "the active private conversation must have guarded background recovery for missed realtime events");
 assert.match(activeClient, /startActiveDMMessageBackgroundSync\(\)/,
   "active private-message recovery must start after login");
 assert.match(server, /app\.post\(["']\/api\/news["'][\s\S]*?io\.emit\(["']news["']\)/,
