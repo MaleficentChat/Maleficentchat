@@ -56,6 +56,17 @@ async function sendNativePushToUser(userId,payload){
 const app=express(), server=http.createServer(app), io=new Server(server);
 // Compress text, JSON, CSS and JavaScript responses to reduce mobile transfer time.
 app.use(compression({threshold:1024}));
+// Lightweight diagnostics: record only slow API request metadata, never bodies,
+// credentials, query strings, or user content. This helps identify real bottlenecks.
+app.use((req,res,next)=>{
+  if(!req.path.startsWith("/api/"))return next();
+  const startedAt=Date.now();
+  res.once("finish",()=>{
+    const elapsed=Date.now()-startedAt;
+    if(elapsed>=1000)console.warn("[SLOW_API]",req.method,req.path,"status="+res.statusCode,"durationMs="+elapsed);
+  });
+  next();
+});
 registerCallSignaling({io,findUser,privateMessagesBlocked});
 // Express 4 does not automatically forward rejected async route handlers to
 // error middleware. Wrap route callbacks once so GET/API failures return a
