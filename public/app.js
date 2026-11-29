@@ -859,6 +859,7 @@ function modal(html) {
 }
 
 function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
+function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
   const initial = esc(name.slice(0, 1).toUpperCase());
@@ -3584,7 +3585,7 @@ function messageHTML(message) {
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
             ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
-            <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}</button>
+            <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}${nameStickerAccessoryForMessage(message)}</button>
 
           </span>
           <span class="msg-header-right">
