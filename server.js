@@ -8004,6 +8004,26 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
 });
 
+app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
+  const actor=current(req);
+  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});
+  const body=req.body||{},profile=db.settings.aurora_profile||{};
+  const clean=value=>cleanText(String(value||'')).trim().slice(0,500);
+  profile.displayName=clean(body.displayName).slice(0,60)||'Aurora';
+  profile.bio=clean(body.bio);
+  profile.avatar=String(body.avatar||'').trim().slice(0,1000);
+  profile.profileMusicTitle=clean(body.profileMusicTitle).slice(0,120);
+  profile.profileMusicUrl=String(body.profileMusicUrl||'').trim().slice(0,1000);
+  profile.website=String(body.website||'').trim().slice(0,500);
+  profile.country=clean(body.country).slice(0,80);
+  profile.pronouns=clean(body.pronouns).slice(0,40);
+  profile.location=clean(body.location).slice(0,100);
+  profile.createdAt=profile.createdAt||Date.now();
+  db.settings.aurora_profile=profile;save();
+  log(actor,'AURORA_PROFILE_UPDATED','Aurora',{fields:Object.keys(body)});
+  res.json({ok:true,profile});
+});
+
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   const actorRank=rankSystem.normalize(actor.rank);
@@ -8033,7 +8053,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
-    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
