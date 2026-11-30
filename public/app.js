@@ -6858,8 +6858,8 @@ function openProfileEditMenu(targetUser=null){
   modal(`<div class="profile-edit-menu"><h2>✏️ ${self?'Edit account':`Edit @${esc(user.username||'member')}`}</h2><p class="muted">Only actions you are allowed to use are shown here.</p><div class="profile-edit-menu-grid">${sections.map(x=>`<button class="settings-row" id="${x.id}" type="button"><span>${x.icon}</span><b>${x.title}</b><small>${x.desc}</small><strong>›</strong></button>`).join('')}</div></div>`);
   addProfileEditPanelClose();
   mcGetById('editUpload')?.addEventListener('click',()=>openAccountUploadMenu(self?null:user));
-  mcGetById('removeProfilePicture')?.addEventListener('click',()=>self?deleteAvatar():deleteStaffProfileMedia(user,'avatar'));
-  mcGetById('removeProfileBackground')?.addEventListener('click',()=>self?deleteBanner():deleteStaffProfileMedia(user,'banner'));
+  mcGetById('removeProfilePicture')?.addEventListener('click',()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):deleteStaffProfileMedia(user,'avatar')));
+  mcGetById('removeProfileBackground')?.addEventListener('click',()=>self?deleteBanner():(isAuroraTarget?removeAuroraMedia('banner'):deleteStaffProfileMedia(user,'banner')));
   mcGetById('profileMusic')?.addEventListener('click',openAccountProfileMusicMenu);
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
@@ -6877,6 +6877,8 @@ function openAuroraAboutEditor(user){
   addProfileEditPanelClose();
   mcGetById('auroraProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('auroraProfileSave');button.disabled=true;try{await api('/api/staff/aurora-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('auroraProfileBio')?.value})});toast('Aurora About Me saved.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not save Aurora About Me.');}finally{button.disabled=false;}});
 }
+async function pickAuroraMediaUpload(kind){const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.style.display='none';document.body.appendChild(picker);picker.addEventListener('change',async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;const fd=new FormData();fd.append('file',file);try{await api('/api/staff/aurora-media/'+kind,{method:'POST',body:fd,uploadProgress:true});toast('Aurora '+(kind==='banner'?'background':'profile picture')+' uploaded and applied.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Upload failed.');}});picker.click();}
+async function removeAuroraMedia(kind){if(!confirm('Remove Aurora '+(kind==='banner'?'background':'profile picture')+'?'))return;try{await api('/api/staff/aurora-media/'+kind,{method:'DELETE'});toast('Aurora media removed.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not remove Aurora media.');}}
 function openAccountUploadMenu(targetUser=null){
   const self=!targetUser;
   modal(`<div class="profile-edit-menu"><h2>📤 Upload</h2><div class="profile-edit-menu-grid">
@@ -6886,8 +6888,8 @@ function openAccountUploadMenu(targetUser=null){
     ${self&&state.user?.banner?'<button class="settings-row danger-row" id="removeAccountBackground"><span>🗑️</span><b>Remove background</b><small>Clear your current profile background or banner</small><strong>›</strong></button>':''}
   </div></div>`);
   addProfileEditPanelClose();
-  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():pickStaffAccountImage(targetUser,'avatar'));
-  mcGetById('uploadAccountBackground')?.addEventListener('click',()=>self?uploadBanner():pickStaffAccountImage(targetUser,'banner'));
+  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():(targetUser?.isAuroraBot?pickAuroraMediaUpload('avatar'):pickStaffAccountImage(targetUser,'avatar')));
+  mcGetById('uploadAccountBackground')?.addEventListener('click',()=>self?uploadBanner():(targetUser?.isAuroraBot?pickAuroraMediaUpload('banner'):pickStaffAccountImage(targetUser,'banner')));
   mcGetById('removeAccountAvatar')?.addEventListener('click',deleteAvatar);
   mcGetById('removeAccountBackground')?.addEventListener('click',deleteBanner);
 }
