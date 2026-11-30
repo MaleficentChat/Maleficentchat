@@ -12866,3 +12866,58 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @keyframes mcAuroraText{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(65deg) brightness(1.3)}}
 @keyframes mcGold{to{background-position:250% 50%}}
 @keyframes mcShadow{from{filter:brightness(.85)}to{filter:brightness(1.2)}}
+
+/* Username Studio rendering and profile effect spacing corrections */
+.mc-studio-preview #mcStudioSample,.mc-studio-style-preview{display:inline-block!important;position:relative!important;white-space:nowrap!important;line-height:1.5!important;isolation:isolate!important;max-width:100%!important}
+.mc-username-effect-target[data-mc-effect]::before,.mc-username-effect-target[data-mc-effect]::after{display:inline-block!important;vertical-align:middle!important;line-height:1!important;font-size:.88em!important;opacity:.96!important;white-space:pre!important}
+.mc-username-effect-target[data-mc-effect="celestial-wings"]::before{content:"༺ ✧ "!important}.mc-username-effect-target[data-mc-effect="celestial-wings"]::after{content:" ✧ ༻"!important}
+.mc-username-effect-target[data-mc-effect="shadow-wings"]::before{content:"꧁🦇 "!important}.mc-username-effect-target[data-mc-effect="shadow-wings"]::after{content:" 🦇꧂"!important}
+.mc-username-effect-target[data-mc-effect="royal-crown"]::before{content:"♛ "!important}.mc-username-effect-target[data-mc-effect="royal-crown"]::after{content:" ♛"!important}
+.mc-username-effect-target[data-mc-effect="rose-glow"]::before{content:"❀ "!important}.mc-username-effect-target[data-mc-effect="rose-glow"]::after{content:" ❀"!important}
+.mc-username-effect-target[data-mc-effect="frosted"]::before{content:"❄ "!important}.mc-username-effect-target[data-mc-effect="frosted"]::after{content:" ❄"!important}
+.mc-username-effect-target[data-mc-effect="celestial-wings"]{text-shadow:0 0 7px #8edaff88!important}
+.mc-username-effect-target[data-mc-effect="shadow-wings"]{text-shadow:0 0 7px #b66cff88!important}
+.mc-username-effect-target[data-mc-effect="royal-crown"]{text-shadow:0 0 7px #ffd66c88!important}
+.mc-username-effect-target[data-mc-effect="rose-glow"]{text-shadow:0 0 7px #ff85c988!important}
+.mc-username-effect-target[data-mc-effect="frosted"]{text-shadow:0 0 7px #a9efff99!important}
+.mc-name-color-target[data-name-animation="glow"]{animation:mcStudioSoftGlow 2.2s ease-in-out infinite alternate!important}
+.mc-name-color-target[data-name-animation="pulse"]{animation:mcStudioPulse 1.9s ease-in-out infinite!important}
+.mc-name-color-target[data-name-animation="rainbow"]{background-image:linear-gradient(90deg,#ff6f91,#ffd36e,#7ef7d1,#77c8ff,#c59bff,#ff6f91)!important;background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important;animation:mcStudioRainbow 4s linear infinite!important}
+.mc-name-color-target[data-name-animation="shimmer"]{background-image:linear-gradient(100deg,var(--mc-color),#fff,var(--mc-color))!important;background-size:220% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important;animation:mcStudioShimmer 2.4s linear infinite!important}
+.mc-name-color-target[data-name-animation="sparkle"]{animation:mcSparkle 1.8s ease-in-out infinite!important}
+.mc-name-color-target[data-name-animation="stardust"]{animation:mcStardust 3.2s ease-in-out infinite!important}
+.mc-name-color-target[data-name-animation="electric"]{animation:mcElectric .7s steps(2,end) infinite!important}
+.mc-name-color-target[data-name-animation="fire"]{animation:mcFire 1.4s ease-in-out infinite alternate!important}
+.mc-name-color-target[data-name-animation="frost"]{animation:mcFrost 2.4s ease-in-out infinite alternate!important}
+.mc-name-color-target[data-name-animation="heartbeat"]{animation:mcHeartbeat 1.35s ease-in-out infinite!important}
+.mc-name-color-target[data-name-animation="orbit"]{animation:mcOrbit 2.5s ease-in-out infinite!important}
+.mc-name-color-target[data-name-animation="glitch"]{animation:mcGlitch 2.6s steps(1,end) infinite!important}
+.mc-name-color-target[data-name-animation="aurora"]{animation:mcAuroraText 4s ease-in-out infinite alternate!important}
+.mc-name-color-target[data-name-animation="gold"]{animation:mcGold 2s linear infinite!important}
+.mc-name-color-target[data-name-animation="shadow"]{animation:mcShadow 2.8s ease-in-out infinite alternate!important}
+@keyframes mcStudioSoftGlow{from{filter:drop-shadow(0 0 2px var(--mc-color))}to{filter:drop-shadow(0 0 8px var(--mc-color))}}
+@keyframes mcStudioPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes mcStudioRainbow{to{background-position:300% 50%}}
+@keyframes mcStudioShimmer{to{background-position:220% 50%}}
+@media(prefers-reduced-motion:reduce){.mc-name-color-target[data-name-animation],.mc-username-effect-target[data-mc-effect]{animation:none!important}}
+/* More polished ring geometry and frame spacing */
+.mc-profile-effects .mc-border-preview-avatar,.mc-border-preview-avatar[class*="mc-profile-border-"]{isolation:isolate!important;box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;position:relative!important;outline-offset:3px!important}
+.mc-profile-effects .mc-border-preview-avatar>.avatar,.mc-border-preview-avatar[class*="mc-profile-border-"]>.avatar{z-index:1!important;overflow:hidden!important;border-radius:50%!important}
+.mc-profile-effects .mc-border-preview-avatar::before{content:""!important;position:absolute!important;inset:-3px!important;border-radius:50%!important;border:1px solid currentColor!important;opacity:.32!important;pointer-events:none!important;z-index:0!important}
+.mc-profile-effects .mc-border-preview-avatar::after{pointer-events:none!important;z-index:2!important}
+.mc-effect-preview{padding:18px 12px 14px!important;gap:8px!important;min-height:180px!important;box-sizing:border-box!important}
+.mc-border-preview-name{margin-top:9px!important;line-height:1.35!important;max-width:100%!important;overflow-wrap:anywhere!important}
+.mc-profile-effects .mc-effect-frame-preview{position:relative!important;box-sizing:border-box!important;isolation:isolate!important;padding:18px!important;border-radius:18px!important;overflow:visible!important;min-width:0!important}
+.mc-profile-effects .mc-effect-frame-inner{position:relative!important;z-index:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;min-width:0!important;text-align:center!important}
+.mc-profile-effects .mc-effect-frame-inner>b,.mc-profile-effects .mc-effect-frame-inner>small{max-width:100%!important;overflow-wrap:anywhere!important}
+.mc-profile-effects .mc-effect-frame-about{margin-top:5px!important;width:100%!important;box-sizing:border-box!important;padding:9px 10px!important;border-radius:10px!important;line-height:1.4!important}
+.mc-profile-effects .mc-effect-frame-preview::after{inset:7px!important;border-radius:inherit!important;pointer-events:none!important}
+.mc-profile-effects .mc-effect-frame-preview[class*="mc-profile-frame-"]{box-shadow:0 0 0 2px color-mix(in srgb,currentColor 20%,transparent),0 0 14px color-mix(in srgb,currentColor 20%,transparent)!important}
+.mc-profile-effects .mc-effect-frame-preview[class*="mc-profile-frame-"]::before{content:""!important;position:absolute!important;inset:3px!important;border:1px solid color-mix(in srgb,currentColor 25%,transparent)!important;border-radius:inherit!important;pointer-events:none!important;z-index:0!important}
+.mc-profile-effects .mc-border-grid{gap:12px!important;padding:8px 5px 12px!important}
+.mc-profile-effects .mc-effect-tile{min-width:0!important;box-sizing:border-box!important;border-radius:13px!important;padding:9px!important;overflow:visible!important}
+.mc-profile-effects .mc-border-tile-sample{height:58px!important;min-height:58px!important;box-sizing:border-box!important;border-radius:12px!important;position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;margin-bottom:7px!important}
+.mc-profile-effects .mc-effect-tile b{display:block!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+.mc-profile-effects .mc-effect-tile small{display:block!important;margin-top:4px!important;line-height:1.2!important}
+.mc-profile-effects .mc-border-carousel{gap:10px!important;align-items:center!important}
+.mc-profile-effects .mc-border-arrow{flex:0 0 34px!important;width:34px!important;height:34px!important}
