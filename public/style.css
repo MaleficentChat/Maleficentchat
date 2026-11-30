@@ -13493,3 +13493,15 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modalBody>.profile-modal>.profile-banner .profile-music-pill,#modalBody>.profile-modal>.profile-banner .profile-primary-actions{grid-column:1/-1!important;width:min(100%,280px)!important;margin:3px auto 0!important}
 #modalBody>.profile-modal>.profile-tabs{flex:0 0 auto!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;max-width:100%!important}
 #modalBody>.profile-modal>#profileTabContent{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+
+/* Public profile layout corrections — Nov 30 */
+#modal:has(.profile-modal) .profile-banner .equipped-profile-frame{align-self:center!important;margin-inline:auto!important;flex:0 0 auto!important;position:relative!important;}
+#modal:has(.profile-modal) .profile-stats{left:10px!important;right:10px!important;top:10px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:auto!important;}
+#modal:has(.profile-modal) .profile-stat-group{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;}
+#modal:has(.profile-modal) .profile-action-group{display:flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important;}
+#modal:has(.profile-modal) .profile-close-btn{font-size:18px!important;font-weight:700!important;min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;}
+#modal:has(.profile-modal) .profile-tabs{display:flex!important;justify-content:flex-start!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:thin!important;scrollbar-color:rgba(220,235,255,.35) transparent!important;max-width:100%!important;box-sizing:border-box!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;}
+#modal:has(.profile-modal) .profile-tabs .profile-tab{flex:0 0 auto!important;white-space:nowrap!important;}
+#modal:has(.profile-modal) .profile-tabs::-webkit-scrollbar{height:4px!important;}
+#modal:has(.profile-modal) .profile-tabs::-webkit-scrollbar-thumb{background:rgba(220,235,255,.35)!important;border-radius:5px!important;}
+#modal:has(.profile-modal) .profile-primary-actions,#modal:has(.profile-modal) .profile-action-hint{display:none!important;}
