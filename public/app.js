@@ -5097,6 +5097,13 @@ function renderUserProfileModal(user,data={}){
         if(result.hidden){box.innerHTML='<div class="about-card"><h3>📷 Photos</h3><p class="muted">This user has hidden their photo gallery.</p></div>';return;}
         const photos=result.photos||[];
         grid.innerHTML=photos.length?photos.map(photo=>'<figure class="profile-photo-tile"><img src="'+esc(photo.url)+'" alt="Profile photo" loading="lazy">'+((isSelf||canStaffRemove)?'<button type="button" class="profile-photo-remove" data-remove-photo="'+esc(photo.id)+'" title="Remove photo" aria-label="Remove photo">×</button>':'')+'</figure>').join(''):'<div class="profile-photos-empty">No photos added yet.</div>';
+        grid.querySelectorAll('.profile-photo-tile img').forEach(image=>image.addEventListener('click',()=>{
+          const viewer=document.createElement('div');viewer.className='profile-photo-lightbox';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');
+          const full=document.createElement('img');full.src=image.currentSrc||image.src;full.alt='Profile photo';
+          const close=document.createElement('button');close.type='button';close.className='profile-photo-lightbox-close';close.textContent='×';close.setAttribute('aria-label','Close photo');
+          const dismiss=()=>{viewer.remove();document.removeEventListener('keydown',keyHandler);};const keyHandler=e=>{if(e.key==='Escape')dismiss();};
+          close.addEventListener('click',dismiss);viewer.addEventListener('click',e=>{if(e.target===viewer)dismiss();});viewer.append(full,close);document.body.appendChild(viewer);document.addEventListener('keydown',keyHandler);
+        }));
         grid.querySelectorAll('[data-remove-photo]').forEach(button=>button.addEventListener('click',async()=>{
           if(!confirm(isSelf?'Remove this photo from your profile?':'Remove this photo from the user profile?'))return;
           try{await api('/api/users/'+encodeURIComponent(user.id)+'/profile-photos/'+encodeURIComponent(button.dataset.removePhoto),{method:'DELETE'});await load();toast('Photo removed.');}
