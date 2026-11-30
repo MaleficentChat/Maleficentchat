@@ -776,7 +776,7 @@ const MC_USERNAME_EFFECTS=[
  {id:"aurora-wings",name:"Aurora Wings",status:"Rare",preview:"⋆｡° Maleficent °｡⋆",symbol:"⋆｡°",color:"#87ffd9",bg:"#173a35"},
  {id:"royal-crown",name:"Royal Crown",status:"Unlocked",preview:"♛ Maleficent ♛",symbol:"♛",color:"#ffda83",bg:"#332818"},
  {id:"rose-glow",name:"Rose Glow",status:"Unlocked",preview:"❀ Maleficent ❀",symbol:"❀",color:"#ff9acb",bg:"#351b2b"},
- {id:"frosted",name:"Frosted",status:"Rare",preview:"❄ Maleficent ❄",symbol:"❄",color:"#b7efff",bg:"#1b2e39"}
+ {id:"frosted",name:"Frosted",status:"Rare",preview:"❄ Maleficent ❄",symbol:"❄",color:"#b7efff",bg:"#1b2e39"},
  {id:"shadow-empress",name:"Shadow Empress",status:"Epic",preview:"♜ Maleficent ♜",symbol:"♜",color:"#c9a0ff",bg:"#21132f"},
  {id:"blood-moon",name:"Blood Moon",status:"Epic",preview:"☾ Maleficent ☽",symbol:"☾",color:"#ff8297",bg:"#35151f"},
  {id:"divine-royalty",name:"Divine Royalty",status:"Epic",preview:"✦♕ Maleficent ♕✦",symbol:"♕",color:"#ffe5a0",bg:"#392d18"},
