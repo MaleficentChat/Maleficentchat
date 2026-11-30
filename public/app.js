@@ -5016,7 +5016,7 @@ function renderUserProfileModal(user,data={}){
         const statusLabel=status=>status==='APPROVED'?'Visible':status==='HIDDEN'?'Hidden':'Awaiting approval';
         box.innerHTML='<div class="about-card guestbook-card"><div class="guestbook-heading"><div><h3>📖 Guestbook</h3><p class="muted">'+(ownerControls?'Approve messages before they appear on your profile.':'Leave a little note for @'+esc(user.username)+'.')+'</p></div></div>'+
           
-          (result.canPost?'<form id="guestbookPostForm" class="guestbook-compose"><textarea id="guestbookMessage" maxlength="500" rows="3" placeholder="Write a kind message…"></textarea><div class="guestbook-compose-footer"><small>Up to 500 characters · visible after approval</small><button class="primary" type="submit">Leave message</button></div></form>':(!ownerControls?'<p class="guestbook-note">Anyone can leave a message here.</p>':''))+
+          (result.canPost?'<form id="guestbookPostForm" class="guestbook-compose"><textarea id="guestbookMessage" maxlength="500" rows="3" placeholder="Write a kind message…"></textarea><div class="guestbook-compose-footer"><small>Up to 500 characters · visible after approval</small><button class="primary" type="submit">Sign Guestbook</button></div></form>':(!ownerControls?'<p class="guestbook-note">Anyone can leave a message here.</p>':''))+
           '<div class="guestbook-list">'+(entries.length?entries.map(entry=>'<article class="guestbook-entry"><div class="guestbook-entry-head"><div class="guestbook-author">'+avatar({username:entry.authorUsername,avatar:entry.authorAvatar})+'<span><b>'+esc(entry.authorDisplayName||entry.authorUsername)+'</b><small>@'+esc(entry.authorUsername)+' · '+esc(dateLabel(entry.createdAt))+'</small></span></div>'+(ownerControls?'<span class="guestbook-status">'+esc(statusLabel(entry.status))+'</span>':'')+'</div><p class="guestbook-message">'+esc(entry.message)+'</p>'+(ownerControls?'<div class="guestbook-actions">'+(entry.status!=='APPROVED'?'<button type="button" class="mini" data-guestbook-action="APPROVED" data-entry-id="'+esc(entry.id)+'">✓ Approve</button>':'')+(entry.status!=='HIDDEN'?'<button type="button" class="mini" data-guestbook-action="HIDDEN" data-entry-id="'+esc(entry.id)+'">Hide</button>':'')+'<button type="button" class="mini danger" data-guestbook-delete="'+esc(entry.id)+'">Delete</button></div>':'')+'</article>').join(''):'<p class="guestbook-empty">'+(ownerControls?'No guestbook messages yet. Share your profile with friends!':'No approved messages yet. Be the first to leave a note!')+'</p>')+'</div></div>';
         mcGetById('guestbookVisibilityToggle')?.addEventListener('change',async event=>{
           const previous=!event.target.checked;
@@ -5039,7 +5039,7 @@ function renderUserProfileModal(user,data={}){
             // so reloading the tab here made a successful send look like a blank page.
             form.outerHTML='<div class="about-card guestbook-sent-notice" role="status"><h3>✓ Note sent successfully</h3><p>Your message is waiting for the profile owner to approve it. It will appear on their guestbook once approved.</p></div>';
           }catch(error){
-            if(button){button.disabled=false;button.textContent='Leave message';}
+            if(button){button.disabled=false;button.textContent='Sign Guestbook';}
             toast(error.message||'Could not send message.');
           }
         });
