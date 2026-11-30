@@ -5968,6 +5968,21 @@ async function openDM(id) {
     };
     mcGetById("reportDmBtn")?.addEventListener("click",async()=>{const reason=prompt("Reason for reporting this private conversation:","Inappropriate private message");if(reason===null)return;try{await api("/api/report",{method:"POST",body:JSON.stringify({reportedUserId:id,conversationWithId:state.user.id,reason})});toast("Report submitted.");}catch(e){toast(e.message)}});
     mcGetById("dmText")?.focus();
+    if(String(id)==="system-bot"){
+      const greetingForm=new FormData();greetingForm.append("auroraGreeting","1");
+      api("/api/dm/system-bot",{method:"POST",body:greetingForm}).then(result=>{
+        if(!result?.reply)return;
+        state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];
+        if(!state.dmMessages.some(item=>String(item.id)===String(result.reply.id))){
+          state.dmMessages.push(result.reply);
+          if(String(state.dmUserId)==="system-bot"){
+            const list=mcGetById("dmMessages");
+            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.reply,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
+          }
+        }
+        loadDMList().catch(()=>{});
+      }).catch(error=>console.warn("Aurora opening greeting failed:",error?.message||error));
+    }
   } catch (error) {
     toast(error.message);
   }
