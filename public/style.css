@@ -12646,3 +12646,52 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @keyframes mcFlamePulse{50%{box-shadow:0 0 14px #ff603cbb,0 0 20px #ffb35c66}}
 @media(prefers-reduced-motion:reduce){.avatar[class*="mc-profile-border-"],.mc-border-preview-avatar[class*="mc-profile-border-"]{animation:none!important}}
 @media(max-width:480px){.mc-staff-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.mc-staff-sticker-choice{padding:5px}.mc-staff-sticker-manager header,.mc-staff-sticker-manager footer{gap:6px}}
+
+/* Profile Effects panel: ring and whole-card border are independent equip slots */
+.mc-profile-effect-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;padding:4px;border-radius:12px;background:#142743}
+.mc-profile-effect-tabs button{border:1px solid transparent;border-radius:9px;padding:10px 8px;background:#203957;color:#c8def7;font-weight:700}
+.mc-profile-effect-tabs button.active{background:linear-gradient(135deg,#e5c66e,#bd9143);color:#17243b;box-shadow:0 0 12px #d6b45c55}
+.mc-effect-frame-preview{width:100%;max-width:300px;padding:5px;border-radius:17px;box-sizing:border-box;position:relative;isolation:isolate}
+.mc-effect-frame-inner{background:#142844;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:7px;color:#eaf3ff;min-height:145px}
+.mc-effect-frame-avatar .avatar{width:48px;height:48px}
+.mc-effect-frame-about{width:100%;padding:8px;border-radius:8px;background:#203957;color:#a8c5e7;font-size:11px}
+.mc-effect-frame-preview.mc-profile-frame-default{border:2px solid #415979}
+.mc-effect-frame-preview.mc-profile-frame-goldline{border:2px solid #e6bd58;box-shadow:0 0 12px #c99a3655}
+.mc-effect-frame-preview.mc-profile-frame-neonblue{border:2px solid #42d7ff;box-shadow:0 0 14px #25bfff77}
+.mc-effect-frame-preview.mc-profile-frame-double{border:5px double #a8c9ff}
+.mc-effect-frame-preview.mc-profile-frame-dotted{border:3px dotted #e2c47a}
+.mc-effect-frame-preview.mc-profile-frame-aurora{border:2px solid #71f1d1;animation:mcBorderAurora 4s ease-in-out infinite}
+.mc-effect-frame-preview.mc-profile-frame-rose{border:2px solid #ff80c4;box-shadow:0 0 14px #ff65b766;animation:mcRosePulse 3s ease-in-out infinite}
+.mc-effect-frame-preview.mc-profile-frame-royal{border:3px solid #d7b86d;box-shadow:0 0 0 2px #6d54a6,0 0 18px #ad8bff77;animation:mcRoyalGlow 4s ease-in-out infinite}
+.mc-effect-frame-preview.mc-profile-frame-shadow{border:2px solid #465675;box-shadow:0 5px 14px #0009}
+.mc-effect-frame-preview.mc-profile-frame-silver{border:2px solid #d5e1ed;box-shadow:0 0 12px #bdcce466;animation:mcSilverGlow 3.5s ease-in-out infinite}
+.mc-effect-frame-preview.mc-profile-frame-rainbow{border:3px solid #ff7bb5;box-shadow:0 0 14px #c78aff66;animation:mcBorderRainbow 5s linear infinite}
+.mc-effect-frame-preview.mc-profile-frame-flame{border:2px solid #ffb35c;box-shadow:0 0 14px #ff603c99;animation:mcFlamePulse 1.9s ease-in-out infinite}
+.mc-effect-tile .mc-border-tile-sample{border-radius:9px;padding:5px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-default{border:2px solid #415979}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-goldline{border:2px solid #e6bd58;box-shadow:0 0 8px #c99a3655}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-neonblue{border:2px solid #42d7ff;box-shadow:0 0 8px #25bfff66}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-double{border:4px double #a8c9ff}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-dotted{border:3px dotted #e2c47a}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-aurora{border:2px solid #71f1d1}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-rose{border:2px solid #ff80c4}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-royal{border:3px solid #d7b86d;box-shadow:0 0 0 2px #6d54a6}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-shadow{border:2px solid #465675}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-silver{border:2px solid #d5e1ed}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-rainbow{border:3px solid #ff7bb5}
+.mc-effect-tile .mc-border-tile-sample.mc-profile-frame-flame{border:2px solid #ffb35c}
+/* Equipped profile border surrounds the entire public profile card */
+.kp-public-profile[class*="mc-profile-frame-"]{box-sizing:border-box!important;border-radius:20px!important;overflow:visible!important;position:relative!important}
+.kp-public-profile.mc-profile-frame-default{border:1px solid #344b69}
+.kp-public-profile.mc-profile-frame-goldline{border:2px solid #e6bd58;box-shadow:0 0 0 2px #9c7436,0 0 20px #c99a3655;animation:mcGoldPulse 3.2s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-neonblue{border:2px solid #42d7ff;box-shadow:0 0 0 2px #174c73,0 0 22px #25bfff88;animation:mcBluePulse 2.7s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-double{border:5px double #a8c9ff;box-shadow:0 0 0 3px #172b4b}
+.kp-public-profile.mc-profile-frame-dotted{border:3px dotted #e2c47a;outline:2px solid #7f6332;outline-offset:2px}
+.kp-public-profile.mc-profile-frame-aurora{border:2px solid #71f1d1;box-shadow:0 0 0 2px #367f91,0 0 18px #70a8ff99;animation:mcBorderAurora 4s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-rose{border:2px solid #ff80c4;box-shadow:0 0 0 2px #8c3c6a,0 0 18px #ff65b766;animation:mcRosePulse 3s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-royal{border:3px solid #d7b86d;box-shadow:0 0 0 3px #6d54a6,0 0 22px #ad8bff77;animation:mcRoyalGlow 4s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-shadow{border:2px solid #465675;box-shadow:0 8px 22px #0009,0 0 0 2px #25354f}
+.kp-public-profile.mc-profile-frame-silver{border:2px solid #d5e1ed;box-shadow:0 0 0 2px #72859b,0 0 16px #bdcce466;animation:mcSilverGlow 3.5s ease-in-out infinite}
+.kp-public-profile.mc-profile-frame-rainbow{border:3px solid #ff7bb5;box-shadow:0 0 0 2px #744f98,0 0 18px #c78aff66;animation:mcBorderRainbow 5s linear infinite}
+.kp-public-profile.mc-profile-frame-flame{border:2px solid #ffb35c;box-shadow:0 0 0 2px #8d472e,0 0 18px #ff603c99;animation:mcFlamePulse 1.9s ease-in-out infinite}
+@media(max-width:480px){.mc-profile-effect-tabs button{padding:8px 4px;font-size:12px}.mc-effect-frame-preview{max-width:100%}}
