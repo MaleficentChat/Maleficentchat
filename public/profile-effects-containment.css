@@ -4,3 +4,28 @@
 .avatar[class*="mc-profile-border-"]{border:0!important;overflow:hidden!important;}
 [class*="mc-profile-frame-"],.mc-effect-frame-preview,.mc-border-live-preview,.mc-border-preview-avatar,.mc-profile-effects,.mc-profile-border-shop{border:0!important;box-shadow:none!important;filter:none!important;background-image:none!important;}
 .mc-profile-effects,.mc-profile-border-shop{display:none!important;}
+
+/* 2026-11-30: strip all avatar/profile ring cosmetics; keep avatar image and layout. */
+.avatar,.avatar::before,.avatar::after,.instagram-avatar-ring,.instagram-avatar-ring::before,.instagram-avatar-ring::after,
+[class*="avatar-ring"],[class*="avatar-ring"]::before,[class*="avatar-ring"]::after,
+[class*="profile-ring"],[class*="profile-ring"]::before,[class*="profile-ring"]::after,
+[class*="avatar-frame"],[class*="avatar-frame"]::before,[class*="avatar-frame"]::after,
+[class*="avatar-effect"],[class*="avatar-effect"]::before,[class*="avatar-effect"]::after,
+[class*="mc-profile-border-"],[class*="mc-profile-border-"]::before,[class*="mc-profile-border-"]::after,
+[class*="mc-profile-frame-"],[class*="mc-profile-frame-"]::before,[class*="mc-profile-frame-"]::after{
+ animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important;
+ outline:0!important;border-color:transparent!important;background-image:none!important;
+}
+.instagram-avatar-ring{padding:0!important;background:transparent!important;border:0!important;}
+.avatar[class*="mc-profile-border-"],.avatar[class*="mc-profile-frame-"],.avatar[class*="mc-profile-effect-"]{border:0!important;padding:0!important;}
+.avatar .mc-avatar-effect-orbit,.mc-avatar-effect-orbit,.mc-profile-effect-overlay,.profile-effect-overlay,.profile-border-effect,.profile-ring-effect{display:none!important;}
+/* Compact staff animated-sticker manager dialog. */
+.mc-staff-sticker-manager{width:min(340px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;gap:7px!important;max-height:72dvh!important;overflow:hidden!important;box-sizing:border-box!important;}
+.mc-staff-sticker-manager header,.mc-staff-sticker-manager footer{gap:5px!important;}
+.mc-staff-sticker-manager header h2{font-size:15px!important;line-height:1.2!important;}
+.mc-staff-sticker-manager header button,.mc-staff-sticker-manager footer button{min-height:30px!important;padding:5px 8px!important;font-size:12px!important;}
+.mc-staff-sticker-grid{gap:5px!important;max-height:38dvh!important;padding:2px!important;}
+.mc-staff-sticker-choice{gap:2px!important;padding:4px!important;border-radius:7px!important;}
+.mc-staff-sticker-choice img{width:28px!important;height:28px!important;}
+.mc-staff-sticker-choice small{font-size:8px!important;line-height:1.1!important;}
+@media(max-width:480px){.mc-staff-sticker-manager{width:min(320px,calc(100vw - 24px))!important;max-height:68dvh!important;gap:6px!important;}.mc-staff-sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-height:34dvh!important;gap:4px!important}.mc-staff-sticker-choice{padding:3px!important}}
