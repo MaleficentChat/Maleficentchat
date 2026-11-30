@@ -13029,3 +13029,46 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @keyframes mcNameGold{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35) sepia(.2)}}
 @keyframes mcNameShadow{0%,100%{filter:drop-shadow(0 0 1px #8e67ff)}50%{filter:drop-shadow(0 0 calc(7px * var(--mc-strength,.65)) #8e67ff)}}
 @media(prefers-reduced-motion:reduce){.mc-name-color-target[data-name-animation]{animation:none!important;filter:none!important;transform:none!important}}
+
+/* Profile effects: extend full-card decoration and make avatar rings float outside their photo. */
+#modal:has(.profile-modal) .modal-card,
+#modal:has(.profile-modal) #modalBody,
+#modal:has(.profile-modal) .profile-modal,
+#modal:has(.profile-modal) .profile-banner,
+.profile-modal.kp-public-profile{overflow:visible!important}
+#modal:has(.profile-modal) .profile-modal{position:relative!important;isolation:isolate!important}
+#modal:has(.profile-modal) .profile-modal .profile-banner{position:relative!important;z-index:2!important}
+#modal:has(.profile-modal) .profile-modal .profile-info,
+#modal:has(.profile-modal) .profile-modal .profile-tabs{position:relative!important;z-index:1!important}
+/* Full-profile frame layer: it wraps the card body and tabs, not just the banner. */
+.kp-public-profile[class*="mc-profile-frame-"]{--mc-full-frame:#75caff;position:relative!important;isolation:isolate!important;overflow:visible!important;border:2px solid var(--mc-full-frame)!important;border-radius:20px!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-full-frame) 32%,transparent),0 0 22px color-mix(in srgb,var(--mc-full-frame) 38%,transparent)!important}
+.kp-public-profile[class*="mc-profile-frame-"]::before{content:""!important;position:absolute!important;inset:-7px!important;border:2px solid color-mix(in srgb,var(--mc-full-frame) 65%,transparent)!important;border-radius:inherit!important;box-shadow:0 0 22px color-mix(in srgb,var(--mc-full-frame) 35%,transparent)!important;pointer-events:none!important;z-index:5!important;opacity:.9!important}
+.kp-public-profile[class*="mc-profile-frame-"]::after{content:""!important;position:absolute!important;inset:5px!important;border:1px solid color-mix(in srgb,var(--mc-full-frame) 72%,transparent)!important;border-radius:15px!important;pointer-events:none!important;z-index:5!important;opacity:.8!important}
+.kp-public-profile.mc-profile-frame-default{--mc-full-frame:#6489b7!important}
+.kp-public-profile.mc-profile-frame-goldline{--mc-full-frame:#e6bd58!important}
+.kp-public-profile.mc-profile-frame-neonblue{--mc-full-frame:#42d7ff!important}
+.kp-public-profile.mc-profile-frame-double{--mc-full-frame:#a8c9ff!important;border-style:double!important;border-width:5px!important}
+.kp-public-profile.mc-profile-frame-dotted{--mc-full-frame:#e2c47a!important;border-style:dotted!important}
+.kp-public-profile.mc-profile-frame-aurora{--mc-full-frame:#71f1d1!important;animation:mcFullFrameAurora 4s ease-in-out infinite!important}
+.kp-public-profile.mc-profile-frame-rose{--mc-full-frame:#ff80c4!important;animation:mcFullFrameRose 3s ease-in-out infinite!important}
+.kp-public-profile.mc-profile-frame-royal{--mc-full-frame:#d7b86d!important;animation:mcFullFrameRoyal 4s ease-in-out infinite!important}
+.kp-public-profile.mc-profile-frame-shadow{--mc-full-frame:#7184a8!important}
+.kp-public-profile.mc-profile-frame-silver{--mc-full-frame:#d5e1ed!important;animation:mcFullFrameSilver 3.5s ease-in-out infinite!important}
+.kp-public-profile.mc-profile-frame-rainbow{--mc-full-frame:#ff7bb5!important;animation:mcFullFrameRainbow 5s linear infinite!important}
+.kp-public-profile.mc-profile-frame-flame{--mc-full-frame:#ffb35c!important;animation:mcFullFrameFlame 1.9s ease-in-out infinite!important}
+.kp-public-profile[class*="mc-profile-frame-"] .profile-banner{background-clip:padding-box!important}
+/* Rings sit beyond the avatar silhouette with floating ornament offsets. The image remains clipped to its circle. */
+.avatar[class*="mc-profile-border-"]{overflow:visible!important;z-index:3!important;isolation:isolate!important;position:relative!important}
+.avatar[class*="mc-profile-border-"]>img{overflow:hidden!important;clip-path:circle(50% at 50% 50%)!important;z-index:1!important}
+.avatar[class*="mc-profile-border-"]::before{inset:-7px!important;border-radius:50%!important;z-index:0!important;pointer-events:none!important}
+.avatar[class*="mc-profile-border-"]::after{z-index:4!important;pointer-events:none!important;filter:drop-shadow(0 2px 3px #0009)!important}
+.equipped-profile-frame{overflow:visible!important;position:relative!important;z-index:8!important;transform:translateZ(0)!important}
+.equipped-profile-frame>.avatar[class*="mc-profile-border-"]{z-index:9!important}
+.profile-banner .equipped-profile-frame{margin:4px auto 8px!important}
+@keyframes mcFullFrameAurora{0%,100%{filter:drop-shadow(0 0 4px #71f1d180)}50%{filter:drop-shadow(0 0 13px #71f1d1)}}
+@keyframes mcFullFrameRose{0%,100%{filter:drop-shadow(0 0 4px #ff80c480)}50%{filter:drop-shadow(0 0 12px #ff80c4)}}
+@keyframes mcFullFrameRoyal{0%,100%{filter:drop-shadow(0 0 5px #d7b86d70)}50%{filter:drop-shadow(0 0 13px #d7b86d)}}
+@keyframes mcFullFrameSilver{0%,100%{filter:drop-shadow(0 0 4px #d5e1ed70)}50%{filter:drop-shadow(0 0 12px #d5e1ed)}}
+@keyframes mcFullFrameRainbow{0%{filter:hue-rotate(0deg) drop-shadow(0 0 5px #ff7bb5)}100%{filter:hue-rotate(360deg) drop-shadow(0 0 8px #ff7bb5)}}
+@keyframes mcFullFrameFlame{0%,100%{filter:drop-shadow(0 0 4px #ffb35c70)}50%{filter:drop-shadow(0 0 13px #ff6a39)}}
+@media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important}}
