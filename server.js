@@ -4555,14 +4555,14 @@ async function auroraRoomAIReply(user, room, promptText){
   auroraRoomCooldowns.set(userKey,now);
   try{
     const answer=await auroraGenerateRoomReply(user,room,promptText);
-    const bot={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",bot:"Aurora",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+    const auroraProfile=db.settings?.aurora_profile||{};const bot={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
     db.messages.push(bot);
     io.to("room:"+room.id).emit("message",bot);
     return bot;
   }catch(error){
     console.error("Aurora public-room AI reply failed:",error?.message||error);
-    const fallback={id:id(),system:true,username:"Aurora",displayName:"Aurora",rank:"BOT",text:"I'm having trouble thinking of a reply right now. Please try again in a moment. 💫",roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+    const auroraProfile=db.settings?.aurora_profile||{};const fallback={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:"I'm having trouble thinking of a reply right now. Please try again in a moment. 💫",roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
     await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[fallback.id,Number(room.id),JSON.stringify(fallback)]);
     db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
   }
