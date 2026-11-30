@@ -3628,11 +3628,23 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           io.to("room:"+r.id).emit("message",bot);
         }
       }
-      const botMention=anonymousMode?null:text.match(/^@([A-Za-z0-9_]+)\s+([\s\S]*)/);
-      if(botMention && /^Aurora$/i.test(botMention[1]) && !/^(truth|dare)\b/i.test(String(botMention[2]||"").trim())){
-        const auroraPrompt=String(botMention[2]||"").trim();
+      const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\s+([\s\S]*))?/i);
+      // Aurora is a participant in public chat: answer ordinary messages too,
+      // not only messages beginning with "@Aurora". Quote/reply context is included.
+      if(!anonymousMode){
+        let auroraPrompt=String(text||"").trim();
+        const quotedId=String(m.replyTo||"");
+        if(quotedId){
+          const quoted=await getStoredRoomMessage(quotedId);
+          if(quoted && String(quoted.userId||quoted.from||"")==="system-bot"){
+            auroraPrompt="(Replying to Aurora: "+String(quoted.text||"[message]").slice(0,900)+")\n"+auroraPrompt;
+          }else if(quoted && !quoted.deleted){
+            auroraPrompt="(Replying to "+String(quoted.displayName||quoted.username||"another member")+": "+String(quoted.text||"[message]").slice(0,900)+")\n"+auroraPrompt;
+          }
+        }
         if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
-      }else if(botMention && !/^Mal$/i.test(botMention[1]) && !(/^Aurora$/i.test(botMention[1]) && /^(truth|dare)\b/i.test(String(botMention[2]||"").trim()))){
+      }
+      if(botMention && !/^Aurora$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
         const botRow=bq.rows[0];
         if(botRow && botRow.auto_reply){
