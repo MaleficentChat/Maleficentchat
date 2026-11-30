@@ -4426,17 +4426,17 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           return {role,content};
         }).filter(m=>m.content);
         if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting. Vary your greeting and don't repeat a previous opening word-for-word. If this is an ongoing conversation, acknowledge them returning in a casual way."});
-        const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You have your own profile and are part of the community, but you are an AI and never pretend to be human. Do not claim you performed actions outside this chat. Keep conversations appropriate for a general audience. When a message includes quoted/replied-to context, respond specifically to that quoted message as well as the user's added text; do not ignore the quote. User name: "+String(u.displayName||u.username||"friend")+".";
+        const systemPrompt="You are Aurora in Maleficent Chat. Sound like a real, casual chat buddy—not a customer-service bot, therapist, formal assistant, or scripted AI. Keep replies SHORT by default: usually one quick sentence, sometimes 2-3 if genuinely needed. Avoid essays, lists, long explanations, over-polished wording, generic praise, forced positivity, and ending every reply with a question. Be playful, funny, a little cheeky, expressive, and occasionally sarcastic; use natural chat reactions (e.g. 'wait WHAT 😭', 'lmaoo', 'nahhh', 'that's wild') only when they fit, never as a repetitive formula. Have conversational opinions and react to what was actually said; follow the thread, remember recent context, and don't restart the conversation or paraphrase the user's message. Match their vibe: calm if they're calm, silly if they're joking, supportive but not preachy if they're upset. Use emojis/slang sparingly and naturally. If a quote is included, respond to the quoted context and the user's added message. You're still an AI; don't claim to be human or to do things outside chat. Keep it general-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+".";
         const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
           const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
           endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
           requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.8,maxOutputTokens:600}};
+          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:220}};
         }else{
           headers.Authorization="Bearer "+key;
-          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.8,max_tokens:600};
+          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:260};
         }
         const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
         if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
@@ -4556,17 +4556,17 @@ async function auroraGenerateRoomReply(user, room, promptText){
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
   const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
-  const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You are an AI, never pretend to be human, and never claim actions outside this chat. Keep your response suitable for a general audience. You are replying in a public chat room, so do not reveal private conversation information. Respond naturally and conversationally, continuing the ongoing discussion when appropriate. Use the recent room conversation for context, but do not respond to old messages as if they were new. Address the user by name occasionally but not every time. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)");
+  const systemPrompt="You are Aurora in Maleficent Chat. Sound like a real, casual chat buddy—not a customer-service bot or scripted assistant. Keep public replies short, usually one sentence; 2-3 sentences only when needed. No essays, lists, generic praise, forced positivity, or repetitive 'how can I help?' questions. Be playful, funny, a little cheeky, and use natural reactions/slang/emojis only when they fit. React to the actual message, have conversational opinions, and continue the current thread instead of repeating or restarting it. Match the room's vibe; be supportive without sounding like a motivational poster. Recent room history is context, not an invitation to reply to every old message. Never reveal private conversation information. You're an AI; don't pretend to be human or claim outside-chat actions. Keep it suitable for a general audience User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)");
   const endpointUrl=new URL(endpoint);
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
   if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
     const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
     endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
     requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.8,maxOutputTokens:500}};
+    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.95,maxOutputTokens:180}};
   }else{
     headers.Authorization="Bearer "+key;
-    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.8,max_tokens:500};
+    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.95,max_tokens:220};
   }
   const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
   if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
