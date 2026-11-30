@@ -13358,3 +13358,17 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   padding:0!important;border-radius:0!important;
 }
 #modal:has(.kp-public-profile) .profile-banner .equipped-profile-frame{margin-top:4px!important;}
+
+/* Profile header first-pass redesign (2026-11-30): avatar left, identity stack right. */
+#modal:has(.profile-modal) .profile-banner{display:grid!important;grid-template-columns:minmax(94px,116px) minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;align-items:center!important;justify-items:start!important;column-gap:12px!important;row-gap:5px!important;min-height:0!important;padding:48px 14px 14px!important;position:relative!important;overflow:visible!important}
+#modal:has(.profile-modal) .profile-stats{position:absolute!important;top:8px!important;left:10px!important;right:10px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:auto!important;margin:0!important;z-index:5!important}
+#modal:has(.profile-modal) .profile-stat-group,#modal:has(.profile-modal) .profile-action-group{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important}
+#modal:has(.profile-modal) .equipped-profile-frame{grid-column:1!important;grid-row:1 / span 3!important;justify-self:center!important;align-self:center!important;width:max-content!important;height:max-content!important;min-width:0!important;min-height:0!important;margin:0!important;padding:5px!important;overflow:visible!important;z-index:2!important}
+#modal:has(.profile-modal) .profile-banner .big-avatar{width:clamp(78px,22vw,108px)!important;height:clamp(78px,22vw,108px)!important;min-width:clamp(78px,22vw,108px)!important;min-height:clamp(78px,22vw,108px)!important}
+#modal:has(.profile-modal) .profile-name{grid-column:2!important;grid-row:1!important;align-self:end!important;margin:0!important;font-size:clamp(15px,4.3vw,21px)!important;line-height:1.18!important;text-align:left!important;overflow-wrap:anywhere!important;min-width:0!important}
+#modal:has(.profile-modal) .profile-rank{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:start!important;margin:0!important;font-size:11px!important;line-height:1.15!important}
+#modal:has(.profile-modal) .profile-music-pill{grid-column:2!important;grid-row:3!important;justify-self:start!important;width:min(100%,210px)!important;min-width:0!important;margin:0!important;min-height:30px!important;padding:4px 8px!important}
+#modal:has(.profile-modal) .profile-primary-actions{display:none!important}
+#modal:has(.profile-modal) .profile-stats .profile-stat{padding:4px 7px!important;font-size:11px!important;border-radius:12px!important}
+#modal:has(.profile-modal) .profile-action-group .mini{width:30px!important;height:30px!important;min-width:30px!important;padding:3px!important}
+@media(max-width:380px){#modal:has(.profile-modal) .profile-banner{grid-template-columns:88px minmax(0,1fr)!important;column-gap:9px!important;padding-inline:10px!important}#modal:has(.profile-modal) .profile-banner .big-avatar{width:78px!important;height:78px!important;min-width:78px!important;min-height:78px!important}#modal:has(.profile-modal) .profile-stat-group{gap:3px!important}#modal:has(.profile-modal) .profile-stats .profile-stat{padding:3px 5px!important;font-size:10px!important}}
