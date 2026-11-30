@@ -13072,3 +13072,49 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @keyframes mcFullFrameRainbow{0%{filter:hue-rotate(0deg) drop-shadow(0 0 5px #ff7bb5)}100%{filter:hue-rotate(360deg) drop-shadow(0 0 8px #ff7bb5)}}
 @keyframes mcFullFrameFlame{0%,100%{filter:drop-shadow(0 0 4px #ffb35c70)}50%{filter:drop-shadow(0 0 13px #ff6a39)}}
 @media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important}}
+
+/* Public profile border effects: ensure the frame decorates the complete card, not only the banner. */
+#modal:has(.kp-public-profile) .modal-card,
+#modal:has(.kp-public-profile) #modalBody,
+#modal:has(.kp-public-profile) .kp-public-profile{overflow:visible!important;}
+.kp-public-profile[class*="mc-profile-frame-"]{--mc-frame-tone:#75caff;position:relative!important;isolation:isolate!important;box-sizing:border-box!important;border:2px solid var(--mc-frame-tone)!important;border-radius:20px!important;overflow:visible!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-frame-tone) 32%,transparent),0 0 24px color-mix(in srgb,var(--mc-frame-tone) 42%,transparent)!important;}
+.kp-public-profile[class*="mc-profile-frame-"]::before{content:""!important;position:absolute!important;inset:-8px!important;border:2px solid color-mix(in srgb,var(--mc-frame-tone) 72%,transparent)!important;border-radius:inherit!important;box-shadow:0 0 22px color-mix(in srgb,var(--mc-frame-tone) 40%,transparent)!important;pointer-events:none!important;z-index:20!important;opacity:.95!important;}
+.kp-public-profile[class*="mc-profile-frame-"]::after{content:"✦"!important;position:absolute!important;inset:auto -9px -10px auto!important;color:var(--mc-frame-tone)!important;font-size:18px!important;text-shadow:0 0 10px var(--mc-frame-tone)!important;pointer-events:none!important;z-index:21!important;animation:mcEffectFloat 2.3s ease-in-out infinite!important;}
+.kp-public-profile[class*="mc-profile-frame-"]>*{position:relative!important;z-index:1!important;}
+.kp-public-profile.mc-profile-frame-default{--mc-frame-tone:#6489b7!important;}
+.kp-public-profile.mc-profile-frame-goldline{--mc-frame-tone:#e6bd58!important;}
+.kp-public-profile.mc-profile-frame-neonblue{--mc-frame-tone:#42d7ff!important;}
+.kp-public-profile.mc-profile-frame-double{--mc-frame-tone:#a8c9ff!important;border-style:double!important;border-width:5px!important;}
+.kp-public-profile.mc-profile-frame-dotted{--mc-frame-tone:#e2c47a!important;border-style:dotted!important;}
+.kp-public-profile.mc-profile-frame-aurora{--mc-frame-tone:#71f1d1!important;animation:mcFullFrameAurora 4s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-rose{--mc-frame-tone:#ff80c4!important;animation:mcFullFrameRose 3s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-royal{--mc-frame-tone:#d7b86d!important;animation:mcFullFrameRoyal 4s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-shadow{--mc-frame-tone:#7184a8!important;}
+.kp-public-profile.mc-profile-frame-silver{--mc-frame-tone:#d5e1ed!important;animation:mcFullFrameSilver 3.5s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-rainbow{--mc-frame-tone:#ff7bb5!important;animation:mcFullFrameRainbow 5s linear infinite!important;}
+.kp-public-profile.mc-profile-frame-flame{--mc-frame-tone:#ffb35c!important;animation:mcFullFrameFlame 1.9s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-orbit{--mc-frame-tone:#9ce9ff!important;}
+.kp-public-profile.mc-profile-frame-celestial{--mc-frame-tone:#ffe8a1!important;}
+.kp-public-profile.mc-profile-frame-butterfly{--mc-frame-tone:#e8a5ff!important;}
+.kp-public-profile.mc-profile-frame-petals{--mc-frame-tone:#ffb1d1!important;}
+.kp-public-profile.mc-profile-frame-crystal{--mc-frame-tone:#b9f7ff!important;}
+.kp-public-profile.mc-profile-frame-glitch{--mc-frame-tone:#ff4de1!important;animation:mcEffectGlitch 3s infinite!important;}
+.kp-public-profile.mc-profile-frame-heartbeat{--mc-frame-tone:#ff587f!important;animation:mcEffectPulse 1.6s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-runes{--mc-frame-tone:#bba0ff!important;}
+.kp-public-profile.mc-profile-frame-starfall{--mc-frame-tone:#fff0a3!important;animation:mcEffectSweep 3s linear infinite!important;}
+.kp-public-profile.mc-profile-frame-chain{--mc-frame-tone:#f5c66a!important;}
+.kp-public-profile.mc-profile-frame-ocean{--mc-frame-tone:#56e8ee!important;}
+.kp-public-profile.mc-profile-frame-lightning{--mc-frame-tone:#d8faff!important;animation:mcEffectPulse 2.2s infinite!important;}
+.kp-public-profile.mc-profile-frame-cyber{--mc-frame-tone:#50ffc8!important;}
+.kp-public-profile.mc-profile-frame-vines{--mc-frame-tone:#9de67e!important;}
+.kp-public-profile.mc-profile-frame-wings{--mc-frame-tone:#e8f7ff!important;}
+.kp-public-profile.mc-profile-frame-ghost{--mc-frame-tone:#d6c8ff!important;animation:mcEffectPulse 3s infinite!important;}
+.kp-public-profile.mc-profile-frame-nebula{--mc-frame-tone:#d49aff!important;}
+.kp-public-profile.mc-profile-frame-diamond{--mc-frame-tone:#e8fbff!important;}
+.kp-public-profile.mc-profile-frame-clockwork{--mc-frame-tone:#d8a65a!important;}
+.kp-public-profile.mc-profile-frame-constellation{--mc-frame-tone:#b8d5ff!important;}
+.kp-public-profile.mc-profile-frame-pixel{--mc-frame-tone:#77ffad!important;}
+.kp-public-profile.mc-profile-frame-enchanted{--mc-frame-tone:#f5baff!important;}
+.kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45!important;}
+.kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff!important;}
+@media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]::after,.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important;}}
