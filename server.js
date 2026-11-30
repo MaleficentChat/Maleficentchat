@@ -4357,12 +4357,20 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const u=current(req);
   if(String(req.params.id)==="system-bot"){
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
+    const isGreeting=String(req.body?.auroraGreeting||"") === "1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
-    if(!text)return res.status(400).json({error:"Write a message first."});
-    const userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank};
-    await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
-    db.privateMessages.push(userMessage);
-    io.to("user:"+u.id).emit("dm",userMessage);
+    if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
+    if(isGreeting){
+      const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
+      if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
+    }
+    let userMessage=null;
+    if(!isGreeting){
+      userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,replyTo:req.body?.replyTo||null};
+      await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
+      db.privateMessages.push(userMessage);
+      io.to("user:"+u.id).emit("dm",userMessage);
+    }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
     const key=String(process.env.AI_COMPANION_API_KEY||process.env.OPENAI_API_KEY||"").trim();
     if(key){
@@ -4370,8 +4378,28 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
         const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
         const history=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 16",[Number(u.id)]);
-        const chatMessages=history.rows.reverse().map(row=>({role:String(row.data?.from)==="system-bot"?"assistant":"user",content:String(row.data?.text||"")}));
-        const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You have your own profile and are part of the community, but you are an AI and never pretend to be human. Do not claim you performed actions outside this chat. Keep conversations appropriate for a general audience. User name: "+String(u.displayName||u.username||"friend")+".";
+        const historyRows=history.rows.reverse().map(row=>row.data||{});
+        const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
+        const quotedId=String(userMessage?.replyTo||"");
+        if(quotedId&&!historyById.has(quotedId)){
+          const quotedQuery=await pool.query("SELECT data FROM private_messages WHERE data->>'id'=$1 AND ((sender_id=$2 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$2)) LIMIT 1",[quotedId,Number(u.id)]);
+          if(quotedQuery.rows[0]?.data)historyById.set(quotedId,quotedQuery.rows[0].data);
+        }
+        const chatMessages=historyRows.map(m=>{
+          const role=String(m.from)==="system-bot"?"assistant":"user";
+          let content=String(m.text||"");
+          if(role==="user"&&m.replyTo){
+            const quoted=historyById.get(String(m.replyTo));
+            if(quoted&&!quoted.deleted){
+              const quoteAuthor=String(quoted.from)==="system-bot"?"Aurora":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
+              const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
+              content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\n"+content;
+            }
+          }
+          return {role,content};
+        });
+        if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting. Vary your greeting and don't repeat a previous opening word-for-word. If this is an ongoing conversation, acknowledge them returning in a casual way."});
+        const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You have your own profile and are part of the community, but you are an AI and never pretend to be human. Do not claim you performed actions outside this chat. Keep conversations appropriate for a general audience. When a message includes quoted/replied-to context, respond specifically to that quoted message as well as the user's added text; do not ignore the quote. User name: "+String(u.displayName||u.username||"friend")+".";
         const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
@@ -4389,11 +4417,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         if(!replyText)throw new Error("Empty AI response");
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
-    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:"Aurora",rank:"BOT",isAuroraBot:true};
+    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:"Aurora",rank:"BOT",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
     db.privateMessages.push(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
-    return res.json({message:userMessage,reply:botMessage});
+    return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
