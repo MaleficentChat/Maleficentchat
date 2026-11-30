@@ -8083,28 +8083,30 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   const actor=current(req);
   if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});
   const body=req.body||{},profile=db.settings.aurora_profile||{};
-  const clean=value=>cleanText(String(value||'')).trim().slice(0,500);
-  profile.displayName=clean(body.displayName).slice(0,60)||'Aurora';
-  profile.bio=clean(body.bio);
-  const avatar=String(body.avatar||'').trim().slice(0,1000);
-  if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}
-  profile.avatar=avatar;
-  profile.profileMusicTitle=clean(body.profileMusicTitle).slice(0,120);
-  profile.profileMusicUrl=String(body.profileMusicUrl||'').trim().slice(0,1000);
-  profile.website=String(body.website||'').trim().slice(0,500);
-  profile.country=clean(body.country).slice(0,80);
-  profile.pronouns=clean(body.pronouns).slice(0,40);
-  profile.location=clean(body.location).slice(0,100);
-  profile.banner=String(body.banner||'').trim().slice(0,1000);
-  profile.profileColor=String(body.profileColor||'').trim().slice(0,32);
-  profile.profileBorderId=String(body.profileBorderId||'default').trim().slice(0,80);
-  profile.profileFrameId=String(body.profileFrameId||'default').trim().slice(0,80);
+  const has=(key)=>Object.prototype.hasOwnProperty.call(body,key);
+  const clean=value=>cleanText(String(value??'')).trim().slice(0,500);
+  if(has('displayName'))profile.displayName=clean(body.displayName).slice(0,60)||'Aurora';
+  if(has('bio'))profile.bio=clean(body.bio);
+  if(has('avatar')){
+    const avatar=String(body.avatar||'').trim().slice(0,1000);
+    if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}
+    profile.avatar=avatar;
+  }
+  if(has('profileMusicTitle'))profile.profileMusicTitle=clean(body.profileMusicTitle).slice(0,120);
+  if(has('profileMusicUrl'))profile.profileMusicUrl=String(body.profileMusicUrl||'').trim().slice(0,1000);
+  if(has('website'))profile.website=String(body.website||'').trim().slice(0,500);
+  if(has('country'))profile.country=clean(body.country).slice(0,80);
+  if(has('pronouns'))profile.pronouns=clean(body.pronouns).slice(0,40);
+  if(has('location'))profile.location=clean(body.location).slice(0,100);
+  if(has('banner'))profile.banner=String(body.banner||'').trim().slice(0,1000);
+  if(has('profileColor'))profile.profileColor=String(body.profileColor||'').trim().slice(0,32);
+  if(has('profileBorderId'))profile.profileBorderId=String(body.profileBorderId||'default').trim().slice(0,80);
+  if(has('profileFrameId'))profile.profileFrameId=String(body.profileFrameId||'default').trim().slice(0,80);
   profile.createdAt=profile.createdAt||Date.now();
   db.settings.aurora_profile=profile;save();
   log(actor,'AURORA_PROFILE_UPDATED','Aurora',{fields:Object.keys(body)});
   res.json({ok:true,profile});
 });
-
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   const actorRank=rankSystem.normalize(actor.rank);
