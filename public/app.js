@@ -915,7 +915,8 @@ function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
   const initial = esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
-  const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
+  const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
+  const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
   return `
     <div class="${cls}${borderClass}" data-user-id="${esc(u?.id||"")}">
