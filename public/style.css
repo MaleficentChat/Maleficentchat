@@ -13161,3 +13161,50 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-profile-border-orbit .mc-avatar-effect-orbit::after{content:"✦";position:absolute;top:-9px;right:16%;color:#e6fdff;font-size:14px;text-shadow:0 0 8px #69eaff;animation:mcEffectFloat 1.8s ease-in-out infinite;}
 @keyframes mcAvatarOrbitPath{0%{transform:rotate(-28deg)}100%{transform:rotate(332deg)}}
 @media(prefers-reduced-motion:reduce){.mc-profile-border-orbit .mc-avatar-effect-orbit{animation:none!important}}
+
+/* Carry the equipped full-profile frame styling into profile tabs and account separators. */
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]){--mc-profile-accent:#75caff;--mc-profile-accent-soft:color-mix(in srgb,var(--mc-profile-accent) 42%,transparent);}
+#modal .kp-public-profile[data-profile-frame="orbit"]{--mc-profile-accent:#69e8ff;}
+#modal .kp-public-profile[data-profile-frame="celestial"],#modal .kp-public-profile[data-profile-frame="royal"]{--mc-profile-accent:#f5d889;}
+#modal .kp-public-profile[data-profile-frame="neonblue"],#modal .kp-public-profile[data-profile-frame="cyber"]{--mc-profile-accent:#54d8ff;}
+#modal .kp-public-profile[data-profile-frame="aurora"]{--mc-profile-accent:#8df6cf;}
+#modal .kp-public-profile[data-profile-frame="rose"],#modal .kp-public-profile[data-profile-frame="butterfly"],#modal .kp-public-profile[data-profile-frame="petals"]{--mc-profile-accent:#ff9dcc;}
+#modal .kp-public-profile[data-profile-frame="rainbow"]{--mc-profile-accent:#d9a4ff;}
+#modal .kp-public-profile[data-profile-frame="ice"],#modal .kp-public-profile[data-profile-frame="crystal"]{--mc-profile-accent:#a6f3ff;}
+#modal .kp-public-profile[data-profile-frame="lava"],#modal .kp-public-profile[data-profile-frame="flame"]{--mc-profile-accent:#ff9860;}
+#modal .kp-public-profile[data-profile-frame="emerald"],#modal .kp-public-profile[data-profile-frame="vines"]{--mc-profile-accent:#75f0a8;}
+#modal .kp-public-profile[data-profile-frame="silver"]{--mc-profile-accent:#dce8ff;}
+#modal .kp-public-profile[data-profile-frame="goldline"]{--mc-profile-accent:#ffd66e;}
+#modal .kp-public-profile[data-profile-frame="ghost"]{--mc-profile-accent:#c9c9ff;}
+#modal .kp-public-profile[data-profile-frame="glitch"]{--mc-profile-accent:#ff63e8;}
+#modal .kp-public-profile[data-profile-frame="ocean"]{--mc-profile-accent:#52e7ee;}
+#modal .kp-public-profile[data-profile-frame="lightning"]{--mc-profile-accent:#c6f8ff;}
+#modal .kp-public-profile[data-profile-frame="nebula"]{--mc-profile-accent:#bd9bff;}
+#modal .kp-public-profile[data-profile-frame="diamond"]{--mc-profile-accent:#a9f4ff;}
+#modal .kp-public-profile[data-profile-frame="clockwork"]{--mc-profile-accent:#f4c67d;}
+#modal .kp-public-profile[data-profile-frame="constellation"]{--mc-profile-accent:#ffe99a;}
+#modal .kp-public-profile[data-profile-frame="enchanted"]{--mc-profile-accent:#c6a0ff;}
+#modal .kp-public-profile[data-profile-frame="starfall"]{--mc-profile-accent:#ffe78a;}
+#modal .kp-public-profile[data-profile-frame="heartbeat"]{--mc-profile-accent:#ff668a;}
+#modal .kp-public-profile[data-profile-frame="pixel"]{--mc-profile-accent:#77e7ff;}
+#modal .kp-public-profile[data-profile-frame="chain"]{--mc-profile-accent:#e3c1ff;}
+#modal .kp-public-profile[data-profile-frame="double"]{--mc-profile-accent:#8ecbff;}
+#modal .kp-public-profile[data-profile-frame="default"]{--mc-profile-accent:#75caff;}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-tabs .profile-tab{
+ border:1px solid color-mix(in srgb,var(--mc-profile-accent) 58%,#27415d)!important;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc-profile-accent) 14%,transparent),0 0 7px color-mix(in srgb,var(--mc-profile-accent) 20%,transparent)!important;
+ transition:border-color .22s ease,box-shadow .22s ease,background .22s ease!important;
+}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-tabs .profile-tab.active{
+ border-color:var(--mc-profile-accent)!important;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc-profile-accent) 44%,transparent),0 0 12px color-mix(in srgb,var(--mc-profile-accent) 38%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-tabs .profile-tab:hover{
+ border-color:var(--mc-profile-accent)!important;box-shadow:0 0 13px color-mix(in srgb,var(--mc-profile-accent) 42%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-info-row{
+ border-bottom-color:color-mix(in srgb,var(--mc-profile-accent) 35%,#24364b)!important;
+ box-shadow:0 1px 0 color-mix(in srgb,var(--mc-profile-accent) 10%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-info-row:last-child{border-bottom-color:color-mix(in srgb,var(--mc-profile-accent) 22%,transparent)!important;}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-account-details{border-color:color-mix(in srgb,var(--mc-profile-accent) 24%,#263c53)!important;}
