@@ -13079,7 +13079,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.kp-public-profile) .kp-public-profile{overflow:visible!important;}
 .kp-public-profile[class*="mc-profile-frame-"]{--mc-frame-tone:#75caff;position:relative!important;isolation:isolate!important;box-sizing:border-box!important;border:2px solid var(--mc-frame-tone)!important;border-radius:20px!important;overflow:visible!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-frame-tone) 32%,transparent),0 0 24px color-mix(in srgb,var(--mc-frame-tone) 42%,transparent)!important;}
 .kp-public-profile[class*="mc-profile-frame-"]::before{content:""!important;position:absolute!important;inset:-8px!important;border:2px solid color-mix(in srgb,var(--mc-frame-tone) 72%,transparent)!important;border-radius:inherit!important;box-shadow:0 0 22px color-mix(in srgb,var(--mc-frame-tone) 40%,transparent)!important;pointer-events:none!important;z-index:20!important;opacity:.95!important;}
-.kp-public-profile[class*="mc-profile-frame-"]::after{content:"✦"!important;position:absolute!important;inset:auto -9px -10px auto!important;color:var(--mc-frame-tone)!important;font-size:18px!important;text-shadow:0 0 10px var(--mc-frame-tone)!important;pointer-events:none!important;z-index:21!important;animation:mcEffectFloat 2.3s ease-in-out infinite!important;}
 .kp-public-profile[class*="mc-profile-frame-"]>*{position:relative!important;z-index:1!important;}
 .kp-public-profile.mc-profile-frame-default{--mc-frame-tone:#6489b7!important;}
 .kp-public-profile.mc-profile-frame-goldline{--mc-frame-tone:#e6bd58!important;}
@@ -13117,4 +13116,4 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-enchanted{--mc-frame-tone:#f5baff!important;}
 .kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45!important;}
 .kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff!important;}
-@media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]::after,.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important;}}
