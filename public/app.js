@@ -790,42 +790,15 @@ function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecora
 function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 const MC_PROFILE_BORDERS=[
- {id:"default",name:"Classic",price:0,description:"No border"},
- {id:"goldline",name:"Golden Line",price:250,description:"Elegant gold edge"},
- {id:"neonblue",name:"Neon Blue",price:350,description:"Electric blue glow"},
- {id:"double",name:"Double Frame",price:350,description:"Double elegant outline"},
- {id:"dotted",name:"Dotted",price:250,description:"Fine dotted edge"},
- {id:"aurora",name:"Aurora",price:500,description:"Animated aurora shimmer"},
- {id:"rose",name:"Rose Glow",price:350,description:"Soft pink glow"},
- {id:"royal",name:"Royal",price:750,description:"Royal gold and violet"},
- {id:"shadow",name:"Shadow",price:250,description:"Sleek raised edge"},
- {id:"silver",name:"Silver",price:500,description:"Metallic silver border"},
- {id:"rainbow",name:"Prismatic",price:750,description:"Color-shifting frame"},
- {id:"orbit",name:"Saturn Orbit",price:1200,description:"Tiny orbiting celestial rings and moon"},
- {id:"celestial",name:"Celestial Halo",price:1400,description:"Halo rays with drifting star sparks"},
- {id:"butterfly",name:"Butterfly Garden",price:1100,description:"Butterfly accents flutter around the edge"},
- {id:"petals",name:"Falling Petals",price:1000,description:"Rose petals drift along the frame"},
- {id:"crystal",name:"Crystal Prism",price:1500,description:"Faceted crystalline corners with glints"},
- {id:"glitch",name:"Cyber Glitch",price:1300,description:"Digital scanlines and glitch sparks"},
- {id:"heartbeat",name:"Heartbeat",price:950,description:"Pulsing energy synced to a soft glow"},
- {id:"runes",name:"Arcane Runes",price:1600,description:"Mystic rune marks and magical sparks"},
- {id:"starfall",name:"Starfall",price:1200,description:"Shooting stars sweep across the edge"},
- {id:"chain",name:"Royal Chain",price:1700,description:"Linked metallic accents and jewel details"},
- {id:"ocean",name:"Ocean Tide",price:1000,description:"Wave shimmer and bubbles"},
- {id:"lightning",name:"Thunderstorm",price:1400,description:"Electric arcs flash around the edge"},
- {id:"cyber",name:"Cyber Circuit",price:1300,description:"Circuit paths and lit nodes"},
- {id:"vines",name:"Enchanted Vines",price:1100,description:"Leafy vines curl around the profile"},
- {id:"wings",name:"Seraph Wings",price:1800,description:"Elegant wing flourishes on both sides"},
- {id:"ghost",name:"Phantom",price:1500,description:"Spectral wisps and mist"},
- {id:"nebula",name:"Nebula Portal",price:1600,description:"Swirling cosmic portal with stars"},
- {id:"diamond",name:"Diamond Royale",price:2000,description:"Gem facets and luxury sparkle"},
- {id:"clockwork",name:"Clockwork",price:1800,description:"Mechanical gears and brass detailing"},
- {id:"constellation",name:"Constellation",price:1400,description:"Connected stars trace a constellation"},
- {id:"pixel",name:"Pixel Arcade",price:900,description:"Pixel corners and retro scan glow"},
- {id:"enchanted",name:"Fairy Dust",price:1300,description:"Magical dust twinkles and drifts"},
- {id:"lava",name:"Molten Core",price:1500,description:"Cracks glow with molten energy"},
- {id:"ice",name:"Frozen Crown",price:1500,description:"Ice spikes, frost and crystal glints"},
- {id:"flame",name:"Ember",price:500,description:"Warm ember edge"}
+ {id:"default",name:"Classic",price:0,description:"Clean, unobstructed profile"},
+ {id:"spark",name:"Orbit Spark",price:1200,description:"A bright spark travels around the avatar ring or profile edge"},
+ {id:"dual",name:"Dual Orbit",price:1400,description:"Two luminous particles orbit in opposite directions"},
+ {id:"rainbow",name:"Rainbow Orbit",price:750,description:"A flowing rainbow trace follows the circular ring or card edge"},
+ {id:"electric",name:"Electric Orbit",price:1400,description:"Short electric arcs travel around the outer ring or border"},
+ {id:"flame",name:"Flame Ring",price:1300,description:"Small controlled flame accents follow the ring or card perimeter"},
+ {id:"frost",name:"Frost Orbit",price:1500,description:"Icy glints circulate along the ring or frame edge"},
+ {id:"starlight",name:"Starlight Trail",price:1200,description:"A star and light trail sweep around the perimeter"},
+ {id:"crystal",name:"Crystal Orbit",price:1500,description:"Crystal highlights revolve around the ring or card edge"}
 ];
 async function openProfileEffects(targetUser=null){
  const staffTarget=!!targetUser&&String(targetUser.id)!==String(state.user?.id),previewUser=staffTarget?targetUser:(state.user||{});
@@ -968,7 +941,7 @@ function avatar(u, cls = "avatar") {
       ${src
         ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
-      ${borderId==="orbit"?`<span class="mc-avatar-effect-orbit" aria-hidden="true"></span>`:""}
+      ${borderId!=="default"?`<span class="mc-avatar-effect-orbit" aria-hidden="true"></span>`:""}
     </div>
   `;
 }
