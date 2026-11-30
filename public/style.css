@@ -13455,3 +13455,11 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #modal:has(.profile-modal) .profile-friends-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
   #modal:has(.profile-modal) .gift-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+#modal:has(.profile-modal) .guestbook-list{
+  max-height:min(44dvh,380px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  scroll-behavior:smooth!important;scrollbar-width:thin!important;scrollbar-color:rgba(155,190,235,.35) transparent!important;padding-right:3px!important;
+}
+#modal:has(.profile-modal) .guestbook-list::-webkit-scrollbar{width:4px!important}
+#modal:has(.profile-modal) .guestbook-list::-webkit-scrollbar-track{background:transparent!important}
+#modal:has(.profile-modal) .guestbook-list::-webkit-scrollbar-thumb{background:rgba(155,190,235,.3)!important;border-radius:8px!important}
