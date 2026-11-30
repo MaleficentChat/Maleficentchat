@@ -29,3 +29,17 @@
 .mc-staff-sticker-choice img{width:28px!important;height:28px!important;}
 .mc-staff-sticker-choice small{font-size:8px!important;line-height:1.1!important;}
 @media(max-width:480px){.mc-staff-sticker-manager{width:min(320px,calc(100vw - 24px))!important;max-height:68dvh!important;gap:6px!important;}.mc-staff-sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-height:34dvh!important;gap:4px!important}.mc-staff-sticker-choice{padding:3px!important}}
+
+/* 2026-11-30: suppress decorative quote-jump flashes/sparkles and avatar ornaments in quote previews. */
+.msg.quote-highlight,.msg.quote-highlight::before,.msg.quote-highlight::after,
+.msg.quote-highlight .msg-body,.msg.quote-highlight .msg-body::before,.msg.quote-highlight .msg-body::after,
+.quoted-avatar,.quoted-avatar::before,.quoted-avatar::after,
+.quoted-avatar .avatar,.quoted-avatar .avatar::before,.quoted-avatar .avatar::after,
+.quoted-avatar [class*="mc-profile-border-"],.quoted-avatar [class*="mc-profile-border-"]::before,.quoted-avatar [class*="mc-profile-border-"]::after,
+.quoted-avatar .mc-avatar-effect-orbit,.quoted-avatar [class*="avatar-effect"],.quoted-avatar [class*="avatar-effect"]::before,.quoted-avatar [class*="avatar-effect"]::after,
+.quoted [class*="spark"],.quoted [class*="star"],.quoted [class*="orbit"]{
+ animation:none!important;transition:none!important;transform:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important;background-image:none!important;outline:0!important;
+}
+.msg.quote-highlight{background:transparent!important;border-color:transparent!important;}
+.msg.quote-highlight .msg-body{background:inherit!important;}
+.quoted-avatar .mc-avatar-effect-orbit,.quoted-avatar [class*="spark"],.quoted-avatar [class*="star"],.quoted-avatar [class*="orbit"]{display:none!important;}
