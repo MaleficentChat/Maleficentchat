@@ -7910,7 +7910,7 @@ app.get('/api/gifts/catalog',auth,async(req,res)=>{
 app.get('/api/users/:id/gifts',auth,async(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
-  if(String(target.id)!==String(viewer.id)&&target.privacy?.showGifts===false)return res.json({hidden:true,gifts:[]});
+  if(String(target.id)!==String(viewer.id)&&(target.privacy?.showGifts===false||target.profilePrivacyControls?.giftsTab===false))return res.json({hidden:true,gifts:[]});
   try{
     const {rows}=await pool.query('SELECT id,sender_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts WHERE receiver_user_id=$1 ORDER BY created_at DESC LIMIT 100',[Number(target.id)]);
     res.json({hidden:false,gifts:rows.map(g=>({...g,id:String(g.id),goldCost:Number(g.gold_cost||0),senderId:g.sender_user_id?String(g.sender_user_id):null,createdAt:g.created_at}))});
