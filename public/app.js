@@ -3591,7 +3591,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else if(onlineSortMode==="recent")list.sort((a,b)=>Number(b.lastActive||0)-Number(a.lastActive||0));
     else list.sort((a,b)=>(Number(b.online)-Number(a.online))||((rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1))||a.username.localeCompare(b.username));
 
-    const count=online.length;
+    list.sort((a,b)=>(a.isAuroraBot?-1:b.isAuroraBot?1:0));
+    const count=online.filter(u=>!u.isAuroraBot).length;
     mcGetById("onlinePanelTitle").innerHTML=`${esc(title)} <span class="online-badge">${count}</span>`;
     mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>`
       <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${user.online?'is-online':'is-offline'}" onclick="openQuickUserCard('${esc(user.id)}')">
@@ -3602,7 +3603,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(user.customStatus||(user.online?"Available":"Away"))}</small>
         </div>
-        ${rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
         
       </div>
     `).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
@@ -5081,7 +5082,7 @@ async function openQuickUserCard(id){
     <p>${esc(user.age?user.age+" years":(user.dateOfBirth?"Member":""))}${user.gender?" · "+esc(user.gender):""}</p>${countryFlag?`<div class="quick-user-flag">${esc(countryFlag)}</div>`:""}
     <small>@${esc(user.username)}</small></div>
     <button class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>
-    ${!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
+    ${user.isAuroraBot?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
   </div>`);
   mcGetById('quickViewProfile')?.addEventListener('click',()=>{openUser(user.id)});
   mcGetById('quickPrivate')?.addEventListener('click',()=>{closeModal();openDM(user.id)});
@@ -5728,7 +5729,7 @@ async function openDM(id) {
   try {
     let user;
     if(String(id)==="system-bot"){
-      user={id:"system-bot",username:"System",displayName:"System Bot",rank:"BOT",online:false,settings:{},avatar:null};
+      user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
     }else{
       const users = await api("/api/users");
       user = (users.users || []).find(x => String(x.id) === String(id));
@@ -5947,6 +5948,14 @@ async function openDM(id) {
             state.dmMessages.push(sent.message);
             const list=mcGetById("dmMessages");
             if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
+          }
+        }
+        if(sent.reply){
+          state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];
+          if(!state.dmMessages.some(item=>String(item.id)===String(sent.reply.id))){
+            state.dmMessages.push(sent.reply);
+            const list=mcGetById("dmMessages");
+            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.reply,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
           }
         }
         input.value=""; safeStorage.removeItem(draftKey); if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:false}); if(mcGetById("dmFile")) mcGetById("dmFile").value=""; if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent="";
