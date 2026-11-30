@@ -48,3 +48,43 @@
 .mc-profile-effects .mc-border-tile-sample[class*="mc-profile-frame-"] span{font-size:12px!important;color:#eaf4ff!important;z-index:1!important}
 @keyframes mcOrbitSpin{to{transform:rotate(360deg)}}@keyframes mcFrameOrbit{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.avatar[class*="mc-profile-border-"]::after,.avatar .mc-avatar-effect-orbit,.kp-public-profile[class*="mc-profile-frame-"]::after,.mc-profile-effects .mc-border-tile-sample::after{animation-duration:12s!important}}
+
+/* Fix: rings are spaced fully outside the avatar and only active effect IDs animate. */
+.avatar[class~="mc-profile-border-spark"],
+.avatar[class~="mc-profile-border-dual"],
+.avatar[class~="mc-profile-border-rainbow"],
+.avatar[class~="mc-profile-border-electric"],
+.avatar[class~="mc-profile-border-flame"],
+.avatar[class~="mc-profile-border-frost"],
+.avatar[class~="mc-profile-border-starlight"],
+.avatar[class~="mc-profile-border-crystal"]{position:relative!important;overflow:visible!important;isolation:isolate!important}
+.avatar[class~="mc-profile-border-spark"]::before,
+.avatar[class~="mc-profile-border-dual"]::before,
+.avatar[class~="mc-profile-border-rainbow"]::before,
+.avatar[class~="mc-profile-border-electric"]::before,
+.avatar[class~="mc-profile-border-flame"]::before,
+.avatar[class~="mc-profile-border-frost"]::before,
+.avatar[class~="mc-profile-border-starlight"]::before,
+.avatar[class~="mc-profile-border-crystal"]::before{inset:-7px!important;z-index:2!important}
+.avatar[class~="mc-profile-border-spark"]::after,
+.avatar[class~="mc-profile-border-dual"]::after,
+.avatar[class~="mc-profile-border-rainbow"]::after,
+.avatar[class~="mc-profile-border-electric"]::after,
+.avatar[class~="mc-profile-border-flame"]::after,
+.avatar[class~="mc-profile-border-frost"]::after,
+.avatar[class~="mc-profile-border-starlight"]::after,
+.avatar[class~="mc-profile-border-crystal"]::after{inset:-15px!important;z-index:3!important}
+.avatar[class~="mc-profile-border-spark"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-dual"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-rainbow"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-electric"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-flame"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-frost"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-starlight"] .mc-avatar-effect-orbit,
+.avatar[class~="mc-profile-border-crystal"] .mc-avatar-effect-orbit{inset:-22px!important;z-index:4!important}
+.avatar[class~="mc-profile-border-default"]::before,
+.avatar[class~="mc-profile-border-default"]::after,
+.avatar[class~="mc-profile-border-classic"]::before,
+.avatar[class~="mc-profile-border-classic"]::after{content:none!important;animation:none!important;box-shadow:none!important;background:none!important}
+.mc-profile-effects .mc-border-tile-sample[class*="mc-profile-border-"]::before{inset:-7px!important}
+.mc-profile-effects .mc-border-tile-sample[class*="mc-profile-border-"]::after{inset:-15px!important}
