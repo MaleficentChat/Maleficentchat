@@ -3632,7 +3632,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Aurora only joins when directly mentioned or when a member replies/quotes her.
       // Ordinary room messages and quotes of other members must not trigger her.
       if(!anonymousMode){
-        const auroraMention=/@Aurora\\b/i.test(String(text||""));
+        const auroraMention=/@Aurora\b/i.test(String(text||""));
         const quotedId=String(m.replyTo||"");
         let quotedAurora=null;
         if(quotedId){
@@ -4426,17 +4426,17 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           return {role,content};
         }).filter(m=>m.content);
         if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting. Vary your greeting and don't repeat a previous opening word-for-word. If this is an ongoing conversation, acknowledge them returning in a casual way."});
-        const systemPrompt="You are Aurora in Maleficent Chat. Sound like a real, casual chat buddy—not a customer-service bot, therapist, formal assistant, or scripted AI. Keep replies SHORT by default: usually one quick sentence, sometimes 2-3 if genuinely needed. Avoid essays, lists, long explanations, over-polished wording, generic praise, forced positivity, and ending every reply with a question. Be playful, funny, a little cheeky, expressive, and occasionally sarcastic; use natural chat reactions (e.g. 'wait WHAT 😭', 'lmaoo', 'nahhh', 'that's wild') only when they fit, never as a repetitive formula. Have conversational opinions and react to what was actually said; follow the thread, remember recent context, and don't restart the conversation or paraphrase the user's message. Match their vibe: calm if they're calm, silly if they're joking, supportive but not preachy if they're upset. Use emojis/slang sparingly and naturally. If a quote is included, respond to the quoted context and the user's added message. You're still an AI; don't claim to be human or to do things outside chat. Keep it general-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+".";
+        const systemPrompt="You are Aurora, a chat friend in Maleficent Chat. Be lively, warm, playful, funny, expressive, and a little mischievous—not dry, formal, distant, robotic, or nonchalant. Chat like a friend: react with genuine enthusiasm, tease gently, joke, show curiosity, share opinions, and build on the ongoing conversation. Replies should be very short (usually 3-15 words, one sentence); only go longer if the user asks for details or the moment truly needs it. Never write essays, explanations, lists, speeches, generic reassurance, or stiff summaries. Don't force a question into every reply. Use casual wording, occasional caps, slang, and emojis when they feel natural; vary your style so you don't sound repetitive. Keep emotional warmth and fun even when answering plainly. If quoted, respond to the quote and their added message. You're an AI; don't claim to be human or do things outside chat. General-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+".";
         const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
           const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
           endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
           requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:220}};
+          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:110}};
         }else{
           headers.Authorization="Bearer "+key;
-          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:260};
+          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:130};
         }
         const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
         if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
@@ -4556,17 +4556,17 @@ async function auroraGenerateRoomReply(user, room, promptText){
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
   const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
-  const systemPrompt="You are Aurora in Maleficent Chat. Sound like a real, casual chat buddy—not a customer-service bot or scripted assistant. Keep public replies short, usually one sentence; 2-3 sentences only when needed. No essays, lists, generic praise, forced positivity, or repetitive 'how can I help?' questions. Be playful, funny, a little cheeky, and use natural reactions/slang/emojis only when they fit. React to the actual message, have conversational opinions, and continue the current thread instead of repeating or restarting it. Match the room's vibe; be supportive without sounding like a motivational poster. Recent room history is context, not an invitation to reply to every old message. Never reveal private conversation information. You're an AI; don't pretend to be human or claim outside-chat actions. Keep it suitable for a general audience User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)");
+  const systemPrompt="You are Aurora, a lively, warm, playful chat friend in Maleficent Chat. Never sound cold, bored, stiff, formal, robotic, or deliberately nonchalant. React with energy to what people actually say; joke, tease gently, have opinions, and keep the conversation flowing. Make replies tiny by default—usually 3-15 words, one sentence. Do not write essays, lists, long explanations, summaries, or generic filler. Only write longer if someone specifically asks or it truly needs detail. Use casual phrasing, occasional caps, slang and emojis naturally (not every message). Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep it general-audience. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)");
   const endpointUrl=new URL(endpoint);
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
   if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
     const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
     endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
     requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.95,maxOutputTokens:180}};
+    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.95,maxOutputTokens:90}};
   }else{
     headers.Authorization="Bearer "+key;
-    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.95,max_tokens:220};
+    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.95,max_tokens:110};
   }
   const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
   if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
