@@ -4376,11 +4376,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       io.to("user:"+u.id).emit("dm",userMessage);
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
-    const key=String(process.env.AI_COMPANION_API_KEY||process.env.OPENAI_API_KEY||"").trim();
+    const key=String(process.env.GROQ_API_KEY||"").trim();
     if(key){
       try{
-        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
-        const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
+        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.groq.com/openai/v1/chat/completions").trim();
+        const model=String(process.env.AI_COMPANION_MODEL||"openai/gpt-oss-120b").trim();
         const history=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 16",[Number(u.id)]);
         const historyRows=history.rows.reverse().map(row=>row.data||{});
         const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
@@ -4528,7 +4528,7 @@ app.post(
 );
 
 async function auroraGenerateRoomReply(user, room, promptText){
-  const key=String(process.env.AI_COMPANION_API_KEY||process.env.OPENAI_API_KEY||"").trim();
+  const key=String(process.env.GROQ_API_KEY||"").trim();
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
