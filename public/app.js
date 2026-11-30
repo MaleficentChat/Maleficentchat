@@ -968,6 +968,7 @@ function avatar(u, cls = "avatar") {
       ${src
         ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
+      ${borderId==="orbit"?`<span class="mc-avatar-effect-orbit" aria-hidden="true"></span>`:""}
     </div>
   `;
 }
