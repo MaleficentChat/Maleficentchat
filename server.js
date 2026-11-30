@@ -4407,7 +4407,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
-          if(!endpointUrl.pathname.includes("/models/")){while(endpointUrl.pathname.endsWith("/"))endpointUrl.pathname=endpointUrl.pathname.slice(0,-1);endpointUrl.pathname+="/models/"+encodeURIComponent(model)+":generateContent";}
+          const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
+          endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
           requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
           payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.8,maxOutputTokens:600}};
         }else{
@@ -4415,7 +4416,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.8,max_tokens:600};
         }
         const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
-        if(!response.ok)throw new Error("AI provider HTTP "+response.status);
+        if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
         const result=await response.json();
         replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
         if(!replyText)throw new Error("Empty AI response");
@@ -4535,7 +4536,8 @@ async function auroraGenerateRoomReply(user, room, promptText){
   const endpointUrl=new URL(endpoint);
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
   if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
-    if(!endpointUrl.pathname.includes("/models/")){while(endpointUrl.pathname.endsWith("/"))endpointUrl.pathname=endpointUrl.pathname.slice(0,-1);endpointUrl.pathname+="/models/"+encodeURIComponent(model)+":generateContent";}
+    const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
+    endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
     requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
     payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.8,maxOutputTokens:500}};
   }else{
@@ -4543,7 +4545,7 @@ async function auroraGenerateRoomReply(user, room, promptText){
     payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.8,max_tokens:500};
   }
   const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
-  if(!response.ok)throw new Error("AI provider HTTP "+response.status);
+  if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
   const result=await response.json();
   const answer=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(part=>part.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,4000);
   if(!answer)throw new Error("Empty AI response");
