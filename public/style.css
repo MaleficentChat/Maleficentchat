@@ -13319,3 +13319,22 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 @media(max-width:700px){
  #modal:has(.kp-public-profile) .profile-banner{height:clamp(180px,25dvh,230px)!important;}
 }
+
+
+/* FINAL scrolling fix: use #modalBody as the single touch-scroll viewport. */
+#modal:has(.kp-public-profile) .modal-card{
+  height:auto!important;max-height:calc(100dvh - 20px)!important;min-height:0!important;
+  overflow:hidden!important;display:block!important;box-sizing:border-box!important;
+}
+#modal:has(.kp-public-profile) #modalBody{
+  height:auto!important;max-height:calc(100dvh - 36px)!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;scrollbar-width:thin!important;
+  display:block!important;box-sizing:border-box!important;
+}
+#modal:has(.kp-public-profile) #modalBody>.profile-modal,
+#modal:has(.kp-public-profile) #modalBody .kp-public-profile{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;touch-action:pan-y!important;
+}
