@@ -4550,7 +4550,8 @@ async function auroraGenerateRoomReply(user, room, promptText){
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
-  const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You are an AI, never pretend to be human, and never claim actions outside this chat. Keep your response suitable for a general audience. You are replying in a public chat room, so do not reveal private conversation information. Respond naturally to the user's message, and address them by name occasionally but not every time. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+".";
+  const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
+  const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You are an AI, never pretend to be human, and never claim actions outside this chat. Keep your response suitable for a general audience. You are replying in a public chat room, so do not reveal private conversation information. Respond naturally and conversationally, continuing the ongoing discussion when appropriate. Use the recent room conversation for context, but do not respond to old messages as if they were new. Address the user by name occasionally but not every time. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)");
   const endpointUrl=new URL(endpoint);
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
   if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
@@ -4571,7 +4572,7 @@ async function auroraGenerateRoomReply(user, room, promptText){
 }
 async function auroraRoomAIReply(user, room, promptText){
   const userKey=String(user.id),now=Date.now(),last=Number(auroraRoomCooldowns.get(userKey)||0);
-  if(now-last<20000)return null;
+  if(now-last<5000)return null;
   auroraRoomCooldowns.set(userKey,now);
   try{
     const answer=await auroraGenerateRoomReply(user,room,promptText);
