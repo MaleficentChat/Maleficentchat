@@ -3628,21 +3628,26 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           io.to("room:"+r.id).emit("message",bot);
         }
       }
-      const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\s+([\s\S]*))?/i);
-      // Aurora is a participant in public chat: answer ordinary messages too,
-      // not only messages beginning with "@Aurora". Quote/reply context is included.
+      const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\\s+([\\s\\S]*))?/i);
+      // Aurora only joins when directly mentioned or when a member replies/quotes her.
+      // Ordinary room messages and quotes of other members must not trigger her.
       if(!anonymousMode){
-        let auroraPrompt=String(text||"").trim();
+        const auroraMention=/@Aurora\\b/i.test(String(text||""));
         const quotedId=String(m.replyTo||"");
+        let quotedAurora=null;
         if(quotedId){
           const quoted=await getStoredRoomMessage(quotedId);
-          if(quoted && String(quoted.userId||quoted.from||"")==="system-bot"){
-            auroraPrompt="(Replying to Aurora: "+String(quoted.text||"[message]").slice(0,900)+")\n"+auroraPrompt;
-          }else if(quoted && !quoted.deleted){
-            auroraPrompt="(Replying to "+String(quoted.displayName||quoted.username||"another member")+": "+String(quoted.text||"[message]").slice(0,900)+")\n"+auroraPrompt;
+          if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||"")))){
+            quotedAurora=quoted;
           }
         }
-        if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+        if(auroraMention || quotedAurora){
+          let auroraPrompt=String(text||"").trim();
+          if(quotedAurora){
+            auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
+          }
+          if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+        }
       }
       if(botMention && !/^Aurora$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
