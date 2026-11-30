@@ -8040,6 +8040,7 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
     db.settings ||= {};db.settings.aurora_profile ||= {};
     const controls={accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(db.settings.aurora_profile.profilePrivacyControls||{})};
     for(const key of allowedKeys)if(incoming[key]!==undefined)controls[key]=incoming[key]!==false;
+    for(const key of ['friendsTab','guestbookTab','giftsTab','photosTab'])controls[key]=false;
     db.settings.aurora_profile.profilePrivacyControls=controls;save();
     log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED','Aurora',{controls});
     return res.json({ok:true,controls});
