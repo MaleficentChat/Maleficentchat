@@ -2481,6 +2481,1697 @@ if(mcGetById('newWallPost'))mcGetById('newWallPost').onclick=async()=>{
   mcGetById('wallPostSend').onclick=async()=>{try{const fd=new FormData();fd.append('content',mcGetById('wallPostText').value);fd.append('expiresInHours',mcGetById('wallPostExpiry')?.value||'0');fd.append('audience',mcGetById('wallPostAudience')?.value||'friends');const f=mcGetById('wallPostFile').files?.[0];if(f)fd.append('file',f);await api('/api/wall/post',{method:'POST',body:fd,uploadProgress:true});closeModal();loadWall()}catch(e){toast(e.message)}};
 };
 
+async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
+  const root=mcGetById(rootId);if(!root)return;
+  let data;try{data=await staffTarget?api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers"):api("/api/name-stickers");}catch(e){root.innerHTML="<div class=\"name-sticker-shop-error\">Sticker shop unavailable.</div>";return;}
+  const catalog=data.catalog||[],owned=new Set(data.owned||[]);let equipped=data.equipped||"";const user=staffTarget||state.user||{};
+  let selected=equipped||catalog[0]?.id||"",tab="featured",visibleCount=20;
+  const labels={"1f600":"Grin","1f602":"Laugh","1f60d":"Heart Eyes","1f618":"Kiss","1f44d":"Thumbs Up","1f64f":"Pray","1f389":"Party","1f525":"Fire","1f496":"Sparkling Heart","1f680":"Rocket","1f431":"Cat","1f415":"Dog","1f984":"Unicorn","1f47b":"Ghost","1f480":"Skull","1f923":"Rolling Laugh","1f62d":"Crying","1f621":"Angry","1f914":"Thinking","1f929":"Star Eyes","1f970":"Smiling Heart","1f979":"Pleading","1f61c":"Tongue","1f92a":"Zany","1f643":"Upside Down","1f62e":"Surprised","1f631":"Scream","1f633":"Blushing","1f622":"Sad","1f62b":"Tired","1f634":"Sleepy","1f60e":"Cool","1f60f":"Smirk","1f917":"Hug","1f92b":"Shush","1f92c":"Cursing","1f92d":"Peek","1f440":"Eyes","1f44f":"Clap","1f4aa":"Strong","1f3c6":"Trophy","1f38a":"Confetti","1f381":"Gift","1f47e":"Alien","1f916":"Robot","1f47d":"UFO","1f43b":"Bear","1f43c":"Panda","1f98a":"Fox","1f436":"Dog Face","1f437":"Pig","1f438":"Frog","1f435":"Monkey","1f412":"Monkey","1f427":"Penguin","1f426":"Bird","1f414":"Chicken","1f989":"Owl","1f98b":"Butterfly","1f40d":"Snake","1f422":"Turtle","1f419":"Octopus","1f41a":"Shell","1f420":"Fish","1f433":"Whale","1f42c":"Dolphin","1f988":"Shark","1f99a":"Peacock","1f9a9":"Flamingo","1f98c":"Deer","1f99d":"Orangutan","1f43e":"Paw","1f33a":"Flower","1f338":"Cherry Blossom","1f339":"Rose","1f340":"Clover","1f344":"Mushroom","1f34a":"Orange","1f353":"Strawberry","1f355":"Pizza","1f354":"Burger","1f36d":"Lollipop","1f369":"Donut","1f370":"Cake","1f382":"Birthday Cake","1f37c":"Baby Bottle","1f95c":"Peanuts","1f9cb":"Bubble Tea","1f4a5":"Boom","1f4ab":"Dizzy","1f4a8":"Dash","1f31f":"Star","1f308":"Rainbow","1f30a":"Wave","1f319":"Moon","1f4a1":"Light Bulb","1f3b5":"Music","1f3b6":"Notes","1f3b8":"Guitar","1f3ae":"Game","1f3af":"Target","1f6a8":"Siren","1f48c":"Love Letter","1f48b":"Kiss","1f49d":"Heart","1f49e":"Heart","1f49f":"Heart","1f4af":"100","1f4ac":"Speech","1f4ad":"Thought"};
+  const name=id=>labels[id]||("Sticker "+(catalog.findIndex(x=>x.id===id)+1));
+  const url=id=>"https://fonts.gstatic.com/s/e/notoemoji/latest/"+id+"/512.webp";
+  const renderPreview=()=>{const isOwned=owned.has(selected),isEquipped=equipped===selected;return '<div class="name-sticker-preview"><div class="name-sticker-preview-name">'+esc(user.displayName||user.username||"Maleficent")+' <img src="'+url(selected)+'" alt="" loading="eager"></div><div class="name-sticker-preview-handle">@'+esc(user.username||"username")+'</div><button type="button" class="name-sticker-preview-action">'+(staffTarget?(isEquipped?"REMOVE":"APPLY"):(isEquipped?"EQUIPPED":isOwned?"EQUIP":"BUY"))+'</button></div>';};
+  const renderCards=()=>{const full=tab==="owned"?catalog.filter(x=>owned.has(x.id)):tab==="equipped"?catalog.filter(x=>x.id===equipped):tab==="featured"?catalog.slice(0,24):catalog;const items=full.slice(0,visibleCount);return items.map(item=>'<button type="button" class="name-sticker-card '+(selected===item.id?"selected":"")+'" data-name-sticker-select="'+item.id+'"><img src="'+url(item.id)+'" alt="" loading="lazy" decoding="async"><span>'+esc(name(item.id))+'</span><small>'+(staffTarget?(owned.has(item.id)?"Owned":"Staff override"):"10 💎")+'</small></button>').join("")||'<div class="name-sticker-empty">No stickers here yet.</div>';};
+  const draw=()=>{const total=tab==="owned"?catalog.filter(x=>owned.has(x.id)).length:tab==="equipped"?(equipped?1:0):tab==="featured"?Math.min(24,catalog.length):catalog.length;root.innerHTML='<div class="name-sticker-shop-heading"><strong>✨ Animated Name Stickers</strong><span>💎 '+Number(state.user?.diamonds||data.diamonds||0).toLocaleString()+'</span></div><div class="name-sticker-tabs">'+["featured","all","owned","equipped"].map(t=>'<button type="button" data-name-sticker-tab="'+t+'" class="'+(tab===t?"active":"")+'">'+({featured:"Featured",all:"All",owned:"Owned",equipped:"Equipped"}[t])+'</button>').join("")+'</div>'+renderPreview()+'<div class="name-sticker-grid">'+renderCards()+'</div>'+(total>visibleCount?'<button type="button" class="mini name-sticker-more">Show more stickers</button>':'');
+    root.querySelectorAll("[data-name-sticker-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.nameStickerTab;visibleCount=20;draw();});
+    root.querySelectorAll("[data-name-sticker-select]").forEach(b=>b.onclick=()=>{selected=b.dataset.nameStickerSelect;draw();});
+     const more=root.querySelector(".name-sticker-more");if(more)more.onclick=()=>{visibleCount+=20;draw();};
+    const action=root.querySelector(".name-sticker-preview-action");if(action)action.onclick=async()=>{if(action.disabled)return;action.disabled=true;try{if(staffTarget){const stickerId=equipped===selected?null:selected;const result=await api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers",{method:"POST",body:JSON.stringify({stickerId})});if(!result||result.ok!==true)throw new Error("Server did not confirm the sticker change.");equipped=result.equipped||"";staffTarget.nameSticker=equipped;staffTarget.equippedNameSticker=equipped;staffTarget.equipped_name_sticker=equipped;toast(equipped?"Sticker changed for @"+(staffTarget.username||"user")+".":"Sticker removed from @"+(staffTarget.username||"user")+".");closeModal();await renderOnline(onlinePanelTab);if(state.view==="profile")await loadProfile(state.user);return;}if(owned.has(selected)){if(equipped===selected){await api("/api/name-stickers/equip",{method:"POST",body:JSON.stringify({stickerId:null})});equipped="";state.user.nameSticker="";state.user.equippedNameSticker="";toast("Sticker unequipped.");}else{const result=await api("/api/name-stickers/equip",{method:"POST",body:JSON.stringify({stickerId:selected})});if(result.equipped!==selected)throw new Error("Server did not confirm the equipped sticker. Please retry.");equipped=selected;state.user.nameSticker=equipped;state.user.equippedNameSticker=equipped;toast("Sticker equipped!");}}else{const result=await api("/api/name-stickers/buy",{method:"POST",body:JSON.stringify({stickerId:selected})});owned.add(selected);state.user.diamonds=Number(result.diamonds);toast("Sticker purchased!");}draw();updateNav();}catch(e){toast(e.message);}finally{action.disabled=false;}};
+  };draw();
+}async function openStaffNameStickerManager(targetUser){
+  const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
+  if(!targetUser||!targetId||!(can("SUPER_ADMIN")||can("DEVELOPER"))||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
+  modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');
+  loadNameStickerShop("mcNameStickerShop",targetUser);
+}
+const MC_PROFILE_BORDERS=[
+ {id:"default",name:"Classic",price:0,description:"Clean, unobstructed profile"},
+ {id:"spark",name:"Orbit Spark",price:1200,description:"A bright spark travels around the avatar ring or profile edge"},
+ {id:"dual",name:"Dual Orbit",price:1400,description:"Two luminous particles orbit in opposite directions"},
+ {id:"rainbow",name:"Rainbow Orbit",price:750,description:"A flowing rainbow trace follows the circular ring or card edge"},
+ {id:"electric",name:"Electric Orbit",price:1400,description:"Short electric arcs travel around the outer ring or border"},
+ {id:"flame",name:"Flame Ring",price:1300,description:"Small controlled flame accents follow the ring or card perimeter"},
+ {id:"frost",name:"Frost Orbit",price:1500,description:"Icy glints circulate along the ring or frame edge"},
+ {id:"starlight",name:"Starlight Trail",price:1200,description:"A star and light trail sweep around the perimeter"},
+ {id:"crystal",name:"Crystal Orbit",price:1500,description:"Crystal highlights revolve around the ring or card edge"}, {id:"aurora",name:"Aurora Veil",price:1700,description:"Teal, violet and rose aurora ribbons drift around the avatar or profile edge"},
+ {id:"nebula",name:"Nebula Bloom",price:1800,description:"A swirling cosmic gradient with pink and purple stardust"},
+ {id:"comet",name:"Comet Rush",price:1600,description:"A bright comet streak races around the outer ring"},
+ {id:"solar",name:"Solar Flare",price:1900,description:"Gold and amber solar flares shimmer around the profile"},
+ {id:"rose",name:"Rosefire",price:1600,description:"Hot pink and ruby petals of light orbit the profile"},
+ {id:"cyber",name:"Cyber Pulse",price:1750,description:"Neon cyan and magenta pulses sweep around a futuristic edge"},
+ {id:"galaxy",name:"Galaxy Swirl",price:2200,description:"A deep multicolor galaxy spiral with twinkling highlights"},
+ {id:"prism",name:"Prismatic",price:2000,description:"A shifting rainbow prism with brilliant rotating color bands"},
+
+];
+async function openProfileEffects(targetUser=null){toast("All profile effects are temporarily disabled.");return;}
+
+function openUsernameStudio(targetUser=null){
+ const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
+ let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
+ const colors=["#ff69b4","#b56cff","#55dcff","#b8f2ff","#ffd166","#55e6a5","#ff5c70","#65a9ff","#ff9d4d","#ffffff","#d2b4ff","#ff3cac"];
+ const effects={none:"◯ None",glow:"✨ Soft Glow",pulse:"💓 Pulse",rainbow:"🌈 Rainbow",shimmer:"💫 Shimmer",sparkle:"✧ Sparkle",stardust:"🌌 Stardust",electric:"⚡ Electric",fire:"🔥 Flame Aura",frost:"❄ Frost Aura",heartbeat:"💗 Heartbeat",orbit:"🪐 Orbit Glow",glitch:"👾 Glitch",aurora:"🌈 Aurora Flow",gold:"👑 Golden Shine",shadow:"🌑 Shadow Aura"};
+ const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><small>'+esc(x.status)+'</small><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
+ const colorButtons=colors.map(c=>'<button type="button" class="mc-color-dot'+(color===c?' active':'')+'" data-color="'+c+'" aria-label="'+c+'" title="'+c+'" aria-pressed="'+(color===c)+'"><span class="mc-color-swatch" style="background-color:'+c+' !important"></span></button>').join("");
+ const effectButtons=Object.entries(effects).map(([id,n])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+n+'</button>').join("");
+ modal('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="styles" role="tab">🪽 Styles</button><button data-tab="colors" role="tab">🎨 Colors</button><button data-tab="effects" role="tab">✨ Effects</button><button data-tab="settings" role="tab">⚡ Settings</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>');
+ 
+ const panel=mcGetById("mcStudioTabPanel"),sampleName=esc(target?.displayName||target?.username||"Your name");
+ function preview(){const sample=panel.querySelector("#mcStudioSample");if(!sample)return;sample.classList.add("mc-name-color-target","mc-username-effect-target");sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.decorationEffect=selected;sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);sample.style.setProperty("color",color);sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");if(effect==="rainbow"||effect==="shimmer"||effect==="gold")sample.style.removeProperty("color");}
+ function showTab(tab){document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(tab==="styles"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><div class="mc-studio-style-grid">'+styles+'</div>';preview();panel.querySelectorAll("[data-style]").forEach(card=>card.querySelector("button").onclick=()=>{selected=card.dataset.style;panel.querySelectorAll("[data-style]").forEach(x=>{x.classList.toggle("selected",x.dataset.style===selected);x.querySelector("button").textContent=x.dataset.style===selected?"✓ Selected":"Select";});preview();});return;}
+ if(tab==="colors"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Color palette</h3><div class="mc-color-palette">'+colorButtons+'</div><label class="mc-custom-color">Custom color <input id="mcStudioCustom" type="color" value="'+color+'"></label>';panel.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x===b));panel.querySelector("#mcStudioCustom").value=color;preview();});panel.querySelector("#mcStudioCustom").oninput=e=>{color=e.target.value;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x.dataset.color===color));preview();};preview();return;}
+ if(tab==="effects"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Choose one animation</h3><div class="mc-color-effects">'+effectButtons+'</div>';panel.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{effect=b.dataset.effect;panel.querySelectorAll("[data-effect]").forEach(x=>x.classList.toggle("active",x===b));preview();});preview();return;}
+ panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Effect intensity</h3><label class="mc-studio-slider">Subtle <input id="mcStudioIntensity" type="range" min="10" max="100" step="5" value="'+strength+'"> Strong <b id="mcStudioIntensityVal">'+strength+'%</b></label><h3>Animation speed</h3><label class="mc-studio-slider">Slow <input id="mcStudioSpeed" type="range" min="10" max="100" step="5" value="'+speed+'"> Fast <b id="mcStudioSpeedVal">'+speed+'%</b></label>';panel.querySelector("#mcStudioIntensity").oninput=e=>{strength=+e.target.value;panel.querySelector("#mcStudioIntensityVal").textContent=strength+"%";preview();};panel.querySelector("#mcStudioSpeed").oninput=e=>{speed=+e.target.value;panel.querySelector("#mcStudioSpeedVal").textContent=speed+"%";preview();};preview();}
+ document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));showTab("styles");
+ mcGetById("mcStudioSave").onclick=async function(){this.disabled=true;try{const payload={usernameColor:color,profileColor:color,usernameColorGradient:"",usernameColorEffect:effect,usernameColorIntensity:strength,usernameColorSpeed:speed,usernameDecorationEffect:selected};
+ const r=self?await api("/api/settings",{method:"PUT",body:JSON.stringify(payload)}):await api("/api/staff/user/"+encodeURIComponent(target.id)+"/username-style",{method:"PATCH",body:JSON.stringify(payload)});
+ if(self){state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...payload};state.user.profileColor=color;mcApplyUsernameEffect(selected);applyUsernameColor();}
+ else {Object.assign(target,r.user||{});}
+ closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
+}
+function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
+document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
+
+function closeModal() {
+  if(activeWarningNotificationId)return;
+  const overlay=mcGetById("modal");
+  const body=mcGetById("modalBody");
+  if(!overlay)return;
+  stopModalMedia(body);
+  if(modalHistory.length&&body){
+    const previousNodes=modalHistory.pop();
+    body.replaceChildren(...previousNodes);
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden","false");
+    return;
+  }
+  const closingContent=body?.firstElementChild||null;
+  overlay.classList.remove("warning-modal");
+  overlay.classList.add("hidden");
+  overlay.setAttribute("aria-hidden","true");
+  requestAnimationFrame(()=>{
+    if(overlay.classList.contains("hidden")&&body&&body.firstElementChild===closingContent){
+      body.replaceChildren();
+      modalHistory.length=0;
+    }
+  });
+}
+
+// A chat quick-profile popup is a floating panel: tapping anywhere outside
+// its card dismisses only that popup, while taps inside it keep working normally.
+if(!window.__quickUserOutsideDismissBound){
+  window.__quickUserOutsideDismissBound=true;
+  document.addEventListener("pointerdown",event=>{
+    const target=event.target;
+    // The People panel is intentionally persistent: only its ☰ trigger toggles it.
+
+    const overlay=mcGetById("modal");
+    const body=mcGetById("modalBody");
+    const quickCard=body?.querySelector(".quick-user-card");
+    if(overlay&&!overlay.classList.contains("hidden")&&quickCard&&!quickCard.contains(target)){
+      closeModal();
+    }
+  },true);
+}
+
+function modal(html) {
+  if(activeWarningNotificationId&&!renderingPersistentWarning)return;
+  const overlay=mcGetById("modal");
+  const body=mcGetById("modalBody");
+  if(!body)return;
+  if(!overlay.classList.contains("hidden")){
+    // Detach, rather than serialize, so previously attached handlers and form
+    // state survive while a child option is open.
+    if(body.childNodes.length)modalHistory.push(Array.from(body.childNodes));
+  }else{
+    modalHistory.length=0;
+  }
+  body.innerHTML=html;
+  // Every panel opened from profile actions gets its own close control.
+  // The public profile is the exception: its close button is moved into the
+  // profile action row by renderUserProfileModal().
+  if(!body.querySelector(".profile-modal")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")&&!body.querySelector(".mc-profile-border-shop")) addProfileEditPanelClose();
+  overlay.classList.remove("hidden");
+  overlay.setAttribute("aria-hidden","false");
+}
+
+function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
+function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
+function avatar(u, cls = "avatar") {
+  const name = u?.displayName || u?.username || "?";
+  const initial = esc(name.slice(0, 1).toUpperCase());
+  const src = String(u?.avatar || "").trim();
+  const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
+  const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
+  const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
+  return `
+    <div class="${cls}${borderClass}" data-user-id="${esc(u?.id||"")}">
+      ${src
+        ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
+        : initial}
+      ${borderId!=="default"?`<span class="mc-avatar-effect-orbit" aria-hidden="true"></span>`:""}
+    </div>
+  `;
+}
+
+function can(requiredRank) {
+  if (!state.user) return false;
+  const userRank=rankSystem.normalize(state.user.rank);
+  const neededRank=rankSystem.normalize(requiredRank);
+  return (rankOrder[userRank] ?? -1) >= (rankOrder[neededRank] ?? 999);
+}
+
+function canAccessStaffTarget(user){
+  if(!state.user||!user||String(state.user.id)===String(user.id))return false;
+  const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
+  if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
+  return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
+}
+function canFeature(key){
+  if(!state.user) return false;
+  // News publishing is always available to Admin and every higher staff rank.
+  if(key==='publish_news'||key==='news_posting')return (rankOrder[rankSystem.normalize(state.user.rank)]??-1)>=(rankOrder.ADMIN??999);
+  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
+  const roomOwnedFeature={
+    edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
+    edit_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
+    delete_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
+    delete_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
+    clear_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_clear_own)&&state.featureGrants.room_clear_own.length>0,
+    delete_message:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_delete_messages)&&state.featureGrants.room_delete_messages.length>0
+  };
+  if(roomOwnedFeature[key])return true;
+  if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
+  if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
+  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
+  const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
+  const grantKey=key==='publish_news'?'news_posting':key;
+  const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
+  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
+  const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
+  return required ? can(required) : false;
+}
+
+/* ---------------- AUTH ---------------- */
+
+function setAuthMode(login) {
+  mcGetById("tabLogin").classList.toggle("active", login);
+  mcGetById("tabRegister").classList.toggle("active", !login);
+
+  document
+    .querySelectorAll(".register-only")
+    .forEach(el => el.classList.toggle("hidden", login));
+
+  if (mcGetById("confirmPassword")) mcGetById("confirmPassword").classList.toggle("hidden", login);
+  if (mcGetById("passwordStrength")) mcGetById("passwordStrength").classList.toggle("hidden", login);
+  [mcGetById("displayName"),mcGetById("registerEmail"),mcGetById("dateOfBirth"),mcGetById("gender"),mcGetById("confirmPassword")].forEach(el=>{if(el) el.required=!login;});
+  if(mcGetById("dateOfBirth"))mcGetById("dateOfBirth").max=new Date().toISOString().slice(0,10);
+
+  mcGetById("authSubmit").textContent = login ? "Login" : "Register";
+  mcGetById("authMsg").textContent = "";
+}
+
+mcGetById("tabLogin").onclick = () => setAuthMode(true);
+mcGetById("tabRegister").onclick = () => setAuthMode(false);
+
+async function browserDeviceFingerprint(){
+  const canvas=document.createElement('canvas');
+  canvas.width=220;canvas.height=40;
+  const ctx=canvas.getContext('2d');
+  if(ctx){ctx.textBaseline='top';ctx.font='14px Arial';ctx.fillStyle='#7f7f7f';ctx.fillRect(10,5,100,20);ctx.fillStyle='#545454';ctx.fillText('Maleficent Chat device',2,2);}
+  const material=[navigator.userAgent,screen.width,Intl.DateTimeFormat().resolvedOptions().timeZone,canvas.toDataURL()||''].join('|');
+  if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(material));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  return btoa(unescape(encodeURIComponent(material))).slice(0,2000);
+}
+
+if (mcGetById("password")) mcGetById("password").addEventListener("input",()=>{
+  if (mcGetById("tabRegister").classList.contains("active")) {
+    const p=mcGetById("password").value; let score=0;
+    if(p.length>=8)score++; if(/[A-Z]/.test(p))score++; if(/[0-9]/.test(p))score++; if(/[^A-Za-z0-9]/.test(p))score++;
+    mcGetById("passwordStrength").textContent="Password strength: "+(["Weak","Fair","Good","Strong","Very strong"][score]);
+  }
+});
+
+mcGetById("authForm").onsubmit = async e => {
+  e.preventDefault();
+
+  try {
+    const login =
+      mcGetById("tabLogin").classList.contains("active");
+
+    const result = await api(
+      login ? "/api/login" : "/api/register",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          username: mcGetById("username").value.trim(),
+          displayName: mcGetById("displayName").value.trim(),
+          email: mcGetById("registerEmail")?.value.trim(),
+          dateOfBirth: mcGetById("dateOfBirth")?.value,
+          gender: mcGetById("gender")?.value,
+          password: mcGetById("password").value,
+          confirmPassword: mcGetById("confirmPassword")?.value,
+          deviceFingerprint: login ? undefined : await browserDeviceFingerprint()
+        })
+      }
+    );
+
+    if (result.token) safeStorage.setItem("mc_token", result.token);
+    // A successful login must not be discarded just because the optional
+    // bootstrap request fails. Keep the authenticated user and open the app;
+    // bootstrap can be retried on the next refresh.
+    state.user = result.user;
+    state.featurePermissions = {};
+    state.featureGrants = {};
+    state.userPermissions = {};
+    try {
+      const boot = await api("/api/bootstrap");
+      state.user = boot.user || result.user;
+      state.featurePermissions = boot.featurePermissions || {};
+      state.featureGrants = boot.settings?.feature_grants || {};
+      state.userPermissions = boot.userPermissions || {};
+    } catch (bootstrapError) {
+      console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
+    }
+
+    await startAuthenticatedAppSafely();
+  } catch (error) {
+    mcGetById("authMsg").textContent = error.message;
+    if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been banned\s*/i,"").replace(/^[:.\-]\s*/,"")||"Community rules");}
+    else if(/you have been kicked/i.test(String(error.message||"")) && error.kickedUntil){showKickLock(error.kickedUntil,error.reason||"Community rules");}
+  }
+};
+
+// Mark the bundle ready only after the login handler has been registered.
+window.__MC_APP_READY__ = true;
+
+mcGetById("logout").onclick = async () => {
+  try {
+    await api("/api/logout", {
+      method: "POST"
+    });
+  } finally {
+    safeStorage.removeItem("mc_token");
+    location.reload();
+  }
+};
+
+let actionLockTimer=null;
+
+
+function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);actionLockTimer=null;const box=mcGetById("actionLock");if(box){box.classList.add("hidden");box.innerHTML="";box.dataset.lockType="";}}
+
+// Socket.IO provides instant delivery; REST reconciliation is the safety net
+// for missed events, background suspension, and transient connection failures.
+let roomMessageSyncTimer=null;
+let roomMessageSyncInFlight=false;
+let roomMessageSyncSignature="";
+let activeDMSyncTimer=null;
+let activeDMSyncInFlight=false;
+let activeDMSyncSignature="";
+async function refreshRoomMessageList(roomId,{force=false}={}){
+  if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
+  const requestedRoom=String(roomId);
+  const data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages");
+  if(String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
+  const list=mcGetById("messages");if(!list)return false;
+  const incoming=data.messages;
+  // A history request can finish after a Socket.IO event has appended a newer
+  // message. Merge by ID so a slower REST response cannot erase live delivery.
+  const merged=new Map(incoming.map(message=>[String(message.id),message]));
+  for(const liveMessage of (Array.isArray(state.messages)?state.messages:[])){
+    if(String(liveMessage.roomId)!==requestedRoom)continue;
+    const key=String(liveMessage.id),serverMessage=merged.get(key);
+    merged.set(key,serverMessage?{...serverMessage,...liveMessage}:liveMessage);
+  }
+  const reconciled=[...merged.values()]
+    .filter(message=>!message.expiresAt||Number(message.expiresAt)>Date.now())
+    .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+  const knownIds=new Set((Array.isArray(state.messages)?state.messages:[]).map(message=>String(message.id)));
+  for(const message of reconciled){
+    if(isFireworksWishMessage(message)&&!knownIds.has(String(message.id)))showFireworksWishPopup(message);
+  }
+  const signature=requestedRoom+":"+reconciled.map(m=>JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt])).join("|");
+  if(!force&&signature===roomMessageSyncSignature)return true;
+  const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
+  state.messages=reconciled;
+  list.innerHTML=reconciled.map(messageHTML).join("");
+  roomMessageSyncSignature=signature;
+  if(nearBottom)list.scrollTop=list.scrollHeight;
+  return true;
+}
+function startRoomMessageBackgroundSync(){
+  if(roomMessageSyncTimer)clearInterval(roomMessageSyncTimer);
+  roomMessageSyncTimer=setInterval(async()=>{
+    const roomId=String(state.currentRoom||"");
+    if(!state.user||!roomId||roomMessageSyncInFlight||document.hidden)return;
+    roomMessageSyncInFlight=true;
+    try{await refreshRoomMessageList(roomId);}
+    catch(error){console.warn("Background room-message sync failed:",error?.message||error);}
+    finally{roomMessageSyncInFlight=false;}
+  },8000);
+}
+
+async function refreshActiveDMMessageList(peerId){
+  if(!state.user||!peerId||String(state.dmUserId)!==String(peerId))return false;
+  const requestedPeer=String(peerId);
+  const data=await api("/api/dm/"+encodeURIComponent(requestedPeer));
+  if(String(state.dmUserId)!==requestedPeer||!Array.isArray(data.messages))return false;
+  const list=mcGetById("dmMessages");
+  const incoming=data.messages;
+  // Keep Socket.IO messages that arrived while this history request was in flight.
+  const merged=new Map(incoming.map(message=>[String(message.id),message]));
+  for(const liveMessage of (Array.isArray(state.dmMessages)?state.dmMessages:[])){
+    const key=String(liveMessage.id),serverMessage=merged.get(key);
+    merged.set(key,serverMessage
+      ?{...serverMessage,...liveMessage,read:!!(serverMessage.read||liveMessage.read),deleted:!!(serverMessage.deleted||liveMessage.deleted)}
+      :liveMessage);
+  }
+  const reconciled=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+  const signature=requestedPeer+":"+reconciled.map(m=>JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data])).join("|");
+  state.dmMessages=reconciled;
+  if(list){
+    const count=mcGetById("dmSearchCount");if(count)count.textContent=incoming.length+" messages";
+    // Polling remains the recovery path, but don't rebuild hundreds of message
+    // nodes every 8 seconds when the conversation has not changed.
+    if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
+    const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
+    list.innerHTML=reconciled.length?reconciled.map(m=>dmMessageHTML(m,reconciled,state.dmPeerUser||{})).join(""):'<p class="muted">No private messages yet.</p>';
+    if(nearBottom)list.scrollTop=list.scrollHeight;
+    activeDMSyncSignature=signature;
+  }
+  return true;
+}
+
+// Socket.IO is the instant delivery path. This low-frequency, single-flight
+// recovery catches messages missed during mobile background suspension or a
+// transient socket gap, without reloading the page or touching session state.
+function startActiveDMMessageBackgroundSync(){
+  if(activeDMSyncTimer)clearInterval(activeDMSyncTimer);
+  activeDMSyncTimer=setInterval(async()=>{
+    const peerId=String(state.dmUserId||"");
+    if(!state.user||!peerId||activeDMSyncInFlight||document.hidden)return;
+    activeDMSyncInFlight=true;
+    try{await refreshActiveDMMessageList(peerId);}
+    catch(error){console.warn("Background private-message recovery failed:",error?.message||error);}
+    finally{activeDMSyncInFlight=false;}
+  },8000);
+}
+
+async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=true) {
+  if(!socket || !socket.connected || !state.user) return false;
+  return new Promise(resolve=>{
+    socket.emit("auth",{token:safeStorage.getItem("mc_token")||""},async ack=>{
+      if(!ack?.ok || socket!==state.socket || !socket.connected){resolve(false);return;}
+      let access=state.currentRoom&&window.__mcRoomJoinTokens?.[String(state.currentRoom)]?{roomId:String(state.currentRoom),joinToken:window.__mcRoomJoinTokens[String(state.currentRoom)]}:null;
+      if(!access){try{access=JSON.parse(safeStorage.getItem("mc_room_join")||"null");}catch{}}
+      if(!state.currentRoom || String(access?.roomId??"")!==String(state.currentRoom) || !access?.joinToken){resolve(true);return;}
+      // Wait until the server confirms this socket has joined the room.
+      // Otherwise a message sent immediately after joining can race the subscription.
+      socket.emit("join-room",access,async joinAck=>{
+        if(!joinAck?.ok || socket!==state.socket || !socket.connected){resolve(false);return;}
+        if(!syncHistory){resolve(true);return;}
+        const roomId=String(state.currentRoom);
+        try{
+          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages");
+          if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
+          state.messages=Array.isArray(data.messages)?data.messages:[];
+          const list=mcGetById("messages");
+          if(list){list.innerHTML=state.messages.map(messageHTML).join("");list.scrollTop=list.scrollHeight;}
+        }catch(error){
+          console.warn("Room message resync failed:",error?.message||error);
+        }
+        resolve(true);
+      });
+    });
+  });
+}
+
+/* ---------------- START ---------------- */
+
+/* ---------------- START ---------------- */
+
+async function start() {
+  checkUnderConstruction();
+  mcGetById("auth").classList.add("hidden");
+  mcGetById("app").classList.remove("hidden");
+
+  // Restore the saved device push subscription after every login/session restore.
+  syncSiteNotificationState().catch(error=>console.warn("Push notification state restore failed:",error?.message||error));
+  // Restore any outstanding warning immediately on login, independent of socket state.
+  loadPendingWarning().catch(error=>console.warn("Pending warning restore failed:",error?.message||error));
+  updateNav();
+  applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');
+  if(state.user?.banned) showBanLock(state.user.banReason||"Community rules"); else if(state.user?.kickedUntil&&state.user.kickedUntil>Date.now()) showKickLock(state.user.kickedUntil,state.user.kickReason||"Community rules"); else clearActionLock();
+
+  if (state.socket) {
+    try {
+      state.socket.disconnect();
+    } catch {}
+  }
+
+  state.socket = io();
+  // Reconcile the open room every 2 seconds. Socket.IO remains the instant path;
+  // this catches any event missed by a sleeping or temporarily disconnected client.
+  startRoomMessageBackgroundSync();
+  startActiveDMMessageBackgroundSync();
+  state.socket.io.opts.reconnection = true;
+  state.socket.io.opts.reconnectionAttempts = Infinity;
+  state.socket.io.opts.reconnectionDelay = 500;
+  state.socket.io.opts.reconnectionDelayMax = 5000;
+  // Socket.IO handles all live room and private-message delivery.
+  state.socket.on("under-construction:status",payload=>{
+    if(payload?.enabled&&!isOwnerExempt())showConstructionPanel(payload.until);
+    else hideConstructionPanel();
+    const toggle=mcGetById("staffUnderConstructionToggle");
+    if(toggle&&isOwnerExempt()){toggle.checked=!!payload?.enabled;toggle.setAttribute("aria-checked",toggle.checked?"true":"false");}
+    const statusLabel=mcGetById("staffConstructionStatus");
+    if(statusLabel){statusLabel.textContent=payload?.enabled?"ON · Maintenance enabled":"OFF · Site open";statusLabel.classList.toggle("is-on",!!payload?.enabled);}
+  });
+  state.socket.on("room:theme",data=>{if(!data?.roomId||!data?.theme)return;const room=state.rooms.find(r=>String(r.id)===String(data.roomId));if(room)room.roomTheme=data.theme;});
+  state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
+  state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
+
+  state.socket.on("connect", () => {
+    loadNotifications();
+    // A connect event can fire before or after the login flow joins the age-appropriate chat.
+    // Authenticate and restore room membership first, then reconcile both live
+    // channels so messages missed while offline appear without reopening a view.
+    const connectedSocket=state.socket;
+    authenticateSocketAndJoinRoom(connectedSocket,true).then(ok=>{
+      if(!ok||connectedSocket!==state.socket||!connectedSocket.connected)return;
+      if(state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Private-message reconnect recovery failed:",error?.message||error));
+      loadDMList().catch(error=>console.warn("Post-reconnect inbox sync failed:",error?.message||error));
+      refreshTopDMUnreadBadge();
+    }).catch(error=>console.warn("Socket recovery failed:",error?.message||error));
+  });
+  // Socket.IO can finish its first handshake before listeners are attached on slow/older clients.
+  // If it is already connected here, perform the same authentication/join recovery explicitly.
+  if(state.socket.connected){
+    authenticateSocketAndJoinRoom(state.socket,true).then(ok=>{
+      if(ok&&state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Initial private-message recovery failed:",error?.message||error));
+    }).catch(error=>console.warn("Initial socket recovery failed:",error?.message||error));
+  }
+  state.socket.on("room-error",d=>{
+    toast(d?.error||"Could not join room.");
+    if(d?.roomId&&String(d.roomId)===String(state.currentRoom)){
+      try{const access=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(access?.roomId)===String(d.roomId))safeStorage.removeItem("mc_room_join");}catch{}
+      state.currentRoom=null;state.currentRoomRole="USER";state.messages=[];
+      if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+      try{const fallbackRoom=roomForAgeRouting();joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
+    }
+  });
+  state.socket.on("dm-typing",d=>{
+    if(String(d?.recipientId||"")!==String(state.user?.id)||String(d?.userId||"")!==String(state.dmUserId))return;
+    const status=mcGetById("dmTypingStatus");
+    if(!status||!state.dmUserId)return;
+    clearTimeout(state.dmTypingResetTimer);
+    status.textContent=d?.typing?((typeof d.user==="string"?d.user:"Someone")+" is typing…"):"Quote a message to reply · Attach photos or files";
+    if(d?.typing)state.dmTypingResetTimer=setTimeout(()=>{if(status.isConnected)status.textContent="Quote a message to reply · Attach photos or files";},3500);
+  });
+
+  state.socket.on('rooms_updated', async()=>{try{await loadRooms();renderRooms();renderSidebarRoomList();renderRoomQuickNav();}catch{}});
+  state.socket.on("connect",()=>{loadRooms().catch(()=>{});});
+
+  state.socket.on("username:style:update",payload=>{
+    const uid=String(payload?.userId||''),settings=payload?.settings||{};
+    if(!uid)return;
+    document.querySelectorAll('.mc-name-color-target[data-user-id="'+CSS.escape(uid)+'"],.mc-username-effect-target[data-user-id="'+CSS.escape(uid)+'"]').forEach(el=>{
+      el.dataset.nameColor=settings.usernameColor||payload.profileColor||'';
+      el.dataset.nameGradient=settings.usernameColorGradient||'';
+      el.dataset.nameAnimation=settings.usernameColorEffect||'none';
+      el.dataset.colorEffect=settings.usernameColorEffect||'none';
+      el.dataset.mcEffect=settings.usernameDecorationEffect||'';el.dataset.decorationEffect=settings.usernameDecorationEffect||'';
+      el.style.setProperty('--mc-color',settings.usernameColor||payload.profileColor||'');
+      el.style.setProperty('--mc-strength',Number(settings.usernameColorIntensity||65)/100);
+      el.style.setProperty('--mc-speed',Number(settings.usernameColorSpeed||50)/100);
+    });
+    applyUsernameColor();
+    loadUsers().catch(()=>{});
+  });
+  state.socket.on("presence", () => {
+    // Refresh the visible public profile's status and room without closing the profile.
+    const profileModal=document.querySelector("#modal .profile-modal");
+    const profileUserId=profileModal?.getAttribute("data-sf-user-id");
+    if(profileUserId){
+      api("/api/users/"+encodeURIComponent(profileUserId)+"/profile").then(data=>{
+        const liveUser=data?.user;if(!liveUser)return;
+        const status=profileModal.querySelector(".profile-live-status");
+        const room=profileModal.querySelector(".profile-live-room");
+        if(status)status.textContent=liveUser.online?"Online":"Offline";
+        if(room)room.textContent=liveUser.online&&liveUser.currentRoom
+          ?((liveUser.currentRoom.icon?liveUser.currentRoom.icon+" ":"")+(liveUser.currentRoom.name||"Chat"))
+          :"Not in a room";
+      }).catch(()=>{});
+    }
+    // Room occupancy affects both the room list and the horizontal room shortcuts,
+    // including while the user is already chatting inside a room.
+    clearTimeout(window.__mcRoomPresenceTimer);
+    window.__mcRoomPresenceTimer=setTimeout(async()=>{
+      try{
+        const data=await api("/api/rooms");
+        if(Array.isArray(data.rooms)){
+          state.rooms=sanitizeRoomList(data.rooms);
+          renderRooms();
+        }else renderRoomQuickNav();
+      }catch{renderRoomQuickNav();}
+    },450);
+    const onlinePanel=mcGetById("onlinePanel");
+    if(onlinePanel && !onlinePanel.classList.contains("hidden")) renderOnline(onlinePanelTab);
+    if(state.view==="users")loadUsers().catch(()=>{});
+  });
+
+  state.socket.on("message", message => {
+    if (String(message.roomId) === String(state.currentRoom)) {
+      const messageId=String(message.id||"");
+      const alreadyRendered=messageId&&Array.from(document.querySelectorAll("[data-mid]")).some(node=>String(node.dataset.mid)===messageId);
+      if(!alreadyRendered){
+        appendMessage(message);
+        if (document.hidden && String(message.userId||"")!==String(state.user?.id)) showSiteNotification(message.displayName||message.username||"New message", String(message.text||"New room message").slice(0,180), "rooms");
+      }
+    }
+  });
+
+  state.socket.on("system-message", notice => {
+    // Room IDs can arrive as numbers from one path and strings from another.
+    // Normalize before comparing so Aurora/system notices are not silently dropped.
+    if(!notice?.roomId || String(notice.roomId)===String(state.currentRoom)) {
+      appendMessage({...notice,system:true});
+    }
+  });
+  state.socket.on("gravity:invite", invite => window.GravityRun && window.GravityRun.showInvite(invite));
+
+  state.socket.on("message:update", message => {
+    if(message?.deleted){
+      state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
+      const element=document.querySelector(`[data-mid="${message.id}"]`);
+      if(element)element.remove();
+      return;
+    }
+    const index=(state.messages||[]).findIndex(item=>String(item.id)===String(message.id));
+    if(index>=0)state.messages[index]={...state.messages[index],...message};
+    const element=document.querySelector(`[data-mid="${message.id}"]`);
+    if(element)element.outerHTML=messageHTML(message);
+  });
+
+  state.socket.on("message:delete", data => {
+    state.messages=(state.messages||[]).filter(message=>String(message.id)!==String(data.id));
+    const element=document.querySelector(`[data-mid="${data.id}"]`);
+    if(element)element.remove();
+  });
+
+  state.socket.on("room:kicked", data => {
+    if(String(data?.roomId)!==String(state.currentRoom))return;
+    try{const access=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(access?.roomId)===String(data.roomId))safeStorage.removeItem("mc_room_join");}catch{}
+    state.currentRoom=null;state.currentRoomRole="USER";
+    mcGetById("viewRooms")?.classList.remove("chatting","main-room-chat");mcGetById("chatWrap")?.classList.add("hidden");
+    state.messages=[];
+    if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+    toast("You were removed from this room. Reason: "+String(data?.reason||"Room rules"));
+    try{const fallbackRoom=roomForAgeRouting();if(String(fallbackRoom.id)!==String(state.currentRoom))joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
+  });
+  state.socket.on("room:clear", () => {
+    if (state.currentRoom) {
+      state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
+      mcGetById("messages").innerHTML = "";
+      toast("Room cleared by staff.");
+    }
+  });
+  state.socket.on("site:messages-cleared",()=>{state.messages=[];if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+
+  state.socket.on("typing", data => {
+    if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
+    const indicator=mcGetById("typing");
+    if(!indicator)return;
+    clearTimeout(state.roomTypingResetTimer);
+    indicator.textContent=data?.typing? `${esc(data.user)} is typing…`:"";
+    if(data?.typing)state.roomTypingResetTimer=setTimeout(()=>{if(indicator.isConnected)indicator.textContent="";},3500);
+  });
+
+  state.socket.on("notification", data => {
+    loadNotifications();
+    if(document.hidden)showSiteNotification(data?.title||"Maleficent Chat",String(data?.message||data?.body||"You have a new notification").slice(0,180),"notifications");
+  });
+  state.socket.on("room:announcement",()=>{if(state.currentRoom)loadRoomAnnouncements(state.currentRoom)});
+  state.socket.on("room:announcement-delete",()=>{if(state.currentRoom)loadRoomAnnouncements(state.currentRoom)});
+  state.socket.on("kick-lock", data => {
+    safeStorage.removeItem("mc_token");safeStorage.removeItem("mc_room_join");
+    mcGetById("auth")?.classList.add("hidden");mcGetById("app")?.classList.add("hidden");
+    showKickLock(data?.kickedUntil||data?.until,data?.reason);
+    try{state.socket?.disconnect();}catch{}
+  });
+  state.socket.on("ban-lock", data => {
+    safeStorage.removeItem("mc_token");safeStorage.removeItem("mc_room_join");
+    mcGetById("auth")?.classList.add("hidden");mcGetById("app")?.classList.add("hidden");
+    showBanLock(data?.reason);
+    try{state.socket?.disconnect();}catch{}
+  });
+  state.socket.on("mute-notice", data => {
+    showMuteBanner(data?.until||Date.now()+Math.max(1,Number(data?.minutes)||1)*60000,data?.reason||"");
+    loadNotifications();
+  });
+  state.socket.on("warning-popup", data => {
+    // Show immediately from the live event, then reconcile with the durable
+    // unread notification record so the same warning survives offline periods.
+    if(data?.id)showPersistentWarning({id:String(data.id),type:"warning",text:data.reason||"Please review the community rules."});
+    loadNotifications();
+  });
+  state.socket.on("news", () => {
+    if(state.view==="news") loadNews();
+  });
+  state.socket.on("brand-news", () => {
+    if(state.view==="brandNews") loadBrandNews();
+  });
+
+  state.socket.on("dm-updated", payload => {
+    const updated=payload?.message;
+    if(!updated?.id)return;
+    state.dmMessages=(state.dmMessages||[]).map(message=>String(message.id)===String(updated.id)?{...message,...updated}:message).filter(message=>!message.deleted);
+    const peer=String(state.dmUserId||""),from=String(updated.from??""),to=String(updated.to??"");
+    if(peer&&(from===peer||to===peer)){
+      const list=mcGetById("dmMessages");
+      if(list&&state.dmPeerUser){
+        list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
+        list.scrollTop=list.scrollHeight;
+      }
+    }
+    loadDMList().catch(()=>{});
+  });
+  state.socket.on("dm", message => {
+    refreshTopDMUnreadBadge();
+    const from=String(message?.from??message?.senderId??message?.fromId??"");
+    const to=String(message?.to??message?.receiverId??message?.toId??"");
+    const myId=String(state.user?.id??"");
+    if(from!==myId){const sender=from==="system-bot"?"System Bot":(message?.displayName||message?.username||"Someone");const notice=sender+" has sent you a private message";if(document.hidden)showSiteNotification("💌 @"+sender,notice,"messages",`/?dm=${encodeURIComponent(from)}`);else showPrivateMessagePopup(message);}
+    const peer=state.dmPeerUser;
+    const activePeerId=String(state.dmUserId??"");
+    if(message && peer && activePeerId && (from===activePeerId||to===activePeerId) && (from===myId||to===myId)){
+      // Append the new message in place. Reopening the conversation on every
+      // socket event refetched the full user directory and conversation history.
+      state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];
+      if(!state.dmMessages.some(item=>String(item.id)===String(message.id))){
+        state.dmMessages.push(message);
+        const list=mcGetById("dmMessages");
+        if(list){
+          const empty=list.querySelector(".muted");
+          if(empty)empty.remove();
+          list.insertAdjacentHTML("beforeend",dmMessageHTML(message,state.dmMessages,peer));
+          list.scrollTop=list.scrollHeight;
+        }
+      }
+      if(from!==myId) api("/api/dm/"+encodeURIComponent(from)+"/read",{method:"POST"}).catch(()=>{});
+      loadDMList().catch(()=>{});
+    }else{
+      loadDMList().catch(()=>{});
+      toast("New private message");
+    }
+  });
+  state.socket.on("dm-read", payload => {
+    const from=String(payload?.from||""),to=String(payload?.to||""),myId=String(state.user?.id||"");
+    if(!from||!to||from!==myId)return;
+    const peerId=String(state.dmUserId||"");
+    if(peerId!==to)return;
+    state.dmMessages=(state.dmMessages||[]).map(message=>
+      String(message.from)===from&&String(message.to)===to?{...message,read:true}:message
+    );
+    const list=mcGetById("dmMessages");
+    if(list&&state.dmPeerUser){
+      list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
+    }
+  });
+
+  // Keep the room directory completely out of view during sign-in. Members should
+  // land straight in their age-appropriate room, without an intermediate room-picker
+  // screen flashing while the room list and join request are loading.
+  state.view = "rooms";
+  document.querySelectorAll(".view").forEach(view => view.classList.add("hidden"));
+  mcGetById("viewRooms")?.classList.add("hidden");
+  document.querySelectorAll(".nav[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === "rooms"));
+
+  await loadRooms();
+
+  // Resolve the destination from a fresh server room list and join it in the
+  // same login flow. Never expose the room directory as a required intermediate step.
+  const bootParams=new URL(window.location.href).searchParams;
+  state.returnRoomId=bootParams.get("returnRoomId")||null;
+  let joined=false;
+  let lastJoinError="";
+  for(let attempt=0;attempt<6&&!joined;attempt++){
+    try{
+      const latest=await api("/api/rooms");
+      if(Array.isArray(latest.rooms))state.rooms=sanitizeRoomList(latest.rooms);
+      state.roomListMode="all";
+      renderRooms();
+      const requestedRoom=attempt===0&&state.returnRoomId?state.rooms.find(room=>String(room.id)===String(state.returnRoomId)):null;
+      const targetRoom=requestedRoom||roomForMainChat();
+      joined=await joinRoom(String(targetRoom.id),{silent:true});
+      if(!joined)lastJoinError="The server did not complete the room join.";
+    }catch(error){
+      lastJoinError=String(error?.message||error);
+      if(attempt===0)console.warn("Automatic age-room routing is waiting for room setup:",lastJoinError);
+    }
+    if(!joined&&attempt<5)await new Promise(resolve=>setTimeout(resolve,500+attempt*500));
+  }
+  // The room directory is not part of the signed-in flow. The chat is now
+  // a sibling of the directory, so keep the picker hidden after successful entry.
+  if(joined){
+    mcGetById("viewRooms")?.classList.remove("hidden");
+  }else{
+    mcGetById("viewRooms")?.classList.add("hidden");
+    console.error("Automatic age-room entry failed after retries:",lastJoinError);
+    toast("We couldn't open your age-appropriate room automatically. Please contact staff. "+lastJoinError);
+  }
+  await loadNotifications();
+  if(bootParams.get("staffSpace")==="1"){
+    state.view="management";
+    document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="management"));
+    await renderView();
+  }
+  // Notification Reply/Open actions deep-link directly into the sender conversation.
+  const notificationPeer=new URL(window.location.href).searchParams.get("dm");
+  if(notificationPeer){
+    await openDM(notificationPeer);
+    window.history.replaceState({},document.title,window.location.pathname+window.location.hash);
+    requestAnimationFrame(()=>{mcGetById("dmText")?.focus();});
+  }
+}
+
+
+// Keep a frontend initialization failure from leaving the signed-in screen blank.
+// If the full app startup fails, recover the authenticated shell and try to join Main Chat directly.
+async function startAuthenticatedAppSafely(){
+  try{
+    await start();
+    if(state.user?.mutedUntil&&(Number(state.user.mutedUntil)||Date.parse(state.user.mutedUntil))>Date.now())showMuteBanner(state.user.mutedUntil,state.user.muteReason||"");
+  }catch(error){
+    console.error("Maleficent Chat startup failed; attempting Main Chat recovery:",error);
+    mcGetById("auth")?.classList.add("hidden");
+    mcGetById("app")?.classList.remove("hidden");
+    document.querySelectorAll(".view").forEach(view=>view.classList.add("hidden"));
+    const roomsView=mcGetById("viewRooms");
+    roomsView?.classList.remove("hidden");
+    state.view="rooms";
+    document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="rooms"));
+    try{
+      await loadRooms();
+      const room=roomForMainChat();
+      const recovered=await joinRoom(String(room.id),{silent:true});
+      if(!recovered)throw new Error("Main Chat join did not complete.");
+      roomsView?.classList.remove("hidden");
+      toast("Chat restored. You are in Main Chat.");
+    }catch(recoveryError){
+      console.error("Main Chat recovery failed:",recoveryError);
+      roomsView?.classList.add("hidden");
+      const message=mcGetById("authMsg");
+      if(message)message.textContent="Chat could not start: "+String(recoveryError?.message||recoveryError);
+      toast("Main Chat could not open: "+String(recoveryError?.message||recoveryError));
+    }
+  }
+}
+
+async function bootstrap() {
+  let data=null,lastError=null;
+  // A short transient API/network failure during a mobile page restore should
+  // not strand a valid signed-in user at the login screen. Retry once without
+  // discarding the durable token or changing any account data.
+  for(let attempt=0;attempt<2;attempt++){
+    try{data=await api("/api/bootstrap");lastError=null;break;}
+    catch(error){
+      lastError=error;
+      const retryable=!Number(error?.status)||Number(error.status)>=500;
+      if(!retryable||attempt===1)break;
+      await new Promise(resolve=>setTimeout(resolve,700));
+    }
+  }
+  if(!data){
+    const error=lastError||new Error("Could not restore your session.");
+    // A kicked or banned account is intentionally rejected by bootstrap.
+    if(/you have been kicked/i.test(String(error?.message||""))&&error?.kickedUntil){
+      mcGetById("auth")?.classList.add("hidden");mcGetById("app")?.classList.add("hidden");
+      showKickLock(error.kickedUntil,error.reason||"Community rules");
+    }else if(/you have been banned/i.test(String(error?.message||""))){
+      mcGetById("auth")?.classList.add("hidden");mcGetById("app")?.classList.add("hidden");
+      showBanLock(error.reason||"Community rules");
+    }else if(mcGetById("authMsg")){
+      mcGetById("authMsg").textContent=Number(error?.status)===401
+        ?"Your session has expired. Please sign in again."
+        :"Could not restore your session. Please try again. "+String(error?.message||"");
+    }
+    return;
+  }
+  if(data.user){
+    state.user=data.user;
+    state.featurePermissions=data.featurePermissions||{};
+    state.featureGrants=data.settings?.feature_grants||{};
+    state.modeManagement=data.settings?.mode_management||{};
+    state.userPermissions=data.userPermissions||{};
+    await startAuthenticatedAppSafely();
+  }
+}
+
+/* ---------------- NAVIGATION ---------------- */
+
+function updateNav() {
+  if (!state.user) return;
+
+  mcGetById("meMini").innerHTML = `
+    ${avatar(state.user)}
+    <div class="me-mini-copy"><b>${esc(state.user.displayName)}</b><small>${rank(state.user.rank)} · Lv ${state.user.level || 1}</small></div>
+  `;
+
+  if (mcGetById("topProfile")) {
+    mcGetById("topProfile").innerHTML = avatar(state.user, "top-avatar");
+  }
+
+  const staffSpaceLabels={MOD:"Mod Space",ADMIN:"Admin Space",SUPER_ADMIN:"Super Admin Space",ELITE:"Elite Space",GUARDIAN:"Guardian Space",COOWNER:"CoOwner Space",OWNER:"Owner Space",DEVELOPER:"Developer Space"};
+  const currentStaffRank=rankSystem.normalize(state.user?.rank);
+  const aiCompanionRanks=["PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  document.querySelectorAll("#aiCompanionNav").forEach(el=>el.classList.toggle("hidden",!aiCompanionRanks.includes(currentStaffRank)));
+  const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||canFeature("view_staff_dashboard");
+  document.querySelectorAll(".staff-only").forEach(el =>
+    el.classList.toggle("hidden", !canOpenStaffSpace)
+  );
+  const managementLabel=mcGetById("managementSpaceNavLabel");
+  if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
+  const reportButton=mcGetById("topFlag");
+  if(reportButton) reportButton.classList.toggle("hidden", !can("MOD")&&!canFeature("view_staff_dashboard"));
+
+  document
+    .querySelectorAll(".owner-only")
+    .forEach(el =>
+      el.classList.toggle(
+        "hidden",
+        !(
+          (rankSystem.normalize(state.user.rank) === "DEVELOPER" || (rankSystem.normalize(state.user.rank) === "OWNER" && state.user.username === "Maleficent"))
+        )
+      )
+    );
+
+  document
+    .querySelectorAll(".admin-only")
+    .forEach(el =>
+      el.classList.toggle("hidden", !can("ADMIN"))
+    );
+
+  // News publishing follows the actual feature-grant policy, not a hard-coded
+  // ADMIN class. This keeps the button in sync with Owner Space grants.
+  const newsPublishButton=mcGetById("publishNews");
+  if(newsPublishButton)newsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
+  const brandNewsPublishButton=mcGetById("publishBrandNews");
+  if(brandNewsPublishButton)brandNewsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
+
+  // Room creation is Premium+ by default; staff ranks are explicitly eligible too.
+  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const mayCreateRooms=roomCreatorRanks.includes(rankSystem.normalize(state.user?.rank))||canFeature("create_room")||canFeature("create_rooms");
+  document.querySelectorAll("#newRoom, .room-create-button").forEach(el=>el.classList.toggle("hidden",!mayCreateRooms));
+  document.querySelectorAll(".coowner-only").forEach(el=>{
+    if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
+  });
+}
+
+function renderSidebarRoomList(){
+  const root=mcGetById("roomsNavList");
+  if(!root)return;
+  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
+  const roomItems=rooms.map(room=>{
+    const active=String(state.currentRoom)===String(room.id);
+    const locked=room.locked??!!room.passwordHash;
+    return `<button type="button" class="rooms-nav-item ${active?'active':''}" data-sidebar-room-id="${esc(room.id)}" title="${esc(room.name)}">
+      <span class="rooms-nav-item-icon">${room.banner?`<img src="${esc(room.banner)}" alt="" loading="lazy">`:esc(room.icon||"💬")}</span>
+      <span class="rooms-nav-item-name">${esc((room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim()))?"Main Chat":(room.name||"Chat"))}</span>
+      ${locked?'<span class="rooms-nav-item-lock">🔒</span>':''}
+      <span class="rooms-nav-join-label">${active?"✓ Joined":"Join"}</span>
+      <span class="rooms-nav-item-count">${Number(room.onlineCount||0)}</span>
+    </button>`;
+  }).join("");
+  root.innerHTML=roomItems||'<div class="rooms-nav-empty">No rooms available</div>';
+  // Restore the More option at the bottom of the room list.
+  const more=document.createElement("button");
+  more.type="button";
+  more.className="rooms-nav-more";
+  more.id="roomsNavMore";
+  more.innerHTML='<span aria-hidden="true">⋯</span><span>More</span>';
+  more.setAttribute("aria-label","More room options");
+  root.appendChild(more);
+  // Give every room its own compact gear and icon-only action strip.
+  root.querySelectorAll(".rooms-nav-item").forEach(item=>{
+    const roomId=String(item.dataset.sidebarRoomId||"");
+    const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
+    if(!room)return;
+    const rank=rankSystem.normalize(state.user?.rank);
+    const canPin=["COOWNER","OWNER","DEVELOPER"].includes(rank);
+    const protectedMain=!!room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim());
+    const canEdit=!protectedMain&&(canEditRoomFromMenu(room)||canFeature("edit_room"));
+    const canDelete=!protectedMain&&(canFeature("delete_room")||room.ownerId===state.user?.id||["OWNER","DEVELOPER"].includes(rank));
+    if(!canPin&&!canEdit&&!canDelete)return;
+    const card=document.createElement("div");card.className="rooms-nav-card";
+    item.parentNode.insertBefore(card,item);card.appendChild(item);
+    const gear=document.createElement("button");gear.type="button";gear.className="rooms-nav-gear";gear.textContent="⚙️";gear.title="Room options";gear.setAttribute("aria-label","Room options");gear.dataset.roomGear=roomId;gear.setAttribute("aria-expanded",String(String(window.__mcRoomActionOpen||"")===roomId));card.appendChild(gear);
+    if(String(window.__mcRoomActionOpen||"")===roomId){
+      const bar=document.createElement("div");bar.className="rooms-nav-actions";
+      const add=(icon,action,title)=>{const b=document.createElement("button");b.type="button";b.className="room-action-icon"+(action==="delete"?" danger":"");b.textContent=icon;b.title=title;b.setAttribute("aria-label",title);b.dataset.roomAction=action;b.dataset.roomId=roomId;bar.appendChild(b);};
+      if(canPin)add(room.pinned?"📌":"📍", "pin",room.pinned?"Unpin room":"Pin room");
+      if(canEdit)add("✏️","edit","Edit room");
+      if(canDelete)add("🗑️","delete","Delete room");
+      card.appendChild(bar);
+    }
+  });
+}
+function openRoomsMorePanel(){
+  const panel=mcGetById("roomsMorePanel");
+  const content=mcGetById("roomsMoreContent");
+  if(!panel||!content)return;
+  // Compact Room Dashboard controls, inserted once.
+  let dashboard=mcGetById("roomsMoreDashboard");
+  if(!dashboard){
+    dashboard=document.createElement("div");
+    dashboard.id="roomsMoreDashboard";
+    dashboard.className="rooms-more-dashboard";
+    dashboard.innerHTML='<button type="button" data-room-dashboard-action="refresh">⟳ Refresh</button><button type="button" data-room-dashboard-action="create">＋ Create Room</button><button type="button" data-room-dashboard-action="hidden">🔒 Hidden Rooms</button>';
+    content.insertBefore(dashboard,content.firstChild);
+    dashboard.addEventListener("click",async event=>{
+      const btn=event.target.closest("[data-room-dashboard-action]");
+      if(!btn)return;
+      const action=btn.dataset.roomDashboardAction;
+      if(action==="hidden"){const toggle=mcGetById("hiddenRoomsToggle");if(toggle){toggle.click();mcGetById("roomCodeSearch")?.focus({preventScroll:true});}return;}
+      if(action==="create"){const create=mcGetById("newRoom");if(create&&!create.classList.contains("hidden"))create.click();else toast("Room creation is unavailable for this account.");return;}
+      if(action==="refresh"){
+        btn.disabled=true;btn.textContent="⟳ Refreshing…";
+        try{
+          await loadRooms();
+          renderRooms();
+          renderSidebarRoomList();
+          renderRoomQuickNav();
+          toast("Rooms refreshed.");
+        }catch(error){toast(error?.message||"Could not refresh rooms.");}
+        finally{btn.disabled=false;btn.textContent="⟳ Refresh";}
+      }
+    });
+  }
+  ["mcRoomAccess","roomsPinnedSection","roomsAllSection"].forEach(id=>{
+    const el=mcGetById(id);
+    if(!el||el.parentElement===content)return;
+    if(!el.__roomsMorePlaceholder){
+      el.__roomsMorePlaceholder=document.createComment("rooms-more-return");
+      el.parentNode.insertBefore(el.__roomsMorePlaceholder,el);
+    }
+    content.appendChild(el);
+  });
+  const actions=document.querySelector("#viewRooms .discover-actions");
+  if(actions&&actions.parentElement!==content){
+    if(!actions.__roomsMorePlaceholder){
+      actions.__roomsMorePlaceholder=document.createComment("rooms-more-actions-return");
+      actions.parentNode.insertBefore(actions.__roomsMorePlaceholder,actions);
+    }
+    content.appendChild(actions);
+  }
+  panel.classList.remove("hidden");
+  panel.setAttribute("aria-hidden","false");
+  mcGetById("closeRoomsMore")?.focus({preventScroll:true});
+}
+function closeRoomsMorePanel(){
+  const panel=mcGetById("roomsMorePanel");
+  if(!panel)return;
+  ["mcRoomAccess","roomsPinnedSection","roomsAllSection"].forEach(id=>{
+    const el=mcGetById(id),placeholder=el?.__roomsMorePlaceholder;
+    if(el&&placeholder?.parentNode){placeholder.parentNode.insertBefore(el,placeholder);placeholder.remove();delete el.__roomsMorePlaceholder;}
+  });
+  const actions=document.querySelector("#viewRooms .discover-actions"),actionPlaceholder=actions?.__roomsMorePlaceholder;
+  if(actions&&actionPlaceholder?.parentNode){actionPlaceholder.parentNode.insertBefore(actions,actionPlaceholder);actionPlaceholder.remove();delete actions.__roomsMorePlaceholder;}
+  panel.classList.add("hidden");
+  panel.setAttribute("aria-hidden","true");
+  mcGetById("roomsNavMore")?.focus({preventScroll:true});
+}
+// Rooms is an inline navigation section (not a separate view). Use delegated
+// handling so the control keeps working if the sidebar is re-rendered.
+document.addEventListener("click",async event=>{
+  const toggle=event.target instanceof Element?event.target.closest("#roomsNavToggle"):null;
+  if(!toggle)return;
+  event.preventDefault();
+  event.stopPropagation();
+  const list=mcGetById("roomsNavList");
+  if(!list)return;
+  const opening=list.classList.contains("hidden");
+  list.classList.toggle("hidden",!opening);
+  toggle.setAttribute("aria-expanded",opening?"true":"false");
+  toggle.classList.toggle("expanded",opening);
+  toggle.classList.toggle("active",opening);
+  if(opening){
+    // Rooms is the selected navigation section while its inline list is open.
+    document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.remove("active"));
+    try{
+      const data=await api("/api/rooms");
+      if(Array.isArray(data.rooms))state.rooms=sanitizeRoomList(data.rooms);
+    }catch(error){console.warn("Could not refresh navigation rooms:",error?.message||error);}
+    renderSidebarRoomList();
+  }
+},true);
+mcGetById("roomsNavList")?.addEventListener("click",event=>{
+  const target=event.target instanceof Element?event.target:null;
+  const gear=target?.closest("[data-room-gear]");
+  if(gear){event.preventDefault();event.stopPropagation();window.__mcRoomActionOpen=String(gear.dataset.roomGear)===String(window.__mcRoomActionOpen||"")?"":String(gear.dataset.roomGear);renderSidebarRoomList();return;}
+  const action=target?.closest("[data-room-action]");
+  if(action){event.preventDefault();event.stopPropagation();const id=String(action.dataset.roomId||"");window.__mcRoomActionOpen="";if(action.dataset.roomAction==="pin")toggleRoomPinById(id);else if(action.dataset.roomAction==="edit")editRoomById(id);else if(action.dataset.roomAction==="delete")deleteRoomById(id);return;}
+  const more=event.target instanceof Element?event.target.closest("#roomsNavMore"):null;
+  if(more){event.preventDefault();event.stopPropagation();openRoomsMorePanel();return;}
+  const button=event.target instanceof Element?event.target.closest("[data-sidebar-room-id]"):null;
+  if(!button)return;
+  const roomId=button.dataset.sidebarRoomId;
+  if(!roomId)return;
+  mcGetById("sidebar")?.classList.remove("open");
+  joinRoom(roomId);
+});
+mcGetById("closeRoomsMore")?.addEventListener("click",closeRoomsMorePanel);
+mcGetById("roomsMorePanel")?.addEventListener("click",event=>{if(event.target===mcGetById("roomsMorePanel"))closeRoomsMorePanel();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!mcGetById("roomsMorePanel")?.classList.contains("hidden"))closeRoomsMorePanel();});
+
+document
+  .querySelectorAll(".nav[data-view]")
+  .forEach(button => {
+    button.onclick = async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const requestedView = button.dataset.view;
+      if (!requestedView) return;
+      // Spaces stay inside this app shell; never open a separate browser tab.
+      // Keep the Rooms dropdown expanded while switching between other
+      // navigation destinations. Its open state is independent of the active view.
+      const openingAdminLogs=requestedView==="adminLogs";
+      state.view = requestedView;
+
+      // Close the mobile navigation immediately so it cannot cover the selected view
+      // while profile/settings data is loading.
+      mcGetById("sidebar")?.classList.remove("open");
+
+      document
+        .querySelectorAll(".nav[data-view]")
+        .forEach(x =>
+          x.classList.toggle(
+            "active",
+            x.dataset.view === state.view
+          )
+        );
+
+      if(openingAdminLogs){
+        await renderView(); // Load the audit view directly; do not build the entire Staff/Owner dashboard first.
+        return;
+      }
+      await renderView();
+
+      // Defensive mobile recovery: ensure My Profile never opens as an empty black view.
+      if (state.view === "profile") {
+        const profileRoot = mcGetById("profile");
+        if (profileRoot && !profileRoot.children.length) {
+          try {
+            if (state.user) loadProfile(state.user);
+            else {
+              const fresh = await api("/api/bootstrap");
+              if (fresh?.user) {
+                state.user = fresh.user;
+                loadProfile(state.user);
+              }
+            }
+          } catch (error) {
+            console.error("My Profile navigation recovery failed", error);
+            if (profileRoot) profileRoot.innerHTML = '<section class="card profile-load-message" style="display:block!important;padding:20px;color:#f0f0f0;background:#141414"><h2>My Profile could not load</h2><p>Please refresh the page and try again. If this message remains, the browser console has the loading error.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
+          }
+        }
+      }
+
+      mcGetById("sidebar").classList.remove("open");
+    };
+  });
+
+function returnToMainChat(){
+  state.view="home";
+  document.querySelectorAll(".nav[data-view]").forEach(el=>el.classList.remove("active"));
+  mcGetById("sidebar")?.classList.remove("open");
+  renderView();
+}
+
+function organizeOwnerSpace(){
+  const rank=rankSystem.normalize(state.user?.rank);
+  if(!["OWNER","DEVELOPER"].includes(rank))return;
+  const root=mcGetById("viewManagement"),staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
+  if(!root||!staffRoot||!ownerRoot)return;
+  const oldLayout=root.querySelector(".owner-space-master-layout");
+  if(oldLayout){
+    oldLayout.querySelectorAll(".owner-space-category-content").forEach(container=>{
+      Array.from(container.children).forEach(node=>{
+        const source=node.dataset.ownerSpaceSource==="owner"?ownerRoot:staffRoot;
+        source.appendChild(node);
+      });
+    });
+    const oldStats=oldLayout.querySelector(".owner-statistics-card");
+    if(oldStats)staffRoot.appendChild(oldStats);
+    oldLayout.remove();
+  }
+  const layout=document.createElement("div");
+  layout.className="owner-space-master-layout";
+  layout.style.cssText="display:flex;flex-direction:column;gap:0;margin:8px 0;";
+  const categoryDefs=[
+    ["config","⚙️ Site Configuration",/site settings|developer controls|site refresh|hard refresh|database information|gold|diamonds|xp|daily rewards|gif costs|mute settings|feature grant|mode management|economy|configuration/],
+    ["users","👥 User Management",/ip inspection|personalized ip|similar ip|matching ip|ip history|ip lookup|user investigation|user controls|private message inspection|inspect private messages|previous usernames|user history|cleared messages inspection/],
+    ["staff","👮 Staff Management",/staff application|premium requests|rank management|rank assignment|staff accounts|grant premium|staff management|staff permissions/],
+    ["security","🛡️ Moderation & Security",/filter management|filter words|cleared room|moderation|ip ban|vpn|proxy|risk signals|security|filtered words|link filter/],
+    ["chat","💬 Chat Management",/under construction|refresh site messages|clear room|clear private|message refresh|chat management|room management|message management/]
+  ];
+  const groups=new Map();
+  categoryDefs.forEach(([key,label,matcher],index)=>{
+    const section=document.createElement("details");
+    section.className="owner-space-category owner-space-continuous";
+    section.open=true;
+    section.style.cssText="border:0;border-bottom:1px solid var(--border,#39536e);border-radius:0;background:transparent;overflow:visible;";
+    const summary=document.createElement("summary");
+    summary.textContent=label;
+    summary.style.cssText="padding:12px 4px;font-weight:700;cursor:pointer;list-style:none;";
+    const content=document.createElement("div");
+    content.className="owner-space-category-content";
+    content.style.cssText="display:flex;flex-direction:column;gap:0;padding:0 4px 8px;";
+    section.append(summary,content);
+    layout.appendChild(section);
+    groups.set(key,{content,matcher});
+  });
+  const classify=node=>{
+    if(node.classList?.contains("owner-statistics-card"))return "config";
+    const text=String(node.innerText||node.textContent||"").toLowerCase();
+    for(const [key,{matcher}] of groups)if(matcher.test(text))return key;
+    return "config";
+  };
+  [staffRoot,ownerRoot].forEach(source=>{
+    Array.from(source.children).forEach(node=>{
+      node.dataset.ownerSpaceSource=source===ownerRoot?"owner":"staff";
+      const group=groups.get(classify(node))||groups.get("config");
+      if(group?.content)group.content.appendChild(node);
+      node.style.margin="0";
+      node.style.border="0";
+      node.style.borderRadius="0";
+      node.style.background="transparent";
+      node.style.boxShadow="none";
+      node.style.padding="8px 0";
+      node.style.borderBottom="1px solid var(--border,#29435f)";
+    });
+  });
+  root.insertBefore(layout,staffRoot);
+  staffRoot.classList.add("hidden");
+  ownerRoot.classList.add("hidden");
+  if(rank==="DEVELOPER"){
+    const topbar=root.querySelector(".management-space-topbar");topbar?.classList.add("developer-space-topbar-hidden");
+    const back=topbar?.querySelector(".management-space-back"),hardRefresh=layout.querySelector("#hardRefreshSiteButton"),siteRenew=layout.querySelector("#siteRenewButton"),clearMessages=layout.querySelector("#ownerClearAllMessages");
+    const actions=document.createElement("div");actions.className="developer-space-actions";
+    if(back)actions.appendChild(back);
+    if(hardRefresh){actions.appendChild(hardRefresh);hardRefresh.closest(".site-hard-refresh-card")?.remove();}
+    if(siteRenew){actions.appendChild(siteRenew);siteRenew.closest(".site-renew-card")?.remove();}
+    if(clearMessages){actions.appendChild(clearMessages);const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)actions.appendChild(status);clearMessages.closest(".owner-message-refresh-card")?.remove();}
+    const dmCard=layout.querySelector(".owner-inspect-dms-card"),dmButton=dmCard?.querySelector("button");
+    if(dmButton){dmButton.textContent="💬 Private Message Inspection";dmButton.className="primary developer-top-action";dmButton.type="button";actions.appendChild(dmButton);dmCard.remove();}
+    const actionButtons=[back,hardRefresh,siteRenew,dmButton,clearMessages].filter(Boolean);
+    actions.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;";
+    actionButtons.forEach(button=>{button.classList.add("developer-top-action");button.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;height:auto;box-sizing:border-box;padding:10px 8px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;white-space:normal;";});
+    if(back){back.textContent="← Back to Main Chat";back.className="primary developer-top-action";}
+    if(hardRefresh){hardRefresh.textContent="⟳ Hard Refresh";hardRefresh.className="primary developer-top-action";hardRefresh.closest(".site-hard-refresh-card")?.remove();}
+    if(clearMessages){clearMessages.textContent="🧹 Clear Messages";clearMessages.className="primary developer-top-action";const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)status.remove();clearMessages.closest(".owner-message-refresh-card")?.remove();}
+    const summary=document.createElement("section");summary.className="developer-space-summary";summary.append(actions);
+    const ipDetails=layout.querySelector(".ip-inspection-card")?.closest("details");
+    const userGroup=groups.get("users")?.content;
+    if(ipDetails&&userGroup){ipDetails.style.margin="8px 0";ipDetails.style.padding="0";userGroup.prepend(ipDetails);}
+    const stats=layout.querySelector(".developer-statistics-card");if(stats){const lines=(stats.querySelector("p")?.innerHTML||"").split("<br>").filter(Boolean);const list=document.createElement("div");list.className="developer-space-stat-lines";lines.forEach(line=>{const row=document.createElement("div");row.innerHTML=line;list.appendChild(row);});stats.replaceWith(list);summary.appendChild(list);}
+    layout.querySelector("#developerDatabaseUsageCard")?.remove();
+    root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
+    const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
+    /* Keep every categorized section intact so all Developer tools remain accessible. */
+    const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
+    const settings=layout.querySelector(".owner-settings-dropdown");if(settings){settings.open=true;settings.querySelector("summary")?.remove();}
+    const rankGrid=layout.querySelector(".rank-check-grid");if(rankGrid){const ranks=Array.from(rankGrid.querySelectorAll("[data-filter-rank]")).map(box=>box.value);const selector=document.createElement("select");selector.className="developer-rank-start";ranks.forEach(rank=>{const option=document.createElement("option");option.value=rank;option.textContent=rank.replaceAll("_"," ");selector.appendChild(option);});rankGrid.insertAdjacentElement("beforebegin",selector);rankGrid.classList.add("developer-hidden-rank-checkboxes");const sync=()=>{const idx=ranks.indexOf(selector.value);rankGrid.querySelectorAll("[data-filter-rank]").forEach(box=>box.checked=ranks.indexOf(box.value)<=idx);};selector.addEventListener("change",sync);sync();}
+    const construction=layout.querySelector(".under-construction-admin-card");if(construction){construction.querySelector(".under-construction-admin-heading h3")?.remove();construction.querySelectorAll(".construction-switch-row small").forEach(x=>x.remove());const status=construction.querySelector("#staffConstructionStatus"),switchRow=construction.querySelector(".construction-switch-row");if(status&&switchRow)switchRow.appendChild(status);construction.querySelector(".under-construction-admin-heading")?.remove();}
+    const logs=layout.querySelector("#adminActivityLogsDropdown");if(logs){logs.remove();logs.classList.add("developer-admin-logs-standalone");const logsView=mcGetById("viewAdminLogs");if(logsView)logsView.appendChild(logs);}/* Keep the full seven-menu Developer Space structure, including currently empty menus. */
+  }
+}
+
+async function renderView() {
+  // The People directory is the existing room-side panel, not a standalone .view.
+  if(state.view==="users"){
+    mcGetById("sidebar")?.classList.remove("open");
+    mcGetById("onlinePanel")?.classList.add("mobile-open");
+    return renderOnline("all");
+  }
+  document
+    .querySelectorAll(".view")
+    .forEach(v => v.classList.add("hidden"));
+
+  const id =
+    `view${state.view[0].toUpperCase()}${state.view.slice(1)}`;
+
+  const view = state.view==="wallFriends"?mcGetById("viewWall"):mcGetById(id);
+
+  if (!view) return;
+
+  view.classList.remove("hidden");
+
+  switch (state.view) {
+    case "rooms":
+      // Re-fetch the authoritative room list whenever the Rooms view opens.
+      // This recovers default rooms if the first login request ran before DB seeding completed.
+      return loadRooms();
+
+    case "users":
+      return renderOnline("all");
+
+    case "news":
+      return loadNews();
+    case "brandNews":
+      return loadBrandNews();
+    case "wall":
+      mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="🌘 Shadow Feed");
+      wallShowingFriends=false;wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
+      return loadWall();
+    case "wallFriends":
+      mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="💜 Shadow Friends Wall");
+      wallShowingFriends=true;wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
+      return loadWall();
+
+    case "suggestions":
+      return loadSuggestions();
+    case "games":
+      return renderArcade();
+    case "shop":
+      return loadRankShop();
+
+    case "rules":
+      return loadCommunityRules();
+
+    case "guide":
+      return loadGuide();
+
+    case "aiCompanion":
+      window.dispatchEvent(new Event("mc:open-ai-companion"));
+      return;
+
+    case "leaderboard":
+      return loadLeaderboard();
+
+    case "saved":
+      return loadSavedMessages();
+
+    case "search":
+      return loadSearchRooms();
+
+    case "profile": {
+      // Always refresh the account record before rendering My Profile. The quick
+      // profile uses a fresh API record, while the old self-profile could retain
+      // a stale state.user object without the newly uploaded banner URL.
+      try {
+        const fresh = await api("/api/bootstrap");
+        if (fresh?.user) {
+          state.user = {...(state.user||{}), ...fresh.user};
+          state.featurePermissions = fresh.featurePermissions || state.featurePermissions || {};
+          state.userPermissions = fresh.userPermissions || state.userPermissions || {};
+        }
+      } catch (error) {
+        console.error("Could not refresh account for My Profile", error);
+      }
+      if (!state.user) {
+        const root = mcGetById("profile");
+        if (root) root.innerHTML = '<section class="card profile-load-message"><h2>My Profile</h2><p>Your account details could not be loaded. Please refresh the page and try again.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
+        return;
+      }
+      try {
+        return loadProfile(state.user);
+      } catch (error) {
+        console.error("My Profile failed to render", error);
+        const root = mcGetById("profile");
+        if (root) root.innerHTML = '<section class="card profile-load-message"><h2>My Profile</h2><p>The profile editor hit an error while loading. Your account has not been changed. Please refresh and try again.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
+      }
+      return;
+    }
+
+    case "wallet":
+      return loadWallet();
+
+    case "settings":
+      return loadSettings();
+
+    case "staffApplications":
+      return loadStaffApplication();
+
+    case "adminLogs": {
+      const host=mcGetById("viewAdminLogs");
+      if(!host)return;
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
+      const target=mcGetById("systemAuditRows");
+      const loadAudit=async(query="")=>{
+        if(!target)return;
+        target.innerHTML='<p class="muted">Loading…</p>';
+        try{const result=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));target.innerHTML=(result.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events are visible for your rank or search.</p>';}
+        catch(error){target.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
+      };
+      loadAudit();
+      mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
+      mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
+      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only Owner and Developer can clear audit logs.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
+      return;
+    }
+
+    case "management": {
+      const rank=rankSystem.normalize(state.user?.rank);
+      const labels={
+        MOD:["🛡️","Moderator Space"], ADMIN:["⭐","Admin Space"],
+        SUPER_ADMIN:["🌟","Superadmin Space"], ELITE:["🔥","Elite Space"],
+        GUARDIAN:["🪽","Guardian Space"], COOWNER:["🦉","Coowner Space"],
+        OWNER:["👑","Owner Space"], DEVELOPER:["🛠️","Developer Space"]
+      };
+      if(!Object.prototype.hasOwnProperty.call(labels,rank)){
+        toast("Management Spaces are available only to staff ranks.");
+        state.view="rooms";
+        return loadRooms();
+      }
+      const [icon,label]=labels[rank];
+      const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
+      if(title)title.textContent=icon+" "+label;
+      if(navLabel)navLabel.textContent=label;
+      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
+      const ownerEligible=["OWNER","DEVELOPER"].includes(rank);
+      mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
+      await loadStaff();
+      if(ownerEligible) await loadOwner();
+      if(ownerEligible) organizeOwnerSpace();
+      return;
+    }
+  }
+}
+
+mcGetById("mobileMenu").onclick = () => {
+  mcGetById("sidebar").classList.toggle("open");
+};
+// Unified, viewport-aware quick-action popover for main chat and private messages.
+function positionChatTools(button,drawer,layout){
+  if(!button||!drawer)return;
+  drawer.style.setProperty("position","fixed","important");
+  drawer.style.setProperty("display",layout==="grid"?"grid":"flex","important");
+  drawer.style.setProperty("visibility","hidden","important");
+  drawer.style.setProperty("left","0px","important");
+  drawer.style.setProperty("top","0px","important");
+  drawer.style.setProperty("right","auto","important");
+  drawer.style.setProperty("bottom","auto","important");
+  drawer.style.setProperty("z-index","100100","important");
+  drawer.style.setProperty("box-sizing","border-box","important");
+  drawer.style.setProperty("max-width","calc(100vw - 16px)","important");
+  drawer.style.setProperty("width",layout==="grid"?"min(280px, calc(100vw - 16px))":"min(220px, calc(100vw - 16px))","important");
+  drawer.style.setProperty("max-height","min(48vh, 320px)","important");
+  drawer.style.setProperty("overflow","auto","important");
+  if(layout==="grid"){
+    drawer.style.setProperty("grid-template-columns","repeat(2, minmax(0,1fr))","important");
+    drawer.style.setProperty("gap","8px","important");
+  }else{
+    drawer.style.setProperty("flex-direction","column","important");
+    drawer.style.setProperty("gap","6px","important");
+  }
+  requestAnimationFrame(()=>{
+    if(drawer.classList.contains("hidden")||!button.isConnected)return;
+    const r=button.getBoundingClientRect(),m=drawer.getBoundingClientRect(),pad=8,gap=8;
+    const vw=window.visualViewport?.width||window.innerWidth;
+    const vh=window.visualViewport?.height||window.innerHeight;
+    let left=Math.min(Math.max(pad,r.left),vw-m.width-pad);
+    let top=r.top-m.height-gap;
+    if(top<pad)top=Math.min(vh-m.height-pad,r.bottom+gap);
+    top=Math.max(pad,top);
+    drawer.style.setProperty("left",Math.round(left)+"px","important");
+    drawer.style.setProperty("top",Math.round(top)+"px","important");
+    // An ancestor with backdrop-filter/transform (the composer, the chat card) becomes the
+    // containing block for position:fixed, so viewport coordinates land offset (off-screen on
+    // phones). Measure where the popover really landed and shift it onto the intended spot.
+    const placed=drawer.getBoundingClientRect();
+    const dx=Math.round(left)-placed.left,dy=Math.round(top)-placed.top;
+    if(Math.abs(dx)>1)drawer.style.setProperty("left",Math.round(left+dx)+"px","important");
+    if(Math.abs(dy)>1)drawer.style.setProperty("top",Math.round(top+dy)+"px","important");
+    drawer.style.setProperty("visibility","visible","important");
+  });
+}
+function resetChatToolsPosition(drawer){
+  if(!drawer)return;
+  ["position","display","visibility","left","top","right","bottom","z-index","box-sizing","max-width","width","max-height","overflow","grid-template-columns","gap","flex-direction"].forEach(p=>drawer.style.removeProperty(p));
+}
+function closeQuickActions(drawer,button){
+  if(!drawer)return;
+  drawer.classList.add("hidden");drawer.classList.remove("open");
+  button?.setAttribute("aria-expanded","false");
+  resetChatToolsPosition(drawer);
+}
+// Delegated capture handler: survives composer rerenders and prevents any
+// bubbling/capture listener from swallowing the Main Chat Add tap.
+document.addEventListener("click",event=>{
+  const button=event.target instanceof Element?event.target.closest("#chatToolsToggle"):null;
+  if(!button)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  const drawer=mcGetById("chatToolsDrawer");if(!drawer)return;
+  if(drawer.classList.contains("open"))closeQuickActions(drawer,button);
+  else{
+    drawer.classList.remove("hidden");
+    drawer.classList.add("open");
+    button.setAttribute("aria-expanded","true");
+    positionChatTools(button,drawer,"stack");
+  }
+},true);
+document.addEventListener("click",event=>{
+  const target=event.target instanceof Element?event.target:null;if(!target)return;
+  const main=mcGetById("chatToolsDrawer"),mainButton=mcGetById("chatToolsToggle");
+  if(main?.classList.contains("open")&&!target.closest("#chatToolsDrawer,#chatToolsToggle"))closeQuickActions(main,mainButton);
+  const dm=mcGetById("dmToolsDrawer"),dmButton=mcGetById("dmToolsToggle");
+  if(dm&&!dm.classList.contains("hidden")&&!target.closest("#dmToolsDrawer,#dmToolsToggle"))closeQuickActions(dm,dmButton);
+},true);
+// Picking an action closes the popover (bubble phase, so the action's own handler runs first).
+document.addEventListener("click",event=>{
+  const option=event.target instanceof Element?event.target.closest("#chatToolsDrawer button"):null;
+  if(option)closeQuickActions(mcGetById("chatToolsDrawer"),mcGetById("chatToolsToggle"));
+});
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  const main=mcGetById("chatToolsDrawer");
+  if(main?.classList.contains("open")){closeQuickActions(main,mcGetById("chatToolsToggle"));mcGetById("chatToolsToggle")?.focus();}
+  const dm=mcGetById("dmToolsDrawer");
+  if(dm&&!dm.classList.contains("hidden")){closeQuickActions(dm,mcGetById("dmToolsToggle"));mcGetById("dmToolsToggle")?.focus();}
+});
+window.addEventListener("resize",()=>{
+  const main=mcGetById("chatToolsDrawer");if(main?.classList.contains("open"))positionChatTools(mcGetById("chatToolsToggle"),main,"stack");
+  const dm=mcGetById("dmToolsDrawer");if(dm&&!dm.classList.contains("hidden"))positionChatTools(mcGetById("dmToolsToggle"),dm,"grid");
+});
+window.visualViewport?.addEventListener("resize",()=>{
+  const main=mcGetById("chatToolsDrawer");if(main?.classList.contains("open"))positionChatTools(mcGetById("chatToolsToggle"),main,"stack");
+  const dm=mcGetById("dmToolsDrawer");if(dm&&!dm.classList.contains("hidden"))positionChatTools(mcGetById("dmToolsToggle"),dm,"grid");
+});
+
+// Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
+const roomFileInput=mcGetById("file");
+const roomAttachButton=mcGetById("attach");
+const roomVoiceButton=mcGetById("roomVoiceBtn");
+if(roomVoiceButton&&!roomVoiceButton.dataset.bound){roomVoiceButton.dataset.bound="true";roomVoiceButton.addEventListener("click",()=>openRoomVoiceRecorder(String(state.currentRoom||"")));}
+const roomFileLabel=mcGetById("fileName");
+if(roomAttachButton && roomFileInput && !roomAttachButton.dataset.bound){
+  roomAttachButton.dataset.bound="true";
+  roomAttachButton.addEventListener("click",()=>{
+    roomFileInput.accept="image/*,video/*,audio/*";
+    roomFileInput.click();
+  });
+}
+if(roomFileInput && !roomFileInput.dataset.labelBound){
+  roomFileInput.dataset.labelBound="true";
+  roomFileInput.addEventListener("change",()=>{
+    if(roomFileLabel)roomFileLabel.textContent=roomFileInput.files?.[0]?.name||"";
+    if(roomFileInput.files?.[0] && mcGetById("chatToolsDrawer"))mcGetById("chatToolsDrawer").classList.remove("open");
+  });
+}
+
+if (mcGetById("backRooms")) {
+  mcGetById("backRooms").onclick = () => {
+    mcGetById("viewRooms").classList.remove("chatting");
+    mcGetById("chatWrap").classList.add("hidden");
+    renderRooms();
+    loadRooms().catch(()=>renderRooms());
+  };
+}
+
+// Floating mobile quick actions reuse the existing, tested room and People controls.
+mcGetById("floatingRoomsBtn")?.addEventListener("click",()=> mcGetById("backRooms")?.click());
+mcGetById("floatingPeopleBtn")?.addEventListener("click",()=>{
+  const panel=mcGetById("onlinePanel");
+  if(!panel)return;
+  panel.classList.toggle("mobile-open");
+  if(panel.classList.contains("mobile-open"))renderOnline();
+});
+
+if (mcGetById("topMessages")) mcGetById("topMessages").onclick = () => toggleMessagesDropdown();
+if (mcGetById("topFriends")) mcGetById("topFriends").onclick = () => toggleFriendsDropdown();
+if (mcGetById("topNotifications")) mcGetById("topNotifications").onclick = () => { mcGetById("topFriendsDropdown")?.classList.add("hidden"); mcGetById("topMessagesDropdown")?.classList.add("hidden"); mcGetById("reportDropdown")?.classList.add("hidden"); toggleNotificationDropdown(); };
+if (mcGetById("topFlag")) mcGetById("topFlag").onclick = () => { mcGetById("topFriendsDropdown")?.classList.add("hidden"); mcGetById("topMessagesDropdown")?.classList.add("hidden"); mcGetById("notificationDropdown")?.classList.add("hidden"); toggleReportDropdown(); };
+if (mcGetById("topProfile")) mcGetById("topProfile").onclick = () => {
+  const box=mcGetById("topProfileDropdown");if(!box)return;
+  const opening=box.classList.contains("hidden");
+  ["topMessagesDropdown","topFriendsDropdown","notificationDropdown","reportDropdown"].forEach(id=>mcGetById(id)?.classList.add("hidden"));
+  box.classList.toggle("hidden",!opening);
+};
+document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
+function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); state.view="profile"; document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="profile")); renderView(); }
+mcGetById("profileLevelInfo")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-level-info"><h2>🏅 Level info</h2><div class="card"><small class="muted">CURRENT LEVEL</small><h1>Level ${Number(u.level||1).toLocaleString()}</h1><p><b>${Number(u.xp||0).toLocaleString()} XP</b> earned</p></div><p class="muted">Your level and experience progress.</p><button class="primary" type="button" onclick="closeModal();state.view='leaderboard';renderView()">View leaderboard</button></div>`); });
+mcGetById("profileWallet")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-wallet-shortcut"><h2>💰 Wallet</h2><div class="wallet-balance-grid"><div class="card"><span>🪙 Gold</span><strong>${Number(u.gold||0).toLocaleString()}</strong></div><div class="card"><span>💎 Diamonds</span><strong>${Number(u.diamonds||0).toLocaleString()}</strong></div></div><button class="primary" type="button" id="openFullWallet">Open full wallet</button></div>`); mcGetById("openFullWallet")?.addEventListener("click",()=>{closeModal();state.view="wallet";document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="wallet"));renderView();}); });
+mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
+mcGetById("profileUsernameStudio")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
+mcGetById("profileAnimatedNameStickers")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openAnimatedNameStickers(); });
+mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
+mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); mcGetById("logout")?.click(); });
+async function loadSuggestions(){
+  const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
+  if(!list||!form)return;
+  const developer=String(state.user?.username||'').toLowerCase()==='maleficent'||rankSystem.normalize(state.user?.rank)==='DEVELOPER';
+  try{
+    const data=await api('/api/suggestions');
+    const items=data.suggestions||[];
+    list.innerHTML=items.length?items.map(s=>{
+      const status=String(s.status||'Pending');
+      const statusClass=status==='Rejected'?'suggestion-status-rejected':status==='Feature added'?'suggestion-status-added':status==='Approved'?'suggestion-status-approved':'suggestion-status-pending';
+      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(developer?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(developer?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+'</article>';
+    }).join(''):'<div class="card"><p class="muted">'+(developer?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
+    form.classList.toggle('hidden',developer);
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const category=mcGetById('suggestionCategory')?.value||'',description=(mcGetById('suggestionDescription')?.value||'').trim();
+      if(!description){toast('Please describe your suggestion.');return;}
+      const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+      try{await api('/api/suggestions',{method:'POST',body:JSON.stringify({category,description})});mcGetById('suggestionDescription').value='';toast('Suggestion submitted to the Developer.');await loadSuggestions();}
+      catch(err){toast(err.message||'Could not submit suggestion.');}
+      finally{if(button)button.disabled=false;}
+    };
+    list.querySelectorAll('[data-suggestion-status]').forEach(button=>button.onclick=async()=>{
+      button.disabled=true;
+      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast('Suggestion status updated and user notified.');await loadSuggestions();}
+      catch(err){toast(err.message||'Could not update suggestion.');}
+      finally{button.disabled=false;}
+    });
+  }catch(e){list.innerHTML='<div class="card"><p class="error">'+esc(e.message||'Could not load suggestions.')+'</p></div>';}
+}
+
+
+
+let wallShowingSaved=false,wallShowingFriends=false,wallShowingReels=false;
+async function loadWall(){
+  try {
+    const endpoint=wallShowingSaved?'/api/wall/saved':(wallShowingFriends?'/api/wall/friends':'/api/wall');
+    const d=await api(endpoint),feed=mcGetById('wallFeed'); if(!feed)return;
+    const emojis=['👍','❤️','😂','😮','🔥','👏'];
+    const allWallPosts=d.posts||[];
+    const isVideoPost=p=>/\.(mp4|webm|ogg)(\?|$)/i.test(String(p.media_url||""));
+    const wallPosts=wallShowingReels?allWallPosts.filter(isVideoPost):allWallPosts;
+    const storyUsers=[];
+    const storySeen=new Set();
+    wallPosts.forEach(p=>{const key=String(p.user_id||p.username||'');if(key&&!storySeen.has(key)){storySeen.add(key);storyUsers.push(p);}});
+    const myAvatar=state.user?.avatar||state.user?.avatar_url||'';
+    const storiesHtml=`<section class="shadow-stories" aria-label="Shadow Feed stories">
+      <button class="shadow-story shadow-your-story" type="button" id="shadowYourStory">
+        <span class="shadow-story-ring"><span class="shadow-story-avatar">${myAvatar?`<img src="${esc(myAvatar)}" alt="">`:'✦'}</span><i>＋</i></span><span>Your story</span>
+      </button>
+      ${storyUsers.slice(0,12).map(p=>`<button class="shadow-story" type="button" data-shadow-story="${esc(p.id)}">
+        <span class="shadow-story-ring"><span class="shadow-story-avatar">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:'✦'}</span></span>
+        <span>${esc(p.username||'Member')}</span>
+      </button>`).join('')}
+    </section>`;
+    feed.innerHTML=storiesHtml+wallPosts.map(p=>{
+      const rx=p.reactions&&typeof p.reactions==='object'?p.reactions:{};
+      return `<article class="card wall-post social-feed-card" data-wall-id="${esc(p.id)}" data-wall-author="${esc(p.user_id)}">
+        <div class="news-card-top"><div class="social-author"><div class="social-author-avatar">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:'👤'}</div><div><h3>@${esc(p.username||'Unknown')}</h3><div class="muted">${esc(p.rank||'Member')} · ${fmt(p.created_at)}</div></div></div><button class="social-more" data-wall-more="${esc(p.id)}" aria-label="Post options">•••</button></div>
+        <div class="news-body wall-content">${esc(p.content||'')}${p.media_url?(String(p.media_url).match(/\.(mp4|webm|ogg)(\?|$)/i)?`<video class="wall-media ${wallShowingReels?'shadow-reel-video':''}" controls playsinline preload="metadata" src="${esc(p.media_url)}"></video>`:`<img class="wall-media" src="${esc(p.media_url)}" alt="Wall upload">`):''}</div>
+        <div class="news-actions social-reaction-actions">
+          <button class="mini wall-like-action ${(Array.isArray(rx['❤️'])?rx['❤️'].map(String):[]).includes(String(state.user?.id))?'reacted':''}" type="button" data-wall-reaction="❤️" data-wall-id="${esc(p.id)}">♡ Like <b class="wall-action-count">${(Array.isArray(rx['❤️'])?rx['❤️'].length:0).toLocaleString()}</b></button>
+          <button class="mini wall-comment-action" type="button" data-wall-comments="${esc(p.id)}">◯ Comment <b class="wall-action-count">${Math.max(0,Number(p.comment_count)||0).toLocaleString()}</b></button>
+          <button class="mini wall-share-action" type="button" data-wall-share="${esc(p.id)}">${wallShowingReels?'▶ Main Chat':'↗ Share'}</button>
+          <button class="mini" type="button" data-wall-save="${esc(p.id)}">${p.saved?'▣ Saved':'▢ Save'}</button>
+          <button class="mini wall-options-action" type="button" data-wall-options="${esc(p.id)}" aria-expanded="false">••• More</button>
+        </div>
+        <div class="social-post-options hidden" id="wallOptions-${esc(p.id)}">
+          <div class="wall-extra-reactions">${emojis.filter(e=>e!=='❤️').map(e=>{const us=Array.isArray(rx[e])?rx[e].map(String):[];return `<button type="button" class="${us.includes(String(state.user?.id))?'reacted':''}" data-wall-reaction="${esc(e)}" data-wall-id="${esc(p.id)}">${e} <b>${us.length}</b></button>`}).join('')}</div>
+          ${(canFeature('pin_news')||['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank)))?`<button type="button" data-wall-feature="${esc(p.id)}" data-featured="${p.featured?'true':'false'}">${p.featured?'Unfeature':'📌 Feature post'}</button>`:''}
+          ${(String(p.user_id)===String(state.user?.id)||canFeature('delete_news'))?`<button class="danger" type="button" data-wall-delete="${esc(p.id)}">🗑 Delete post</button>`:''}
+          <button type="button" data-wall-report="${esc(p.id)}">⚑ Report post</button>
+          ${state.user?.username==='Maleficent'? `<button type="button" data-wall-pin="${esc(p.id)}">📌 Pin post</button>`:''}
+        </div>
+        <div class="wall-comments hidden" id="wallComments-${esc(p.id)}"></div>
+      </article>`;
+    }).join('')||'<p class="muted">No wall posts yet.</p>';
+    mcGetById('shadowYourStory')?.addEventListener('click',()=> mcGetById('newWallPost')?.click());
+    feed.querySelectorAll('[data-shadow-story]').forEach(b=>b.addEventListener('click',()=>{const card=feed.querySelector('[data-wall-id="'+CSS.escape(b.dataset.shadowStory)+'"]');card?.scrollIntoView({behavior:'smooth',block:'start'});card?.classList.add('shadow-story-highlight');setTimeout(()=>card?.classList.remove('shadow-story-highlight'),1200);}));
+    document.querySelectorAll('[data-wall-more]').forEach(b=>b.onclick=()=> mcGetById('wallOptions-'+b.dataset.wallMore)?.classList.toggle('hidden'));
+    feed.querySelectorAll('[data-wall-options]').forEach(b=>b.onclick=()=>{const box=mcGetById('wallOptions-'+b.dataset.wallOptions);if(!box)return;const opening=box.classList.contains('hidden');box.classList.toggle('hidden');b.setAttribute('aria-expanded',String(opening));});
+    document.querySelectorAll('[data-wall-save]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/wall/'+encodeURIComponent(b.dataset.wallSave)+'/save',{method:'POST',body:JSON.stringify({})});toast(r.saved?'Post saved.':'Post removed from saved posts.');await loadWall()}catch(e){toast(e.message||'Could not save post.')}});
+    document.querySelectorAll('[data-wall-reaction]').forEach(b=>b.onclick=async()=>{try{await api('/api/wall/'+encodeURIComponent(b.dataset.wallId)+'/reaction',{method:'POST',body:JSON.stringify({emoji:b.dataset.wallReaction})});await loadWall()}catch(e){toast(e.message||'Could not send reaction.')}});
+    document.querySelectorAll('[data-wall-share]').forEach(b=>b.onclick=async()=>{const id=b.dataset.wallShare;if(wallShowingReels){await sendReelToCurrentRoom(id);return;}const url=location.origin+'/#shadow-post='+encodeURIComponent(id);const title='Shadow Feed · Maleficent Chat';try{if(navigator.share){await navigator.share({title,text:'Check out this post on Maleficent Chat',url});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast('Post link copied.');}else{const field=document.createElement('textarea');field.value=url;document.body.appendChild(field);field.select();document.execCommand('copy');field.remove();toast('Post link copied.');}}catch(e){if(e?.name!=='AbortError')toast('Could not share this post.');}});
+    const wallDoubleTapTimers=new WeakMap();
+    feed.querySelectorAll('.wall-media:not(video)').forEach(media=>{media.addEventListener('click',()=>{const previous=wallDoubleTapTimers.get(media);if(previous){clearTimeout(previous);wallDoubleTapTimers.delete(media);const post=media.closest('[data-wall-id]');if(post){const like=post.querySelector('[data-wall-reaction="❤️"]');if(like&&!like.classList.contains('reacted'))like.click();}}else{wallDoubleTapTimers.set(media,setTimeout(()=>wallDoubleTapTimers.delete(media),320));}});});
+    document.querySelectorAll('[data-wall-feature]').forEach(b=>b.onclick=async()=>{try{const featured=b.dataset.featured!=='true';await api('/api/wall/'+encodeURIComponent(b.dataset.wallFeature)+'/feature',{method:'POST',body:JSON.stringify({featured})});toast(featured?'Post featured.':'Post unfeatured.');await loadWall()}catch(e){toast(e.message||'Could not feature post.')}});
+    document.querySelectorAll('[data-wall-report]').forEach(b=>b.onclick=async()=>{try{await api('/api/wall/'+encodeURIComponent(b.dataset.wallReport)+'/report',{method:'POST',body:JSON.stringify({reason:'Reported by community member'})});toast('Wall post reported.')}catch(e){toast(e.message)}});
+    document.querySelectorAll('[data-wall-delete]').forEach(b=>b.onclick=async()=>{const id=b.dataset.wallDelete;if(!confirm('Delete this Shadow Feed post?'))return;b.disabled=true;try{await api('/api/wall/'+encodeURIComponent(id),{method:'DELETE'});toast('Shadow Feed post deleted.');await loadWall()}catch(e){toast(e.message||'Could not delete Shadow Feed post.');b.disabled=false}});
+    document.querySelectorAll('[data-wall-pin]').forEach(b=>b.onclick=async()=>{try{await api('/api/wall/'+encodeURIComponent(b.dataset.wallPin)+'/pin',{method:'POST'});toast('Post pinned.');await loadWall()}catch(e){toast(e.message)}});
+    document.querySelectorAll('[data-wall-comments]').forEach(b=>b.onclick=async()=>{const id=b.dataset.wallComments,box=mcGetById('wallComments-'+id);if(!box)return;box.classList.toggle('hidden');if(!box.classList.contains('hidden'))try{const d=await api('/api/wall/'+encodeURIComponent(id)+'/comments');box.innerHTML=`<div class="wall-comments-header"><strong>Comments</strong><button type="button" class="wall-comments-close" aria-label="Close comments">×</button></div>`+(d.comments||[]).map(v=>{const canDelete=String(v.user_id)===String(state.user?.id)||String(feed.querySelector('[data-wall-id="'+CSS.escape(id)+'"]')?.dataset.wallAuthor||'')===String(state.user?.id);return `<div class="news-comment wall-comment-item" data-wall-comment-id="${esc(v.id)}"><div class="wall-comment-avatar">${v.avatar?`<img src="${esc(v.avatar)}" alt="">`:'👤'}</div><div class="news-comment-main"><div class="news-comment-head"><b>@${esc(v.username||'Member')}</b><small>${esc(v.rank||'Member')}</small></div><div class="news-comment-text">${esc(v.content)}</div><div class="wall-comment-meta">${fmt(v.created_at)}</div></div>${canDelete?`<button type="button" class="wall-comment-delete" data-wall-comment-delete="${esc(v.id)}" aria-label="Delete comment" title="Delete comment">⌫</button>`:''}</div>`}).join('')+`<form class="wall-comment-form news-comment-form"><input placeholder="Add a comment…" maxlength="1000" required><button class="mini">Post</button></form>`;box.querySelector('.wall-comments-close')?.addEventListener('click',()=>box.classList.add('hidden'));box.querySelectorAll('[data-wall-comment-delete]').forEach(del=>del.addEventListener('click',async()=>{if(!confirm('Delete this comment?'))return;del.disabled=true;try{await api('/api/wall/'+encodeURIComponent(id)+'/comments/'+encodeURIComponent(del.dataset.wallCommentDelete),{method:'DELETE'});await loadWall();const post=feed.querySelector('[data-wall-id="'+CSS.escape(id)+'"]');post?.querySelector('[data-wall-comments]')?.click();}catch(err){toast(err.message||'Could not delete comment.');del.disabled=false}}));box.querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.currentTarget.querySelector('input');try{await api('/api/wall/'+encodeURIComponent(id)+'/comments',{method:'POST',body:JSON.stringify({content:input.value})});await loadWall();mcGetById('wallComments-'+id)?.classList.remove('hidden')}catch(err){toast(err.message)}}}catch(e){toast(e.message)}});
+  } catch(e){toast(e.message||'Could not load Shadow Feed.')}
+}
+async function sendReelToCurrentRoom(postId){
+  try{
+    const roomId=String(state.currentRoom||"");
+    const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
+    if(!roomId||!room){toast("Open the room where you want to send this Reel first.");return;}
+    const roomName=String(room.name||"this room");
+    const form=new FormData();form.append("reelId",String(postId));form.append("text","🎬 Shadow Reel");
+    const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:form});
+    if(result.message&&String(result.message.roomId||roomId)===String(state.currentRoom))appendMessage(result.message);
+    toast("Reel sent to "+roomName+"! 🎬");
+  }catch(error){toast(error.message||"Could not send this Reel to the current room.");}
+}
+function updateWallModeButtons(){
+  const saved=mcGetById('wallSavedToggle'),friends=mcGetById('wallFriendsToggle'),reels=mcGetById('wallReelsToggle');
+  if(saved){saved.textContent=wallShowingSaved?'← Community feed':'🔖 Saved posts';saved.setAttribute('aria-pressed',String(wallShowingSaved));}
+  if(friends){friends.textContent=wallShowingFriends?'✓ Friends activity':'💜 Friends activity';friends.setAttribute('aria-pressed',String(wallShowingFriends));}
+  if(reels){reels.textContent=wallShowingReels?'✓ Reels':'🎬 Reels';reels.setAttribute('aria-pressed',String(wallShowingReels));}
+}
+mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingFriends=false;wallShowingReels=false;}updateWallModeButtons();await loadWall();});
+mcGetById('wallFriendsToggle')?.addEventListener('click',async()=>{wallShowingFriends=!wallShowingFriends;if(wallShowingFriends){wallShowingSaved=false;wallShowingReels=false;}updateWallModeButtons();await loadWall();});
+mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;wallShowingFriends=false;}updateWallModeButtons();await loadWall();});
+mcGetById('newWallReel')?.addEventListener('click',()=>{
+  modal('<div class="new-reel-modal"><h2>🎬 Create a Shadow Reel</h2><p class="muted">Share a vertical video with the community. Your Reel will also appear in the Reels tab.</p><textarea id="wallReelCaption" maxlength="1000" placeholder="Write a caption…"></textarea><label class="stack">Choose video<input id="wallReelFile" type="file" accept="video/mp4,video/webm,video/ogg"></label><small class="muted">MP4, WebM or OGG · maximum upload size 15 MB</small><div id="wallReelPreview" class="media-preview"></div><label class="stack">Who can see this Reel?<select id="wallReelAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Reel duration<select id="wallReelExpiry"><option value="0">Keep on Shadow Feed</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><button class="primary" id="wallReelPublish" type="button">Upload & Publish Reel</button></div>');
+  mcGetById('wallReelFile')?.addEventListener('change',()=>{const file=mcGetById('wallReelFile').files?.[0],preview=mcGetById('wallReelPreview');if(!preview)return;if(!file){preview.innerHTML='';return;}if(!file.type.startsWith('video/')){preview.innerHTML='<p class="error">Choose a video file.</p>';return;}const url=URL.createObjectURL(file);preview.innerHTML='<video class="shadow-reel-video" controls playsinline src="'+esc(url)+'"></video>';});
+  mcGetById('wallReelPublish')?.addEventListener('click',async buttonEvent=>{const button=mcGetById('wallReelPublish'),file=mcGetById('wallReelFile')?.files?.[0];if(!file){toast('Choose a video before publishing.');return;}if(!file.type.startsWith('video/')){toast('Choose a supported video file.');return;}if(file.size>15*1024*1024){toast('Reels must be 15 MB or smaller.');return;}button.disabled=true;button.textContent='Uploading…';try{const form=new FormData();form.append('content',mcGetById('wallReelCaption')?.value||'');form.append('expiresInHours',mcGetById('wallReelExpiry')?.value||'0');form.append('audience',mcGetById('wallReelAudience')?.value||'friends');form.append('file',file);const data=await api('/api/wall/post',{method:'POST',body:form,uploadProgress:true});closeModal();wallShowingReels=true;wallShowingSaved=false;wallShowingFriends=false;updateWallModeButtons();await loadWall();toast('Your Reel is live on Shadow Feed! 🎬');}catch(error){toast(error.message||'Could not publish Reel.');button.disabled=false;button.textContent='Upload & Publish Reel';}});
+});
+async function openCloseFriendsManager(){
+  try{
+    const data=await api('/api/close-friends');
+    const friends=data.friends||[];
+    modal(`<div class="close-friends-manager"><h2>💚 Close Friends</h2><p class="muted">Choose the accepted friends who can see posts marked “Close Friends only”. You can change this list any time.</p><div class="close-friends-list">${friends.map(friend=>`<label class="close-friend-option"><input type="checkbox" value="${esc(friend.id)}" ${friend.isCloseFriend?'checked':''}><span class="close-friend-avatar">${friend.avatar?`<img src="${esc(friend.avatar)}" alt="">`:'👤'}</span><span><b>${esc(friend.username||'Member')}</b><small>${esc(friend.rank||'Member')}</small></span></label>`).join('')||'<p class="muted">You do not have any accepted friends yet. Accept a friend request first.</p>'}</div><div class="toolbar"><button class="mini" type="button" id="closeFriendsCancel">Cancel</button><button class="primary" type="button" id="closeFriendsSave" ${friends.length?'':'disabled'}>Save Close Friends</button></div></div>`);
+    mcGetById('closeFriendsCancel')?.addEventListener('click',closeModal);
+    mcGetById('closeFriendsSave')?.addEventListener('click',async()=>{
+      const friendIds=[...document.querySelectorAll('.close-friend-option input:checked')].map(input=>Number(input.value));
+      const button=mcGetById('closeFriendsSave');button.disabled=true;button.textContent='Saving…';
+      try{await api('/api/close-friends',{method:'PUT',body:JSON.stringify({friendIds})});closeModal();toast('Close Friends list updated.');}
+      catch(error){toast(error.message||'Could not save Close Friends.');button.disabled=false;button.textContent='Save Close Friends';}
+    });
+  }catch(error){toast(error.message||'Could not load your accepted friends.');}
+}
+mcGetById('manageCloseFriends')?.addEventListener('click',openCloseFriendsManager);
+
+function openShadowAddMenu(){
+  const modalRoot=mcGetById("modal");
+  modal(`<div class="shadow-add-picker"><div class="shadow-add-header"><span class="shadow-add-icon">＋</span><div><h2>Add to Shadow</h2><p class="muted">Create something to share with your friends.</p></div></div><div class="shadow-add-options"><button type="button" class="shadow-add-choice" id="shadowAddPost"><span class="shadow-add-choice-icon">✍️</span><span><b>New Post</b><small>Text, photos or video</small></span><span class="shadow-add-arrow">›</span></button><button type="button" class="shadow-add-choice" id="shadowAddReel"><span class="shadow-add-choice-icon">🎬</span><span><b>New Reel</b><small>Share a short video</small></span><span class="shadow-add-arrow">›</span></button></div></div>`);
+  mcGetById("shadowAddPost")?.addEventListener("click",()=>openShadowPostComposer());
+  mcGetById("shadowAddReel")?.addEventListener("click",()=>openShadowReelComposer());
+}
+if(mcGetById("newWallAdd"))mcGetById("newWallAdd").addEventListener("click",openShadowAddMenu);
+function openShadowPostComposer(){
+  modal(`<div class="shadow-composer"><h2>✍️ New Shadow Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="What's on your mind?"></textarea><label class="stack">Audience<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option></select></label><label class="shadow-upload-control">＋ Add photo or video<input id="wallPostFile" type="file" accept="image/*,video/*"></label><div id="wallPreview" class="media-preview"></div><div class="shadow-composer-actions"><button type="button" class="mini" onclick="closeModal()">Cancel</button><button type="button" class="primary" id="wallPostSend">Publish Post</button></div></div>`);
+  mcGetById("wallPostFile")?.addEventListener("change",()=>{const f=mcGetById("wallPostFile").files?.[0],box=mcGetById("wallPreview");if(!f||!box){if(box)box.innerHTML="";return;}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith("video/")?`<video controls src="${u}"></video>`:`<img src="${u}" alt="Preview">`;});
+  mcGetById("wallPostSend")?.addEventListener("click",async button=>{const b=mcGetById("wallPostSend"),text=mcGetById("wallPostText")?.value.trim()||"",file=mcGetById("wallPostFile")?.files?.[0];if(!text&&!file){toast("Write something or add a photo/video first.");return;}b.disabled=true;b.textContent="Publishing…";try{const fd=new FormData();fd.append("content",text);fd.append("expiresInHours",mcGetById("wallPostExpiry")?.value||"0");fd.append("audience",mcGetById("wallPostAudience")?.value||"friends");if(file)fd.append("file",file);await api("/api/wall/post",{method:"POST",body:fd,uploadProgress:true});closeModal();await loadWall();toast("Post published.");}catch(error){toast(error.message||"Could not publish post.");b.disabled=false;b.textContent="Publish Post";}});
+}
+function openShadowReelComposer(){mcGetById("newWallReel")?.click();}
+
+if(mcGetById('newWallPost'))mcGetById('newWallPost').onclick=async()=>{
+  modal(`<h2>New Shadow Feed Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="Share something with the community…"></textarea><label class="stack">Who can see this post?<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">Disappear after 1 hour</option><option value="6">Disappear after 6 hours</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><input id="wallPostFile" type="file" accept="image/*,video/*"><div id="wallPreview" class="media-preview"></div><button class="primary" id="wallPostSend">Upload & Publish</button>`);
+  mcGetById('wallPostFile')?.addEventListener('change',()=>{const f=mcGetById('wallPostFile').files?.[0],box=mcGetById('wallPreview');if(!f){box.innerHTML='';return}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith('video/')?`<video controls src="${u}"></video>`:`<img src="${u}">`;});
+  mcGetById('wallPostSend').onclick=async()=>{try{const fd=new FormData();fd.append('content',mcGetById('wallPostText').value);fd.append('expiresInHours',mcGetById('wallPostExpiry')?.value||'0');fd.append('audience',mcGetById('wallPostAudience')?.value||'friends');const f=mcGetById('wallPostFile').files?.[0];if(f)fd.append('file',f);await api('/api/wall/post',{method:'POST',body:fd,uploadProgress:true});closeModal();loadWall()}catch(e){toast(e.message)}};
+};
+
 async function loadNameStickerShop(rootId="nameStickerShop"){
   const root=mcGetById(rootId);if(!root)return;
   let data;try{data=await api("/api/name-stickers");}catch(e){root.innerHTML="<div class=\"name-sticker-shop-error\">Sticker shop unavailable.</div>";return;}
