@@ -4393,27 +4393,33 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       try{
         const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
         const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
-        const history=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 16",[Number(u.id)]);
-        const historyRows=history.rows.reverse().map(row=>row.data||{});
+        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
+        const historyRows=history.rows.reverse().map(row=>{
+          const raw=row.data&&typeof row.data==="object"?row.data:{};
+          return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
+        });
         const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
         const quotedId=String(userMessage?.replyTo||"");
         if(quotedId&&!historyById.has(quotedId)){
-          const quotedQuery=await pool.query("SELECT data FROM private_messages WHERE data->>'id'=$1 AND ((sender_id=$2 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$2)) LIMIT 1",[quotedId,Number(u.id)]);
-          if(quotedQuery.rows[0]?.data)historyById.set(quotedId,quotedQuery.rows[0].data);
+          const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$2)) LIMIT 1",[quotedId,Number(u.id)]);
+          if(quotedQuery.rows[0]){
+            const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
+            historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
+          }
         }
         const chatMessages=historyRows.map(m=>{
           const role=String(m.from)==="system-bot"?"assistant":"user";
-          let content=String(m.text||"");
+          let content=String(m.text||"").trim();
           if(role==="user"&&m.replyTo){
             const quoted=historyById.get(String(m.replyTo));
             if(quoted&&!quoted.deleted){
               const quoteAuthor=String(quoted.from)==="system-bot"?"Aurora":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
               const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
-              content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\n"+content;
+              content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\\n"+content;
             }
           }
           return {role,content};
-        });
+        }).filter(m=>m.content);
         if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting. Vary your greeting and don't repeat a previous opening word-for-word. If this is an ongoing conversation, acknowledge them returning in a casual way."});
         const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You have your own profile and are part of the community, but you are an AI and never pretend to be human. Do not claim you performed actions outside this chat. Keep conversations appropriate for a general audience. When a message includes quoted/replied-to context, respond specifically to that quoted message as well as the user's added text; do not ignore the quote. User name: "+String(u.displayName||u.username||"friend")+".";
         const endpointUrl=new URL(endpoint);
