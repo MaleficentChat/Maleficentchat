@@ -3632,7 +3632,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(botMention && /^Aurora$/i.test(botMention[1]) && !/^(truth|dare)\b/i.test(String(botMention[2]||"").trim())){
         const auroraPrompt=String(botMention[2]||"").trim();
         if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
-      }else if(botMention && !/^Mal$/i.test(botMention[1])){
+      }else if(botMention && !/^Mal$/i.test(botMention[1]) && !(/^Aurora$/i.test(botMention[1]) && /^(truth|dare)\b/i.test(String(botMention[2]||"").trim()))){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
         const botRow=bq.rows[0];
         if(botRow && botRow.auto_reply){
