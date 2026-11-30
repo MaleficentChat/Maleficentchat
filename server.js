@@ -8020,6 +8020,10 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   profile.country=clean(body.country).slice(0,80);
   profile.pronouns=clean(body.pronouns).slice(0,40);
   profile.location=clean(body.location).slice(0,100);
+  profile.banner=String(body.banner||'').trim().slice(0,1000);
+  profile.profileColor=String(body.profileColor||'').trim().slice(0,32);
+  profile.profileBorderId=String(body.profileBorderId||'default').trim().slice(0,80);
+  profile.profileFrameId=String(body.profileFrameId||'default').trim().slice(0,80);
   profile.createdAt=profile.createdAt||Date.now();
   db.settings.aurora_profile=profile;save();
   log(actor,'AURORA_PROFILE_UPDATED','Aurora',{fields:Object.keys(body)});
@@ -8055,7 +8059,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
-    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",createdAt:auroraProfile.createdAt||Date.now()};
+    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
