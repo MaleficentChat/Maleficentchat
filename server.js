@@ -4270,9 +4270,9 @@ app.post("/api/translate",auth,async(req,res)=>{
     async()=>{
       const apiKey=String(process.env.OPENAI_API_KEY||"").trim();
       if(!apiKey)throw new Error("OpenAI translation key is not configured");
-      const response=await fetch("https://api.openai.com/v1/chat/completions",{
+      const response=await fetch("https://generativelanguage.googleapis.com/v1beta",{
         method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},
-        body:JSON.stringify({model:String(process.env.OPENAI_MODEL||"gpt-4o-mini"),temperature:0,response_format:{type:"json_object"},messages:[
+        body:JSON.stringify({model:String(process.env.OPENAI_MODEL||"gemini-2.5-flash-lite"),temperature:0,response_format:{type:"json_object"},messages:[
           {role:"system",content:'You are a translation engine. Detect the source language and translate the user text into natural English. If it is already English, keep it unchanged. Return only a JSON object with keys "translated" and "detectedLanguage".'},
           {role:"user",content:text}
         ]}),signal:AbortSignal.timeout(15000)
@@ -4376,11 +4376,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       io.to("user:"+u.id).emit("dm",userMessage);
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
-    const key=String(process.env.GROQ_API_KEY||"").trim();
+    const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
     if(key){
       try{
-        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.groq.com/openai/v1/chat/completions").trim();
-        const model=String(process.env.AI_COMPANION_MODEL||"openai/gpt-oss-120b").trim();
+        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
+        const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
         const history=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 16",[Number(u.id)]);
         const historyRows=history.rows.reverse().map(row=>row.data||{});
         const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
@@ -4528,10 +4528,10 @@ app.post(
 );
 
 async function auroraGenerateRoomReply(user, room, promptText){
-  const key=String(process.env.GROQ_API_KEY||"").trim();
+  const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
-  const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
-  const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
+  const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
+  const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
   const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You are an AI, never pretend to be human, and never claim actions outside this chat. Keep your response suitable for a general audience. You are replying in a public chat room, so do not reveal private conversation information. Respond naturally to the user's message, and address them by name occasionally but not every time. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+".";
   const endpointUrl=new URL(endpoint);
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
