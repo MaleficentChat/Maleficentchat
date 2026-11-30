@@ -6614,6 +6614,11 @@ async function openProfileActionDrawer(user,data={}){
   };
   const isSelf=String(user.id)===String(state.user.id);
   const actorRank=rankSystem.normalize(state.user?.rank),canEditStaffPoints=['OWNER','DEVELOPER'].includes(actorRank),actorIsStaff=(rankOrder[actorRank]??-1)>=(rankOrder.MOD??4);
+  if(user.isAuroraBot){
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>🤖 Aurora</h2><button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button><p class="muted">Aurora is an AI companion. Friendship and user moderation actions aren't available for her.</p></div>`);
+    mcGetById('auroraDrawerChat')?.addEventListener('click',()=>{closeModal();openDM('system-bot');});
+    return;
+  }
   let staffPointInfo=null;
   if(isSelf||actorIsStaff){try{staffPointInfo=await api('/api/staff-points/'+encodeURIComponent(user.id));}catch{}}
   if(isSelf){
