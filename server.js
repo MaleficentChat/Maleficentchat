@@ -156,6 +156,7 @@ let db=load();
 const systemModerationWindows = new Map();
 const systemNetworkWindows = new Map();
 const roomMessageLastSent = new Map();
+const auroraRoomCooldowns = new Map();
 const loginAttemptWindows = new Map();
 function systemAudit(entry){
   db.moderationHistory ||= [];
@@ -3628,7 +3629,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
       }
       const botMention=anonymousMode?null:text.match(/^@([A-Za-z0-9_]+)\s+([\s\S]*)/);
-      if(botMention && !/^Mal$/i.test(botMention[1]) && !(/^Aurora$/i.test(botMention[1]) && /^(truth|dare)\b/i.test(String(botMention[2]||"").trim()))){
+      if(botMention && /^Aurora$/i.test(botMention[1]) && !/^(truth|dare)\b/i.test(String(botMention[2]||"").trim())){
+        const auroraPrompt=String(botMention[2]||"").trim();
+        if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+      }else if(botMention && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
         const botRow=bq.rows[0];
         if(botRow && botRow.auto_reply){
@@ -4522,6 +4526,47 @@ app.post(
   }
 );
 
+async function auroraGenerateRoomReply(user, room, promptText){
+  const key=String(process.env.AI_COMPANION_API_KEY||process.env.OPENAI_API_KEY||"").trim();
+  if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
+  const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
+  const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
+  const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You are an AI, never pretend to be human, and never claim actions outside this chat. Keep your response suitable for a general audience. You are replying in a public chat room, so do not reveal private conversation information. Respond naturally to the user's message, and address them by name occasionally but not every time. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+".";
+  const endpointUrl=new URL(endpoint);
+  let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
+  if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
+    if(!endpointUrl.pathname.includes("/models/")){while(endpointUrl.pathname.endsWith("/"))endpointUrl.pathname=endpointUrl.pathname.slice(0,-1);endpointUrl.pathname+="/models/"+encodeURIComponent(model)+":generateContent";}
+    requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
+    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.8,maxOutputTokens:500}};
+  }else{
+    headers.Authorization="Bearer "+key;
+    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.8,max_tokens:500};
+  }
+  const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw new Error("AI provider HTTP "+response.status);
+  const result=await response.json();
+  const answer=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(part=>part.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,4000);
+  if(!answer)throw new Error("Empty AI response");
+  return answer;
+}
+async function auroraRoomAIReply(user, room, promptText){
+  const userKey=String(user.id),now=Date.now(),last=Number(auroraRoomCooldowns.get(userKey)||0);
+  if(now-last<20000)return null;
+  auroraRoomCooldowns.set(userKey,now);
+  try{
+    const answer=await auroraGenerateRoomReply(user,room,promptText);
+    const bot={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",bot:"Aurora",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+    await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
+    db.messages.push(bot);
+    io.to("room:"+room.id).emit("message",bot);
+    return bot;
+  }catch(error){
+    console.error("Aurora public-room AI reply failed:",error?.message||error);
+    const fallback={id:id(),system:true,username:"Aurora",displayName:"Aurora",rank:"BOT",text:"I'm having trouble thinking of a reply right now. Please try again in a moment. 💫",roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+    await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[fallback.id,Number(room.id),JSON.stringify(fallback)]);
+    db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
+  }
+}
 async function auroraRoomMessage(text, roomId, profileTarget=null){
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:String(roomId),time:Date.now(),reactions:{},pinned:false,deleted:false};
   if(profileTarget?.userId!=null){
