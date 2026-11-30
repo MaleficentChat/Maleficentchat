@@ -1090,8 +1090,7 @@ function networkRuleIsValid(pattern){
   return false;
 }
 function normalizedList(value,max=80){
-  const list=Array.isArray(value)?value:String(value||"").split(/[
-,;]/);
+  const list=Array.isArray(value)?value:String(value||"").split(/[\n,;]/);
   return [...new Set(list.map(x=>String(x||"").trim().toUpperCase()).filter(Boolean))].slice(0,max);
 }
 async function networkAccessDecision(req,userOverride=null){
@@ -1648,8 +1647,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     const safeInlineMime=/^(image\/(png|jpeg|gif|webp|avif|bmp|tiff|heic|heif)|audio\/(mpeg|mp4|aac|ogg|wav|flac|webm|opus)|video\/(mp4|webm|quicktime|ogg))$/i.test(mime);
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
-    const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r
-"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
+    const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r\n"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
     res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
@@ -3403,8 +3401,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const welcomeMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:target.username,
-        usernameColor:"#ff4fd8",text:"WELCOME BACK
-"+target.username,
+        usernameColor:"#ff4fd8",text:"WELCOME BACK\n"+target.username,
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3425,8 +3422,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         shipUsernames:[String(u.username||"User"),String(target.username)],
         shipCompatibilityPercent:compatibility,
         usernameColor:"#ff4fd8",
-        text:"COMPATIBILITY CHECK
-"+String(u.username||"User")+" + "+String(target.username)+" = "+compatibility+"%",
+        text:"COMPATIBILITY CHECK\n"+String(u.username||"User")+" + "+String(target.username)+" = "+compatibility+"%",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3516,8 +3512,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         ];
         const aura=auras[Math.floor(Math.random()*auras.length)];
         const score=Math.floor(Math.random()*101);
-        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\
-@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       }
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [botMessage.id,Number(r.id),JSON.stringify(botMessage)]);
@@ -5334,8 +5329,7 @@ function networkRuleMatches(ip,pattern){
  if(rule.includes("/")){const parts=rule.split("/"),n=networkIpv4Number(value),b=networkIpv4Number(parts[0]),bits=Number(parts[1]);if(n===null||b===null||!Number.isInteger(bits)||bits<0||bits>32)return false;const mask=bits===0?0:(0xffffffff<<(32-bits))>>>0;return (n&mask)===(b&mask);}
  return value===rule;
 }
-function networkPolicyList(v){return String(v||"").split(/[,;
-]+/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,100);}
+function networkPolicyList(v){return String(v||"").split(/[,;\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,100);}
 async function evaluateDeveloperNetworkPolicy(ip){
  const c=db.settings?.developer_network_security||{};const rule=(c.ipRules||[]).find(r=>r.enabled!==false&&networkRuleMatches(ip,r.pattern));if(rule)return {blocked:true,reason:rule.reason||"IP / range ban"};
  if(!(c.ipRules||[]).some(r=>r.enabled!==false)&&(c.blockVpn!==true)&&!(c.allowedCountries||[]).length&&!(c.blockedCountries||[]).length&&!(c.blockedRegions||[]).length)return {blocked:false};
@@ -5792,8 +5786,7 @@ app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
 });
 app.post('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   const raw=String(req.body.text||"");
-  const words=[...new Set(raw.split('
-').map(w=>w.trim().toLowerCase()).filter(Boolean))];
+  const words=[...new Set(raw.split('\n').map(w=>w.trim().toLowerCase()).filter(Boolean))];
   for(const word of words) await pool.query(`INSERT INTO filter_words(word,added_by) VALUES($1,$2) ON CONFLICT(word) DO NOTHING`,[word,Number(current(req).id)]);
   db.bannedWords=[...new Set([...db.bannedWords,...words])];
   save();
@@ -7861,7 +7854,7 @@ app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found.'});
   const isOwner=String(viewer.id)===String(target.id);
-  if(!isOwner&&target.privacy?.photos===false)return res.json({hidden:true,photos:[]});
+  if(!isOwner&&(target.privacy?.photos===false||target.profilePrivacyControls?.photosTab===false))return res.json({hidden:true,photos:[]});
   const photos=Array.isArray(target.profilePhotos)?target.profilePhotos.slice(0,10):[];
   res.json({hidden:false,photos:photos.map(p=>({id:String(p.id),url:String(p.url)}))});
 });
@@ -7997,6 +7990,15 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     if(p.online===false||privacyControls.onlineStatus===false)profile.online=false;
     if(privacyControls.aboutTab===false){profile.bio='';profile.country='';profile.location='';profile.pronouns='';profile.website='';profile.relationship='';profile.mood='';profile.interests=[];}
     else {if(privacyControls.bio===false)profile.bio='';if(privacyControls.country===false)profile.country='';if(privacyControls.pronouns===false)profile.pronouns='';if(privacyControls.website===false)profile.website='';}
+    if(privacyControls.friendsTab===false)profile.friendsCount=null;
+    if(privacyControls.guestbookTab===false)profile.privacy.showGuestbook=false;
+    if(privacyControls.giftsTab===false)profile.privacy.showGifts=false;
+    if(privacyControls.photosTab===false)profile.privacy.photos=false;
+    if(privacyControls.accountTab===false){profile.createdAt=null;profile.lastSeen=null;profile.online=false;profile.currentRoom=null;profile.level=null;profile.xp=null;profile.gold=null;profile.diamonds=null;profile.friendsCount=null;}
+    if(privacyControls.rankBadge===false){profile.rank='';profile.badge='';profile.verified=false;}
+    if(privacyControls.wallet===false){profile.gold=null;profile.diamonds=null;}
+    if(privacyControls.song===false){profile.profileMusicTitle='';profile.profileMusicUrl='';}
+    if(privacyControls.profileCustomization===false){profile.profileBorderId='default';profile.profileFrameId='default';profile.equippedCosmetics=[];profile.profileColor='';profile.profileAccentColor='';profile.settings.usernameColor='';profile.settings.usernameColorEffect='none';profile.settings.usernameDecorationEffect='';}
   }
   // Resolve room presence from both the persisted account field and live
   // Socket.IO subscriptions. The socket is the source of truth when a mobile
@@ -8019,11 +8021,6 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  if(privacyControls.levelXp===false){profile.level=null;profile.xp=null;}
-  if(privacyControls.rankBadge===false)profile.rank='';
-  if(privacyControls.wallet===false){profile.gold=null;profile.diamonds=null;}
-  if(privacyControls.song===false){profile.profileMusicTitle='';profile.profileMusicUrl='';}
-  if(privacyControls.profileCustomization===false){profile.profileBorderId='default';profile.profileFrameId='default';profile.equippedCosmetics=[];profile.profileColor='';profile.profileAccentColor='';profile.settings.usernameColor='';profile.settings.usernameColorEffect='none';profile.settings.usernameDecorationEffect='';}
   res.json({user:profile,email:(hasRank(u,'MOD')&&v.id!==u.id&&rankOrder[v.rank]<rankOrder[u.rank])?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
@@ -8032,7 +8029,7 @@ app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
     const viewer=current(req),target=findUser(req.params.id);
     if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
     const isOwner=String(viewer.id)===String(target.id);
-    const hidden=target.privacy?.showGuestbook===false;
+    const hidden=target.privacy?.showGuestbook===false||target.profilePrivacyControls?.guestbookTab===false;
     if(hidden&&!isOwner)return res.json({hidden:true,entries:[],isOwner:false,canPost:false});
     const result=await pool.query(
       `SELECT g.id,g.author_id,g.message,g.status,g.created_at,author.username AS author_username,author.avatar AS author_avatar,COALESCE(NULLIF(author.profile_data->>'displayName',''),author.username,'Former member') AS author_display_name
