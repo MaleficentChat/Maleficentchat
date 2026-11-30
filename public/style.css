@@ -13117,3 +13117,22 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45!important;}
 .kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff!important;}
 @media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]{animation:none!important;}}
+
+/* Final public-profile effect stacking: decorative floats stay behind, effects remain visible above panel surfaces. */
+#modal:has(.kp-public-profile) .profile-banner{z-index:1!important;position:relative!important;}
+#modal:has(.kp-public-profile) .profile-tabs,
+#modal:has(.kp-public-profile) .profile-info,
+#modal:has(.kp-public-profile) .profile-content,
+#modal:has(.kp-public-profile) .tab-content{position:relative!important;z-index:2!important;}
+#modal:has(.kp-public-profile) .equipped-profile-frame{position:relative!important;z-index:40!important;isolation:isolate!important;overflow:visible!important;}
+#modal:has(.kp-public-profile) .equipped-profile-frame>.avatar[class*="mc-profile-border-"]{position:relative!important;z-index:41!important;isolation:isolate!important;overflow:visible!important;}
+#modal:has(.kp-public-profile) .equipped-profile-frame>.avatar[class*="mc-profile-border-"]>img{position:relative!important;z-index:1!important;}
+#modal:has(.kp-public-profile) .equipped-profile-frame>.avatar[class*="mc-profile-border-"]::before{z-index:5!important;}
+#modal:has(.kp-public-profile) .equipped-profile-frame>.avatar[class*="mc-profile-border-"]::after{z-index:8!important;}
+#modal:has(.kp-public-profile) .kp-public-profile[class*="mc-profile-frame-"]::before{z-index:80!important;}
+#modal:has(.kp-public-profile) .kp-public-profile[class*="mc-profile-frame-"]::after{z-index:81!important;}
+#modal:has(.kp-public-profile) .kp-public-profile[class*="mc-profile-frame-"]>*{z-index:2!important;}
+/* Floats/ambient ornaments are deliberately below the effect outlines, not above them. */
+#modal:has(.kp-public-profile) .profile-effect-float,
+#modal:has(.kp-public-profile) .mc-profile-float,
+#modal:has(.kp-public-profile) .profile-banner .floating-decoration{z-index:1!important;pointer-events:none!important;}
