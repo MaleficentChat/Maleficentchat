@@ -135,3 +135,39 @@
 .avatar[class*="mc-profile-border-"]{border:0!important;box-shadow:none!important;outline:0!important}
 .kp-public-profile[class*="mc-profile-frame-"]{border:0!important;box-shadow:none!important;outline:0!important;background-image:none!important}
 .mc-profile-effects{display:none!important}
+
+/* HARD RESET: all profile cosmetic rings/frames disabled until rebuilt individually. */
+[class*="mc-profile-border-"]::before,
+[class*="mc-profile-border-"]::after,
+[class*="mc-profile-frame-"]::before,
+[class*="mc-profile-frame-"]::after,
+.mc-avatar-effect-orbit,
+.mc-effect-frame-preview,
+.mc-border-tile-sample,
+.mc-border-preview-avatar,
+.mc-border-live-preview,
+.mc-profile-effects,
+.mc-profile-border-shop,
+.mc-profile-effect-tabs,
+.mc-border-grid,
+.mc-effect-grid,
+.mc-border-carousel,
+.mc-border-item-info {
+  display:none!important;
+  content:none!important;
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+  background-image:none!important;
+  border:0!important;
+  outline:0!important;
+}
+.avatar[class*="mc-profile-border-"],
+[class*="mc-profile-frame-"] {
+  box-shadow:none!important;
+  outline:none!important;
+  border-color:transparent!important;
+  background-image:none!important;
+}
