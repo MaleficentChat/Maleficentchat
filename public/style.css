@@ -13287,3 +13287,35 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   flex:initial!important;height:auto!important;max-height:none!important;
   min-height:0!important;overflow:visible!important;touch-action:pan-y!important;
 }
+
+
+/* Profile modal correction: compact cover/banner without overriding its custom image;
+   make the outer modal the sole vertical scroll container. */
+#modal:has(.kp-public-profile) .modal-card.profile-modal{
+  display:block!important;box-sizing:border-box!important;
+  width:min(560px,calc(100vw - 18px))!important;
+  height:auto!important;max-height:calc(100dvh - 18px)!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+  touch-action:pan-y!important;scrollbar-width:thin!important;
+}
+#modal:has(.kp-public-profile) .profile-modal.kp-public-profile{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;display:block!important;
+}
+#modal:has(.kp-public-profile) #modalBody{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;display:block!important;
+}
+#modal:has(.kp-public-profile) .profile-banner{
+  height:clamp(190px,27dvh,245px)!important;min-height:0!important;max-height:none!important;
+  flex:none!important;box-sizing:border-box!important;
+  background-position:center!important;background-size:cover!important;
+}
+#modal:has(.kp-public-profile) #profileTabContent.profile-info{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;display:block!important;touch-action:pan-y!important;
+}
+@media(max-width:700px){
+ #modal:has(.kp-public-profile) .profile-banner{height:clamp(180px,25dvh,230px)!important;}
+}
