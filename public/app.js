@@ -6823,21 +6823,21 @@ function openProfileEditMenu(targetUser=null){
   const canChangePassword=self||canFeature('change_password');
   const canViewAccount=self||canFeature('manage_staff_accounts');
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
+  const isAuroraTarget=!self&&!!user.isAuroraBot;
   const sections=[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self},
-    {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:canEditUsername||canModify},
+    {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self&&!isAuroraTarget},
+    {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&!isAuroraTarget},
     {id:'profileBorders',icon:'🖼️',title:'Profile Effects',desc:'Profile effects are temporarily disabled',show:false},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
-    
-    {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail},
-    {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword},
-    {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:self||canModify},
-    {id:'viewAccount',icon:'👁️',title:'View account',desc:'Registration and account details',show:canViewAccount},
-    {id:'deleteAccount',icon:'🗑️',title:'Delete account',desc:'Permanently delete this account',show:canDelete}
+    {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
+    {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
+    {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
+    {id:'viewAccount',icon:'👁️',title:'View account',desc:'Registration and account details',show:canViewAccount&&!isAuroraTarget},
+    {id:'deleteAccount',icon:'🗑️',title:'Delete account',desc:'Permanently delete this account',show:canDelete&&!isAuroraTarget}
   ].filter(x=>x.show);
   modal(`<div class="profile-edit-menu"><h2>✏️ ${self?'Edit account':`Edit @${esc(user.username||'member')}`}</h2><p class="muted">Only actions you are allowed to use are shown here.</p><div class="profile-edit-menu-grid">${sections.map(x=>`<button class="settings-row" id="${x.id}" type="button"><span>${x.icon}</span><b>${x.title}</b><small>${x.desc}</small><strong>›</strong></button>`).join('')}</div></div>`);
   addProfileEditPanelClose();
