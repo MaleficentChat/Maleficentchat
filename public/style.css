@@ -13263,3 +13263,27 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #modal:has(.kp-public-profile) #profileTabContent.profile-info{padding:8px 11px 10px!important;}
   #modal:has(.kp-public-profile) .profile-info-row{grid-template-columns:minmax(86px,31%) minmax(0,1fr)!important;gap:6px!important;padding:6px 0!important;font-size:11.5px!important;}
 }
+
+
+/* FIX: keep profile backgrounds intact and restore natural profile scrolling. */
+#modal:has(.kp-public-profile) .modal-card.profile-modal,
+#modal:has(.kp-public-profile) .profile-modal{
+  overflow-x:hidden!important;overflow-y:auto!important;
+  height:auto!important;max-height:calc(100dvh - 16px)!important;
+  min-height:0!important;display:block!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;scrollbar-width:thin!important;
+}
+#modal:has(.kp-public-profile) #modalBody{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;display:block!important;
+}
+#modal:has(.kp-public-profile) .profile-banner{
+  flex:initial!important;min-height:0!important;height:auto!important;
+  /* Do not replace/remove the user's selected profile background. */
+  background-size:cover!important;background-position:center!important;
+}
+#modal:has(.kp-public-profile) #profileTabContent.profile-info{
+  flex:initial!important;height:auto!important;max-height:none!important;
+  min-height:0!important;overflow:visible!important;touch-action:pan-y!important;
+}
