@@ -6095,7 +6095,7 @@ app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
 app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),stickerId=String(req.body?.stickerId||'');
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'SUPER_ADMIN')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin rank or higher and access to this lower-ranked user are required.'});
+ if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
  if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
  try{
   // Staff override: may equip any catalog sticker for an eligible lower-ranked account.
