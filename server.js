@@ -7959,12 +7959,27 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
 });
 
+app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
+  const actor=current(req),target=findUser(req.params.id);
+  if(!target)return res.status(404).json({error:'User not found.'});
+  const actorRank=rankSystem.normalize(actor.rank);
+  if(!['OWNER','DEVELOPER'].includes(actorRank))return res.status(403).json({error:'Owner or Developer only.'});
+  const allowedKeys=['accountTab','aboutTab','friendsTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
+  const incoming=req.body?.controls;
+  if(!incoming||typeof incoming!=='object')return res.status(400).json({error:'Privacy controls are required.'});
+  target.profilePrivacyControls={...(target.profilePrivacyControls||{})};
+  for(const key of allowedKeys)if(incoming[key]!==undefined)target.profilePrivacyControls[key]=incoming[key]!==false;
+  save();
+  log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED',target.username,{controls:target.profilePrivacyControls});
+  res.json({ok:true,controls:target.profilePrivacyControls});
+});
+
 app.get('/api/users/:id/profile',auth,(req,res)=>{
   const u=current(req), v=findUser(req.params.id);
   if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
-  const profile=safeUser(v);
+  const profile=safeUser(v);\n  const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};\n  profile.profilePrivacyControls=privacyControls;
   if(String(v.id)===String(u.id)||hasRank(u,'MOD')) profile.staffPoints=Math.max(0,Math.floor(Number(v.staffPoints)||0));
   if(String(v.id)!==String(u.id)){
     const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,showScrapbook:true,...(v.privacy||{})};
@@ -7993,7 +8008,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  res.json({user:profile,email:(hasRank(u,'MOD')&&v.id!==u.id&&rankOrder[v.rank]<rankOrder[u.rank])?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
+  if(privacyControls.levelXp===false){profile.level=null;profile.xp=null;}\n  if(privacyControls.rankBadge===false)profile.rank='';\n  if(privacyControls.wallet===false){profile.gold=null;profile.diamonds=null;}\n  if(privacyControls.song===false){profile.profileMusicTitle='';profile.profileMusicUrl='';}\n  if(privacyControls.profileCustomization===false){profile.profileBorderId='default';profile.profileFrameId='default';profile.equippedCosmetics=[];profile.profileColor='';profile.profileAccentColor='';profile.settings.usernameColor='';profile.settings.usernameColorEffect='none';profile.settings.usernameDecorationEffect='';}\n  res.json({user:profile,email:(hasRank(u,'MOD')&&v.id!==u.id&&rankOrder[v.rank]<rankOrder[u.rank])?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
