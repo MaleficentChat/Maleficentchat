@@ -13136,3 +13136,21 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.kp-public-profile) .profile-effect-float,
 #modal:has(.kp-public-profile) .mc-profile-float,
 #modal:has(.kp-public-profile) .profile-banner .floating-decoration{z-index:1!important;pointer-events:none!important;}
+
+/* Reliable public-profile cosmetic rendering: bind equipped IDs directly to the profile DOM. */
+#modal .kp-public-profile[data-profile-ring]:not([data-profile-ring="default"]) .mc-public-profile-avatar{overflow:visible!important;position:relative!important;isolation:isolate!important;border-radius:50%!important;clip-path:none!important;}
+#modal .kp-public-profile[data-profile-ring]:not([data-profile-ring="default"]) .mc-public-profile-avatar>img{clip-path:circle(50% at 50% 50%)!important;border-radius:50%!important;}
+#modal .kp-public-profile[data-profile-ring]:not([data-profile-ring="default"]) .mc-public-profile-avatar::before{content:""!important;position:absolute!important;inset:-5px!important;border:2px solid currentColor!important;border-radius:50%!important;box-shadow:0 0 9px currentColor,0 0 18px currentColor!important;pointer-events:none!important;z-index:6!important;}
+#modal .kp-public-profile[data-profile-ring="orbit"] .mc-public-profile-avatar{color:#55dfff!important;border:2px solid #9ce9ff!important;box-shadow:0 0 0 3px #172f62,0 0 14px #55dfff!important;}
+#modal .kp-public-profile[data-profile-ring="celestial"] .mc-public-profile-avatar{color:#ffe8a1!important;border:2px solid #ffe8a1!important;box-shadow:0 0 0 3px #7654a5,0 0 18px #f6d87b!important;}
+#modal .kp-public-profile[data-profile-ring="butterfly"] .mc-public-profile-avatar{color:#e8a5ff!important;border:2px solid #e8a5ff!important;box-shadow:0 0 0 2px #532c7a,0 0 15px #d98bff!important;}
+#modal .kp-public-profile[data-profile-ring="petals"] .mc-public-profile-avatar{color:#ffb1d1!important;border:2px solid #ffb1d1!important;box-shadow:0 0 0 2px #823c63,0 0 14px #ff9bc7!important;}
+#modal .kp-public-profile[data-profile-ring="crystal"] .mc-public-profile-avatar{color:#b9f7ff!important;border:2px solid #b9f7ff!important;box-shadow:0 0 0 3px #487aa2,0 0 18px #8ff0ff!important;}
+#modal .kp-public-profile[data-profile-ring="glitch"] .mc-public-profile-avatar{color:#ff4de1!important;border:2px solid #ff4de1!important;box-shadow:3px 0 #00eaff,-3px 0 #ff3d72,0 0 14px #ff4de1!important;animation:mcEffectGlitch 3s infinite!important;}
+#modal .kp-public-profile[data-profile-ring="heartbeat"] .mc-public-profile-avatar{color:#ff587f!important;border:2px solid #ff587f!important;animation:mcEffectPulse 1.6s ease-in-out infinite!important;}
+#modal .kp-public-profile[data-profile-ring="starfall"] .mc-public-profile-avatar{color:#fff0a3!important;border:2px solid #fff0a3!important;box-shadow:0 0 0 2px #8168ba,0 0 16px #ffe88c!important;animation:mcEffectSweep 3s linear infinite!important;}
+#modal .kp-public-profile[data-profile-ring="ocean"] .mc-public-profile-avatar{color:#56e8ee!important;border:2px solid #56e8ee!important;box-shadow:0 0 0 3px #075276,0 0 16px #37caff!important;}
+#modal .kp-public-profile[data-profile-ring="lightning"] .mc-public-profile-avatar{color:#d8faff!important;border:2px solid #d8faff!important;box-shadow:0 0 0 2px #5869e8,0 0 18px #7deaff!important;animation:mcEffectPulse 2.2s infinite!important;}
+#modal .kp-public-profile[data-profile-ring="cyber"] .mc-public-profile-avatar{color:#50ffc8!important;border:2px solid #50ffc8!important;box-shadow:0 0 0 3px #113e47,0 0 15px #50ffc8!important;}
+#modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]){border:2px solid var(--mc-frame-tone,#75caff)!important;outline:2px solid color-mix(in srgb,var(--mc-frame-tone,#75caff) 55%,transparent)!important;outline-offset:4px!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-frame-tone,#75caff) 28%,transparent),0 0 24px color-mix(in srgb,var(--mc-frame-tone,#75caff) 40%,transparent)!important;}
+@media(prefers-reduced-motion:reduce){#modal .kp-public-profile[data-profile-ring] .mc-public-profile-avatar{animation:none!important;}}
