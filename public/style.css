@@ -12695,3 +12695,10 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-rainbow{border:3px solid #ff7bb5;box-shadow:0 0 0 2px #744f98,0 0 18px #c78aff66;animation:mcBorderRainbow 5s linear infinite}
 .kp-public-profile.mc-profile-frame-flame{border:2px solid #ffb35c;box-shadow:0 0 0 2px #8d472e,0 0 18px #ff603c99;animation:mcFlamePulse 1.9s ease-in-out infinite}
 @media(max-width:480px){.mc-profile-effect-tabs button{padding:8px 4px;font-size:12px}.mc-effect-frame-preview{max-width:100%}}
+
+/* Profile Effects fixes: close must dismiss the whole panel; avatar centered within ring preview */
+.mc-border-preview-avatar{display:grid!important;place-items:center!important;align-items:center!important;justify-items:center!important;line-height:0!important;padding:0!important;}
+.mc-border-preview-avatar .avatar{display:grid!important;place-items:center!important;margin:0!important;position:relative!important;inset:auto!important;transform:none!important;flex:none!important;line-height:normal!important;}
+.mc-border-preview-avatar img{display:block!important;margin:0!important;position:relative!important;inset:auto!important;transform:none!important;}
+.mc-profile-effects #mcBorderClose{position:relative!important;z-index:20!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;cursor:pointer!important;}
+.mc-profile-effects header{position:relative!important;z-index:5!important;}
