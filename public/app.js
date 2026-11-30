@@ -5210,7 +5210,7 @@ function renderUserProfileModal(user,data={}){
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${user.online&&user.currentRoom?(user.currentRoom.icon?esc(user.currentRoom.icon)+' ':'')+esc(user.currentRoom.name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
-      ${user.isAuroraBot&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))?`<details class="profile-more-dropdown" id="profileMoreAuroraEditor"><summary><span class="profile-more-icon">✏️</span><span class="profile-more-label"><b>Edit Aurora About Me</b><small>Owner / Developer</small></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content"><label>About Me / Bio<textarea id="auroraProfileBio" maxlength="500" placeholder="Write Aurora's About Me…">${esc(user.bio||'')}</textarea></label><div class="toolbar"><button class="primary" id="auroraProfileSave">Save About Me</button></div></div></details>`:''}<div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
+      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
@@ -6848,6 +6848,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'profileBorders',icon:'🖼️',title:'Profile Effects',desc:'Profile effects are temporarily disabled',show:false},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
+    {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
@@ -6863,12 +6864,18 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
   mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():openStaffNameStickerManager(user));
+  mcGetById('editAuroraAbout')?.addEventListener('click',()=>openAuroraAboutEditor(user));
   mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
   mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
   mcGetById('editDetails')?.addEventListener('click',()=>openAccountDetailsEditor(self?null:user));
   mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
   mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
+}
+function openAuroraAboutEditor(user){
+  modal(`<div class="profile-edit-menu"><h2>📝 Edit Aurora About Me</h2><label>About Me / Bio<textarea id="auroraProfileBio" maxlength="500" placeholder="Write Aurora's About Me…">${esc(user.bio||'')}</textarea></label><button class="primary" id="auroraProfileSave">Save About Me</button></div>`);
+  addProfileEditPanelClose();
+  mcGetById('auroraProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('auroraProfileSave');button.disabled=true;try{await api('/api/staff/aurora-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('auroraProfileBio')?.value})});toast('Aurora About Me saved.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not save Aurora About Me.');}finally{button.disabled=false;}});
 }
 function openAccountUploadMenu(targetUser=null){
   const self=!targetUser;
