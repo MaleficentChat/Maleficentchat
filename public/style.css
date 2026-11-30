@@ -13154,3 +13154,10 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .kp-public-profile[data-profile-ring="cyber"] .mc-public-profile-avatar{color:#50ffc8!important;border:2px solid #50ffc8!important;box-shadow:0 0 0 3px #113e47,0 0 15px #50ffc8!important;}
 #modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]){border:2px solid var(--mc-frame-tone,#75caff)!important;outline:2px solid color-mix(in srgb,var(--mc-frame-tone,#75caff) 55%,transparent)!important;outline-offset:4px!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-frame-tone,#75caff) 28%,transparent),0 0 24px color-mix(in srgb,var(--mc-frame-tone,#75caff) 40%,transparent)!important;}
 @media(prefers-reduced-motion:reduce){#modal .kp-public-profile[data-profile-ring] .mc-public-profile-avatar{animation:none!important;}}
+
+/* Orbit ring: floating elliptical path outside the avatar, with a moving satellite. */
+.mc-profile-border-orbit .mc-avatar-effect-orbit{position:absolute!important;inset:-20% -28%!important;width:auto!important;height:auto!important;border:2px solid rgba(104,231,255,.78)!important;border-radius:50%!important;transform:rotate(-28deg)!important;box-shadow:0 0 8px #5be5ff,0 0 15px #35bfff55!important;pointer-events:none!important;z-index:12!important;animation:mcAvatarOrbitPath 7s linear infinite!important;}
+.mc-profile-border-orbit .mc-avatar-effect-orbit::before{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#d9fbff;box-shadow:0 0 8px #fff,0 0 16px #65e8ff;top:9%;left:14%;}
+.mc-profile-border-orbit .mc-avatar-effect-orbit::after{content:"✦";position:absolute;top:-9px;right:16%;color:#e6fdff;font-size:14px;text-shadow:0 0 8px #69eaff;animation:mcEffectFloat 1.8s ease-in-out infinite;}
+@keyframes mcAvatarOrbitPath{0%{transform:rotate(-28deg)}100%{transform:rotate(332deg)}}
+@media(prefers-reduced-motion:reduce){.mc-profile-border-orbit .mc-avatar-effect-orbit{animation:none!important}}
