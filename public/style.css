@@ -13546,3 +13546,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.profile-modal) .profile-banner .equipped-profile-frame>.avatar::after{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;box-sizing:border-box!important;}
 #modal:has(.profile-modal) .account-profile-music{display:flex!important;position:relative!important;order:0!important;margin:0 0 8px!important;width:100%!important;}
 #modal:has(.profile-modal) #profileTabContent{display:block!important;}
+
+/* Owner/Developer public-profile privacy override dropdown */
+.profile-privacy-control-list{display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0 10px}
+.profile-privacy-control-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border:1px solid var(--border,rgba(130,170,220,.18));border-radius:9px;background:rgba(80,120,170,.05);font-size:13px}
+.profile-privacy-control-row input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;accent-color:#4d94df}
+#profileMorePrivacyControls .profile-more-content>button{margin-top:4px}
