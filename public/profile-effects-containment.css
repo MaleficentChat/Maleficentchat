@@ -1,0 +1,54 @@
+/* Profile effects containment + lightweight animation policy (2026-11-30) */
+.avatar[class*="mc-profile-border-"]{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  contain:paint!important;border-radius:50%!important;
+}
+.avatar[class*="mc-profile-border-"]::after,
+.avatar[class*="mc-profile-border-"]::before{
+  pointer-events:none!important;max-width:100%!important;max-height:100%!important;
+}
+.avatar.mc-profile-border-orbit::after{
+  content:""!important;inset:2px!important;right:2px!important;top:2px!important;
+  width:auto!important;height:auto!important;border:1px solid rgba(120,235,255,.9)!important;
+  border-radius:50%!important;transform:none!important;transform-origin:center!important;
+  animation:mcContainedRing 4s linear infinite!important;
+}
+.avatar.mc-profile-border-celestial::after,
+.avatar.mc-profile-border-butterfly::after,
+.avatar.mc-profile-border-petals::after,
+.avatar.mc-profile-border-starfall::after,
+.avatar.mc-profile-border-lightning::after,
+.avatar.mc-profile-border-wings::after,
+.avatar.mc-profile-border-ghost::after,
+.avatar.mc-profile-border-enchanted::after{
+  inset:2px!important;right:2px!important;top:2px!important;bottom:2px!important;
+  width:auto!important;height:auto!important;font-size:10px!important;
+  display:grid!important;place-items:center!important;animation:mcContainedRing 5s linear infinite!important;
+}
+@keyframes mcContainedRing{to{transform:rotate(360deg)}}
+.kp-public-profile[class*="mc-profile-frame-"]{
+  isolation:isolate!important;contain:paint!important;overflow:hidden!important;
+  border-radius:18px!important;
+}
+.kp-public-profile[class*="mc-profile-frame-"]::before,
+.kp-public-profile[class*="mc-profile-frame-"]::after{
+  pointer-events:none!important;position:absolute!important;inset:3px!important;
+  top:3px!important;right:3px!important;bottom:3px!important;left:3px!important;
+  border-radius:inherit!important;max-width:none!important;max-height:none!important;
+}
+.kp-public-profile[class*="mc-profile-frame-"]::after{
+  content:""!important;background:none!important;border:1px solid var(--mc-frame-tone,rgba(130,190,255,.75))!important;
+  box-shadow:0 0 8px color-mix(in srgb,var(--mc-frame-tone,#75caff) 35%,transparent)!important;
+  animation:mcContainedFramePulse 4s ease-in-out infinite!important;
+}
+.kp-public-profile[class*="mc-profile-frame-"]{
+  animation:none!important;
+}
+@keyframes mcContainedFramePulse{50%{opacity:.55}}
+.mc-profile-effects .mc-profile-effect-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+.mc-profile-effects .mc-profile-effect-tabs button{min-width:0!important;white-space:normal!important}
+.mc-profile-effects .mc-border-live-preview{contain:layout paint!important}
+@media(prefers-reduced-motion:reduce){
+ .avatar[class*="mc-profile-border-"]::after,
+ .kp-public-profile[class*="mc-profile-frame-"]::after{animation:none!important}
+}
