@@ -8004,6 +8004,7 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
 });
 
+app.post('/api/staff/aurora-avatar',auth,upload.single('file'),async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner or Developer only.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a picture to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile pictures must be PNG, JPG, GIF, WebP or AVIF.'});}db.settings.aurora_profile||={};db.settings.aurora_profile.avatar='/uploads/'+file.filename;save();log(actor,'AURORA_PROFILE_AVATAR_UPDATED','Aurora',{operation:'upload'});res.json({ok:true,profile:db.settings.aurora_profile});});
 app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   const actor=current(req);
   if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});
