@@ -13220,3 +13220,46 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit::after{content:"✦"!important;position:absolute!important;top:-9px!important;right:16%!important;color:#e6fdff!important;font-size:14px!important;text-shadow:0 0 8px #69eaff!important;animation:mcEffectFloat 1.8s ease-in-out infinite!important;}
 #modal:has(.kp-public-profile) .profile-tabs,#modal:has(.kp-public-profile) .profile-info,#modal:has(.kp-public-profile) .profile-content{position:relative!important;z-index:2!important;}
 @media(prefers-reduced-motion:reduce){#modal:has(.kp-public-profile) .mc-avatar-effect-orbit{animation:none!important;}}
+
+
+/* Compact public/self profile layout: reference-style single-screen proportions. */
+#modal:has(.kp-public-profile) .modal-card.profile-modal,
+#modal:has(.kp-public-profile) .profile-modal{
+  width:min(620px,94vw)!important;max-height:90dvh!important;height:auto!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  padding:0!important;border-radius:16px!important;
+}
+#modal:has(.kp-public-profile) .profile-banner{
+  min-height:0!important;height:clamp(172px,26vh,218px)!important;flex:0 0 auto!important;
+  padding:10px 12px 9px!important;gap:2px!important;justify-content:flex-end!important;
+}
+#modal:has(.kp-public-profile) .profile-banner .equipped-profile-frame{margin:0 auto 0!important;}
+#modal:has(.kp-public-profile) .profile-banner .mc-public-profile-avatar,
+#modal:has(.kp-public-profile) .profile-banner .big-avatar{width:78px!important;height:78px!important;min-width:78px!important;min-height:78px!important;}
+#modal:has(.kp-public-profile) .profile-rank{font-size:11px!important;line-height:1.2!important;margin:2px 0 0!important;}
+#modal:has(.kp-public-profile) .profile-name{font-size:clamp(18px,4.5vw,23px)!important;line-height:1.18!important;margin:1px 0 0!important;max-width:100%;}
+#modal:has(.kp-public-profile) .profile-bio{font-size:11px!important;margin:2px 0 0!important;line-height:1.25!important;}
+#modal:has(.kp-public-profile) .profile-music-pill{margin:3px 0 0!important;max-width:100%;}
+#modal:has(.kp-public-profile) .profile-primary-actions{margin:4px 0 0!important;gap:5px!important;}
+#modal:has(.kp-public-profile) .profile-primary-actions .profile-social-button{padding:5px 9px!important;min-height:28px!important;font-size:11px!important;}
+#modal:has(.kp-public-profile) .profile-stats{top:8px!important;left:8px!important;right:8px!important;gap:4px!important;}
+#modal:has(.kp-public-profile) .profile-stat{padding:4px 7px!important;font-size:10px!important;}
+#modal:has(.kp-public-profile) .profile-action-group{gap:4px!important;}
+#modal:has(.kp-public-profile) .profile-action-group .mini{padding:5px 7px!important;min-height:28px!important;}
+#modal:has(.kp-public-profile) .profile-tabs{flex:0 0 auto!important;display:flex!important;justify-content:flex-start!important;gap:4px!important;padding:5px 7px!important;min-height:40px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;}
+#modal:has(.kp-public-profile) .profile-tabs::-webkit-scrollbar{display:none!important;}
+#modal:has(.kp-public-profile) .profile-tabs .profile-tab{flex:0 0 auto!important;padding:7px 9px!important;min-height:29px!important;margin:0!important;border-radius:8px!important;font-size:11px!important;line-height:1!important;}
+#modal:has(.kp-public-profile) #profileTabContent.profile-info{flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;padding:10px 14px 12px!important;overscroll-behavior:contain!important;}
+#modal:has(.kp-public-profile) .profile-info-row{grid-template-columns:minmax(105px,34%) minmax(0,1fr)!important;gap:8px!important;padding:7px 0!important;font-size:12px!important;line-height:1.25!important;}
+#modal:has(.kp-public-profile) .profile-actions{padding-top:8px!important;gap:5px!important;}
+@media(max-width:700px){
+  #modal:has(.kp-public-profile) .modal-card.profile-modal,
+  #modal:has(.kp-public-profile) .profile-modal{width:min(560px,calc(100vw - 18px))!important;max-height:calc(100dvh - 18px)!important;border-radius:14px!important;}
+  #modal:has(.kp-public-profile) .profile-banner{height:clamp(148px,23vh,188px)!important;padding:8px 9px 7px!important;}
+  #modal:has(.kp-public-profile) .profile-banner .mc-public-profile-avatar,
+  #modal:has(.kp-public-profile) .profile-banner .big-avatar{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;}
+  #modal:has(.kp-public-profile) .profile-tabs{min-height:36px!important;padding:4px 5px!important;}
+  #modal:has(.kp-public-profile) .profile-tabs .profile-tab{padding:6px 8px!important;font-size:10.5px!important;}
+  #modal:has(.kp-public-profile) #profileTabContent.profile-info{padding:8px 11px 10px!important;}
+  #modal:has(.kp-public-profile) .profile-info-row{grid-template-columns:minmax(86px,31%) minmax(0,1fr)!important;gap:6px!important;padding:6px 0!important;font-size:11.5px!important;}
+}
