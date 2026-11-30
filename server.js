@@ -2412,7 +2412,7 @@ app.get(
       );
 
     const auroraProfile=db.settings?.aurora_profile||{};
-    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     res.json({
       users:arr.map(u=>({...safeUser(u),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{})}))
@@ -4233,7 +4233,7 @@ app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(re
     ) q ORDER BY other_id,created_at DESC,id DESC`,[Number(u.id)]);
   const conversations=rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user);
   const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
-  if(anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"System",displayName:"System Bot",rank:"BOT",online:false,settings:{}},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
+  if(anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
   res.json({conversations});
 });
 
@@ -8011,7 +8011,9 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   const clean=value=>cleanText(String(value||'')).trim().slice(0,500);
   profile.displayName=clean(body.displayName).slice(0,60)||'Aurora';
   profile.bio=clean(body.bio);
-  profile.avatar=String(body.avatar||'').trim().slice(0,1000);
+  const avatar=String(body.avatar||'').trim().slice(0,1000);
+  if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}
+  profile.avatar=avatar;
   profile.profileMusicTitle=clean(body.profileMusicTitle).slice(0,120);
   profile.profileMusicUrl=String(body.profileMusicUrl||'').trim().slice(0,1000);
   profile.website=String(body.website||'').trim().slice(0,500);
