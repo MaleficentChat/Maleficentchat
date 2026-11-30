@@ -621,6 +621,7 @@ function safeUser(u){
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||'',
     profileBorderId:u.profileBorderId||u.profile_data?.profileBorderId||"default",
+    profileFrameId:u.profileFrameId||u.profile_data?.profileFrameId||"default",
     ownedProfileBorders:Array.isArray(u.ownedProfileBorders)?u.ownedProfileBorders:(Array.isArray(u.profile_data?.ownedProfileBorders)?u.profile_data.ownedProfileBorders:[]),
     displayName:u.displayName,
     rank:u.rank,
@@ -6064,18 +6065,18 @@ app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
  if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
- res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profileBorderId||target.profile_data?.profileBorderId||'default'});
+ res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profileBorderId||target.profile_data?.profileBorderId||'default',frameEquipped:target.profileFrameId||target.profile_data?.profileFrameId||'default'});
 });
 app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
- const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default');
+ const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default'),effectSlot=req.body?.effectSlot==='frame'?'frame':'ring';
  if(!target)return res.status(404).json({error:'User not found.'});
  if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:'Invalid border.'});
  try{
-  await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({profileBorderId:borderId}),Number(target.id)]);
-  target.profileBorderId=borderId;target.profile_data={...(target.profile_data||{}),profileBorderId:borderId};
-  save();log(actor,'STAFF_PROFILE_BORDER_SET',target.username,{borderId});
-  io.emit('presence');res.json({ok:true,equipped:borderId,user:safeUser(target)});
+  await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify(effectSlot==='frame'?{profileFrameId:borderId}:{profileBorderId:borderId}),Number(target.id)]);
+  if(effectSlot==='frame')target.profileFrameId=borderId;else target.profileBorderId=borderId;target.profile_data={...(target.profile_data||{}),...(effectSlot==='frame'?{profileFrameId:borderId}:{profileBorderId:borderId})};
+  save();log(actor,'STAFF_PROFILE_BORDER_SET',target.username,{borderId,effectSlot});
+  io.emit('presence');res.json({ok:true,equipped:borderId,effectSlot,user:safeUser(target)});
  }catch(err){console.error('Staff profile border update failed:',err);res.status(500).json({error:'Could not update profile border.'});}
 });
 app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
@@ -6099,10 +6100,10 @@ app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  }catch(err){console.error('Staff name sticker update failed:',err);res.status(500).json({error:'Could not update animated sticker.'});}
 });
 app.get('/api/profile-borders',auth,async(req,res)=>{
- const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profileBorderId||u.profile_data?.profileBorderId||"default",gold:Number(u.gold||0)});
+ const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profileBorderId||u.profile_data?.profileBorderId||"default",frameEquipped:u.profileFrameId||u.profile_data?.profileFrameId||"default",gold:Number(u.gold||0)});
 });
 app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
- const u=current(req),borderId=String(req.body.borderId||"");
+ const u=current(req),borderId=String(req.body.borderId||""),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  const item=PROFILE_BORDER_CATALOG.find(x=>x.id===borderId&&x.id!=="default");
  if(!item)return res.status(400).json({error:"Invalid border."});
  const client=await pool.connect();
@@ -6112,19 +6113,19 @@ app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
   if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
   const pd=q.rows[0].profile_data||{},owned=Array.isArray(pd.ownedProfileBorders)?pd.ownedProfileBorders:[];
   if(owned.includes(borderId)){await client.query("ROLLBACK");return res.status(409).json({error:"You already own this border."});}
-  const debit=await client.query("UPDATE users SET gold=gold-$1,profile_data=profile_data || $2::jsonb WHERE id=$3 AND gold >= $1 RETURNING gold",[item.price,JSON.stringify({ownedProfileBorders:[...owned,borderId],profileBorderId:borderId}),Number(u.id)]);
+  const debit=await client.query("UPDATE users SET gold=gold-$1,profile_data=profile_data || $2::jsonb WHERE id=$3 AND gold >= $1 RETURNING gold",[item.price,JSON.stringify({ownedProfileBorders:[...owned,borderId],...(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId})}),Number(u.id)]);
   if(!debit.rowCount){await client.query("ROLLBACK");return res.status(400).json({error:"Not enough Gold."});}
   const balance=Number(debit.rows[0].gold);
   await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,item_id,description) VALUES($1,$1,'PROFILE_BORDER_PURCHASE',$2,$3,$4,$5)",[Number(u.id),-item.price,balance,borderId,"Purchased profile border: "+item.name]);
   await client.query("COMMIT");
-  u.gold=balance;u.ownedProfileBorders=[...owned,borderId];u.profileBorderId=borderId;u.profile_data={...(u.profile_data||{}),ownedProfileBorders:u.ownedProfileBorders,profileBorderId:borderId};
+  u.gold=balance;u.ownedProfileBorders=[...owned,borderId];if(effectSlot==="frame"){u.profileFrameId=borderId;}else{u.profileBorderId=borderId;}u.profile_data={...(u.profile_data||{}),ownedProfileBorders:u.ownedProfileBorders,...(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId})};
   save();io.to("user:"+u.id).emit("gold:update",{gold:balance});
-  res.json({ok:true,gold:balance,owned:u.ownedProfileBorders,equipped:borderId});
+  res.json({ok:true,gold:balance,owned:u.ownedProfileBorders,equipped:borderId,effectSlot});
  }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border purchase failed:",err);res.status(500).json({error:"Could not purchase border. Gold was not charged."});}
  finally{client.release();}
 });
 app.post('/api/profile-borders/equip',auth,async(req,res)=>{
- const u=current(req),borderId=String(req.body.borderId||"default");
+ const u=current(req),borderId=String(req.body.borderId||"default"),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:"Invalid border."});
  const client=await pool.connect();
  try{
@@ -6133,10 +6134,10 @@ app.post('/api/profile-borders/equip',auth,async(req,res)=>{
   if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
   const pd=q.rows[0].profile_data||{},owned=Array.isArray(pd.ownedProfileBorders)?pd.ownedProfileBorders:[];
   if(borderId!=="default"&&!owned.includes(borderId)){await client.query("ROLLBACK");return res.status(403).json({error:"You do not own this border."});}
-  await client.query("UPDATE users SET profile_data=profile_data || $1::jsonb WHERE id=$2",[JSON.stringify({profileBorderId:borderId}),Number(u.id)]);
+  await client.query("UPDATE users SET profile_data=profile_data || $1::jsonb WHERE id=$2",[JSON.stringify(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId}),Number(u.id)]);
   await client.query("COMMIT");
-  u.profileBorderId=borderId;u.ownedProfileBorders=owned;u.profile_data={...(u.profile_data||{}),profileBorderId:borderId,ownedProfileBorders:owned};
-  save();res.json({ok:true,equipped:borderId,owned,gold:Number(u.gold||0)});
+  if(effectSlot==="frame"){u.profileFrameId=borderId;}else{u.profileBorderId=borderId;}u.ownedProfileBorders=owned;u.profile_data={...(u.profile_data||{}),...(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId}),ownedProfileBorders:owned};
+  save();res.json({ok:true,equipped:borderId,effectSlot,owned,gold:Number(u.gold||0)});
  }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border equip failed:",err);res.status(500).json({error:"Could not equip border."});}
  finally{client.release();}
 });
