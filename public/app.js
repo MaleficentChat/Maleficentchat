@@ -4887,12 +4887,12 @@ function renderUserProfileModal(user,data={}){
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar({...user,profileBorderId:profileRingId},'avatar big-avatar mc-public-profile-avatar')}</div>
 
-      <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
+      <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button><button type="button" class="mini profile-close-btn" id="profileCloseBtn" title="Close profile" aria-label="Close profile">×</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
       <div class="profile-rank">${rank(user.rank)}${user.verified?' · ✓ Verified':''}</div>
       <div class="profile-name mc-name-color-target mc-username-effect-target" data-username="${esc(user.username)}" data-user-id="${esc(user.id)}" data-name-color="${esc(user.settings?.usernameColor||user.profileColor||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" style="--mc-color:${esc(user.settings?.usernameColor||user.profileColor||'currentColor')};--mc-strength:${Number(user.settings?.usernameColorIntensity||65)/100};--mc-speed:${Number(user.settings?.usernameColorSpeed||50)/100}">${esc(user.displayName)}${user._nickname?` <span class="nickname-badge">“${esc(user._nickname)}”</span>`:''}${nameStickerAccessory(user)}</div>
       ${user.profileMusicUrl?`<div class="profile-music-pill"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
 
-      ${!isSelf?`<div class="profile-primary-actions"><button class="profile-social-button profile-message-button" id="profileSendPM"><span>✉</span> Send PM</button><button class="profile-social-button profile-friend-button" id="profileAddFriend"><span>＋</span> Add Friend</button></div>`:""}
+
     </div>
     <div class="profile-tabs">
       <button class="profile-tab active" data-tab="info">Account</button>
@@ -4980,7 +4980,7 @@ function renderUserProfileModal(user,data={}){
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${user.online&&user.currentRoom?(user.currentRoom.icon?esc(user.currentRoom.icon)+' ':'')+esc(user.currentRoom.name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
-      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}<div class="profile-action-hint">Tap ☰ above for profile actions.</div></div>`;
+      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
@@ -5178,40 +5178,7 @@ function renderUserProfileModal(user,data={}){
     mcGetById('profileNicknameBtn')?.addEventListener('click',()=>nicknameModal(user));
     mcGetById('profileModerateBtn')?.addEventListener('click',()=>moderate(user.id));
 
-    mcGetById('profileSendPM')?.addEventListener('click',()=>{closeModal();openDM(user.id);});
-    const profileFriendButton=mcGetById('profileAddFriend');
-    if(profileFriendButton){
-      const syncProfileFriendButton=async()=>{
-        try{
-          const relations=await api('/api/friends'),id=String(user.id);
-          const isFriend=(relations.users||[]).some(x=>String(x.id)===id);
-          const incoming=(relations.incoming||[]).some(x=>String(x.id)===id);
-          const outgoing=(relations.outgoing||[]).some(x=>String(x.id)===id);
-          profileFriendButton.dataset.friendState=isFriend?'friend':incoming?'incoming':outgoing?'outgoing':'none';
-          profileFriendButton.innerHTML=isFriend?'<span>−</span> Remove Friend':incoming?'<span>✓</span> Accept Request':outgoing?'<span>…</span> Request Sent':'<span>＋</span> Add Friend';
-          profileFriendButton.disabled=outgoing;
-        }catch{}
-      };
-      syncProfileFriendButton();
-      profileFriendButton.addEventListener('click',async()=>{
-        const id=encodeURIComponent(user.id),friendState=profileFriendButton.dataset.friendState||'none';
-        profileFriendButton.disabled=true;
-        try{
-          if(friendState==='friend'){
-            if(!confirm('Remove this friend?')){profileFriendButton.disabled=false;return;}
-            await api('/api/friends/'+id,{method:'DELETE'});toast('Friend removed.');
-          }else if(friendState==='incoming'){
-            await api('/api/friends/'+id+'/accept',{method:'POST'});toast('Friend request accepted.');
-          }else if(friendState==='outgoing'){
-            toast('Friend request already sent.');
-          }else{
-            await api('/api/friends/'+id+'/request',{method:'POST'});toast('Friend request sent.');
-          }
-          await syncProfileFriendButton();await loadNotifications();
-        }catch(e){toast(e.message||'Could not update friendship.');}
-        finally{profileFriendButton.disabled=profileFriendButton.dataset.friendState==='outgoing';}
-      });
-    }
+    mcGetById('profileCloseBtn')?.addEventListener('click',()=>closeModal());
     mcGetById('profileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(user,data));
     mcGetById('profileRankBtn')?.addEventListener('click',()=>rankFromProfile(user));
     mcGetById('profileEditBtn')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
