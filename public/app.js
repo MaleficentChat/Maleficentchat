@@ -4970,8 +4970,8 @@ function renderUserProfileModal(user,data={}){
     document.querySelectorAll('.profile-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
     const box=mcGetById('profileTabContent');
     if(tab==='info') { box.innerHTML=`
+      ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
-        ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
         <div class="profile-info-row"><b>🏅 Rank</b><span>${rank(user.rank)}</span></div>
         <div class="profile-info-row"><b>⭐ Level</b><span>${user.level||1} · ${Number(user.xp||0).toLocaleString()} XP</span></div>
         <div class="profile-info-row"><b>💎 Diamonds</b><span>${Number(user.diamonds||0).toLocaleString()}</span></div>
