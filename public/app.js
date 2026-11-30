@@ -777,6 +777,14 @@ const MC_USERNAME_EFFECTS=[
  {id:"royal-crown",name:"Royal Crown",status:"Unlocked",preview:"♛ Maleficent ♛",symbol:"♛",color:"#ffda83",bg:"#332818"},
  {id:"rose-glow",name:"Rose Glow",status:"Unlocked",preview:"❀ Maleficent ❀",symbol:"❀",color:"#ff9acb",bg:"#351b2b"},
  {id:"frosted",name:"Frosted",status:"Rare",preview:"❄ Maleficent ❄",symbol:"❄",color:"#b7efff",bg:"#1b2e39"}
+ {id:"shadow-empress",name:"Shadow Empress",status:"Epic",preview:"♜ Maleficent ♜",symbol:"♜",color:"#c9a0ff",bg:"#21132f"},
+ {id:"blood-moon",name:"Blood Moon",status:"Epic",preview:"☾ Maleficent ☽",symbol:"☾",color:"#ff8297",bg:"#35151f"},
+ {id:"divine-royalty",name:"Divine Royalty",status:"Epic",preview:"✦♕ Maleficent ♕✦",symbol:"♕",color:"#ffe5a0",bg:"#392d18"},
+ {id:"butterfly-dream",name:"Butterfly Dream",status:"Rare",preview:"୨🦋 Maleficent 🦋୧",symbol:"🦋",color:"#dfaaff",bg:"#30213d"},
+ {id:"void",name:"Void",status:"Epic",preview:"『 Maleficent 』",symbol:"『 』",color:"#9c8cff",bg:"#17142b"},
+ {id:"crystal",name:"Crystal",status:"Rare",preview:"⋆ Maleficent ⋆",symbol:"⋆",color:"#9cf7ff",bg:"#19323c"},
+ {id:"sakura",name:"Sakura",status:"Rare",preview:"❀ Maleficent ❀",symbol:"❀",color:"#ffadd8",bg:"#382033"},
+ {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
 function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
