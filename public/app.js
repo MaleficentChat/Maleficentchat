@@ -4982,13 +4982,15 @@ function renderUserProfileModal(user,data={}){
       </div>
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}<div class="profile-action-hint">Tap ☰ above for profile actions.</div></div>`;
     }
-    else if(tab==='about') box.innerHTML=`<div class="profile-account-details public-profile-account-list">
-      ${user.privacy?.bio!==false?`<div class="profile-info-row"><b>💬 About Me</b><span>${esc(user.bio||'This user has not written an About Me yet.')}</span></div>`:''}
+    else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
+      <div class="profile-account-details public-profile-account-list">
       ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
       ${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}
       ${user.privacy?.pronouns!==false&&user.pronouns?`<div class="profile-info-row"><b>Pronouns</b><span>${esc(user.pronouns)}</span></div>`:''}
       ${user.privacy?.website!==false&&user.website?`<div class="profile-info-row"><b>🔗 Website</b><span><a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">${esc(user.website)}</a></span></div>`:''}
       ${user.privacy?.interests!==false&&user.interests?.length?`<div class="profile-info-row"><b>✨ Interests</b><span>${user.interests.map(x=>esc(x)).join(' · ')}</span></div>`:''}
+      </div>
+      ${user.privacy?.bio!==false?`<section class="profile-about-bio"><h3>About Me</h3><p>${esc(user.bio||'This user has not written an About Me yet.')}</p></section>`:''}
       ${isSelf?`<div class="profile-actions"><button class="primary" id="editAboutBtn">✏️ Edit About Me</button></div>`:''}
     </div>`;
     else if(tab==='photos') renderProfilePhotos();
@@ -5061,7 +5063,7 @@ function renderUserProfileModal(user,data={}){
         box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">Gifts received by @'+esc(user.username)+'.</p>'+
           
           (!isSelf?'<button class="primary gift-open-send" id="sendGiftFromProfile">🎁 Send a gift · Use gold</button>':'')+
-          '<div class="gift-profile-list">'+(gifts.length?gifts.map(g=>'<article class="gift-profile-item"><span class="gift-profile-icon">'+esc(g.gift_icon||'🎁')+'</span><div class="gift-profile-copy"><b>'+esc(g.gift_name)+'</b><small>From @'+esc(g.sender_username||'deleted')+' · 🪙 '+Number(g.goldCost||0).toLocaleString()+'</small>'+(g.message?'<p>'+esc(g.message)+'</p>':'')+'</div></article>').join(''):'<p class="muted">No gifts yet. Send the first one! 💜</p>')+'</div></div>';
+          '<div class="gift-profile-grid">'+(gifts.length?(()=>{const grouped=new Map();gifts.forEach(g=>{const key=String(g.gift_name||'Gift')+'|'+String(g.gift_icon||'🎁');const item=grouped.get(key)||{name:g.gift_name||'Gift',icon:g.gift_icon||'🎁',quantity:0};item.quantity++;grouped.set(key,item);});return Array.from(grouped.values()).map(g=>'<article class="gift-profile-tile"><span class="gift-profile-art">'+esc(g.icon)+'</span><b>'+esc(g.name)+'</b><small>× '+g.quantity+'</small></article>').join('');})():'<p class="muted">No gifts yet. Send the first one! 💜</p>')+'</div></div>';
         mcGetById('giftVisibilityToggle')?.addEventListener('change',async e=>{try{await api('/api/users/me/gift-visibility',{method:'PATCH',body:JSON.stringify({showGifts:e.target.checked})});user.privacy={...(user.privacy||{}),showGifts:e.target.checked};if(state.user&&String(state.user.id)===String(user.id))state.user.privacy={...(state.user.privacy||{}),showGifts:e.target.checked};toast(e.target.checked?'Gifts are visible on your profile.':'Gifts are now hidden from your profile.');}catch(err){e.target.checked=!e.target.checked;toast(err.message)}});
         mcGetById('sendGiftFromProfile')?.addEventListener('click',()=>openGiftPicker(user,catalog));
       }).catch(e=>{if(box.isConnected)box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">'+esc(e.message||'Could not load gifts.')+'</p></div>';});
