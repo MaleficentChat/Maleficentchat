@@ -13523,3 +13523,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.profile-modal) .public-profile-account-list .profile-info-row+ .profile-info-row{border-top:1px solid rgba(145,180,220,.16)!important}
 #modal:has(.profile-modal) .public-profile-account-list .profile-info-row>b{flex:0 0 auto!important}
 #modal:has(.profile-modal) .public-profile-account-list .profile-info-row>span{min-width:0!important;text-align:right!important;overflow-wrap:anywhere!important}
+
+/* Profile header + music relocation requested Nov 30 */
+#modal:has(.profile-modal) .profile-banner{min-height:160px!important;padding-top:68px!important;}
+#modal:has(.profile-modal) .profile-banner .profile-name,#modal:has(.profile-modal) .profile-banner .profile-rank{transform:translateY(12px)!important;}
+#modal:has(.profile-modal) .account-profile-music{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;margin:0 0 10px!important;box-sizing:border-box!important;}
+#modal:has(.profile-modal) .account-profile-music .profile-music-title{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
