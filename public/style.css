@@ -12811,3 +12811,19 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-profile-frame-ice:after{content:"❄  ✧  ❄";position:absolute;top:-12px;left:20%;color:#e6ffff;text-shadow:0 0 12px #9afaff}
 .mc-effect-grid .mc-effect-tile[class*="mc-profile-border-"],.mc-effect-grid .mc-effect-tile[class*="mc-profile-frame-"]{overflow:visible!important}
 .mc-effect-grid .mc-border-tile-sample{position:relative!important;overflow:visible!important}
+
+/* Expanded Username Studio wing collection */
+.mc-username-effect-target[data-mc-effect="angel-wings"]{color:#f3f7ff!important;text-shadow:0 0 8px rgba(235,245,255,.6)}
+.mc-username-effect-target[data-mc-effect="seraph-wings"]{color:#ffe8a8!important;text-shadow:0 0 10px rgba(255,226,145,.55)}
+.mc-username-effect-target[data-mc-effect="fallen-wings"]{color:#c4b4d8!important;text-shadow:0 0 9px rgba(170,140,205,.45)}
+.mc-username-effect-target[data-mc-effect="phoenix-wings"]{color:#ffad68!important;text-shadow:0 0 10px rgba(255,105,35,.55)}
+.mc-username-effect-target[data-mc-effect="ice-wings"]{color:#a7f1ff!important;text-shadow:0 0 10px rgba(100,220,255,.6)}
+.mc-username-effect-target[data-mc-effect="dragon-wings"]{color:#91d89b!important;text-shadow:0 0 8px rgba(80,210,115,.45)}
+.mc-username-effect-target[data-mc-effect="butterfly-wings"]{color:#d9a7ff!important;text-shadow:0 0 10px rgba(180,100,255,.55)}
+.mc-username-effect-target[data-mc-effect="cosmic-wings"]{color:#c4a8ff!important;text-shadow:0 0 10px rgba(135,100,255,.65)}
+.mc-username-effect-target[data-mc-effect="golden-wings"]{color:#ffd779!important;text-shadow:0 0 10px rgba(255,190,65,.55)}
+.mc-username-effect-target[data-mc-effect="crystal-wings"]{color:#a9f7e8!important;text-shadow:0 0 10px rgba(85,245,205,.5)}
+.mc-username-effect-target[data-mc-effect="lunar-wings"]{color:#d4ddff!important;text-shadow:0 0 10px rgba(165,190,255,.55)}
+.mc-username-effect-target[data-mc-effect="demon-wings"]{color:#ff7188!important;text-shadow:0 0 10px rgba(255,55,95,.55)}
+.mc-username-effect-target[data-mc-effect="aurora-wings"]{color:#87ffd9!important;text-shadow:0 0 10px rgba(90,255,200,.6);animation:mcAuroraWingGlow 2.8s ease-in-out infinite alternate}
+@keyframes mcAuroraWingGlow{from{filter:brightness(.95)}to{filter:brightness(1.25)}}
