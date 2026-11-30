@@ -27,6 +27,7 @@
 .mc-profile-frame-frost::after{background:conic-gradient(from 0deg,transparent 0 69%,white 76%,#a1efff 83%,white 87%,transparent 94% 100%)!important;animation-duration:3.1s!important}
 .mc-profile-frame-starlight::after{background:conic-gradient(from 0deg,transparent 0 70%,#fff4a0 78%,white 84%,transparent 92% 100%)!important;animation-duration:2.5s!important}
 .mc-profile-frame-crystal::after{background:conic-gradient(from 0deg,transparent 0 70%,#c7b8ff 78%,white 84%,#9d8aff 90%,transparent 97% 100%)!important;animation-duration:2.8s!important}
+.mc-border-tile-sample.mc-profile-border-spark{--mc-orbit-color:#ffd76b}.mc-border-tile-sample.mc-profile-border-dual{--mc-orbit-color:#75dfff}.mc-border-tile-sample.mc-profile-border-rainbow{--mc-orbit-color:#f59bff}.mc-border-tile-sample.mc-profile-border-electric{--mc-orbit-color:#9bfaff}.mc-border-tile-sample.mc-profile-border-flame{--mc-orbit-color:#ff8a42}.mc-border-tile-sample.mc-profile-border-frost{--mc-orbit-color:#c9f6ff}.mc-border-tile-sample.mc-profile-border-starlight{--mc-orbit-color:#fff4a0}.mc-border-tile-sample.mc-profile-border-crystal{--mc-orbit-color:#c7b8ff}
 /* Animated sample rings and cards in the selector. */
 .mc-profile-effects .mc-effect-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
 .mc-profile-effects .mc-effect-tile{min-width:0!important;overflow:visible!important}
