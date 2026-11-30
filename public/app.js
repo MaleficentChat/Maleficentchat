@@ -4890,7 +4890,7 @@ function renderUserProfileModal(user,data={}){
       <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button><button type="button" class="mini profile-close-btn" id="profileCloseBtn" title="Close profile" aria-label="Close profile">×</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button><button type="button" class="mini profile-close-btn" id="profileCloseBtn" title="Close profile" aria-label="Close profile">×</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
       <div class="profile-rank">${rank(user.rank)}${user.verified?' · ✓ Verified':''}</div>
       <div class="profile-name mc-name-color-target mc-username-effect-target" data-username="${esc(user.username)}" data-user-id="${esc(user.id)}" data-name-color="${esc(user.settings?.usernameColor||user.profileColor||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" style="--mc-color:${esc(user.settings?.usernameColor||user.profileColor||'currentColor')};--mc-strength:${Number(user.settings?.usernameColorIntensity||65)/100};--mc-speed:${Number(user.settings?.usernameColorSpeed||50)/100}">${esc(user.displayName)}${user._nickname?` <span class="nickname-badge">“${esc(user._nickname)}”</span>`:''}${nameStickerAccessory(user)}</div>
-      ${user.profileMusicUrl?`<div class="profile-music-pill"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
+
 
 
     </div>
@@ -4958,17 +4958,20 @@ function renderUserProfileModal(user,data={}){
       if(event.key==='Enter'||event.key===' '){openProfileAvatar(event);}
     });
   }
-  const profileMusicAudio=mcGetById('profileMusicAudio'),profileMusicToggle=mcGetById('profileMusicToggle');
-  if(profileMusicAudio&&profileMusicToggle){
-    const syncMusic=()=>{const playing=!profileMusicAudio.paused&&!profileMusicAudio.ended;profileMusicToggle.textContent=playing?'Ⅱ':'▶';profileMusicToggle.setAttribute('aria-label',playing?'Pause profile music':'Play profile music');profileMusicToggle.classList.toggle('playing',playing);};
-    profileMusicToggle.addEventListener('click',async()=>{try{if(profileMusicAudio.paused)await profileMusicAudio.play();else profileMusicAudio.pause();}catch{toast('This audio link could not be played.');}syncMusic();});
-    profileMusicAudio.addEventListener('play',syncMusic);profileMusicAudio.addEventListener('pause',syncMusic);profileMusicAudio.addEventListener('ended',syncMusic);
-  }
+  const bindProfileMusic=()=>{
+    const box=mcGetById('profileTabContent'),audio=mcGetById('profileMusicAudio'),toggle=mcGetById('profileMusicToggle');
+    if(!box||!audio||!toggle||toggle.dataset.bound)return;
+    toggle.dataset.bound='1';
+    const sync=()=>{const playing=!audio.paused&&!audio.ended;toggle.textContent=playing?'Ⅱ':'▶';toggle.setAttribute('aria-label',playing?'Pause profile music':'Play profile music');toggle.classList.toggle('playing',playing);};
+    toggle.addEventListener('click',async()=>{try{if(audio.paused)await audio.play();else audio.pause();}catch{toast('This audio link could not be played.');}sync();});
+    audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.addEventListener('ended',sync);
+  };
   const renderTab=(tab)=>{
     document.querySelectorAll('.profile-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
     const box=mcGetById('profileTabContent');
     if(tab==='info') { box.innerHTML=`
       <div class="profile-account-details public-profile-account-list">
+        ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
         <div class="profile-info-row"><b>🏅 Rank</b><span>${rank(user.rank)}</span></div>
         <div class="profile-info-row"><b>⭐ Level</b><span>${user.level||1} · ${Number(user.xp||0).toLocaleString()} XP</span></div>
         <div class="profile-info-row"><b>💎 Diamonds</b><span>${Number(user.diamonds||0).toLocaleString()}</span></div>
@@ -4980,6 +4983,7 @@ function renderUserProfileModal(user,data={}){
       </div>
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
     }
+    bindProfileMusic();
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
       ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
