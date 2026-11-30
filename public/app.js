@@ -782,52 +782,42 @@ const MC_PROFILE_BORDERS=[
  {id:"rainbow",name:"Prismatic",price:750,description:"Color-shifting frame"},
  {id:"flame",name:"Ember",price:500,description:"Warm ember edge"}
 ];
-async function openProfileBorders(targetUser=null){
+async function openProfileEffects(targetUser=null){
  const staffTarget=!!targetUser&&String(targetUser.id)!==String(state.user?.id),previewUser=staffTarget?targetUser:(state.user||{});
- let catalog=MC_PROFILE_BORDERS,owned=[],equipped="default",gold=Number(state.user?.gold||0);
+ let catalog=MC_PROFILE_BORDERS,owned=[],ringEquipped="default",frameEquipped="default",gold=Number(state.user?.gold||0);
  const endpoint=staffTarget?"/api/staff/user/"+encodeURIComponent(targetUser.id)+"/profile-borders":"/api/profile-borders";
- try{const data=await api(endpoint);catalog=data.catalog||catalog;owned=staffTarget?catalog.map(x=>x.id):(data.owned||[]);equipped=data.equipped||"default";gold=Number(data.gold??gold);}catch(e){toast("Border shop connection unavailable.");}
- let selected=equipped,view="preview",busy=false;
+ try{const data=await api(endpoint);catalog=data.catalog||catalog;owned=staffTarget?catalog.map(x=>x.id):(data.owned||[]);ringEquipped=data.equipped||"default";frameEquipped=data.frameEquipped||"default";gold=Number(data.gold??gold);}catch(e){toast("Profile Effects connection unavailable.");}
+ let slot="ring",selected=ringEquipped,view="preview",busy=false;
  const sid=id=>String(id||"default").replace(/[^a-z0-9-]/gi,"");
  const own=id=>id==="default"||owned.includes(id);
  const item=()=>catalog.find(x=>x.id===selected)||catalog[0];
- const preview=()=>'<div class="mc-border-live-preview"><div class="mc-border-preview-avatar mc-profile-border-'+sid(selected)+'">'+avatar({...previewUser,profileBorderId:"default"},"avatar")+'</div><div class="mc-border-preview-name">'+esc(previewUser.displayName||previewUser.username||"Maleficent")+'</div><small>@'+esc(previewUser.username||"username")+'</small><div class="mc-border-preview-status">'+(staffTarget?'Staff preview · @'+esc(targetUser.username):'Online · Profile preview')+'</div></div>';
- const grid=()=>'<div class="mc-border-grid">'+catalog.map(x=>'<button type="button" class="mc-border-tile mc-profile-border-'+sid(x.id)+(x.id===selected?' selected':'')+'" data-border="'+sid(x.id)+'"><div class="mc-border-tile-sample mc-profile-border-'+sid(x.id)+'"><span>'+esc(previewUser.displayName||"Maleficent")+'</span></div><b>'+esc(x.name)+'</b><small>'+(staffTarget?(x.id===equipped?'APPLIED':'SELECT'):own(x.id)?(x.id===equipped?'EQUIPPED':'OWNED'):Number(x.price).toLocaleString()+' Gold')+'</small></button>').join("")+'</div>';
+ const equipped=()=>slot==="ring"?ringEquipped:frameEquipped;
+ const sample=()=>slot==="ring"?'<div class="mc-border-preview-avatar mc-profile-border-'+sid(selected)+'">'+avatar({...previewUser,profileBorderId:"default"},"avatar")+'</div>':'<div class="mc-effect-frame-preview mc-profile-frame-'+sid(selected)+'"><div class="mc-effect-frame-inner"><div class="mc-effect-frame-avatar">'+avatar({...previewUser,profileBorderId:"default"},"avatar")+'</div><b>'+esc(previewUser.displayName||previewUser.username||"Maleficent")+'</b><small>@'+esc(previewUser.username||"username")+'</small><div class="mc-effect-frame-about">About Me · Bio · Profile details</div></div></div>';
+ const preview=()=>'<div class="mc-border-live-preview mc-effect-preview">'+sample()+(slot==="ring"?'<div class="mc-border-preview-name">'+esc(previewUser.displayName||previewUser.username||"Maleficent")+'</div><small>@'+esc(previewUser.username||"username")+'</small>':'')+'<div class="mc-border-preview-status">'+(staffTarget?'Staff preview · @'+esc(targetUser.username):'Live profile preview')+'</div></div>';
+ const grid=()=>'<div class="mc-border-grid mc-effect-grid">'+catalog.map(x=>'<button type="button" class="mc-border-tile mc-effect-tile '+(slot==="ring"?'mc-profile-border-':'mc-profile-frame-')+sid(x.id)+(x.id===selected?' selected':'')+'" data-border="'+sid(x.id)+'"><div class="mc-border-tile-sample '+(slot==="ring"?'mc-profile-border-':'mc-profile-frame-')+sid(x.id)+'"><span>'+esc(previewUser.displayName||"Maleficent")+'</span></div><b>'+esc(x.name)+'</b><small>'+(staffTarget?(x.id===equipped()?'APPLIED':'SELECT'):own(x)?(x.id===equipped()?'EQUIPPED':'OWNED'):Number(x.price).toLocaleString()+' Gold')+'</small></button>').join("")+'</div>';
  function render(){
-  const headerTitle=staffTarget?'🖼️ Manage @'+esc(targetUser.username)+' Border':'🖼️ Profile Borders';
+  const headerTitle=staffTarget?'✨ Manage @'+esc(targetUser.username)+' Effects':'✨ Profile Effects';
   const goldText=staffTarget?'Staff controls · no charge':'Gold: '+gold.toLocaleString();
-  const actionText=staffTarget?(selected===equipped?'Applied':'Apply Border'):(selected===equipped?'Equipped':own(selected)?'Equip Border':'Buy · '+Number(item().price).toLocaleString()+' Gold');
-  modal('<section class="mc-profile-border-shop"><header><div><h2>'+headerTitle+'</h2><small>'+goldText+'</small></div><button type="button" class="mini" id="mcBorderClose" aria-label="Close">×</button></header><div class="mc-border-shop-body">'+(view==="grid"?grid():'<div class="mc-border-carousel"><button type="button" class="mc-border-arrow" id="mcBorderPrev">‹</button>'+preview()+'<button type="button" class="mc-border-arrow" id="mcBorderNext">›</button></div><div class="mc-border-item-info"><b>'+esc(item().name)+'</b><small>'+esc(item().description||"")+'</small></div>')+'</div><footer>'+(view==="grid"?'<button type="button" class="secondary" id="mcBorderBack">Back to Preview</button>':'<button type="button" class="secondary" id="mcBorderGrid">VIEW GRID</button>')+'<button type="button" class="primary" id="mcBorderAction" '+(busy||selected===equipped?'disabled':'')+'>'+actionText+'</button></footer></section>');
+  const actionText=staffTarget?(selected===equipped()?'Applied':'Apply '+(slot==="ring"?'Ring':'Border')):(selected===equipped()?'Equipped':own(selected)?'Equip '+(slot==="ring"?'Ring':'Border'):'Buy · '+Number(item().price).toLocaleString()+' Gold');
+  modal('<section class="mc-profile-border-shop mc-profile-effects"><header><div><h2>'+headerTitle+'</h2><small>'+goldText+'</small></div><button type="button" class="mini" id="mcBorderClose" aria-label="Close">×</button></header><div class="mc-profile-effect-tabs"><button type="button" class="'+(slot==="ring"?'active':'')+'" id="mcEffectRing">◉ Profile Ring</button><button type="button" class="'+(slot==="frame"?'active':'')+'" id="mcEffectFrame">▣ Profile Border</button></div><div class="mc-border-shop-body">'+(view==="grid"?grid():'<div class="mc-border-carousel"><button type="button" class="mc-border-arrow" id="mcBorderPrev">‹</button>'+preview()+'<button type="button" class="mc-border-arrow" id="mcBorderNext">›</button></div><div class="mc-border-item-info"><b>'+esc(item().name)+'</b><small>'+esc(item().description||"")+'</small></div>')+'</div><footer>'+(view==="grid"?'<button type="button" class="secondary" id="mcBorderBack">Back to Preview</button>':'<button type="button" class="secondary" id="mcBorderGrid">VIEW GRID</button>')+'<button type="button" class="primary" id="mcBorderAction" '+(busy||selected===equipped()?'disabled':'')+'>'+actionText+'</button></footer></section>');
   mcGetById("mcBorderClose")?.addEventListener("click",closeModal);
+  mcGetById("mcEffectRing")?.addEventListener("click",()=>{slot="ring";selected=ringEquipped;view="preview";render();});
+  mcGetById("mcEffectFrame")?.addEventListener("click",()=>{slot="frame";selected=frameEquipped;view="preview";render();});
   mcGetById("mcBorderGrid")?.addEventListener("click",()=>{view="grid";render();});
   mcGetById("mcBorderBack")?.addEventListener("click",()=>{view="preview";render();});
   mcGetById("mcBorderPrev")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i-1+catalog.length)%catalog.length]?.id||"default";render();});
   mcGetById("mcBorderNext")?.addEventListener("click",()=>{const i=catalog.findIndex(x=>x.id===selected);selected=catalog[(i+1)%catalog.length]?.id||"default";render();});
   document.querySelectorAll("[data-border]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.border;view="preview";render();}));
-  mcGetById("mcBorderAction")?.addEventListener("click",async()=>{if(busy||selected===equipped)return;busy=true;try{
+  mcGetById("mcBorderAction")?.addEventListener("click",async()=>{if(busy||selected===equipped())return;busy=true;try{
    const route=staffTarget?endpoint:(own(selected)?"/api/profile-borders/equip":"/api/profile-borders/purchase");
-   const r=await api(route,{method:"POST",body:JSON.stringify({borderId:selected})});
-   gold=Number(r.gold??gold);owned=r.owned||owned;equipped=r.equipped||selected;
-   if(staffTarget){targetUser.profileBorderId=equipped;toast("Profile border applied to @"+targetUser.username+".");}
-   else{state.user.profileBorderId=equipped;state.user.ownedProfileBorders=owned;state.user.gold=gold;toast(own(selected)?"Border equipped!":"Border purchased and equipped!");}
-  }catch(e){toast(e.message||"Border action failed.");}busy=false;render();});
+   const r=await api(route,{method:"POST",body:JSON.stringify({borderId:selected,effectSlot:slot})});
+   gold=Number(r.gold??gold);owned=r.owned||owned;
+   if(slot==="ring")ringEquipped=r.equipped||selected;else frameEquipped=r.equipped||selected;
+   if(staffTarget){if(slot==="ring")targetUser.profileBorderId=ringEquipped;else targetUser.profileFrameId=frameEquipped;toast((slot==="ring"?"Ring":"Profile border")+" applied to @"+targetUser.username+".");}
+   else{state.user.profileBorderId=ringEquipped;state.user.profileFrameId=frameEquipped;state.user.ownedProfileBorders=owned;state.user.gold=gold;toast(own(selected)?"Effect equipped!":"Effect purchased and equipped!");}
+  }catch(e){toast(e.message||"Effect action failed.");}busy=false;render();});
  }
  render();
-}
-function openStaffNameStickerManager(targetUser){
- const endpoint="/api/staff/user/"+encodeURIComponent(targetUser.id)+"/name-stickers";
- let catalog=[],owned=[],equipped="",selected="",busy=false;
- const url=id=>"https://fonts.gstatic.com/s/e/notoemoji/latest/"+id+"/512.gif";
- async function load(){try{const d=await api(endpoint);catalog=d.catalog||[];owned=d.owned||[];equipped=d.equipped||"";selected=equipped;render();}catch(e){toast(e.message||"Animated stickers unavailable.");closeModal();}}
- function render(){
-  const list=owned.map(id=>'<button type="button" class="mc-staff-sticker-choice'+(id===selected?' selected':'')+'" data-sticker="'+esc(id)+'"><img src="'+url(id)+'" alt="" loading="lazy"><small>'+esc(id===equipped?'EQUIPPED':'OWNED')+'</small></button>').join("");
-  modal('<section class="mc-staff-sticker-manager"><header><div><h2>🎀 Animated Stickers</h2><small>Manage @'+esc(targetUser.username)+' · owned stickers only</small></div><button type="button" class="mini" id="mcStaffStickerClose">×</button></header><div class="mc-staff-sticker-grid">'+(list||'<p class="muted">This user has no animated stickers owned yet.</p>')+'</div><footer><button type="button" class="secondary" id="mcStaffStickerRemove">Remove Sticker</button><button type="button" class="primary" id="mcStaffStickerApply" '+(busy||!selected||selected===equipped?'disabled':'')+'>Apply Sticker</button></footer></section>');
-  mcGetById("mcStaffStickerClose")?.addEventListener("click",closeModal);
-  document.querySelectorAll("[data-sticker]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.sticker;render();}));
-  mcGetById("mcStaffStickerApply")?.addEventListener("click",async()=>{if(busy||!selected||selected===equipped)return;busy=true;try{const r=await api(endpoint,{method:"POST",body:JSON.stringify({stickerId:selected})});equipped=r.equipped||selected;targetUser.nameSticker=equipped;toast("Animated sticker applied to @"+targetUser.username+".");}catch(e){toast(e.message||"Could not apply sticker.");}busy=false;render();});
-  mcGetById("mcStaffStickerRemove")?.addEventListener("click",async()=>{if(busy||!equipped)return;busy=true;try{const r=await api(endpoint,{method:"POST",body:JSON.stringify({stickerId:""})});equipped=r.equipped||"";targetUser.nameSticker="";selected="";toast("Animated sticker removed.");}catch(e){toast(e.message||"Could not remove sticker.");}busy=false;render();});
- }
- load();
 }
 function openUsernameStudio(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
@@ -6466,7 +6456,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit info</b><small>Display name, pronouns and profile details</small><strong>›</strong></button>
       <button class="settings-row" onclick="editRelationship()"><span>♥</span><b>Edit relationship</b><small>${esc(user.relationship||'Not set')}</small><strong>›</strong></button>
       <button class="settings-row" onclick="editUsername()"><span>✎</span><b>Edit username</b><small>@${esc(user.username)}</small><strong>›</strong></button>
-      <button class="settings-row" onclick="openProfileBorders()"><span>🖼️</span><b>Profile Borders</b><small>Browse, buy and equip profile borders</small><strong>›</strong></button>
+      <button class="settings-row" onclick="openProfileEffects()"><span>🖼️</span><b>Profile Borders</b><small>Browse, buy and equip profile borders</small><strong>›</strong></button>
       <button class="settings-row" onclick="editAboutMe()"><span>?</span><b>Edit about me</b><small>${esc(user.bio||'Not set')}</small><strong>›</strong></button>
       <button class="settings-row" onclick="editMood()"><span>☻</span><b>Edit mood</b><small>${esc(user.mood||'Not set')}</small><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉</span><b>Edit email</b><small>Email is optional</small><strong>›</strong></button><button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><small>View and unblock people you blocked</small><strong>›</strong></button>
@@ -6545,7 +6535,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self},
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:canEditUsername||canModify},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Borders',desc:self?'Browse, buy and equip profile borders':'Manage this user’s equipped profile border',show:self||(!self&&can('ELITE')&&canAccessStaffTarget(user))},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Effects',desc:self?'Customize profile rings and full-card borders':'Manage this user’s profile rings and borders',show:self||(!self&&can('ELITE')&&canAccessStaffTarget(user))},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     
@@ -6564,7 +6554,7 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
   mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():openStaffNameStickerManager(user));
-  mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileBorders():openProfileBorders(user));
+  mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
   mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
   mcGetById('editDetails')?.addEventListener('click',()=>openAccountDetailsEditor(self?null:user));
