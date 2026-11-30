@@ -13208,3 +13208,15 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 }
 #modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-info-row:last-child{border-bottom-color:color-mix(in srgb,var(--mc-profile-accent) 22%,transparent)!important;}
 #modal .kp-public-profile[data-profile-frame]:not([data-profile-frame="default"]) .profile-account-details{border-color:color-mix(in srgb,var(--mc-profile-accent) 24%,#263c53)!important;}
+
+/* Public avatar effect layers must escape banner stacking and cover background content. */
+#modal:has(.kp-public-profile) .profile-banner{position:relative!important;z-index:60!important;isolation:auto!important;overflow:visible!important;}
+#modal:has(.kp-public-profile) .profile-banner::before,#modal:has(.kp-public-profile) .profile-banner::after{z-index:0!important;pointer-events:none!important;}
+#modal:has(.kp-public-profile) .profile-banner>*{position:relative!important;z-index:2!important;}
+#modal:has(.kp-public-profile) .profile-banner .equipped-profile-frame{position:relative!important;z-index:100!important;isolation:auto!important;overflow:visible!important;transform:none!important;}
+#modal:has(.kp-public-profile) .profile-banner .mc-public-profile-avatar{position:relative!important;z-index:101!important;isolation:auto!important;overflow:visible!important;clip-path:none!important;transform:none!important;}
+#modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit{display:block!important;position:absolute!important;inset:-34% -48%!important;width:auto!important;height:auto!important;overflow:visible!important;box-sizing:border-box!important;z-index:110!important;pointer-events:none!important;border:2px solid rgba(104,231,255,.9)!important;border-radius:50%!important;box-shadow:0 0 9px #5be5ff,0 0 20px #35bfff88!important;transform:rotate(-28deg)!important;animation:mcAvatarOrbitPath 7s linear infinite!important;}
+#modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit::before{content:""!important;position:absolute!important;width:9px!important;height:9px!important;border-radius:50%!important;background:#d9fbff!important;box-shadow:0 0 8px #fff,0 0 16px #65e8ff!important;top:9%!important;left:14%!important;}
+#modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit::after{content:"✦"!important;position:absolute!important;top:-9px!important;right:16%!important;color:#e6fdff!important;font-size:14px!important;text-shadow:0 0 8px #69eaff!important;animation:mcEffectFloat 1.8s ease-in-out infinite!important;}
+#modal:has(.kp-public-profile) .profile-tabs,#modal:has(.kp-public-profile) .profile-info,#modal:has(.kp-public-profile) .profile-content{position:relative!important;z-index:2!important;}
+@media(prefers-reduced-motion:reduce){#modal:has(.kp-public-profile) .mc-avatar-effect-orbit{animation:none!important;}}
