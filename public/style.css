@@ -12921,3 +12921,57 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-profile-effects .mc-effect-tile small{display:block!important;margin-top:4px!important;line-height:1.2!important}
 .mc-profile-effects .mc-border-carousel{gap:10px!important;align-items:center!important}
 .mc-profile-effects .mc-border-arrow{flex:0 0 34px!important;width:34px!important;height:34px!important}
+
+/* Username Studio: keep ornament spacing clean and make effects visible on all rendered names */
+.mc-username-effect-target{position:relative!important;isolation:isolate!important;white-space:nowrap!important;line-height:1.5!important;vertical-align:baseline!important}
+.mc-username-effect-target::before,.mc-username-effect-target::after{margin-inline:.16em!important;max-width:none!important;overflow:visible!important}
+.mc-username-effect-target[data-mc-effect="celestial-wings"],.mc-username-effect-target[data-mc-effect="shadow-wings"],.mc-username-effect-target[data-mc-effect="royal-crown"],.mc-username-effect-target[data-mc-effect="rose-glow"],.mc-username-effect-target[data-mc-effect="frosted"]{padding-inline:.08em!important}
+.mc-username-effect-target[data-mc-effect="celestial-wings"]::before,.mc-username-effect-target[data-mc-effect="celestial-wings"]::after{color:#a9eaff!important;text-shadow:0 0 7px #71d9ff!important}
+.mc-username-effect-target[data-mc-effect="shadow-wings"]::before,.mc-username-effect-target[data-mc-effect="shadow-wings"]::after{filter:drop-shadow(0 0 3px #b66cff)}
+.mc-username-effect-target[data-mc-effect="royal-crown"]::before,.mc-username-effect-target[data-mc-effect="royal-crown"]::after{color:#ffd879!important;text-shadow:0 0 7px #f4c35d!important}
+.mc-username-effect-target[data-mc-effect="rose-glow"]::before,.mc-username-effect-target[data-mc-effect="rose-glow"]::after{color:#ff9fd0!important;text-shadow:0 0 7px #ff5db0!important}
+.mc-username-effect-target[data-mc-effect="frosted"]::before,.mc-username-effect-target[data-mc-effect="frosted"]::after{color:#c9f7ff!important;text-shadow:0 0 7px #80eaff!important}
+/* Actual profile avatars (not just the shop preview) use a centered, layered ring */
+.avatar[class*="mc-profile-border-"]{position:relative!important;isolation:isolate!important;box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;z-index:0!important}
+.avatar[class*="mc-profile-border-"]>img{position:relative!important;z-index:1!important;display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.avatar[class*="mc-profile-border-"]::before{content:""!important;position:absolute!important;inset:-2px!important;border-radius:50%!important;pointer-events:none!important;z-index:0!important;opacity:.85!important}
+.avatar[class*="mc-profile-border-"]::after{pointer-events:none!important;z-index:2!important}
+.avatar.mc-profile-border-goldline::before{border:2px solid #f4ca76!important;box-shadow:0 0 7px #f4ca7660}
+.avatar.mc-profile-border-neonblue::before{border:2px solid #66caff!important;box-shadow:0 0 8px #66caff,0 0 16px #368bff70}
+.avatar.mc-profile-border-double::before{border:2px solid #f3d18b!important;box-shadow:0 0 0 4px #6d4e25,0 0 0 6px #e8bf6a!important}
+.avatar.mc-profile-border-aurora::before{border:2px solid #87ffd9!important;box-shadow:0 0 8px #87ffd9,0 0 16px #8a8bff;animation:mcStudioSoftGlow 2.8s ease-in-out infinite alternate}
+.avatar.mc-profile-border-rose::before{border:2px solid #ff9acb!important;box-shadow:0 0 8px #ff9acb80}
+.avatar.mc-profile-border-royal::before{border:2px solid #f5d37b!important;box-shadow:0 0 0 3px #6b4b8b,0 0 13px #d7a7ff80!important}
+.avatar.mc-profile-border-silver::before{border:2px solid #e5f0ff!important;box-shadow:0 0 0 3px #70819a,0 0 10px #cde2ff80!important}
+.avatar.mc-profile-border-rainbow::before{border:3px solid transparent!important;background:linear-gradient(135deg,#ff6f91,#ffd36e,#7ef7d1,#77c8ff,#c59bff) border-box!important;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0)!important;animation:mcStudioRainbow 5s linear infinite}
+.avatar.mc-profile-border-orbit::after{content:"✦"!important;position:absolute!important;right:-3px!important;top:-3px!important;color:#c8eaff!important;text-shadow:0 0 8px #73caff!important;animation:mcEffectOrbit 4s linear infinite}
+.avatar.mc-profile-border-celestial::after{content:"✧"!important;position:absolute!important;left:-3px!important;top:-4px!important;color:#fff!important;text-shadow:0 0 8px #a9dfff!important;animation:mcEffectSpark 1.8s ease-in-out infinite}
+.avatar.mc-profile-border-butterfly::after{content:"🦋"!important;position:absolute!important;right:-5px!important;bottom:-4px!important;font-size:.65em!important;animation:mcEffectFloat 2.1s ease-in-out infinite}
+.avatar.mc-profile-border-petals::after{content:"❀"!important;position:absolute!important;right:-4px!important;top:-4px!important;color:#ffa7d2!important;animation:mcEffectFloat 2.5s ease-in-out infinite}
+.avatar.mc-profile-border-crystal::before{border:2px solid #aaf5ff!important;box-shadow:0 0 0 2px #4778a4,0 0 14px #aaf5ff80!important}
+.avatar.mc-profile-border-glitch::before{border:2px dashed #70eaff!important;box-shadow:0 0 0 2px #e05bff70!important}
+.avatar.mc-profile-border-heartbeat::before{border:2px solid #ff7ca7!important;box-shadow:0 0 9px #ff7ca780!important;animation:mcStudioPulse 1.7s ease-in-out infinite}
+.avatar.mc-profile-border-runes::before{border:2px solid #c8a5ff!important;box-shadow:0 0 0 3px #563b83,0 0 10px #b78cff80!important}
+.avatar.mc-profile-border-starfall::after{content:"✦"!important;position:absolute!important;right:-4px!important;top:-5px!important;color:#fff!important;text-shadow:0 0 9px #8fcaff!important;animation:mcEffectSpark 1.6s infinite}
+.avatar.mc-profile-border-chain::before{border:3px double #e9c57a!important;box-shadow:0 0 8px #e9c57a60}
+.avatar.mc-profile-border-ocean::before{border:2px solid #62d7ff!important;box-shadow:0 0 0 3px #165d91,0 0 10px #62d7ff80!important}
+.avatar.mc-profile-border-lightning::after{content:"ϟ"!important;position:absolute!important;right:-4px!important;top:-4px!important;color:#fff17b!important;text-shadow:0 0 8px #ffe34d!important;animation:mcElectric .8s steps(2,end) infinite}
+.avatar.mc-profile-border-cyber::before{border:2px solid #58ffe0!important;box-shadow:0 0 0 3px #174d55,0 0 12px #58ffe080!important}
+.avatar.mc-profile-border-vines::before{border:3px solid #76d98c!important;box-shadow:0 0 0 2px #285e37,0 0 9px #76d98c70!important}
+.avatar.mc-profile-border-wings::after{content:"🪽"!important;position:absolute!important;left:-6px!important;top:-6px!important;font-size:.7em!important;animation:mcEffectFloat 2s ease-in-out infinite}
+.avatar.mc-profile-border-ghost::after{content:"👻"!important;position:absolute!important;right:-5px!important;bottom:-5px!important;font-size:.7em!important;animation:mcEffectFloat 2.2s ease-in-out infinite}
+.avatar.mc-profile-border-nebula::before{border:2px solid #b58bff!important;box-shadow:0 0 0 3px #4a3278,0 0 16px #b58bff90!important}
+.avatar.mc-profile-border-diamond::before{border:3px solid #9ff6ff!important;box-shadow:0 0 0 3px #287c9c,0 0 15px #9ff6ff80!important}
+.avatar.mc-profile-border-clockwork::before{border:3px double #e6bd70!important;box-shadow:0 0 0 3px #684b27,0 0 8px #e6bd7080!important}
+.avatar.mc-profile-border-constellation::before{border:2px dotted #d3e6ff!important;box-shadow:0 0 0 3px #435e89,0 0 12px #d3e6ff80!important}
+.avatar.mc-profile-border-pixel::before{border:3px dotted #77ffad!important;box-shadow:0 0 0 2px #234c35!important}
+.avatar.mc-profile-border-enchanted::before{border:2px solid #f5baff!important;box-shadow:0 0 0 3px #633c87,0 0 14px #e5a0ff80!important}
+.avatar.mc-profile-border-lava::before{border:2px solid #ff9b45!important;box-shadow:0 0 0 3px #702619,0 0 14px #ff5b2380!important}
+.avatar.mc-profile-border-ice::before{border:2px solid #c8f7ff!important;box-shadow:0 0 0 3px #578cae,0 0 14px #9cecff80!important}
+.avatar.mc-profile-border-flame::before{border:2px solid #ffae50!important;box-shadow:0 0 0 3px #7b341c,0 0 12px #ff6a3080!important}
+.equipped-profile-frame{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:5px!important;box-sizing:border-box!important;max-width:100%!important;isolation:isolate!important;border-radius:50%!important;overflow:visible!important}
+.equipped-profile-frame>.avatar{position:relative!important;z-index:1!important;flex:0 0 auto!important}
+.profile-modal[class*="mc-profile-frame-"]{position:relative!important;isolation:isolate!important;box-sizing:border-box!important;overflow:visible!important;border-radius:18px!important;padding:14px!important;max-width:100%!important}
+.profile-modal[class*="mc-profile-frame-"]::before{content:""!important;position:absolute!important;inset:4px!important;border:1px solid currentColor!important;border-radius:inherit!important;opacity:.22!important;pointer-events:none!important;z-index:0!important}
+.profile-modal[class*="mc-profile-frame-"]>*{position:relative!important;z-index:1!important;min-width:0!important}
+@media(max-width:480px){.mc-username-effect-target{font-size:inherit!important}.mc-profile-effects .mc-effect-frame-preview{padding:12px!important}.mc-profile-effects .mc-border-grid{gap:8px!important}.mc-profile-effects .mc-effect-tile{padding:7px!important}}
