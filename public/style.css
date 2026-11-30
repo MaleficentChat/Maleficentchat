@@ -12702,3 +12702,19 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-border-preview-avatar img{display:block!important;margin:0!important;position:relative!important;inset:auto!important;transform:none!important;}
 .mc-profile-effects #mcBorderClose{position:relative!important;z-index:20!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;cursor:pointer!important;}
 .mc-profile-effects header{position:relative!important;z-index:5!important;}
+
+/* Force equipped full-profile frames to render around the public profile card. */
+.kp-public-profile[class*="mc-profile-frame-"]{position:relative!important;isolation:isolate!important;box-sizing:border-box!important;border-style:solid!important;border-width:2px!important;border-color:var(--mc-profile-frame-color,#415979)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--mc-profile-frame-color,#415979) 40%,transparent),0 0 18px color-mix(in srgb,var(--mc-profile-frame-color,#415979) 35%,transparent)!important;}
+.kp-public-profile[class*="mc-profile-frame-"]::after{content:"";position:absolute;inset:5px;border:1px solid var(--mc-profile-frame-color,#415979);border-radius:inherit;pointer-events:none;z-index:30;opacity:.8;}
+.kp-public-profile.mc-profile-frame-default{--mc-profile-frame-color:#415979!important;}
+.kp-public-profile.mc-profile-frame-goldline{--mc-profile-frame-color:#e6bd58!important;}
+.kp-public-profile.mc-profile-frame-neonblue{--mc-profile-frame-color:#42d7ff!important;}
+.kp-public-profile.mc-profile-frame-double{--mc-profile-frame-color:#a8c9ff!important;border-style:double!important;border-width:5px!important;}
+.kp-public-profile.mc-profile-frame-dotted{--mc-profile-frame-color:#e2c47a!important;border-style:dotted!important;}
+.kp-public-profile.mc-profile-frame-aurora{--mc-profile-frame-color:#71f1d1!important;animation:mcBorderAurora 4s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-rose{--mc-profile-frame-color:#ff80c4!important;animation:mcRosePulse 3s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-royal{--mc-profile-frame-color:#d7b86d!important;animation:mcRoyalGlow 4s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-shadow{--mc-profile-frame-color:#465675!important;}
+.kp-public-profile.mc-profile-frame-silver{--mc-profile-frame-color:#d5e1ed!important;animation:mcSilverGlow 3.5s ease-in-out infinite!important;}
+.kp-public-profile.mc-profile-frame-rainbow{--mc-profile-frame-color:#ff7bb5!important;animation:mcBorderRainbow 5s linear infinite!important;}
+.kp-public-profile.mc-profile-frame-flame{--mc-profile-frame-color:#ffb35c!important;animation:mcFlamePulse 1.9s ease-in-out infinite!important;}
