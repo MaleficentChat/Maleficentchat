@@ -13535,7 +13535,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.profile-modal) .profile-banner .equipped-profile-frame{transform:translateY(30px)!important;}
 #modal:has(.profile-modal) .profile-banner .profile-name,
 #modal:has(.profile-modal) .profile-banner .profile-rank{transform:translateY(30px)!important;}
-#modal:has(.profile-modal) .profile-banner .profile-stats{transform:translateY(30px)!important;}
+#modal:has(.profile-modal) .profile-banner .profile-stats{transform:none!important;top:6px!important;}
 #modal:has(.profile-modal) .profile-action-group{gap:9px!important;}
 #modal:has(.profile-modal) .profile-banner .equipped-profile-frame,
 #modal:has(.profile-modal) .profile-banner .equipped-profile-frame>.avatar,
