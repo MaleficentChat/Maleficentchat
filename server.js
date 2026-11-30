@@ -6059,6 +6059,45 @@ const PROFILE_BORDER_CATALOG=[
  {id:"rainbow",name:"Prismatic",price:750,description:"Color-shifting frame"},
  {id:"flame",name:"Ember",price:500,description:"Warm ember edge"}
 ];
+// Staff-controlled profile borders and animated name stickers. Targets must be strictly lower-ranked.
+app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
+ const actor=current(req),target=findUser(req.params.id);
+ if(!target)return res.status(404).json({error:'User not found.'});
+ if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+ res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profileBorderId||target.profile_data?.profileBorderId||'default'});
+});
+app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
+ const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default');
+ if(!target)return res.status(404).json({error:'User not found.'});
+ if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+ if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:'Invalid border.'});
+ try{
+  await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({profileBorderId:borderId}),Number(target.id)]);
+  target.profileBorderId=borderId;target.profile_data={...(target.profile_data||{}),profileBorderId:borderId};
+  save();log(actor,'STAFF_PROFILE_BORDER_SET',target.username,{borderId});
+  io.emit('presence');res.json({ok:true,equipped:borderId,user:safeUser(target)});
+ }catch(err){console.error('Staff profile border update failed:',err);res.status(500).json({error:'Could not update profile border.'});}
+});
+app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
+ const actor=current(req),target=findUser(req.params.id);
+ if(!target)return res.status(404).json({error:'User not found.'});
+ if(!hasRank(actor,'SUPER_ADMIN')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin rank or higher and access to this lower-ranked user are required.'});
+ const q=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(target.id)]);
+ const equipped=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(target.id)]);
+ res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:q.rows.map(x=>x.sticker_id),equipped:equipped.rows[0]?.equipped_name_sticker||''});
+});
+app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
+ const actor=current(req),target=findUser(req.params.id),stickerId=String(req.body?.stickerId||'');
+ if(!target)return res.status(404).json({error:'User not found.'});
+ if(!hasRank(actor,'SUPER_ADMIN')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin rank or higher and access to this lower-ranked user are required.'});
+ if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
+ try{
+  if(stickerId){const owned=await pool.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(target.id),stickerId]);if(!owned.rowCount)return res.status(403).json({error:'The user does not own this sticker.'});}
+  const q=await pool.query('UPDATE users SET equipped_name_sticker=$1 WHERE id=$2 RETURNING equipped_name_sticker',[stickerId||null,Number(target.id)]);
+  target.equippedNameSticker=q.rows[0]?.equipped_name_sticker||'';save();log(actor,'STAFF_NAME_STICKER_SET',target.username,{stickerId:stickerId||''});
+  io.emit('presence');res.json({ok:true,equipped:target.equippedNameSticker});
+ }catch(err){console.error('Staff name sticker update failed:',err);res.status(500).json({error:'Could not update animated sticker.'});}
+});
 app.get('/api/profile-borders',auth,async(req,res)=>{
  const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profileBorderId||u.profile_data?.profileBorderId||"default",gold:Number(u.gold||0)});
 });
