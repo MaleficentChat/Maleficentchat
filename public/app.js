@@ -2503,25 +2503,7 @@ async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');
   loadNameStickerShop("mcNameStickerShop",targetUser);
 }
-const MC_PROFILE_BORDERS=[
- {id:"default",name:"Classic",price:0,description:"Clean, unobstructed profile"},
- {id:"spark",name:"Orbit Spark",price:1200,description:"A bright spark travels around the avatar ring or profile edge"},
- {id:"dual",name:"Dual Orbit",price:1400,description:"Two luminous particles orbit in opposite directions"},
- {id:"rainbow",name:"Rainbow Orbit",price:750,description:"A flowing rainbow trace follows the circular ring or card edge"},
- {id:"electric",name:"Electric Orbit",price:1400,description:"Short electric arcs travel around the outer ring or border"},
- {id:"flame",name:"Flame Ring",price:1300,description:"Small controlled flame accents follow the ring or card perimeter"},
- {id:"frost",name:"Frost Orbit",price:1500,description:"Icy glints circulate along the ring or frame edge"},
- {id:"starlight",name:"Starlight Trail",price:1200,description:"A star and light trail sweep around the perimeter"},
- {id:"crystal",name:"Crystal Orbit",price:1500,description:"Crystal highlights revolve around the ring or card edge"}, {id:"aurora",name:"Aurora Veil",price:1700,description:"Teal, violet and rose aurora ribbons drift around the avatar or profile edge"},
- {id:"nebula",name:"Nebula Bloom",price:1800,description:"A swirling cosmic gradient with pink and purple stardust"},
- {id:"comet",name:"Comet Rush",price:1600,description:"A bright comet streak races around the outer ring"},
- {id:"solar",name:"Solar Flare",price:1900,description:"Gold and amber solar flares shimmer around the profile"},
- {id:"rose",name:"Rosefire",price:1600,description:"Hot pink and ruby petals of light orbit the profile"},
- {id:"cyber",name:"Cyber Pulse",price:1750,description:"Neon cyan and magenta pulses sweep around a futuristic edge"},
- {id:"galaxy",name:"Galaxy Swirl",price:2200,description:"A deep multicolor galaxy spiral with twinkling highlights"},
- {id:"prism",name:"Prismatic",price:2000,description:"A shifting rainbow prism with brilliant rotating color bands"},
 
-];
 async function openProfileEffects(targetUser=null){toast("All profile effects are temporarily disabled.");return;}
 
 function openUsernameStudio(targetUser=null){
