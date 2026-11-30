@@ -4872,6 +4872,8 @@ function renderUserProfileModal(user,data={}){
   // Resolve equipped cosmetics locally for the viewed user's profile. These variables
   // previously existed only inside loadProfile(), causing a ReferenceError here.
   const cosmetics=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
+  const profileRingId=String(user.profileBorderId||user.profile_data?.profileBorderId||'default').replace(/[^a-z0-9-]/gi,'');
+  const profileFrameId=String(user.profileFrameId||user.profile_data?.profileFrameId||'default').replace(/[^a-z0-9-]/gi,'');
   const frame=cosmetics.find(x=>x.category==='frame');
   const profileBadge=cosmetics.find(x=>x.category==='badge');
   const memberSince=user.createdAt?new Date(user.createdAt).toLocaleDateString():'Unknown';
@@ -4879,10 +4881,10 @@ function renderUserProfileModal(user,data={}){
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
   const liked=!!data.likedByMe;
-  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(String(user.profileFrameId||"default").replace(/[^a-z0-9-]/gi,""))}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
+  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
     <div class="profile-banner" ${bannerStyle}>
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
-      <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar(user,'avatar big-avatar')}</div>
+      <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar({...user,profileBorderId:profileRingId},'avatar big-avatar mc-public-profile-avatar')}</div>
 
       <div class="profile-stats"><div class="profile-stat-group"><span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")) && canAccessStaffTarget(user) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
       <div class="profile-rank">${rank(user.rank)}${user.verified?' · ✓ Verified':''}</div>
