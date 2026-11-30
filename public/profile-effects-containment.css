@@ -43,3 +43,20 @@
 .msg.quote-highlight{background:transparent!important;border-color:transparent!important;}
 .msg.quote-highlight .msg-body{background:inherit!important;}
 .quoted-avatar .mc-avatar-effect-orbit,.quoted-avatar [class*="spark"],.quoted-avatar [class*="star"],.quoted-avatar [class*="orbit"]{display:none!important;}
+
+/* 2026-11-30: public profile equipped-frame wrappers were a remaining ring source. */
+.kp-public-profile .equipped-profile-frame,
+.kp-public-profile .equipped-profile-frame[class*="frame_"],
+.kp-public-profile .equipped-profile-frame::before,
+.kp-public-profile .equipped-profile-frame::after,
+.kp-public-profile .equipped-profile-frame .big-avatar,
+.kp-public-profile .equipped-profile-frame .big-avatar::before,
+.kp-public-profile .equipped-profile-frame .big-avatar::after,
+.kp-public-profile .equipped-profile-frame .big-avatar img {
+  animation:none!important;transition:none!important;transform:none!important;filter:none!important;
+  box-shadow:none!important;text-shadow:none!important;outline:0!important;border:0!important;
+  background-image:none!important;background-color:transparent!important;
+}
+.kp-public-profile .equipped-profile-frame {padding:0!important;margin:0!important;border-radius:0!important;}
+.kp-public-profile .equipped-profile-frame[class*="frame_"]::before,
+.kp-public-profile .equipped-profile-frame[class*="frame_"]::after {content:none!important;display:none!important;}
