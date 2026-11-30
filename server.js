@@ -6087,7 +6087,7 @@ app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
 app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'SUPER_ADMIN')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin rank or higher and access to this lower-ranked user are required.'});
+ if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
  const q=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(target.id)]);
  const equipped=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(target.id)]);
  res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:q.rows.map(x=>x.sticker_id),equipped:equipped.rows[0]?.equipped_name_sticker||''});
@@ -6098,7 +6098,7 @@ app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  if(!hasRank(actor,'SUPER_ADMIN')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin rank or higher and access to this lower-ranked user are required.'});
  if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
  try{
-  if(stickerId){const owned=await pool.query('SELECT 1 FROM name_sticker_ownership WHERE user_id=$1 AND sticker_id=$2',[Number(target.id),stickerId]);if(!owned.rowCount)return res.status(403).json({error:'The user does not own this sticker.'});}
+  // Staff override: may equip any catalog sticker for an eligible lower-ranked account.
   const q=await pool.query('UPDATE users SET equipped_name_sticker=$1 WHERE id=$2 RETURNING equipped_name_sticker',[stickerId||null,Number(target.id)]);
   target.equippedNameSticker=q.rows[0]?.equipped_name_sticker||'';save();log(actor,'STAFF_NAME_STICKER_SET',target.username,{stickerId:stickerId||''});
   io.emit('presence');res.json({ok:true,equipped:target.equippedNameSticker});
