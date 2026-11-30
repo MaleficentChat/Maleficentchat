@@ -108,3 +108,30 @@
 .mc-profile-effects .mc-border-tile-sample.mc-profile-frame-aurora{--mc-frame-color:#64ffe0}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-nebula{--mc-frame-color:#d78cff}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-comet{--mc-frame-color:#9be7ff}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-solar{--mc-frame-color:#ffbd45}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-rose{--mc-frame-color:#ff6bba}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-cyber{--mc-frame-color:#39fff2}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-galaxy{--mc-frame-color:#b79bff}.mc-profile-effects .mc-border-tile-sample.mc-profile-frame-prism{--mc-frame-color:#ff75e8}
 .mc-profile-effects .mc-border-tile-sample[class*="mc-profile-frame-"]{background:linear-gradient(135deg,#09172b,#1d1234,#082638)!important;border-color:color-mix(in srgb,var(--mc-frame-color,#75dfff) 40%,transparent)!important}
 @keyframes mcPreviewHue{to{filter:hue-rotate(360deg)}}@keyframes mcPreviewGlow{from{opacity:.4}to{opacity:1}}
+
+
+/* TEMPORARY: turn off every profile cosmetic until we rebuild them individually. */
+.avatar[class*="mc-profile-border-"]::before,
+.avatar[class*="mc-profile-border-"]::after,
+.avatar .mc-avatar-effect-orbit,
+.kp-public-profile[class*="mc-profile-frame-"]::before,
+.kp-public-profile[class*="mc-profile-frame-"]::after,
+.mc-profile-effects .mc-border-tile-sample::before,
+.mc-profile-effects .mc-border-tile-sample::after,
+.mc-profile-effects .mc-effect-frame-preview::before,
+.mc-profile-effects .mc-effect-frame-preview::after,
+.mc-profile-effects .mc-effect-frame-inner,
+.mc-profile-effects .mc-border-tile-sample,
+.mc-profile-effects .mc-effect-frame-preview {
+  display:none!important;
+  animation:none!important;
+  transition:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+  background:none!important;
+  border:0!important;
+  outline:0!important;
+}
+.avatar[class*="mc-profile-border-"]{border:0!important;box-shadow:none!important;outline:0!important}
+.kp-public-profile[class*="mc-profile-frame-"]{border:0!important;box-shadow:none!important;outline:0!important;background-image:none!important}
+.mc-profile-effects{display:none!important}
