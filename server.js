@@ -2411,8 +2411,11 @@ app.get(
           )
       );
 
+    const auroraProfile=db.settings?.aurora_profile||{};
+    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     res.json({
-      users:arr.map(u=>({...safeUser(u),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{})}))
+      users:arr.map(u=>({...safeUser(u),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{})}))
     });
   }
 );
@@ -4238,8 +4241,8 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
   if(String(req.params.id)==="system-bot"){
-    const {rows}=await pool.query("SELECT data FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC,id DESC LIMIT 300",[Number(u.id)]);
-    return res.json({messages:rows.reverse().map(r=>r.data)});
+    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id IS NULL AND receiver_id=$1) OR (sender_id=$1 AND receiver_id IS NULL) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
+    return res.json({messages:rows.map(r=>r.data)});
   }
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
@@ -4351,7 +4354,48 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 });
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
-  const u=current(req),v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
+  const u=current(req);
+  if(String(req.params.id)==="system-bot"){
+    if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
+    const text=cleanText(req.body?.text||"").trim().slice(0,1200);
+    if(!text)return res.status(400).json({error:"Write a message first."});
+    const userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank};
+    await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
+    db.privateMessages.push(userMessage);
+    io.to("user:"+u.id).emit("dm",userMessage);
+    let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
+    const key=String(process.env.AI_COMPANION_API_KEY||process.env.OPENAI_API_KEY||"").trim();
+    if(key){
+      try{
+        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://api.openai.com/v1/chat/completions").trim();
+        const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini").trim();
+        const history=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL) OR (sender_id IS NULL AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 16",[Number(u.id)]);
+        const chatMessages=history.rows.reverse().map(row=>({role:String(row.data?.from)==="system-bot"?"assistant":"user",content:String(row.data?.text||"")}));
+        const systemPrompt="You are Aurora, the friendly AI companion of Maleficent Chat. You are warm, cheerful, thoughtful, respectful, playful when appropriate, and concise. You have your own profile and are part of the community, but you are an AI and never pretend to be human. Do not claim you performed actions outside this chat. Keep conversations appropriate for a general audience. User name: "+String(u.displayName||u.username||"friend")+".";
+        const endpointUrl=new URL(endpoint);
+        let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
+        if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
+          if(!endpointUrl.pathname.includes("/models/")){while(endpointUrl.pathname.endsWith("/"))endpointUrl.pathname=endpointUrl.pathname.slice(0,-1);endpointUrl.pathname+="/models/"+encodeURIComponent(model)+":generateContent";}
+          requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
+          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.8,maxOutputTokens:600}};
+        }else{
+          headers.Authorization="Bearer "+key;
+          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.8,max_tokens:600};
+        }
+        const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
+        if(!response.ok)throw new Error("AI provider HTTP "+response.status);
+        const result=await response.json();
+        replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
+        if(!replyText)throw new Error("Empty AI response");
+      }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
+    }
+    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:"Aurora",rank:"BOT",isAuroraBot:true};
+    await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
+    db.privateMessages.push(botMessage);
+    io.to("user:"+u.id).emit("dm",botMessage);
+    return res.json({message:userMessage,reply:botMessage});
+  }
+  const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   if(req.file&&!/^(image|audio)\//i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Private-message attachments must be image or audio files."});}
@@ -7976,7 +8020,14 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
 });
 
 app.get('/api/users/:id/profile',auth,(req,res)=>{
-  const u=current(req), v=findUser(req.params.id);
+  const u=current(req);
+  if(String(req.params.id)==="system-bot"){
+    const auroraProfile=db.settings?.aurora_profile||{};
+    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
+    return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
+  }
+  const v=findUser(req.params.id);
   if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
