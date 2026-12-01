@@ -1634,17 +1634,6 @@ app.get("/uploads/*",async(req,res,next)=>{
         privateMedia=true;
       }
     }
-    // Profile-gallery privacy settings must protect direct media URLs too.
-    const profilePhotoOwner=(db.users||[]).find(user=>(Array.isArray(user.profilePhotos)?user.profilePhotos:[]).some(photo=>String(photo.url||"")==="/uploads/"+mediaKey));
-    if(profilePhotoOwner){
-      const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
-      const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
-      if(profilePhotoOwner.hideMode&&!isOwner)return res.sendStatus(404);
-      if(privacy.photos===false||controls.photosTab===false){
-        if(!viewer||!isOwner)return res.sendStatus(404);
-        privateMedia=true;
-      }
-    }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
