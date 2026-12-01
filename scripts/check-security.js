@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Room menu must HTML-escape the stored room name before rendering.
+assert.match(client, /room-menu-panel[\s\S]*?esc\(roomName\)\+' · Room options'/);
