@@ -1,0 +1,42 @@
+/* Final profile-frame accent override. This intentionally loads after all legacy
+   profile theme layers so the equipped frame replaces, rather than overlays,
+   the previous blue/gold treatment. Default profiles remain untouched. */
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"]{
+  border-color:var(--mc-profile-frame-color)!important;
+  outline-color:var(--mc-profile-frame-color)!important;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb,var(--mc-profile-frame-color) 30%,transparent),
+    0 0 20px color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"]::before,
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"]::after{
+  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 58%,transparent)!important;
+  box-shadow:0 0 12px color-mix(in srgb,var(--mc-profile-frame-color) 32%,transparent)!important;
+}
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-tabs{
+  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 60%,transparent)!important;
+  background:color-mix(in srgb,var(--mc-profile-frame-color) 8%,#10243a)!important;
+}
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab{
+  color:var(--mc-profile-frame-color)!important;
+  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 68%,transparent)!important;
+  background:color-mix(in srgb,var(--mc-profile-frame-color) 10%,#10243a)!important;
+  box-shadow:0 0 8px color-mix(in srgb,var(--mc-profile-frame-color) 24%,transparent)!important;
+  text-shadow:0 0 6px color-mix(in srgb,var(--mc-profile-frame-color) 42%,transparent)!important;
+}
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab.active,
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab[aria-selected="true"],
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab:hover{
+  color:#fff!important;
+  border-color:var(--mc-profile-frame-color)!important;
+  background:color-mix(in srgb,var(--mc-profile-frame-color) 24%,#10243a)!important;
+  box-shadow:
+    0 0 10px color-mix(in srgb,var(--mc-profile-frame-color) 52%,transparent),
+    0 0 18px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
+  text-shadow:0 0 7px color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-banner,
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-info-row,
+#modal .profile-modal.kp-public-profile[data-profile-frame^="frame-"] .profile-actions{
+  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 55%,transparent)!important;
+}
