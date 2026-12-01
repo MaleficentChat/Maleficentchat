@@ -822,8 +822,54 @@ const MC_PROFILE_BORDERS=[
  {id:"prism",name:"Prismatic",price:2000,description:"A shifting rainbow prism with brilliant rotating color bands"},
 
 ];
-async function openProfileEffects(targetUser=null){toast("All profile effects are temporarily disabled.");return;}
 
+
+async function openProfileEffects(targetUser=null){
+ const self=!targetUser,target=self?(state.user||{}):targetUser;
+ if(!self&&!(can("SUPER_ADMIN")||can("DEVELOPER")||canFeature("manage_profile_effects"))){toast("You do not have permission to edit this profile's effects.");return;}
+ let data;try{data=await api(self?"/api/profile-borders":"/api/staff/user/"+encodeURIComponent(target.id||target.userId||target._id)+"/profile-borders");}catch(e){toast(e.message||"Could not load profile effects.");return;}
+ const catalog=[
+  {id:"ring-ocean",name:"Ocean Glow",slot:"ring",color:"#61dcff",shadow:"#0b4d7b",desc:"Ice blue · Soft static glow"},
+  {id:"ring-gold",name:"Golden Halo",slot:"ring",color:"#ffbf57",shadow:"#784713",desc:"Gold · Warm static glow"},
+  {id:"ring-amethyst",name:"Amethyst",slot:"ring",color:"#df8cff",shadow:"#552c7b",desc:"Purple · Neon static glow"},
+  {id:"ring-emerald",name:"Emerald Glow",slot:"ring",color:"#61ffb1",shadow:"#105b3c",desc:"Green · Soft static glow"},
+  {id:"ring-ruby",name:"Ruby",slot:"ring",color:"#ff718e",shadow:"#7c263d",desc:"Red · Crimson static glow"},
+  {id:"ring-silver",name:"Silver",slot:"ring",color:"#f2f5ff",shadow:"#52637b",desc:"White · Frosted static glow"},
+  {id:"frame-azure",name:"Azure Border",slot:"frame",color:"#61dcff",shadow:"#0b4d7b",desc:"Clean blue outline · Static"},
+  {id:"frame-violet",name:"Violet Border",slot:"frame",color:"#df8cff",shadow:"#552c7b",desc:"Purple outline · Static"},
+  {id:"frame-emerald",name:"Emerald Border",slot:"frame",color:"#61ffb1",shadow:"#105b3c",desc:"Green outline · Static"},
+  {id:"frame-gold",name:"Gold Border",slot:"frame",color:"#ffbf57",shadow:"#784713",desc:"Gold outline · Static"},
+  {id:"frame-crimson",name:"Crimson Border",slot:"frame",color:"#ff718e",shadow:"#7c263d",desc:"Red outline · Static"},
+  {id:"frame-silver",name:"Silver Border",slot:"frame",color:"#f2f5ff",shadow:"#52637b",desc:"Silver outline · Static"}
+ ];
+ let tab="ring",selected="",equippedRing=data.equipped||target.profileBorderId||target.profile_data?.profileBorderId||"default",equippedFrame=data.frameEquipped||target.profileFrameId||target.profile_data?.profileFrameId||"default",owned=new Set(data.owned||target.ownedProfileBorders||target.profile_data?.ownedProfileBorders||[]);
+ const escCss=v=>String(v||"").replace(/[^#a-zA-Z0-9(),.% -]/g,"");
+ const getEquipped=slot=>slot==="ring"?equippedRing:equippedFrame;
+ const sampleAvatar=()=>avatar(target,"avatar mc-effect-preview-avatar");
+ const draw=()=>{
+  const items=catalog.filter(x=>x.slot===tab),equipped=getEquipped(tab),chosen=catalog.find(x=>x.id===selected&&x.slot===tab)||items.find(x=>x.id===equipped)||items[0];
+  const ringPreview=tab==="ring"?'<div class="mc-effect-live-avatar mc-effect-live-ring" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'">'+sampleAvatar()+'</div>':'<div class="mc-effect-live-frame" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'"><div class="mc-effect-frame-inner">'+sampleAvatar()+'<b>'+esc(target.displayName||target.username||"Your profile")+'</b><small>Profile preview</small></div></div>';
+  const cards=items.map(item=>'<button type="button" class="mc-static-effect-tile '+(selected===item.id?'selected':'')+'" data-effect-id="'+item.id+'"><div class="'+(item.slot==="ring"?"mc-effect-live-avatar mc-effect-live-ring":"mc-effect-live-frame mc-effect-tile-frame")+'" style="--fx-color:'+item.color+';--fx-shadow:'+item.shadow+'">'+(item.slot==="ring"?sampleAvatar():'<div class="mc-effect-frame-inner">'+sampleAvatar()+'<b>Profile</b></div>')+'</div><b>'+item.name+'</b><small>'+item.desc+'</small><span>'+(getEquipped(tab)===item.id?"✓ Equipped":owned.has(item.id)?"Owned":"Free")+'</span></button>').join("");
+  const actionLabel=chosen.id==="default"?"Remove effect":getEquipped(tab)===chosen.id?"Equipped":"Apply";
+  const previewId=chosen.id;
+  const previewClass=tab==="ring"?"mc-effect-live-avatar mc-effect-live-ring":"mc-effect-live-frame";
+  const previewMarkup=tab==="ring"?'<div class="'+previewClass+'" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'">'+sampleAvatar()+'</div>':'<div class="'+previewClass+'" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'"><div class="mc-effect-frame-inner">'+sampleAvatar()+'<b>'+esc(target.displayName||target.username||"Your profile")+'</b><small>Account · About Me · Friends</small></div></div>';
+  modal('<section class="mc-profile-effects"><header><h2>✨ Profile Effects</h2><button type="button" class="mini" id="mcBorderClose" onclick="closeModal()">×</button></header><p class="mc-effect-subtitle">Static rings and borders only. No animation.</p><div class="mc-profile-effect-tabs"><button type="button" data-effect-tab="ring" class="'+(tab==="ring"?"active":"")+'">⭕ Profile Rings</button><button type="button" data-effect-tab="frame" class="'+(tab==="frame"?"active":"")+'">🖼️ Profile Borders</button></div><div class="mc-effect-live-preview"><small>LIVE PREVIEW</small>'+previewMarkup+'<b>'+esc(chosen.name)+'</b><small>'+esc(chosen.desc)+'</small></div><div class="mc-static-effect-grid">'+cards+'</div><footer><button type="button" class="secondary" id="mcEffectRemove">Remove '+(tab==="ring"?"ring":"border")+'</button><button type="button" class="primary" id="mcEffectApply" '+(getEquipped(tab)===chosen.id?'disabled':'')+'>'+actionLabel+'</button></footer></section>');
+  document.querySelectorAll("[data-effect-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.effectTab;selected="";draw();});
+  document.querySelectorAll("[data-effect-id]").forEach(b=>b.onclick=()=>{selected=b.dataset.effectId;draw();});
+  const apply=async id=>{const slot=tab==="ring"?"ring":"frame",btn=mcGetById("mcEffectApply");if(btn)btn.disabled=true;try{
+   if(!self){const r=await api("/api/staff/user/"+encodeURIComponent(target.id||target.userId||target._id)+"/profile-borders",{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot})});if(r.equipped!==id)throw new Error("Server did not confirm effect.");}
+   else {let r;if(id!=="default"&&!owned.has(id)){r=await api("/api/profile-borders/purchase",{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot})});owned=new Set(r.owned||[...owned,id]);}else r=await api("/api/profile-borders/equip",{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot}));if(r.equipped!==id)throw new Error("Server did not confirm effect.");}
+   if(slot==="ring"){equippedRing=id;target.profileBorderId=id;target.profile_data={...(target.profile_data||{}),profileBorderId:id};}else{equippedFrame=id;target.profileFrameId=id;target.profile_data={...(target.profile_data||{}),profileFrameId:id};}
+   if(self){state.user.profileBorderId=equippedRing;state.user.profileFrameId=equippedFrame;state.user.profile_data={...(state.user.profile_data||{}),profileBorderId:equippedRing,profileFrameId:equippedFrame};state.user.ownedProfileBorders=[...owned];}
+   toast(id==="default"?"Effect removed.":"Profile effect applied!");draw();
+  }catch(e){toast(e.message||"Could not apply effect.");if(btn)btn.disabled=false;}};
+  mcGetById("mcEffectApply").onclick=()=>apply(chosen.id);
+  mcGetById("mcEffectRemove").onclick=()=>apply("default");
+ };
+ selected="";
+ draw();
+}
 function openUsernameStudio(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
  let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
