@@ -560,6 +560,13 @@ async function persistState(state) {
   // own tables, so routine saves only persist settings, users and filter words.
   const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports","userFeatureGrants"]);
   const copy = Object.fromEntries(Object.entries(state).filter(([key]) => !excluded.has(key)));
+  const legacyArchive=state.settings?.legacy_state;
+  // A stale nested legacy_state snapshot is an unused backup, not live settings.
+  // Preserve it once in a separate row, then keep it out of every routine save.
+  if(copy.settings&&typeof copy.settings==="object"){
+    copy.settings={...copy.settings};
+    delete copy.settings.legacy_state;
+  }
   const userRows = (state.users || []).filter(u=>Number.isFinite(Number(u.id))).map(u=>{
     const profileData={...u};
     for (const key of ["id","username","password","passwordHash","rank","gold","diamonds","xp","avatar","birthDate","dateOfBirth","gender","bio","email","vipExpiresAt","vip_expires_at","isPremium","is_premium","authTokenVersion","giftsReceived"]) delete profileData[key];
@@ -578,6 +585,7 @@ async function persistState(state) {
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
+    if(legacyArchive&&typeof legacyArchive==="object"&&!Array.isArray(legacyArchive))await client.query("INSERT INTO settings(key,value) VALUES('legacy_state_archive',$1::jsonb) ON CONFLICT(key) DO NOTHING",[JSON.stringify(legacyArchive)]);
     await client.query("INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(state.settings?.feature_grants||{})]);
     await client.query("INSERT INTO settings(key,value) VALUES('legacy_state',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(copy)]);
     if(userRows.length){
@@ -591,6 +599,7 @@ async function persistState(state) {
       await client.query("INSERT INTO filter_words(word,added_by) SELECT word,$2 FROM unnest($1::text[]) AS words(word) ON CONFLICT(word) DO NOTHING",[filterWords,addedBy]);
     }
     await client.query("COMMIT");
+    if(state.settings&&Object.prototype.hasOwnProperty.call(state.settings,"legacy_state"))delete state.settings.legacy_state;
   }catch(error){
     await client.query("ROLLBACK").catch(rollbackError=>console.error("PostgreSQL persistence rollback failed:",rollbackError?.message||rollbackError));
     throw error;
