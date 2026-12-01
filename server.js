@@ -2041,8 +2041,6 @@ app.post(
     u.online=true;
     u.lastSeen=Date.now();
 
-    req.session.userId=u.id;
-    req.session.authTokenVersion=u.authTokenVersion;
     await recordUserIp(req,u,"login");
 
     save();
@@ -2071,15 +2069,24 @@ app.post(
       token:authToken
     };
 
-    // The client supports signed-token authentication as well as cookie sessions.
-    // Do not lock a valid user out solely because the PostgreSQL session store
-    // is temporarily unavailable; the signed token is independently verifiable.
-    req.session.save(err=>{
-      if(err){
-        console.error("Login session persistence failed; returning signed-token fallback:",err);
+    // Rotate the session ID after successful authentication to prevent session
+    // fixation. A signed token remains the supported fallback if session storage
+    // or regeneration fails; do not attach the authenticated identity to the
+    // pre-login session ID in that case.
+    req.session.regenerate(regenerateErr=>{
+      if(regenerateErr){
+        console.error("Login session regeneration failed; returning signed-token fallback:",regenerateErr);
         return res.json(loginResponse);
       }
-      return res.json(loginResponse);
+      req.session.userId=u.id;
+      req.session.authTokenVersion=u.authTokenVersion;
+      req.session.save(saveErr=>{
+        if(saveErr){
+          console.error("Login session persistence failed; returning signed-token fallback:",saveErr);
+          return res.json(loginResponse);
+        }
+        return res.json(loginResponse);
+      });
     });
   }
 );
