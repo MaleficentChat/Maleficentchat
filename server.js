@@ -7150,7 +7150,12 @@ app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req
 });
 
 app.post('/api/reports',auth,async(req,res)=>{
-  const reporter=current(req),targetId=String(req.body.target||req.body.targetId||"").trim();
+  const reporter=current(req);
+  try{
+    const rate=await pool.query("SELECT COUNT(*)::int AS count FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){res.set("Retry-After","3600");return res.status(429).json({error:"Report limit reached. Try again later."});}
+  }catch(error){console.error("Report rate-limit lookup failed:",error?.message||error);return res.status(503).json({error:"Report service is temporarily unavailable."});}
+  const targetId=String(req.body.target||req.body.targetId||"").trim();
   const target=findUser(targetId),reason=cleanText(req.body.reason||"").trim().slice(0,1000);
   if(!target)return res.status(404).json({error:"Reported user not found."});
   if(String(target.id)===String(reporter.id))return res.status(400).json({error:"You cannot report your own account."});
@@ -7165,7 +7170,12 @@ app.post('/api/reports',auth,async(req,res)=>{
 });
 
 app.post("/api/report",auth,async(req,res)=>{
-  const reporter=current(req), reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
+  const reporter=current(req);
+  try{
+    const rate=await pool.query("SELECT COUNT(*)::int AS count FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){res.set("Retry-After","3600");return res.status(429).json({error:"Report limit reached. Try again later."});}
+  }catch(error){console.error("Report rate-limit lookup failed:",error?.message||error);return res.status(503).json({error:"Report service is temporarily unavailable."});}
+  const reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
   if(!reported||!convo)return res.status(400).json({error:"Reported user and conversation user are required."});
   const reportId=id(), reason=cleanText(req.body.reason).slice(0,500)||"Private message report";
   const q=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
