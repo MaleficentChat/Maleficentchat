@@ -545,10 +545,10 @@ const clientIpStart=server.indexOf("function clientIp(req){");
 const clientIpEnd=server.indexOf("\nfunction loginThrottleKeys",clientIpStart);
 assert.ok(clientIpStart>=0&&clientIpEnd>clientIpStart,"client IP resolver must exist");
 const clientIpSource=server.slice(clientIpStart,clientIpEnd);
-assert.match(clientIpSource,/net\\.isIP/,"client IPs must be syntactically validated");
-assert.match(clientIpSource,/req\\.headers\\["x-real-ip"\\]/,"Railway edge X-Real-IP must be the trusted public client address");
-assert.match(clientIpSource,/req\\.socket\\?\\.remoteAddress/,"resolver must fall back to the socket peer when no verified edge IP exists");
-assert.doesNotMatch(clientIpSource,/x-forwarded-for|cf-connecting-ip|req\\.ip/i,"resolver must not trust raw forwarded-IP headers");
+assert.ok(clientIpSource.includes("net.isIP"),"client IPs must be syntactically validated");
+assert.ok(clientIpSource.includes('req.headers["x-real-ip"]'),"Railway edge X-Real-IP must be the trusted public client address");
+assert.ok(clientIpSource.includes("req.socket?.remoteAddress"),"resolver must fall back to the socket peer when no verified edge IP exists");
+assert.ok(!clientIpSource.includes("x-forwarded-for")&&!clientIpSource.includes("cf-connecting-ip")&&!clientIpSource.includes("req.ip"),"resolver must not trust raw forwarded-IP headers");
 
 const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPolicyForm","devNetworkAccountForm","devIpLookupForm"];
 for(const id of developerNetworkHandlerIds){
