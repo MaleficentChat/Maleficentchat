@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const featureBlockRoutes=server.slice(server.indexOf("app.get('/api/staff/user/:id/feature-blocks'"),server.indexOf("app.get('/api/staff/user/:id/note'"));
+assert.ok(featureBlockRoutes.includes("canAccessStaffTarget(actor,target)"),"feature-block read/write routes must use normalized strict rank hierarchy checks and deny self/owner/Developer targets");
+assert.doesNotMatch(featureBlockRoutes,/rankOrder\[target\.rank\]\s*>=\s*rankOrder\[actor\.rank\]/,"feature-block routes must not compare unnormalized rank keys");
