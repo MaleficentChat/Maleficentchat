@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Native DM reply credentials are revoked on logout-all and password resets.
+assert.equal((server.match(/DELETE FROM native_device_tokens WHERE user_id=\$1/g)||[]).length,3,
+  "logout-all, self password change, and staff password reset must revoke native device credentials");
