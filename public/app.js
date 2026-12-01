@@ -1,16 +1,3 @@
-// Global cosmetic kill switch: keep profiles completely effect-free until reintroduced individually.
-(function mcDisableProfileCosmetics(){
- const strip=()=>{
-  document.querySelectorAll('.avatar,[class*="mc-profile-frame-"],[class*="mc-profile-effect-"]').forEach(el=>{
-   el.classList.forEach(cls=>{if(cls.startsWith('mc-profile-border-')||cls.startsWith('mc-profile-frame-')||cls.startsWith('mc-profile-effect-'))el.classList.remove(cls);});
-   el.removeAttribute('data-decoration-effect');el.removeAttribute('data-mc-effect');el.style.removeProperty('box-shadow');el.style.removeProperty('filter');
-  });
-  document.querySelectorAll('.mc-avatar-effect-orbit,[class*="orbit"]').forEach(el=>{if(el.classList.contains('mc-avatar-effect-orbit')||el.className.toString().includes('mc-avatar-effect-orbit'))el.remove();});
-  document.querySelectorAll('.equipped-profile-frame').forEach(el=>el.classList.remove('mc-profile-border-orbit'));
- };
- strip();if(document.body&&!window.__mcCosmeticKillObserver){window.__mcCosmeticKillObserver=new MutationObserver(strip);window.__mcCosmeticKillObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-decoration-effect','data-mc-effect']});}
-})();
-
 const mcGetById = id => document.getElementById(id);
 
 // Explicit handlers for the personal status control. Keeping the click action
