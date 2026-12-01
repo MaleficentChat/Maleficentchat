@@ -1917,9 +1917,9 @@ app.post(
       dateOfBirth:normalizedDob,
       gender:normalizedGender,
 
-      password:password,
-      passwordHash:
+      password:
         await bcrypt.hash(password,10),
+      passwordHash:undefined,
 
       rank:"MEMBER",
       verified:false,
