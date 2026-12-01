@@ -562,3 +562,5 @@ for(const id of developerNetworkHandlerIds){
 // Direct profile-photo URLs enforce gallery privacy and private cache headers.
 assert.match(server, /profilePhotoOwner=\(db\.users\|\|\[\]\)\.find[\s\S]*?privacy\.photos===false\|\|controls\.photosTab===false[\s\S]*?privateMedia=true/);
 assert.ok(server.includes('"Cache-Control":privateMedia?"private, no-store":"public, max-age=31536000, immutable"'));
+
+assert.match(server, /profilePhotoOwner\.hideMode\)\{privateMedia=true;[\s\S]*?privacy\.photos===false\|\|controls\.photosTab===false/);
