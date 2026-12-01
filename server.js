@@ -1597,8 +1597,10 @@ app.get("/uploads/*",async(req,res,next)=>{
   const mediaKey=String(req.params[0]||"").replace(/\\/g,"/");
   if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
   try{
+    let privateMedia=false;
     // Scrapbook media is private content: apply the same visibility rules as its API.
     if(mediaKey.startsWith("scrapbooks/")){
+      privateMedia=true;
       const viewer=current(req);
       if(!viewer)return res.sendStatus(401);
       const claims=tokenClaimsFromRequest(req);
@@ -1624,6 +1626,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
+      privateMedia=true;
       const viewer=current(req);
       if(!viewer)return res.sendStatus(401);
       if(!await canViewWallPost(wallMedia.rows[0].id,viewer.id))return res.sendStatus(404);
@@ -1647,7 +1650,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
     const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r\n"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
-    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
+    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":privateMedia?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
       const match=/^bytes=(\d*)-(\d*)$/.exec(range);
