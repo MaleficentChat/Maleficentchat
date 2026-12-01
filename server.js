@@ -8587,6 +8587,9 @@ app.post('/api/password/change',auth,async(req,res)=>{
     u.password=hash;u.passwordHash=hash;
     await persistState(db);
     log(u,"PASSWORD_CHANGE",u.username);
+    // Password changes revoke every prior token/session. Clear the browser's
+    // HttpOnly token cookie too so it doesn't keep presenting a revoked token.
+    res.clearCookie("mc_auth",{httpOnly:true,secure:!!req.secure,sameSite:"lax",path:"/"});
     res.json({ok:true});
   }catch(e){console.error("Password change failed:",e);res.status(500).json({error:"Could not change password."});}
 });
