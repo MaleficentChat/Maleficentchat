@@ -552,7 +552,8 @@ assert.doesNotMatch(clientIpSource,/x-forwarded-for|cf-connecting-ip|req\\.ip/i,
 
 const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPolicyForm","devNetworkAccountForm","devIpLookupForm"];
 for(const id of developerNetworkHandlerIds){
-  const listenerPattern=new RegExp("mcGetById\\\\(['\\\\\"]"+id+"['\\\\\"]\\\\)\\\\?\\\\.addEventListener\\\\(","g");
-  const listenerCount=(activeClient.match(listenerPattern)||[]).length;
+  const singleQuoteNeedle="mcGetById('"+id+"')?.addEventListener(";
+  const doubleQuoteNeedle='mcGetById("'+id+'")?.addEventListener(';
+  const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
