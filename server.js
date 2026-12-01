@@ -8039,9 +8039,15 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
   target.profilePhotos=Array.isArray(target.profilePhotos)?target.profilePhotos:[];
   const index=target.profilePhotos.findIndex(p=>String(p.id)===String(req.params.photoId));
   if(index<0)return res.status(404).json({error:'Profile photo not found.'});
-  const [removed]=target.profilePhotos.splice(index,1);
-  const filename=String(removed.url||'').replace(/^\/uploads\//,'');
-  if(filename&&filename===path.basename(filename))await fs.promises.unlink(path.join(UP,filename)).catch(()=>{});
+  const removed=target.profilePhotos[index];
+  const mediaKey=String(removed.url||'').replace(/^\/uploads\//,'');
+  if(mediaKey&&mediaKey===path.basename(mediaKey)){
+    // Remove the PostgreSQL copy as well as the local file. Otherwise deleted
+    // profile photos remain reachable through the media fallback by direct URL.
+    await pool.query("DELETE FROM stored_media WHERE media_key=$1",[mediaKey]);
+    await fs.promises.unlink(path.join(UP,mediaKey)).catch(()=>{});
+  }
+  target.profilePhotos.splice(index,1);
   save();
   res.json({ok:true,photos:target.profilePhotos.map(p=>({id:String(p.id),url:String(p.url)}))});
 });
