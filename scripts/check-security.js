@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Socket authentication enforces HTTP account restrictions before joining rooms.
+assert.match(server, /Socket authentication must enforce the same account restrictions[\s\S]*?u\.banned===true[\s\S]*?u\.kickedUntil[\s\S]*?networkAccessDecision\(socket\.request,u\)[\s\S]*?under_construction[\s\S]*?socket\.disconnect\(true\)/);
