@@ -542,7 +542,7 @@ console.log("Session revocation, upload validation, TLS and social privacy check
 assert.ok(server.includes('app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));'), "Railway health checks must use a lightweight liveness endpoint");
 
 const clientIpStart=server.indexOf("function clientIp(req){");
-const clientIpEnd=server.indexOf("\\nfunction loginThrottleKeys",clientIpStart);
+const clientIpEnd=server.indexOf("\nfunction loginThrottleKeys",clientIpStart);
 assert.ok(clientIpStart>=0&&clientIpEnd>clientIpStart,"client IP resolver must exist");
 const clientIpSource=server.slice(clientIpStart,clientIpEnd);
 assert.match(clientIpSource,/net\\.isIP/,"client IPs must be syntactically validated");
