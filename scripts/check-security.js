@@ -540,3 +540,12 @@ assert.match(activeClient,/const requestPremiumButton=mcGetById\(['"]requestPrem
 console.log("Session revocation, upload validation, TLS and social privacy checks passed.");
 
 assert.ok(server.includes('app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));'), "Railway health checks must use a lightweight liveness endpoint");
+
+const clientIpStart=server.indexOf("function clientIp(req){");
+const clientIpEnd=server.indexOf("\\nfunction loginThrottleKeys",clientIpStart);
+assert.ok(clientIpStart>=0&&clientIpEnd>clientIpStart,"client IP resolver must exist");
+const clientIpSource=server.slice(clientIpStart,clientIpEnd);
+assert.match(clientIpSource,/net\\.isIP/,"client IPs must be syntactically validated");
+assert.match(clientIpSource,/req\\.headers\\["x-real-ip"\\]/,"Railway edge X-Real-IP must be the trusted public client address");
+assert.match(clientIpSource,/req\\.socket\\?\\.remoteAddress/,"resolver must fall back to the socket peer when no verified edge IP exists");
+assert.doesNotMatch(clientIpSource,/x-forwarded-for|cf-connecting-ip|req\\.ip/i,"resolver must not trust raw forwarded-IP headers");
