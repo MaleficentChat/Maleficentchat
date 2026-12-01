@@ -1624,6 +1624,8 @@ app.get("/uploads/*",async(req,res,next)=>{
         }
       }
     }
+    const privateMessageMedia=await pool.query("SELECT 1 FROM private_messages WHERE data->'attachment'->>'url'=$1 LIMIT 1",["/uploads/"+mediaKey]);
+    if(privateMessageMedia.rowCount)privateMedia=true;
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       privateMedia=true;
