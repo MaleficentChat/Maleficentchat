@@ -13909,3 +13909,23 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .profile-modal[data-profile-frame^="frame-"] .profile-actions{
  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 55%,transparent)!important;
 }
+
+/* Final correction: replace prior blue tab treatment with the equipped frame's accent (not additive). */
+#modal .kp-public-profile[data-profile-frame^="frame-"],
+#modal .profile-modal[data-profile-frame^="frame-"]{--mc-profile-accent:var(--mc-profile-frame-color)!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs .profile-tab{
+ background:color-mix(in srgb,var(--mc-profile-frame-color) 10%,#10243a)!important;
+ color:var(--mc-profile-frame-color)!important;
+ border:1px solid color-mix(in srgb,var(--mc-profile-frame-color) 65%,transparent)!important;
+ box-shadow:0 0 7px color-mix(in srgb,var(--mc-profile-frame-color) 20%,transparent)!important;
+ text-shadow:0 0 5px color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab.active,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs .profile-tab:hover,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs .profile-tab.active,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs .profile-tab:hover{
+ background:color-mix(in srgb,var(--mc-profile-frame-color) 22%,#10243a)!important;
+ color:#fff!important;border-color:var(--mc-profile-frame-color)!important;
+ box-shadow:0 0 9px color-mix(in srgb,var(--mc-profile-frame-color) 48%,transparent),0 0 16px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
+}
