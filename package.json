@@ -9,7 +9,7 @@
     "check": "node scripts/check-security.js && node scripts/test-rank-system.js && node scripts/test-media-validation.js && node --check public/rank-system.js && node --check media-validation.js && node --check server.js && node --check call-signaling.js && node --check public/social-live-rooms.js && node --check db.js && node --check public/app.js && node --check public/doodle-studio.js && node --check social-features.js && node --check public/social-features.js && node --check public/legacy-xp.js && node --check ai-companion.js && node --check public/ai-companion.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
