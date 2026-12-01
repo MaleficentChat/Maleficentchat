@@ -2008,6 +2008,18 @@ app.post(
       return res.status(401).json({error:"Invalid username or password."});
     }
     clearLoginIdentityFailures(req,loginUsername);
+    // Upgrade any legacy plaintext password to bcrypt immediately after a successful
+    // verification, so old accounts do not keep plaintext credentials in storage.
+    if(u.password&&!String(u.password).startsWith("$2")){
+      try{
+        const migratedHash=await bcrypt.hash(passwordInput,10);
+        await pool.query("UPDATE users SET password=$1 WHERE id=$2",[migratedHash,Number(u.id)]);
+        u.password=migratedHash;u.passwordHash=migratedHash;
+      }catch(error){
+        console.error("Legacy password migration failed:",error?.message||error);
+        return res.status(503).json({error:"Account security upgrade failed. Please try again."});
+      }
+    }
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
