@@ -557,3 +557,9 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Private media must never be cached by shared intermediaries or browsers.
+assert.match(server, /let privateMedia=false[\s\S]*?mediaKey\.startsWith\("scrapbooks\/"\)[\s\S]*?privateMedia=true/);
+assert.match(server, /if\(wallMedia\.rowCount\)\{\s*privateMedia=true/);
+assert.match(server, /Cache-Control":privateMedia\?"private, no-store":"public, max-age=31536000, immutable"/);
