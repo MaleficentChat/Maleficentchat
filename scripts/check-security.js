@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const emailEditRoute=server.slice(server.indexOf("app.put('/api/admin/edit-email'"),server.indexOf("app.post('/api/admin/profile-note'"));
+assert.ok(emailEditRoute.includes("canAccessStaffTarget(actor,target)"),"staff email editing must enforce normalized strict rank hierarchy unless privileged");
+assert.ok(emailEditRoute.includes("rankSystem.normalize(target.rank)==='DEVELOPER'"),"email-edit endpoint must protect Developer using normalized rank");
+assert.doesNotMatch(emailEditRoute,/rankOrder\[target\.rank\]\s*>=\s*rankOrder\[actor\.rank\]/,"email editing must not use raw rank comparisons");
