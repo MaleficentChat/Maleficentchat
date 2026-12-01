@@ -557,3 +557,13 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const accountAccessMiddleware=server.slice(server.indexOf("function accountModificationAccess(req,res,next)"),server.indexOf("app.patch('/api/staff/user/:id/profile'"));
+assert.ok(accountAccessMiddleware.includes("canAccessStaffTarget(actor,target)"),"profile/avatar/banner account modifications must use normalized strict staff hierarchy protection");
+const staffPasswordRoute=server.slice(server.indexOf("app.patch('/api/staff/user/:id/password'"),server.indexOf("app.get('/api/staff/user/:id/email-history'"));
+assert.ok(staffPasswordRoute.includes("canAccessStaffTarget(actor,target)"),"staff password changes must use strict normalized rank protection");
+const staffEmailHistoryRoute=server.slice(server.indexOf("app.get('/api/staff/user/:id/email-history'"),server.indexOf("app.patch('/api/staff/user/:id/email'"));
+assert.ok(staffEmailHistoryRoute.includes("canAccessStaffTarget(actor,target)"),"email-history access must use strict normalized rank protection");
+const staffEmailRoute=server.slice(server.indexOf("app.patch('/api/staff/user/:id/email'"),server.indexOf("app.patch('/api/staff/user/:id/rank'"));
+assert.ok(staffEmailRoute.includes("canAccessStaffTarget(actor,target)"),"staff email changes must use strict normalized rank protection");
+assert.doesNotMatch(accountAccessMiddleware+staffPasswordRoute+staffEmailHistoryRoute+staffEmailRoute,/rankOrder\[target\.rank\]/,"staff account endpoints must not use raw rank keys");
