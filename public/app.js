@@ -827,7 +827,7 @@ const MC_PROFILE_BORDERS=[
 async function openProfileEffects(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser;
  if(!self&&!(can("SUPER_ADMIN")||can("DEVELOPER")||canFeature("manage_profile_effects"))){toast("You do not have permission to edit this profile's effects.");return;}
- let data={catalog:[],owned:target.ownedProfileBorders||target.profile_data?.ownedProfileBorders||[],equipped:target.profileBorderId||target.profile_data?.profileBorderId||"default",frameEquipped:target.profileFrameId||target.profile_data?.profileFrameId||"default"};if(self){try{const remote=await api("/api/profile-borders");data={...data,...remote};}catch(e){console.warn("Profile effects data unavailable; opening local preview:",e);}}
+ let data={catalog:[],owned:target.ownedProfileBorders||target.profile_data?.ownedProfileBorders||state.user?.ownedProfileBorders||[],equipped:target.profileBorderId||target.profile_data?.profileBorderId||state.user?.profileBorderId||"default",frameEquipped:target.profileFrameId||target.profile_data?.profileFrameId||state.user?.profileFrameId||"default"};
  const catalog=[
   {id:"ring-ocean",name:"Ocean Glow",slot:"ring",color:"#61dcff",shadow:"#0b4d7b",desc:"Ice blue · Soft static glow"},
   {id:"ring-gold",name:"Golden Halo",slot:"ring",color:"#ffbf57",shadow:"#784713",desc:"Gold · Warm static glow"},
