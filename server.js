@@ -3644,21 +3644,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             quotedAurora=quoted;
           }
         }
-        // Welcome newcomers on their first public-room message, whatever they say.
-        // Exclude this message itself because it is already inserted above.
-        let isFirstRoomMessage=false;
-        if(!anonymousMode){
-          const prior=await pool.query(
-            `SELECT EXISTS(SELECT 1 FROM room_messages WHERE room_id=$1 AND data->>'userId'=$2 AND id<>$3) AS has_prior`,
-            [Number(r.id),String(u.id),String(m.id)]
-          );
-          isFirstRoomMessage=!prior.rows[0]?.has_prior;
-        }
-        if(auroraMention || quotedAurora || isFirstRoomMessage){
+        if(auroraMention || quotedAurora){
           let auroraPrompt=String(text||"").trim();
-          if(isFirstRoomMessage && !auroraMention && !quotedAurora){
-            auroraPrompt="(This is this member's first message in this public room. Welcome them naturally, respond to what they actually said, and start a friendly conversation—do not only say hi or give a generic welcome.)\\n"+auroraPrompt;
-          }
           if(quotedAurora){
             auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
           }
