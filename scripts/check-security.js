@@ -538,3 +538,5 @@ assert.match(activeClient,/if\(state\.view==="users"\)[\s\S]*?renderOnline\("all
 assert.match(activeClient,/const requestPremiumButton=mcGetById\(['"]requestPremium['"]\);if\(requestPremiumButton\)/,
   "rank-restricted shop views must not dereference a missing Premium request button");
 console.log("Session revocation, upload validation, TLS and social privacy checks passed.");
+
+assert.match(server, /app\.get\(["\']\/healthz["\'][\s\S]*?res\.status\(200\)\.json\(\{ok:true\}\)/,\n  "Railway health checks must use a lightweight liveness endpoint");\n
