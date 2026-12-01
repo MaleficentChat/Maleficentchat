@@ -557,3 +557,19 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const ipInsightsStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
+const ipInsightsEnd=server.indexOf("\n});",ipInsightsStart);
+assert.ok(ipInsightsStart>=0&&ipInsightsEnd>ipInsightsStart,"staff IP insights endpoint must exist");
+assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff IP insights must fail closed for unknown or equal/higher-ranked targets");
+assert.doesNotMatch(server.slice(ipInsightsStart,ipInsightsEnd),/rankOrder\[rankSystem\.normalize\(target\.rank\)\]/,
+  "IP insights must not rely on undefined rank-order comparisons");
+const profileRouteStart=server.indexOf("res.json({user:profile,email:");
+const profileRouteEnd=server.indexOf("\n});",profileRouteStart);
+assert.ok(profileRouteStart>=0&&profileRouteEnd>profileRouteStart,"public profile response must exist");
+assert.match(server.slice(profileRouteStart,profileRouteEnd),/canAccessStaffTarget\(u,v\)/,
+  "profile email disclosure must enforce the centralized strict staff-target policy");
+assert.doesNotMatch(server.slice(profileRouteStart,profileRouteEnd),/rankOrder\[v\.rank\]<rankOrder\[u\.rank\]/,
+  "profile email disclosure must not permit access through unknown rank comparisons");
+console.log("Sensitive staff IP-insights and profile-email rank guard regression checks passed.");
