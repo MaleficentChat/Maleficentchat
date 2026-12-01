@@ -1622,6 +1622,21 @@ app.get("/uploads/*",async(req,res,next)=>{
         }
       }
     }
+    // Private-message attachments must be readable only by an authenticated participant.
+    const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[ "/uploads/"+mediaKey ]);
+    if(privateMessageMedia.rowCount){
+      const viewer=current(req);
+      if(!viewer)return res.sendStatus(401);
+      const claims=tokenClaimsFromRequest(req);
+      const matchingToken=claims&&String(claims.sub)===String(viewer.id)?claims:null;
+      if(matchingToken||req.session?.userId){
+        const version=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(viewer.id)]);
+        const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
+        if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
+      }
+      const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
+      if(!isParticipant)return res.sendStatus(404);
+    }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
