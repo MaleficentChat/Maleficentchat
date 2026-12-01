@@ -13602,3 +13602,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-frame-crimson{--mc-profile-frame-color:#ff718e!important;animation:none!important}
 .kp-public-profile.mc-profile-frame-frame-silver{--mc-profile-frame-color:#f2f5ff!important;animation:none!important}
 .kp-public-profile[class*="mc-profile-frame-frame-"]::after{opacity:.75!important}
+
+/* Default profile cosmetics means truly no ring or border. */
+.kp-public-profile.mc-profile-frame-default{border:0!important;box-shadow:none!important;}
+.kp-public-profile.mc-profile-frame-default::after{display:none!important;}
