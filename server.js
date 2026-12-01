@@ -5772,9 +5772,10 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
       const elitePower=actorRankNow==="ELITE";
       if(!ownerPower&&!coownerPower&&!elitePower&&!assignableRanks.some(rank=>rankSystem.normalize(rank)===requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
       const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-      const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
+      const hierarchyIndex=rank=>hierarchy.indexOf(rankSystem.normalize(rank));
       const grantCeiling=elitePower?"COOWNER":(coownerPower?"ELITE":"MOD");
       if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Elite':'Mod'))+' or below only.'});}
+      if(hierarchyIndex(target.rank)<0){await client.query('ROLLBACK');return res.status(403).json({error:'Unknown target rank cannot be changed through staff applications.'});}
       if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
       await client.query("UPDATE staff_applications SET status='APPROVED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1",[req.params.id,Number(actor.id)]);
@@ -6963,6 +6964,9 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
   const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'ELITE':'MOD'));
   if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
+  const rankKey=value=>String(value||'').trim().toUpperCase().replace(/[\\s-]+/g,'_');
+  const knownRank=value=>Object.prototype.hasOwnProperty.call(rankSystem.aliases,rankKey(value))||Object.prototype.hasOwnProperty.call(rankSystem.order,rankKey(value));
+  if(!knownRank(actor.rank)||!knownRank(target.rank))return res.status(403).json({error:'Unknown rank values cannot be changed through staff rank assignment.'});
   if(rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[actorRank])return res.status(403).json({error:'You cannot change an equal or higher rank.'});
   const previousRank=rankSystem.normalize(target.rank);
   target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
