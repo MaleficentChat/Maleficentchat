@@ -620,7 +620,7 @@ function safeUser(u){
   return {
     id:u.id,
     username:u.username,
-    nameSticker:u.equippedNameSticker||u.equipped_name_sticker||'',
+    nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
     profileBorderId:u.profileBorderId||u.profile_data?.profileBorderId||"default",
     profileFrameId:u.profileFrameId||u.profile_data?.profileFrameId||"default",
     ownedProfileBorders:Array.isArray(u.ownedProfileBorders)?u.ownedProfileBorders:(Array.isArray(u.profile_data?.ownedProfileBorders)?u.profile_data.ownedProfileBorders:[]),
@@ -2419,7 +2419,7 @@ app.get(
     const malBot={id:"mal-bot",username:"Mal Bot",displayName:malBotProfile.displayName||"Mal Bot",rank:"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"mal bot".includes(q)||"malbot".includes(q)||"chat assistant".includes(q))arr.push(malBot);
     res.json({
-      users:arr.map(u=>({...safeUser(u),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{})}))
+      users:arr.map(u=>({...safeUser(u),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{})}))
     });
   }
 );
