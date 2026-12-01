@@ -490,6 +490,11 @@ assert.match(server, /SELECT auth_token_version FROM users WHERE id=\$1/,
   "API and Socket.IO authentication must verify token versions against PostgreSQL");
 assert.match(server, /req\.session\.authTokenVersion=u\.authTokenVersion/,
   "cookie-session logins must carry the same revocation version as signed tokens");
+assert.match(server, /req\.session\.regenerate\(regenerateErr=>[\s\S]*?req\.session\.userId=u\.id/,
+  "successful logins must rotate the session ID before attaching the authenticated user");
+assert.match(server, /Login session regeneration failed; returning signed-token fallback/,
+  "login must preserve signed-token fallback if session rotation is unavailable");
+
 assert.match(server, /socket\.use\(\(packet,next\)=>[\s\S]*authVersionCheckedAt/,
   "already-connected Socket.IO clients must revalidate account-wide token revocation");
 
