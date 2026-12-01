@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
+const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 
@@ -557,3 +558,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// WebRTC calls must honor the private-message rank and user feature-block policy.
+assert.match(server, /registerCallSignaling\(\{io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked\}\)/);
+assert.match(callSignaling, /privateMessagingAllowed\(caller\)[\s\S]*?privateMessagingAllowed\(target\)[\s\S]*?privateMessagingAllowed\(peer\)/);
