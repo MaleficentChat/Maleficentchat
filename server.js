@@ -6820,7 +6820,7 @@ function accountModificationAccess(req,res,next){
   if(!target)return res.status(404).json({error:'User not found.'});
   if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Account modifications have not been granted to your rank.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own profile settings for your account.'});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You can only modify accounts strictly below your rank. The permanent Owner and Developer are protected.'};
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You can only modify accounts strictly below your rank. The permanent Owner and Developer are protected.'});
   req.profileActor=actor;req.profileTarget=target;next();
 }
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
