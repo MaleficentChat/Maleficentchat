@@ -13658,3 +13658,20 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-frame-gold{--mc-profile-frame-color:#ffbf57!important}
 .kp-public-profile.mc-profile-frame-frame-crimson{--mc-profile-frame-color:#ff718e!important}
 .kp-public-profile.mc-profile-frame-frame-silver{--mc-profile-frame-color:#f2f5ff!important}
+
+/* Notification dropdown: preserve full cards and scroll the list instead of shrinking them. */
+#notificationDropdown{display:flex!important;flex-direction:column!important;max-height:min(72vh,680px)!important;overflow:hidden!important;box-sizing:border-box!important}
+#notificationDropdown .notification-dropdown-head{flex:0 0 auto!important;position:sticky!important;top:0!important;z-index:3!important}
+#notificationDropdown .notification-dropdown-list{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:8px!important;min-height:0!important;max-height:calc(min(72vh,680px) - 86px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;padding:4px 2px 6px!important}
+#notificationDropdown .notification-dropdown-card{display:grid!important;grid-template-columns:42px minmax(0,1fr) auto!important;align-items:start!important;gap:9px!important;flex:0 0 auto!important;min-height:78px!important;height:auto!important;max-height:none!important;margin:0!important;padding:10px!important;overflow:visible!important;box-sizing:border-box!important;border-radius:12px!important}
+#notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important}
+#notificationDropdown .notification-dropdown-copy{display:flex!important;flex-direction:column!important;gap:4px!important;min-height:0!important;height:auto!important;overflow:visible!important;align-self:center!important}
+#notificationDropdown .notification-dropdown-copy b,#notificationDropdown .notification-dropdown-copy span,#notificationDropdown .notification-dropdown-copy small{height:auto!important;overflow:visible!important;white-space:normal!important;line-height:1.35!important}
+@media(max-width:700px){
+ #notificationDropdown{max-height:min(72dvh,680px)!important}
+ #notificationDropdown .notification-dropdown-list{max-height:calc(min(72dvh,680px) - 86px)!important}
+ #notificationDropdown .notification-dropdown-card{grid-template-columns:38px minmax(0,1fr) 28px!important;min-height:76px!important;padding:9px!important;gap:7px!important}
+ #notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{width:38px!important;height:38px!important;min-width:38px!important;max-width:38px!important}
+ #notificationDropdown .notification-dropdown-actions{flex-direction:row!important;gap:3px!important}
+ #notificationDropdown .notification-dropdown-actions button{width:26px!important;min-width:26px!important;height:26px!important}
+}
