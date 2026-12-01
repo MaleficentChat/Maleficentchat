@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Direct profile-photo URLs enforce gallery privacy and private cache headers.
+assert.match(server, /profilePhotoOwner=\(db\.users\|\|\[\]\)\.find[\s\S]*?privacy\.photos===false\|\|controls\.photosTab===false[\s\S]*?privateMedia=true/);
+assert.ok(server.includes('"Cache-Control":privateMedia?"private, no-store":"public, max-age=31536000, immutable"'));
