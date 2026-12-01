@@ -558,7 +558,7 @@ for(const id of developerNetworkHandlerIds){
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
 
-const registerStart=server.indexOf('"/api/register"');
+const registerStart=server.indexOf('app.post(\n  "/api/register"');
 const registerEnd=server.indexOf("\n  }\n);",registerStart);
 assert.ok(registerStart>=0&&registerEnd>registerStart,"registration endpoint must exist");
 const registerRoute=server.slice(registerStart,registerEnd);
