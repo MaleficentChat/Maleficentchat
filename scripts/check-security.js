@@ -560,4 +560,4 @@ for(const id of developerNetworkHandlerIds){
 
 
 // Logout-all revokes signed app tokens as well as cookie sessions.
-assert.match(serverSource, /app\.post\('\/api\/security\/logout-all',auth,async\(req,res\)=>[\s\S]*?auth_token_version=auth_token_version\+1[\s\S]*?DELETE FROM user_sessions[\s\S]*?disconnectSockets\(true\)[\s\S]*?clearCookie\("mc_auth"/);
+assert.match(server, /app\.post\('\/api\/security\/logout-all',auth,async\(req,res\)=>[\s\S]*?auth_token_version=auth_token_version\+1[\s\S]*?DELETE FROM user_sessions[\s\S]*?disconnectSockets\(true\)[\s\S]*?clearCookie\("mc_auth"/);
