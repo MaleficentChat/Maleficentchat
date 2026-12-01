@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Both report endpoints share a persisted per-account rate limit.
+assert.equal((server.match(/COUNT\(\*\)::int AS count FROM reports WHERE reporter_id=\$1 AND created_at>NOW\(\)-INTERVAL '1 hour'/g)||[]).length,2);
+assert.equal((server.match(/Report limit reached\. Try again later\./g)||[]).length,2);
