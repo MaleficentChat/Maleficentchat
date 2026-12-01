@@ -6883,7 +6883,12 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   if(!target) return res.status(404).json({error:'User not found'});
   if(!hasFeature(actor,'manage_staff_accounts')) return res.status(403).json({error:`Staff account management requires ${featureRank('manage_staff_accounts')} or higher.`});
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
-  if(rankOrder[target.rank] >= rankOrder[actor.rank] && target.id!==actor.id) return res.status(403).json({error:'You cannot manage an equal or higher rank.'});
+  const targetRank=rankSystem.normalize(target.rank),actorRank=rankSystem.normalize(actor.rank);
+  const rankKey=value=>String(value||'').trim().toUpperCase().replace(/[\\s-]+/g,'_');
+  const knownRank=value=>Object.prototype.hasOwnProperty.call(rankSystem.aliases,rankKey(value))||Object.prototype.hasOwnProperty.call(rankSystem.order,rankKey(value));
+  if(!knownRank(target.rank)||!knownRank(actor.rank))return res.status(403).json({error:'Unknown rank values cannot be managed through staff account controls.'});
+  if(targetRank==='DEVELOPER'||target.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
+  if(rankOrder[targetRank]>=rankOrder[actorRank]) return res.status(403).json({error:'You cannot manage an equal or higher rank.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
