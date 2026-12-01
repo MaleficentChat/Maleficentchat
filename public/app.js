@@ -9002,7 +9002,7 @@ document.addEventListener("click", async event => {
     const panel = document.getElementById("modal");
     const body = document.getElementById("modalBody");
     if (!panel || !body) throw new Error("The menu dialog elements are missing.");
-    body.innerHTML = '<div class="room-menu-panel"><h2>'+roomName+' · Room options</h2><div class="room-menu-actions">'+
+    body.innerHTML = '<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+
       actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("")+
       '</div></div>';
     panel.classList.remove("hidden");
