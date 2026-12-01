@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
+const client = fs.readFileSync("public/app.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 
