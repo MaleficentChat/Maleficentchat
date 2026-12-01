@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const roomStaffAction=server.slice(server.indexOf('app.post("/api/rooms/:id/staff-action"'),server.indexOf('app.put("/api/rooms/:id"',server.indexOf('app.post("/api/rooms/:id/staff-action"')));
+assert.ok(roomStaffAction.includes("rankSystem.normalize(target.rank)"),"room moderation must normalize target global rank aliases before hierarchy checks");
+assert.ok(roomStaffAction.includes("targetRankKnown")&&roomStaffAction.includes("if(!targetRankKnown)return res.status(403)"),"room moderation must fail closed for unknown account ranks");
+assert.ok(!roomStaffAction.includes('String(target.rank||"MEMBER").toUpperCase()'),"room moderation must not use raw rank strings for staff hierarchy checks");
