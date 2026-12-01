@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Logout-all revokes signed app tokens as well as cookie sessions.
+assert.match(serverSource, /app\.post\('\/api\/security\/logout-all',auth,async\(req,res\)=>[\s\S]*?auth_token_version=auth_token_version\+1[\s\S]*?DELETE FROM user_sessions[\s\S]*?disconnectSockets\(true\)[\s\S]*?clearCookie\("mc_auth"/);
