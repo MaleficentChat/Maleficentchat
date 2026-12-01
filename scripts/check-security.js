@@ -557,3 +557,12 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const staffRankRouteStart=server.indexOf("app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{");
+const staffRankRouteEnd=server.indexOf("\napp.patch(\n  \"/api/owner/user/:id/rank\",",staffRankRouteStart);
+assert.ok(staffRankRouteStart>=0&&staffRankRouteEnd>staffRankRouteStart,"staff rank route must exist");
+const staffRankRouteSource=server.slice(staffRankRouteStart,staffRankRouteEnd);
+assert.ok(staffRankRouteSource.includes("if(!knownRank(actor.rank)||!knownRank(target.rank))"),"staff rank grants must reject unknown actor and target ranks before hierarchy comparison");
+const staffApplicationRouteStart=server.indexOf("staff_rank_assignment",server.indexOf("STAFF_APPLICATION_GRANT")-4000);
+assert.ok(server.includes("const hierarchyIndex=rank=>hierarchy.indexOf(rankSystem.normalize(rank));"),"staff application rank hierarchy must not silently map unknown ranks to Member");
+assert.ok(server.includes("if(hierarchyIndex(target.rank)<0)"),"staff applications must reject targets with unknown rank values");
