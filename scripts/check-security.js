@@ -563,3 +563,6 @@ for(const id of developerNetworkHandlerIds){
 assert.match(server, /let privateMedia=false[\s\S]*?mediaKey\.startsWith\("scrapbooks\/"\)[\s\S]*?privateMedia=true/);
 assert.match(server, /if\(wallMedia\.rowCount\)\{\s*privateMedia=true/);
 assert.match(server, /Cache-Control":privateMedia\?"private, no-store":"public, max-age=31536000, immutable"/);
+
+assert.match(server, /privateMessageMedia=await pool\.query[\s\S]*?if\(privateMessageMedia\.rowCount\)privateMedia=true/);
+assert.ok(server.includes('"Cache-Control":privateMedia?"private, no-store":"public, max-age=31536000, immutable"'),"private uploads must use no-store cache policy");
