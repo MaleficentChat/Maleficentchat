@@ -70,7 +70,7 @@ app.use((req,res,next)=>{
   });
   next();
 });
-registerCallSignaling({io,findUser,privateMessagesBlocked});
+registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked});
 // Express 4 does not automatically forward rejected async route handlers to
 // error middleware. Wrap route callbacks once so GET/API failures return a
 // useful JSON error instead of hanging or appearing as a generic GET error.
