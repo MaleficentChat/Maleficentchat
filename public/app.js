@@ -6841,7 +6841,14 @@ function openProfileEditMenu(targetUser=null){
   const canViewAccount=self||canFeature('manage_staff_accounts');
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot;
-  const sections=[
+  const isMalBotTarget=!self&&!!user.isMalBot;
+  const sections=isMalBotTarget?[
+    {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture',show:true},
+    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:'Clear Mal Bot’s current profile photo',show:!!user.avatar},
+    {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove profile music',show:true},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:'Choose or remove Mal Bot’s animated name sticker',show:true},
+    {id:'editMalBotAbout',icon:'📝',title:'Edit About Me',desc:'Edit Mal Bot’s bio',show:true}
+  ]:[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
@@ -6860,13 +6867,14 @@ function openProfileEditMenu(targetUser=null){
   modal(`<div class="profile-edit-menu"><h2>✏️ ${self?'Edit account':`Edit @${esc(user.username||'member')}`}</h2><p class="muted">Only actions you are allowed to use are shown here.</p><div class="profile-edit-menu-grid">${sections.map(x=>`<button class="settings-row" id="${x.id}" type="button"><span>${x.icon}</span><b>${x.title}</b><small>${x.desc}</small><strong>›</strong></button>`).join('')}</div></div>`);
   addProfileEditPanelClose();
   mcGetById('editUpload')?.addEventListener('click',()=>openAccountUploadMenu(self?null:user));
-  mcGetById('removeProfilePicture')?.addEventListener('click',()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):deleteStaffProfileMedia(user,'avatar')));
+  mcGetById('removeProfilePicture')?.addEventListener('click',()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):isMalBotTarget?removeMalBotMedia('avatar'):deleteStaffProfileMedia(user,'avatar')));
   mcGetById('removeProfileBackground')?.addEventListener('click',()=>self?deleteBanner():(isAuroraTarget?removeAuroraMedia('banner'):deleteStaffProfileMedia(user,'banner')));
-  mcGetById('profileMusic')?.addEventListener('click',openAccountProfileMusicMenu);
+  mcGetById('profileMusic')?.addEventListener('click',()=>isMalBotTarget?openMalBotProfileMusicMenu(user):openAccountProfileMusicMenu());
   mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
-  mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():openStaffNameStickerManager(user));
+  mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)));
   mcGetById('editAuroraAbout')?.addEventListener('click',()=>openAuroraAboutEditor(user));
+  mcGetById('editMalBotAbout')?.addEventListener('click',()=>openMalBotAboutEditor(user));
   mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
   mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
@@ -6874,6 +6882,11 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
   mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
 }
+async function pickMalBotMediaUpload(kind){const picker=document.createElement('input');picker.type='file';picker.accept=kind==='avatar'?'image/png,image/jpeg,image/gif,image/webp,image/avif':'.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*';picker.style.display='none';document.body.appendChild(picker);picker.onchange=async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;if(kind==='music'&&file.size>15*1024*1024){toast('Profile music must be 15 MB or smaller.');return;}const fd=new FormData();fd.append('file',file);try{const r=await api('/api/staff/malbot-media/'+kind,{method:'POST',body:fd,uploadProgress:true});Object.assign(user||{},kind==='avatar'?{avatar:r.profile?.avatar||''}:{profileMusicTitle:r.profile?.profileMusicTitle||'',profileMusicUrl:r.profile?.profileMusicUrl||''});closeModal();await openUser('mal-bot');toast(kind==='avatar'?'Mal Bot profile picture updated.':'Mal Bot profile music uploaded.');}catch(error){toast(error.message||'Upload failed.');}};picker.click();}
+async function removeMalBotMedia(kind){if(!confirm('Remove Mal Bot '+(kind==='avatar'?'profile picture':'profile music')+'?'))return;try{await api('/api/staff/malbot-media/'+kind,{method:'DELETE'});toast('Mal Bot '+kind+' removed.');closeModal();openUser('mal-bot');}catch(error){toast(error.message||'Could not remove Mal Bot media.');}}
+function openMalBotProfileMusicMenu(user){const hasMusic=!!user?.profileMusicUrl;modal(`<div class="profile-edit-menu"><h2>🎵 Mal Bot Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="malBotMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace Mal Bot’s profile music</small><strong>›</strong></button>${hasMusic?'<button class="settings-row danger-row" id="malBotMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear Mal Bot’s current music</small><strong>›</strong></button>':''}</div></div>`);addProfileEditPanelClose();mcGetById('malBotMusicUpload')?.addEventListener('click',()=>pickMalBotMediaUpload('music'));mcGetById('malBotMusicRemove')?.addEventListener('click',()=>removeMalBotMedia('music'));}
+function openMalBotAboutEditor(user){modal(`<div class="profile-edit-menu"><h2>📝 Edit Mal Bot About Me</h2><label>About Me / Bio<textarea id="malBotProfileBio" maxlength="500" placeholder="Write Mal Bot’s About Me…">${esc(user.bio||'')}</textarea></label><button class="primary" id="malBotProfileSave">Save About Me</button></div>`);addProfileEditPanelClose();mcGetById('malBotProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('malBotProfileSave');button.disabled=true;try{await api('/api/staff/malbot-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('malBotProfileBio')?.value})});toast('Mal Bot About Me saved.');closeModal();openUser('mal-bot');}catch(error){toast(error.message||'Could not save Mal Bot About Me.');}finally{button.disabled=false;}});}
+async function openMalBotNameStickerEditor(user){try{const data=await api('/api/staff/malbot-name-stickers');const catalog=data.catalog||[];let selected=data.equipped||'';const stickerUrl=id=>'https://fonts.gstatic.com/s/e/notoemoji/latest/'+id+'/512.webp';const draw=()=>{modal('<section class="staff-name-sticker-manager"><header><h2>🎀 Mal Bot Animated Name Sticker</h2><small>Choose a sticker or remove the current one.</small></header><div class="staff-name-sticker-current">'+(selected?'<img src="'+stickerUrl(selected)+'" alt=""><b>Selected</b>':'<b>No sticker selected</b>')+'</div><div class="staff-name-sticker-grid">'+catalog.map(x=>'<button type="button" class="staff-name-sticker-option '+(selected===x.id?'selected':'')+'" data-sticker="'+x.id+'"><img src="'+stickerUrl(x.id)+'" alt="" loading="lazy"></button>').join('')+'</div><footer><button type="button" class="secondary" id="malBotStickerClear">Remove sticker</button><button type="button" class="primary" id="malBotStickerApply" '+(!selected?'disabled':'')+'>Apply sticker</button></footer></section>');document.querySelectorAll('.staff-name-sticker-option').forEach(b=>b.onclick=()=>{selected=b.dataset.sticker;draw();});mcGetById('malBotStickerClear').onclick=()=>save('');mcGetById('malBotStickerApply').onclick=()=>save(selected);};const save=async stickerId=>{try{const r=await api('/api/staff/malbot-name-stickers',{method:'POST',body:JSON.stringify({stickerId})});user.nameSticker=r.equipped||'';closeModal();await openUser('mal-bot');toast(r.equipped?'Mal Bot sticker equipped.':'Mal Bot sticker removed.');}catch(e){toast(e.message||'Could not update sticker.');}};draw();}catch(error){toast(error.message||'Could not load Mal Bot stickers.');}}
 function openAuroraAboutEditor(user){
   modal(`<div class="profile-edit-menu"><h2>📝 Edit Aurora About Me</h2><label>About Me / Bio<textarea id="auroraProfileBio" maxlength="500" placeholder="Write Aurora's About Me…">${esc(user.bio||'')}</textarea></label><button class="primary" id="auroraProfileSave">Save About Me</button></div>`);
   addProfileEditPanelClose();
@@ -6890,7 +6903,7 @@ function openAccountUploadMenu(targetUser=null){
     ${self&&state.user?.banner?'<button class="settings-row danger-row" id="removeAccountBackground"><span>🗑️</span><b>Remove background</b><small>Clear your current profile background or banner</small><strong>›</strong></button>':''}
   </div></div>`);
   addProfileEditPanelClose();
-  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():(targetUser?.isAuroraBot?pickAuroraMediaUpload('avatar'):pickStaffAccountImage(targetUser,'avatar')));
+  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():(targetUser?.isAuroraBot?pickAuroraMediaUpload('avatar'):targetUser?.isMalBot?pickMalBotMediaUpload('avatar'):pickStaffAccountImage(targetUser,'avatar')));
   mcGetById('uploadAccountBackground')?.addEventListener('click',()=>self?uploadBanner():(targetUser?.isAuroraBot?pickAuroraMediaUpload('banner'):pickStaffAccountImage(targetUser,'banner')));
   mcGetById('removeAccountAvatar')?.addEventListener('click',deleteAvatar);
   mcGetById('removeAccountBackground')?.addEventListener('click',deleteBanner);
