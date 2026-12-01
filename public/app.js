@@ -1109,7 +1109,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   for(const liveMessage of (Array.isArray(state.messages)?state.messages:[])){
     if(String(liveMessage.roomId)!==requestedRoom)continue;
     const key=String(liveMessage.id),serverMessage=merged.get(key);
-    merged.set(key,serverMessage?{...serverMessage,...liveMessage}:liveMessage);
+    merged.set(key,serverMessage?{...liveMessage,...serverMessage}:liveMessage);
   }
   const reconciled=[...merged.values()]
     .filter(message=>!message.expiresAt||Number(message.expiresAt)>Date.now())
@@ -1151,7 +1151,7 @@ async function refreshActiveDMMessageList(peerId){
   for(const liveMessage of (Array.isArray(state.dmMessages)?state.dmMessages:[])){
     const key=String(liveMessage.id),serverMessage=merged.get(key);
     merged.set(key,serverMessage
-      ?{...serverMessage,...liveMessage,read:!!(serverMessage.read||liveMessage.read),deleted:!!(serverMessage.deleted||liveMessage.deleted)}
+      ?{...liveMessage,...serverMessage,read:!!(serverMessage.read||liveMessage.read),deleted:!!(serverMessage.deleted||liveMessage.deleted)}
       :liveMessage);
   }
   const reconciled=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
