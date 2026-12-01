@@ -845,7 +845,7 @@ async function openProfileEffects(targetUser=null){
  let tab="ring",selected="",equippedRing=data.equipped||target.profileBorderId||target.profile_data?.profileBorderId||"default",equippedFrame=data.frameEquipped||target.profileFrameId||target.profile_data?.profileFrameId||"default",owned=new Set(data.owned||target.ownedProfileBorders||target.profile_data?.ownedProfileBorders||[]);
  const escCss=v=>String(v||"").replace(/[^#a-zA-Z0-9(),.% -]/g,"");
  const getEquipped=slot=>slot==="ring"?equippedRing:equippedFrame;
- const sampleAvatar=()=>avatar(target,"avatar mc-effect-preview-avatar").replace(/\\s+mc-profile-border-[a-z0-9-]+/gi,"");
+ const sampleAvatar=()=>avatar(target,"avatar mc-effect-preview-avatar").replace(/\s+mc-profile-border-[a-z0-9-]+/gi,"");
  const draw=()=>{
   const items=catalog.filter(x=>x.slot===tab),equipped=getEquipped(tab),chosen=catalog.find(x=>x.id===selected&&x.slot===tab)||items.find(x=>x.id===equipped)||items[0];
   const ringPreview=tab==="ring"?'<div class="mc-effect-live-avatar mc-effect-live-ring" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'">'+sampleAvatar()+'</div>':'<div class="mc-effect-live-frame" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'"><div class="mc-effect-frame-inner">'+sampleAvatar()+'<b>'+esc(target.displayName||target.username||"Your profile")+'</b><small>Profile preview</small></div></div>';
