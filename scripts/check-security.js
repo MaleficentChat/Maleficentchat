@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Newly registered users must never retain plaintext passwords in server memory.
+assert.match(server, /password:\s*await bcrypt\.hash\(password,10\),\s*passwordHash:undefined/);
+assert.doesNotMatch(server, /password:password,\s*passwordHash:\s*await bcrypt\.hash\(password,10\)/);
