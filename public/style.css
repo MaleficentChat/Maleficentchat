@@ -13711,3 +13711,17 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-frame-emerald{border-image:linear-gradient(145deg,#9affc9,#19c879,#075f3c) 1!important}
 .kp-public-profile.mc-profile-frame-frame-azure{border-image:linear-gradient(145deg,#8ae3ff,#129cff,#174d9b) 1!important}
 .kp-public-profile.mc-profile-frame-frame-gold{border-image:linear-gradient(145deg,#fff1a8,#d99b22,#7e5214) 1!important}
+
+/* Hard override: selected profile frame follows the equipped frame ID; no legacy default frame. */
+#modal .kp-public-profile[data-profile-frame="default"]{border:0!important;outline:0!important;box-shadow:none!important}
+#modal .kp-public-profile[data-profile-frame="default"]::before,
+#modal .kp-public-profile[data-profile-frame="default"]::after{content:none!important;display:none!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"]{position:relative!important;border:2px solid var(--mc-profile-frame-color)!important;border-image:none!important;border-radius:20px!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-profile-frame-color) 48%,transparent),0 0 24px color-mix(in srgb,var(--mc-profile-frame-color) 40%,transparent)!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"]::before{content:"✦"!important;display:block!important;position:absolute!important;top:-13px!important;left:50%!important;transform:translateX(-50%)!important;color:var(--mc-profile-frame-color)!important;font-size:23px!important;text-shadow:0 0 12px var(--mc-profile-frame-color)!important;pointer-events:none!important;z-index:100!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"]::after{content:""!important;display:block!important;position:absolute!important;inset:5px!important;border:1px solid color-mix(in srgb,var(--mc-profile-frame-color) 65%,transparent)!important;border-radius:15px!important;pointer-events:none!important;z-index:99!important}
+#modal .kp-public-profile[data-profile-frame="frame-crimson"]{--mc-profile-frame-color:#ff5268!important}
+#modal .kp-public-profile[data-profile-frame="frame-emerald"]{--mc-profile-frame-color:#42f59b!important}
+#modal .kp-public-profile[data-profile-frame="frame-azure"]{--mc-profile-frame-color:#39bfff!important}
+#modal .kp-public-profile[data-profile-frame="frame-gold"]{--mc-profile-frame-color:#ffd166!important}
+#modal .kp-public-profile[data-profile-frame="frame-violet"]{--mc-profile-frame-color:#c99cff!important}
+#modal .kp-public-profile[data-profile-frame="frame-silver"]{--mc-profile-frame-color:#e4efff!important}
