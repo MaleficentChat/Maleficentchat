@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Successful legacy plaintext login upgrades the stored password to bcrypt.
+assert.match(server, /Upgrade any legacy plaintext password to bcrypt[\s\S]*?bcrypt\.hash\(passwordInput,10\)[\s\S]*?UPDATE users SET password=\$1 WHERE id=\$2[\s\S]*?u\.password=migratedHash;u\.passwordHash=migratedHash/);
