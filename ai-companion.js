@@ -1,5 +1,5 @@
 "use strict";
-const ELIGIBLE = new Set(["PREMIUM","EMERALD","MOD","MODERATOR","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER","COMMISSOR","CHIEF_COMMISSOR"]);
+const ELIGIBLE = new Set(["VERIFIED","PREMIUM","EMERALD","MOD","MODERATOR","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER","COMMISSOR","CHIEF_COMMISSOR"]);
 const SUPERADMIN_PLUS = new Set(["SUPER_ADMIN","COMMISSOR","CHIEF_COMMISSOR","COOWNER","ELITE","OWNER","DEVELOPER"]);
 const DEFAULT_DAILY_LIMIT = Math.max(1, Math.min(500, Number(process.env.AI_COMPANION_DAILY_TEXT_LIMIT) || 80));
 const rank = user => { const value=String(user?.rank || "").toUpperCase().replace(/[\s-]+/g,"_"); return value==="SUPERADMIN"?"SUPER_ADMIN":value; };
