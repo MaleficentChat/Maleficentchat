@@ -1909,6 +1909,7 @@ app.post(
       });
     }
 
+    const registrationPasswordHash=await bcrypt.hash(password,10);
     const u={
       id:null,
       username,
@@ -1917,9 +1918,8 @@ app.post(
       dateOfBirth:normalizedDob,
       gender:normalizedGender,
 
-      password:
-        await bcrypt.hash(password,10),
-      passwordHash:undefined,
+      password:registrationPasswordHash,
+      passwordHash:registrationPasswordHash,
 
       rank:"MEMBER",
       verified:false,
