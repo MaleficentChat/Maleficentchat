@@ -13785,3 +13785,65 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .kp-public-profile .profile-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none!important}
 #modal .kp-public-profile .profile-tabs::-webkit-scrollbar{display:none!important}
 #modal .kp-public-profile .profile-tab{flex:0 0 auto!important;white-space:nowrap!important}
+
+/* Corrective profile effect pass: actual profile classes + selected frame ID. */
+#modal .kp-public-profile[data-profile-frame="default"],
+#modal .kp-public-profile.mc-profile-frame-frame-default{
+  border:1px solid rgba(145,165,185,.22)!important;
+  outline:none!important;box-shadow:none!important;animation:none!important;
+}
+#modal .kp-public-profile[data-profile-frame="default"]::before,
+#modal .kp-public-profile[data-profile-frame="default"]::after,
+#modal .kp-public-profile.mc-profile-frame-frame-default::before,
+#modal .kp-public-profile.mc-profile-frame-frame-default::after{
+  content:none!important;display:none!important;opacity:0!important;animation:none!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"],
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]{
+  border:2px solid var(--mc-profile-frame-color)!important;
+  border-image:none!important;outline:none!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--mc-profile-frame-color) 30%,transparent)!important;
+  animation:none!important;border-radius:18px!important;overflow:hidden!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"]::before,
+#modal .kp-public-profile[data-profile-frame^="frame-"]::after,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]::before,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]::after{content:none!important;display:none!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-name,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-rank,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tab,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row b,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row span,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-about-bio h3,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions button,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-name,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-rank,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-tab,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-info-row b,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-info-row span,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-about-bio h3,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-actions button{
+ color:var(--mc-profile-frame-color)!important;
+ text-shadow:0 0 5px color-mix(in srgb,var(--mc-profile-frame-color) 65%,transparent),0 0 12px color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tab.active,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions button,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-tab.active,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-actions button{
+ border-color:var(--mc-profile-frame-color)!important;box-shadow:0 0 5px color-mix(in srgb,var(--mc-profile-frame-color) 35%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-banner,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-info-row,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-tabs,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"] .profile-banner{
+ border-color:color-mix(in srgb,var(--mc-profile-frame-color) 42%,transparent)!important;
+}
+#modal .kp-public-profile .profile-banner{min-height:150px!important;box-sizing:border-box!important}
+#modal .kp-public-profile .profile-tabs{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none!important}
+#modal .kp-public-profile .profile-tabs::-webkit-scrollbar{display:none!important}
+#modal .kp-public-profile .profile-tab{flex:0 0 auto!important;white-space:nowrap!important}
+#modal .kp-public-profile .profile-info{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#modal .kp-public-profile .profile-info-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-width:0!important}
+#modal .kp-public-profile .profile-info-row b{flex:0 1 auto!important;min-width:0!important}
+#modal .kp-public-profile .profile-info-row span{flex:0 1 auto!important;min-width:0!important;text-align:right!important;overflow-wrap:anywhere!important}
