@@ -929,15 +929,11 @@ function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
   const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
-  const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
-  const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
-  const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
   return `
-    <div class="${cls}${borderClass}" data-user-id="${esc(u?.id||"")}">
+    <div class="${cls}" data-user-id="${esc(u?.id||"")}">
       ${src
         ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
-      ${borderId!=="default"?`<span class="mc-avatar-effect-orbit" aria-hidden="true"></span>`:""}
     </div>
   `;
 }
@@ -5114,7 +5110,7 @@ function renderUserProfileModal(user,data={}){
   modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
     <div class="profile-banner" ${bannerStyle}>
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
-      <div class="equipped-profile-frame ${frame?esc(frame.id):''}" title="${frame?esc(frame.name):'Profile avatar'}">${avatar({...user,profileBorderId:profileRingId},'avatar big-avatar mc-public-profile-avatar')}</div>
+      <div class="equipped-profile-frame" title="Profile avatar">${avatar(user,'avatar big-avatar mc-public-profile-avatar')}</div>
 
       <div class="profile-stats" ${user.profilePrivacyControls?.accountTab===false&&!isSelf?'hidden':''}><div class="profile-stat-group">${user.profilePrivacyControls?.levelXp===false&&!isSelf?'':`<span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>`}${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button><button type="button" class="mini profile-close-btn" id="profileCloseBtn" title="Close profile" aria-label="Close profile">×</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button><button type="button" class="mini profile-close-btn" id="profileCloseBtn" title="Close profile" aria-label="Close profile">×</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")||(user.isMalBot&&["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))) && (canAccessStaffTarget(user)|| (user.isMalBot&&["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
       <div class="profile-rank">${user.isAuroraBot?'🤖 AI Companion':user.isMalBot?'🤖 Chat Assistant':user.profilePrivacyControls?.rankBadge===false&&!isSelf?'':rank(user.rank)+(user.verified?' · ✓ Verified':'')}</div>
