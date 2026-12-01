@@ -557,3 +557,11 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const staffAccountRouteStart=server.indexOf("app.patch('/api/staff/user/:id/account',auth,(req,res)=>{");
+const staffAccountRouteEnd=server.indexOf("\napp.get('/api/staff/user/:id/feature-blocks'",staffAccountRouteStart);
+assert.ok(staffAccountRouteStart>=0&&staffAccountRouteEnd>staffAccountRouteStart,"staff account controls route must exist");
+const staffAccountRouteSource=server.slice(staffAccountRouteStart,staffAccountRouteEnd);
+assert.ok(staffAccountRouteSource.includes("if(!knownRank(target.rank)||!knownRank(actor.rank))"),"staff account controls must fail closed for unknown ranks");
+assert.ok(staffAccountRouteSource.includes("if(targetRank==='DEVELOPER'||target.username==='Maleficent')"),"staff account controls must protect the permanent Developer account for all edits");
+assert.ok(staffAccountRouteSource.includes("rankOrder[targetRank]>=rankOrder[actorRank]"),"staff account controls must compare normalized ranks");
