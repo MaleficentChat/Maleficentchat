@@ -4,6 +4,7 @@ const http=require("http");
 const path=require("path");
 const fs=require("fs");
 const crypto=require("crypto");
+const net=require("net");
 const webPush=require("web-push");
 const VAPID_PUBLIC_KEY=String(process.env.VAPID_PUBLIC_KEY||"").trim();
 const VAPID_PRIVATE_KEY=String(process.env.VAPID_PRIVATE_KEY||"").trim();
@@ -981,29 +982,18 @@ function current(req){
 
 function clientIp(req){
   const normalize=value=>String(value||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"");
-  const isPrivateOrLocal=value=>{
-    const ip=normalize(value).toLowerCase();
-    return !ip||ip==="unknown"||ip==="unavailable"||ip==="::1"||ip==="127.0.0.1"||
-      ip.startsWith("127.")||ip.startsWith("10.")||ip.startsWith("192.168.")||
-      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip.startsWith("169.254.")||
-      ip.startsWith("100.64.")||ip.startsWith("100.65.")||ip.startsWith("100.66.")||ip.startsWith("100.67.")||
-      ip.startsWith("fc")||ip.startsWith("fd")||ip.startsWith("fe80:")||
-      ip==="0.0.0.0"||ip.startsWith("192.0.2.")||ip.startsWith("198.51.100.")||ip.startsWith("203.0.113.");
+  const valid=value=>{
+    const ip=normalize(value);
+    return ip&&net.isIP(ip)?ip:"";
   };
-  // Render forwards the original client address through proxy headers. Prefer
-  // a public address from the forwarded chain instead of recording the
-  // hosting container's private address (for example 10.x.x.x).
-  // With trust proxy enabled, Express resolves req.ip from the forwarded chain.
-  // Prefer this canonical client address before independently reading proxy headers.
-  const forwarded=[
-    req.ip,
-    ...(Array.isArray(req.ips)?req.ips:[]),
-    req.headers["cf-connecting-ip"],
-    req.headers["x-real-ip"],
-    req.headers["x-forwarded-for"],
-    req.socket?.remoteAddress
-  ].flatMap(value=>String(value||"").split(",").map(normalize)).filter(Boolean);
-  return forwarded.find(ip=>!isPrivateOrLocal(ip))||forwarded[0]||"unknown";
+  // Railway's public HTTP edge overwrites X-Real-IP with the observed client
+  // address. Do not select arbitrary client-supplied XFF/CF headers for
+  // security-sensitive rate limits or IP-history matching.
+  const edgeIp=valid(req.headers["x-real-ip"]);
+  if(edgeIp)return edgeIp;
+  // Without a verified edge header, fall back to the actual socket peer.
+  // Private-network callers cannot establish identity by supplying headers.
+  return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){
   const ip=String(clientIp(req)||"unknown");
