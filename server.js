@@ -1214,7 +1214,9 @@ const maintenanceDisableAttempts=new Map();
 app.post("/api/under-construction/disable",express.json(),async(req,res)=>{
   try{
     const ip=clientIp(req)||"unknown",now=Date.now();
-    const attemptState=maintenanceDisableAttempts.get(ip)||{failures:0,blockedUntil:0};
+    const attemptState=maintenanceDisableAttempts.get(ip)||{failures:0,blockedUntil:0,lastAttempt:0};
+    if(now-Number(attemptState.lastAttempt||0)>15*60*1000){attemptState.failures=0;attemptState.blockedUntil=0;}
+    attemptState.lastAttempt=now;
     if(attemptState.blockedUntil>now){
       res.set("Retry-After",String(Math.ceil((attemptState.blockedUntil-now)/1000)));
       return res.status(429).json({error:"Too many incorrect shutdown codes. Please wait before trying again."});
@@ -1236,6 +1238,9 @@ app.post("/api/under-construction/disable",express.json(),async(req,res)=>{
       attemptState.failures+=1;
       if(attemptState.failures>=5){attemptState.blockedUntil=Date.now()+15*60*1000;attemptState.failures=0;}
       maintenanceDisableAttempts.set(ip,attemptState);
+      if(maintenanceDisableAttempts.size>10000){
+        for(const [key,state] of maintenanceDisableAttempts){if(now-Number(state.lastAttempt||0)>15*60*1000&&Number(state.blockedUntil||0)<=now)maintenanceDisableAttempts.delete(key);}
+      }
       return res.status(attemptState.blockedUntil>0?429:403).json({error:attemptState.blockedUntil>0?"Too many incorrect shutdown codes. Please wait before trying again.":"Incorrect shutdown code. The site is still under construction."});
     }
     maintenanceDisableAttempts.delete(ip);
