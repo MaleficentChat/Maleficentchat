@@ -7623,6 +7623,13 @@ io.on(
         const storedVersion=Number(versionResult.rows[0]?.auth_token_version||0);
         if(!versionResult.rowCount||Number(claims.ver||0)!==storedVersion){ack({ok:false,error:"Session expired"});return socket.disconnect(true);}
         u.authTokenVersion=storedVersion;
+        // Socket authentication must enforce the same account restrictions as HTTP auth.
+        if(u.banned===true){ack({ok:false,error:"You have been banned",reason:u.banReason||"Community rules"});return socket.disconnect(true);}
+        if(u.kickedUntil&&Number(u.kickedUntil)>Date.now()){ack({ok:false,error:"You have been kicked",reason:u.kickReason||"Community rules"});return socket.disconnect(true);}
+        const networkDecision=await networkAccessDecision(socket.request,u);
+        if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason||"Network access is restricted."});return socket.disconnect(true);}
+        const construction=db.settings?.under_construction||{};
+        if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank))){ack({ok:false,error:"The site is under construction."});return socket.disconnect(true);}
 
         const previousUserId=String(socket.data.userId||"");
         if(previousUserId&&previousUserId!==userId){
