@@ -13929,3 +13929,21 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  color:#fff!important;border-color:var(--mc-profile-frame-color)!important;
  box-shadow:0 0 9px color-mix(in srgb,var(--mc-profile-frame-color) 48%,transparent),0 0 16px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
 }
+
+/* Equipped profile frame: ensure the outer modal border and its glow use the selected frame colour. */
+#modal .kp-public-profile[data-profile-frame="frame-orange"],
+#modal .kp-public-profile.mc-profile-frame-frame-orange,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-orange"]{--mc-profile-frame-color:#ff9d4d!important}
+#modal .kp-public-profile[data-profile-frame^="frame-"],
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]{
+ border-color:var(--mc-profile-frame-color)!important;
+ outline-color:var(--mc-profile-frame-color)!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--mc-profile-frame-color) 30%,transparent),0 0 18px color-mix(in srgb,var(--mc-profile-frame-color) 34%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"]::before,
+#modal .kp-public-profile[data-profile-frame^="frame-"]::after,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]::before,
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]::after{
+ border-color:color-mix(in srgb,var(--mc-profile-frame-color) 55%,transparent)!important;
+ box-shadow:0 0 10px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
+}
