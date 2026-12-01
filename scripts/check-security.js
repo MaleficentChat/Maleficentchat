@@ -557,3 +557,12 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const featureGrantAllowedStart=server.indexOf("function featureGrantAllowed(u,key){");
+const featureGrantAllowedEnd=server.indexOf("\\napp.get('/api/owner/feature-grants'",featureGrantAllowedStart);
+assert.ok(featureGrantAllowedStart>=0&&featureGrantAllowedEnd>featureGrantAllowedStart,"featureGrantAllowed helper must exist");
+const featureGrantAllowedSource=server.slice(featureGrantAllowedStart,featureGrantAllowedEnd);
+assert.match(featureGrantAllowedSource,/rankName==='DEVELOPER'\\|\\|\\(u\\.username===DEFAULT_OWNER&&rankName==='OWNER'\\)/,
+  "Owner username alone must not bypass feature grant checks without Owner rank");
+assert.doesNotMatch(featureGrantAllowedSource,/rankName==='DEVELOPER'\\|\\|u\\.username===DEFAULT_OWNER/,
+  "featureGrantAllowed must not grant an unconditional username-based Owner bypass");
