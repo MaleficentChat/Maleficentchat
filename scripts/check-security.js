@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Room-password guesses are limited per user and room.
+assert.match(server, /const roomPasswordAttemptWindows = new Map\(\)/);
+assert.match(server, /attemptKey=String\(u\.id\)\+":"\+String\(r\.id\)[\s\S]*?failures\.length>=5[\s\S]*?blockedUntil=now\+15\*60\*1000[\s\S]*?status\(429\)/);
