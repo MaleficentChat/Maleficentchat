@@ -6281,7 +6281,7 @@ app.post('/api/profile-borders/equip',auth,async(req,res)=>{
   const q=await client.query("SELECT profile_data FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
   if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
   const pd=q.rows[0].profile_data||{},owned=Array.isArray(pd.ownedProfileBorders)?pd.ownedProfileBorders:[];
-  if(borderId!=="default"&&!owned.includes(borderId)){await client.query("ROLLBACK");return res.status(403).json({error:"You do not own this border."});}
+  if(borderId!=="default"&&!owned.includes(borderId)&&Number(PROFILE_BORDER_CATALOG.find(x=>x.id===borderId)?.price||0)>0){await client.query("ROLLBACK");return res.status(403).json({error:"You do not own this border."});}
   await client.query("UPDATE users SET profile_data=profile_data || $1::jsonb WHERE id=$2",[JSON.stringify(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId}),Number(u.id)]);
   await client.query("COMMIT");
   if(effectSlot==="frame"){u.profileFrameId=borderId;}else{u.profileBorderId=borderId;}u.ownedProfileBorders=owned;u.profile_data={...(u.profile_data||{}),...(effectSlot==="frame"?{profileFrameId:borderId}:{profileBorderId:borderId}),ownedProfileBorders:owned};
