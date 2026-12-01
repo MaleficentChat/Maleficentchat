@@ -557,3 +557,17 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const shutdownStart=server.indexOf('app.post("/api/under-construction/disable"');
+const shutdownEnd=server.indexOf("\n});",shutdownStart);
+assert.ok(shutdownStart>=0&&shutdownEnd>shutdownStart,"public maintenance shutdown endpoint must exist");
+const shutdownRoute=server.slice(shutdownStart,shutdownEnd);
+assert.match(shutdownRoute,/maintenanceDisableAttempts\.get\(ip\)[\s\S]*blockedUntil>now/,
+  "maintenance shutdown-code attempts must be throttled before expensive verification");
+assert.match(shutdownRoute,/attemptState\.failures\+=1[\s\S]*failures>=5[\s\S]*15\*60\*1000/,
+  "five incorrect shutdown codes must trigger a 15-minute cooldown");
+assert.match(shutdownRoute,/crypto\.timingSafeEqual/,
+  "maintenance shutdown code comparison must remain timing-safe");
+assert.match(shutdownRoute,/maintenanceDisableAttempts\.delete\(ip\)/,
+  "successful shutdown-code verification must clear the failed-attempt counter");
+console.log("Maintenance shutdown-code throttling regression checks passed.");
