@@ -2393,8 +2393,7 @@ app.get(
     ).toLowerCase();
 
     const viewer=current(req);
-    const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&
-      (rankOrder[viewer.rank]??-1)>(rankOrder[target?.rank]??-1);
+    const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&canAccessStaffTarget(viewer,target);
     let arr=db.users
       .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
