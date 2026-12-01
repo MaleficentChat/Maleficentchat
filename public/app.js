@@ -2537,7 +2537,7 @@ async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   loadNameStickerShop("mcNameStickerShop",targetUser);
 }
 
-async function openProfileEffects(targetUser=null){toast("All profile effects are temporarily disabled.");return;}
+
 
 function openUsernameStudio(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
@@ -6886,7 +6886,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove the music on your profile',show:self&&!isAuroraTarget},
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Effects',desc:'Profile effects are temporarily disabled',show:false},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Effects',desc:'Choose static glowing rings and colored profile borders',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
