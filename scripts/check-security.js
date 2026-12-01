@@ -560,5 +560,5 @@ for(const id of developerNetworkHandlerIds){
 
 
 // Newly registered users must never retain plaintext passwords in server memory.
-assert.match(server, /password:\s*await bcrypt\.hash\(password,10\),\s*passwordHash:undefined/);
+assert.match(server, /const registrationPasswordHash=await bcrypt\.hash\(password,10\)[\s\S]*?password:registrationPasswordHash,\s*passwordHash:registrationPasswordHash/);
 assert.doesNotMatch(server, /password:password,\s*passwordHash:\s*await bcrypt\.hash\(password,10\)/);
