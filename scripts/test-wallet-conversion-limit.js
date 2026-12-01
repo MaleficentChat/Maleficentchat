@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const server=fs.readFileSync("server.js","utf8");
+const start=server.indexOf("async function convertDiamonds");
+const end=server.indexOf("\nfunction safeUser",start);
+const helper=server.slice(start,end);
+assert.ok(helper.includes("COALESCE(gold,0) <= 2147483647 - $2"),"conversion must guard the 32-bit Gold column before incrementing");
+assert.ok(helper.includes("goldLimitReached"),"report Gold capacity separately from insufficient Diamonds");
+assert.ok(server.includes("Your Gold balance is at its storage limit."),"the API should return a clear validation error instead of a database overflow");
+console.log("Diamond conversion Gold-limit regression checks passed.");
