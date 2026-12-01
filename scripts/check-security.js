@@ -571,3 +571,6 @@ assert.match(shutdownRoute,/crypto\.timingSafeEqual/,
 assert.match(shutdownRoute,/maintenanceDisableAttempts\.delete\(ip\)/,
   "successful shutdown-code verification must clear the failed-attempt counter");
 console.log("Maintenance shutdown-code throttling regression checks passed.");
+
+
+assert.match(server, /maintenanceDisableAttempts\.size>10000[\s\S]*?lastAttempt[\s\S]*?15\*60\*1000/);
