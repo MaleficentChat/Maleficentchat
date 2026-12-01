@@ -7167,6 +7167,8 @@ app.post('/api/reports',auth,async(req,res)=>{
 app.post("/api/report",auth,async(req,res)=>{
   const reporter=current(req), reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
   if(!reported||!convo)return res.status(400).json({error:"Reported user and conversation user are required."});
+  if(String(reported.id)===String(convo.id))return res.status(400).json({error:"A private-message report requires two distinct participants."});
+  if(String(reporter.id)!==String(reported.id)&&String(reporter.id)!==String(convo.id))return res.status(403).json({error:"You can report only a conversation you participated in."});
   const reportId=id(), reason=cleanText(req.body.reason).slice(0,500)||"Private message report";
   const q=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
   const data={id:reportId,reporter:reporter.id,reportedUserId:reported.id,conversationUserId:convo.id,reason,status:"OPEN",time:Date.now(),kind:"private_message"};
