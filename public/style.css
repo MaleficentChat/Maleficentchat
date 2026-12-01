@@ -13847,3 +13847,37 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .kp-public-profile .profile-info-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-width:0!important}
 #modal .kp-public-profile .profile-info-row b{flex:0 1 auto!important;min-width:0!important}
 #modal .kp-public-profile .profile-info-row span{flex:0 1 auto!important;min-width:0!important;text-align:right!important;overflow-wrap:anywhere!important}
+
+/* Last-mile fix: bind all profile-border visuals to the equipped frame color. */
+#modal .profile-modal[data-profile-frame="frame-azure"]{--mc-profile-frame-color:#61dcff!important}
+#modal .profile-modal[data-profile-frame="frame-violet"]{--mc-profile-frame-color:#df8cff!important}
+#modal .profile-modal[data-profile-frame="frame-emerald"]{--mc-profile-frame-color:#61ffb1!important}
+#modal .profile-modal[data-profile-frame="frame-gold"]{--mc-profile-frame-color:#ffbf57!important}
+#modal .profile-modal[data-profile-frame="frame-crimson"]{--mc-profile-frame-color:#ff718e!important}
+#modal .profile-modal[data-profile-frame="frame-silver"]{--mc-profile-frame-color:#f2f5ff!important}
+#modal .profile-modal[data-profile-frame^="frame-"]{
+ border:2px solid var(--mc-profile-frame-color)!important;
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
+}
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-name,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-rank,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tab,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-info-row,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-info-row *,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-about-bio *,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-actions *,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-stat{
+ color:var(--mc-profile-frame-color)!important;
+ text-shadow:0 0 6px color-mix(in srgb,var(--mc-profile-frame-color) 58%,transparent),0 0 14px color-mix(in srgb,var(--mc-profile-frame-color) 32%,transparent)!important;
+}
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-banner,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-info-row,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-actions{
+ border-color:color-mix(in srgb,var(--mc-profile-frame-color) 48%,transparent)!important;
+}
+#modal .profile-modal[data-profile-frame="default"]{
+ border:1px solid rgba(145,165,185,.18)!important;box-shadow:none!important;outline:none!important;animation:none!important;
+}
+#modal .profile-modal[data-profile-frame="default"]::before,
+#modal .profile-modal[data-profile-frame="default"]::after{display:none!important;content:none!important}
