@@ -5350,7 +5350,7 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
   try{
     const actor=current(req), target=findUser(req.params.id);
     if(!target)return res.status(404).json({error:'User not found'});
-    if(!hasRank(actor,'MOD')||String(target.id)===String(actor.id)||rankOrder[rankSystem.normalize(target.rank)]>=rankOrder[rankSystem.normalize(actor.rank)]){
+    if(!hasRank(actor,'MOD')||!canAccessStaffTarget(actor,target)){
       return res.status(403).json({error:'Staff permission required to view these insights.'});
     }
     const targetIps=await pool.query('SELECT DISTINCT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1',[Number(target.id)]);
@@ -8230,7 +8230,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  res.json({user:profile,email:(hasRank(u,'MOD')&&v.id!==u.id&&rankOrder[v.rank]<rankOrder[u.rank])?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
+  res.json({user:profile,email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
