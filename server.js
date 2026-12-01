@@ -6941,7 +6941,7 @@ app.patch('/api/staff/user/:id/password',auth,async(req,res)=>{
   if(!featureGrantAllowed(actor,'change_password'))return res.status(403).json({error:'Password change permission has not been granted.'});
   if(rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
   const password=String(req.body.password||'');if(password.length<8)return res.status(400).json({error:'New password must be at least 8 characters.'});
-  target.password=await bcrypt.hash(password,10);target.passwordHash=target.password;const updated=await pool.query('UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version',[target.password,Number(target.id)]);target.authTokenVersion=Number(updated.rows[0]?.auth_token_version||0);await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(target.id)]);io.in("user:"+target.id).disconnectSockets(true);save();res.json({ok:true});
+  target.password=await bcrypt.hash(password,10);target.passwordHash=target.password;const updated=await pool.query('UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version',[target.password,Number(target.id)]);target.authTokenVersion=Number(updated.rows[0]?.auth_token_version||0);await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(target.id)]);await pool.query("DELETE FROM native_device_tokens WHERE user_id=$1",[Number(target.id)]);io.in("user:"+target.id).disconnectSockets(true);save();res.json({ok:true});
 });
 app.get('/api/staff/user/:id/email-history',auth,(req,res)=>{const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found'});if(!featureGrantAllowed(actor,'edit_email')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'Email history permission required.'});res.json({email:target.email||'',history:target.emailHistory||[]});});
 app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
@@ -8583,6 +8583,7 @@ app.post('/api/password/change',auth,async(req,res)=>{
     const changed=await pool.query("UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version",[hash,Number(u.id)]);
     u.authTokenVersion=Number(changed.rows[0]?.auth_token_version||0);
     await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
+    await pool.query("DELETE FROM native_device_tokens WHERE user_id=$1",[Number(u.id)]);
     io.in("user:"+u.id).disconnectSockets(true);
     u.password=hash;u.passwordHash=hash;
     await persistState(db);
