@@ -845,7 +845,7 @@ async function openProfileEffects(targetUser=null){
  let tab="ring",selected="",equippedRing=data.equipped||target.profileBorderId||target.profile_data?.profileBorderId||"default",equippedFrame=data.frameEquipped||target.profileFrameId||target.profile_data?.profileFrameId||"default",owned=new Set(data.owned||target.ownedProfileBorders||target.profile_data?.ownedProfileBorders||[]);
  const escCss=v=>String(v||"").replace(/[^#a-zA-Z0-9(),.% -]/g,"");
  const getEquipped=slot=>slot==="ring"?equippedRing:equippedFrame;
- const sampleAvatar=()=>avatar(target,"avatar mc-effect-preview-avatar");
+ const sampleAvatar=()=>avatar(target,"avatar mc-effect-preview-avatar").replace(/\\s+mc-profile-border-[a-z0-9-]+/gi,"");
  const draw=()=>{
   const items=catalog.filter(x=>x.slot===tab),equipped=getEquipped(tab),chosen=catalog.find(x=>x.id===selected&&x.slot===tab)||items.find(x=>x.id===equipped)||items[0];
   const ringPreview=tab==="ring"?'<div class="mc-effect-live-avatar mc-effect-live-ring" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'">'+sampleAvatar()+'</div>':'<div class="mc-effect-live-frame" style="--fx-color:'+chosen.color+';--fx-shadow:'+chosen.shadow+'"><div class="mc-effect-frame-inner">'+sampleAvatar()+'<b>'+esc(target.displayName||target.username||"Your profile")+'</b><small>Profile preview</small></div></div>';
@@ -862,7 +862,7 @@ async function openProfileEffects(targetUser=null){
    else {let r;if(id!=="default"&&!owned.has(id)){r=await api("/api/profile-borders/purchase",{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot})});owned=new Set(r.owned||[...owned,id]);}else r=await api("/api/profile-borders/equip",{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot})});if(r.equipped!==id)throw new Error("Server did not confirm effect.");}
    if(slot==="ring"){equippedRing=id;target.profileBorderId=id;target.profile_data={...(target.profile_data||{}),profileBorderId:id};}else{equippedFrame=id;target.profileFrameId=id;target.profile_data={...(target.profile_data||{}),profileFrameId:id};}
    if(self){state.user.profileBorderId=equippedRing;state.user.profileFrameId=equippedFrame;state.user.profile_data={...(state.user.profile_data||{}),profileBorderId:equippedRing,profileFrameId:equippedFrame};state.user.ownedProfileBorders=[...owned];}
-   toast(id==="default"?"Effect removed.":"Profile effect applied!");draw();
+   toast(id==="default"?"Effect removed.":"Profile effect applied!");closeModal();await openUser(target.id||target.userId||target._id);
   }catch(e){toast(e.message||"Could not apply effect.");if(btn)btn.disabled=false;}};
   mcGetById("mcEffectApply").onclick=()=>apply(chosen.id);
   mcGetById("mcEffectRemove").onclick=()=>apply("default");
