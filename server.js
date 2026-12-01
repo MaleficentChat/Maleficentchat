@@ -3635,7 +3635,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Aurora only joins when directly mentioned or when a member replies/quotes her.
       // Ordinary room messages and quotes of other members must not trigger her.
       if(!anonymousMode){
-        const auroraMention=/(?:^|[.!?]\s|,\s)(?:hey\s+)?@?aurora\b/i.test(String(text||"")) || /@aurora\b/i.test(String(text||"")) || /,\s*@?aurora\s*[.!?]*$/i.test(String(text||""));
+        const auroraMention=/(?:^|[.!?]\s|,\s)(?:hey\s+|hi\s+|hello\s+|yo\s+)?@?aurora\b/i.test(String(text||"")) || /@aurora\b/i.test(String(text||"")) || /\b(?:hey|hi|hello|yo)\s+@?aurora\b/i.test(String(text||"")) || /,\s*@?aurora\s*[.!?]*$/i.test(String(text||""));
         const quotedId=String(m.replyTo||"");
         let quotedAurora=null;
         if(quotedId){
