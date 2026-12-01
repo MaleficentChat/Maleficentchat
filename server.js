@@ -1628,7 +1628,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     if(profilePhotoOwner){
       const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
       const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
-      if(profilePhotoOwner.hideMode&&!isOwner)return res.sendStatus(404);
+      if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner)return res.sendStatus(404);}
       if(privacy.photos===false||controls.photosTab===false){
         if(!viewer||!isOwner)return res.sendStatus(404);
         privateMedia=true;
