@@ -557,3 +557,7 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Private-message reports must be for a conversation the reporter participated in.
+assert.match(server, /api\/report[\s\S]*?reported\.id\)===String\(convo\.id\)[\s\S]*?reporter\.id\)!==String\(reported\.id\)[\s\S]*?reporter\.id\)!==String\(convo\.id\)[\s\S]*?conversation you participated in/);
