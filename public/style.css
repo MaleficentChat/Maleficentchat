@@ -13675,3 +13675,39 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  #notificationDropdown .notification-dropdown-actions{flex-direction:row!important;gap:3px!important}
  #notificationDropdown .notification-dropdown-actions button{width:26px!important;min-width:26px!important;height:26px!important}
 }
+
+/* Premium ornamental profile frames. Ring cosmetics intentionally untouched. */
+.mc-border-style-preview,.mc-border-mini{position:relative;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#071222,#101d31);box-sizing:border-box}
+.mc-border-style-preview{width:min(100%,330px);min-height:238px;padding:10px 12px 12px;margin:8px auto 4px;isolation:isolate}
+.mc-border-style-preview:before{content:"";position:absolute;inset:3px;border:1px solid var(--frame-color);border-radius:12px;box-shadow:inset 0 0 18px color-mix(in srgb,var(--frame-color) 22%,transparent),0 0 18px color-mix(in srgb,var(--frame-color) 40%,transparent);pointer-events:none;z-index:-1}
+.mc-border-style-preview:after{content:"✦";position:absolute;top:-4px;left:50%;transform:translateX(-50%);font-size:26px;color:var(--frame-color);text-shadow:0 0 12px var(--frame-color);pointer-events:none}
+.mc-border-preview-top{display:flex;align-items:center;gap:12px;padding:17px 8px 12px;border-bottom:1px solid color-mix(in srgb,var(--frame-color) 35%,transparent)}
+.mc-border-preview-avatar{width:58px;height:58px;border-radius:14px;overflow:hidden;border:2px solid var(--frame-color);box-shadow:0 0 12px color-mix(in srgb,var(--frame-color) 65%,transparent);flex:0 0 58px}
+.mc-border-preview-avatar img{width:100%;height:100%;object-fit:cover}
+.mc-border-preview-top strong{display:block;color:var(--frame-color);font-size:15px}.mc-border-preview-top small{display:block;color:#b8c8da;font-size:10px}.mc-border-preview-top b{font-size:11px;color:#5bcaff}
+.mc-border-preview-tabs{display:flex;justify-content:space-around;padding:10px 3px;color:var(--frame-color);font-size:10px;font-weight:800;border-bottom:1px solid color-mix(in srgb,var(--frame-color) 24%,transparent)}
+.mc-border-preview-details{display:grid;gap:7px;padding:9px 4px;color:#c4d2e3;font-size:10px}.mc-border-preview-details span{display:flex;justify-content:space-between}.mc-border-preview-details b{color:#e9f2ff}
+.mc-border-preview-frame-crimson,.mc-border-preview-frame-crimson.mc-border-mini{--frame-color:#ff5268;border:2px solid #ff5268;box-shadow:0 0 0 3px #531324,0 0 22px #ff526855}
+.mc-border-preview-frame-emerald,.mc-border-preview-frame-emerald.mc-border-mini{--frame-color:#42f59b;border:2px solid #42f59b;box-shadow:0 0 0 3px #0c452e,0 0 22px #42f59b55}
+.mc-border-preview-frame-azure,.mc-border-preview-frame-azure.mc-border-mini{--frame-color:#39bfff;border:2px solid #39bfff;box-shadow:0 0 0 3px #12335e,0 0 22px #39bfff66}
+.mc-border-preview-frame-gold,.mc-border-preview-frame-gold.mc-border-mini{--frame-color:#ffd166;border:2px solid #ffd166;box-shadow:0 0 0 3px #5d4313,0 0 22px #ffd16666}
+.mc-border-preview-frame-violet,.mc-border-preview-frame-violet.mc-border-mini{--frame-color:#c99cff;border:2px solid #c99cff;box-shadow:0 0 0 3px #38205f,0 0 20px #c99cff55}
+.mc-border-preview-frame-silver,.mc-border-preview-frame-silver.mc-border-mini{--frame-color:#e4efff;border:2px solid #e4efff;box-shadow:0 0 0 3px #43546d,0 0 20px #e4efff55}
+.mc-border-mini{height:46px;display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+.mc-border-mini-star{font-size:22px;color:var(--frame-color);text-shadow:0 0 12px var(--frame-color)}
+.mc-border-style-preview.mc-border-preview-frame-crimson{background:linear-gradient(145deg,#210a14,#0d1525);animation:mcFramePulse 3.1s ease-in-out infinite}
+.mc-border-style-preview.mc-border-preview-frame-emerald{background:linear-gradient(145deg,#06251a,#0d1525);animation:mcFramePulse 3.6s ease-in-out infinite}
+.mc-border-style-preview.mc-border-preview-frame-azure{background:linear-gradient(145deg,#071d3a,#0d1525);animation:mcFramePulse 2.7s ease-in-out infinite}
+.mc-border-style-preview.mc-border-preview-frame-gold{background:linear-gradient(145deg,#2b1e08,#0d1525);animation:mcFramePulse 4s ease-in-out infinite}
+.mc-border-style-preview.mc-border-preview-frame-violet{background:linear-gradient(145deg,#211034,#0d1525)}
+.mc-border-style-preview.mc-border-preview-frame-silver{background:linear-gradient(145deg,#202b3b,#0d1525)}
+@keyframes mcFramePulse{0%,100%{filter:brightness(.96)}50%{filter:brightness(1.16)}}
+.mc-effects-preview:has(.mc-border-style-preview){padding:12px 8px!important}
+.mc-effects-grid .mc-border-mini{width:100%}
+.mc-profile-frame-frame-crimson{--mc-profile-frame-color:#ff5268!important}.mc-profile-frame-frame-emerald{--mc-profile-frame-color:#42f59b!important}.mc-profile-frame-frame-azure{--mc-profile-frame-color:#39bfff!important}.mc-profile-frame-frame-gold{--mc-profile-frame-color:#ffd166!important}.mc-profile-frame-frame-violet{--mc-profile-frame-color:#c99cff!important}.mc-profile-frame-frame-silver{--mc-profile-frame-color:#e4efff!important}
+.kp-public-profile[class*="mc-profile-frame-frame-"]{position:relative!important;border:2px solid var(--mc-profile-frame-color)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent),0 0 24px color-mix(in srgb,var(--mc-profile-frame-color) 35%,transparent)!important}
+.kp-public-profile[class*="mc-profile-frame-frame-"]:before{content:"✦";position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:24px;color:var(--mc-profile-frame-color);text-shadow:0 0 12px var(--mc-profile-frame-color);z-index:30;pointer-events:none}
+.kp-public-profile.mc-profile-frame-frame-crimson{border-image:linear-gradient(145deg,#ff8b9a,#ff3d59,#7b1d35) 1!important}
+.kp-public-profile.mc-profile-frame-frame-emerald{border-image:linear-gradient(145deg,#9affc9,#19c879,#075f3c) 1!important}
+.kp-public-profile.mc-profile-frame-frame-azure{border-image:linear-gradient(145deg,#8ae3ff,#129cff,#174d9b) 1!important}
+.kp-public-profile.mc-profile-frame-frame-gold{border-image:linear-gradient(145deg,#fff1a8,#d99b22,#7e5214) 1!important}
