@@ -13725,3 +13725,63 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .kp-public-profile[data-profile-frame="frame-gold"]{--mc-profile-frame-color:#ffd166!important}
 #modal .kp-public-profile[data-profile-frame="frame-violet"]{--mc-profile-frame-color:#c99cff!important}
 #modal .kp-public-profile[data-profile-frame="frame-silver"]{--mc-profile-frame-color:#e4efff!important}
+
+/* Profile frame cleanup: neutral default, themed only when a border is equipped. */
+#modal #modalBody>.kp-public-profile[data-profile-frame="default"],
+#modal .kp-public-profile[data-profile-frame="default"]{
+  border:1px solid rgba(190,205,220,.18)!important;
+  outline:0!important;box-shadow:none!important;filter:none!important;
+  animation:none!important;background-image:none!important;
+}
+#modal .kp-public-profile[data-profile-frame="default"]::before,
+#modal .kp-public-profile[data-profile-frame="default"]::after{
+  content:none!important;display:none!important;opacity:0!important;animation:none!important;
+}
+#modal .kp-public-profile[data-profile-frame="default"] .profile-banner,
+#modal .kp-public-profile[data-profile-frame="default"] .profile-tabs,
+#modal .kp-public-profile[data-profile-frame="default"] .profile-info,
+#modal .kp-public-profile[data-profile-frame="default"] .profile-actions{
+  border-color:rgba(190,205,220,.16)!important;box-shadow:none!important;filter:none!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"]{
+  border:2px solid var(--mc-profile-frame-color)!important;border-image:none!important;
+  outline:0!important;box-shadow:none!important;filter:none!important;animation:none!important;
+  border-radius:18px!important;overflow:hidden!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"]::before,
+#modal .kp-public-profile[data-profile-frame^="frame-"]::after{
+  content:none!important;display:none!important;animation:none!important;box-shadow:none!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-name,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-rank,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tab,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row .label,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row .icon,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions button,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-about-title{
+  color:var(--mc-profile-frame-color)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tab.active,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions button{
+  border-color:var(--mc-profile-frame-color)!important;box-shadow:none!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info-row,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions{
+  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-banner{
+  border-bottom:1px solid color-mix(in srgb,var(--mc-profile-frame-color) 38%,transparent)!important;
+}
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-info,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-tabs,
+#modal .kp-public-profile[data-profile-frame^="frame-"] .profile-actions{
+  box-shadow:none!important;filter:none!important;
+}
+#modal .kp-public-profile .profile-banner,
+#modal .kp-public-profile .profile-tabs,
+#modal .kp-public-profile .profile-info,
+#modal .kp-public-profile .profile-actions{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#modal .kp-public-profile .profile-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none!important}
+#modal .kp-public-profile .profile-tabs::-webkit-scrollbar{display:none!important}
+#modal .kp-public-profile .profile-tab{flex:0 0 auto!important;white-space:nowrap!important}
