@@ -13555,3 +13555,8 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 /* Hard removal of the unwanted profile-avatar orbit decoration. */
 .mc-avatar-effect-orbit,.mc-profile-border-orbit::before,.mc-profile-border-orbit::after,#modal:has(.profile-modal) .mc-avatar-effect-orbit,#modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit{display:none!important;content:none!important;animation:none!important;box-shadow:none!important;border:0!important;}
+
+/* Remove residual equipped orbit ring styling around profile avatar. */
+.mc-profile-border-orbit,.mc-profile-frame-orbit,.avatar.mc-profile-border-orbit,.equipped-profile-frame:has(.mc-profile-border-orbit){border:0!important;outline:0!important;box-shadow:none!important;background:none!important;}
+#modal:has(.profile-modal) .equipped-profile-frame{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;}
+#modal:has(.profile-modal) .equipped-profile-frame>.avatar{border:0!important;outline:0!important;box-shadow:none!important;}
