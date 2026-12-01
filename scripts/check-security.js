@@ -549,3 +549,10 @@ assert.match(clientIpSource,/net\\.isIP/,"client IPs must be syntactically valid
 assert.match(clientIpSource,/req\\.headers\\["x-real-ip"\\]/,"Railway edge X-Real-IP must be the trusted public client address");
 assert.match(clientIpSource,/req\\.socket\\?\\.remoteAddress/,"resolver must fall back to the socket peer when no verified edge IP exists");
 assert.doesNotMatch(clientIpSource,/x-forwarded-for|cf-connecting-ip|req\\.ip/i,"resolver must not trust raw forwarded-IP headers");
+
+const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPolicyForm","devNetworkAccountForm","devIpLookupForm"];
+for(const id of developerNetworkHandlerIds){
+  const listenerPattern=new RegExp("mcGetById\\\\(['\\\\\"]"+id+"['\\\\\"]\\\\)\\\\?\\\\.addEventListener\\\\(","g");
+  const listenerCount=(activeClient.match(listenerPattern)||[]).length;
+  assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
+}
