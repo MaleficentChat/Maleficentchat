@@ -7505,6 +7505,16 @@ io.on(
     socket.use((packet,next)=>{
       const userId=String(socket.data.userId||"");
       if(!userId)return next();
+      const activeUser=findUser(userId);
+      if(activeUser?.banned===true||(activeUser?.kickedUntil&&Number(activeUser.kickedUntil)>Date.now())){
+        socket.disconnect(true);
+        return next(new Error("Account restriction active"));
+      }
+      const construction=db.settings?.under_construction||{};
+      if(construction.enabled===true&&activeUser&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(activeUser.rank))){
+        socket.disconnect(true);
+        return next(new Error("Site is under construction"));
+      }
       const checkedAt=Number(socket.data.authVersionCheckedAt||0),now=Date.now();
       if(now-checkedAt<5000)return next();
       pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(userId)]).then(result=>{
