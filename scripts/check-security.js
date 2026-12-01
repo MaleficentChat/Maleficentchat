@@ -561,3 +561,7 @@ for(const id of developerNetworkHandlerIds){
 
 // Socket authentication enforces HTTP account restrictions before joining rooms.
 assert.match(server, /Socket authentication must enforce the same account restrictions[\s\S]*?u\.banned===true[\s\S]*?u\.kickedUntil[\s\S]*?networkAccessDecision\(socket\.request,u\)[\s\S]*?under_construction[\s\S]*?socket\.disconnect\(true\)/);
+
+
+// Active sockets are rechecked for bans, kicks, and maintenance before each packet.
+assert.match(server, /const activeUser=findUser\(userId\)[\s\S]*?activeUser\?\.banned===true[\s\S]*?activeUser\?\.kickedUntil[\s\S]*?under_construction[\s\S]*?socket\.disconnect\(true\)/);
