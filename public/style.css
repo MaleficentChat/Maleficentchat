@@ -13626,3 +13626,13 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .avatar.mc-profile-border-ring-emerald{border:3px solid #61ffb1!important;box-shadow:0 0 0 3px #105b3c,0 0 14px #61ffb1!important;animation:none!important}
 #modal .avatar.mc-profile-border-ring-ruby{border:3px solid #ff718e!important;box-shadow:0 0 0 3px #7c263d,0 0 14px #ff718e!important;animation:none!important}
 #modal .avatar.mc-profile-border-ring-silver{border:3px solid #f2f5ff!important;box-shadow:0 0 0 3px #52637b,0 0 14px #f2f5ff!important;animation:none!important}
+
+/* Explicit profile avatar ring classes */
+#modal .mc-equipped-ring-ring-ocean{border:3px solid #61dcff!important;box-shadow:0 0 0 3px #0b4d7b,0 0 16px #61dcff!important;border-radius:50%!important;padding:3px!important}
+#modal .mc-equipped-ring-ring-gold{border:3px solid #ffbf57!important;box-shadow:0 0 0 3px #784713,0 0 16px #ffbf57!important;border-radius:50%!important;padding:3px!important}
+#modal .mc-equipped-ring-ring-amethyst{border:3px solid #df8cff!important;box-shadow:0 0 0 3px #552c7b,0 0 16px #df8cff!important;border-radius:50%!important;padding:3px!important}
+#modal .mc-equipped-ring-ring-emerald{border:3px solid #61ffb1!important;box-shadow:0 0 0 3px #105b3c,0 0 16px #61ffb1!important;border-radius:50%!important;padding:3px!important}
+#modal .mc-equipped-ring-ring-ruby{border:3px solid #ff718e!important;box-shadow:0 0 0 3px #7c263d,0 0 16px #ff718e!important;border-radius:50%!important;padding:3px!important}
+#modal .mc-equipped-ring-ring-silver{border:3px solid #f2f5ff!important;box-shadow:0 0 0 3px #52637b,0 0 16px #f2f5ff!important;border-radius:50%!important;padding:3px!important}
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]{border:2px solid var(--mc-full-frame,#61dcff)!important;box-shadow:0 0 0 3px var(--mc-full-frame,#61dcff),0 0 22px var(--mc-full-frame,#61dcff)!important;border-radius:20px!important}
+#modal .kp-public-profile[class*="mc-profile-frame-frame-"]::before{content:"";position:absolute;inset:-5px;border:2px solid var(--mc-full-frame,#61dcff);border-radius:inherit;box-shadow:0 0 16px var(--mc-full-frame,#61dcff);pointer-events:none;z-index:20}
