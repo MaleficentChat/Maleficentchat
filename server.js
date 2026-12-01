@@ -2873,7 +2873,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   const role=roomRole(room.id,actor.id),level=roomRoleLevel(role),global=["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(actor.rank));
   const action=String(req.body.action||"").toUpperCase(),reason=cleanText(req.body.reason||"Room rule violation").slice(0,240);
   if(target.id===actor.id)return res.status(400).json({error:"You cannot moderate yourself."});
-  const targetRankKey=String(target.rank||"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  const targetRankKey=String(target.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   const targetRankKnown=Object.prototype.hasOwnProperty.call(rankSystem.aliases,targetRankKey)||Object.prototype.hasOwnProperty.call(rankSystem.order,targetRankKey);
   if(!targetRankKnown)return res.status(403).json({error:"Unknown account rank. Room moderation is blocked until the rank is corrected."});
   const targetGlobalRank=rankSystem.normalize(target.rank);
