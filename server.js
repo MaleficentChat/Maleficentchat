@@ -55,6 +55,8 @@ async function sendNativePushToUser(userId,payload){
 
 
 const app=express(), server=http.createServer(app), io=new Server(server);
+// Railway liveness check: lightweight and independent of user data.
+app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));
 // Compress text, JSON, CSS and JavaScript responses to reduce mobile transfer time.
 app.use(compression({threshold:1024}));
 // Lightweight diagnostics: record only slow API request metadata, never bodies,
