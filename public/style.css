@@ -13552,3 +13552,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .profile-privacy-control-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border:1px solid var(--border,rgba(130,170,220,.18));border-radius:9px;background:rgba(80,120,170,.05);font-size:13px}
 .profile-privacy-control-row input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;accent-color:#4d94df}
 #profileMorePrivacyControls .profile-more-content>button{margin-top:4px}
+
+/* Hard removal of the unwanted profile-avatar orbit decoration. */
+.mc-avatar-effect-orbit,.mc-profile-border-orbit::before,.mc-profile-border-orbit::after,#modal:has(.profile-modal) .mc-avatar-effect-orbit,#modal:has(.kp-public-profile) .profile-banner .mc-avatar-effect-orbit{display:none!important;content:none!important;animation:none!important;box-shadow:none!important;border:0!important;}
