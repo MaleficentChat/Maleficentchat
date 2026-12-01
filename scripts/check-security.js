@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Deleting a gallery photo must remove both persisted and local media copies.
+assert.match(server, /DELETE FROM stored_media WHERE media_key=\$1[\s\S]*?profilePhotos\.splice\(index,1\)/,
+  "deleted profile-gallery photos must not remain accessible through PostgreSQL media fallback");
