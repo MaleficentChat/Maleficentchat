@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const server=fs.readFileSync("server.js","utf8");
+const start=server.indexOf("app.post('/api/wallet/reward'");
+const end=server.indexOf("app.get('/api/achievements/:userId'",start);
+assert.ok(start>=0&&end>start,"wallet reward route should exist");
+const route=server.slice(start,end);
+const commit=route.indexOf("await client.query('COMMIT')");
+const updateCache=route.indexOf("target.diamonds=committedBalances.diamonds");
+assert.ok(commit>=0&&updateCache>commit,"recipient in-memory balances must only update after the database transaction commits");
+assert.ok(route.includes("const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};"),"balances should be staged from the SQL RETURNING result before commit");
+assert.ok(!route.slice(0,commit).includes("target.diamonds=")&&!route.slice(0,commit).includes("target.gold="),"do not mutate cached recipient balances before commit");
+console.log("Wallet reward commit-order regression checks passed.");
