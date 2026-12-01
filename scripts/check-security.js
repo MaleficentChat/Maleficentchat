@@ -557,3 +557,15 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const uploadsStart=server.indexOf('app.get("/uploads/*"');
+const uploadsEnd=server.indexOf("\n});",uploadsStart);
+assert.ok(uploadsStart>=0&&uploadsEnd>uploadsStart,"upload-serving endpoint must exist");
+const uploadsRoute=server.slice(uploadsStart,uploadsEnd);
+assert.match(uploadsRoute,/privateMessageMedia=await pool\.query[\s\S]*data->'attachment'->>'url'/,
+  "uploaded private-message media must be identified from durable message records");
+assert.match(uploadsRoute,/if\(!viewer\)return res\.sendStatus\(401\)[\s\S]*isParticipant=privateMessageMedia\.rows\.some/,
+  "private-message attachment media must require authentication and participant access");
+assert.match(uploadsRoute,/auth_token_version[\s\S]*presentedVersion/,
+  "private-message attachment requests must enforce token/session revocation");
+console.log("Private-message attachment access regression checks passed.");
