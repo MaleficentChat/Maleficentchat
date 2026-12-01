@@ -606,8 +606,13 @@ async function convertDiamonds(u,amount){
   const goldAmount=amount*100,client=await pool.connect();let balances;
   try{
     await client.query('BEGIN');
-    const updated=await client.query('UPDATE users SET diamonds=diamonds-$1,gold=COALESCE(gold,0)+$2 WHERE id=$3 AND diamonds >= $1 RETURNING diamonds,gold',[amount,goldAmount,Number(u.id)]);
-    if(!updated.rowCount){await client.query('ROLLBACK');return null;}
+    const updated=await client.query('UPDATE users SET diamonds=diamonds-$1,gold=COALESCE(gold,0)+$2 WHERE id=$3 AND diamonds >= $1 AND COALESCE(gold,0) <= 2147483647 - $2 RETURNING diamonds,gold',[amount,goldAmount,Number(u.id)]);
+    if(!updated.rowCount){
+      const current=await client.query('SELECT diamonds,gold FROM users WHERE id=$1',[Number(u.id)]);
+      const goldLimitReached=!!current.rowCount&&Number(current.rows[0].diamonds||0)>=amount&&Number(current.rows[0].gold||0)>2147483647-goldAmount;
+      await client.query('ROLLBACK');
+      return goldLimitReached?{error:'GOLD_LIMIT'}:null;
+    }
     balances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'CONVERT',$4)`,[id(),Number(u.id),amount,'Converted to '+goldAmount+' Gold']);
     await client.query('COMMIT');
@@ -4699,6 +4704,7 @@ app.post('/api/wallet/convert',auth,async(req,res)=>{
   try{
     const result=await convertDiamonds(current(req),amount);
     if(!result)return res.status(400).json({error:'You do not have enough Diamonds.'});
+    if(result.error==='GOLD_LIMIT')return res.status(400).json({error:'Your Gold balance is at its storage limit. You cannot convert more Diamonds until you spend Gold.'});
     res.json({ok:true,converted:amount,receivedGold:amount*100,wallet:{diamonds:result.diamonds,gold:result.gold}});
   }catch(error){console.error('Wallet conversion failed:',error);res.status(500).json({error:'Could not convert Diamonds right now.'});}
 });
