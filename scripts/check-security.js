@@ -557,3 +557,13 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const registerStart=server.indexOf('"/api/register"');
+const registerEnd=server.indexOf("\n  }\n);",registerStart);
+assert.ok(registerStart>=0&&registerEnd>registerStart,"registration endpoint must exist");
+const registerRoute=server.slice(registerStart,registerEnd);
+assert.match(registerRoute,/registrationAttemptsByIp\.get\(registrationIp\)[\s\S]*attemptLimit=10[\s\S]*attemptWindow=15\*60\*1000/,
+  "registration attempts must be limited per IP over a rolling 15-minute window");
+assert.match(registerRoute,/res\.status\(429\)[\s\S]*Retry-After/,
+  "registration rate limiting must return HTTP 429 with Retry-After");
+console.log("Registration rate-limit regression checks passed.");
