@@ -556,34 +556,46 @@ async function loadState(defaultState) {
 function cryptoToken(){ return require("crypto").randomBytes(12).toString("hex"); }
 
 async function persistState(state) {
-  // Do not JSON-clone the whole live state here: it includes every room message
-  // and private message, which are stored in dedicated PostgreSQL tables. The old
-  // clone serialized all chat history just to delete it a few lines later, adding
-  // avoidable CPU and memory pressure to routine presence/settings saves.
+  // Snapshot the state before any database awaits. Chat histories live in their
+  // own tables, so routine saves only persist settings, users and filter words.
   const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports","userFeatureGrants"]);
   const copy = Object.fromEntries(Object.entries(state).filter(([key]) => !excluded.has(key)));
-
-  await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,
-    [JSON.stringify(state.settings?.feature_grants || {})]);
-  await pool.query(`INSERT INTO settings(key,value) VALUES('legacy_state',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,
-    [JSON.stringify(copy)]);
-
-  for (const u of state.users || []) {
-    if(!Number.isFinite(Number(u.id))) continue;
+  const userRows = (state.users || []).filter(u=>Number.isFinite(Number(u.id))).map(u=>{
     const profileData={...u};
-    for (const key of ['id','username','password','passwordHash','rank','gold','diamonds','xp','avatar','birthDate','dateOfBirth','gender','bio','email','vipExpiresAt','vip_expires_at','isPremium','is_premium','authTokenVersion','giftsReceived']) delete profileData[key];
-    await pool.query(
-      `UPDATE users SET username=$2,password=$3,rank=$4,gold=$5,xp=$6,avatar=$7,birth_date=$8,gender=$9,bio=$10,email=$11,vip_expires_at=$12,is_premium=$13,profile_data=$14::jsonb,diamonds=$15 WHERE id=$1`,
-      [Number(u.id),u.username,u.passwordHash||u.password||"",String(u.rank||"MEMBER"),Number(u.gold||0),Number(u.xp||0),u.avatar||null,
-       u.birthDate||u.dateOfBirth||null,u.gender||null,u.bio||null,u.email||null,
-       (u.vipExpiresAt||u.vip_expires_at)?new Date(u.vipExpiresAt||u.vip_expires_at):null,!!(u.isPremium||u.is_premium),JSON.stringify(profileData),Math.max(0,Math.floor(Number(u.diamonds)||0))]
-    );
-  }
-
-  await pool.query(`DELETE FROM filter_words`);
-  for (const word of [...new Set((state.bannedWords||[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean))]) {
-    await pool.query(`INSERT INTO filter_words(word,added_by) VALUES($1,$2) ON CONFLICT(word) DO NOTHING`,
-      [word,Number(state.users?.find(u=>u.username?.toLowerCase()==="maleficent")?.id)||null]);
+    for (const key of ["id","username","password","passwordHash","rank","gold","diamonds","xp","avatar","birthDate","dateOfBirth","gender","bio","email","vipExpiresAt","vip_expires_at","isPremium","is_premium","authTokenVersion","giftsReceived"]) delete profileData[key];
+    return {
+      id:Number(u.id),username:u.username,password:u.passwordHash||u.password||"",
+      rank:String(u.rank||"MEMBER"),gold:Number(u.gold||0),xp:Number(u.xp||0),
+      avatar:u.avatar||null,birth_date:u.birthDate||u.dateOfBirth||null,
+      gender:u.gender||null,bio:u.bio||null,email:u.email||null,
+      vip_expires_at:(u.vipExpiresAt||u.vip_expires_at)?new Date(u.vipExpiresAt||u.vip_expires_at).toISOString():null,
+      is_premium:!!(u.isPremium||u.is_premium),profile_data:profileData,
+      diamonds:Math.max(0,Math.floor(Number(u.diamonds)||0))
+    };
+  });
+  const filterWords=[...new Set((state.bannedWords||[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean))];
+  const addedBy=Number(state.users?.find(u=>u.username?.toLowerCase()==="maleficent")?.id)||null;
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query("INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(state.settings?.feature_grants||{})]);
+    await client.query("INSERT INTO settings(key,value) VALUES('legacy_state',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(copy)]);
+    if(userRows.length){
+      // One set-based UPDATE instead of a serial network round trip per account.
+      await client.query(`UPDATE users AS u SET username=x.username,password=x.password,rank=x.rank,gold=x.gold,xp=x.xp,avatar=x.avatar,birth_date=x.birth_date,gender=x.gender,bio=x.bio,email=x.email,vip_expires_at=x.vip_expires_at,is_premium=x.is_premium,profile_data=x.profile_data,diamonds=x.diamonds
+        FROM jsonb_to_recordset($1::jsonb) AS x(id INTEGER,username TEXT,password TEXT,rank TEXT,gold INTEGER,xp INTEGER,avatar TEXT,birth_date DATE,gender TEXT,bio TEXT,email TEXT,vip_expires_at TIMESTAMP,is_premium BOOLEAN,profile_data JSONB,diamonds BIGINT)
+        WHERE u.id=x.id`,[JSON.stringify(userRows)]);
+    }
+    await client.query("DELETE FROM filter_words");
+    if(filterWords.length){
+      await client.query("INSERT INTO filter_words(word,added_by) SELECT word,$2 FROM unnest($1::text[]) AS words(word) ON CONFLICT(word) DO NOTHING",[filterWords,addedBy]);
+    }
+    await client.query("COMMIT");
+  }catch(error){
+    await client.query("ROLLBACK").catch(rollbackError=>console.error("PostgreSQL persistence rollback failed:",rollbackError?.message||rollbackError));
+    throw error;
+  }finally{
+    client.release();
   }
 }
 
