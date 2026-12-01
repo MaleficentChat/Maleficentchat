@@ -13886,38 +13886,26 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .profile-modal[data-profile-frame="default"]::before,
 #modal .profile-modal[data-profile-frame="default"]::after{display:none!important;content:none!important}
 
-/* Equipped Orange profile frame: synchronize border, tabs, text and glow accent. */
+/* Equipped-frame accent: all profile chrome follows the selected frame colour. */
 #modal .profile-modal[data-profile-frame="frame-orange"]{--mc-profile-frame-color:#ff9d4d!important}
-#modal .profile-modal[data-profile-frame="frame-orange"]{
- border:2px solid #ff9d4d!important;
- box-shadow:0 0 0 2px color-mix(in srgb,#ff9d4d 34%,transparent),0 0 20px color-mix(in srgb,#ff9d4d 42%,transparent)!important;
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tab,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs button{
+ color:var(--mc-profile-frame-color)!important;
+ border-color:color-mix(in srgb,var(--mc-profile-frame-color) 65%,transparent)!important;
+ background:color-mix(in srgb,var(--mc-profile-frame-color) 10%,#10243a)!important;
+ box-shadow:0 0 8px color-mix(in srgb,var(--mc-profile-frame-color) 22%,transparent)!important;
+ text-shadow:0 0 6px color-mix(in srgb,var(--mc-profile-frame-color) 42%,transparent)!important;
 }
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tab,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tabs button{
- color:#ffbd80!important;border-color:color-mix(in srgb,#ff9d4d 65%,transparent)!important;
- background:color-mix(in srgb,#ff9d4d 10%,#10243a)!important;
- box-shadow:0 0 8px color-mix(in srgb,#ff9d4d 22%,transparent)!important;
- text-shadow:0 0 6px color-mix(in srgb,#ff9d4d 42%,transparent)!important;
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tab.active,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs button.active{
+ color:color-mix(in srgb,var(--mc-profile-frame-color) 35%,white)!important;
+ border-color:var(--mc-profile-frame-color)!important;
+ background:color-mix(in srgb,var(--mc-profile-frame-color) 24%,#10243a)!important;
+ box-shadow:0 0 10px color-mix(in srgb,var(--mc-profile-frame-color) 50%,transparent),0 0 18px color-mix(in srgb,var(--mc-profile-frame-color) 25%,transparent)!important;
 }
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tab.active,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tabs button.active{
- color:#fff0df!important;border-color:#ff9d4d!important;
- background:color-mix(in srgb,#ff9d4d 24%,#10243a)!important;
- box-shadow:0 0 10px #ff9d4d80,0 0 18px #ff9d4d40!important;
-}
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tabs,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-banner,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-info-row,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-actions{
- border-color:color-mix(in srgb,#ff9d4d 55%,transparent)!important;
-}
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-name,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-rank,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-tab,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-info-row,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-info-row *,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-actions *,
-#modal .profile-modal[data-profile-frame="frame-orange"] .profile-stat{
- color:#ffbd80!important;
- text-shadow:0 0 6px #ff9d4d90,0 0 14px #ff9d4d50!important;
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-tabs,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-banner,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-info-row,
+#modal .profile-modal[data-profile-frame^="frame-"] .profile-actions{
+ border-color:color-mix(in srgb,var(--mc-profile-frame-color) 55%,transparent)!important;
 }
