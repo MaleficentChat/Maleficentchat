@@ -1673,6 +1673,14 @@ const staticAssetOptions = {
   etag: true,
   lastModified: true,
   setHeaders(res, filePath) {
+    // HTML is the version manifest for the app: always revalidate it so users
+    // receive the current JS/CSS asset versions after a deployment. Express
+    // static serves index.html before the explicit / route, so this header
+    // must be set here as well as on that route.
+    if (path.extname(filePath).toLowerCase() === ".html") {
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      return;
+    }
     // Query-versioned assets are immutable until the HTML changes its version.
     // Cache them for a year so repeat visits on mobile avoid downloading large JS/CSS.
     const versioned = /[?&](?:v|version)=/i.test(String(res.req?.originalUrl||""));
