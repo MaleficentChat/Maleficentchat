@@ -21,14 +21,21 @@ async function testBatchedTransaction(){
   const fake=fakeClient();
   pool.connect=async()=>fake.client;
   try{
-    await persistState({
-      settings:{feature_grants:{upload:true}},
+    const state={
+      settings:{feature_grants:{upload:true},legacy_state:{settings:{oldSetting:true},goldTransactions:[{id:"legacy"}]}},
       users:[{id:"1",username:"Maleficent",passwordHash:"hash",rank:"DEVELOPER",gold:9,xp:20,diamonds:30,avatar:"/a.png",birthDate:"2000-01-01",gender:"",bio:"",email:"",vipExpiresAt:1700000000000,isPremium:false,authTokenVersion:2,giftsReceived:[],profileBorderId:"frame-orange",settings:{usernameColor:"#ff9d4d"},customField:"keep"}],
       bannedWords:[" Foo ","foo","BAR"],
       messages:[{id:"room-msg"}],privateMessages:[{id:"pm"}],rooms:[{id:2}]
-    });
+    };
+    await persistState(state);
+    assert.equal(state.settings.legacy_state,undefined,"archived legacy data must be removed from live settings after commit");
+    await persistState(state);
   }finally{pool.connect=original;}
   const sql=fake.calls.map(x=>x.sql);
+  assert.equal(fake.calls.filter(x=>/legacy_state_archive/.test(x.sql)).length,1,"stale legacy backup must be archived only once");
+  const archiveCall=fake.calls.find(x=>/legacy_state_archive/.test(x.sql));
+  assert.deepEqual(JSON.parse(archiveCall.params[0]),{settings:{oldSetting:true},goldTransactions:[{id:"legacy"}]});
+  assert.equal(sql.filter(x=>/UPDATE users AS u/.test(x)).length,2,"each save should batch users into one UPDATE");
   assert.equal(sql[0],"BEGIN");
   assert.equal(sql.filter(x=>/UPDATE users AS u/.test(x)).length,1,"users must update in one batch");
   assert.equal(sql.filter(x=>/^DELETE FROM filter_words/.test(x)).length,1);
@@ -45,7 +52,7 @@ async function testBatchedTransaction(){
   assert.equal(legacy.users,undefined);
   assert.equal(legacy.messages,undefined);
   assert.equal(legacy.privateMessages,undefined);
-  assert.equal(legacy.rooms,undefined);
+  assert.equal(legacy.rooms,undefined);\n  assert.equal(legacy.settings.legacy_state,undefined,"legacy_state must not recursively nest inside persisted settings");
   assert.equal(fake.released,true);
 }
 async function testRollbackOnFailure(){
