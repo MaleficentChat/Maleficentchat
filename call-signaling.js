@@ -2,7 +2,8 @@
 
 // Authenticated one-to-one WebRTC call signalling. Media stays peer-to-peer;
 // this server only routes invitations and SDP/ICE messages.
-function registerCallSignaling({io,findUser,privateMessagesBlocked}){
+function registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked}){
+  const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");
   const getRtcConfig=()=>{
     const urls=String(process.env.TURN_URLS||"").split(",").map(value=>value.trim()).filter(Boolean);
     const username=String(process.env.TURN_USERNAME||"").trim();
@@ -38,7 +39,7 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
       const mode=payload&&payload.mode==="video"?"video":"audio";
       if(!caller){ack({ok:false,error:"Please log in before making a call."});return;}
       if(!target||String(target.id)===String(caller.id)){ack({ok:false,error:"Choose another valid user."});return;}
-      if(privateMessagesBlocked(caller,target)){ack({ok:false,error:"Calls are unavailable between these accounts."});return;}
+      if(privateMessagesBlocked(caller,target)||!privateMessagingAllowed(caller)||!privateMessagingAllowed(target)){ack({ok:false,error:"Calls are unavailable between these accounts."});return;}
       if(userCall.has(String(caller.id))){ack({ok:false,error:"You are already in a call."});return;}
       if(userCall.has(String(target.id))){ack({ok:false,error:"That user is already in a call."});return;}
       const targetSockets=io.sockets.adapter.rooms.get(userRoom(target.id));
@@ -54,7 +55,8 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
     socket.on("call:respond",(payload,acknowledge)=>{
       const ack=typeof acknowledge==="function"?acknowledge:()=>{};
       const user=findUser(socket.data.userId),call=calls.get(String(payload&&payload.callId||""));
-      if(!user||!call||call.status!=="ringing"||String(call.to)!==String(user.id)){ack({ok:false,error:"This call invitation is no longer available."});return;}
+      const caller=findUser(call?.from);
+      if(!user||!call||call.status!=="ringing"||String(call.to)!==String(user.id)||!caller||privateMessagesBlocked(caller,user)||!privateMessagingAllowed(caller)||!privateMessagingAllowed(user)){ack({ok:false,error:"This call invitation is no longer available."});return;}
       if(payload&&payload.accept===true){
         clearTimeout(call.expiry);call.status="active";
         for(const id of [call.from,call.to]){
@@ -71,7 +73,8 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
 
     socket.on("call:signal",payload=>{
       const user=findUser(socket.data.userId),call=calls.get(String(payload&&payload.callId||""));
-      if(!user||!call||call.status!=="active"||![call.from,call.to].includes(String(user.id)))return;
+      const peerId=String(user&&call?([call.from,call.to].find(id=>id!==String(user.id))||""):""),peer=findUser(peerId);
+      if(!user||!call||call.status!=="active"||![call.from,call.to].includes(String(user.id))||!peer||privateMessagesBlocked(user,peer)||!privateMessagingAllowed(user)||!privateMessagingAllowed(peer))return;
       if(!socket.rooms.has(room(call.id)))return;
       const signal=payload&&payload.signal;
       if(!signal||typeof signal!=="object")return;
