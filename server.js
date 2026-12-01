@@ -6205,6 +6205,7 @@ const PROFILE_BORDER_CATALOG=[
  {id:"frame-violet",name:"Violet Border",price:0,description:"Static violet profile border"},
  {id:"frame-emerald",name:"Emerald Border",price:0,description:"Static green profile border"},
  {id:"frame-gold",name:"Gold Border",price:0,description:"Static gold profile border"},
+ {id:"frame-orange",name:"Orange Border",price:0,description:"Static orange profile border"},
  {id:"frame-crimson",name:"Crimson Border",price:0,description:"Static red profile border"},
  {id:"frame-silver",name:"Silver Border",price:0,description:"Static silver profile border"}
 ];
