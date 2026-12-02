@@ -561,4 +561,4 @@ for(const id of developerNetworkHandlerIds){
 
 
 // Room menu must HTML-escape the stored room name before rendering.
-assert.match(client, /room-menu-panel[\s\S]*?esc\(roomName\)\+' · Room options'/);
+assert.ok(client.includes('body.innerHTML = \'<div class="room-menu-panel"><h2>\'+esc(roomName)+\' · Room options'),"room menu must escape the stored room name before rendering");
