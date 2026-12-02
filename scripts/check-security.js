@@ -557,3 +557,9 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Gold gifting: strict integer amounts, per-sender throttle, durable ledger row inside transaction.
+assert.match(server,/const amount=Number\(req\.body\.amount\)[\s\S]*Number\.isSafeInteger\(amount\)[\s\S]*valid whole gold amount/);
+assert.match(server,/wallet_transactions WHERE sender_id=\$1[\s\S]*type='GOLD_GIFT'[\s\S]*INTERVAL '1 hour'[\s\S]*>=10[\s\S]*status\(429\)/);
+assert.match(server,/UPDATE users SET gold=gold-\$1[\s\S]*UPDATE users SET gold=COALESCE\(gold,0\)\+\$1[\s\S]*INSERT INTO wallet_transactions\(id,sender_id,recipient_id,currency,amount,type,note\)[\s\S]*'GOLD_GIFT'[\s\S]*COMMIT/);
