@@ -202,6 +202,30 @@ const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
+const privateMessageSendWindows=new Map();
+function privateMessageSendRateWait(userId){
+  const now=Date.now(),key=String(userId),windowMs=60*1000,limit=30,maxKeys=10000;
+  const recent=(privateMessageSendWindows.get(key)||[]).filter(time=>now-time<windowMs);
+  if(recent.length>=limit){
+    privateMessageSendWindows.delete(key);
+    privateMessageSendWindows.set(key,recent);
+    return Math.max(1,Math.ceil((windowMs-(now-recent[0]))/1000));
+  }
+  recent.push(now);
+  privateMessageSendWindows.delete(key);
+  privateMessageSendWindows.set(key,recent);
+  if(privateMessageSendWindows.size>maxKeys){
+    for(const [entry,times] of privateMessageSendWindows){
+      if(!times.length||now-times[times.length-1]>=windowMs)privateMessageSendWindows.delete(entry);
+    }
+    while(privateMessageSendWindows.size>maxKeys){
+      const oldest=privateMessageSendWindows.keys().next().value;
+      if(oldest===undefined)break;
+      privateMessageSendWindows.delete(oldest);
+    }
+  }
+  return 0;
+}
 function systemAudit(entry){
   db.moderationHistory ||= [];
   db.moderationHistory.push({id:id(),target:String(entry.target||""),actor:String(entry.actor||"SYSTEM"),actorUsername:String(entry.actorUsername||"System Moderation"),action:String(entry.action||"EVENT"),reason:String(entry.reason||""),time:Date.now(),source:String(entry.source||"system"),durationMinutes:Number(entry.durationMinutes)||0});
@@ -4579,6 +4603,8 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))return res.status(503).json({error:"The site is under construction."});
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
+    const rateWait=privateMessageSendRateWait(u.id);
+    if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
     const m={id:id(),from:u.id,to:v.id,text:message.slice(0,4000),attachment:null,replyTo:null,time:Date.now(),read:false,delivered:true};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())",[m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
     db.privateMessages.push(m);
@@ -4670,6 +4696,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
+  const rateWait=privateMessageSendRateWait(u.id);
+  if(rateWait>0){if(req.file)await discardUploadedMedia(req.file);res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
   if(req.file&&!/^(image|audio)\//i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Private-message attachments must be image or audio files."});}
   const stickerEmoji=String(req.body.stickerEmoji||"").trim(),stickerMedia=req.body.stickerMedia||null;
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
