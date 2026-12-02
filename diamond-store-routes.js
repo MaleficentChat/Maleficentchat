@@ -6,9 +6,20 @@ function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerO
     legendary: { price: 5, diamonds: 40000 }
   };
 
+  let tableInitialization = null;
   async function ensureTable() {
-    await pool.query("CREATE TABLE IF NOT EXISTS diamond_purchase_requests (id BIGSERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, package_id TEXT NOT NULL, price INTEGER NOT NULL CHECK(price > 0), diamonds BIGINT NOT NULL CHECK(diamonds > 0), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','granted','rejected')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ, reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL)");
-    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS diamond_purchase_requests_pending_unique ON diamond_purchase_requests(user_id,package_id) WHERE status='pending'");
+    if (!tableInitialization) {
+      tableInitialization = (async () => {
+        await pool.query("CREATE TABLE IF NOT EXISTS diamond_purchase_requests (id BIGSERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, package_id TEXT NOT NULL, price INTEGER NOT NULL CHECK(price > 0), diamonds BIGINT NOT NULL CHECK(diamonds > 0), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','granted','rejected')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ, reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL)");
+        await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS diamond_purchase_requests_pending_unique ON diamond_purchase_requests(user_id,package_id) WHERE status='pending'");
+      })();
+    }
+    try {
+      await tableInitialization;
+    } catch (error) {
+      tableInitialization = null;
+      throw error;
+    }
   }
 
   app.post('/api/shop/diamonds/request', auth, async (req, res) => {
