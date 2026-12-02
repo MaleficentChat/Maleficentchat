@@ -557,3 +557,18 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+const scheduledRouteStart=server.indexOf("app.post('/api/scheduled'");
+const scheduledRouteEnd=server.indexOf("\n});",scheduledRouteStart);
+assert.ok(scheduledRouteStart>=0&&scheduledRouteEnd>scheduledRouteStart,"scheduled-message route must exist");
+const scheduledRouteSource=server.slice(scheduledRouteStart,scheduledRouteEnd);
+assert.match(scheduledRouteSource,/verifyRoomJoinToken\(req\.headers\['x-room-join-token'\]/,"scheduling must require a valid room-join token");
+assert.match(scheduledRouteSource,/roomRankCanEnter\(u,room\)/,"scheduling must enforce room rank access");
+assert.match(scheduledRouteSource,/u\.mutedUntil/,"muted users must not schedule messages");
+const scheduledDeliveryStart=server.indexOf("setInterval(async()=>{",scheduledRouteEnd);
+const scheduledDeliveryEnd=server.indexOf("\n},10000);",scheduledDeliveryStart);
+assert.ok(scheduledDeliveryStart>=0&&scheduledDeliveryEnd>scheduledDeliveryStart,"scheduled delivery worker must exist");
+const scheduledDeliverySource=server.slice(scheduledDeliveryStart,scheduledDeliveryEnd);
+assert.match(scheduledDeliverySource,/sender\.mutedUntil/,"scheduled delivery must recheck mute status");
+assert.match(scheduledDeliverySource,/roomRankCanEnter\(sender,room\)/,"scheduled delivery must recheck room rank access");
