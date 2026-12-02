@@ -603,3 +603,33 @@ assert.match(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username\s*!=
   "developer-only routes must use the configured permanent owner identity");
 assert.doesNotMatch(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username===['"]Maleficent['"]/,
   "developer-only routes must not hard-code the permanent owner username");
+
+const ipInsightsStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
+const ipInsightsEnd=server.indexOf("\n});",ipInsightsStart);
+assert.ok(ipInsightsStart>=0&&ipInsightsEnd>ipInsightsStart,"staff IP insights route must exist");
+assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "IP insights must use the normalized staff-target guard");
+const passwordRouteStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
+const passwordRouteEnd=server.indexOf("\n});",passwordRouteStart);
+assert.ok(passwordRouteStart>=0&&passwordRouteEnd>passwordRouteStart,"staff password route must exist");
+assert.match(server.slice(passwordRouteStart,passwordRouteEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff password changes must use the normalized staff-target guard");
+const emailHistoryStart=server.indexOf("app.get('/api/staff/user/:id/email-history'");
+const emailHistoryEnd=server.indexOf("\napp.patch('/api/staff/user/:id/email'",emailHistoryStart);
+assert.ok(emailHistoryStart>=0&&emailHistoryEnd>emailHistoryStart,"staff email-history route must exist");
+assert.match(server.slice(emailHistoryStart,emailHistoryEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff email-history access must use the normalized staff-target guard");
+const emailRouteStart=server.indexOf("app.patch('/api/staff/user/:id/email'");
+const emailRouteEnd=server.indexOf("\n});",emailRouteStart);
+assert.ok(emailRouteStart>=0&&emailRouteEnd>emailRouteStart,"staff email route must exist");
+assert.match(server.slice(emailRouteStart,emailRouteEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff email edits must use the normalized staff-target guard");
+const rankRouteStart=server.indexOf("app.patch('/api/staff/user/:id/rank'");
+const rankRouteEnd=server.indexOf("\n});",rankRouteStart);
+assert.ok(rankRouteStart>=0&&rankRouteEnd>rankRouteStart,"staff rank route must exist");
+assert.match(server.slice(rankRouteStart,rankRouteEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff rank changes must reject unknown and protected targets");
+const adminEmailStart=server.indexOf("app.put('/api/admin/edit-email'");
+const adminEmailEnd=server.indexOf("\n",adminEmailStart);
+assert.match(server.slice(adminEmailStart,adminEmailEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "admin email edits by non-owner staff must use the normalized staff-target guard");
