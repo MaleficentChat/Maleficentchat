@@ -5492,10 +5492,6 @@ app.get('/api/dm/:peerId/search',auth,async(req,res)=>{
   res.json({messages:rows.reverse().map(x=>x.data)});
 });
 
-app.get("/api/dm/unread-count",auth')+'%']);
-  res.json({messages:rows.reverse().map(x=>x.data)});
-});
-
 app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req,res)=>{
   const u=current(req);
   try{
