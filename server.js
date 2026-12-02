@@ -615,6 +615,7 @@ async function convertDiamonds(u,amount){
     }
     balances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'CONVERT',$4)`,[id(),Number(u.id),amount,'Converted to '+goldAmount+' Gold']);
+    await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'DIAMOND_CONVERSION',$2,$3,$4)",[Number(u.id),goldAmount,balances.gold,"Converted "+amount+" Diamonds to Gold"]);
     await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   u.diamonds=balances.diamonds;u.gold=balances.gold;db.goldTransactions ||= [];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:'DIAMOND_CONVERSION',delta:goldAmount,diamonds:-amount});save();
@@ -3308,10 +3309,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         await walletClient.query("BEGIN");
         const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
         if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"Wallet account not found."});}
-        before=Math.max(0,Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0)));
+        before=Math.max(0,Math.floor(Number(locked.rows[0].gold)||0));
         const magnitude=Math.floor(Math.random()*1000001);
         const delta=(Math.random()<0.5?-1:1)*magnitude;
-        after=Math.max(0,Math.min(1000000,before+delta));
+        after=Math.max(0,Math.min(2147483647,before+delta));
         await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2",[after,Number(u.id)]);
         await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'ABRAKADABRA',$2,$3,'Abrakadabra command')",[Number(u.id),after-before,after]);
         await walletClient.query("COMMIT");
@@ -4662,7 +4663,7 @@ app.get('/api/daily/status',auth,async(req,res)=>{
 });
 app.post('/api/daily/claim',auth,async(req,res)=>{
   const u=current(req);if(!u)return res.status(401).json({error:'Login required'});
-  const gold=Math.max(0,Number(db.settings?.daily_reward_gold??25)),xp=Math.max(0,Number(db.settings?.daily_reward_xp??15));
+  const gold=Math.max(0,Math.floor(Number(db.settings?.daily_reward_gold??25))),xp=Math.max(0,Math.floor(Number(db.settings?.daily_reward_xp??15));
   const client=await pool.connect();let streak=1,diamonds=DAILY_DIAMOND_REWARDS[0],balances;
   try{
     await client.query('BEGIN');
@@ -4674,10 +4675,11 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
     streak=row?.claim_day===yesterday?Number(row.streak||0)+1:1;
     diamonds=DAILY_DIAMOND_REWARDS[(streak-1)%7];
     await client.query(`UPDATE daily_rewards SET last_claim=NOW() AT TIME ZONE 'UTC',streak=$2 WHERE user_id=$1`,[Number(u.id),streak]);
-    const updated=await client.query(`UPDATE users SET gold=COALESCE(gold,0)+$1,xp=COALESCE(xp,0)+$2,diamonds=COALESCE(diamonds,0)+$3 WHERE id=$4 RETURNING gold,xp,diamonds`,[gold,xp,diamonds,Number(u.id)]);
-    if(!updated.rowCount)throw new Error('Account not found while claiming daily reward.');
+    const updated=await client.query(`UPDATE users SET gold=COALESCE(gold,0)+$1,xp=COALESCE(xp,0)+$2,diamonds=COALESCE(diamonds,0)+$3 WHERE id=$4 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold,xp,diamonds`,[gold,xp,diamonds,Number(u.id)]);
+    if(!updated.rowCount)throw new Error('Account not found or Gold balance limit reached while claiming daily reward.');
     balances=updated.rows[0];
     await client.query(`INSERT INTO wallet_transactions(id,recipient_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'DAILY_REWARD',$4)`,[id(),Number(u.id),diamonds,'Daily login reward · Day '+(((streak-1)%7)+1)]);
+    if(gold>0)await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'DAILY_REWARD',$2,$3,'Daily login reward')",[Number(u.id),gold,Number(balances.gold||0)]);
     await client.query('COMMIT');
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Daily reward claim failed:',e);return res.status(500).json({error:'Could not claim your daily reward. Please try again.'});}finally{client.release();}
   u.gold=Number(balances.gold||0);u.xp=Number(balances.xp||0);u.diamonds=Number(balances.diamonds||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;
@@ -4736,6 +4738,7 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
     const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     balance=Number(updated.rows[0][column]||0);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'STAFF_REWARD',$6)`,[id(),Number(actor.id),Number(target.id),currency,amount,reason]);
+    if(currency==='GOLD')await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'STAFF_REWARD',$3,$4,$5)",[Number(target.id),Number(actor.id),amount,Number(updated.rows[0].gold||0),reason]);
     await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Staff wallet reward failed:',error);return res.status(500).json({error:'Could not grant '+unit+'.'});}finally{client.release();}
   target.diamonds=committedBalances.diamonds;
@@ -7072,9 +7075,10 @@ app.patch(
       if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"User not found"});}
       before=Number(locked.rows[0].gold)||0;
       const walletUpdate=await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,Number(v.id)]);
-      v.gold=Number(walletUpdate.rows[0].gold||0);
-      await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),v.gold-before,v.gold]);
+      const committedGold=Number(walletUpdate.rows[0].gold||0);
+      await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),committedGold-before,committedGold]);
       await walletClient.query("COMMIT");
+      v.gold=committedGold;
     }catch(error){await walletClient.query("ROLLBACK").catch(()=>{});throw error;}finally{walletClient.release();}
     db.goldTransactions.push({
       id:id(),
@@ -7462,8 +7466,9 @@ app.post(
     let fromGold,toGold;
     try{
       await client.query("BEGIN");
+      await client.query("SELECT id FROM users WHERE id IN ($1,$2) ORDER BY id FOR UPDATE",[Number(u.id),Number(v.id)]);
       const debit=await client.query(
-        "UPDATE users SET gold=gold-$1 WHERE id=$2 AND gold >= $1 RETURNING gold",
+        "UPDATE users SET gold=gold-$1 WHERE id=$2 AND COALESCE(gold,0) >= $1 RETURNING gold",
         [amount,Number(u.id)]
       );
       if(!debit.rowCount){
@@ -7471,16 +7476,18 @@ app.post(
         return res.status(400).json({error:"You do not have enough gold for this transfer."});
       }
       const credit=await client.query(
-        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",
+        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold",
         [amount,Number(v.id)]
       );
       if(!credit.rowCount){
         await client.query("ROLLBACK");
-        return res.status(404).json({error:"Recipient account no longer exists."});
+        return res.status(404).json({error:"Recipient account no longer exists or their Gold balance is at its limit."});
       }
-      await client.query("COMMIT");
       fromGold=Number(debit.rows[0].gold);
       toGold=Number(credit.rows[0].gold);
+      await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,'TRANSFER','Gold gift')",[id(),Number(u.id),Number(v.id),amount]);
+      await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'GOLD_GIFT_SENT',$3,$4,'Gold gift sent'),($5,$2,'GOLD_GIFT_RECEIVED',$6,$7,'Gold gift received')",[Number(u.id),Number(u.id),-amount,fromGold,Number(v.id),amount,toGold]);
+      await client.query("COMMIT");
     }catch(err){
       await client.query("ROLLBACK").catch(()=>{});
       console.error("Gold transfer failed:",err);
@@ -8105,15 +8112,17 @@ app.post('/api/users/:id/gifts',auth,async(req,res)=>{
     await client.query('BEGIN');
     const found=await client.query('SELECT id,name,image,price FROM gifts WHERE id=$1',[giftId]);
     if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Gift not found.'});}
-    const gift=found.rows[0],cost=Math.max(0,Number(gift.price)||0);
+    const gift=found.rows[0],cost=Math.max(0,Math.floor(Number(gift.price)||0));
     const locked=await client.query('SELECT gold FROM users WHERE id=$1 FOR UPDATE',[Number(sender.id)]);
     if(!locked.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'Please log in again.'});}
     const balance=Number(locked.rows[0].gold||0);
     if(balance<cost){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough gold for this gift.'});}
-    await client.query('UPDATE users SET gold=$2 WHERE id=$1',[Number(sender.id),balance-cost]);
+    const debited=await client.query('UPDATE users SET gold=gold-$2 WHERE id=$1 AND COALESCE(gold,0)>=$2 RETURNING gold',[Number(sender.id),cost]);
+    if(!debited.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough gold for this gift.'});}
     const inserted=await client.query('INSERT INTO user_gifts(sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_id,gift_name,gift_icon,gold_cost,message) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,created_at',[Number(sender.id),Number(target.id),String(sender.username),String(sender.displayName||sender.username),gift.id,String(gift.name),String(gift.image||'🎁'),cost,message]);
+    await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PROFILE_GIFT',$2,$3,$4)",[Number(sender.id),-cost,Number(debited.rows[0].gold||0),"Sent profile gift: "+String(gift.name)]);
     await client.query('COMMIT');
-    sender.gold=balance-cost;
+    sender.gold=Number(debited.rows[0].gold||0);
     save();
     notify(target.id,'profile-gift','You received a gift',`@${sender.username} sent you ${gift.image||'🎁'} ${gift.name}!`);
     io.to("user:"+String(sender.id)).emit('gold:update',{userId:String(sender.id),gold:sender.gold});
