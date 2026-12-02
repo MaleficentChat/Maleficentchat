@@ -560,6 +560,6 @@ for(const id of developerNetworkHandlerIds){
 
 
 // Web and native private-message sends share an account-based flood limit.
-assert.match(server, /privateMessageSendRateWait\(userId\)[\s\S]*?limit=30[\s\S]*?windowMs=60\*1000/);
+assert.match(server, /privateMessageSendRateWait\(userId\)[\s\S]*?windowMs=60\*1000,limit=30/);
 assert.equal((server.match(/privateMessageSendRateWait\(u\.id\)/g)||[]).length,2);
 assert.equal((server.match(/retryAfter:rateWait/g)||[]).length,2);
