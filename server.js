@@ -2513,18 +2513,23 @@ app.get('/api/users/blocked',auth,(req,res)=>{
   res.json({users:db.users.filter(x=>ids.has(x.id)).map(safeUser)});
 });
 
+let systemRoomsInitialization=null;
 async function ensureSystemRooms(){
-  const systemRooms=[
-    ["Teen Chat","🌙","Age-appropriate community chat for members aged 19 and under.",0,19,"teen-chat",false],
-    ["Adult Chat","🌒","Age-appropriate community chat for members aged 20 and above.",20,120,"adult-chat",false]
-  ];
-  await pool.query(
-    "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO NOTHING",
-    systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
-  );
-  await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
+  if(!systemRoomsInitialization){
+    systemRoomsInitialization=(async()=>{
+      const systemRooms=[
+        ["Teen Chat","🌙","Age-appropriate community chat for members aged 19 and under.",0,19,"teen-chat",false],
+        ["Adult Chat","🌒","Age-appropriate community chat for members aged 20 and above.",20,120,"adult-chat",false]
+      ];
+      await pool.query(
+        "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO NOTHING",
+        systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
+      );
+      await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
+    })().catch(error=>{systemRoomsInitialization=null;throw error;});
+  }
+  await systemRoomsInitialization;
 }
-
 let parallelSplitColumnsInitialization=null;
 async function ensureParallelSplitColumns(){
   if(!parallelSplitColumnsInitialization){
