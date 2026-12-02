@@ -1622,6 +1622,15 @@ app.get("/uploads/*",async(req,res,next)=>{
         }
       }
     }
+    // Private-message attachment URLs are private to the two participants.
+    const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id,data FROM private_messages WHERE data->'attachment'->>'url'=$1 OR data->'deletedSnapshot'->'attachment'->>'url'=$1",[ "/uploads/"+mediaKey ]);
+    if(privateMessageMedia.rowCount){
+      if(privateMessageMedia.rows.some(row=>row.data?.deleted===true))return res.sendStatus(404);
+      const viewer=current(req);
+      if(!viewer)return res.sendStatus(401);
+      const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
+      if(!isParticipant)return res.sendStatus(404);
+    }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
@@ -4490,16 +4499,21 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
   try{
     const stored=await pool.query(`SELECT data->'attachment' AS attachment FROM private_messages WHERE id=$1 AND sender_id=$2`,[messageId,Number(u.id)]);
     if(!stored.rowCount)return res.status(404).json({error:"Message not found or it was not sent by you."});
+    const attachmentUrl=String(stored.rows[0].attachment?.url||"");
+    const attachmentKey=attachmentUrl.startsWith("/uploads/")?attachmentUrl.slice("/uploads/".length):"";
+    if(attachmentKey&&path.basename(attachmentKey)===attachmentKey){
+      // Purge the PostgreSQL copy first; if that fails, the message remains unchanged.
+      await pool.query("DELETE FROM stored_media WHERE media_key=$1",[attachmentKey]);
+    }
     const {rows}=await pool.query(`UPDATE private_messages
-      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'youtube',NULL,'stickerEmoji',NULL,'stickerMedia',NULL,'gifUrl',NULL,'type',NULL,'replyTo',NULL,'deleted',true,'deletedAt',$3::bigint)
+      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'youtube',NULL,'stickerEmoji',NULL,'stickerMedia',NULL,'gifUrl',NULL,'type',NULL,'replyTo',NULL,'deleted',true,'deletedAt',$3::bigint,'deletedSnapshot',jsonb_build_object('attachment',data->'attachment'))
       WHERE id=$1 AND sender_id=$2 AND data->'deleted' IS DISTINCT FROM 'true'::jsonb
       RETURNING sender_id,receiver_id,data`,[messageId,Number(u.id),Date.now()]);
     if(!rows.length)return res.status(404).json({error:"Message not found or it was not sent by you."});
     const message=rows[0].data;
-    const attachmentUrl=String(stored.rows[0].attachment?.url||"");
-    if(attachmentUrl.startsWith("/uploads/")){
-      const fileName=attachmentUrl.slice("/uploads/".length),filePath=path.resolve(UP,fileName);
-      if(fileName&&path.basename(fileName)===fileName&&path.dirname(filePath)===UP){
+    if(attachmentKey){
+      const filePath=path.resolve(UP,attachmentKey);
+      if(path.basename(attachmentKey)===attachmentKey&&path.dirname(filePath)===UP){
         await fs.promises.unlink(filePath).catch(error=>{if(error.code!=="ENOENT")console.warn("Deleted private-message attachment could not be removed:",error.message);});
       }
     }
