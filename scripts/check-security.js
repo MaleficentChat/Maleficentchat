@@ -637,3 +637,9 @@ assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,CO
 assert.ok(roomRewardSource.includes("RETURNING gold"),"room-message reward persistence must return the authoritative balance");
 assert.ok(!roomRewardSource.includes("SET gold=$2"),"room-message rewards must never overwrite a newer wallet balance from stale memory");
 assert.ok(roomRewardSource.includes("if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the returned database balance");
+
+
+// Routine user snapshots must never overwrite authoritative wallet balances.
+assert.match(database,/UPDATE users AS u SET username=x\\.username,password=x\\.password,rank=x\\.rank,xp=x\\.xp/);
+const snapshotSql=database.match(/UPDATE users AS u SET ([\\s\\S]*?)\\n        FROM jsonb_to_recordset/);
+assert.ok(snapshotSql&&!/\\bgold\\s*=|\\bdiamonds\\s*=/.test(snapshotSql[1]),"routine snapshots must not update Gold or Diamond columns");
