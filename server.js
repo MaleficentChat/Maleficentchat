@@ -4816,11 +4816,13 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   const client=await pool.connect();let balance;
   try{
     await client.query('BEGIN');
-    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 RETURNING diamonds,gold`,[amount,Number(target.id)]);
-    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Recipient account not found.'});}
+    const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807';
+    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=${maxBalance}-$1 RETURNING diamonds,gold`,[amount,Number(target.id)]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Recipient wallet balance is at its storage limit.'});}
     const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     balance=Number(updated.rows[0][column]||0);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'STAFF_REWARD',$6)`,[id(),Number(actor.id),Number(target.id),currency,amount,reason]);
+    if(currency==='GOLD')await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'STAFF_REWARD',$3,$4,$5)",[Number(target.id),Number(actor.id),amount,Number(updated.rows[0].gold||0),reason]);
     await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Staff wallet reward failed:',error);return res.status(500).json({error:'Could not grant '+unit+'.'});}finally{client.release();}
   target.diamonds=committedBalances.diamonds;
