@@ -561,7 +561,7 @@ for(const id of developerNetworkHandlerIds){
 
 // Account-management endpoints must enforce their own configurable grants.
 const staffDeleteStart=server.indexOf('app.delete("/api/staff/users/:id"');
-const staffDeleteEnd=server.indexOf("\\n});",staffDeleteStart);
+const staffDeleteEnd=server.indexOf("});",staffDeleteStart);
 assert.ok(staffDeleteStart>=0&&staffDeleteEnd>staffDeleteStart,"staff account deletion route must exist");
 const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteEnd);
 assert.match(staffDeleteRoute,/featureGrantAllowed\\(actor,"delete_accounts"\\)/,
@@ -572,7 +572,7 @@ assert.match(staffDeleteRoute,/canAccessStaffTarget\\(actor,target\\)/,
   "staff account deletion must remain restricted to strictly lower-ranked non-protected targets");
 for(const method of ["get","put"]){
   const needle="app."+method+"('/api/staff/user/:id/feature-blocks'";
-  const start=server.indexOf(needle),end=server.indexOf("\\n});",start);
+  const start=server.indexOf(needle),end=server.indexOf("});",start);
   assert.ok(start>=0&&end>start,"staff feature-block "+method.toUpperCase()+" route must exist");
   const route=server.slice(start,end);
   assert.match(route,/featureGrantAllowed\\(actor,'manage_user_feature_exceptions'\\)/,
