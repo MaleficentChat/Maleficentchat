@@ -900,3 +900,21 @@ assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"acti
 // Explicit untrusted Origin must be rejected for state-changing methods, not only preflight.
 assert.match(server,/const safeMethods=\["GET","HEAD","OPTIONS"\][\s\S]*origin&&!ALLOWED_ORIGINS\.has\(origin\)&&!safeMethods\.includes\(req\.method\)[\s\S]*403/);
 assert.match(server,/if\(req\.method==="OPTIONS"\)[\s\S]*origin && !ALLOWED_ORIGINS\.has\(origin\)/);
+
+ 
+// Password changes throttle failed verification, enforce bcrypt's byte limit,
+// fail closed for malformed hashes, and retain session/token invalidation.
+assert.match(server,/const PASSWORD_CHANGE_WINDOW_MS=15\*60\*1000[\s\S]*PASSWORD_CHANGE_MAX_FAILURES=5[\s\S]*PASSWORD_CHANGE_MAX_KEYS=10000/);
+const passwordChangeStart=server.indexOf("app.post('/api/password/change'");
+const passwordChangeEnd=server.indexOf("\n});",passwordChangeStart);
+assert.ok(passwordChangeStart>=0&&passwordChangeEnd>passwordChangeStart,"password-change route must exist");
+const passwordChangeSource=server.slice(passwordChangeStart,passwordChangeEnd);
+assert.ok(passwordChangeSource.includes('clientIp(req)'),"password-change throttling must use the trusted client IP helper");
+assert.ok(passwordChangeSource.includes('Buffer.byteLength(newPassword,"utf8")>72'),"new passwords must respect bcrypt's 72-byte limit");
+assert.ok(passwordChangeSource.includes('Buffer.byteLength(currentPassword,"utf8")<=72'),"oversized bcrypt current-password inputs must fail closed");
+assert.ok(passwordChangeSource.includes('catch(error){console.error("Password verification failed:"'),"malformed stored hashes must fail closed");
+assert.ok(passwordChangeSource.includes('status(429)'),"password-change attempts must return 429 when throttled");
+assert.ok(passwordChangeSource.includes('PASSWORD_CHANGE_MAX_KEYS'),"password-change throttle storage must be bounded");
+assert.ok(passwordChangeSource.includes('auth_token_version=auth_token_version+1'),"successful password changes must invalidate auth tokens");
+assert.ok(passwordChangeSource.includes('DELETE FROM user_sessions'),"successful password changes must delete sessions");
+assert.ok(passwordChangeSource.includes('disconnectSockets(true)'),"successful password changes must disconnect sockets");
