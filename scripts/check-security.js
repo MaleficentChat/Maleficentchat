@@ -543,7 +543,7 @@ assert.match(server,/Your rank cannot create wall posts/,
 console.log("Room history, private-room access, invitations, private-message deletion, Shadow Feed, Friends Activity, bootstrap privacy, capacity, and slow-mode regression checks passed.");
 
 
-const socialFeatures = fs.readFileSync("social-features.js", "utf8");
+const mediaVault = fs.readFileSync("media-vault.js", "utf8");
 const mediaValidation = fs.readFileSync("media-validation.js", "utf8");
 assert.match(server, /auth_token_version=auth_token_version\+1/,
   "logout and password changes must revoke older signed tokens");
@@ -573,8 +573,16 @@ assert.match(server, /validateMediaFile\(\{\.\.\.req\.file,buffer:uploadBytes\}\
   "uploaded files must be validated from their bytes before persistence");
 assert.match(server, /Private-message attachments must be image or audio files/,
   "private-message attachments must use the safe media allowlist");
-assert.doesNotMatch(server, /scrapbooks\//i, "Scrapbook media access must be removed");
-assert.doesNotMatch(socialFeatures, /social_scrapbooks|social_scrapbook_entries|\/api\/social\/scrapbooks/i, "Scrapbook tables and API routes must be removed");
+assert.doesNotMatch(server, /social_confessions|social_confession_|social_scrapbooks|social_scrapbook_|\/api\/confessions|\/api\/social\/scrapbooks/i,
+  "retired Scrapbook and Confessions backend code must be removed");
+assert.doesNotMatch(indexHtml, /social-features\.(?:js|css)/i,
+  "retired Scrapbook and Confessions assets must not be loaded by the site");
+assert.ok(!fs.existsSync("social-features.js")&&!fs.existsSync("public/social-features.js")&&!fs.existsSync("public/social-features.css"),
+  "retired Scrapbook and Confessions source assets must be deleted");
+assert.match(mediaVault, /CREATE TABLE IF NOT EXISTS personal_media_vault/,
+  "the separate personal media vault schema must be preserved");
+assert.match(mediaVault, /app\.get\("\/api\/media-vault"/,
+  "the separate personal media vault routes must be preserved");
 assert.match(database, /rejectUnauthorized:\s*true/,
   "PostgreSQL TLS certificate verification must be enabled");
 assert.match(database, /const privateHost =/,
@@ -583,8 +591,6 @@ assert.ok(database.includes("notifications_user_created_idx")&&database.includes
 assert.ok(database.includes("private_messages_receiver_unread_idx"),"unread private-message counts must have a receiver index");
 assert.ok(database.includes("admin_logs_created_idx")&&database.includes("reports_created_idx"),"moderation queues and audit logs must have time indexes");
 assert.ok(database.includes("wall_comments_post_created_idx")&&database.includes("wall_post_reactions_post_emoji_idx"),"social-feed comment and reaction queries must have supporting indexes");
-assert.match(socialFeatures, /SELECT id FROM social_confessions WHERE id=\$1 AND status='visible'/,
-  "confession comments must only be returned for visible confessions");
 assert.match(mediaValidation, /detectMediaMime[\s\S]*validateMediaFile/,
   "upload validation must inspect actual file signatures");
 assert.doesNotMatch(mediaValidation, /image\/svg\+xml|image\/svg/,
