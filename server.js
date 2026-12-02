@@ -8478,6 +8478,8 @@ async function initAICompanionTables(){
     await ensureNameStickerSchema();
     await initAICompanionTables();
     await initSocialFeatureTables(pool);
+    await pool.query("DELETE FROM stored_media WHERE media_key LIKE 'scrapbooks/%'");
+    await fs.promises.rm(path.join(UP,"scrapbooks"),{recursive:true,force:true});
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
