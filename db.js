@@ -398,9 +398,15 @@ async function loadState(defaultState) {
   const legacy = settingRows.find(x=>x.key==='legacy_state')?.value;
   if (legacy && typeof legacy === "object") state = { ...defaultState, ...legacy };
 
+  const legacyUsersById = new Map();
+  for (const user of state.users || []) {
+    const key = String(user.id);
+    if (!legacyUsersById.has(key)) legacyUsersById.set(key, user);
+  }
+
   const { rows: users } = await pool.query(`SELECT * FROM users ORDER BY id`);
   state.users = users.map(row => ({
-    ...(state.users || []).find(u => String(u.id) === String(row.id)) || {},
+    ...(legacyUsersById.get(String(row.id)) || {}),
     ...(row.profile_data && typeof row.profile_data === 'object' ? row.profile_data : {}),
     id: String(row.id),
     username: row.username,
@@ -464,9 +470,10 @@ async function loadState(defaultState) {
   const { rows: dmRows } = await pool.query(`SELECT data FROM private_messages ORDER BY created_at`);
   state.privateMessages = dmRows.map(r=>r.data).filter(Boolean);
 
+  const usersById = new Map(state.users.map(user => [String(user.id), user]));
   const { rows: giftRows } = await pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`);
   for (const gift of giftRows) {
-    const receiver=state.users.find(u=>String(u.id)===String(gift.receiver_user_id));
+    const receiver=usersById.get(String(gift.receiver_user_id));
     if (!receiver) continue;
     receiver.giftsReceived ||= [];
     receiver.giftsReceived.push({id:String(gift.id),from:gift.sender_user_id?String(gift.sender_user_id):null,fromUsername:gift.sender_username,fromDisplayName:gift.sender_display_name,gift:gift.gift_name,icon:gift.gift_icon,cost:Number(gift.gold_cost||0),message:gift.message||'',time:gift.created_at?new Date(gift.created_at).getTime():Date.now()});
