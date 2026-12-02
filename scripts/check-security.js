@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Uploaded files must not bypass the access-controlled media route through Express static.
+assert.doesNotMatch(server, /app\.use\(["']\/uploads["'],\s*express\.static\(UP/);
+assert.match(server, /app\.get\(["']\/uploads\/\*["'][\s\S]*?fs\.promises\.readFile\(localPath\)[\s\S]*?return res\.set\("Content-Length",String\(bytes\.length\)\)\.send\(bytes\)/);
