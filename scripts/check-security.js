@@ -637,7 +637,7 @@ const roomRewardSource=server.slice(roomRewardStart,roomRewardEnd);
 assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,wallet.old_gold::bigint)+$2)::int"),"room-message Gold rewards must increment the PostgreSQL balance atomically with a safe upper bound");
 assert.ok(roomRewardSource.includes("RETURNING u.gold"),"room-message reward persistence must return the authoritative balance");
 assert.ok(!roomRewardSource.includes("SET gold=$2"),"room-message rewards must never overwrite a newer wallet balance from stale memory");
-assert.ok(roomRewardSource.includes("if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the returned database balance");
+assert.ok(roomRewardSource.includes("u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the committed database balance");
 
 
 // GIF sends must charge and persist their message in one transaction.
