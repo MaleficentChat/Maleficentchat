@@ -63,6 +63,10 @@ assert.match(server, /PROFILE_GIFT[\s\S]*?await client\.query\('COMMIT'\)/,
   "profile gift charges must be committed with their Gold ledger entry");
 assert.match(server, /ADMIN_BALANCE_SET/,
   "owner Diamond balance edits must leave a durable wallet transaction record");
+assert.match(server, /const amount=Number\(req\.body\?\.amount\);if\(!Number\.isSafeInteger\(amount\)\|\|amount<0\)return res\.status\(400\)/,
+  "owner Diamond edits must allow the full safe BIGINT range instead of an obsolete 32-bit cap");
+assert.match(server, /const maxBalance=currency==='DIAMONDS'\?'9223372036854775807':'2147483647'[\s\S]*?WALLET_TRANSFER_SENT[\s\S]*?WALLET_TRANSFER_RECEIVED/,
+  "wallet transfers must guard the correct PostgreSQL column limit and record both Gold ledger sides");
 
 
 assert.match(database, /equippedCosmetics/,
