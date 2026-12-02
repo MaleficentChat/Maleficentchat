@@ -6751,23 +6751,26 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide feature grants."});
+  // Validate and stage the complete update before changing live permission state.
+  const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key))return res.status(400).json({error:"Unknown feature: "+key});
     if(Array.isArray(value)){
       const selected=value.map(x=>String(x).toUpperCase());
       if(selected.some(rank=>!GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
-      db.settings.feature_grants[key]=[...new Set(selected)];
+      staged[key]=[...new Set(selected)];
       continue;
     }
     const threshold=String(value||"").toUpperCase(),idx=GRANT_RANKS.indexOf(threshold);
-    if(idx>=0) db.settings.feature_grants[key]=GRANT_RANKS.slice(idx);
-    else if(value===null||threshold==="OFF"||threshold==="") db.settings.feature_grants[key]=[];
+    if(idx>=0) staged[key]=GRANT_RANKS.slice(idx);
+    else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
     else return res.status(400).json({error:"Invalid rank for feature "+key});
   }
   try{
-    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]);
-    const actor=current(req);log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:db.settings.feature_grants[key]||[]}))});
-    res.json({ok:true,grants:db.settings.feature_grants});
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(staged)]);
+    db.settings.feature_grants=staged;
+    const actor=current(req);log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:staged[key]||[]}))});
+    res.json({ok:true,grants:staged});
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
