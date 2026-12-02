@@ -7531,7 +7531,7 @@ io.on(
       }
       const gameId=id();
       const difficulty=Math.max(0,Math.min(100,Number(data&&data.difficulty)||25));
-      const match={id:gameId,hostId:String(u.id),hostName:u.displayName||u.username,players:[{userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:0}],status:"waiting",difficulty,createdAt:Date.now(),state:null};
+      const match={id:gameId,hostId:String(u.id),hostName:u.displayName||u.username,roomId:activeRoomId,players:[{userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:0}],status:"waiting",difficulty,createdAt:Date.now(),state:null};
       gravityMatches.set(gameId,match);
       socket.join("gravity:"+gameId);
       const invite={gameId:gameId,hostId:String(u.id),hostName:match.hostName,roomId:activeRoomId,gameName:"Maleficent's Gravity Run",difficulty:difficulty};
@@ -7545,6 +7545,11 @@ io.on(
       const match=gravityMatches.get(String(data&&data.gameId||""));
       if(!u)return socket.emit("gravity:error",{error:"Please log in before joining a game."});
       if(!match||match.status!=="waiting")return socket.emit("gravity:error",{error:"This game is no longer waiting for a player."});
+      const gameRoom=db.rooms.find(r=>String(r.id)===String(match.roomId));
+      if(!gameRoom||String(socket.data.roomId||"")!==String(match.roomId)||!socket.rooms.has("room:"+match.roomId)||!verifyRoomJoinToken(socket.data.roomJoinToken,u.id,gameRoom)){
+        return socket.emit("gravity:error",{error:"Join the invitation's room before joining this game."});
+      }
+      if(Date.now()-match.createdAt>120000){gravityMatches.delete(match.id);return socket.emit("gravity:error",{error:"This game invitation expired."});}
       if(String(match.hostId)===String(u.id))return socket.emit("gravity:error",{error:"Invite another player to join your game."});
       if(match.players.length>=2)return socket.emit("gravity:error",{error:"This game already has two players."});
       match.players.push({userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:1});
@@ -7567,13 +7572,18 @@ io.on(
       const u=findUser(socket.data.userId);
       const match=gravityMatches.get(String(data&&data.gameId||""));
       if(!u||!match||match.status!=="started"||!match.players.some(p=>String(p.userId)===String(u.id)))return;
-      socket.to("gravity:"+match.id).emit("gravity:input",{gameId:match.id,playerId:String(u.id),action:String(data.action||"flip")});
+      const action=String(data.action||"");
+      if(!["flip","move-left","move-right","jump","restart"].includes(action))return;
+      socket.to("gravity:"+match.id).emit("gravity:input",{gameId:match.id,playerId:String(u.id),action});
     });
 
     socket.on("gravity:state", data=>{
       const u=findUser(socket.data.userId);
       const match=gravityMatches.get(String(data&&data.gameId||""));
       if(!u||!match||String(match.hostId)!==String(u.id)||match.status!=="started")return;
+      let serialized;
+      try{serialized=JSON.stringify(data.state??null);}catch{return;}
+      if(serialized.length>12000)return;
       match.state=data.state||null;
       socket.to("gravity:"+match.id).emit("gravity:state",{gameId:match.id,state:match.state});
     });
