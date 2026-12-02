@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Deleted room-message attachments are purged and direct URLs denied using tombstones.
+assert.match(server, /deletedRoomMedia=await pool\.query[\s\S]*?data->'deletedSnapshot'->'attachment'->>'url'[\s\S]*?return res\.sendStatus\(404\)/);
+assert.match(server, /Deleted room-message media row cleanup failed[\s\S]*?DELETE FROM stored_media WHERE media_key=\$1/);
