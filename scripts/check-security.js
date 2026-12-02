@@ -660,3 +660,9 @@ assert.ok(verifiedPurchaseRoute.includes("SELECT id,username,rank,gold FROM user
 assert.ok(verifiedPurchaseRoute.includes("gold_ledger"),"Verified purchases must write the Gold ledger");
 assert.ok(verifiedPurchaseRoute.includes('await client.query("COMMIT")'),"Verified purchase and ledger must commit together");
 assert.ok(verifiedPurchaseRoute.includes("u.gold=balance;u.rank=\"VERIFIED\""),"cached rank and balance must update after commit");
+
+
+// Routine user snapshots must never overwrite authoritative wallet balances.
+assert.match(database,/UPDATE users AS u SET username=x\\.username,password=x\\.password,rank=x\\.rank,xp=x\\.xp/);
+const snapshotSql=database.match(/UPDATE users AS u SET ([\\s\\S]*?)\\n        FROM jsonb_to_recordset/);
+assert.ok(snapshotSql&&!/\\bgold\\s*=|\\bdiamonds\\s*=/.test(snapshotSql[1]),"routine snapshots must not update Gold or Diamond columns");
