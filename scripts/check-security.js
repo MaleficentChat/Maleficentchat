@@ -782,3 +782,11 @@ const ownerSettingsRoute=server.slice(ownerSettingsStart,ownerSettingsEnd);
 assert.match(ownerSettingsRoute,/const stagedFeatureGrants=\{\.\.\.db\.settings\.feature_grants\}/,"settings save must stage feature grants");
 assert.match(ownerSettingsRoute,/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"settings save must publish feature grants only after persistence");
 console.log("Dedicated staff feature-grant and atomic bulk-update checks passed.");
+
+ 
+const privateReportStart=server.indexOf('app.post("/api/report",auth,async(req,res)=>{');
+const privateReportEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportStart);
+assert.ok(privateReportStart>=0&&privateReportEnd>privateReportStart,"private-message report route must exist");
+const privateReportRoute=server.slice(privateReportStart,privateReportEnd);
+assert.match(privateReportRoute,/String\(reporter\.id\)!==String\(convo\.id\)/,"private-message reports must come from a conversation participant");
+assert.match(privateReportRoute,/String\(reported\.id\)===String\(convo\.id\)/,"private-message reports must identify the other participant");
