@@ -2,7 +2,7 @@
 
 // Authenticated one-to-one WebRTC call signalling. Media stays peer-to-peer;
 // this server only routes invitations and SDP/ICE messages.
-function registerCallSignaling({io,findUser,privateMessagesBlocked}){
+function registerCallSignaling({io,findUser,privateMessagesBlocked,findRoom,roomAccessAllowed}){
   const getRtcConfig=()=>{
     const urls=String(process.env.TURN_URLS||"").split(",").map(value=>value.trim()).filter(Boolean);
     const username=String(process.env.TURN_USERNAME||"").trim();
@@ -105,13 +105,16 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
   const musicRooms=new Map();
   const roomForSocket=socket=>{
     const user=findUser(socket.data.userId),roomId=String(socket.data.roomId||"");
-    return user&&roomId&&socket.rooms.has("room:"+roomId)?{user,roomId}:null;
+    const room=typeof findRoom==="function"?findRoom(roomId):null;
+    const allowed=!!(user&&roomId&&room&&socket.rooms.has("room:"+roomId)&&typeof roomAccessAllowed==="function"&&roomAccessAllowed(user,room,socket.data.roomJoinToken));
+    if(!allowed){leaveVoice(socket);return null;}
+    return {user,roomId,room};
   };
   const voiceRoomName=id=>"group-voice:"+id;
   const leaveVoice=(socket,notify=true)=>{
     const userId=String(socket.data.userId||"");
     for(const [roomId,session] of groupVoiceRooms){
-      if(!session.members.has(userId))continue;
+      if(!session.members.has(userId)||!socket.rooms.has(voiceRoomName(roomId)))continue;
       session.members.delete(userId);socket.leave(voiceRoomName(roomId));
       if(notify)io.to(voiceRoomName(roomId)).emit("group-voice:peer-left",{userId});
       if(!session.members.size)groupVoiceRooms.delete(roomId);
@@ -127,10 +130,14 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
       let session=groupVoiceRooms.get(ctx.roomId);
       if(!session){session={members:new Map(),createdAt:Date.now()};groupVoiceRooms.set(ctx.roomId,session);}
       const uid=String(ctx.user.id);
-      if(session.members.has(uid)){ack({ok:true,participants:[...session.members.values()].filter(x=>x.userId!==uid),limit:6});return;}
+      if(session.members.has(uid)){
+        const existing=session.members.get(uid);
+        if(existing.socketId===socket.id){ack({ok:true,participants:[...session.members.values()].filter(x=>x.userId!==uid),limit:6});return;}
+        ack({ok:false,error:"This account is already connected to group voice on another device."});return;
+      }
       if(session.members.size>=6){ack({ok:false,error:"This voice room is full (maximum 6 participants)."});return;}
       const participants=[...session.members.values()];
-      session.members.set(uid,{userId:uid,username:ctx.user.username,displayName:ctx.user.displayName||ctx.user.username,avatar:ctx.user.avatar||""});
+      session.members.set(uid,{userId:uid,socketId:socket.id,username:ctx.user.username,displayName:ctx.user.displayName||ctx.user.username,avatar:ctx.user.avatar||""});
       socket.join(voiceRoomName(ctx.roomId));
       socket.to(voiceRoomName(ctx.roomId)).emit("group-voice:peer-joined",{userId:uid,username:ctx.user.username,displayName:ctx.user.displayName||ctx.user.username,avatar:ctx.user.avatar||""});
       ack({ok:true,participants,limit:6});
@@ -139,7 +146,7 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
     socket.on("group-voice:signal",payload=>{
       const ctx=roomForSocket(socket),roomId=String(payload&&payload.roomId||""),toId=String(payload&&payload.toId||""),signal=payload&&payload.signal;
       const session=groupVoiceRooms.get(roomId),fromId=String(ctx?.user.id||"");
-      if(!ctx||ctx.roomId!==roomId||!session||!session.members.has(fromId)||!session.members.has(toId)||!signal||typeof signal!=="object")return;
+      if(!ctx||ctx.roomId!==roomId||!session||!session.members.has(fromId)||session.members.get(fromId).socketId!==socket.id||!session.members.has(toId)||!signal||typeof signal!=="object")return;
       if(!["offer","answer","candidate"].includes(String(signal.type||""))||JSON.stringify(signal).length>16000)return;
       io.to(voiceRoomName(roomId)).emit("group-voice:signal",{roomId,fromId,toId,signal});
     });
