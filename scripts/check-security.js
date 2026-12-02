@@ -1056,3 +1056,22 @@ assert.ok(roomJoinSource.includes('res.set("Retry-After"')&&roomJoinSource.inclu
 assert.ok(roomJoinSource.includes("roomPasswordAttemptWindows.size>10000")&&roomJoinSource.includes("while(roomPasswordAttemptWindows.size>10000)"),"room password attempt tracking must have a hard memory bound");
 assert.ok(roomJoinSource.includes("roomPasswordAttemptWindows.delete(attemptKey)"),"successful room entry must clear the user's failed attempts");
 console.log("Room-password throttling regression checks passed.");
+
+
+// Profile and private-message reports share an atomic, persisted per-reporter limit.
+const profileReportStart=server.indexOf("app.post('/api/reports'");
+const profileReportEnd=server.indexOf('app.post("/api/report"',profileReportStart);
+const profileReportRoute=server.slice(profileReportStart,profileReportEnd);
+const privateReportStart=server.indexOf('app.post("/api/report"');
+const privateReportEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportStart);
+const privateReportRoute=server.slice(privateReportStart,privateReportEnd);
+for(const [name,route] of [["profile",profileReportRoute],["private-message",privateReportRoute]]){
+  assert.ok(route.includes("pg_advisory_xact_lock"),name+" report submissions must serialize rate checks per reporter");
+  assert.ok(route.includes("COUNT(*)::int AS count")&&route.includes("INTERVAL '1 hour'"),name+" reports must use a persisted rolling one-hour count");
+  assert.ok(route.includes("status(429)")&&route.includes('res.set("Retry-After"'),name+" report limit must return 429 and Retry-After");
+  assert.ok(route.includes("client.query(\"COMMIT\")"),name+" report insert must commit only after rate check");
+  assert.ok(route.includes("client.release()"),name+" report transaction must release its connection");
+}
+assert.ok(profileReportRoute.indexOf("pg_advisory_xact_lock")<profileReportRoute.indexOf("INSERT INTO reports"),"profile report limit must be checked before insertion");
+assert.ok(privateReportRoute.indexOf("pg_advisory_xact_lock")<privateReportRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
+console.log("Atomic report submission throttling regression checks passed.");
