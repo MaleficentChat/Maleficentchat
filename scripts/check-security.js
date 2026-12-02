@@ -557,3 +557,20 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+const ownerGoldStart=server.indexOf('"/api/owner/user/:id/gold"');
+const ownerGoldEnd=server.indexOf('app.patch(\'/api/owner/user/:id/diamonds\'',ownerGoldStart);
+assert.ok(ownerGoldStart>=0&&ownerGoldEnd>ownerGoldStart,"owner Gold edit route must exist");
+assert.match(server.slice(ownerGoldStart,ownerGoldEnd),/v\.username===DEFAULT_OWNER/,
+  "owner Gold edits must protect the configured permanent owner account");
+const ownerDiamondStart=server.indexOf("app.patch('/api/owner/user/:id/diamonds'");
+const ownerDiamondEnd=server.indexOf("app.patch('/api/owner/user/:id/progress'",ownerDiamondStart);
+assert.ok(ownerDiamondStart>=0&&ownerDiamondEnd>ownerDiamondStart,"owner Diamond edit route must exist");
+assert.match(server.slice(ownerDiamondStart,ownerDiamondEnd),/v\.username===DEFAULT_OWNER/,
+  "owner Diamond edits must protect the configured permanent owner account, not a hard-coded username");
+const ownerProgressStart=server.indexOf("app.patch('/api/owner/user/:id/progress'");
+const ownerProgressEnd=server.indexOf('app.delete(\n  "/api/owner/user/:id"',ownerProgressStart);
+assert.ok(ownerProgressStart>=0&&ownerProgressEnd>ownerProgressStart,"owner progress edit route must exist");
+assert.match(server.slice(ownerProgressStart,ownerProgressEnd),/v\.username===DEFAULT_OWNER/,
+  "owner progress edits must protect the configured permanent owner account, not a hard-coded username");
