@@ -3611,18 +3611,20 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       checkAchievements(u);
       awardXp(u,Number(db.settings.xpPerMessage||5));
       checkAchievements(u);
-      u.gold=(u.gold||0)+Number(db.settings.goldPerMessage||0);
+      const goldReward=Math.max(0,Number(db.settings.goldPerMessage||0));
 
-      // Persist only this sender's message-progress fields. save() writes every user
-      // and rebuilds filter words, which is far too expensive to run per chat message.
+      // Persist only this sender's message-progress fields. Gold is an atomic
+      // increment in PostgreSQL: never write a cached balance over a concurrent
+      // wallet transfer or another message reward.
       const progress={
         stats:u.stats,achievements:u.achievements,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
-      await pool.query(
-        `UPDATE users SET gold=$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1`,
-        [Number(u.id),Number(u.gold||0),Number(u.xp||0),JSON.stringify(progress)]
+      const rewardUpdate=await pool.query(
+        `UPDATE users SET gold=COALESCE(gold,0)+$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
+        [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
       );
+      if(rewardUpdate.rowCount)u.gold=Number(rewardUpdate.rows[0].gold||0);
 
       // Push is best-effort and never part of the message-send response path.
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
