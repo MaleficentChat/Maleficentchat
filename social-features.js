@@ -28,9 +28,10 @@ function registerSocialFeatureRoutes({app,auth,current,pool,storeMediaBuffer,has
   const moderate=u=>senior(u)||(typeof hasFeature==="function"&&hasFeature(u,"moderate_user"));
   const ensureBook=async id=>{await pool.query("INSERT INTO social_scrapbooks(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING",[id]);return (await pool.query("SELECT * FROM social_scrapbooks WHERE user_id=$1",[id])).rows[0];};
   const rateLimited=async(table,column,userId,limit,interval)=>{
-    const allowedTables={social_scrapbook_comments:["entry_id"],social_confession_comments:["confession_id"],social_confession_reports:["confession_id"]};
-    if(!Object.prototype.hasOwnProperty.call(allowedTables,table))throw new Error("Unsupported rate-limit table.");
-    const q=await pool.query("SELECT COUNT(*)::int AS count FROM "+table+" WHERE user_id=$1 AND created_at>NOW()-$2::interval",[Number(userId),interval]);
+    const allowedTables={social_scrapbook_comments:{ownerColumn:"user_id",targetColumn:"entry_id"},social_confession_comments:{ownerColumn:"user_id",targetColumn:"confession_id"},social_confession_reports:{ownerColumn:"reporter_id",targetColumn:"confession_id"}};
+    const config=allowedTables[table];
+    if(!config||column!==config.targetColumn)throw new Error("Unsupported rate-limit query.");
+    const q=await pool.query("SELECT COUNT(*)::int AS count FROM "+table+" WHERE "+config.ownerColumn+"=$1 AND created_at>NOW()-$2::interval",[Number(userId),interval]);
     return Number(q.rows[0]?.count||0)>=limit;
   };
 
