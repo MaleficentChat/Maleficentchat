@@ -1112,3 +1112,15 @@ assert.ok(webSendRoute.includes("status(429)")&&webSendRoute.includes('res.set("
 assert.ok(nativeSendRoute.includes("status(429)")&&nativeSendRoute.includes('res.set("Retry-After"'),"native send throttling must return 429 and Retry-After");
 assert.equal(server.split("privateMessageSendRateWait(u.id)").length-1,2,"web and native sends must share exactly the same per-account limiter");
 console.log("Private-message send throttling regression checks passed.");
+
+
+// Additional security review: legacy passwords, sockets, media privacy, and PM reports.
+assert.ok(server.includes("Upgrade legacy plaintext credentials after successful verification."));
+assert.ok(server.includes('bcrypt.hash(passwordInput,10)')&&server.includes('UPDATE users SET password=$1 WHERE id=$2'));
+assert.ok(server.includes("const activeUser=findUser(userId);")&&server.includes("activeUser?.banned===true")&&server.includes("under_construction"));
+assert.ok(server.includes("networkAccessDecision(socket.request,u)")&&server.includes("construction.enabled===true"));
+assert.ok(server.includes("const profilePhotoOwner=(db.users||[]).find"));
+assert.ok(server.includes("privacy.photos===false||controls.photosTab===false"));
+assert.ok(server.includes('"Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'));
+assert.ok(server.includes('There are no private messages in this conversation to report.'));
+console.log("Additional security review regression assertions passed.");
