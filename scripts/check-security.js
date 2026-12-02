@@ -557,3 +557,10 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Report endpoints prevent abuse and PM reports must come from the reporting participant.
+assert.match(server, /reportRateLimited[\s\S]*COUNT\(\)::int AS count FROM reports WHERE reporter_id=\$1[\s\S]*INTERVAL '1 hour'[\s\S]*>=10/);
+assert.match(server, /String\(convo\.id\)!==String\(reporter\.id\)[\s\S]*You can only report a user from your own private conversation/);
+assert.match(server, /if\(!q\.rows\.length\)return res\.status\(400\)[\s\S]*There are no private messages in this conversation to report/);
+assert.match(server, /Report limit reached[\s\S]*status\(429\)/);
