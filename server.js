@@ -3302,10 +3302,20 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }
     if(canonicalCommand==="abrakadabra"){
       if(args)return res.status(400).json({error:"Use /Abrakadabra without an amount."});
-      const before=Math.max(0,Math.min(1000000,Math.floor(Number(u.gold)||0)));
-      const magnitude=Math.floor(Math.random()*1000001);
-      const delta=(Math.random()<0.5?-1:1)*magnitude;
-      const after=Math.max(0,Math.min(1000000,before+delta));
+      const walletClient=await pool.connect();
+      let before=0,after=0;
+      try{
+        await walletClient.query("BEGIN");
+        const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
+        if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"Wallet account not found."});}
+        before=Math.max(0,Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0)));
+        const magnitude=Math.floor(Math.random()*1000001);
+        const delta=(Math.random()<0.5?-1:1)*magnitude;
+        after=Math.max(0,Math.min(1000000,before+delta));
+        await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2",[after,Number(u.id)]);
+        await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'ABRAKADABRA',$2,$3,'Abrakadabra command')",[Number(u.id),after-before,after]);
+        await walletClient.query("COMMIT");
+      }catch(error){await walletClient.query("ROLLBACK").catch(()=>{});throw error;}finally{walletClient.release();}
       u.gold=after;
       db.goldTransactions ||= [];
       db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"ABRAKADABRA",before,after,delta:after-before});
@@ -3611,18 +3621,19 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       checkAchievements(u);
       awardXp(u,Number(db.settings.xpPerMessage||5));
       checkAchievements(u);
-      u.gold=(u.gold||0)+Number(db.settings.goldPerMessage||0);
+      const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage||0)));
 
-      // Persist only this sender's message-progress fields. save() writes every user
-      // and rebuilds filter words, which is far too expensive to run per chat message.
+      // Persist progress and apply the reward atomically without using a cached
+      // wallet total that could overwrite a concurrent transfer or purchase.
       const progress={
         stats:u.stats,achievements:u.achievements,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
-      await pool.query(
-        `UPDATE users SET gold=$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1`,
-        [Number(u.id),Number(u.gold||0),Number(u.xp||0),JSON.stringify(progress)]
+      const progressUpdate=await pool.query(
+        `UPDATE users SET gold=COALESCE(gold,0)+$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
+        [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
       );
+      if(progressUpdate.rowCount)u.gold=Number(progressUpdate.rows[0].gold||0);
 
       // Push is best-effort and never part of the message-send response path.
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
@@ -6474,10 +6485,10 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
   if(rankSystem.normalize(u.rank)!=='MEMBER') return res.status(403).json({error:'Only User rank can purchase Verified.'});
-  if((u.gold||0)<plan.price) return res.status(400).json({error:"Not enough gold."});
-  u.gold-=plan.price; u.rank="VERIFIED";
-  await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
-  const row=await pool.query(`SELECT vip_expires_at FROM users WHERE id=$1`,[Number(u.id)]); u.vipExpiresAt=row.rows[0]?.vip_expires_at?new Date(row.rows[0].vip_expires_at).getTime():null;
+  const purchased=await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3 AND rank='member' AND COALESCE(gold,0)>=$2 RETURNING gold,vip_expires_at`,[plan.interval,plan.price,Number(u.id)]);
+  if(!purchased.rowCount)return res.status(400).json({error:"Not enough Gold or your account rank changed. Refresh and try again."});
+  u.gold=Number(purchased.rows[0].gold||0);u.rank="VERIFIED";u.vipExpiresAt=purchased.rows[0].vip_expires_at?new Date(purchased.rows[0].vip_expires_at).getTime():null;
+  await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'VERIFIED_PURCHASE',$2,$3,$4)",[Number(u.id),-plan.price,u.gold,`Purchased Verified rank for ${plan.days} days`]);
   notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
   const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
   save(); res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
@@ -7046,14 +7057,13 @@ app.patch(
       });
     }
 
-    const before=v.gold||0;
-
-    v.gold=
-      Math.max(
-        0,
-        Math.floor(amount)
-      );
-
+    const nextGold=Math.floor(amount);
+    if(!Number.isSafeInteger(nextGold)||nextGold>2147483647)return res.status(400).json({error:"Gold must be between 0 and 2,147,483,647."});
+    const walletUpdate=await pool.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,Number(v.id)]);
+    if(!walletUpdate.rowCount)return res.status(404).json({error:"User not found"});
+    const before=Number(v.gold)||0;
+    v.gold=Number(walletUpdate.rows[0].gold||0);
+    await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),v.gold-before,v.gold]);
     db.goldTransactions.push({
       id:id(),
       time:Date.now(),
@@ -7480,18 +7490,20 @@ app.post(
 );
 
 // Passive gold collection: online users receive configured gold every minute.
-setInterval(()=>{
+setInterval(async()=>{
   const amount=Math.max(0,Math.floor(Number(db.settings.goldPerMinute||0)));
   if(!amount) return;
-  let changed=false;
   for(const u of db.users){
     if(!u.online || u.rank==="OWNER") continue;
-    u.gold=(u.gold||0)+amount;
-    db.goldTransactions.push({id:id(),time:Date.now(),actor:"SYSTEM",userId:u.id,type:"ONLINE_TIME",delta:amount});
-    changed=true;
-    io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+    try{
+      const credited=await pool.query("UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",[amount,Number(u.id)]);
+      if(!credited.rowCount)continue;
+      u.gold=Number(credited.rows[0].gold||0);
+      await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'ONLINE_TIME',$2,$3,'Online-time reward')",[Number(u.id),amount,u.gold]);
+      db.goldTransactions.push({id:id(),time:Date.now(),actor:"SYSTEM",userId:u.id,type:"ONLINE_TIME",delta:amount});
+      io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+    }catch(error){console.error("[ONLINE GOLD] reward failed for user",u.id,error?.message||error);}
   }
-  if(changed) save();
 },60000);
 
 const gravityMatches = new Map();
@@ -8403,12 +8415,19 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
-  const cost=Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10)));
-  if(Number(u.gold||0)<cost)return res.status(400).json({error:`You need ${cost} gold to send a GIF.`});
-  u.gold=Number(u.gold||0)-cost;
+  const cost=Math.max(0,Math.min(100000,Math.floor(Number(db.settings.gif_cost??10))));
   const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
-  await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())`,[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
-  db.messages.push(m);db.goldTransactions ||= [];db.goldTransactions.push({id:id(),userId:u.id,amount:-cost,reason:'GIF sent',time:Date.now()});save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m,gold:u.gold,cost});
+  const walletClient=await pool.connect();let newGold=0;
+  try{
+    await walletClient.query("BEGIN");
+    const debit=await walletClient.query("UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=$1 RETURNING gold",[cost,Number(u.id)]);
+    if(!debit.rowCount){await walletClient.query("ROLLBACK");return res.status(400).json({error:`You need ${cost} gold to send a GIF.`});}
+    newGold=Number(debit.rows[0].gold||0);
+    await walletClient.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
+    await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'GIF_SEND',$2,$3,'Sent a GIF')",[Number(u.id),-cost,newGold]);
+    await walletClient.query("COMMIT");
+  }catch(error){await walletClient.query("ROLLBACK").catch(()=>{});throw error;}finally{walletClient.release();}
+  u.gold=newGold;db.messages.push(m);db.goldTransactions ||= [];db.goldTransactions.push({id:id(),userId:u.id,amount:-cost,reason:'GIF sent',time:Date.now()});save();io.to('room:'+r.id).emit('message',m);io.to("user:"+u.id).emit("gold:update",{gold:newGold});res.json({ok:true,message:m,gold:newGold,cost});
 });
 
 app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,res)=>{
