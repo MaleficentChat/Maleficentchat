@@ -8776,23 +8776,29 @@ app.get('/api/me/account',auth,async(req,res)=>{
 app.post('/api/private-nickname',auth,async(req,res)=>{try{const u=current(req),target=String(req.body.targetId||''),nickname=cleanText(req.body.nickname||'').trim().slice(0,50);if(!target||target===String(u.id))return res.status(400).json({error:'Choose another user.'});const exists=await pool.query('SELECT id FROM users WHERE id=$1',[target]);if(!exists.rowCount)return res.status(404).json({error:'User not found'});if(!nickname){await pool.query('DELETE FROM private_nicknames WHERE owner_id=$1 AND target_user_id=$2',[u.id,target]);return res.json({ok:true,nickname:''});}await pool.query(`INSERT INTO private_nicknames(owner_id,target_user_id,nickname) VALUES($1,$2,$3) ON CONFLICT(owner_id,target_user_id) DO UPDATE SET nickname=EXCLUDED.nickname`,[u.id,target,nickname]);res.json({ok:true,nickname});}catch(e){console.error(e);res.status(500).json({error:'Could not save nickname'});}});
 app.get('/api/private-nicknames',auth,async(req,res)=>{const u=current(req);const q=await pool.query('SELECT target_user_id,nickname FROM private_nicknames WHERE owner_id=$1',[u.id]);res.json({nicknames:Object.fromEntries(q.rows.map(x=>[String(x.target_user_id),x.nickname]))});});
 // Suggestions: PostgreSQL-backed, private to the submitter and Developer.
+let suggestionsTableInitialization=null;
 async function ensureSuggestionsTable(){
-  await pool.query(`CREATE TABLE IF NOT EXISTS feature_suggestions (
-    id BIGSERIAL PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    username TEXT NOT NULL,
-    category TEXT NOT NULL CHECK (category IN ('Feature not working','Improvement suggestion','Additional feature')),
-    description TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Rejected','Feature added','Approved')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    reviewer_user_id TEXT,
-    awarded_user_id TEXT,
-    awarded_points INTEGER NOT NULL DEFAULT 0
-  )`);
-  await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS reviewer_user_id TEXT');
-  await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_user_id TEXT');
-  await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_points INTEGER NOT NULL DEFAULT 0');
+  if(!suggestionsTableInitialization){
+    suggestionsTableInitialization=(async()=>{
+      await pool.query(`CREATE TABLE IF NOT EXISTS feature_suggestions (
+        id BIGSERIAL PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        username TEXT NOT NULL,
+        category TEXT NOT NULL CHECK (category IN ('Feature not working','Improvement suggestion','Additional feature')),
+        description TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Rejected','Feature added','Approved')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        reviewer_user_id TEXT,
+        awarded_user_id TEXT,
+        awarded_points INTEGER NOT NULL DEFAULT 0
+      )`);
+      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS reviewer_user_id TEXT');
+      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_user_id TEXT');
+      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_points INTEGER NOT NULL DEFAULT 0');
+    })().catch(error=>{suggestionsTableInitialization=null;throw error;});
+  }
+  await suggestionsTableInitialization;
 }
 function isSuggestionsDeveloper(u){return String(u?.username||'').toLowerCase()==='maleficent'||String(u?.rank||'').toUpperCase()==='DEVELOPER';}
 app.get('/api/suggestions',auth,async(req,res)=>{
