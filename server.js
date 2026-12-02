@@ -4670,7 +4670,7 @@ app.get('/api/daily/status',auth,async(req,res)=>{
 });
 app.post('/api/daily/claim',auth,async(req,res)=>{
   const u=current(req);if(!u)return res.status(401).json({error:'Login required'});
-  const gold=Math.max(0,Math.floor(Number(db.settings?.daily_reward_gold??25))),xp=Math.max(0,Math.floor(Number(db.settings?.daily_reward_xp??15));
+  const gold=Math.max(0,Math.floor(Number(db.settings?.daily_reward_gold??25))),xp=Math.max(0,Math.floor(Number(db.settings?.daily_reward_xp??15)));
   const client=await pool.connect();let streak=1,diamonds=DAILY_DIAMOND_REWARDS[0],balances;
   try{
     await client.query('BEGIN');
