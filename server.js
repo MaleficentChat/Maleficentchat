@@ -8302,9 +8302,49 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
   const index=target.profilePhotos.findIndex(p=>String(p.id)===String(req.params.photoId));
   if(index<0)return res.status(404).json({error:'Profile photo not found.'});
   const [removed]=target.profilePhotos.splice(index,1);
-  const filename=String(removed.url||'').replace(/^\/uploads\//,'');
-  if(filename&&filename===path.basename(filename))await fs.promises.unlink(path.join(UP,filename)).catch(()=>{});
-  save();
+  try{
+    // Persist the profile change first. If PostgreSQL rejects it, restore the
+    // in-memory photo and leave both stored and local media untouched.
+    await persistState(db);
+  }catch(error){
+    target.profilePhotos.splice(index,0,removed);
+    console.error('Profile photo removal persistence failed:',error?.message||error);
+    return res.status(500).json({error:'Could not remove this profile photo. Please try again.'});
+  }
+  const photoUrl=String(removed.url||'');
+  const filename=photoUrl.startsWith('/uploads/')?photoUrl.slice('/uploads/'.length):'';
+  if(filename&&filename===path.basename(filename)){
+    try{
+      // Delete the PostgreSQL blob only when no supported record still refers
+      // to this exact URL. JSON snapshots are included to preserve evidence.
+      const cleanup=await pool.query(
+        `DELETE FROM stored_media sm
+         WHERE sm.media_key=$1
+           AND NOT EXISTS(SELECT 1 FROM users u WHERE u.avatar=$2 OR position($2 in COALESCE(u.profile_data,'{}'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM rooms r WHERE r.banner=$2)
+           AND NOT EXISTS(SELECT 1 FROM room_messages m WHERE position($2 in COALESCE(m.data,'{}'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM private_messages m WHERE position($2 in COALESCE(m.data,'{}'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM room_clear_evidence e WHERE position($2 in COALESCE(e.messages,'[]'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM reports r WHERE position($2 in COALESCE(r.data,'{}'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM settings s WHERE position($2 in COALESCE(s.value,'null'::jsonb)::text)>0)
+           AND NOT EXISTS(SELECT 1 FROM wall_posts w WHERE w.media_url=$2)
+         RETURNING sm.media_key`,
+        [filename,photoUrl]
+      );
+      // Keep the local copy unless the authoritative PostgreSQL blob was
+      // actually removed. Shared media remains intact for every other use.
+      if(cleanup.rowCount){
+        const localPath=path.resolve(UP,filename);
+        if(path.dirname(localPath)===UP)await fs.promises.unlink(localPath).catch(error=>{
+          if(error.code!=='ENOENT')console.warn('Profile photo local cleanup failed:',error?.message||error);
+        });
+      }
+    }catch(error){
+      // A failed reference audit is fail-safe: the profile change remains,
+      // but media bytes are retained rather than risking a shared-file loss.
+      console.warn('Profile photo orphan cleanup skipped:',error?.message||error);
+    }
+  }
   res.json({ok:true,photos:target.profilePhotos.map(p=>({id:String(p.id),url:String(p.url)}))});
 });
 

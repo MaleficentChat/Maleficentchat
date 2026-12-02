@@ -1134,3 +1134,18 @@ assert.ok(server.includes("'deletedSnapshot',jsonb_build_object('attachment',dat
 assert.ok(server.includes("if(deletedRoomMedia.rowCount)return res.sendStatus(404)"));
 assert.ok(server.includes("if(deletedPrivateMessageMedia.rowCount)return res.sendStatus(404)"));
 console.log("Deleted message attachment privacy regression checks passed.");
+
+
+// Profile gallery deletion must persist first and remove media only after a full reference guard.
+const profilePhotoDeleteStart=server.indexOf("app.delete('/api/users/:id/profile-photos/:photoId'");
+const profilePhotoDeleteEnd=server.indexOf("\n});",profilePhotoDeleteStart);
+assert.ok(profilePhotoDeleteStart>=0&&profilePhotoDeleteEnd>profilePhotoDeleteStart,"profile photo deletion route must exist");
+const profilePhotoDeleteRoute=server.slice(profilePhotoDeleteStart,profilePhotoDeleteEnd);
+assert.ok(profilePhotoDeleteRoute.includes("await persistState(db)"),"profile photo removal must persist before media cleanup");
+assert.ok(profilePhotoDeleteRoute.includes("target.profilePhotos.splice(index,0,removed)"),"failed profile persistence must restore the photo");
+assert.ok(profilePhotoDeleteRoute.includes("DELETE FROM stored_media sm"),"orphaned profile media should be removed from PostgreSQL");
+assert.ok(profilePhotoDeleteRoute.includes("NOT EXISTS(SELECT 1 FROM users u"),"media cleanup must check user/profile references");
+assert.ok(profilePhotoDeleteRoute.includes("NOT EXISTS(SELECT 1 FROM room_messages m")&&profilePhotoDeleteRoute.includes("NOT EXISTS(SELECT 1 FROM private_messages m"),"media cleanup must preserve room and PM attachments");
+assert.ok(profilePhotoDeleteRoute.includes("NOT EXISTS(SELECT 1 FROM room_clear_evidence e")&&profilePhotoDeleteRoute.includes("NOT EXISTS(SELECT 1 FROM reports r"),"media cleanup must preserve retained evidence and reports");
+assert.ok(profilePhotoDeleteRoute.includes("if(cleanup.rowCount)"),"local files may be removed only after the stored media row is deleted");
+console.log("Profile photo orphan-media cleanup regression assertions added.");
