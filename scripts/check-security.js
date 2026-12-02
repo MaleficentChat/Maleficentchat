@@ -543,7 +543,6 @@ assert.match(server,/Your rank cannot create wall posts/,
 console.log("Room history, private-room access, invitations, private-message deletion, Shadow Feed, Friends Activity, bootstrap privacy, capacity, and slow-mode regression checks passed.");
 
 
-const mediaVault = fs.readFileSync("media-vault.js", "utf8");
 const mediaValidation = fs.readFileSync("media-validation.js", "utf8");
 assert.match(server, /auth_token_version=auth_token_version\+1/,
   "logout and password changes must revoke older signed tokens");
@@ -579,10 +578,10 @@ assert.doesNotMatch(indexHtml, /social-features\.(?:js|css)/i,
   "retired Scrapbook and Confessions assets must not be loaded by the site");
 assert.ok(!fs.existsSync("social-features.js")&&!fs.existsSync("public/social-features.js")&&!fs.existsSync("public/social-features.css"),
   "retired Scrapbook and Confessions source assets must be deleted");
-assert.match(mediaVault, /CREATE TABLE IF NOT EXISTS personal_media_vault/,
-  "the separate personal media vault schema must be preserved");
-assert.match(mediaVault, /app\.get\("\/api\/media-vault"/,
-  "the separate personal media vault routes must be preserved");
+assert.doesNotMatch(server, /media-vault|personal_media_vault|\/api\/media-vault/i,
+  "Personal Media Vault routes, schema, and module wiring must be removed");
+assert.ok(!fs.existsSync("media-vault.js"),
+  "the retired Personal Media Vault module must be deleted");
 assert.match(database, /rejectUnauthorized:\s*true/,
   "PostgreSQL TLS certificate verification must be enabled");
 assert.match(database, /const privateHost =/,
