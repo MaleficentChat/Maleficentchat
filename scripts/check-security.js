@@ -626,3 +626,9 @@ assert.ok(auditHistoryRoute.includes('hasRank(actor,"ADMIN")'),
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
   "staff audit-history must enforce audit_log_access");
 console.log("Dedicated audit-log access grant check passed.");
+
+
+// Routine user snapshots must never overwrite authoritative wallet balances.
+assert.match(database,/UPDATE users AS u SET username=x\\.username,password=x\\.password,rank=x\\.rank,xp=x\\.xp/);
+const snapshotSql=database.match(/UPDATE users AS u SET ([\\s\\S]*?)\\n        FROM jsonb_to_recordset/);
+assert.ok(snapshotSql&&!/\\bgold\\s*=|\\bdiamonds\\s*=/.test(snapshotSql[1]),"routine snapshots must not update Gold or Diamond columns");
