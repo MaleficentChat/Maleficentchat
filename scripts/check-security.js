@@ -70,6 +70,12 @@ assert.doesNotMatch(systemNoticeSource, /main room|db\.rooms\[0\]/i,
   "site-wide notices must never fall back to the retired Main Room or the first database room");
 assert.match(systemNoticeSource, /if\(roomId\)[\s\S]*auroraRoomMessage\(text,roomId(?:,profileTarget)?\)/,
   "room-scoped notices must be delivered only to their explicitly selected room");
+assert.match(server, /const match=\\{id:gameId,hostId:String\\(u\\.id\\),hostName:u\\.displayName\\|\\|u\\.username,roomId:activeRoomId,/,
+  "Gravity Run invitations must retain the room they were created in");
+assert.match(server, /invitedRoomId=String\\(match\\.roomId\\|\\|""\\)[\\s\\S]*socket\\.rooms\\.has\\("room:"\\+invitedRoomId\\)[\\s\\S]*verifyRoomJoinToken\\(socket\\.data\\.roomJoinToken,u\\.id,invitedRoom\\)/,
+  "Gravity Run joiners must be authenticated members of the invited room");
+assert.match(server, /roomRankCanEnter\\(u,invitedRoom\\)\\|\\|u\\.banned===true/,
+  "Gravity Run must recheck room rank and moderation access when a player joins");
 assert.match(server, /roomDelivery\.emit\("message",m\)/,
   "persisted room messages must be pushed through Socket.IO");
 assert.match(server, /io\.to\("user:"\+v\.id\)\.emit\("dm",m\)/,
