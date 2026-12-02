@@ -6485,10 +6485,16 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
   if(rankSystem.normalize(u.rank)!=='MEMBER') return res.status(403).json({error:'Only User rank can purchase Verified.'});
-  const purchased=await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3 AND rank='member' AND COALESCE(gold,0)>=$2 RETURNING gold,vip_expires_at`,[plan.interval,plan.price,Number(u.id)]);
-  if(!purchased.rowCount)return res.status(400).json({error:"Not enough Gold or your account rank changed. Refresh and try again."});
-  u.gold=Number(purchased.rows[0].gold||0);u.rank="VERIFIED";u.vipExpiresAt=purchased.rows[0].vip_expires_at?new Date(purchased.rows[0].vip_expires_at).getTime():null;
-  await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'VERIFIED_PURCHASE',$2,$3,$4)",[Number(u.id),-plan.price,u.gold,`Purchased Verified rank for ${plan.days} days`]);
+  const purchaseClient=await pool.connect();let purchasedRow=null;
+  try{
+    await purchaseClient.query("BEGIN");
+    const purchased=await purchaseClient.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3 AND rank='member' AND COALESCE(gold,0)>=$2 RETURNING gold,vip_expires_at`,[plan.interval,plan.price,Number(u.id)]);
+    if(!purchased.rowCount){await purchaseClient.query("ROLLBACK");return res.status(400).json({error:"Not enough Gold or your account rank changed. Refresh and try again."});}
+    purchasedRow=purchased.rows[0];
+    await purchaseClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'VERIFIED_PURCHASE',$2,$3,$4)",[Number(u.id),-plan.price,Number(purchasedRow.gold||0),`Purchased Verified rank for ${plan.days} days`]);
+    await purchaseClient.query("COMMIT");
+  }catch(error){await purchaseClient.query("ROLLBACK").catch(()=>{});throw error;}finally{purchaseClient.release();}
+  u.gold=Number(purchasedRow.gold||0);u.rank="VERIFIED";u.vipExpiresAt=purchasedRow.vip_expires_at?new Date(purchasedRow.vip_expires_at).getTime():null;
   notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
   const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
   save(); res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
@@ -7059,11 +7065,17 @@ app.patch(
 
     const nextGold=Math.floor(amount);
     if(!Number.isSafeInteger(nextGold)||nextGold>2147483647)return res.status(400).json({error:"Gold must be between 0 and 2,147,483,647."});
-    const walletUpdate=await pool.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,Number(v.id)]);
-    if(!walletUpdate.rowCount)return res.status(404).json({error:"User not found"});
-    const before=Number(v.gold)||0;
-    v.gold=Number(walletUpdate.rows[0].gold||0);
-    await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),v.gold-before,v.gold]);
+    const walletClient=await pool.connect();let before=0;
+    try{
+      await walletClient.query("BEGIN");
+      const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(v.id)]);
+      if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"User not found"});}
+      before=Number(locked.rows[0].gold)||0;
+      const walletUpdate=await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,Number(v.id)]);
+      v.gold=Number(walletUpdate.rows[0].gold||0);
+      await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),v.gold-before,v.gold]);
+      await walletClient.query("COMMIT");
+    }catch(error){await walletClient.query("ROLLBACK").catch(()=>{});throw error;}finally{walletClient.release();}
     db.goldTransactions.push({
       id:id(),
       time:Date.now(),
@@ -7495,14 +7507,18 @@ setInterval(async()=>{
   if(!amount) return;
   for(const u of db.users){
     if(!u.online || u.rank==="OWNER") continue;
+    const rewardClient=await pool.connect();
     try{
-      const credited=await pool.query("UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",[amount,Number(u.id)]);
-      if(!credited.rowCount)continue;
-      u.gold=Number(credited.rows[0].gold||0);
-      await pool.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'ONLINE_TIME',$2,$3,'Online-time reward')",[Number(u.id),amount,u.gold]);
+      await rewardClient.query("BEGIN");
+      const credited=await rewardClient.query("UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",[amount,Number(u.id)]);
+      if(!credited.rowCount){await rewardClient.query("ROLLBACK");continue;}
+      const nextGold=Number(credited.rows[0].gold||0);
+      await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'ONLINE_TIME',$2,$3,'Online-time reward')",[Number(u.id),amount,nextGold]);
+      await rewardClient.query("COMMIT");
+      u.gold=nextGold;
       db.goldTransactions.push({id:id(),time:Date.now(),actor:"SYSTEM",userId:u.id,type:"ONLINE_TIME",delta:amount});
       io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
-    }catch(error){console.error("[ONLINE GOLD] reward failed for user",u.id,error?.message||error);}
+    }catch(error){await rewardClient.query("ROLLBACK").catch(()=>{});console.error("[ONLINE GOLD] reward failed for user",u.id,error?.message||error);}finally{rewardClient.release();}
   }
 },60000);
 
