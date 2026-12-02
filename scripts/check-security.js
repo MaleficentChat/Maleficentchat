@@ -703,3 +703,11 @@ const goldGiftSource=server.slice(goldGiftStart,goldGiftEnd);
 assert.ok(goldGiftSource.includes("ORDER BY id FOR UPDATE"),"Gold gifts must lock both accounts in a stable order");
 assert.ok(goldGiftSource.includes("2147483647-$1"),"Gold gifts must prevent recipient integer overflow");
 assert.ok(goldGiftSource.includes("GOLD_GIFT_SENT")&&goldGiftSource.includes("GOLD_GIFT_RECEIVED"),"Gold gifts must ledger both sides of the transfer");
+
+
+// Currency sharing must cap recipient balances and write Gold ledger history.
+const walletTransferStart=server.indexOf("async function walletTransferHandler(req,res){");
+const walletTransferEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",walletTransferStart);
+const walletTransferSource=server.slice(walletTransferStart,walletTransferEnd);
+assert.ok(walletTransferSource.includes("const maxBalance=currency==='DIAMONDS'?'9223372036854775807':'2147483647'"),"wallet transfers must enforce currency-specific storage limits");
+assert.ok(walletTransferSource.includes("WALLET_TRANSFER_SENT")&&walletTransferSource.includes("WALLET_TRANSFER_RECEIVED"),"Gold wallet transfers must ledger both sides");
