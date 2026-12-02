@@ -582,3 +582,16 @@ assert.match(server.slice(staffAccountEditStart,staffAccountEditEnd),/canAccessS
   "staff account edits must fail closed for unknown ranks and protect equal/higher, Developer, and permanent-owner targets");
 assert.match(server.slice(staffAccountEditStart,staffAccountEditEnd),/target\.username===DEFAULT_OWNER/,
   "staff username edits must protect the configured permanent owner identity");
+
+const accountModificationStart=server.indexOf("function accountModificationAccess");
+const accountModificationEnd=server.indexOf("app.patch('/api/staff/user/:id/profile'",accountModificationStart);
+assert.ok(accountModificationStart>=0&&accountModificationEnd>accountModificationStart,"account modification middleware must exist");
+assert.match(server.slice(accountModificationStart,accountModificationEnd),/canAccessStaffTarget\(actor,target\)/,
+  "staff profile modification must use normalized fail-closed target authorization");
+assert.doesNotMatch(server.slice(accountModificationStart,accountModificationEnd),/rankOrder\[target\.rank\].*rankOrder\[actor\.rank\]/,
+  "staff profile modification must not compare unnormalized rank values");
+const featureBlockStart=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'");
+const featureBlockEnd=server.indexOf("app.get('/api/staff/user/:id/note'",featureBlockStart);
+assert.ok(featureBlockStart>=0&&featureBlockEnd>featureBlockStart,"feature block routes must exist");
+assert.equal((server.slice(featureBlockStart,featureBlockEnd).match(/canAccessStaffTarget\(actor,target\)/g)||[]).length,2,
+  "both feature-block read and write routes must use normalized fail-closed target authorization");
