@@ -1880,6 +1880,11 @@ app.post(
       for(const [key,times] of registrationAttemptsByIp){
         if(!times.length||attemptNow-times[times.length-1]>=attemptWindow)registrationAttemptsByIp.delete(key);
       }
+      while(registrationAttemptsByIp.size>5000){
+        const oldestKey=registrationAttemptsByIp.keys().next().value;
+        if(oldestKey===undefined)break;
+        registrationAttemptsByIp.delete(oldestKey);
+      }
     }
     if(!(await enforceNetworkAccess(req,res,null)))return;
     try{const p=await evaluateDeveloperNetworkPolicy(registrationIp);if(p.blocked)return res.status(403).json({error:"Registration blocked by Developer network security.",reason:p.reason});}catch(e){console.error("Developer network policy check failed:",e?.message||e);}
