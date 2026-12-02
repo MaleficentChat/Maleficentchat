@@ -1932,8 +1932,18 @@ app.post(
     await pool.query(`INSERT INTO device_fingerprints(fingerprint_hash,ip_hash,user_id) VALUES($1,$2,$3)`,[fingerprintHash,ipHash,Number(u.id)]);
     db.users.push(u);
 
-    req.session.userId=u.id;
-    req.session.authTokenVersion=0;
+    // Rotate the anonymous session ID before attaching a newly registered account.
+    // If the store is unavailable, the signed-token path remains available without
+    // reusing the pre-authentication session.
+    let registrationSessionReady=false;
+    try{
+      await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
+      registrationSessionReady=true;
+    }catch(err){console.error("Registration session regeneration failed; using signed-token fallback:",err?.message||err);}
+    if(registrationSessionReady){
+      req.session.userId=u.id;
+      req.session.authTokenVersion=0;
+    }
     await recordUserIp(req,u,"register");
 
     save();
@@ -1946,16 +1956,15 @@ app.post(
 
     io.emit("presence");
 
+    const registrationResponse={user:{...safeUser(u),invisible:!!u.invisible},token:makeToken(u.id)};
+    if(!registrationSessionReady)return res.json(registrationResponse);
     req.session.save(err=>{
       if(err){
         // Registration can still complete through the signed-token auth path if
         // PostgreSQL's optional session store is temporarily unavailable.
         console.error("Registration session persistence failed; returning signed-token fallback:",err);
       }
-
-      return res.json({
-        user:{...safeUser(u),invisible:!!u.invisible}, token:makeToken(u.id)
-      });
+      return res.json(registrationResponse);
     });
   }
 );
@@ -2022,8 +2031,17 @@ app.post(
     u.online=true;
     u.lastSeen=Date.now();
 
-    req.session.userId=u.id;
-    req.session.authTokenVersion=u.authTokenVersion;
+    // Regenerate the session ID on authentication to prevent session fixation.
+    // Signed-token authentication remains a fallback if the session store fails.
+    let loginSessionReady=false;
+    try{
+      await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
+      loginSessionReady=true;
+    }catch(err){console.error("Login session regeneration failed; using signed-token fallback:",err?.message||err);}
+    if(loginSessionReady){
+      req.session.userId=u.id;
+      req.session.authTokenVersion=u.authTokenVersion;
+    }
     await recordUserIp(req,u,"login");
 
     save();
@@ -2055,6 +2073,7 @@ app.post(
     // The client supports signed-token authentication as well as cookie sessions.
     // Do not lock a valid user out solely because the PostgreSQL session store
     // is temporarily unavailable; the signed token is independently verifiable.
+    if(!loginSessionReady)return res.json(loginResponse);
     req.session.save(err=>{
       if(err){
         console.error("Login session persistence failed; returning signed-token fallback:",err);
