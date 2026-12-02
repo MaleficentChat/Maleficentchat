@@ -881,3 +881,9 @@ assert.ok(server.includes("roomAccessAllowed:(user,room,token)=>roomRankCanEnter
 assert.ok(callSignalingSource.includes("roomAccessAllowed(user,room,socket.data.roomJoinToken)"),"group voice/music actions must use current room access");
 assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==socket.id"),"group voice signalling must be limited to the socket that joined");
 assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
+
+
+// Call invitations and active WebRTC signalling recheck current block state.
+const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
+assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
+assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"active call signalling must stop when either user blocks the other");
