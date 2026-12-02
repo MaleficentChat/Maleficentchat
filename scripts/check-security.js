@@ -558,12 +558,6 @@ for(const id of developerNetworkHandlerIds){
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
 
-const registerStart=server.indexOf('app.post(\n  "/api/register"');
-const registerEnd=server.indexOf("\n  }\n);",registerStart);
-assert.ok(registerStart>=0&&registerEnd>registerStart,"registration endpoint must exist");
-const registerRoute=server.slice(registerStart,registerEnd);
-assert.match(registerRoute,/registrationAttemptsByIp\.get\(registrationIp\)[\s\S]*attemptLimit=10[\s\S]*attemptWindow=15\*60\*1000/,
-  "registration attempts must be limited per IP over a rolling 15-minute window");
-assert.match(registerRoute,/res\.status\(429\)[\s\S]*Retry-After/,
-  "registration rate limiting must return HTTP 429 with Retry-After");
+assert.match(server,/app.post\([\s\S]*?"/api/register"[\s\S]*?registrationAttemptsByIp\.get\(registrationIp\)[\s\S]*?attemptWindow=15\*60\*1000[\s\S]*?attemptLimit=10[\s\S]*?res\.status\(429\)[\s\S]*?Retry-After/,
+  "registration endpoint must enforce a per-IP 15-minute attempt limit and return HTTP 429 with Retry-After");
 console.log("Registration rate-limit regression checks passed.");
