@@ -3360,7 +3360,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Lock both accounts in a stable order and use PostgreSQL's balances,
       // never the potentially stale in-memory profile cache.
       const MAX_GOLD=2147483647,client=await pool.connect();
-      let outcome,amount=0,textLine,targetBalance=0,thiefBalance=0;
+      let outcome,amount=0,textLine,targetBalance=0,thiefBalance=0,legacyTransactions=[];
       try{
         await client.query("BEGIN");
         const locked=await client.query(
@@ -3416,6 +3416,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             senderId=Number(target.id);recipientId=null;transactionType="STEAL_BAIL";
             note="Bail fee from /steal command";
             ledgerEntries=[{userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_BAIL"}];
+            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
           }else if(outcome==="reverse"){
             senderId=Number(u.id);recipientId=Number(target.id);transactionType="STEAL_REVERSE";
             note="Gold reversed by /steal command";
@@ -3423,6 +3424,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               {userId:Number(u.id),delta:-amount,balance:thiefBalance,type:"STEAL_REVERSE_LOSS"},
               {userId:Number(target.id),delta:amount,balance:targetBalance,type:"STEAL_REVERSE_GAIN"}
             ];
+            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_REVERSE_LOSS",delta:-amount,to:target.id},{id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_REVERSE_GAIN",delta:amount,from:u.id});
           }else if(outcome==="success"){
             senderId=Number(target.id);recipientId=Number(u.id);transactionType="STEAL";
             note="Gold transferred by /steal command";
@@ -3430,6 +3432,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               {userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_LOSS"},
               {userId:Number(u.id),delta:amount,balance:thiefBalance,type:"STEAL_GAIN"}
             ];
+            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
           }
           await client.query(
             "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,$5,$6)",
@@ -3446,6 +3449,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           "INSERT INTO admin_logs(action_type,performed_by,target_user_id,details,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",
           ["GOLD_STEAL",Number(u.id),Number(target.id),JSON.stringify({outcome,amount,targetId:target.id})]
         );
+        if(legacyTransactions.length){
+          await client.query(
+            "INSERT INTO settings(key,value) VALUES('legacy_state',jsonb_build_object('goldTransactions',$1::jsonb)) ON CONFLICT(key) DO UPDATE SET value=jsonb_set(COALESCE(settings.value,'{}'::jsonb),'{goldTransactions}',$1::jsonb,true)",
+            [JSON.stringify([...(db.goldTransactions||[]),...legacyTransactions])]
+          );
+        }
         await client.query("COMMIT");
       }catch(error){
         await client.query("ROLLBACK").catch(()=>{});
@@ -3456,18 +3465,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
 
       // Refresh cached balances only after the two-account transaction commits.
       u.gold=thiefBalance;target.gold=targetBalance;
+      db.goldTransactions ||= [];
+      db.goldTransactions.push(...legacyTransactions);
       if(outcome==="bail"){
-        db.goldTransactions ||= [];
-        db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
         io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
-      }else if(outcome==="reverse"){
-        db.goldTransactions ||= [];
-        db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_REVERSE_LOSS",delta:-amount,to:target.id},{id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_REVERSE_GAIN",delta:amount,from:u.id});
-        io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
-        io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
-      }else if(outcome==="success"){
-        db.goldTransactions ||= [];
-        db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
+      }else if(outcome==="reverse"||outcome==="success"){
         io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
         io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
       }
