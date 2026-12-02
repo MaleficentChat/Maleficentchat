@@ -964,11 +964,12 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
   if(roomKick&&Number(roomKick.until)>Date.now())return false;
-  if(!isAgeRoom&&!hasFeature(user,"join_rooms"))return false;
-  if(!roomRankCanEnter(user,room))return false;
-  if(!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
+  const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user.rank));
+  if(!isAgeRoom&&!isStaffAccount&&!hasFeature(user,"join_rooms"))return false;
+  if(!isStaffAccount&&!roomRankCanEnter(user,room))return false;
+  if(!isStaffAccount&&!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
-  if(roomOwnerOrGlobal(user,room)||roomRole(room.id,user.id)!=="USER")return true;
+  if(isStaffAccount||roomOwnerOrGlobal(user,room)||roomRole(room.id,user.id)!=="USER")return true;
   return existingJoinToken||verifyRoomInviteToken(inviteToken,room);
 }
 function roomAccessFingerprint(room){
@@ -1584,10 +1585,14 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://maleficent-chat-4cce7c68.base44.app",
   "https://6a9a41c01dd11f3876fff7f9--maleficent-chat.netlify.app"
 ];
-const ALLOWED_ORIGINS = new Set(
-  String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
-    .split(",").map(value => value.trim()).filter(Boolean)
-);
+const railwayPublicOrigin=String(process.env.RAILWAY_PUBLIC_DOMAIN||"").trim()
+  ? "https://"+String(process.env.RAILWAY_PUBLIC_DOMAIN).trim().replace(/^https?:\\/\\//i,"").replace(/\\/$/,"")
+  : "";
+const ALLOWED_ORIGINS = new Set([
+  ...String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
+    .split(",").map(value => value.trim()).filter(Boolean),
+  railwayPublicOrigin
+].filter(Boolean));
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
   const safeMethods=["GET","HEAD","OPTIONS"];
