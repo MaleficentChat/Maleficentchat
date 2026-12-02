@@ -7491,7 +7491,7 @@ app.post(
       await client.query("BEGIN");
       await client.query("SELECT id FROM users WHERE id IN ($1,$2) ORDER BY id FOR UPDATE",[Number(u.id),Number(v.id)]);
       const debit=await client.query(
-        "UPDATE users SET gold=gold-$1 WHERE id=$2 AND COALESCE(gold,0) >= $1 RETURNING gold",
+        "UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0) >= $1 RETURNING gold",
         [amount,Number(u.id)]
       );
       if(!debit.rowCount){
@@ -8140,7 +8140,7 @@ app.post('/api/users/:id/gifts',auth,async(req,res)=>{
     if(!locked.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'Please log in again.'});}
     const balance=Number(locked.rows[0].gold||0);
     if(balance<cost){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough gold for this gift.'});}
-    const debited=await client.query('UPDATE users SET gold=gold-$2 WHERE id=$1 AND COALESCE(gold,0)>=$2 RETURNING gold',[Number(sender.id),cost]);
+    const debited=await client.query('UPDATE users SET gold=COALESCE(gold,0)-$2 WHERE id=$1 AND COALESCE(gold,0)>=$2 RETURNING gold',[Number(sender.id),cost]);
     if(!debited.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough gold for this gift.'});}
     const inserted=await client.query('INSERT INTO user_gifts(sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_id,gift_name,gift_icon,gold_cost,message) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,created_at',[Number(sender.id),Number(target.id),String(sender.username),String(sender.displayName||sender.username),gift.id,String(gift.name),String(gift.image||'🎁'),cost,message]);
     await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PROFILE_GIFT',$2,$3,$4)",[Number(sender.id),-cost,Number(debited.rows[0].gold||0),"Sent profile gift: "+String(gift.name)]);
