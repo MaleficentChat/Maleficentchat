@@ -6820,8 +6820,7 @@ function accountModificationAccess(req,res,next){
   if(!target)return res.status(404).json({error:'User not found.'});
   if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Account modifications have not been granted to your rank.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own profile settings for your account.'});
-  if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent Developer account is protected.'});
-  if((rankOrder[target.rank]??999)>=(rankOrder[actor.rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You may only modify accounts ranked below you. The permanent owner and Developer are protected.'});
   req.profileActor=actor;req.profileTarget=target;next();
 }
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
@@ -6902,16 +6901,14 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
 app.get('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
-  if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   db.settings ||= {};db.settings.user_feature_blocks ||= {};
   res.json({user:{id:target.id,username:target.username},features:USER_BLOCKABLE_FEATURES,blocked:db.settings.user_feature_blocks[String(target.id)]||{}});
 });
 app.put('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
-  if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   const incoming=req.body?.blocked;
   if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))return res.status(400).json({error:'Provide a feature block list.'});
   const allowed=new Set(USER_BLOCKABLE_FEATURES.map(f=>f.key));
