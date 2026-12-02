@@ -398,7 +398,7 @@ assert.match(stealSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold
 assert.doesNotMatch(stealSource,/\bsave\(\)|\blog\(u,/,
   "the /steal command must not trigger a whole-state save that can overwrite concurrent wallet updates");
 
-assert.match(stealSource,/jsonb_set\(COALESCE\(settings\.value,'\\{\\}'::jsonb\), '\\{goldTransactions\\}'/,
+assert.ok(stealSource.includes("jsonb_set(COALESCE(settings.value,'{}'::jsonb),'{goldTransactions}'"),
   "legacy Gold transaction history must persist without rewriting cached user balances");
 
 const messageHelperStart = server.indexOf("async function getStoredRoomMessage(messageId){");
