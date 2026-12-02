@@ -404,6 +404,12 @@ for (const [route, nextRoute] of [
   assert.match(routeSource, /saveStoredRoomMessage\(/, `${route} must persist its message update`);
   assert.match(routeSource, /requirePrivateRoomAccess\(/, `${route} must protect private-room messages`);
 }
+const privateReportStart = server.indexOf('app.post("/api/report",auth,async(req,res)=>{');
+const privateReportEnd = server.indexOf('app.get("/api/staff/reports/:id/private-messages"', privateReportStart);
+assert.ok(privateReportStart >= 0 && privateReportEnd > privateReportStart, "private-message report route must exist");
+const privateReportRoute = server.slice(privateReportStart, privateReportEnd);
+assert.match(privateReportRoute, /String\(reporter\.id\)!==String\(convo\.id\)/, "private-message reports must come from a conversation participant");
+assert.match(privateReportRoute, /String\(reported\.id\)===String\(convo\.id\)/, "private-message reports must identify the other participant");
 const forwardStart = server.indexOf('"/api/messages/:id/forward"');
 const forwardEnd = server.indexOf('app.post(\n  "/api/friends/:id/request"', forwardStart);
 assert.ok(forwardStart >= 0 && forwardEnd > forwardStart, "message forward route must exist");
