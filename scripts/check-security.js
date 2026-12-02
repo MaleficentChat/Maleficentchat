@@ -1124,3 +1124,13 @@ assert.ok(server.includes("privacy.photos===false||controls.photosTab===false"))
 assert.ok(server.includes('"Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'));
 assert.ok(server.includes('There are no private messages in this conversation to report.'));
 console.log("Additional security review regression assertions passed.");
+
+
+// Deleted message attachment URLs must not expose retained media through direct uploads.
+assert.ok(server.includes("const deletedRoomMedia=await pool.query"));
+assert.ok(server.includes("data->'deletedSnapshot'->'attachment'->>'url'=$1"));
+assert.ok(server.includes("const deletedPrivateMessageMedia=await pool.query"));
+assert.ok(server.includes("'deletedSnapshot',jsonb_build_object('attachment',data->'attachment')"));
+assert.ok(server.includes("if(deletedRoomMedia.rowCount)return res.sendStatus(404)"));
+assert.ok(server.includes("if(deletedPrivateMessageMedia.rowCount)return res.sendStatus(404)"));
+console.log("Deleted message attachment privacy regression checks passed.");
