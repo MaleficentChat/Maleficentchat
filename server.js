@@ -3352,7 +3352,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }
     if(canonicalCommand==="steal"){
       if(!args)return res.status(400).json({error:"Use /steal username."});
-      const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
+      const requested=args.replace(/^@/,"").trim().split(/\s+/)[0];
       const target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
       if(!target)return res.status(404).json({error:"That username was not found."});
       if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot steal from yourself."});
