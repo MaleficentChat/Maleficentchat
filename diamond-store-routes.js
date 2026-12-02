@@ -65,7 +65,7 @@ function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerO
 
       // The balance update, ledger entry and request status are one atomic transaction.
       const credited = await client.query(
-        "UPDATE users SET diamonds=COALESCE(diamonds,0)+$1 WHERE id=$2 RETURNING id,diamonds,gold",
+        "UPDATE users SET diamonds=COALESCE(diamonds,0)+$1 WHERE id=$2 AND COALESCE(diamonds,0)<=9223372036854775807-$1 RETURNING id,diamonds,gold",
         [amount, Number(purchase.user_id)]
       );
       if (!credited.rowCount) throw new Error('The requesting account no longer exists.');
