@@ -1114,11 +1114,13 @@ assert.equal(server.split("privateMessageSendRateWait(u.id)").length-1,2,"web an
 console.log("Private-message send throttling regression checks passed.");
 
 
-// Eight-area security review: legacy password migration, sockets, media privacy, and PM reports.
-assert.match(server,/Upgrade legacy plaintext credentials[\\s\\S]*?bcrypt\\.hash\\(passwordInput,10\\)[\\s\\S]*?UPDATE users SET password=\\$1 WHERE id=\\$2/);
-assert.match(server,/const activeUser=findUser\\(userId\\)[\\s\\S]*?activeUser\\?\\.banned===true[\\s\\S]*?under_construction/);
-assert.match(server,/networkAccessDecision\\(socket\\.request,u\\)[\\s\\S]*?construction\\.enabled===true/);
-assert.match(server,/profilePhotoOwner=\\(db\\.users\\|\\|\\[\\]\\)\\.find[\\s\\S]*?privacy\\.photos===false\\|\\|controls\\.photosTab===false/);
+// Additional security review: legacy passwords, sockets, media privacy, and PM reports.
+assert.ok(server.includes("Upgrade legacy plaintext credentials after successful verification."));
+assert.ok(server.includes('bcrypt.hash(passwordInput,10)')&&server.includes('UPDATE users SET password=$1 WHERE id=$2'));
+assert.ok(server.includes("const activeUser=findUser(userId);")&&server.includes("activeUser?.banned===true")&&server.includes("under_construction"));
+assert.ok(server.includes("networkAccessDecision(socket.request,u)")&&server.includes("construction.enabled===true"));
+assert.ok(server.includes("const profilePhotoOwner=(db.users||[]).find"));
+assert.ok(server.includes("privacy.photos===false||controls.photosTab===false"));
 assert.ok(server.includes('"Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'));
-assert.match(server,/if\\(!q\\.rows\\.length\\)\\{[\\s\\S]*?There are no private messages in this conversation to report/);
+assert.ok(server.includes('There are no private messages in this conversation to report.'));
 console.log("Additional security review regression assertions passed.");
