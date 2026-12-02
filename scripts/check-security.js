@@ -663,6 +663,8 @@ assert.ok(verifiedPurchaseRoute.includes("u.gold=balance;u.rank=\"VERIFIED\""),"
 
 
 // Routine user snapshots must never overwrite authoritative wallet balances.
-assert.match(database,/UPDATE users AS u SET username=x\\.username,password=x\\.password,rank=x\\.rank,xp=x\\.xp/);
-const snapshotSql=database.match(/UPDATE users AS u SET ([\\s\\S]*?)\\n        FROM jsonb_to_recordset/);
-assert.ok(snapshotSql&&!/\\bgold\\s*=|\\bdiamonds\\s*=/.test(snapshotSql[1]),"routine snapshots must not update Gold or Diamond columns");
+assert.ok(database.includes("UPDATE users AS u SET username=x.username,password=x.password,rank=x.rank,xp=x.xp"),"profile snapshots must update profile fields");
+const snapshotStart=database.indexOf("UPDATE users AS u SET ");
+const snapshotEnd=database.indexOf("WHERE u.id=x.id",snapshotStart);
+const snapshotSql=database.slice(snapshotStart,snapshotEnd);
+assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart&&!snapshotSql.includes("gold=x.gold")&&!snapshotSql.includes("diamonds=x.diamonds"),"routine snapshots must not update Gold or Diamond columns");
