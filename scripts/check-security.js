@@ -559,24 +559,14 @@ for(const id of developerNetworkHandlerIds){
 }
 
 
+
 // Dedicated staff feature grants must protect their matching API actions.
-const systemNotificationRouteStart=server.indexOf("app.post('/api/staff/system-notifications'");
-const systemNotificationRouteEnd=server.indexOf("});",systemNotificationRouteStart);
-assert.ok(systemNotificationRouteStart>=0&&systemNotificationRouteEnd>systemNotificationRouteStart,
-  "system notification route must exist");
-assert.match(server.slice(systemNotificationRouteStart,systemNotificationRouteEnd),
-  /auth,featureAllowed\\('system_notifications'\\)/,
-  "system notifications must enforce their dedicated feature grant, not only dashboard access");
-const staffApplicationRoutes=[
-  ["app.get('/api/staff/applications'","staff application listing"],
-  ["app.post('/api/staff/applications/:id/reject'","staff application rejection"],
-  ["app.post('/api/staff/applications/:id/grant'","staff application rank granting"]
-];
-for(const [needle,label] of staffApplicationRoutes){
-  const start=server.indexOf(needle);
-  const end=server.indexOf("});",start);
-  assert.ok(start>=0&&end>start,label+" route must exist");
-  assert.match(server.slice(start,end),/auth,featureAllowed\\('staff_application_review'\\)/,
-    label+" must enforce the dedicated staff_application_review grant");
-}
+assert.ok(server.includes("app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),"),
+  "system notifications must enforce their dedicated system_notifications grant");
+assert.ok(server.includes("app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),"),
+  "staff application listing must enforce staff_application_review");
+assert.ok(server.includes("app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),"),
+  "staff application rejection must enforce staff_application_review");
+assert.ok(server.includes("app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),"),
+  "staff application granting must enforce staff_application_review");
 console.log("Dedicated staff notification and application-review feature-grant checks passed.");
