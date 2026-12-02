@@ -6833,7 +6833,7 @@ function featureGrantAllowed(u,key){
   if(!u)return false;
   if(isUserFeatureBlocked(u,key))return false;
   const rankName=rankSystem.normalize(u.rank);
-  if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
+  if(rankName==='DEVELOPER'||(u.username===DEFAULT_OWNER&&rankName==='OWNER'))return true;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
   const aliases={wall_post:'wall_post'};
