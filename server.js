@@ -1544,6 +1544,10 @@ const ALLOWED_ORIGINS = new Set(
 );
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
+  const safeMethods=["GET","HEAD","OPTIONS"];
+  if(origin&&!ALLOWED_ORIGINS.has(origin)&&!safeMethods.includes(req.method)){
+    return res.status(403).json({error:"Origin is not allowed for this request."});
+  }
   if(origin && ALLOWED_ORIGINS.has(origin)){
     res.setHeader("Access-Control-Allow-Origin",origin);
     res.setHeader("Vary","Origin");
