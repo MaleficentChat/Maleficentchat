@@ -1614,12 +1614,11 @@ app.get("/uploads/*",async(req,res,next)=>{
       if(String(viewer.id)!==String(row.user_id)){
         const profileData=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
         if(profileData.privacy?.showScrapbook===false)return res.sendStatus(404);
-        const visibility=row.visibility==="inherit"?row.book_visibility:row.visibility;
-        if(visibility==="private")return res.sendStatus(404);
-        if(visibility==="friends"){
-          const isFriend=(db.friends||[]).some(friend=>String(friend.status||"").toUpperCase()==="ACCEPTED"&&((String(friend.a)===String(viewer.id)&&String(friend.b)===String(row.user_id))||(String(friend.b)===String(viewer.id)&&String(friend.a)===String(row.user_id))));
-          if(!isFriend)return res.sendStatus(404);
-        }
+        const isFriend=(db.friends||[]).some(friend=>String(friend.status||"").toUpperCase()==="ACCEPTED"&&((String(friend.a)===String(viewer.id)&&String(friend.b)===String(row.user_id))||(String(friend.b)===String(viewer.id)&&String(friend.a)===String(row.user_id))));
+        // Enforce scrapbook-level visibility first, then individual entry visibility.
+        if(row.book_visibility==="private"||(row.book_visibility==="friends"&&!isFriend))return res.sendStatus(404);
+        const entryVisibility=row.visibility==="inherit"?row.book_visibility:row.visibility;
+        if(entryVisibility==="private"||(entryVisibility==="friends"&&!isFriend))return res.sendStatus(404);
       }
     }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
