@@ -557,3 +557,14 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const moderationRouteStart=server.indexOf('app.post(\n  "/api/moderation/:action"');
+const moderationRouteEnd=server.indexOf("\n  }\n);",moderationRouteStart);
+assert.ok(moderationRouteStart>=0&&moderationRouteEnd>moderationRouteStart,"moderation action route must exist");
+const moderationRoute=server.slice(moderationRouteStart,moderationRouteEnd);
+assert.match(moderationRoute,/moderationPermissions=\{[\s\S]*?REVOKE_MUTE:"can_mute"/,
+  "REVOKE_MUTE must require the explicit mute permission");
+assert.match(moderationRoute,/hasOwnProperty\.call\(moderationPermissions,action\)[\s\S]*?Unknown moderation action/,
+  "unknown moderation actions must be rejected before permission checks or history writes");
+assert.match(moderationRoute,/const permission=moderationPermissions\[action\]/,
+  "every accepted moderation action must resolve to an explicit feature permission");
