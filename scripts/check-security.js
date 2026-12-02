@@ -328,12 +328,12 @@ for (const route of [
 const standardDmStart=server.indexOf('app.post("/api/dm/:id",auth,featureAllowed("private_messages")');
 const standardDmEnd=server.indexOf('app.delete("/api/dm/messages/:messageId"',standardDmStart);
 assert.ok(standardDmStart>=0&&standardDmEnd>standardDmStart,"standard private-message send route must exist");
-assert.match(server.slice(standardDmStart,standardDmEnd),/u\\.mutedUntil&&Number\\(u\\.mutedUntil\\)>Date\\.now\\(\\)/,
+assert.match(server.slice(standardDmStart,standardDmEnd),/u\.mutedUntil&&Number\\(u\.mutedUntil\\)>Date\.now\(\)/,
   "globally muted accounts must not send standard private messages");
 const nativeReplyStart=server.indexOf('app.post("/api/native/dm/reply"');
 const nativeReplyEnd=server.indexOf('app.post("/api/dm/:id"',nativeReplyStart);
 assert.ok(nativeReplyStart>=0&&nativeReplyEnd>nativeReplyStart,"native inline private-message reply route must exist");
-assert.match(server.slice(nativeReplyStart,nativeReplyEnd),/u\\.mutedUntil&&Number\\(u\\.mutedUntil\\)>Date\\.now\\(\\)/,
+assert.match(server.slice(nativeReplyStart,nativeReplyEnd),/u\.mutedUntil&&Number\\(u\.mutedUntil\\)>Date\.now\(\)/,
   "globally muted accounts must not bypass moderation through native inline replies");
 
 const dmTypingStart = server.indexOf('socket.on("dm-typing", d=>{');
