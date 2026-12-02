@@ -668,3 +668,29 @@ const snapshotStart=database.indexOf("UPDATE users AS u SET ");
 const snapshotEnd=database.indexOf("WHERE u.id=x.id",snapshotStart);
 const snapshotSql=database.slice(snapshotStart,snapshotEnd);
 assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart&&!snapshotSql.includes("gold=x.gold")&&!snapshotSql.includes("diamonds=x.diamonds"),"routine snapshots must not update Gold or Diamond columns");
+
+
+// Wallet-changing routes must serialize updates and write ledger entries atomically.
+const abrStart=server.indexOf('if(canonicalCommand==="abrakadabra"){');
+const abrEnd=server.indexOf('if(canonicalCommand==="bank"){',abrStart);
+const abrSource=server.slice(abrStart,abrEnd);
+assert.ok(abrSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&abrSource.includes("'ABRAKADABRA'"),"Abrakadabra must lock and ledger its wallet update");
+const dailyStart=server.indexOf("app.post('/api/daily/claim'");
+const dailyEnd=server.indexOf("app.post('/api/wallet/reward'",dailyStart);
+const dailySource=server.slice(dailyStart,dailyEnd);
+assert.ok(dailySource.includes("2147483647-$1")&&dailySource.includes("'DAILY_REWARD'"),"daily rewards must cap Gold and write the ledger atomically");
+const ownerGoldStart=server.indexOf('app.patch(\n  "/api/owner/user/:id/gold"');
+const ownerGoldEnd=server.indexOf("app.patch('/api/owner/user/:id/diamonds'",ownerGoldStart);
+const ownerGoldSource=server.slice(ownerGoldStart,ownerGoldEnd);
+assert.ok(ownerGoldSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&ownerGoldSource.includes("'OWNER_EDIT'"),"Owner Gold edits must lock and ledger balance changes");
+const ownerDiaStart=server.indexOf("app.patch('/api/owner/user/:id/diamonds'");
+const ownerDiaEnd=server.indexOf("app.patch('/api/owner/user/:id/progress'",ownerDiaStart);
+assert.ok(server.slice(ownerDiaStart,ownerDiaEnd).includes("'ADMIN_BALANCE_SET'"),"Owner Diamond edits must record balance history");
+const giftStart=server.indexOf("app.post('/api/users/:id/gifts'");
+const giftEnd=server.indexOf("app.patch('/api/users/me/gift-visibility'",giftStart);
+const giftSource=server.slice(giftStart,giftEnd);
+assert.ok(giftSource.includes("PROFILE_GIFT")&&giftSource.includes("RETURNING gold"),"Profile gifts must debit Gold and ledger it atomically");
+const rewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage");
+const rewardEnd=server.indexOf("// Push is best-effort",rewardStart);
+const rewardSource=server.slice(rewardStart,rewardEnd);
+assert.ok(rewardSource.includes("MESSAGE_REWARD")&&rewardSource.includes('await rewardClient.query("COMMIT")'),"Room-message rewards must ledger the capped Gold credit in their transaction");
