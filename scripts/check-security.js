@@ -664,3 +664,9 @@ assert.match(roomStaffActionRoute,/target\.username===DEFAULT_OWNER/,
   "room moderation must identify the configured permanent owner rather than a hard-coded username");
 assert.match(roomStaffActionRoute,/targetIsStaff&&!canAccessStaffTarget\(actor,target\)/,
   "room moderation must enforce the global staff hierarchy for normalized staff targets");
+
+const databaseUsageStart=server.indexOf('app.get("/api/developer/database-usage"');
+const databaseUsageEnd=server.indexOf("\n});",databaseUsageStart);
+assert.ok(databaseUsageStart>=0&&databaseUsageEnd>databaseUsageStart,"developer database usage route must exist");
+assert.match(server.slice(databaseUsageStart,databaseUsageEnd),/u\.username!==DEFAULT_OWNER/,
+  "developer database usage must authorize only the configured permanent owner identity");
