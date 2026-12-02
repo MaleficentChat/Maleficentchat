@@ -55,6 +55,8 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked,findRoom,room
       const ack=typeof acknowledge==="function"?acknowledge:()=>{};
       const user=findUser(socket.data.userId),call=calls.get(String(payload&&payload.callId||""));
       if(!user||!call||call.status!=="ringing"||String(call.to)!==String(user.id)){ack({ok:false,error:"This call invitation is no longer available."});return;}
+      const caller=findUser(call.from);
+      if(!caller||privateMessagesBlocked(caller,user)){clean(call,"blocked");ack({ok:false,error:"Calls are unavailable between these accounts."});return;}
       if(payload&&payload.accept===true){
         clearTimeout(call.expiry);call.status="active";
         for(const id of [call.from,call.to]){
@@ -72,6 +74,8 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked,findRoom,room
     socket.on("call:signal",payload=>{
       const user=findUser(socket.data.userId),call=calls.get(String(payload&&payload.callId||""));
       if(!user||!call||call.status!=="active"||![call.from,call.to].includes(String(user.id)))return;
+      const peer=findUser(String(user.id)===call.from?call.to:call.from);
+      if(!peer||privateMessagesBlocked(user,peer)){clean(call,"blocked");return;}
       if(!socket.rooms.has(room(call.id)))return;
       const signal=payload&&payload.signal;
       if(!signal||typeof signal!=="object")return;
