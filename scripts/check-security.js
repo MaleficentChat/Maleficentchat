@@ -197,8 +197,7 @@ assert.doesNotMatch(roomListRoute, /UPDATE\s+room_messages\s+SET\s+room_id/i,
   "loading the room directory must not migrate message history between rooms");
 assert.doesNotMatch(server, /Chill Zone|unwantedRoom/i,
   "startup and room-list requests must not remove a named room or its history");
-assert.doesNotMatch(database, /DELETE\s+FROM\s+rooms\s+WHERE\s+id\s*=\s*ANY/i,
-  "database initialization must preserve legacy room records");
+assert.doesNotMatch(database, /DELETE\s+FROM\s+rooms\s+WHERE\s+id\s*=\s*ANY/i,  "database initialization must preserve legacy room records");
 assert.doesNotMatch(server, /DELETE\s+FROM\s+rooms\s+WHERE\s+id\s*=\s*ANY/i,
   "server startup must preserve legacy room records");
 
@@ -397,8 +396,7 @@ for (const [route, nextRoute] of [
   ['app.post(\n  "/api/messages/:id/pin"', 'app.post(\n  "/api/messages/:id/report"']
 ]) {
   const start = server.indexOf(route);
-  const end = server.indexOf(nextRoute, start + route.length);
-  assert.ok(start >= 0 && end > start, `message route ${route} must exist`);
+  const end = server.indexOf(nextRoute, start + route.length);  assert.ok(start >= 0 && end > start, `message route ${route} must exist`);
   const routeSource = server.slice(start, end);
   assert.match(routeSource, /getStoredRoomMessage\(/, `${route} must load the current durable message`);
   assert.match(routeSource, /saveStoredRoomMessage\(/, `${route} must persist its message update`);
@@ -562,6 +560,6 @@ const uploadMiddlewareStart=server.indexOf("upload.single=(field)=>");
 const uploadMiddlewareEnd=server.indexOf("\nfunction visibleRoomOnlineCount",uploadMiddlewareStart);
 assert.ok(uploadMiddlewareStart>=0&&uploadMiddlewareEnd>uploadMiddlewareStart,"central upload middleware must exist");
 const uploadMiddlewareSource=server.slice(uploadMiddlewareStart,uploadMiddlewareEnd);
-assert.match(uploadMiddlewareSource,/res\\.once\\(["']finish["']/,"upload middleware must clean files after the response completes");
-assert.match(uploadMiddlewareSource,/res\\.statusCode>=400/,"rejected uploads must be cleaned up");
-assert.match(uploadMiddlewareSource,/discardUploadedMedia\\(req\\.file\\)/,"rejected uploads must remove both stored media and disk copies");
+assert.match(uploadMiddlewareSource,/res\.once\(["']finish["']/,"upload middleware must clean files after the response completes");
+assert.match(uploadMiddlewareSource,/res\.statusCode>=400/,"rejected uploads must be cleaned up");
+assert.match(uploadMiddlewareSource,/discardUploadedMedia\(req\.file\)/,"rejected uploads must remove both stored media and disk copies");
