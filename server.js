@@ -7798,11 +7798,7 @@ app.post(
     }finally{client.release();}
     u.gold=fromGold;
     v.gold=toGold;
-    db.goldTransactions ||= [];
-    db.goldTransactions.push(
-      {id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"GOLD_SENT",delta:-amount,to:v.id},
-      {id:id(),time:Date.now(),actor:u.id,userId:v.id,type:"GOLD_RECEIVED",delta:amount,from:u.id}
-    );
+    // The PostgreSQL Gold ledger is authoritative for this transfer; do not duplicate it in transient history.
     save();
     io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
     io.to("user:"+v.id).emit("gold:update",{gold:v.gold});
@@ -8649,7 +8645,7 @@ async function walletTransferHandler(req,res){
     if(currency==='GOLD')await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'WALLET_TRANSFER_SENT',$3,$4,$5),($6,$2,'WALLET_TRANSFER_RECEIVED',$7,$8,$9)",[Number(u.id),Number(u.id),-amount,senderBalance,note||'Gold shared',Number(v.id),amount,recipientBalance,note||'Gold received']);
     await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Wallet transfer failed:',error);return res.status(500).json({error:'Could not transfer currency. Please try again.'});}finally{client.release();}
-  if(currency==='DIAMONDS'){u.diamonds=senderBalance;v.diamonds=recipientBalance;}else{u.gold=senderBalance;v.gold=recipientBalance;db.goldTransactions ||= [];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:'WALLET_TRANSFER_SENT',delta:-amount,to:v.id},{id:id(),time:Date.now(),actor:u.id,userId:v.id,type:'WALLET_TRANSFER_RECEIVED',delta:amount,from:u.id});}
+  if(currency==='DIAMONDS'){u.diamonds=senderBalance;v.diamonds=recipientBalance;}else{u.gold=senderBalance;v.gold=recipientBalance;}
   io.to('user:'+u.id).emit('wallet:update',{userId:u.id,diamonds:u.diamonds||0,gold:u.gold||0});
   io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds||0,gold:v.gold||0});
   if(currency==='GOLD'){io.to('user:'+u.id).emit('gold:update',{gold:u.gold});io.to('user:'+v.id).emit('gold:update',{gold:v.gold});}
