@@ -81,9 +81,9 @@ const accountEditorEnd = activeClient.indexOf("function openAccountUploadMenu(ta
 assert.ok(accountEditorStart >= 0 && accountEditorEnd > accountEditorStart,
   "the account editor must expose its own action list");
 const accountEditorSource = activeClient.slice(accountEditorStart, accountEditorEnd);
-assert.match(accountEditorSource, /title:'Remove profile picture'[\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove profile picture'[\\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
   "the Edit account menu must expose picture removal to the owner and authorized staff on lower-ranked profiles");
-assert.match(accountEditorSource, /title:'Remove background'[\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove background'[\\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
   "the Edit account menu must expose background removal to the owner and authorized staff on lower-ranked profiles");
 assert.match(accountEditorSource, /removeProfilePicture'[\s\S]*deleteStaffProfileMedia\(user,'avatar'\)/);
 assert.match(accountEditorSource, /removeProfileBackground'[\s\S]*deleteStaffProfileMedia\(user,'banner'\)/);
@@ -941,7 +941,6 @@ assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\
 const profileEmailIndex=server.indexOf("email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))");
 assert.ok(profileEmailIndex>=0,"profile email disclosure must use centralized strict staff-target access");
 console.log("Sensitive staff IP-insights and profile-email rank guard regression checks passed.");
-
 
 // Staff account-modification endpoints must share the centralized strict hierarchy.
 // This prevents rank-order fallback behavior from granting access to equal, higher,
