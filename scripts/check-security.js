@@ -382,6 +382,17 @@ assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), 
   /reserveRoomSlowMode\(u,r\)/,
   "room message delivery must enforce slow mode on the server");
 
+const roomRewardStart=server.indexOf('app.post("/api/rooms/:id/messages"');
+const roomRewardEnd=server.indexOf("async function getStoredRoomMessage",roomRewardStart);
+assert.ok(roomRewardStart>=0&&roomRewardEnd>roomRewardStart,"room-message send route must exist for reward consistency checks");
+const roomRewardSource=server.slice(roomRewardStart,roomRewardEnd);
+assert.match(roomRewardSource,/UPDATE users SET gold=COALESCE\(gold,0\)\+\$2[\s\S]*RETURNING gold/,
+  "room-message Gold rewards must increment the database balance atomically and return the committed balance");
+assert.doesNotMatch(roomRewardSource,/UPDATE users SET gold=\$2/,
+  "room-message rewards must never overwrite Gold with a stale cached balance");
+assert.doesNotMatch(roomRewardSource,/u\.gold=\(u\.gold\|\|0\)\+Number\(db\.settings\.goldPerMessage\|\|0\)/,
+  "room-message rewards must not calculate the persisted Gold balance from stale in-memory state");
+
 const messageHelperStart = server.indexOf("async function getStoredRoomMessage(messageId){");
 const messageHelperEnd = server.indexOf('app.patch("/api/messages/:id"', messageHelperStart);
 assert.ok(messageHelperStart >= 0 && messageHelperEnd > messageHelperStart, "durable message helpers must exist");
