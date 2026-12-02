@@ -557,3 +557,8 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Scrapbook media must respect both book-level and entry-level privacy; entry public cannot override a private book.
+assert.match(server,/row\.book_visibility===\"private\"\|\|\(row\.book_visibility===\"friends\"&&!isFriend\)[\s\S]*entryVisibility/);
+assert.match(social,/canView\(req,row\.user_id,row\.book_visibility\)&&canView\(req,row\.user_id,row\.visibility===\"inherit\"\?row\.book_visibility:row\.visibility\)/);
