@@ -1659,6 +1659,12 @@ app.get("/uploads/*",async(req,res,next)=>{
         privateMedia=true;
       }
     }
+    // Tombstones prevent old room-message attachment URLs from exposing retained media.
+    const deletedRoomMedia=await pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",["/uploads/"+mediaKey]);
+    if(deletedRoomMedia.rowCount)return res.sendStatus(404);
+    // Deleted PM attachment URLs must remain inaccessible even when their stored bytes are retained.
+    const deletedPrivateMessageMedia=await pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",["/uploads/"+mediaKey]);
+    if(deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
     // Private-message attachments must be readable only by an authenticated participant.
     const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",["/uploads/"+mediaKey]);
     let isPrivateMessageMedia=false;
@@ -4750,7 +4756,7 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
     const stored=await pool.query(`SELECT data->'attachment' AS attachment FROM private_messages WHERE id=$1 AND sender_id=$2`,[messageId,Number(u.id)]);
     if(!stored.rowCount)return res.status(404).json({error:"Message not found or it was not sent by you."});
     const {rows}=await pool.query(`UPDATE private_messages
-      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'youtube',NULL,'stickerEmoji',NULL,'stickerMedia',NULL,'gifUrl',NULL,'type',NULL,'replyTo',NULL,'deleted',true,'deletedAt',$3::bigint)
+      SET message='',data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('text','','attachment',NULL,'youtube',NULL,'stickerEmoji',NULL,'stickerMedia',NULL,'gifUrl',NULL,'type',NULL,'replyTo',NULL,'deleted',true,'deletedAt',$3::bigint,'deletedSnapshot',jsonb_build_object('attachment',data->'attachment'))
       WHERE id=$1 AND sender_id=$2 AND data->'deleted' IS DISTINCT FROM 'true'::jsonb
       RETURNING sender_id,receiver_id,data`,[messageId,Number(u.id),Date.now()]);
     if(!rows.length)return res.status(404).json({error:"Message not found or it was not sent by you."});
