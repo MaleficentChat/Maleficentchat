@@ -1047,9 +1047,9 @@ console.log("Plaintext registration-password regression checks passed.");
 
 
 // Native quick-reply credentials are revoked on every account security reset.
-const staffPasswordStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
-const staffPasswordEnd=server.indexOf('\n});',staffPasswordStart);
-const staffPasswordRoute=server.slice(staffPasswordStart,staffPasswordEnd);
+const staffPasswordNativeStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
+const staffPasswordNativeEnd=server.indexOf('\n});',staffPasswordNativeStart);
+const staffPasswordRoute=server.slice(staffPasswordNativeStart,staffPasswordNativeEnd);
 assert.ok(staffPasswordRoute.includes("DELETE FROM native_device_tokens WHERE user_id=$1"),"staff password resets must revoke native device credentials");
 const selfPasswordStart=server.indexOf("app.post('/api/password/change'");
 const selfPasswordEnd=server.indexOf('\n});',selfPasswordStart);
@@ -1078,9 +1078,9 @@ console.log("Room-password throttling regression checks passed.");
 const profileReportStart=server.indexOf("app.post('/api/reports'");
 const profileReportEnd=server.indexOf('app.post("/api/report"',profileReportStart);
 const profileReportRoute=server.slice(profileReportStart,profileReportEnd);
-const privateReportStart=server.indexOf('app.post("/api/report"');
-const privateReportEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportStart);
-const privateReportRoute=server.slice(privateReportStart,privateReportEnd);
+const privateReportRateLimitStart=server.indexOf('app.post("/api/report"');
+const privateReportRateLimitEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportRateLimitStart);
+const privateReportRoute=server.slice(privateReportRateLimitStart,privateReportRateLimitEnd);
 for(const [name,route] of [["profile",profileReportRoute],["private-message",privateReportRoute]]){
   assert.ok(route.includes("pg_advisory_xact_lock"),name+" report submissions must serialize rate checks per reporter");
   assert.ok(route.includes("COUNT(*)::int AS count")&&route.includes("INTERVAL '1 hour'"),name+" reports must use a persisted rolling one-hour count");
