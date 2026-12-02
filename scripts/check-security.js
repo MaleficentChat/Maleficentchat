@@ -557,3 +557,27 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Account-management endpoints must enforce their own configurable grants.
+const staffDeleteStart=server.indexOf('app.delete("/api/staff/users/:id"');
+const staffDeleteEnd=server.indexOf("\\n});",staffDeleteStart);
+assert.ok(staffDeleteStart>=0&&staffDeleteEnd>staffDeleteStart,"staff account deletion route must exist");
+const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteEnd);
+assert.match(staffDeleteRoute,/featureGrantAllowed\\(actor,"delete_accounts"\\)/,
+  "staff account deletion must enforce the dedicated delete_accounts grant");
+assert.match(staffDeleteRoute,/rankOrder\\[actorRank\\].*rankOrder\\.COOWNER/,
+  "staff account deletion must retain its Coowner minimum rank");
+assert.match(staffDeleteRoute,/canAccessStaffTarget\\(actor,target\\)/,
+  "staff account deletion must remain restricted to strictly lower-ranked non-protected targets");
+for(const method of ["get","put"]){
+  const needle="app."+method+"('/api/staff/user/:id/feature-blocks'";
+  const start=server.indexOf(needle),end=server.indexOf("\\n});",start);
+  assert.ok(start>=0&&end>start,"staff feature-block "+method.toUpperCase()+" route must exist");
+  const route=server.slice(start,end);
+  assert.match(route,/featureGrantAllowed\\(actor,'manage_user_feature_exceptions'\\)/,
+    "staff feature-block "+method.toUpperCase()+" must enforce manage_user_feature_exceptions");
+  assert.match(route,/canAccessStaffTarget\\(actor,target\\)/,
+    "staff feature-block "+method.toUpperCase()+" must fail closed for unknown/equal/higher/protected targets");
+}
+console.log("Dedicated account-deletion and user-feature-exception grant checks passed.");
