@@ -7721,29 +7721,41 @@ app.get(
     })
 );
 
-app.get(
-  "/api/gold/history",
-  auth,
-  (req,res)=>{
-    res.json({
-      transactions:
-        db.goldTransactions
-          .filter(
-            t=>
-              t.userId===
-                current(req).id||
-              t.actor===
-                current(req).id
-          )
-          .slice(-300)
-          .reverse()
-    });
+app.get("/api/gold/history",auth,async(req,res)=>{
+  const u=current(req);
+  try{
+    const {rows}=await pool.query(
+      `SELECT id,user_id,actor_user_id,entry_type,amount,balance_after,item_id,description,created_at
+       FROM gold_ledger
+       WHERE user_id=$1
+       ORDER BY created_at DESC,id DESC LIMIT 300`,
+      [Number(u.id)]
+    );
+    const durable=rows.map(row=>({
+      id:`ledger-${row.id}`,
+      time:row.created_at?new Date(row.created_at).getTime():0,
+      actor:row.actor_user_id==null?"SYSTEM":String(row.actor_user_id),
+      userId:String(row.user_id),
+      type:row.entry_type,
+      delta:Number(row.amount),
+      balanceAfter:Number(row.balance_after),
+      ...(row.item_id?{itemId:String(row.item_id)}:{}),
+      description:row.description||""
+    }));
+    const legacy=(db.goldTransactions||[]).filter(t=>
+      String(t.userId)===String(u.id)||String(t.actor)===String(u.id)
+    );
+    res.json({transactions:[...durable,...legacy].sort((a,b)=>Number(b.time||0)-Number(a.time||0)).slice(0,300)});
+  }catch(error){
+    console.error("Gold history lookup failed:",error);
+    res.status(500).json({error:"Could not load Gold history. Please try again."});
   }
-);
+});
 
 app.post(
   "/api/gold/gift",
   auth,
+  featureAllowed("share_gold"),
   async(req,res)=>{
     const u=current(req);
     const v=findUser(req.body.userId);
@@ -8618,6 +8630,7 @@ app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);u.n
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
+  if(currency==='GOLD'&&!featureGrantAllowed(u,'share_gold'))return res.status(403).json({error:'Gold sharing permission required.'});
   const dailyLimit=currency==='DIAMONDS'?100:10000,column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
