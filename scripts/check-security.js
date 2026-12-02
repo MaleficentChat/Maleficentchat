@@ -42,6 +42,27 @@ assert.match(server, /app\.post\(\s*"\/api\/gold\/gift",[\s\S]*?await client\.qu
 assert.match(server, /GOLD_SENT[\s\S]*GOLD_RECEIVED/,
   "gold transfer history must record both sender and receiver entries");
 
+assert.match(database, /UPDATE users AS u SET username=x\.username,password=x\.password,rank=x\.rank,xp=x\.xp/,
+  "routine user snapshots must persist profile fields without replacing wallet balances");
+const snapshotSql=database.match(/UPDATE users AS u SET ([\\s\\S]*?)\\n        FROM jsonb_to_recordset/);
+assert.ok(snapshotSql && !/\\bgold\\s*=|\\bdiamonds\\s*=/.test(snapshotSql[1]),
+  "routine database snapshots must never update Gold or Diamond columns");
+assert.match(server, /SELECT gold FROM users WHERE id=\$1 FOR UPDATE[\\s\\S]*?ABRAKADABRA[\\s\\S]*?COMMIT/,
+  "Abrakadabra must lock the authoritative balance and commit its ledger atomically");
+assert.match(server, /gold=COALESCE\\(gold,0\\)\\+\\$1,xp=COALESCE\\(xp,0\\)\\+\\$2,diamonds=COALESCE\\(diamonds,0\\)\\+\\$3[\\s\\S]*?DAILY_REWARD/,
+  "daily rewards must credit wallet balances and their history in one transaction");
+assert.match(server, /DIAMOND_CONVERSION[\\s\\S]*?await client\.query\('COMMIT'\)/,
+  "Diamond conversion must record the Gold credit before committing");
+assert.match(server, /STAFF_REWARD[\\s\\S]*?gold_ledger[\\s\\S]*?await client\.query\('COMMIT'\)/,
+  "staff Gold rewards must write their ledger entry in the same transaction");
+assert.match(server, /GOLD_GIFT_SENT[\\s\\S]*?GOLD_GIFT_RECEIVED[\\s\\S]*?await client\.query\("COMMIT"\)/,
+  "legacy Gold gifts must record both sides of the transfer atomically");
+assert.match(server, /PROFILE_GIFT[\\s\\S]*?await client\.query\('COMMIT'\)/,
+  "profile gift charges must be committed with their Gold ledger entry");
+assert.match(server, /ADMIN_BALANCE_SET/,
+  "owner Diamond balance edits must leave a durable wallet transaction record");
+
+
 assert.match(database, /equippedCosmetics/,
   "equipped cosmetics must be restored from PostgreSQL");
 assert.match(server, /equippedCosmetics:Array\.isArray\(u\.equippedCosmetics\)/,
