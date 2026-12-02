@@ -407,8 +407,9 @@ async function bcryptHash(password) {
 
 async function loadState(defaultState) {
   const { rows: settingRows } = await pool.query(`SELECT key,value FROM settings`);
+  const settingsByKey = new Map(settingRows.map(row => [row.key, row.value]));
   let state = defaultState;
-  const legacy = settingRows.find(x=>x.key==='legacy_state')?.value;
+  const legacy = settingsByKey.get('legacy_state');
   if (legacy && typeof legacy === "object") state = { ...defaultState, ...legacy };
 
   const { rows: users } = await pool.query(`SELECT * FROM users ORDER BY id`);
@@ -525,13 +526,13 @@ async function loadState(defaultState) {
   }
 
   state.settings ||= {};
-  state.settings.feature_grants = settingRows.find(x=>x.key==='feature_grants')?.value || state.settings.feature_grants || {};
-  state.settings.admin_log_settings = settingRows.find(x=>x.key==='admin_log_settings')?.value || state.settings.admin_log_settings || {};
+  state.settings.feature_grants = settingsByKey.get('feature_grants') || state.settings.feature_grants || {};
+  state.settings.admin_log_settings = settingsByKey.get('admin_log_settings') || state.settings.admin_log_settings || {};
   for(const [key,val] of settingRows.map(x=>[x.key,x.value])) {
     if(["gold_per_message","xp_per_message","daily_xp_limit","filter_affected_ranks","filter_mute_duration"].includes(key)) state.settings[key]=val;
   }
-  state.settings.daily_reward_gold=Number(settingRows.find(x=>x.key==='daily_reward_gold')?.value??state.settings.daily_reward_gold??25);
-  state.settings.daily_reward_xp=Number(settingRows.find(x=>x.key==='daily_reward_xp')?.value??state.settings.daily_reward_xp??15);
+  state.settings.daily_reward_gold=Number(settingsByKey.get('daily_reward_gold')??state.settings.daily_reward_gold??25);
+  state.settings.daily_reward_xp=Number(settingsByKey.get('daily_reward_xp')??state.settings.daily_reward_xp??15);
   state.settings.goldPerMessage=Number(state.settings.gold_per_message??state.settings.goldPerMessage??0);
   state.settings.xpPerMessage=Number(state.settings.xp_per_message??state.settings.xpPerMessage??5);
   state.settings.dailyXpLimit=Number(state.settings.daily_xp_limit??state.settings.dailyXpLimit??500);
