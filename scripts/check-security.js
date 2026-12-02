@@ -633,3 +633,20 @@ const adminEmailStart=server.indexOf("app.put('/api/admin/edit-email'");
 const adminEmailEnd=server.indexOf("\n",adminEmailStart);
 assert.match(server.slice(adminEmailStart,adminEmailEnd),/!canAccessStaffTarget\(actor,target\)/,
   "admin email edits by non-owner staff must use the normalized staff-target guard");
+
+const networkAccessStart=server.indexOf("async function networkAccessDecision");
+const networkAccessEnd=server.indexOf("\nfunction",networkAccessStart);
+assert.match(server.slice(networkAccessStart,networkAccessEnd),/String\(actor\?\.username\|\|""\)===DEFAULT_OWNER/,
+  "network-security bypass must identify the configured permanent owner");
+const staffGrantStart=server.indexOf("app.post('/api/staff/applications/:id/grant'");
+const staffGrantEnd=server.indexOf("\n});",staffGrantStart);
+assert.match(server.slice(staffGrantStart,staffGrantEnd),/target\.username===DEFAULT_OWNER/,
+  "staff application rank grants must protect the configured permanent owner");
+const staffRankStart=server.indexOf("app.patch('/api/staff/user/:id/rank'");
+const staffRankEnd=server.indexOf("\n});",staffRankStart);
+assert.match(server.slice(staffRankStart,staffRankEnd),/target\.username===DEFAULT_OWNER/,
+  "staff rank changes must protect the configured permanent owner");
+const profileRouteStart=server.indexOf("app.put('/api/profile'");
+const profileRouteEnd=server.indexOf("\n});",profileRouteStart);
+assert.match(server.slice(profileRouteStart,profileRouteEnd),/u\.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER/,
+  "the permanent owner must not be able to rename the configured owner account");
