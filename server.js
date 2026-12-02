@@ -6103,7 +6103,7 @@ app.put('/api/close-friends',auth,async(req,res)=>{
   try{
     await client.query('BEGIN');
     await client.query('DELETE FROM wall_close_friends WHERE owner_id=$1',[Number(u.id)]);
-    for(const friendId of requested)await client.query('INSERT INTO wall_close_friends(owner_id,friend_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(u.id),friendId]);
+    if(requested.length)await client.query('INSERT INTO wall_close_friends(owner_id,friend_id) SELECT $1,friend_id FROM unnest($2::bigint[]) AS selected(friend_id) ON CONFLICT DO NOTHING',[Number(u.id),requested]);
     await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK');throw error;}
   finally{client.release();}
