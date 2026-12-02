@@ -830,3 +830,10 @@ const permanentOwnerIPStart=server.indexOf("app.get('/api/staff/user/:id/ip-insi
 const permanentOwnerIPEnd=server.indexOf("\n});",permanentOwnerIPStart);
 assert.match(server.slice(permanentOwnerIPStart,permanentOwnerIPEnd),/canAccessStaffTarget\(actor,target\)/,"IP insights must retain protected-target authorization");
 assert.doesNotMatch(server,/username\s*===\s*['"]Maleficent['"]|username\)\.toLowerCase\(\)===['"]maleficent['"]/,"permanent owner identity must not be hard-coded");
+
+ 
+// Login and registration must regenerate anonymous sessions before attaching identities.
+assert.match(server,/req\.session\.regenerate[\s\S]*?registrationSessionReady[\s\S]*?req\.session\.userId=u\.id/);
+assert.match(server,/req\.session\.regenerate[\s\S]*?loginSessionReady[\s\S]*?req\.session\.userId=u\.id/);
+assert.match(server,/if\(!loginSessionReady\)return res\.json\(loginResponse\)/);
+assert.match(server,/if\(!registrationSessionReady\)return res\.json\(registrationResponse\)/);
