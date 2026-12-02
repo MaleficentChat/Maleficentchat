@@ -5596,7 +5596,7 @@ app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
 });
 app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
+  if(!hasRank(actor,"ADMIN")||!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Admin rank and audit-log access permission are required."});
   const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
   try{
     await ensureAdminLogsTable();
