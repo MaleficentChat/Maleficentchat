@@ -4897,12 +4897,12 @@ app.post('/api/staff/system-notifications',auth,featureAllowed('system_notificat
     let inserted=[];
     try{
       await client.query('BEGIN');
-      for(const userId of ids){
+      if(ids.length){
         const result=await client.query(
-          "INSERT INTO notifications(user_id,type,title,message,is_read) VALUES($1,'system-announcement',$2,$3,false) RETURNING user_id",
-          [userId,title,message]
+          "INSERT INTO notifications(user_id,type,title,message,is_read) SELECT user_id,'system-announcement',$2,$3,false FROM unnest($1::bigint[]) AS audience(user_id) RETURNING user_id",
+          [ids,title,message]
         );
-        if(result.rows[0])inserted.push(Number(result.rows[0].user_id));
+        inserted=result.rows.map(row=>Number(row.user_id));
       }
       await client.query('COMMIT');
     }catch(err){try{await client.query('ROLLBACK')}catch{}throw err;}finally{client.release();}
