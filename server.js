@@ -6703,7 +6703,15 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15))
   };
   for(const [k,v] of Object.entries(vals)) await pool.query(`INSERT INTO settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[k,JSON.stringify(v)]);
-  if(b.featureGrants) { ensureFeatureGrants(); for(const [k,v] of Object.entries(b.featureGrants)){if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))db.settings.feature_grants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];} await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]); }
+  if(b.featureGrants) {
+    ensureFeatureGrants();
+    const stagedFeatureGrants={...db.settings.feature_grants};
+    for(const [k,v] of Object.entries(b.featureGrants)){
+      if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];
+    }
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
+    db.settings.feature_grants=stagedFeatureGrants;
+  }
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
   db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
   res.json({ok:true,settings:db.settings});
