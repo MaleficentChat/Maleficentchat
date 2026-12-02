@@ -994,3 +994,17 @@ assert.ok(registrationRoute.includes("attemptLimit=10")&&registrationRoute.inclu
 assert.ok(registrationRoute.includes("res.status(429)")&&registrationRoute.includes("Retry-After"),"registration throttling must return 429 with Retry-After");
 assert.ok(registrationRoute.includes("registrationAttemptsByIp.size>5000")&&registrationRoute.includes("while(registrationAttemptsByIp.size>5000)"),"registration attempt tracking must have a hard memory bound");
 console.log("Registration attempt throttling regression checks passed.");
+
+
+// Private-message media retrieval is restricted to authenticated conversation participants.
+const uploadStart=server.indexOf('app.get("/uploads/*"');
+const uploadEnd=server.indexOf('\n});',uploadStart);
+assert.ok(uploadStart>=0&&uploadEnd>uploadStart,"custom upload handler must exist");
+const uploadRoute=server.slice(uploadStart,uploadEnd);
+assert.ok(uploadRoute.includes("private_messages WHERE data->'attachment'->>'url'=$1"),"upload handler must identify private-message attachments");
+assert.ok(uploadRoute.includes("if(!viewer)return res.sendStatus(401)"),"private-message media requires authentication");
+assert.ok(uploadRoute.includes("const isParticipant=privateMessageMedia.rows.some"),"private-message media must be limited to sender or receiver");
+assert.ok(uploadRoute.includes("if(!isParticipant)return res.sendStatus(404)"),"non-participants must not retrieve private-message media");
+assert.ok(uploadRoute.includes("presentedVersion!==Number(version.rows[0].auth_token_version||0)"),"private-message media access must respect revoked authentication versions");
+assert.ok(uploadRoute.includes('isPrivateMessageMedia?"private, no-store"'),"private-message media must not be stored in shared caches");
+console.log("Private-message attachment access regression checks passed.");
