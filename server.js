@@ -5821,7 +5821,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
-app.post("/api/staff/reports/:id/assign",auth,async(req,res)=>{
+app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),async(req,res)=>{
   const actor=current(req);if(!hasRank(actor,"MOD"))return res.status(403).json({error:"Staff only"});
   const assignee=findUser(req.body.staffUserId||req.body.username||"");
   if(!assignee||!hasRank(assignee,"MOD"))return res.status(400).json({error:"Choose an existing site staff member."});
@@ -5835,7 +5835,7 @@ app.post("/api/staff/reports/:id/assign",auth,async(req,res)=>{
     res.json({ok:true,...data});
   }catch(e){console.error("Report assignment failed:",e);res.status(500).json({error:"Could not assign this report."});}
 });
-app.post("/api/staff/reports/:id/resolve",auth,async(req,res)=>{
+app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),async(req,res)=>{
   const u=current(req);
   if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   const status=String(req.body.status||"RESOLVED").toUpperCase();
