@@ -713,6 +713,21 @@ assert.ok(goldGiftSource.includes("2147483647-$1"),"Gold gifts must prevent reci
 assert.ok(goldGiftSource.includes("GOLD_GIFT_SENT")&&goldGiftSource.includes("GOLD_GIFT_RECEIVED"),"Gold gifts must ledger both sides of the transfer");
 
 
+// Gold sharing must enforce the configured grant on both entry points, and history must read durable ledger rows.
+const goldHistoryStart=server.indexOf('app.get("/api/gold/history"');
+const goldHistoryEnd=server.indexOf('app.post(\n  "/api/gold/gift"',goldHistoryStart);
+const goldHistorySource=server.slice(goldHistoryStart,goldHistoryEnd);
+assert.ok(goldHistorySource.includes("FROM gold_ledger")&&goldHistorySource.includes("WHERE user_id=$1"),"Gold history must load persisted ledger rows for the signed-in user");
+const goldGiftStart=server.indexOf('app.post(\n  "/api/gold/gift"');
+const goldGiftEnd=server.indexOf("// Passive gold collection",goldGiftStart);
+const goldGiftSource=server.slice(goldGiftStart,goldGiftEnd);
+assert.ok(goldGiftSource.includes('featureAllowed("share_gold")'),"direct Gold gifts must enforce the configured share_gold grant");
+const walletShareStart=server.indexOf("async function walletTransferHandler(req,res){");
+const walletShareEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",walletShareStart);
+const walletShareSource=server.slice(walletShareStart,walletShareEnd);
+assert.ok(walletShareSource.includes("currency==='GOLD'&&!featureGrantAllowed(u,'share_gold')"),"Gold wallet transfers must enforce the configured share_gold grant");
+console.log("Gold sharing permission and durable history regression checks passed.");
+
 // Currency sharing must cap recipient balances and write Gold ledger history.
 const walletTransferStart=server.indexOf("async function walletTransferHandler(req,res){");
 const walletTransferEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",walletTransferStart);
