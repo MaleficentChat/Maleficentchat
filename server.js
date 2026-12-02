@@ -3410,6 +3410,42 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             textLine="💰 You stole "+amount.toLocaleString()+" Gold from @"+target.username+".";
           }
         }
+        if(amount>0){
+          let senderId,recipientId,transactionType,note,ledgerEntries=[];
+          if(outcome==="bail"){
+            senderId=Number(target.id);recipientId=null;transactionType="STEAL_BAIL";
+            note="Bail fee from /steal command";
+            ledgerEntries=[{userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_BAIL"}];
+          }else if(outcome==="reverse"){
+            senderId=Number(u.id);recipientId=Number(target.id);transactionType="STEAL_REVERSE";
+            note="Gold reversed by /steal command";
+            ledgerEntries=[
+              {userId:Number(u.id),delta:-amount,balance:thiefBalance,type:"STEAL_REVERSE_LOSS"},
+              {userId:Number(target.id),delta:amount,balance:targetBalance,type:"STEAL_REVERSE_GAIN"}
+            ];
+          }else if(outcome==="success"){
+            senderId=Number(target.id);recipientId=Number(u.id);transactionType="STEAL";
+            note="Gold transferred by /steal command";
+            ledgerEntries=[
+              {userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_LOSS"},
+              {userId:Number(u.id),delta:amount,balance:thiefBalance,type:"STEAL_GAIN"}
+            ];
+          }
+          await client.query(
+            "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,$5,$6)",
+            [id(),senderId,recipientId,amount,transactionType,note]
+          );
+          for(const entry of ledgerEntries){
+            await client.query(
+              "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,$3,$4,$5,$6)",
+              [entry.userId,Number(u.id),entry.type,entry.delta,entry.balance,note]
+            );
+          }
+        }
+        await client.query(
+          "INSERT INTO admin_logs(action_type,performed_by,target_user_id,details,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",
+          ["GOLD_STEAL",Number(u.id),Number(target.id),JSON.stringify({outcome,amount,targetId:target.id})]
+        );
         await client.query("COMMIT");
       }catch(error){
         await client.query("ROLLBACK").catch(()=>{});
@@ -3435,8 +3471,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
         io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
       }
-      save();
-      log(u,"GOLD_STEAL",target.username,{outcome,amount,targetId:target.id});
+      // Durable wallet and staff-audit rows were written inside the transaction.
+      // Avoid save(): it snapshots every cached user and could overwrite a newer wallet update.
+      db.moderationHistory ||= [];
+      db.moderationHistory.push({id:id(),target:String(target.username),actor:String(u.id),actorUsername:String(u.username||"System"),action:"GOLD_STEAL",reason:JSON.stringify({outcome,amount,targetId:target.id}),time:Date.now(),source:"application",durationMinutes:0});
       const stealMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",stealCommand:true,stealOutcome:outcome,
