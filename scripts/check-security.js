@@ -421,6 +421,7 @@ for (const [route, nextRoute] of [
   assert.ok(start >= 0 && end > start, `message route ${route} must exist`);
   const routeSource = server.slice(start, end);
   assert.match(routeSource, /getStoredRoomMessage\(/, `${route} must load the current durable message`);
+  if(route.startsWith('app.patch(')) assert.match(routeSource, /if\(m\.deleted\)return res\.status\(400\)/, "deleted room messages must be immutable");
   assert.match(routeSource, /saveStoredRoomMessage\(/, `${route} must persist its message update`);
   assert.match(routeSource, /requirePrivateRoomAccess\(/, `${route} must protect private-room messages`);
 }
