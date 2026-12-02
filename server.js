@@ -5791,7 +5791,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_das
 
 app.get("/api/developer/database-usage",auth,async(req,res)=>{
   const u=current(req);
-  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER"||String(u.username||"").toLowerCase()!=="maleficent")return res.status(403).json({error:"Developer access only"});
+  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER"||u.username!==DEFAULT_OWNER)return res.status(403).json({error:"Developer access only"});
   try{
     const [size,media,tables]=await Promise.all([
       pool.query("SELECT pg_database_size(current_database())::bigint AS database_bytes"),
