@@ -557,3 +557,9 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Deleted PM attachment URLs are participant-only and become inaccessible after deletion.
+assert.match(server, /DELETE FROM stored_media WHERE media_key=\$1[\s\S]*?deletedSnapshot/);
+assert.match(server, /deletedSnapshot[\s\S]*?row\.data\?\.deleted===true[\s\S]*?return res\.sendStatus\(404\)/);
+assert.match(server, /privateMessageMedia[\s\S]*?isParticipant[\s\S]*?return res\.sendStatus\(404\)/);
