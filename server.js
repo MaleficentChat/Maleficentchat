@@ -1214,8 +1214,18 @@ app.get("/api/under-construction/status",async(req,res)=>{
     res.status(500).json({error:"Could not read under-construction status from the database."});
   }
 });
+const maintenanceDisableAttempts=new Map();
 app.post("/api/under-construction/disable",express.json(),async(req,res)=>{
   try{
+    const ip=clientIp(req)||"unknown",now=Date.now();
+    const attemptState=maintenanceDisableAttempts.get(ip)||{failures:0,blockedUntil:0,lastAttempt:0};
+    if(now-Number(attemptState.lastAttempt||0)>15*60*1000){attemptState.failures=0;attemptState.blockedUntil=0;}
+    attemptState.lastAttempt=now;
+    if(attemptState.blockedUntil>now){
+      res.set("Retry-After",String(Math.ceil((attemptState.blockedUntil-now)/1000)));
+      return res.status(429).json({error:"Too many incorrect shutdown codes. Please wait before trying again."});
+    }
+    if(attemptState.blockedUntil)attemptState.blockedUntil=0;
     const suppliedCode=String(req.body?.code||"");
     if(suppliedCode.length<1||suppliedCode.length>128){
       return res.status(400).json({error:"Enter the shutdown code to reopen the site."});
@@ -1229,8 +1239,15 @@ app.post("/api/under-construction/disable",express.json(),async(req,res)=>{
     const expected=Buffer.from(String(existing.codeHash),"hex");
     const actual=crypto.scryptSync(suppliedCode,String(existing.codeSalt),64);
     if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){
-      return res.status(403).json({error:"Incorrect shutdown code. The site is still under construction."});
+      attemptState.failures+=1;
+      if(attemptState.failures>=5){attemptState.blockedUntil=Date.now()+15*60*1000;attemptState.failures=0;}
+      maintenanceDisableAttempts.set(ip,attemptState);
+      if(maintenanceDisableAttempts.size>10000){
+        for(const [key,state] of maintenanceDisableAttempts){if(now-Number(state.lastAttempt||0)>15*60*1000&&Number(state.blockedUntil||0)<=now)maintenanceDisableAttempts.delete(key);}
+      }
+      return res.status(attemptState.blockedUntil>0?429:403).json({error:attemptState.blockedUntil>0?"Too many incorrect shutdown codes. Please wait before trying again.":"Incorrect shutdown code. The site is still under construction."});
     }
+    maintenanceDisableAttempts.delete(ip);
     const setting={enabled:false,until:0,updatedBy:"Shutdown code",updatedAt:Date.now()};
     await persistUnderConstructionSetting(setting);
     io.emit("under-construction:status",{enabled:false,until:0});

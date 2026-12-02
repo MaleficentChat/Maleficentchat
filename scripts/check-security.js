@@ -969,3 +969,16 @@ assert.ok(staffEmailHistorySource.includes("canAccessStaffTarget(actor,target)")
 assert.ok(staffEmailSource.includes("canAccessStaffTarget(actor,target)"),"staff email changes must use strict staff-target access");
 assert.doesNotMatch(staffEmailHistorySource+staffEmailSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"staff email endpoints must not compare raw target rank keys");
 console.log("Staff account-modification hierarchy regression checks passed.");
+
+
+// Public maintenance shutdown codes are throttled per trusted client IP.
+const shutdownStart=server.indexOf('app.post("/api/under-construction/disable"');
+const shutdownEnd=server.indexOf("\n});",shutdownStart);
+assert.ok(shutdownStart>=0&&shutdownEnd>shutdownStart,"public maintenance shutdown endpoint must exist");
+const shutdownRoute=server.slice(shutdownStart,shutdownEnd);
+assert.ok(shutdownRoute.includes("maintenanceDisableAttempts.get(ip)"),"maintenance shutdown-code attempts must be throttled before expensive verification");
+assert.ok(shutdownRoute.includes("attemptState.failures+=1")&&shutdownRoute.includes("attemptState.failures>=5")&&shutdownRoute.includes("15*60*1000"),"five incorrect shutdown codes must trigger a 15-minute cooldown");
+assert.ok(shutdownRoute.includes("crypto.timingSafeEqual"),"maintenance shutdown code comparison must remain timing-safe");
+assert.ok(shutdownRoute.includes("maintenanceDisableAttempts.delete(ip)"),"successful shutdown-code verification must clear the failed-attempt counter");
+assert.ok(server.includes("maintenanceDisableAttempts.size>10000")&&server.includes("lastAttempt"),"maintenance shutdown attempt storage must remain bounded");
+console.log("Maintenance shutdown-code throttling regression checks passed.");
