@@ -793,12 +793,12 @@ assert.match(privateReportRoute,/String\(reported\.id\)===String\(convo\.id\)/,"
 
  
 // Gold gifting must accept only whole amounts and enforce a per-sender hourly cap.
-const directGoldGiftThrottleCheckStart=server.indexOf('app.post(\n  "/api/gold/gift"');
-const directGoldGiftThrottleCheckEnd=server.indexOf("\n// Passive gold collection",directGoldGiftThrottleCheckStart);
-assert.ok(directGoldGiftThrottleCheckStart>=0&&directGoldGiftThrottleCheckEnd>directGoldGiftThrottleCheckStart,"Gold gift route must exist");
-const directGoldGiftThrottleCheckSource=server.slice(directGoldGiftThrottleCheckStart,directGoldGiftThrottleCheckEnd);
-assert.match(directGoldGiftThrottleCheckSource,/const amount=Number\(req\.body\.amount\)[\s\S]*Number\.isSafeInteger\(amount\)/,"Gold gifts must reject fractional amounts");
-assert.match(directGoldGiftThrottleCheckSource,/wallet_transactions WHERE sender_id=\$1 AND currency='GOLD' AND type='TRANSFER' AND note='Gold gift'[\s\S]*INTERVAL '1 hour'/,"Gold gifts must enforce a rolling hourly sender limit");
-assert.match(directGoldGiftThrottleCheckSource,/recentGifts[\s\S]*>=10[\s\S]*status\(429\)/,"Gold gift limit must reject excess requests");
-assert.match(directGoldGiftThrottleCheckSource,/SELECT id FROM users WHERE id IN \(\$1,\$2\) ORDER BY id FOR UPDATE[\s\S]*recentGifts/,"Gold gift rate-limit checks must run after locking the sender wallet to prevent concurrent bypasses");
-assert.match(directGoldGiftThrottleCheckSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*COMMIT/,"Gold gift transfer and ledger history must remain in one transaction");
+const directGoldGiftRateLimitValidationRouteStart=server.indexOf('app.post(\n  "/api/gold/gift"');
+const directGoldGiftRateLimitValidationRouteEnd=server.indexOf("\n// Passive gold collection",directGoldGiftRateLimitValidationRouteStart);
+assert.ok(directGoldGiftRateLimitValidationRouteStart>=0&&directGoldGiftRateLimitValidationRouteEnd>directGoldGiftRateLimitValidationRouteStart,"Gold gift route must exist");
+const directGoldGiftRateLimitValidationRouteSource=server.slice(directGoldGiftRateLimitValidationRouteStart,directGoldGiftRateLimitValidationRouteEnd);
+assert.match(directGoldGiftRateLimitValidationRouteSource,/const amount=Number\(req\.body\.amount\)[\s\S]*Number\.isSafeInteger\(amount\)/,"Gold gifts must reject fractional amounts");
+assert.match(directGoldGiftRateLimitValidationRouteSource,/wallet_transactions WHERE sender_id=\$1 AND currency='GOLD' AND type='TRANSFER' AND note='Gold gift'[\s\S]*INTERVAL '1 hour'/,"Gold gifts must enforce a rolling hourly sender limit");
+assert.match(directGoldGiftRateLimitValidationRouteSource,/recentGifts[\s\S]*>=10[\s\S]*status\(429\)/,"Gold gift limit must reject excess requests");
+assert.match(directGoldGiftRateLimitValidationRouteSource,/SELECT id FROM users WHERE id IN \(\$1,\$2\) ORDER BY id FOR UPDATE[\s\S]*recentGifts/,"Gold gift rate-limit checks must run after locking the sender wallet to prevent concurrent bypasses");
+assert.match(directGoldGiftRateLimitValidationRouteSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*COMMIT/,"Gold gift transfer and ledger history must remain in one transaction");
