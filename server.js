@@ -4792,7 +4792,7 @@ app.get('/api/account/export',auth,(req,res)=>{
   res.json({exportedAt:Date.now(),account:{username:u.username,displayName:u.displayName,createdAt:u.createdAt,rank:u.rank,level:u.level,xp:u.xp,gold:u.gold,bio:u.bio,interests:u.interests,achievements:u.achievements},loginHistory:u.loginHistory||[]});
 });
 
-app.post('/api/staff/system-notifications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),async(req,res)=>{
   const actor=current(req);
   if(!hasRank(actor,'COOWNER'))return res.status(403).json({error:'Co-owner rank or higher required to send system notifications.'});
   const title=String(req.body?.title||'').trim().slice(0,100);
@@ -5727,12 +5727,12 @@ app.post('/api/staff-applications',auth,async(req,res)=>{
     res.json({ok:true,id:String(q.rows[0].id),status:'PENDING'});
   }catch(e){console.error('Staff application submission failed:',e);res.status(500).json({error:'Could not submit your application. Please try again.'});}
 });
-app.get('/api/staff/applications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("SELECT a.id,a.user_id AS \"userId\",a.username,a.display_name AS \"displayName\",a.requested_rank AS \"requestedRank\",a.activity,a.reason,a.experience,a.status,a.created_at AS \"createdAt\",a.reviewed_at AS \"reviewedAt\",reviewer.username AS \"reviewedBy\" FROM staff_applications a LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by ORDER BY CASE WHEN a.status='PENDING' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300");res.json({applications:q.rows.map(x=>({...x,id:String(x.id),userId:String(x.userId),createdAt:new Date(x.createdAt).getTime(),reviewedAt:x.reviewedAt?new Date(x.reviewedAt).getTime():null}))});}
   catch(e){console.error('Staff application list failed:',e);res.status(500).json({error:'Could not load staff applications.'});}
 });
-app.post('/api/staff/applications/:id/reject',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("UPDATE staff_applications SET status='REJECTED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1 AND status='PENDING' RETURNING username",[req.params.id,Number(actor.id)]);if(!q.rowCount)return res.status(404).json({error:'Pending application not found.'});await log(actor,'STAFF_APPLICATION_REJECT',q.rows[0].username,{applicationId:req.params.id});res.json({ok:true});}
   catch(e){console.error('Staff application rejection failed:',e);res.status(500).json({error:'Could not reject this application.'});}
@@ -5748,7 +5748,7 @@ app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
     res.json({ok:true});
   }catch(e){console.error('Staff application deletion failed:',e);res.status(500).json({error:'Could not delete this staff application.'});}
 });
-app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   const requested=rankSystem.normalize(req.body.rank);
   if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(rankSystem.normalize(requested)))return res.status(400).json({error:'Choose a valid staff rank.'});
