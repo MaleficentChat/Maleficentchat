@@ -3674,18 +3674,20 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
       awardXp(u,Number(db.settings.xpPerMessage||5));
-      u.gold=(u.gold||0)+Number(db.settings.goldPerMessage||0);
+      const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage??db.settings.gold_per_message??0)||0));
 
-      // Persist only this sender's message-progress fields. save() writes every user
-      // and rebuilds filter words, which is far too expensive to run per chat message.
+      // Persist only this sender's message-progress fields. Gold is incremented
+      // atomically in PostgreSQL so a concurrent transfer or purchase cannot be
+      // overwritten by this request's stale in-memory balance.
       const progress={
         stats:u.stats,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
-      await pool.query(
-        `UPDATE users SET gold=$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1`,
-        [Number(u.id),Number(u.gold||0),Number(u.xp||0),JSON.stringify(progress)]
+      const progressResult=await pool.query(
+        `UPDATE users SET gold=LEAST(2147483647::bigint,GREATEST(0,COALESCE(gold,0)::bigint)+$2)::int,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
+        [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
       );
+      if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0);
 
       // Push is best-effort and never part of the message-send response path.
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
