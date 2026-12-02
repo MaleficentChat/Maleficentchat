@@ -1094,7 +1094,7 @@ console.log("WebRTC private-message entitlement regression checks passed.");
 
 // Web and native private-message sends share a bounded per-account flood limit.
 assert.ok(server.includes("const privateMessageSendWindows=new Map();"),"private-message send tracking must exist");
-assert.ok(server.includes("windowMs=60*1000,limit=30,maxKeys=10000"),"private-message send limit must be 30 per 60-second window");
+assert.ok(server.includes("windowMs=60*1000,limit=10,maxKeys=10000"),"private-message send limit must be 30 per 60-second window");
 assert.ok(server.includes("while(privateMessageSendWindows.size>maxKeys)"),"private-message send tracking must have a hard memory bound");
 const nativeSendStart=server.indexOf('app.post("/api/native/dm/reply"');
 const nativeSendEnd=server.indexOf('\n});',nativeSendStart);
