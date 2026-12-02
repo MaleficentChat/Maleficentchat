@@ -694,3 +694,12 @@ const rewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(
 const rewardEnd=server.indexOf("// Push is best-effort",rewardStart);
 const rewardSource=server.slice(rewardStart,rewardEnd);
 assert.ok(rewardSource.includes("MESSAGE_REWARD")&&rewardSource.includes('await rewardClient.query("COMMIT")'),"Room-message rewards must ledger the capped Gold credit in their transaction");
+
+
+// Direct Gold gifts must lock both accounts, cap recipient balance, and ledger both sides.
+const goldGiftStart=server.indexOf('app.post(\n  "/api/gold/gift"');
+const goldGiftEnd=server.indexOf("// Passive gold collection",goldGiftStart);
+const goldGiftSource=server.slice(goldGiftStart,goldGiftEnd);
+assert.ok(goldGiftSource.includes("ORDER BY id FOR UPDATE"),"Gold gifts must lock both accounts in a stable order");
+assert.ok(goldGiftSource.includes("2147483647-$1"),"Gold gifts must prevent recipient integer overflow");
+assert.ok(goldGiftSource.includes("GOLD_GIFT_SENT")&&goldGiftSource.includes("GOLD_GIFT_RECEIVED"),"Gold gifts must ledger both sides of the transfer");
