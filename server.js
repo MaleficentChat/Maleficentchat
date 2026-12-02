@@ -7149,12 +7149,17 @@ app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req
   }
 });
 
+async function reportRateLimited(reporterId){
+  const q=await pool.query("SELECT COUNT(*)::int AS count FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporterId)]);
+  return Number(q.rows[0]?.count||0)>=10;
+}
 app.post('/api/reports',auth,async(req,res)=>{
   const reporter=current(req),targetId=String(req.body.target||req.body.targetId||"").trim();
   const target=findUser(targetId),reason=cleanText(req.body.reason||"").trim().slice(0,1000);
   if(!target)return res.status(404).json({error:"Reported user not found."});
   if(String(target.id)===String(reporter.id))return res.status(400).json({error:"You cannot report your own account."});
   if(!reason)return res.status(400).json({error:"Please provide a reason for this report."});
+  if(await reportRateLimited(reporter.id))return res.status(429).json({error:"Report limit reached. Please try again later."});
   const reportId=id(),data={id:reportId,reporter:reporter.id,reportedUserId:target.id,reason,status:"OPEN",time:Date.now(),kind:"profile"};
   try{
     await pool.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
@@ -7167,8 +7172,11 @@ app.post('/api/reports',auth,async(req,res)=>{
 app.post("/api/report",auth,async(req,res)=>{
   const reporter=current(req), reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
   if(!reported||!convo)return res.status(400).json({error:"Reported user and conversation user are required."});
+  if(String(convo.id)!==String(reporter.id)||String(reported.id)===String(reporter.id))return res.status(403).json({error:"You can only report a user from your own private conversation."});
+  if(await reportRateLimited(reporter.id))return res.status(429).json({error:"Report limit reached. Please try again later."});
   const reportId=id(), reason=cleanText(req.body.reason).slice(0,500)||"Private message report";
   const q=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
+  if(!q.rows.length)return res.status(400).json({error:"There are no private messages in this conversation to report."});
   const data={id:reportId,reporter:reporter.id,reportedUserId:reported.id,conversationUserId:convo.id,reason,status:"OPEN",time:Date.now(),kind:"private_message"};
   await pool.query(`INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW())`,
     [reportId,Number(reporter.id),Number(reported.id),Number(convo.id),reason,JSON.stringify({...data,privateMessages:q.rows.map(x=>x.data)})]);
