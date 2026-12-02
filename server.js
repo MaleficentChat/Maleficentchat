@@ -3966,25 +3966,33 @@ app.get(
   "/api/search/messages",
   auth,
   (req,res)=>{
+    const actor=current(req);
     const q=String(req.query.q||"").trim().toLowerCase();
     const author=String(req.query.author||"").trim().toLowerCase();
     const roomId=String(req.query.roomId||"").trim();
     const from=Number(req.query.from||0);
     const to=Number(req.query.to||0);
+    const requestedRoom=roomId?db.rooms.find(room=>String(room.id)===roomId):null;
+    if(roomId&&!requestedRoom)return res.status(404).json({error:"Room not found"});
+    if(requestedRoom&&!requirePrivateRoomAccess(req,res,requestedRoom,actor))return;
+    const searchableRoomIds=new Set(db.rooms
+      .filter(room=>!roomIsPrivate(room)||(roomId&&String(room.id)===roomId))
+      .map(room=>String(room.id)));
     const messages=db.messages
       .filter(m=>{
-        if(m.deleted)return false;
+        if(m.deleted||!searchableRoomIds.has(String(m.roomId)))return false;
         const text=String(m.text||"").toLowerCase();
         if(q && !text.includes(q)) return false;
         if(author && !String(m.username||"").toLowerCase().includes(author)) return false;
-        if(roomId && m.roomId!==roomId) return false;
+        if(roomId && String(m.roomId)!==roomId) return false;
         if(from && m.time<from) return false;
         if(to && m.time>to) return false;
         return true;
       })
       .slice(-300)
       .reverse();
-    res.json({messages,rooms:db.rooms.map(r=>({id:r.id,name:r.name}))});
+    const visibleRooms=db.rooms.filter(room=>!roomIsPrivate(room)||(roomId&&String(room.id)===roomId));
+    res.json({messages,rooms:visibleRooms.map(r=>({id:r.id,name:r.name}))});
   }
 );
 
@@ -3994,9 +4002,14 @@ app.get(
   (req,res)=>{
     const u=current(req);
     const ids=Array.isArray(u.saved)?u.saved:[];
-    const byId=new Map(db.messages.map(m=>[m.id,m]));
-    const messages=ids.map(x=>byId.get(x)).filter(m=>Boolean(m)&&!m.deleted).reverse();
-    res.json({messages,savedIds:ids});
+    const messages=ids.map(id=>db.messages.find(message=>String(message.id)===String(id)))
+      .filter(message=>{
+        if(!message||message.deleted)return false;
+        const room=db.rooms.find(item=>String(item.id)===String(message.roomId));
+        if(!room)return false;
+        return !roomIsPrivate(room)||verifyRoomJoinToken(req.headers["x-room-join-token"],u.id,room);
+      }).reverse();
+    res.json({messages,savedIds:messages.map(message=>message.id)});
   }
 );
 
