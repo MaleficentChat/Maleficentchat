@@ -115,26 +115,63 @@ async function persistUploadedMedia(file,mediaKey){
 }
 async function migrateExistingUploads(){
   let migrated=0,failed=0;
+  const batchSize=500;
+  let batch=[];
+  const types={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".mp4":"video/mp4",".webm":"video/webm",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",".opus":"audio/opus",".flac":"audio/flac"};
+
+  async function processBatch(){
+    if(!batch.length)return;
+    const files=batch;
+    batch=[];
+    let existingKeys=null;
+    try{
+      const found=await pool.query(
+        "SELECT media_key FROM stored_media WHERE media_key = ANY($1::text[])",
+        [files.map(file=>file.key)]
+      );
+      existingKeys=new Set(found.rows.map(row=>row.media_key));
+    }catch(error){
+      // Keep the previous per-file lookup as a resilience fallback if the
+      // batched query is unavailable for any reason.
+      console.warn("[MEDIA MIGRATION] Batch lookup failed; using individual lookups:",error?.message||error);
+    }
+
+    for(const file of files){
+      const {full,key}=file;
+      try{
+        if(existingKeys){
+          if(existingKeys.has(key))continue;
+        }else{
+          const found=await pool.query("SELECT 1 FROM stored_media WHERE media_key=$1",[key]);
+          if(found.rowCount)continue;
+        }
+        const bytes=await fs.promises.readFile(full);
+        const ext=path.extname(key).toLowerCase();
+        await storeMediaBuffer(key,bytes,types[ext]||"application/octet-stream",path.basename(key));
+        migrated++;
+      }catch(error){
+        failed++;
+        console.warn("[MEDIA MIGRATION] Could not copy",key,error?.message||error);
+      }
+    }
+  }
+
   async function walk(dir){
     let entries=[];
-    try{entries=await fs.promises.readdir(dir,{withFileTypes:true});}catch(error){if(error.code==="ENOENT")return;throw error;}
+    try{entries=await fs.promises.readdir(dir,{withFileTypes:true});}
+    catch(error){if(error.code==="ENOENT")return;throw error;}
     for(const entry of entries){
       const full=path.join(dir,entry.name);
       if(entry.isDirectory()){await walk(full);continue;}
       if(!entry.isFile())continue;
       const key=path.relative(UP,full).split(path.sep).join("/");
-      try{
-        const found=await pool.query("SELECT 1 FROM stored_media WHERE media_key=$1",[key]);
-        if(found.rowCount)continue;
-        const bytes=await fs.promises.readFile(full);
-        const ext=path.extname(key).toLowerCase();
-        const types={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".mp4":"video/mp4",".webm":"video/webm",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",".opus":"audio/opus",".flac":"audio/flac"};
-        await storeMediaBuffer(key,bytes,types[ext]||"application/octet-stream",path.basename(key));
-        migrated++;
-      }catch(error){failed++;console.warn("[MEDIA MIGRATION] Could not copy",key,error?.message||error);}
+      batch.push({full,key});
+      if(batch.length>=batchSize)await processBatch();
     }
   }
+
   await walk(UP);
+  await processBatch();
   console.log("[MEDIA MIGRATION] Existing uploads copied to PostgreSQL:",{migrated,failed});
 }
 
