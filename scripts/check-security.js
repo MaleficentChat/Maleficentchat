@@ -734,3 +734,14 @@ const moderationSource=server.slice(moderationStart,moderationEnd);
 assert.ok(moderationSource.includes('String(req.params.action||"").toUpperCase()'),"moderation action parsing must fail safely for missing values");
 assert.ok(moderationSource.includes('REVOKE_MUTE:"can_mute"'),"REVOKE_MUTE must require the can_mute grant");
 assert.ok(moderationSource.includes('hasOwnProperty.call(moderationPermissions,action)'),"unknown moderation actions must be rejected before target lookup");
+
+
+// IP inspection APIs must honor their dedicated configurable feature grants.
+assert.ok(server.includes('app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{'),"IP inspection user lookup route must exist");
+const ipUsersStart=server.indexOf('app.get("/api/staff/ip-inspection/users"');
+assert.ok(server.slice(ipUsersStart,ipUsersStart+500).includes('featureGrantAllowed(actor,"inspect_ip_details")'),"IP inspection user lookup must enforce inspect_ip_details");
+const ipDetailsStart=server.indexOf('app.get("/api/staff/ip-inspection",auth,async(req,res)=>{');
+assert.ok(ipDetailsStart>=0&&server.slice(ipDetailsStart,ipDetailsStart+500).includes('featureGrantAllowed(actor,"inspect_ip_details")'),"IP history inspection must enforce inspect_ip_details");
+const similarIpStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
+assert.ok(similarIpStart>=0&&server.slice(similarIpStart,similarIpStart+700).includes("featureGrantAllowed(actor,'inspect_similar_ips')"),"similar-IP insights must enforce inspect_similar_ips");
+assert.ok(server.slice(similarIpStart,similarIpStart+700).includes("canAccessStaffTarget(actor,target)"),"similar-IP insights must retain protected-target hierarchy checks");
