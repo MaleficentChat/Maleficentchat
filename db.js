@@ -454,24 +454,25 @@ async function loadState(defaultState) {
     dev.passwordHash=dev.password && dev.password.startsWith("$2") ? dev.password : undefined;
   }
 
-  // These startup reads are independent; run them together to avoid serial
-  // PostgreSQL round trips while preserving every table and ordering rule.
+  // These startup reads are independent. Keep concurrency bounded so startup
+  // does not occupy the entire default PostgreSQL pool at once.
   const [
     { rows: roomRows },
     { rows: roomAnnouncementRows },
     { rows: messageRows },
-    { rows: dmRows },
-    { rows: giftRows },
-    { rows: reportRows },
-    { rows: auditRows },
-    { rows: userGrantRows },
-    { rows: gifts },
-    { rows: filters }
+    { rows: dmRows }
   ] = await Promise.all([
     pool.query(`SELECT * FROM rooms ORDER BY created_at,id`),
     pool.query(`SELECT id,room_id,user_id,text,created_at FROM room_announcements ORDER BY created_at DESC,id DESC`),
     pool.query(`SELECT data FROM room_messages ORDER BY created_at`),
-    pool.query(`SELECT data FROM private_messages ORDER BY created_at`),
+    pool.query(`SELECT data FROM private_messages ORDER BY created_at`)
+  ]);
+  const [
+    { rows: giftRows },
+    { rows: reportRows },
+    { rows: auditRows },
+    { rows: userGrantRows }
+  ] = await Promise.all([
     pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`),
     pool.query(`SELECT data FROM reports ORDER BY created_at`),
     pool.query(`
@@ -483,7 +484,12 @@ async function loadState(defaultState) {
       ORDER BY l.created_at DESC,l.id DESC
       LIMIT 5000
     `),
-    pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`),
+    pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`)
+  ]);
+  const [
+    { rows: gifts },
+    { rows: filters }
+  ] = await Promise.all([
     pool.query(`SELECT * FROM gifts ORDER BY id`),
     pool.query(`SELECT word FROM filter_words ORDER BY id`)
   ]);
