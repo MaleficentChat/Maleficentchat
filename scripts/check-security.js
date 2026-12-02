@@ -512,8 +512,8 @@ assert.match(server, /validateMediaFile\(\{\.\.\.req\.file,buffer:uploadBytes\}\
   "uploaded files must be validated from their bytes before persistence");
 assert.match(server, /Private-message attachments must be image or audio files/,
   "private-message attachments must use the safe media allowlist");
-assert.match(server, /Scrapbook media is private content/,
-  "scrapbook media URLs must enforce scrapbook visibility");
+assert.doesNotMatch(server, /scrapbooks\//i, "Scrapbook media access must be removed");
+assert.doesNotMatch(socialFeatures, /social_scrapbooks|social_scrapbook_entries|\/api\/social\/scrapbooks/i, "Scrapbook tables and API routes must be removed");
 assert.match(database, /rejectUnauthorized:\s*true/,
   "PostgreSQL TLS certificate verification must be enabled");
 assert.match(database, /const privateHost =/,
