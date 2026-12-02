@@ -557,3 +557,18 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const reportAssignStart=server.indexOf('app.post("/api/staff/reports/:id/assign"');
+const reportAssignEnd=server.indexOf("\n});",reportAssignStart);
+assert.ok(reportAssignStart>=0&&reportAssignEnd>reportAssignStart,"report assignment route must exist");
+assert.match(server.slice(reportAssignStart,reportAssignEnd),/auth,featureAllowed\("report_assign"\)/,
+  "report assignment must enforce its individually configured feature grant");
+assert.match(server.slice(reportAssignStart,reportAssignEnd),/hasRank\(actor,"MOD"\)/,
+  "report assignment must retain the existing minimum staff rank check");
+const reportResolveStart=server.indexOf('app.post("/api/staff/reports/:id/resolve"');
+const reportResolveEnd=server.indexOf("\n});",reportResolveStart);
+assert.ok(reportResolveStart>=0&&reportResolveEnd>reportResolveStart,"report resolution route must exist");
+assert.match(server.slice(reportResolveStart,reportResolveEnd),/auth,featureAllowed\("report_resolve"\)/,
+  "report resolution must enforce its individually configured feature grant");
+assert.match(server.slice(reportResolveStart,reportResolveEnd),/hasRank\(u,"MOD"\)/,
+  "report resolution must retain the existing minimum staff rank check");
