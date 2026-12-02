@@ -1080,8 +1080,8 @@ const profileReportEnd=server.indexOf('app.post("/api/report"',profileReportStar
 const profileReportRoute=server.slice(profileReportStart,profileReportEnd);
 const privateReportRateLimitStart=server.indexOf('app.post("/api/report"');
 const privateReportRateLimitEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportRateLimitStart);
-const privateReportRoute=server.slice(privateReportRateLimitStart,privateReportRateLimitEnd);
-for(const [name,route] of [["profile",profileReportRoute],["private-message",privateReportRoute]]){
+const privateReportRateLimitRoute=server.slice(privateReportRateLimitStart,privateReportRateLimitEnd);
+for(const [name,route] of [["profile",profileReportRoute],["private-message",privateReportRateLimitRoute]]){
   assert.ok(route.includes("pg_advisory_xact_lock"),name+" report submissions must serialize rate checks per reporter");
   assert.ok(route.includes("COUNT(*)::int AS count")&&route.includes("INTERVAL '1 hour'"),name+" reports must use a persisted rolling one-hour count");
   assert.ok(route.includes("status(429)")&&route.includes('res.set("Retry-After"'),name+" report limit must return 429 and Retry-After");
@@ -1089,7 +1089,7 @@ for(const [name,route] of [["profile",profileReportRoute],["private-message",pri
   assert.ok(route.includes("client.release()"),name+" report transaction must release its connection");
 }
 assert.ok(profileReportRoute.indexOf("pg_advisory_xact_lock")<profileReportRoute.indexOf("INSERT INTO reports"),"profile report limit must be checked before insertion");
-assert.ok(privateReportRoute.indexOf("pg_advisory_xact_lock")<privateReportRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
+assert.ok(privateReportRateLimitRoute.indexOf("pg_advisory_xact_lock")<privateReportRateLimitRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
 console.log("Atomic report submission throttling regression checks passed.");
 
 
