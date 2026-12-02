@@ -745,3 +745,40 @@ assert.ok(ipDetailsStart>=0&&server.slice(ipDetailsStart,ipDetailsStart+500).inc
 const similarIpStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
 assert.ok(similarIpStart>=0&&server.slice(similarIpStart,similarIpStart+700).includes("featureGrantAllowed(actor,'inspect_similar_ips')"),"similar-IP insights must enforce inspect_similar_ips");
 assert.ok(server.slice(similarIpStart,similarIpStart+700).includes("canAccessStaffTarget(actor,target)"),"similar-IP insights must retain protected-target hierarchy checks");
+
+ 
+// Dedicated feature grants must gate the matching staff actions.
+const staffDeleteStart=server.indexOf('app.delete("/api/staff/users/:id"');
+assert.ok(staffDeleteStart>=0,"staff account deletion route must exist");
+const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteStart+1200);
+assert.ok(staffDeleteRoute.includes('featureGrantAllowed(actor,"delete_accounts")'),"staff account deletion must enforce delete_accounts");
+assert.ok(staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must retain rank and protected-target checks");
+for(const method of ["get","put"]){
+ const start=server.indexOf("app."+method+"('/api/staff/user/:id/feature-blocks'");
+ assert.ok(start>=0,"feature-block "+method+" route must exist");
+ const route=server.slice(start,start+1400);
+ assert.ok(route.includes("featureGrantAllowed(actor,'manage_user_feature_exceptions')")&&route.includes("canAccessStaffTarget(actor,target)"),"feature-block "+method+" must enforce its dedicated grant and target hierarchy");
+}
+assert.ok(server.includes("app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),"),"system notifications must use system_notifications");
+for(const route of ["app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),"])assert.ok(server.includes(route),"staff application review routes must use the dedicated grant");
+for(const [route,grant] of [['app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),','report_assign'],['app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),','report_resolve']])assert.ok(server.includes(route),"report action must enforce "+grant);
+const ownerFeatureGrantStart=server.indexOf("app.put('/api/owner/feature-grants'");
+const ownerFeatureGrantEnd=server.indexOf("\n});",ownerFeatureGrantStart);
+assert.ok(ownerFeatureGrantStart>=0&&ownerFeatureGrantEnd>ownerFeatureGrantStart,"bulk owner feature-grant route must exist");
+const ownerFeatureGrantRoute=server.slice(ownerFeatureGrantStart,ownerFeatureGrantEnd);
+assert.match(ownerFeatureGrantRoute,/const staged=\{\.\.\.db\.settings\.feature_grants\}/,"bulk feature grants must stage changes separately");
+assert.match(ownerFeatureGrantRoute,/staged\[key\]=\[\.\.\.new Set\(selected\)\]/,"rank-list updates must modify staged grants");
+assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settings\.feature_grants=staged/,"live grants update only after successful database write");
+assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,"invalid later entries must not leave partial permission changes active");
+const wallStart=server.indexOf("app.patch('/api/owner/feature-permissions/:key'");
+const wallEnd=server.indexOf("\n});",wallStart);
+assert.ok(wallStart>=0&&wallEnd>wallStart,"owner feature-permission route must exist");
+assert.match(server.slice(wallStart,wallEnd),/stagedFeatureGrants=\{\.\.\.\(db\.settings\.feature_grants\|\|\{\}\)\}/,"wall-posting grant changes must be staged");
+assert.match(server.slice(wallStart,wallEnd),/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"wall-posting grants update live state only after persistence");
+const ownerSettingsStart=server.indexOf("app.post('/api/settings/save',ownerOnly");
+const ownerSettingsEnd=server.indexOf("\n});",ownerSettingsStart);
+assert.ok(ownerSettingsStart>=0&&ownerSettingsEnd>ownerSettingsStart,"owner settings save route must exist");
+const ownerSettingsRoute=server.slice(ownerSettingsStart,ownerSettingsEnd);
+assert.match(ownerSettingsRoute,/const stagedFeatureGrants=\{\.\.\.db\.settings\.feature_grants\}/,"settings save must stage feature grants");
+assert.match(ownerSettingsRoute,/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"settings save must publish feature grants only after persistence");
+console.log("Dedicated staff feature-grant and atomic bulk-update checks passed.");
