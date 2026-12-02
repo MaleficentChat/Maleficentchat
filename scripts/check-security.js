@@ -790,3 +790,14 @@ assert.ok(privateReportStart>=0&&privateReportEnd>privateReportStart,"private-me
 const privateReportRoute=server.slice(privateReportStart,privateReportEnd);
 assert.match(privateReportRoute,/String\(reporter\.id\)!==String\(convo\.id\)/,"private-message reports must come from a conversation participant");
 assert.match(privateReportRoute,/String\(reported\.id\)===String\(convo\.id\)/,"private-message reports must identify the other participant");
+
+ 
+// Gold gifting must accept only whole amounts and enforce a per-sender hourly cap.
+const goldGiftStart=server.indexOf('app.post(\n  "/api/gold/gift"');
+const goldGiftEnd=server.indexOf("\n// Passive gold collection",goldGiftStart);
+assert.ok(goldGiftStart>=0&&goldGiftEnd>goldGiftStart,"Gold gift route must exist");
+const goldGiftRoute=server.slice(goldGiftStart,goldGiftEnd);
+assert.match(goldGiftRoute,/const amount=Number\(req\.body\.amount\)[\s\S]*Number\.isSafeInteger\(amount\)/,"Gold gifts must reject fractional amounts");
+assert.match(goldGiftRoute,/wallet_transactions WHERE sender_id=\$1 AND currency='GOLD' AND type='TRANSFER' AND note='Gold gift'[\s\S]*INTERVAL '1 hour'/,"Gold gifts must enforce a rolling hourly sender limit");
+assert.match(goldGiftRoute,/recentGifts[\s\S]*>=10[\s\S]*status\(429\)/,"Gold gift limit must reject excess requests");
+assert.match(goldGiftRoute,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*COMMIT/,"Gold gift transfer and ledger history must remain in one transaction");
