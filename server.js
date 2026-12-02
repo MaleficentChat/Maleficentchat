@@ -1939,7 +1939,9 @@ app.get("/api/rooms",auth,async(req,res)=>{
   db.rooms=rooms.filter(r=>!r.expiresAt||r.expiresAt>Date.now());
   const viewer=current(req);
   const requestedInvite=String(req.query.invite||"");
-  const visibleRooms=db.rooms.filter(r=>!r.hidden||String(r.ownerId)===String(viewer.id)||db.settings?.room_staff?.[String(r.id)]?.[String(viewer.id)]||false||(requestedInvite&&requestedInvite===String(r.inviteToken||"")));
+  const membershipRows=await pool.query("SELECT room_id FROM room_members WHERE user_id=$1",[Number(viewer.id)]);
+  const memberRoomIds=new Set(membershipRows.rows.map(row=>String(row.room_id)));
+  const visibleRooms=db.rooms.filter(r=>!r.hidden||String(r.ownerId)===String(viewer.id)||db.settings?.room_staff?.[String(r.id)]?.[String(viewer.id)]||memberRoomIds.has(String(r.id))||(requestedInvite&&requestedInvite===String(r.inviteToken||"")));
   res.json({rooms:visibleRooms.map(r=>({...r,passwordHash:undefined,inviteToken:undefined}))});
 });
 
