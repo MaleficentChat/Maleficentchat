@@ -1622,6 +1622,8 @@ app.get("/uploads/*",async(req,res,next)=>{
         }
       }
     }
+    const deletedRoomMedia=await pool.query("SELECT id FROM room_messages WHERE data->'deletedSnapshot'->'attachment'->>'url'=$1 AND data->'deleted'='true'::jsonb LIMIT 1",["/uploads/"+mediaKey]);
+    if(deletedRoomMedia.rowCount)return res.sendStatus(404);
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
@@ -3745,6 +3747,9 @@ app.delete(
       if(attachmentUrl.startsWith("/uploads/")){
         const fileName=attachmentUrl.slice("/uploads/".length),filePath=path.resolve(UP,fileName);
         if(fileName&&path.basename(fileName)===fileName&&path.dirname(filePath)===UP){
+          // Remove persisted media; the deletedSnapshot guard above keeps stale
+          // URLs denied even if a database or filesystem cleanup fails.
+          await pool.query("DELETE FROM stored_media WHERE media_key=$1",[fileName]).catch(error=>console.warn("Deleted room-message media row cleanup failed:",error.message));
           await fs.promises.unlink(filePath).catch(error=>{if(error.code!=="ENOENT")console.warn("Deleted room-message attachment could not be removed:",error.message);});
         }
       }
