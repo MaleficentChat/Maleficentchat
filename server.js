@@ -3324,7 +3324,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("user:"+u.id).emit("gold:update",{gold:after});
       log(u,"GOLD_ABRAKADABRA",u.username,{before,after,delta:after-before});
       const outcome=after-before;
-      const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+"/1,000,000 Gold.";
+      const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+" Gold.";
       const notice=await auroraRoomMessage(response,r.id);
       return res.json({message:notice,command:true,gold:after,delta:outcome});
     }
@@ -3634,11 +3634,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       try{
         await rewardClient.query("BEGIN");
         progressUpdate=await rewardClient.query(
-          `UPDATE users SET gold=COALESCE(gold,0)+$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
+          `WITH wallet AS (SELECT id,COALESCE(gold,0) AS old_gold FROM users WHERE id=$1 FOR UPDATE)
+           UPDATE users AS u SET gold=wallet.old_gold+LEAST($2,GREATEST(0,2147483647-wallet.old_gold)),xp=$3,profile_data=COALESCE(u.profile_data,'{}'::jsonb) || $4::jsonb
+           FROM wallet WHERE u.id=wallet.id RETURNING u.gold,LEAST($2,GREATEST(0,2147483647-wallet.old_gold)) AS credited_gold`,
           [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
         );
         if(!progressUpdate.rowCount)throw new Error("Message reward account no longer exists.");
-        if(goldReward>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'MESSAGE_REWARD',$2,$3,'Room message reward')",[Number(u.id),goldReward,Number(progressUpdate.rows[0].gold||0)]);
+        const creditedGold=Number(progressUpdate.rows[0].credited_gold||0);
+        if(creditedGold>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'MESSAGE_REWARD',$2,$3,'Room message reward')",[Number(u.id),creditedGold,Number(progressUpdate.rows[0].gold||0)]);
         await rewardClient.query("COMMIT");
       }catch(rewardError){await rewardClient.query("ROLLBACK").catch(()=>{});throw rewardError;}finally{rewardClient.release();}
       u.gold=Number(progressUpdate.rows[0].gold||0);
@@ -4740,8 +4743,9 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   const client=await pool.connect();let balance;
   try{
     await client.query('BEGIN');
-    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 RETURNING diamonds,gold`,[amount,Number(target.id)]);
-    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Recipient account not found.'});}
+    const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807';
+    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=${maxBalance}-$1 RETURNING diamonds,gold`,[amount,Number(target.id)]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Recipient wallet balance is at its storage limit.'});}
     const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     balance=Number(updated.rows[0][column]||0);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'STAFF_REWARD',$6)`,[id(),Number(actor.id),Number(target.id),currency,amount,reason]);
@@ -7536,7 +7540,7 @@ setInterval(async()=>{
     const rewardClient=await pool.connect();
     try{
       await rewardClient.query("BEGIN");
-      const credited=await rewardClient.query("UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",[amount,Number(u.id)]);
+      const credited=await rewardClient.query("UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold",[amount,Number(u.id)]);
       if(!credited.rowCount){await rewardClient.query("ROLLBACK");continue;}
       const nextGold=Number(credited.rows[0].gold||0);
       await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'ONLINE_TIME',$2,$3,'Online-time reward')",[Number(u.id),amount,nextGold]);
@@ -8380,8 +8384,9 @@ async function walletTransferHandler(req,res){
     if(used+amount>dailyLimit){await client.query('ROLLBACK');return res.status(429).json({error:`Your daily ${currency==='DIAMONDS'?'Diamond':'Gold'} sharing limit is ${dailyLimit.toLocaleString()}. You have ${Math.max(0,dailyLimit-used).toLocaleString()} remaining today.`});}
     const debit=await client.query(`UPDATE users SET ${column}=${column}-$1 WHERE id=$2 AND ${column}>=$1 RETURNING ${column}`,[amount,Number(u.id)]);
     if(!debit.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:`You do not have enough ${currency==='DIAMONDS'?'Diamonds':'Gold'}.`});}
-    const credit=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 RETURNING ${column}`,[amount,Number(v.id)]);
-    if(!credit.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Recipient account no longer exists.'});}
+    const maxBalance=currency==='DIAMONDS'?'9223372036854775807':'2147483647';
+    const credit=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=${maxBalance}-$1 RETURNING ${column}`,[amount,Number(v.id)]);
+    if(!credit.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Recipient wallet balance is at its storage limit or the account no longer exists.'});}
     senderBalance=Number(debit.rows[0][column]);recipientBalance=Number(credit.rows[0][column]);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'TRANSFER',$6)`,[id(),Number(u.id),Number(v.id),currency,amount,note]);
     await client.query('COMMIT');
