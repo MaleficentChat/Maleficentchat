@@ -557,3 +557,13 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const youtubeRouteStart=server.indexOf("app.post('/api/rooms/:id/youtube'");
+const youtubeRouteEnd=server.indexOf("\n});",youtubeRouteStart);
+assert.ok(youtubeRouteStart>=0&&youtubeRouteEnd>youtubeRouteStart,"YouTube room-send route must exist");
+const youtubeRouteSource=server.slice(youtubeRouteStart,youtubeRouteEnd);
+assert.ok(youtubeRouteSource.includes("verifyRoomJoinToken(req.headers['x-room-join-token']"),"YouTube sharing must require a valid room-join token");
+assert.ok(youtubeRouteSource.includes("roomRankCanEnter(u,room)"),"YouTube sharing must enforce room rank access");
+assert.ok(youtubeRouteSource.includes("u.mutedUntil"),"muted users must not share YouTube videos");
+assert.ok(youtubeRouteSource.includes("u.banned===true"),"banned users must not share YouTube videos");
+assert.ok(youtubeRouteSource.includes("featureGrantAllowed(u,'use_youtube')"),"YouTube sharing must enforce explicit rank feature grants");
