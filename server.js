@@ -204,7 +204,7 @@ const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
 function privateMessageSendRateWait(userId){
-  const now=Date.now(),key=String(userId),windowMs=60*1000,limit=30,maxKeys=10000;
+  const now=Date.now(),key=String(userId),windowMs=60*1000,limit=10,maxKeys=10000;
   const recent=(privateMessageSendWindows.get(key)||[]).filter(time=>now-time<windowMs);
   if(recent.length>=limit){
     privateMessageSendWindows.delete(key);
