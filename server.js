@@ -3703,6 +3703,7 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
   try{
     const m=await getStoredRoomMessage(req.params.id);
     if(!m)return res.status(404).json({error:"Message not found"});
+    if(m.deleted)return res.status(400).json({error:"Deleted messages cannot be edited."});
     const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
