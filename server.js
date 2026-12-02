@@ -8518,6 +8518,9 @@ app.post('/api/scheduled',auth,featureAllowed("schedule_message"),async(req,res)
   const u=current(req),roomId=String(req.body.roomId||""),messageText=String(req.body.text||"").trim(),sendAt=Number(req.body.sendAt);
   const room=db.rooms.find(r=>String(r.id)===roomId);
   if(!room)return res.status(404).json({error:"Room not found."});
+  if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,room))return res.status(403).json({error:"Join this room before scheduling a message."});
+  if(!roomRankCanEnter(u,room))return res.status(403).json({error:"Your rank cannot enter this room."});
+  if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:"Your account cannot send messages right now."});
   if(!messageText||messageText.length>2000)return res.status(400).json({error:"Message must be between 1 and 2000 characters."});
   if(!Number.isFinite(sendAt)||sendAt<=Date.now()||sendAt>Date.now()+30*86400000)return res.status(400).json({error:"Choose a future time within the next 30 days."});
   db.scheduledMessages ||= [];
@@ -8540,6 +8543,9 @@ setInterval(async()=>{
       const room=db.rooms.find(r=>String(r.id)===String(scheduled.roomId));
       const sender=db.users.find(u=>String(u.id)===String(scheduled.userId));
       if(!room||!sender){scheduled.status="failed";scheduled.error="Room or sender no longer exists.";changed=true;continue;}
+      if(sender.banned===true||(sender.kickedUntil&&sender.kickedUntil>now)||(sender.mutedUntil&&sender.mutedUntil>now)||!roomRankCanEnter(sender,room)){
+        scheduled.status="failed";scheduled.error="Sender is no longer permitted to send messages in this room.";changed=true;continue;
+      }
       const m={id:id(),roomId:String(room.id),userId:sender.id,username:sender.username,displayName:sender.displayName,rank:sender.rank,text:String(scheduled.messageText||""),reactions:{},edited:false,deleted:false,pinned:false,time:now,delivered:true,scheduled:true};
       await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",[m.id,Number(room.id),Number(sender.id),JSON.stringify(m)]);
       db.messages.push(m);
