@@ -1021,3 +1021,9 @@ assert.ok(logoutAllRoute.includes('io.in("user:"+u.id).disconnectSockets(true)')
 assert.ok(logoutAllRoute.includes('res.clearCookie("mc_auth"'),"logout-all must clear the current authentication cookie");
 assert.ok(logoutAllRoute.includes("return res.status(500)"),"logout-all must report cleanup failures rather than claim success");
 console.log("Logout-all credential revocation regression checks passed.");
+
+
+// Newly registered users must never retain plaintext passwords in server memory.
+assert.match(server, /const registrationPasswordHash=await bcrypt\\.hash\\(password,10\\)[\\s\\S]*?password:registrationPasswordHash,\\s*passwordHash:registrationPasswordHash/);
+assert.doesNotMatch(server, /password:password,\\s*passwordHash:\\s*await bcrypt\\.hash\\(password,10\\)/);
+console.log("Plaintext registration-password regression checks passed.");
