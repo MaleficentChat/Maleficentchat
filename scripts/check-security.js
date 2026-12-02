@@ -393,6 +393,10 @@ assert.doesNotMatch(stealSource,/Number\(target\.gold\)|Number\(u\.gold\)/,
   "the /steal command must not calculate wallet changes from stale in-memory balances");
 assert.match(stealSource,/Refresh cached balances only after the two-account transaction commits/,
   "the /steal command must update in-memory balances only after its transaction commits");
+assert.match(stealSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*INSERT INTO admin_logs/,
+  "steal outcomes must persist wallet history, per-account Gold ledger entries, and the staff audit event transactionally");
+assert.doesNotMatch(stealSource,/\bsave\(\)|\blog\(u,/,
+  "the /steal command must not trigger a whole-state save that can overwrite concurrent wallet updates");
 
 const messageHelperStart = server.indexOf("async function getStoredRoomMessage(messageId){");
 const messageHelperEnd = server.indexOf('app.patch("/api/messages/:id"', messageHelperStart);
