@@ -6016,7 +6016,7 @@ app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
 app.post('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   const raw=String(req.body.text||"");
   const words=[...new Set(raw.split('\n').map(w=>w.trim().toLowerCase()).filter(Boolean))];
-  for(const word of words) await pool.query(`INSERT INTO filter_words(word,added_by) VALUES($1,$2) ON CONFLICT(word) DO NOTHING`,[word,Number(current(req).id)]);
+  if(words.length) await pool.query(`INSERT INTO filter_words(word,added_by) SELECT word,$2 FROM unnest($1::text[]) AS input(word) ON CONFLICT(word) DO NOTHING`,[words,Number(current(req).id)]);
   db.bannedWords=[...new Set([...db.bannedWords,...words])];
   save();
   res.json({ok:true,added:words.length});
