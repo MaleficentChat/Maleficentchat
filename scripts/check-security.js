@@ -579,3 +579,12 @@ assert.match(ownerSettingsRoute,/const stagedFeatureGrants=\{\.\.\.db\.settings\
   "owner settings must persist staged feature grants before replacing live permission state");
 assert.doesNotMatch(ownerSettingsRoute,/db\.settings\.feature_grants\[k\]=/,
   "owner settings validation must not mutate live feature grants before persistence");
+
+const wallPermissionStart=server.indexOf("if(key==='wall_posting')");
+const wallPermissionEnd=server.indexOf("\n  }",wallPermissionStart);
+assert.ok(wallPermissionStart>=0&&wallPermissionEnd>wallPermissionStart,"wall-posting permission control must exist");
+const wallPermissionRoute=server.slice(wallPermissionStart,wallPermissionEnd);
+assert.match(wallPermissionRoute,/stagedFeatureGrants=\{\.\.\.\(db\.settings\.feature_grants\|\|\{\}\)\}[\s\S]*?JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,
+  "wall-posting rank grants must update live permissions only after persistence");
+assert.doesNotMatch(wallPermissionRoute,/db\.settings\.feature_grants\[grantKey\]=/,
+  "wall-posting grant persistence must not mutate live permission state before the database write");
