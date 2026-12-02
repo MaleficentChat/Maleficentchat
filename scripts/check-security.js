@@ -557,3 +557,26 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Dedicated staff feature grants must protect their matching API actions.
+const systemNotificationRouteStart=server.indexOf("app.post('/api/staff/system-notifications'");
+const systemNotificationRouteEnd=server.indexOf("\\n});",systemNotificationRouteStart);
+assert.ok(systemNotificationRouteStart>=0&&systemNotificationRouteEnd>systemNotificationRouteStart,
+  "system notification route must exist");
+assert.match(server.slice(systemNotificationRouteStart,systemNotificationRouteEnd),
+  /auth,featureAllowed\\('system_notifications'\\)/,
+  "system notifications must enforce their dedicated feature grant, not only dashboard access");
+const staffApplicationRoutes=[
+  ["app.get('/api/staff/applications'","staff application listing"],
+  ["app.post('/api/staff/applications/:id/reject'","staff application rejection"],
+  ["app.post('/api/staff/applications/:id/grant'","staff application rank granting"]
+];
+for(const [needle,label] of staffApplicationRoutes){
+  const start=server.indexOf(needle);
+  const end=server.indexOf("\\n});",start);
+  assert.ok(start>=0&&end>start,label+" route must exist");
+  assert.match(server.slice(start,end),/auth,featureAllowed\\('staff_application_review'\\)/,
+    label+" must enforce the dedicated staff_application_review grant");
+}
+console.log("Dedicated staff notification and application-review feature-grant checks passed.");
