@@ -448,9 +448,47 @@ async function loadState(defaultState) {
     dev.passwordHash=dev.password && dev.password.startsWith("$2") ? dev.password : undefined;
   }
 
+  // These startup reads are independent. Keep concurrency bounded so startup
+  // does not occupy the entire default PostgreSQL pool at once.
+  const [
+    { rows: roomRows },
+    { rows: roomAnnouncementRows },
+    { rows: messageRows },
+    { rows: dmRows }
+  ] = await Promise.all([
+    pool.query(`SELECT * FROM rooms ORDER BY created_at,id`),
+    pool.query(`SELECT id,room_id,user_id,text,created_at FROM room_announcements ORDER BY created_at DESC,id DESC`),
+    pool.query(`SELECT data FROM room_messages ORDER BY created_at`),
+    pool.query(`SELECT data FROM private_messages ORDER BY created_at`)
+  ]);
+  const [
+    { rows: giftRows },
+    { rows: reportRows },
+    { rows: auditRows },
+    { rows: userGrantRows }
+  ] = await Promise.all([
+    pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`),
+    pool.query(`SELECT data FROM reports ORDER BY created_at`),
+    pool.query(`
+      SELECT l.id,l.action_type,l.performed_by,l.target_user_id,l.details,l.created_at,
+             performer.username AS performer_username,target.username AS target_username
+      FROM admin_logs l
+      LEFT JOIN users performer ON performer.id=l.performed_by
+      LEFT JOIN users target ON target.id=l.target_user_id
+      ORDER BY l.created_at DESC,l.id DESC
+      LIMIT 5000
+    `),
+    pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`)
+  ]);
+  const [
+    { rows: gifts },
+    { rows: filters }
+  ] = await Promise.all([
+    pool.query(`SELECT * FROM gifts ORDER BY id`),
+    pool.query(`SELECT word FROM filter_words ORDER BY id`)
+  ]);
+
   // PostgreSQL is the source of truth for rooms; do not re-import stale legacy room lists.
-  const { rows: roomRows } = await pool.query(`SELECT * FROM rooms ORDER BY created_at,id`);
-  const { rows: roomAnnouncementRows } = await pool.query(`SELECT id,room_id,user_id,text,created_at FROM room_announcements ORDER BY created_at DESC,id DESC`);
   const announcementsByRoom=new Map();
   for(const item of roomAnnouncementRows){
     const key=String(item.room_id);
@@ -465,14 +503,11 @@ async function loadState(defaultState) {
     banner:r.banner||"", inviteToken:r.invite_token||""
   }));
 
-  const { rows: messageRows } = await pool.query(`SELECT data FROM room_messages ORDER BY created_at`);
   state.messages = messageRows.map(r=>r.data).filter(Boolean);
 
-  const { rows: dmRows } = await pool.query(`SELECT data FROM private_messages ORDER BY created_at`);
   state.privateMessages = dmRows.map(r=>r.data).filter(Boolean);
 
   const usersById = new Map(state.users.map(user => [String(user.id), user]));
-  const { rows: giftRows } = await pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`);
   for (const gift of giftRows) {
     const receiver=usersById.get(String(gift.receiver_user_id));
     if (!receiver) continue;
@@ -480,20 +515,10 @@ async function loadState(defaultState) {
     receiver.giftsReceived.push({id:String(gift.id),from:gift.sender_user_id?String(gift.sender_user_id):null,fromUsername:gift.sender_username,fromDisplayName:gift.sender_display_name,gift:gift.gift_name,icon:gift.gift_icon,cost:Number(gift.gold_cost||0),message:gift.message||'',time:gift.created_at?new Date(gift.created_at).getTime():Date.now()});
   }
 
-  const { rows: reportRows } = await pool.query(`SELECT data FROM reports ORDER BY created_at`);
   state.reports = reportRows.map(r=>r.data).filter(Boolean);
 
   // PostgreSQL is the source of truth for staff audit history. Restore it into
   // the legacy dashboard shape so history survives restarts and redeploys.
-  const { rows: auditRows } = await pool.query(`
-    SELECT l.id,l.action_type,l.performed_by,l.target_user_id,l.details,l.created_at,
-           performer.username AS performer_username,target.username AS target_username
-    FROM admin_logs l
-    LEFT JOIN users performer ON performer.id=l.performed_by
-    LEFT JOIN users target ON target.id=l.target_user_id
-    ORDER BY l.created_at DESC,l.id DESC
-    LIMIT 5000
-  `);
   // Prefer the durable audit table, but preserve legacy saved logs if an older deployment
   // could not write admin_logs. This avoids making the Staff Dashboard look empty on restart.
   if (auditRows.length) {
@@ -533,16 +558,13 @@ async function loadState(defaultState) {
   state.settings.filterMuteDurationMinutes=Number(state.settings.filter_mute_duration??state.settings.filterMuteDurationMinutes??5);
   state.settings.filter_affected_ranks=state.settings.filter_affected_ranks||state.settings.filterAffectedRanks||["MEMBER","VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"];
 
-  const {rows: userGrantRows}=await pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`);
   state.userFeatureGrants={};
   for(const row of userGrantRows){
     const userId=String(row.user_id);state.userFeatureGrants[userId] ||= {};
     state.userFeatureGrants[userId][row.feature_name]={granted:!!row.granted,grantedBy:row.granted_by?String(row.granted_by):null};
   }
 
-  const { rows: gifts } = await pool.query(`SELECT * FROM gifts ORDER BY id`);
   state.gifts = gifts.map(g => ({id:String(g.id),name:g.name,icon:g.image||"🎁",image:g.image||"",cost:Number(g.price||0),price:Number(g.price||0),creator:"SYSTEM",custom:false}));
-  const { rows: filters } = await pool.query(`SELECT word FROM filter_words ORDER BY id`);
   state.bannedWords = filters.map(x=>x.word);
 
   return state;
