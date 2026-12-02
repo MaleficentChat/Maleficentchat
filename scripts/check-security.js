@@ -1028,3 +1028,17 @@ assert.ok(server.includes("const registrationPasswordHash=await bcrypt.hash(pass
 assert.ok(server.includes("password:registrationPasswordHash,\n      passwordHash:registrationPasswordHash"),"both in-memory password fields must contain only the hash");
 assert.doesNotMatch(server, /password:password,\s*passwordHash:/,"registration must not keep the submitted plaintext password");
 console.log("Plaintext registration-password regression checks passed.");
+
+
+// Native quick-reply credentials are revoked on every account security reset.
+const staffPasswordStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
+const staffPasswordEnd=server.indexOf('\n});',staffPasswordStart);
+const staffPasswordRoute=server.slice(staffPasswordStart,staffPasswordEnd);
+assert.ok(staffPasswordRoute.includes("DELETE FROM native_device_tokens WHERE user_id=$1"),"staff password resets must revoke native device credentials");
+const selfPasswordStart=server.indexOf("app.post('/api/password/change'");
+const selfPasswordEnd=server.indexOf('\n});',selfPasswordStart);
+const selfPasswordRoute=server.slice(selfPasswordStart,selfPasswordEnd);
+assert.ok(selfPasswordRoute.includes("DELETE FROM native_device_tokens WHERE user_id=$1"),"self-service password changes must revoke native device credentials");
+assert.ok(logoutAllRoute.includes("DELETE FROM native_device_tokens WHERE user_id=$1"),"logout-all must revoke native device credentials");
+assert.equal(server.split("DELETE FROM native_device_tokens WHERE user_id=$1").length-1,3,"all three account-reset paths must revoke native device credentials");
+console.log("Native device credential revocation regression checks passed.");
