@@ -884,12 +884,12 @@ assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))
 
 
 // DM typing must enforce the same account-level and rank feature access as private-message APIs.
-const dmTypingStart=server.indexOf('socket.on("dm-typing", d=>{');
-const dmTypingEnd=server.indexOf("\n    });",dmTypingStart);
-assert.ok(dmTypingStart>=0&&dmTypingEnd>dmTypingStart,"DM typing socket handler must exist");
-const dmTypingSource=server.slice(dmTypingStart,dmTypingEnd);
-assert.ok(dmTypingSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
-assert.ok(dmTypingSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
+const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
+const dmTypingAccessEnd=server.indexOf("\n    });",dmTypingAccessStart);
+assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typing socket handler must exist");
+const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
+assert.ok(dmTypingAccessSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
+assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
 
 // Call invitations and active WebRTC signalling recheck current block state.
 const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
