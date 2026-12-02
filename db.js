@@ -567,12 +567,11 @@ async function persistState(state) {
     for (const key of ["id","username","password","passwordHash","rank","gold","diamonds","xp","avatar","birthDate","dateOfBirth","gender","bio","email","vipExpiresAt","vip_expires_at","isPremium","is_premium","authTokenVersion","giftsReceived"]) delete profileData[key];
     return {
       id:Number(u.id),username:u.username,password:u.passwordHash||u.password||"",
-      rank:String(u.rank||"MEMBER"),gold:Number(u.gold||0),xp:Number(u.xp||0),
+      rank:String(u.rank||"MEMBER"),xp:Number(u.xp||0),
       avatar:u.avatar||null,birth_date:u.birthDate||u.dateOfBirth||null,
       gender:u.gender||null,bio:u.bio||null,email:u.email||null,
       vip_expires_at:(u.vipExpiresAt||u.vip_expires_at)?new Date(u.vipExpiresAt||u.vip_expires_at).toISOString():null,
-      is_premium:!!(u.isPremium||u.is_premium),profile_data:profileData,
-      diamonds:Math.max(0,Math.floor(Number(u.diamonds)||0))
+      is_premium:!!(u.isPremium||u.is_premium),profile_data:profileData
     };
   });
   const filterWords=[...new Set((state.bannedWords||[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean))];
@@ -585,8 +584,8 @@ async function persistState(state) {
     await client.query("INSERT INTO settings(key,value) VALUES('legacy_state',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(copy)]);
     if(userRows.length){
       // One set-based UPDATE instead of a serial network round trip per account.
-      await client.query(`UPDATE users AS u SET username=x.username,password=x.password,rank=x.rank,gold=x.gold,xp=x.xp,avatar=x.avatar,birth_date=x.birth_date,gender=x.gender,bio=x.bio,email=x.email,vip_expires_at=x.vip_expires_at,is_premium=x.is_premium,profile_data=x.profile_data,diamonds=x.diamonds
-        FROM jsonb_to_recordset($1::jsonb) AS x(id INTEGER,username TEXT,password TEXT,rank TEXT,gold INTEGER,xp INTEGER,avatar TEXT,birth_date DATE,gender TEXT,bio TEXT,email TEXT,vip_expires_at TIMESTAMP,is_premium BOOLEAN,profile_data JSONB,diamonds BIGINT)
+      await client.query(`UPDATE users AS u SET username=x.username,password=x.password,rank=x.rank,xp=x.xp,avatar=x.avatar,birth_date=x.birth_date,gender=x.gender,bio=x.bio,email=x.email,vip_expires_at=x.vip_expires_at,is_premium=x.is_premium,profile_data=x.profile_data
+        FROM jsonb_to_recordset($1::jsonb) AS x(id INTEGER,username TEXT,password TEXT,rank TEXT,xp INTEGER,avatar TEXT,birth_date DATE,gender TEXT,bio TEXT,email TEXT,vip_expires_at TIMESTAMP,is_premium BOOLEAN,profile_data JSONB)
         WHERE u.id=x.id`,[JSON.stringify(userRows)]);
     }
     await client.query("DELETE FROM filter_words");
