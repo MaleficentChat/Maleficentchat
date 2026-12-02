@@ -395,8 +395,9 @@ assert.match(stealSource,/Refresh cached balances only after the two-account tra
   "the /steal command must update in-memory balances only after its transaction commits");
 assert.match(stealSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*INSERT INTO admin_logs/,
   "steal outcomes must persist wallet history, per-account Gold ledger entries, and the staff audit event transactionally");
-assert.doesNotMatch(stealSource,/\bsave\(\)|\blog\(u,/,
-  "the /steal command must not trigger a whole-state save that can overwrite concurrent wallet updates");
+const stealExecutableSource=stealSource.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,"");
+assert.doesNotMatch(stealExecutableSource,/\bsave\s*\(|\blog\s*\(\s*u\s*,/,
+  "the /steal command must not call whole-state save or cached-user audit logging");
 
 assert.ok(stealSource.includes("jsonb_set(COALESCE(settings.value,'{}'::jsonb),'{goldTransactions}'"),
   "legacy Gold transaction history must persist without rewriting cached user balances");
