@@ -557,3 +557,12 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Social features: comment/report throttles and scrapbook media orphan cleanup.
+const social=fs.readFileSync("social-features.js","utf8");
+assert.match(social,/rateLimited[\s\S]*social_scrapbook_comments[\s\S]*20[\s\S]*1 hour/);
+assert.match(social,/social_confession_comments[\s\S]*20[\s\S]*1 hour[\s\S]*Comment limit reached/);
+assert.match(social,/social_confession_reports[\s\S]*5[\s\S]*1 hour[\s\S]*Report limit reached/);
+assert.match(social,/DELETE FROM stored_media WHERE media_key=\$1[\s\S]*Scrapbook media orphan cleanup failed/);
+assert.match(social,/SELECT media_key FROM social_scrapbook_entries[\s\S]*FOR UPDATE[\s\S]*DELETE FROM stored_media[\s\S]*DELETE FROM social_scrapbook_entries[\s\S]*COMMIT/);
