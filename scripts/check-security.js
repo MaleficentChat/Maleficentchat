@@ -926,3 +926,9 @@ assert.ok(passwordChangeSource.includes('disconnectSockets(true)'),"successful p
 
 // Room menu must HTML-escape the stored room name before rendering.
 assert.ok(client.includes('body.innerHTML = \'<div class="room-menu-panel"><h2>\'+esc(roomName)+\' · Room options'),"room menu must escape the stored room name before rendering");
+
+assert.match(server,/viewerCanSeeInvisible\s*=\s*\(target\)=>!!viewer&&staff\(viewer\.rank\)&&canAccessStaffTarget\(viewer,target\)/,
+  "invisible users must only be revealed to staff who pass the strict target-rank policy");
+assert.doesNotMatch(server,/rankOrder\[target\?\.rank\]\s*\?\?\s*-1/,
+  "unknown target ranks must not reveal invisible accounts through fallback rank comparisons");
+console.log("Invisible-user visibility rank guard regression checks passed.");
