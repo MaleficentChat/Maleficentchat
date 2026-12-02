@@ -2525,14 +2525,20 @@ async function ensureSystemRooms(){
   await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
 }
 
+let parallelSplitColumnsInitialization=null;
 async function ensureParallelSplitColumns(){
-  await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_parent_id INT REFERENCES rooms(id) ON DELETE CASCADE`);
-  await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_code TEXT`);
-  await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_layout TEXT DEFAULT 'separate'`);
-  await pool.query("UPDATE rooms SET split_layout='separate' WHERE split_parent_id IS NOT NULL AND split_layout IS DISTINCT FROM 'separate'");
-  await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_name TEXT`);
-  await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_portal_enabled BOOLEAN NOT NULL DEFAULT TRUE`);
-  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS rooms_parallel_split_code_unique_idx ON rooms(split_parent_id,LOWER(split_code)) WHERE split_parent_id IS NOT NULL`);
+  if(!parallelSplitColumnsInitialization){
+    parallelSplitColumnsInitialization=(async()=>{
+      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_parent_id INT REFERENCES rooms(id) ON DELETE CASCADE`);
+      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_code TEXT`);
+      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_layout TEXT DEFAULT 'separate'`);
+      await pool.query("UPDATE rooms SET split_layout='separate' WHERE split_parent_id IS NOT NULL AND split_layout IS DISTINCT FROM 'separate'");
+      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_name TEXT`);
+      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_portal_enabled BOOLEAN NOT NULL DEFAULT TRUE`);
+      await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS rooms_parallel_split_code_unique_idx ON rooms(split_parent_id,LOWER(split_code)) WHERE split_parent_id IS NOT NULL`);
+    })().catch(error=>{parallelSplitColumnsInitialization=null;throw error;});
+  }
+  await parallelSplitColumnsInitialization;
 }
 function parallelSplitRankAllowed(user){
   const rank=rankSystem.normalize(user?.rank);
