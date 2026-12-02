@@ -1042,3 +1042,17 @@ assert.ok(selfPasswordRoute.includes("DELETE FROM native_device_tokens WHERE use
 assert.ok(logoutAllRoute.includes("DELETE FROM native_device_tokens WHERE user_id=$1"),"logout-all must revoke native device credentials");
 assert.equal(server.split("DELETE FROM native_device_tokens WHERE user_id=$1").length-1,3,"all three account-reset paths must revoke native device credentials");
 console.log("Native device credential revocation regression checks passed.");
+
+
+// Room-password guessing is throttled per user and room with bounded tracking.
+assert.ok(server.includes("const roomPasswordAttemptWindows = new Map();"),"room password attempt tracking must exist");
+const roomJoinStart=server.indexOf('app.post(\n  "/api/rooms/:id/join"');
+const roomJoinEnd=server.indexOf("\n  }\n);",roomJoinStart);
+assert.ok(roomJoinStart>=0&&roomJoinEnd>roomJoinStart,"room join endpoint must exist");
+const roomJoinSource=server.slice(roomJoinStart,roomJoinEnd);
+assert.ok(roomJoinSource.includes('attemptKey=String(u.id)+":"+String(r.id)'),"room password attempts must be isolated per user and room");
+assert.ok(roomJoinSource.includes("state.failures.length>=5")&&roomJoinSource.includes("state.blockedUntil=now+15*60*1000"),"five failed room passwords must trigger a 15-minute cooldown");
+assert.ok(roomJoinSource.includes('res.set("Retry-After"')&&roomJoinSource.includes("status(429)"),"room password cooldown must return 429 and Retry-After");
+assert.ok(roomJoinSource.includes("roomPasswordAttemptWindows.size>10000")&&roomJoinSource.includes("while(roomPasswordAttemptWindows.size>10000)"),"room password attempt tracking must have a hard memory bound");
+assert.ok(roomJoinSource.includes("roomPasswordAttemptWindows.delete(attemptKey)"),"successful room entry must clear the user's failed attempts");
+console.log("Room-password throttling regression checks passed.");
