@@ -7527,8 +7527,9 @@ app.post(
     let fromGold,toGold;
     try{
       await client.query("BEGIN");
+      await client.query("SELECT id FROM users WHERE id IN ($1,$2) ORDER BY id FOR UPDATE",[Number(u.id),Number(v.id)]);
       const debit=await client.query(
-        "UPDATE users SET gold=gold-$1 WHERE id=$2 AND gold >= $1 RETURNING gold",
+        "UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0) >= $1 RETURNING gold",
         [amount,Number(u.id)]
       );
       if(!debit.rowCount){
@@ -7536,16 +7537,18 @@ app.post(
         return res.status(400).json({error:"You do not have enough gold for this transfer."});
       }
       const credit=await client.query(
-        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",
+        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold",
         [amount,Number(v.id)]
       );
       if(!credit.rowCount){
         await client.query("ROLLBACK");
-        return res.status(404).json({error:"Recipient account no longer exists."});
+        return res.status(404).json({error:"Recipient account no longer exists or their Gold balance is at its limit."});
       }
-      await client.query("COMMIT");
       fromGold=Number(debit.rows[0].gold);
       toGold=Number(credit.rows[0].gold);
+      await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,'TRANSFER','Gold gift')",[id(),Number(u.id),Number(v.id),amount]);
+      await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'GOLD_GIFT_SENT',$3,$4,'Gold gift sent'),($5,$2,'GOLD_GIFT_RECEIVED',$6,$7,'Gold gift received')",[Number(u.id),Number(u.id),-amount,fromGold,Number(v.id),amount,toGold]);
+      await client.query("COMMIT");
     }catch(err){
       await client.query("ROLLBACK").catch(()=>{});
       console.error("Gold transfer failed:",err);
