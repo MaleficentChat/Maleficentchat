@@ -414,6 +414,26 @@ assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), 
   /reserveRoomSlowMode\(u,r\)/,
   "room message delivery must enforce slow mode on the server");
 
+const stealStart=server.indexOf('if(canonicalCommand==="steal"){');
+const stealEnd=server.indexOf('if(canonicalCommand==="welcome"){',stealStart);
+assert.ok(stealStart>=0&&stealEnd>stealStart,"the /steal command must exist for wallet consistency checks");
+const stealSource=server.slice(stealStart,stealEnd);
+assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
+  "the /steal command must lock both wallet rows in a stable order and commit both balance changes together");
+assert.match(stealSource,/const MAX_GOLD=2147483647/,"the /steal command must respect PostgreSQL's INT Gold limit");
+assert.doesNotMatch(stealSource,/Number\(target\.gold\)|Number\(u\.gold\)/,
+  "the /steal command must not calculate wallet changes from stale in-memory balances");
+assert.match(stealSource,/Refresh cached balances only after the two-account transaction commits/,
+  "the /steal command must update in-memory balances only after its transaction commits");
+assert.match(stealSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*INSERT INTO admin_logs/,
+  "steal outcomes must persist wallet history, per-account Gold ledger entries, and the staff audit event transactionally");
+const stealExecutableSource=stealSource.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,"");
+assert.doesNotMatch(stealExecutableSource,/\bsave\s*\(|\blog\s*\(\s*u\s*,/,
+  "the /steal command must not call whole-state save or cached-user audit logging");
+
+assert.ok(stealSource.includes("jsonb_set(COALESCE(settings.value,'{}'::jsonb),'{goldTransactions}'"),
+  "legacy Gold transaction history must persist without rewriting cached user balances");
+
 const messageHelperStart = server.indexOf("async function getStoredRoomMessage(messageId){");
 const messageHelperEnd = server.indexOf('app.patch("/api/messages/:id"', messageHelperStart);
 assert.ok(messageHelperStart >= 0 && messageHelperEnd > messageHelperStart, "durable message helpers must exist");
