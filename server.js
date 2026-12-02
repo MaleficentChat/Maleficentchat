@@ -7795,7 +7795,7 @@ io.on(
       const u=findUser(socket.data.userId);
       const recipientId=String(d?.userId||"");
       const recipient=findUser(recipientId);
-      if(!u||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
+      if(!u||isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
       socket.to("user:"+recipientId).emit("dm-typing",{
         userId:String(u.id),recipientId,user:u.displayName||u.username,typing:!!d.typing
       });

@@ -883,6 +883,14 @@ assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==s
 assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
 
 
+// DM typing must enforce the same account-level and rank feature access as private-message APIs.
+const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
+const dmTypingAccessEnd=server.indexOf("\n    });",dmTypingAccessStart);
+assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typing socket handler must exist");
+const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
+assert.ok(dmTypingAccessSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
+assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
+
 // Call invitations and active WebRTC signalling recheck current block state.
 const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
 assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
