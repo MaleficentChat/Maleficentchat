@@ -923,3 +923,6 @@ assert.ok(passwordChangeSource.includes('PASSWORD_CHANGE_MAX_KEYS'),"password-ch
 assert.ok(passwordChangeSource.includes('auth_token_version=auth_token_version+1'),"successful password changes must invalidate auth tokens");
 assert.ok(passwordChangeSource.includes('DELETE FROM user_sessions'),"successful password changes must delete sessions");
 assert.ok(passwordChangeSource.includes('disconnectSockets(true)'),"successful password changes must disconnect sockets");
+
+// Room menu must HTML-escape the stored room name before rendering.
+assert.ok(client.includes('body.innerHTML = \'<div class="room-menu-panel"><h2>\'+esc(roomName)+\' · Room options'),"room menu must escape the stored room name before rendering");
