@@ -982,3 +982,15 @@ assert.ok(shutdownRoute.includes("crypto.timingSafeEqual"),"maintenance shutdown
 assert.ok(shutdownRoute.includes("maintenanceDisableAttempts.delete(ip)"),"successful shutdown-code verification must clear the failed-attempt counter");
 assert.ok(server.includes("maintenanceDisableAttempts.size>10000")&&server.includes("lastAttempt"),"maintenance shutdown attempt storage must remain bounded");
 console.log("Maintenance shutdown-code throttling regression checks passed.");
+
+
+// Registration attempts are limited per client IP with bounded in-memory tracking.
+const registrationStart=server.indexOf('app.post(\n  "/api/register"');
+const registrationEnd=server.indexOf('\n  }\n);',registrationStart);
+assert.ok(registrationStart>=0&&registrationEnd>registrationStart,"registration endpoint must exist");
+const registrationRoute=server.slice(registrationStart,registrationEnd);
+assert.ok(registrationRoute.includes("registrationAttemptsByIp.get(registrationIp)"),"registration endpoint must count attempts by client IP");
+assert.ok(registrationRoute.includes("attemptLimit=10")&&registrationRoute.includes("attemptWindow=15*60*1000"),"registration endpoint must enforce ten attempts per 15-minute window");
+assert.ok(registrationRoute.includes("res.status(429)")&&registrationRoute.includes("Retry-After"),"registration throttling must return 429 with Retry-After");
+assert.ok(registrationRoute.includes("registrationAttemptsByIp.size>5000"),"registration attempt tracking must be bounded");
+console.log("Registration attempt throttling regression checks passed.");
