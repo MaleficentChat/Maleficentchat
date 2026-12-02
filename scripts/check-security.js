@@ -512,8 +512,8 @@ assert.match(server, /validateMediaFile\(\{\.\.\.req\.file,buffer:uploadBytes\}\
   "uploaded files must be validated from their bytes before persistence");
 assert.match(server, /Private-message attachments must be image or audio files/,
   "private-message attachments must use the safe media allowlist");
-assert.match(server, /Scrapbook media is private content/,
-  "scrapbook media URLs must enforce scrapbook visibility");
+assert.doesNotMatch(server, /scrapbooks\//i, "Scrapbook media access must be removed");
+assert.doesNotMatch(socialFeatures, /social_scrapbooks|social_scrapbook_entries|\/api\/social\/scrapbooks/i, "Scrapbook tables and API routes must be removed");
 assert.match(database, /rejectUnauthorized:\s*true/,
   "PostgreSQL TLS certificate verification must be enabled");
 assert.match(database, /const privateHost =/,
@@ -522,8 +522,6 @@ assert.ok(database.includes("notifications_user_created_idx")&&database.includes
 assert.ok(database.includes("private_messages_receiver_unread_idx"),"unread private-message counts must have a receiver index");
 assert.ok(database.includes("admin_logs_created_idx")&&database.includes("reports_created_idx"),"moderation queues and audit logs must have time indexes");
 assert.ok(database.includes("wall_comments_post_created_idx")&&database.includes("wall_post_reactions_post_emoji_idx"),"social-feed comment and reaction queries must have supporting indexes");
-assert.match(socialFeatures, /profileData\.privacy\?\.showScrapbook===false/,
-  "scrapbook entry interactions must respect the profile scrapbook privacy setting");
 assert.match(socialFeatures, /SELECT id FROM social_confessions WHERE id=\$1 AND status='visible'/,
   "confession comments must only be returned for visible confessions");
 assert.match(mediaValidation, /detectMediaMime[\s\S]*validateMediaFile/,
