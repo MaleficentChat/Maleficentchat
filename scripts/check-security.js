@@ -595,3 +595,11 @@ const featureBlockEnd=server.indexOf("app.get('/api/staff/user/:id/note'",featur
 assert.ok(featureBlockStart>=0&&featureBlockEnd>featureBlockStart,"feature block routes must exist");
 assert.equal((server.slice(featureBlockStart,featureBlockEnd).match(/canAccessStaffTarget\(actor,target\)/g)||[]).length,2,
   "both feature-block read and write routes must use normalized fail-closed target authorization");
+
+const developerOnlyStart=server.indexOf("function developerOnly");
+const developerOnlyEnd=server.indexOf("function cleanText",developerOnlyStart);
+assert.ok(developerOnlyStart>=0&&developerOnlyEnd>developerOnlyStart,"developer-only middleware must exist");
+assert.match(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username===DEFAULT_OWNER/,
+  "developer-only routes must use the configured permanent owner identity");
+assert.doesNotMatch(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username===['"]Maleficent['"]/,
+  "developer-only routes must not hard-code the permanent owner username");
