@@ -56,9 +56,8 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked,findRoom,room
       const ack=typeof acknowledge==="function"?acknowledge:()=>{};
       const user=findUser(socket.data.userId),call=calls.get(String(payload&&payload.callId||""));
       const caller=findUser(call?.from);
-      if(!user||!call||call.status!=="ringing"||String(call.to)!==String(user.id)||!caller||privateMessagesBlocked(caller,user)||!privateMessagingAllowed(caller)||!privateMessagingAllowed(user)){ack({ok:false,error:"This call invitation is no longer available."});return;}
-      const caller=findUser(call.from);
-      if(!caller||privateMessagesBlocked(caller,user)||!privateMessagingAllowed(caller)||!privateMessagingAllowed(user)){clean(call,"blocked");ack({ok:false,error:"Calls are unavailable between these accounts."});return;}
+      if(!user||!call||call.status!=="ringing"||String(call.to)!==String(user.id)||!caller){ack({ok:false,error:"This call invitation is no longer available."});return;}
+      if(privateMessagesBlocked(caller,user)||!privateMessagingAllowed(caller)||!privateMessagingAllowed(user)){clean(call,"blocked");ack({ok:false,error:"Calls are unavailable between these accounts."});return;}
       if(payload&&payload.accept===true){
         clearTimeout(call.expiry);call.status="active";
         for(const id of [call.from,call.to]){
