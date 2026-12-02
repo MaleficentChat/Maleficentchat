@@ -8664,6 +8664,17 @@ async function initAICompanionTables(){
     await ensureSystemRooms();
 
     db = await loadState(load());
+
+    // Hydrate equipped name stickers only after users exist in memory.
+    const { rows: equippedNameStickers } = await pool.query(
+      "SELECT id,equipped_name_sticker FROM users WHERE equipped_name_sticker IS NOT NULL"
+    );
+    const usersById = new Map((db.users || []).map(user => [String(user.id), user]));
+    for (const row of equippedNameStickers) {
+      const user = usersById.get(String(row.id));
+      if (user) user.equippedNameSticker = row.equipped_name_sticker;
+    }
+
     await ensureDeveloper();
 
     // Ensure the structured/default settings exist without overwriting owner changes.
