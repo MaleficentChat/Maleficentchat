@@ -6794,7 +6794,13 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
   const key=String(req.params.key);
   const f=FEATURE_CONTROLS.find(x=>x.key===key);
   const r=req.body.rank;
-  if(key==='wall_posting'){const grantKey='wall_post';db.settings.feature_grants ||= {};db.settings.feature_grants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]);return res.json({ok:true,key,featureGrants:db.settings.feature_grants});}
+  if(key==='wall_posting'){
+    const grantKey='wall_post',stagedFeatureGrants={...(db.settings.feature_grants||{})};
+    stagedFeatureGrants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
+    db.settings.feature_grants=stagedFeatureGrants;
+    return res.json({ok:true,key,featureGrants:stagedFeatureGrants});
+  }
   if(!f) return res.status(404).json({error:'Feature control not found'});
   if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
   db.featurePermissions[key]=r;
