@@ -561,7 +561,7 @@ for(const id of developerNetworkHandlerIds){
 
 // Dedicated staff feature grants must protect their matching API actions.
 const systemNotificationRouteStart=server.indexOf("app.post('/api/staff/system-notifications'");
-const systemNotificationRouteEnd=server.indexOf("\\n});",systemNotificationRouteStart);
+const systemNotificationRouteEnd=server.indexOf("});",systemNotificationRouteStart);
 assert.ok(systemNotificationRouteStart>=0&&systemNotificationRouteEnd>systemNotificationRouteStart,
   "system notification route must exist");
 assert.match(server.slice(systemNotificationRouteStart,systemNotificationRouteEnd),
@@ -574,7 +574,7 @@ const staffApplicationRoutes=[
 ];
 for(const [needle,label] of staffApplicationRoutes){
   const start=server.indexOf(needle);
-  const end=server.indexOf("\\n});",start);
+  const end=server.indexOf("});",start);
   assert.ok(start>=0&&end>start,label+" route must exist");
   assert.match(server.slice(start,end),/auth,featureAllowed\\('staff_application_review'\\)/,
     label+" must enforce the dedicated staff_application_review grant");
