@@ -7063,7 +7063,7 @@ app.patch(
       });
     }
 
-    const nextGold=Math.floor(amount);
+    const nextGold=Math.max(0,Math.floor(amount));
     if(!Number.isSafeInteger(nextGold)||nextGold>2147483647)return res.status(400).json({error:"Gold must be between 0 and 2,147,483,647."});
     const walletClient=await pool.connect();let before=0;
     try{
