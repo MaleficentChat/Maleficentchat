@@ -1529,7 +1529,7 @@ async function start() {
       state.roomListMode="all";
       renderRooms();
       const requestedRoom=attempt===0&&state.returnRoomId?state.rooms.find(room=>String(room.id)===String(state.returnRoomId)):null;
-      const targetRoom=requestedRoom||roomForMainChat();
+      const targetRoom=requestedRoom||roomForAgeRouting();
       joined=await joinRoom(String(targetRoom.id),{silent:true});
       if(!joined)lastJoinError="The server did not complete the room join.";
     }catch(error){
