@@ -637,3 +637,26 @@ assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,CO
 assert.ok(roomRewardSource.includes("RETURNING gold"),"room-message reward persistence must return the authoritative balance");
 assert.ok(!roomRewardSource.includes("SET gold=$2"),"room-message rewards must never overwrite a newer wallet balance from stale memory");
 assert.ok(roomRewardSource.includes("if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the returned database balance");
+
+
+// GIF sends must charge and persist their message in one transaction.
+const gifSendStart=server.indexOf("app.post('/api/rooms/:id/gif'");
+const gifSendNext=server.indexOf("app.post('/api/rooms/:id/youtube'",gifSendStart);
+assert.ok(gifSendStart>=0&&gifSendNext>gifSendStart,"GIF send route must exist");
+const gifSendSource=server.slice(gifSendStart,gifSendNext);
+assert.ok(gifSendSource.includes("await client.query('BEGIN')"),"GIF charge and message insert must share a transaction");
+assert.ok(gifSendSource.includes("UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=$1 RETURNING gold"),"GIF sends must debit atomically only when sufficient");
+assert.ok(gifSendSource.includes("await client.query('COMMIT')"),"GIF sends must commit only after message persistence");
+assert.ok(gifSendSource.includes("Your Gold was not charged"),"GIF failures must explain that the charge was rolled back");
+assert.ok(gifSendSource.indexOf("u.gold=updatedGold")>gifSendSource.indexOf("await client.query('COMMIT')"),"cached Gold must update only after commit");
+
+// Verified rank purchases must serialize balance checks, debit, and ledger writes.
+const verifiedPurchaseStart=server.indexOf("app.post(['/api/shop/verified','/api/shop/vip']");
+const verifiedPurchaseEnd=server.indexOf("app.get('/api/bots'",verifiedPurchaseStart);
+assert.ok(verifiedPurchaseStart>=0&&verifiedPurchaseEnd>verifiedPurchaseStart,"Verified purchase endpoint must exist");
+const verifiedPurchaseRoute=server.slice(verifiedPurchaseStart,verifiedPurchaseEnd);
+assert.ok(verifiedPurchaseRoute.includes('await client.query("BEGIN")'),"Verified purchases must use a transaction");
+assert.ok(verifiedPurchaseRoute.includes("SELECT id,username,rank,gold FROM users WHERE id=$1 FOR UPDATE"),"Verified purchases must lock the account row");
+assert.ok(verifiedPurchaseRoute.includes("gold_ledger"),"Verified purchases must write the Gold ledger");
+assert.ok(verifiedPurchaseRoute.includes('await client.query("COMMIT")'),"Verified purchase and ledger must commit together");
+assert.ok(verifiedPurchaseRoute.includes("u.gold=balance;u.rank=\"VERIFIED\""),"cached rank and balance must update after commit");

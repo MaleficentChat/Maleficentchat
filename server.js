@@ -6496,14 +6496,39 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
-  if(rankSystem.normalize(u.rank)!=='MEMBER') return res.status(403).json({error:'Only User rank can purchase Verified.'});
-  if((u.gold||0)<plan.price) return res.status(400).json({error:"Not enough gold."});
-  u.gold-=plan.price; u.rank="VERIFIED";
-  await pool.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3`,[plan.interval,plan.price,Number(u.id)]);
-  const row=await pool.query(`SELECT vip_expires_at FROM users WHERE id=$1`,[Number(u.id)]); u.vipExpiresAt=row.rows[0]?.vip_expires_at?new Date(row.rows[0].vip_expires_at).getTime():null;
-  notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
-  const staffRows=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')`); for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
-  save(); res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
+  const client=await pool.connect();
+  let balance=0,expiresAt=null;
+  try{
+    await client.query("BEGIN");
+    const locked=await client.query("SELECT id,username,rank,gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
+    if(!locked.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
+    if(rankSystem.normalize(locked.rows[0].rank)!=="MEMBER"){await client.query("ROLLBACK");return res.status(403).json({error:"Only User rank can purchase Verified."});}
+    if(Number(locked.rows[0].gold||0)<plan.price){await client.query("ROLLBACK");return res.status(400).json({error:"Not enough gold."});}
+    const updated=await client.query(
+      "UPDATE users SET gold=gold-$1,rank='verified',vip_expires_at=NOW()+$2::interval WHERE id=$3 RETURNING gold,vip_expires_at",
+      [plan.price,plan.interval,Number(u.id)]
+    );
+    if(!updated.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Account not found."});}
+    balance=Number(updated.rows[0].gold||0);
+    expiresAt=updated.rows[0].vip_expires_at?new Date(updated.rows[0].vip_expires_at).getTime():null;
+    await client.query(
+      "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,item_id,description) VALUES($1,$1,'VERIFIED_PURCHASE',$2,$3,$4,$5)",
+      [Number(u.id),-plan.price,balance,"verified-"+plan.days,"Purchased Verified rank for "+plan.interval]
+    );
+    await client.query("COMMIT");
+  }catch(error){
+    await client.query("ROLLBACK").catch(()=>{});
+    console.error("Verified rank purchase failed:",error);
+    return res.status(500).json({error:"Could not complete the Verified purchase. Your Gold was not charged."});
+  }finally{client.release();}
+  u.gold=balance;u.rank="VERIFIED";u.vipExpiresAt=expiresAt;u.vip_expires_at=expiresAt;
+  try{
+    notify(u.id,'rank','Verified rank purchase',`You purchased Verified rank for ${plan.days} days.`);
+    const staffRows=await pool.query("SELECT id FROM users WHERE LOWER(rank) IN ('owner','admin')");
+    for(const x of staffRows.rows)notify(x.id,'rank','Verified rank purchase',`User ${u.username} purchased Verified rank for ${plan.days} days package.`);
+  }catch(notificationError){console.error("Verified purchase notification failed:",notificationError?.message||notificationError);}
+  save();
+  res.json({ok:true,rank:u.rank,gold:u.gold,vipExpiresAt:u.vipExpiresAt,verifiedExpiresAt:u.vipExpiresAt});
 });
 
 app.get('/api/bots',auth,async(req,res)=>{const rows=(await pool.query(`SELECT * FROM bots ORDER BY id`)).rows;res.json({bots:rows});});
@@ -8352,11 +8377,23 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
-  const cost=Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10)));
-  if(Number(u.gold||0)<cost)return res.status(400).json({error:`You need ${cost} gold to send a GIF.`});
-  u.gold=Number(u.gold||0)-cost;
+  const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
+  if(!Number.isSafeInteger(cost))return res.status(400).json({error:'GIF cost is invalid.'});
   const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
-  await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())`,[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
+  const client=await pool.connect();let updatedGold;
+  try{
+    await client.query('BEGIN');
+    const debit=await client.query('UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=$1 RETURNING gold',[cost,Number(u.id)]);
+    if(!debit.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:`You need ${cost} gold to send a GIF.`});}
+    updatedGold=Number(debit.rows[0].gold);
+    await client.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
+    await client.query('COMMIT');
+  }catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    console.error('GIF send transaction failed:',error);
+    return res.status(500).json({error:'Could not send GIF. Your Gold was not charged.'});
+  }finally{client.release();}
+  u.gold=updatedGold;
   db.messages.push(m);db.goldTransactions ||= [];db.goldTransactions.push({id:id(),userId:u.id,amount:-cost,reason:'GIF sent',time:Date.now()});save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m,gold:u.gold,cost});
 });
 
