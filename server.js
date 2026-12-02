@@ -8800,16 +8800,23 @@ app.get('/api/security/sessions',auth,(req,res)=>{
     res.json({sessions:rows});
   });
 });
-app.post('/api/security/logout-all',auth,(req,res)=>{
-  const u=current(req),store=req.sessionStore;
-  if(!store||typeof store.all!=="function")return req.session.destroy(()=>res.json({ok:true}));
-  store.all((err,sessions)=>{
-    if(err)return res.status(500).json({error:"Could not close sessions."});
-    const ids=Object.entries(sessions||{}).filter(([,v])=>String(v.userId)===String(u.id)).map(([sid])=>sid);
-    let remaining=ids.length;
-    if(!remaining)return req.session.destroy(()=>res.json({ok:true}));
-    ids.forEach(sid=>store.destroy(sid,()=>{if(--remaining===0)res.json({ok:true});}));
-  });
+app.post('/api/security/logout-all',auth,async(req,res)=>{
+  const u=current(req);
+  try{
+    // Signed app tokens are independent of the PostgreSQL session store.
+    // Increment the account token version so every existing token is revoked.
+    const revoked=await pool.query("UPDATE users SET auth_token_version=auth_token_version+1 WHERE id=$1 RETURNING auth_token_version",[Number(u.id)]);
+    if(!revoked.rowCount)return res.status(401).json({error:"Login required"});
+    u.authTokenVersion=Number(revoked.rows[0].auth_token_version||0);
+    await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
+    io.in("user:"+u.id).disconnectSockets(true);
+    req.session.destroy(()=>{});
+    res.clearCookie("mc_auth",{httpOnly:true,secure:!!req.secure,sameSite:"lax",path:"/"});
+    return res.json({ok:true});
+  }catch(error){
+    console.error("Logout-all failed:",error?.message||error);
+    return res.status(500).json({error:"Could not close all sessions."});
+  }
 });
 
 app.get('/api/me/account',auth,async(req,res)=>{
