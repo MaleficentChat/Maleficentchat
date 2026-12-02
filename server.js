@@ -1719,6 +1719,11 @@ upload.single=(field)=>{const parse=parseSingleUpload(field);return (req,res,nex
     // Never trust a browser-supplied MIME type when storing or serving a file.
     req.file.mimetype=inspected.mime;
     await persistUploadedMedia(req.file,req.file.filename);
+    // A route can reject an upload after Multer and PostgreSQL have stored it.
+    // Clean up only after the response is finalized, so successful uploads remain intact.
+    res.once("finish",()=>{
+      if(res.statusCode>=400)discardUploadedMedia(req.file).catch(error=>console.warn("Rejected upload cleanup failed:",error?.message||error));
+    });
     next();
   }catch(storageError){await fs.promises.unlink(req.file.path).catch(()=>{});next(storageError);}
 });};
