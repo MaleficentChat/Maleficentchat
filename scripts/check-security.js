@@ -1024,6 +1024,7 @@ console.log("Logout-all credential revocation regression checks passed.");
 
 
 // Newly registered users must never retain plaintext passwords in server memory.
-assert.match(server, /const registrationPasswordHash=await bcrypt\.hash\\(password,10\\)[\s\\S]*?password:registrationPasswordHash,\s*passwordHash:registrationPasswordHash/);
-assert.doesNotMatch(server, /password:password,\s*passwordHash:\s*await bcrypt\.hash\\(password,10\\)/);
+assert.ok(server.includes("const registrationPasswordHash=await bcrypt.hash(password,10);"),"registration must hash the password once before constructing the user");
+assert.ok(server.includes("password:registrationPasswordHash,\n      passwordHash:registrationPasswordHash"),"both in-memory password fields must contain only the hash");
+assert.doesNotMatch(server, /password:password,\s*passwordHash:/,"registration must not keep the submitted plaintext password");
 console.log("Plaintext registration-password regression checks passed.");
