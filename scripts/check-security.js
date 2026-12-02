@@ -424,6 +424,13 @@ for (const [route, nextRoute] of [
   assert.match(routeSource, /saveStoredRoomMessage\(/, `${route} must persist its message update`);
   assert.match(routeSource, /requirePrivateRoomAccess\(/, `${route} must protect private-room messages`);
 }
+const saveMessageStart = server.indexOf('app.post(\n  "/api/messages/:id/save"');
+const saveMessageEnd = server.indexOf('app.post(\n  "/api/messages/:id/forward"', saveMessageStart);
+assert.ok(saveMessageStart >= 0 && saveMessageEnd > saveMessageStart, "save-message route must exist");
+const saveMessageRoute = server.slice(saveMessageStart, saveMessageEnd);
+assert.match(saveMessageRoute, /getStoredRoomMessage\(/, "saving must load the authoritative stored message");
+assert.match(saveMessageRoute, /requirePrivateRoomAccess\(/, "saving private-room messages must require room access");
+assert.match(saveMessageRoute, /message\.deleted/, "deleted messages must not be saved");
 const forwardStart = server.indexOf('"/api/messages/:id/forward"');
 const forwardEnd = server.indexOf('app.post(\n  "/api/friends/:id/request"', forwardStart);
 assert.ok(forwardStart >= 0 && forwardEnd > forwardStart, "message forward route must exist");
