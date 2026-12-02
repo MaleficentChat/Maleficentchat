@@ -650,3 +650,17 @@ const profileRouteStart=server.indexOf("app.put('/api/profile'");
 const profileRouteEnd=server.indexOf("\n});",profileRouteStart);
 assert.match(server.slice(profileRouteStart,profileRouteEnd),/u\.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER/,
   "the permanent owner must not be able to rename the configured owner account");
+
+const roomStaffAssignStart=server.indexOf('app.put("/api/rooms/:id/staff/:userId"');
+const roomStaffAssignEnd=server.indexOf("\n});",roomStaffAssignStart);
+assert.match(server.slice(roomStaffAssignStart,roomStaffAssignEnd),/target\.username===DEFAULT_OWNER/,
+  "room staff assignment must protect the configured permanent owner");
+const roomStaffActionStart=server.indexOf('app.post("/api/rooms/:id/staff-action"');
+const roomStaffActionEnd=server.indexOf("\n});",roomStaffActionStart);
+const roomStaffActionRoute=server.slice(roomStaffActionStart,roomStaffActionEnd);
+assert.match(roomStaffActionRoute,/const targetGlobalRank=rankSystem\.normalize\(target\.rank\|\|"MEMBER"\)/,
+  "room moderation must normalize target global ranks before hierarchy checks");
+assert.match(roomStaffActionRoute,/target\.username===DEFAULT_OWNER/,
+  "room moderation must identify the configured permanent owner rather than a hard-coded username");
+assert.match(roomStaffActionRoute,/targetIsStaff&&!canAccessStaffTarget\(actor,target\)/,
+  "room moderation must enforce the global staff hierarchy for normalized staff targets");
