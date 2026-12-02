@@ -846,3 +846,13 @@ const uploadMiddlewareSource=server.slice(uploadMiddlewareStart,uploadMiddleware
 assert.ok(uploadMiddlewareSource.includes('res.once("finish"'),"upload middleware must clean files after the response completes");
 assert.ok(uploadMiddlewareSource.includes("res.statusCode>=400"),"rejected uploads must be cleaned up");
 assert.ok(uploadMiddlewareSource.includes("discardUploadedMedia(req.file)"),"rejected uploads must remove both stored media and disk copies");
+
+ 
+const youtubeRouteStart=server.indexOf("app.post('/api/rooms/:id/youtube'");
+const youtubeRouteEnd=server.indexOf("\n});",youtubeRouteStart);
+assert.ok(youtubeRouteStart>=0&&youtubeRouteEnd>youtubeRouteStart,"YouTube room-send route must exist");
+const youtubeRouteSource=server.slice(youtubeRouteStart,youtubeRouteEnd);
+assert.ok(youtubeRouteSource.includes("roomRankCanEnter(u,room)"),"YouTube sharing must enforce room rank access");
+assert.ok(youtubeRouteSource.includes("u.banned===true"),"banned users must not share YouTube videos");
+assert.ok(youtubeRouteSource.includes("u.kickedUntil&&u.kickedUntil>Date.now()"),"temporarily kicked users must not share YouTube videos");
+assert.ok(youtubeRouteSource.includes("u.mutedUntil&&u.mutedUntil>Date.now()"),"muted users must not share YouTube videos");
