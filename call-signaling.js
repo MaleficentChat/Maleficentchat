@@ -2,7 +2,7 @@
 
 // Authenticated one-to-one WebRTC call signalling. Media stays peer-to-peer;
 // this server only routes invitations and SDP/ICE messages.
-function registerCallSignaling({io,findUser,privateMessagesBlocked}){
+function registerCallSignaling({io,findUser,privateMessagesBlocked,verifyRoomJoinToken,findRoom}){
   const getRtcConfig=()=>{
     const urls=String(process.env.TURN_URLS||"").split(",").map(value=>value.trim()).filter(Boolean);
     const username=String(process.env.TURN_USERNAME||"").trim();
@@ -105,13 +105,14 @@ function registerCallSignaling({io,findUser,privateMessagesBlocked}){
   const musicRooms=new Map();
   const roomForSocket=socket=>{
     const user=findUser(socket.data.userId),roomId=String(socket.data.roomId||"");
-    return user&&roomId&&socket.rooms.has("room:"+roomId)?{user,roomId}:null;
+    const room=typeof findRoom==='function'?findRoom(roomId):null;
+    return user&&roomId&&room&&socket.rooms.has("room:"+roomId)&&typeof verifyRoomJoinToken==="function"&&verifyRoomJoinToken(socket.data.roomJoinToken,user.id,room)?{user,roomId,room}:null;
   };
   const voiceRoomName=id=>"group-voice:"+id;
   const leaveVoice=(socket,notify=true)=>{
     const userId=String(socket.data.userId||"");
     for(const [roomId,session] of groupVoiceRooms){
-      if(!session.members.has(userId))continue;
+      if(!session.members.has(userId)||!socket.rooms.has(voiceRoomName(roomId)))continue;
       session.members.delete(userId);socket.leave(voiceRoomName(roomId));
       if(notify)io.to(voiceRoomName(roomId)).emit("group-voice:peer-left",{userId});
       if(!session.members.size)groupVoiceRooms.delete(roomId);
