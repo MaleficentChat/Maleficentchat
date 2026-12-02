@@ -8324,8 +8324,14 @@ async function walletTransferHandler(req,res){
     if(used+amount>dailyLimit){await client.query('ROLLBACK');return res.status(429).json({error:`Your daily ${currency==='DIAMONDS'?'Diamond':'Gold'} sharing limit is ${dailyLimit.toLocaleString()}. You have ${Math.max(0,dailyLimit-used).toLocaleString()} remaining today.`});}
     const debit=await client.query(`UPDATE users SET ${column}=${column}-$1 WHERE id=$2 AND ${column}>=$1 RETURNING ${column}`,[amount,Number(u.id)]);
     if(!debit.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:`You do not have enough ${currency==='DIAMONDS'?'Diamonds':'Gold'}.`});}
-    const credit=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 RETURNING ${column}`,[amount,Number(v.id)]);
-    if(!credit.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Recipient account no longer exists.'});}
+    const credit=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=2147483647-$1 RETURNING ${column}`,[amount,Number(v.id)]);
+    if(!credit.rowCount){
+      const recipient=await client.query('SELECT id FROM users WHERE id=$1',[Number(v.id)]);
+      await client.query('ROLLBACK');
+      return recipient.rowCount
+        ? res.status(400).json({error:`The recipient's ${currency==='DIAMONDS'?'Diamonds':'Gold'} balance is at its storage limit. They must spend some before receiving more.`})
+        : res.status(404).json({error:'Recipient account no longer exists.'});
+    }
     senderBalance=Number(debit.rows[0][column]);recipientBalance=Number(credit.rows[0][column]);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'TRANSFER',$6)`,[id(),Number(u.id),Number(v.id),currency,amount,note]);
     await client.query('COMMIT');
