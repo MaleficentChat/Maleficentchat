@@ -717,3 +717,11 @@ assert.ok(walletTransferSource.includes("WALLET_TRANSFER_SENT")&&walletTransferS
 
 // Diamond Store credits must guard the BIGINT balance limit.
 assert.ok(diamondStore.includes("COALESCE(diamonds,0)<=9223372036854775807-$1"),"Diamond Store credits must reject overflow before granting Diamonds");
+
+
+// Staff wallet rewards must reject balance overflow and ledger Gold credits.
+const staffRewardStart=server.indexOf("app.post('/api/wallet/reward'");
+const staffRewardEnd=server.indexOf("app.get('/api/account/export'",staffRewardStart);
+const staffRewardSource=server.slice(staffRewardStart,staffRewardEnd);
+assert.ok(staffRewardSource.includes("const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807'"),"staff rewards must apply the correct wallet storage limit");
+assert.ok(staffRewardSource.includes("gold_ledger")&&staffRewardSource.includes("STAFF_REWARD"),"staff Gold rewards must write the ledger in the same transaction");
