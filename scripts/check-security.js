@@ -557,3 +557,10 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Gold gifts and staff wallet rewards must not overflow 32-bit integer balances.
+assert.match(server,/gold=COALESCE\(gold,0\)\+\$1 WHERE id=\$2 AND COALESCE\(gold,0\)<=2147483647-\$1/);
+assert.match(server,/Recipient's Gold balance is at its storage limit/);
+assert.match(server,/\$\{column\}=COALESCE\(\$\{column\},0\)\+\$1 WHERE id=\$2 AND COALESCE\(\$\{column\},0\)<=2147483647-\$1/);
+assert.match(server,/balance is at its storage limit/);
