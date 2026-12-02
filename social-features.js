@@ -40,7 +40,8 @@ function registerSocialFeatureRoutes({app,auth,current,pool,storeMediaBuffer,has
     if(String(viewer.id)===String(row.user_id))return true;
     const profileData=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
     if(profileData.privacy?.showScrapbook===false)return false;
-    return canView(req,row.user_id,row.visibility==="inherit"?row.book_visibility:row.visibility);
+    // Book visibility is an outer privacy boundary; an entry cannot make a private book public.
+    return canView(req,row.user_id,row.book_visibility)&&canView(req,row.user_id,row.visibility==="inherit"?row.book_visibility:row.visibility);
   };
   app.get("/api/social/scrapbooks/:userId",auth,async(req,res)=>{
     const id=int(req.params.userId);if(!id)return res.status(400).json({error:"Invalid profile."});
