@@ -6151,7 +6151,6 @@ app.post('/api/wall/:id/feature',auth,async(req,res)=>{
 app.post('/api/wall/:id/reaction',auth,async(req,res)=>{
   const emoji=String(req.body?.emoji||'👍'),allowed=['👍','❤️','😂','😮','🔥','👏'];
   if(!allowed.includes(emoji))return res.status(400).json({error:'Unsupported reaction.'});
-  await pool.query(`CREATE TABLE IF NOT EXISTS wall_post_reactions(post_id BIGINT NOT NULL,user_id BIGINT NOT NULL,emoji TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(post_id,user_id,emoji))`);
   const uid=Number(current(req).id),pid=Number(req.params.id);
   if(!await canViewWallPost(pid,uid))return res.status(404).json({error:'Wall post not found.'});
   const post=await pool.query('SELECT id FROM wall_posts WHERE id=$1',[pid]);
