@@ -7391,7 +7391,7 @@ async function renderStaffApplications(){
 }
 
 async function renewSiteContent(){
-  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Shadow Feed / wall posts, friends posts and Reels\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists, personal media vault.";
+  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Shadow Feed / wall posts, friends posts and Reels\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
   if(!confirm("RENEW SITE — permanently clear content?\\n\\n"+details+"\\n\\nThis cannot be undone."))return;
   const phrase=prompt("Type RENEW SITE to confirm permanent deletion:");
   if(String(phrase||"").trim()!=="RENEW SITE"){toast("Site renewal cancelled.");return;}
