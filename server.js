@@ -4720,8 +4720,14 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   const client=await pool.connect();let balance;
   try{
     await client.query('BEGIN');
-    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 RETURNING diamonds,gold`,[amount,Number(target.id)]);
-    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Recipient account not found.'});}
+    const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=2147483647-$1 RETURNING diamonds,gold`,[amount,Number(target.id)]);
+    if(!updated.rowCount){
+      const recipient=await client.query('SELECT id FROM users WHERE id=$1',[Number(target.id)]);
+      await client.query('ROLLBACK');
+      return recipient.rowCount
+        ? res.status(400).json({error:unit+' balance is at its storage limit.'})
+        : res.status(404).json({error:'Recipient account not found.'});
+    }
     const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     balance=Number(updated.rows[0][column]||0);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'STAFF_REWARD',$6)`,[id(),Number(actor.id),Number(target.id),currency,amount,reason]);
@@ -7449,12 +7455,15 @@ app.post(
         return res.status(400).json({error:"You do not have enough gold for this transfer."});
       }
       const credit=await client.query(
-        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 RETURNING gold",
+        "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold",
         [amount,Number(v.id)]
       );
       if(!credit.rowCount){
+        const recipient=await client.query("SELECT id FROM users WHERE id=$1",[Number(v.id)]);
         await client.query("ROLLBACK");
-        return res.status(404).json({error:"Recipient account no longer exists."});
+        return recipient.rowCount
+          ? res.status(400).json({error:"Recipient's Gold balance is at its storage limit."})
+          : res.status(404).json({error:"Recipient account no longer exists."});
       }
       await client.query("COMMIT");
       fromGold=Number(debit.rows[0].gold);
