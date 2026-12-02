@@ -441,7 +441,7 @@ assert.match(dmDeleteRoute,/WHERE id=\$1 AND sender_id=\$2/,
   "private-message deletion must be limited to the original sender");
 assert.match(dmDeleteRoute,/data->'deleted' IS DISTINCT FROM 'true'::jsonb/,
   "private-message deletion must not run repeatedly against an existing tombstone");
-assert.match(dmDeleteRoute,/path\.basename\(fileName\)===fileName[\s\S]*fs\.promises\.unlink\(filePath\)/,
+assert.match(dmDeleteRoute,/attachmentKey[\s\S]*path\.basename\(attachmentKey\)===attachmentKey[\s\S]*fs\.promises\.unlink\(filePath\)/,
   "deleting a private message must safely remove its uploaded attachment");
 assert.match(dmDeleteRoute,/deletedAt[\s\S]*dm-updated/,
   "private-message deletion must persist a tombstone and sync it to both participants");
