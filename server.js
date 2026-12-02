@@ -207,10 +207,12 @@ function privateMessageSendRateWait(userId){
   const now=Date.now(),key=String(userId),windowMs=60*1000,limit=30,maxKeys=10000;
   const recent=(privateMessageSendWindows.get(key)||[]).filter(time=>now-time<windowMs);
   if(recent.length>=limit){
+    privateMessageSendWindows.delete(key);
     privateMessageSendWindows.set(key,recent);
     return Math.max(1,Math.ceil((windowMs-(now-recent[0]))/1000));
   }
   recent.push(now);
+  privateMessageSendWindows.delete(key);
   privateMessageSendWindows.set(key,recent);
   if(privateMessageSendWindows.size>maxKeys){
     for(const [entry,times] of privateMessageSendWindows){
