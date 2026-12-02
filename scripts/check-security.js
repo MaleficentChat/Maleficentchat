@@ -1094,21 +1094,21 @@ console.log("WebRTC private-message entitlement regression checks passed.");
 
 // Web and native private-message sends share a bounded per-account flood limit.
 assert.ok(server.includes("const privateMessageSendWindows=new Map();"),"private-message send tracking must exist");
-assert.match(server,/privateMessageSendRateWait\\(userId\\)[\\s\\S]*?windowMs=60\\*1000,limit=30,maxKeys=10000/);
+assert.ok(server.includes("windowMs=60*1000,limit=30,maxKeys=10000"),"private-message send limit must be 30 per 60-second window");
 assert.ok(server.includes("while(privateMessageSendWindows.size>maxKeys)"),"private-message send tracking must have a hard memory bound");
 const nativeSendStart=server.indexOf('app.post("/api/native/dm/reply"');
-const nativeSendEnd=server.indexOf("\\n});",nativeSendStart);
+const nativeSendEnd=server.indexOf('\n});',nativeSendStart);
 assert.ok(nativeSendStart>=0&&nativeSendEnd>nativeSendStart,"native private-message reply route must exist");
 const nativeSendRoute=server.slice(nativeSendStart,nativeSendEnd);
 assert.ok(nativeSendRoute.includes("privateMessageSendRateWait(u.id)"),"native replies must use the shared send limit");
 assert.ok(nativeSendRoute.indexOf("privateMessageSendRateWait(u.id)")<nativeSendRoute.indexOf("INSERT INTO private_messages"),"native replies must be limited before insertion");
 const webSendStart=server.indexOf('app.post("/api/dm/:id"');
-const webSendEnd=server.indexOf("\\n});",webSendStart);
+const webSendEnd=server.indexOf('\n});',webSendStart);
 assert.ok(webSendStart>=0&&webSendEnd>webSendStart,"web private-message route must exist");
 const webSendRoute=server.slice(webSendStart,webSendEnd);
 assert.ok(webSendRoute.includes("privateMessageSendRateWait(u.id)"),"web private messages must use the shared send limit");
 assert.ok(webSendRoute.includes("if(req.file)await discardUploadedMedia(req.file)"),"throttled web sends must discard an already-uploaded attachment");
 assert.ok(webSendRoute.includes("status(429)")&&webSendRoute.includes('res.set("Retry-After"'),"web send throttling must return 429 and Retry-After");
 assert.ok(nativeSendRoute.includes("status(429)")&&nativeSendRoute.includes('res.set("Retry-After"'),"native send throttling must return 429 and Retry-After");
-assert.equal((server.match(/privateMessageSendRateWait\\(u\\.id\\)/g)||[]).length,2,"web and native sends must share exactly the same per-account limiter");
+assert.equal(server.split("privateMessageSendRateWait(u.id)").length-1,2,"web and native sends must share exactly the same per-account limiter");
 console.log("Private-message send throttling regression checks passed.");
