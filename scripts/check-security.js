@@ -574,3 +574,11 @@ const ownerProgressEnd=server.indexOf('app.delete(\n  "/api/owner/user/:id"',own
 assert.ok(ownerProgressStart>=0&&ownerProgressEnd>ownerProgressStart,"owner progress edit route must exist");
 assert.match(server.slice(ownerProgressStart,ownerProgressEnd),/v\.username===DEFAULT_OWNER/,
   "owner progress edits must protect the configured permanent owner account, not a hard-coded username");
+
+const staffAccountEditStart=server.indexOf("app.patch('/api/staff/user/:id/account'");
+const staffAccountEditEnd=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'",staffAccountEditStart);
+assert.ok(staffAccountEditStart>=0&&staffAccountEditEnd>staffAccountEditStart,"staff account edit route must exist");
+assert.match(server.slice(staffAccountEditStart,staffAccountEditEnd),/canAccessStaffTarget\(actor,target\)/,
+  "staff account edits must fail closed for unknown ranks and protect equal/higher, Developer, and permanent-owner targets");
+assert.match(server.slice(staffAccountEditStart,staffAccountEditEnd),/target\.username===DEFAULT_OWNER/,
+  "staff username edits must protect the configured permanent owner identity");
