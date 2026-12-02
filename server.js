@@ -417,8 +417,8 @@ const FEATURE_GRANT_DEFAULTS={
   reply_messages:GRANT_RANKS,quote_messages:GRANT_RANKS,delete_own_messages:GRANT_RANKS,copy_messages:GRANT_RANKS,hide_messages:GRANT_RANKS,mention_users:GRANT_RANKS,chat_unread_counts:GRANT_RANKS,chat_attachments:GRANT_RANKS,chat_image_upload:GRANT_RANKS,chat_video_upload:GRANT_RANKS,chat_audio_upload:GRANT_RANKS,chat_youtube_music:GRANT_RANKS,chat_message_search:GRANT_RANKS,chat_message_expiry:GRANT_RANKS,chat_scheduled_messages:GRANT_RANKS,chat_doodle_share:GRANT_RANKS,chat_doodle_save:GRANT_RANKS,chat_aurora_announcements:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   dm_search:GRANT_RANKS,dm_unread_counts:GRANT_RANKS,dm_previews:GRANT_RANKS,dm_reply:GRANT_RANKS,dm_pin:GRANT_RANKS,dm_mute:GRANT_RANKS,dm_archive:GRANT_RANKS,dm_filters:GRANT_RANKS,dm_nicknames:GRANT_RANKS,dm_preferences:GRANT_RANKS,dm_report:GRANT_RANKS,inspect_private_messages:["OWNER"],manage_dm_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   news_read:GRANT_RANKS,news_comment:GRANT_RANKS,news_react:GRANT_RANKS,news_report:GRANT_RANKS,news_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],wall_read:GRANT_RANKS,wall_search:GRANT_RANKS,wall_comment:GRANT_RANKS,wall_react:GRANT_RANKS,wall_report:GRANT_RANKS,wall_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],suggestions_submit:GRANT_RANKS,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],
-  games_access:GRANT_RANKS,gravity_run:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
-  premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,achievement_access:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
+  games_access:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
+  premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
   view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],edit_site_rules:["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"],edit_room_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   leaderboard_access:GRANT_RANKS,saved_messages:GRANT_RANKS,advanced_search:GRANT_RANKS,staff_application_submit:GRANT_RANKS,staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],audit_log_settings:["OWNER"],under_construction_control:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_account_locks:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_vpn_proxy_rules:["OWNER"],manage_multi_account_rules:["OWNER"],manage_spam_flood_rules:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],view_system_diagnostics:["OWNER"],manage_site_themes:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_permissions:["OWNER"],manage_room_themes:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
@@ -731,7 +731,7 @@ function notificationPreferenceKey(type){
   if(type==="reply") return "replies";
   if(["security","login","password"].includes(type)) return "security";
   if(["report","moderation","staff"].includes(type)) return "staff";
-  if(["gold","achievement","level"].includes(type)) return "gamification";
+  if(["gold","level"].includes(type)) return "gamification";
   return "other";
 }
 async function notify(userId,type,title,text,url="/"){
@@ -784,37 +784,6 @@ async function sendWebPushToPublicRoom(room,message,senderId){
     const body="@"+String(message.username||message.displayName||"Someone")+": "+String(message.text||"Sent a message").slice(0,145);
     await Promise.all(result.rows.filter(row=>{const user=db.users.find(u=>String(u.id)===String(row.user_id));return user?.settings?.notificationPrefs?.messages!==false;}).map(row=>sendWebPushToUser(row.user_id,{title,body,url:"/",tag:"mc-room-"+String(room.id),kind:"room-message",roomId:String(room.id)})));
   }catch(error){console.error("Room Web Push fanout failed:",error?.message||error);}
-}
-
-function awardAchievement(u,key,title,description){
-  if(!u) return false;
-  ensureUserSchema(u);
-  if(u.achievements.some(a=>a.key===key||a.title===title)) return false;
-  const a={key,title,description,time:Date.now()};
-  u.achievements.push(a);
-  pool.query(`INSERT INTO achievements(user_id,name,icon) VALUES($1,$2,$3) ON CONFLICT(user_id,name) DO NOTHING`,[Number(u.id),title,'🏆']).catch(err=>console.error('Achievement persistence error:',err));
-  notify(u.id,"achievement","🏆 Achievement unlocked",`${title} — ${description}`);
-  return true;
-}
-function checkAchievements(u){
-  ensureUserSchema(u);
-  const messages=Number(u.stats?.messages||0);
-  if(messages>=1) awardAchievement(u,"first-message","First Message","You sent your first chat message.");
-  if(messages>=100) awardAchievement(u,"chatterbox-100","Chatterbox","You sent 100 messages.");
-  if(messages>=1000) awardAchievement(u,"chatterbox-1000","Chatterbox+","You sent 1,000 messages.");
-  if(messages>=10000) awardAchievement(u,"chatterbox-10000","Legendary Chatter","You sent 10,000 messages.");
-  const games=Number(u.gameStats?.played||0);
-  if(games>=1) awardAchievement(u,"first-game","Gamer","You played your first game.");
-  if(games>=25) awardAchievement(u,"game-25","Game Night","You played 25 games.");
-  if(games>=100) awardAchievement(u,"game-100","Arcade Legend","You played 100 games.");
-  const likes=Number(u.profileLikes||0);
-  if(likes>=10) awardAchievement(u,"liked-10","Popular","Your profile received 10 likes.");
-  if(likes>=50) awardAchievement(u,"liked-50","Beloved","Your profile received 50 likes.");
-  const xp=Number(u.xp||0);
-  if(xp>=500) awardAchievement(u,"xp-500","Rising Star","You earned 500 lifetime XP.");
-  if(xp>=5000) awardAchievement(u,"xp-5000","Veteran","You earned 5,000 lifetime XP.");
-  if(xp>=25000) awardAchievement(u,"xp-25000","Mythic Soul","You earned 25,000 lifetime XP.");
-  return u.achievements;
 }
 
 function findUser(x){
@@ -1507,7 +1476,7 @@ function awardXp(u,n=5){
   if(u.level>old){
     notify(
       u.id,
-      "achievement",
+      "level",
       "Level up",
       "You reached level "+u.level+"."
     );
@@ -1597,31 +1566,6 @@ app.get("/uploads/*",async(req,res,next)=>{
   const mediaKey=String(req.params[0]||"").replace(/\\/g,"/");
   if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
   try{
-    // Scrapbook media is private content: apply the same visibility rules as its API.
-    if(mediaKey.startsWith("scrapbooks/")){
-      const viewer=current(req);
-      if(!viewer)return res.sendStatus(401);
-      const claims=tokenClaimsFromRequest(req);
-      const matchingToken=claims&&String(claims.sub)===String(viewer.id)?claims:null;
-      if(matchingToken||req.session?.userId){
-        const version=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(viewer.id)]);
-        const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
-        if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
-      }
-      const access=await pool.query("SELECT e.user_id,e.visibility,s.visibility AS book_visibility,u.profile_data FROM social_scrapbook_entries e JOIN social_scrapbooks s ON s.user_id=e.user_id JOIN users u ON u.id=e.user_id WHERE e.media_key=$1 LIMIT 1",[mediaKey]);
-      if(!access.rowCount)return res.sendStatus(404);
-      const row=access.rows[0];
-      if(String(viewer.id)!==String(row.user_id)){
-        const profileData=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
-        if(profileData.privacy?.showScrapbook===false)return res.sendStatus(404);
-        const visibility=row.visibility==="inherit"?row.book_visibility:row.visibility;
-        if(visibility==="private")return res.sendStatus(404);
-        if(visibility==="friends"){
-          const isFriend=(db.friends||[]).some(friend=>String(friend.status||"").toUpperCase()==="ACCEPTED"&&((String(friend.a)===String(viewer.id)&&String(friend.b)===String(row.user_id))||(String(friend.b)===String(viewer.id)&&String(friend.a)===String(row.user_id))));
-          if(!isFriend)return res.sendStatus(404);
-        }
-      }
-    }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
@@ -3578,7 +3522,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
 
   // The database insert is the delivery guarantee. Update the in-memory index and
   // broadcast immediately, then acknowledge the sender before optional work.
-  // Achievements, XP, activity logging, push, and bot lookups must not make a
+  // XP, activity logging, push, and bot lookups must not make a
   // successfully stored message look stuck in the composer.
   const slowModeReservation=reserveRoomSlowMode(u,r);
   if(!slowModeReservation.ok)return res.status(429).json({error:`Slow mode is on. Try again in ${slowModeReservation.retryAfterSeconds} seconds.`,retryAfterSeconds:slowModeReservation.retryAfterSeconds});
@@ -3608,15 +3552,15 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     try{
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
-      checkAchievements(u);
+      
       awardXp(u,Number(db.settings.xpPerMessage||5));
-      checkAchievements(u);
+      
       u.gold=(u.gold||0)+Number(db.settings.goldPerMessage||0);
 
       // Persist only this sender's message-progress fields. save() writes every user
       // and rebuilds filter words, which is far too expensive to run per chat message.
       const progress={
-        stats:u.stats,achievements:u.achievements,level:u.level,
+        stats:u.stats,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
       await pool.query(
@@ -4737,59 +4681,9 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   res.json({ok:true,recipient:safeUser(target),amount,reason,currency,balance});
 });
 
-app.get('/api/achievements/:userId',auth,async(req,res)=>{
-  const target=db.users.find(user=>String(user.id)===String(req.params.userId));
-  if(!target)return res.status(404).json({error:'User not found.'});
-  const viewer=current(req);
-  if(String(viewer.id)!==String(target.id)&&target.privacy?.achievements===false)return res.status(403).json({error:'This user keeps their achievements private.'});
-  const userId=Number(target.id);
-  const [earned,showcase]=await Promise.all([
-    pool.query(`SELECT id,user_id,name,icon,earned_at FROM achievements WHERE user_id=$1 ORDER BY earned_at DESC,id DESC`,[userId]),
-    pool.query(`SELECT achievement_name,position FROM achievement_showcase WHERE user_id=$1 ORDER BY position ASC`,[userId])
-  ]);
-  res.json({
-    achievements:earned.rows,
-    showcase:showcase.rows.map(row=>row.achievement_name),
-    progress:{
-      messages:Number(target.stats?.messages||0),
-      games:Number(target.gameStats?.played||0),
-      likes:Number(target.profileLikes||0),
-      xp:Number(target.xp||0)
-    }
-  });
-});
-app.get('/api/achievements',auth,async(req,res)=>{
-  const user=current(req);
-  const [earned,showcase]=await Promise.all([
-    pool.query(`SELECT id,user_id,name,icon,earned_at FROM achievements WHERE user_id=$1 ORDER BY earned_at DESC,id DESC`,[Number(user.id)]),
-    pool.query(`SELECT achievement_name,position FROM achievement_showcase WHERE user_id=$1 ORDER BY position ASC`,[Number(user.id)])
-  ]);
-  res.json({achievements:earned.rows,showcase:showcase.rows.map(row=>row.achievement_name)});
-});
-app.put('/api/achievements/showcase',auth,async(req,res)=>{
-  const user=current(req);
-  const names=Array.isArray(req.body?.achievementNames)?req.body.achievementNames.map(name=>String(name||'').trim()).filter(Boolean):[];
-  if(names.length>3||new Set(names).size!==names.length)return res.status(400).json({error:'Choose up to three different achievements.'});
-  const {rows}=await pool.query(`SELECT name FROM achievements WHERE user_id=$1 AND name=ANY($2::text[])`,[Number(user.id),names]);
-  if(rows.length!==names.length)return res.status(400).json({error:'Only achievements you have earned can be showcased.'});
-  const client=await pool.connect();
-  try{
-    await client.query('BEGIN');
-    await client.query('DELETE FROM achievement_showcase WHERE user_id=$1',[Number(user.id)]);
-    for(let index=0;index<names.length;index++){
-      await client.query(`INSERT INTO achievement_showcase(user_id,achievement_name,position) VALUES($1,$2,$3)`,[Number(user.id),names[index],index+1]);
-    }
-    await client.query('COMMIT');
-    res.json({ok:true,showcase:names});
-  }catch(error){
-    await client.query('ROLLBACK').catch(()=>{});
-    console.error('Achievement showcase update failed:',error);
-    res.status(500).json({error:'Could not update your profile showcase.'});
-  }finally{client.release();}
-});
 app.get('/api/account/export',auth,(req,res)=>{
   const u=current(req);
-  res.json({exportedAt:Date.now(),account:{username:u.username,displayName:u.displayName,createdAt:u.createdAt,rank:u.rank,level:u.level,xp:u.xp,gold:u.gold,bio:u.bio,interests:u.interests,achievements:u.achievements},loginHistory:u.loginHistory||[]});
+  res.json({exportedAt:Date.now(),account:{username:u.username,displayName:u.displayName,createdAt:u.createdAt,rank:u.rank,level:u.level,xp:u.xp,gold:u.gold,bio:u.bio,interests:u.interests},loginHistory:u.loginHistory||[]});
 });
 
 app.post('/api/staff/system-notifications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
@@ -5183,7 +5077,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
   io.emit("site:content-renewed");
   io.emit("site:messages-cleared");
   res.set("Cache-Control","no-store");
-  res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list","personal media vault","scrapbook"]});
+  res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list","personal media vault"]});
 });
 
 app.post("/api/owner/refresh-site-messages",auth,ownerOnly,async(req,res)=>{
@@ -7494,8 +7388,6 @@ setInterval(()=>{
   if(changed) save();
 },60000);
 
-const gravityMatches = new Map();
-
 io.on(
   "connection",
   socket=>{
@@ -7521,77 +7413,6 @@ io.on(
         next(new Error("Authentication temporarily unavailable"));
       });
     });
-    socket.on("gravity:invite", data=>{
-      const u=findUser(socket.data.userId);
-      if(!u)return socket.emit("gravity:error",{error:"Please log in before starting a game."});
-      const activeRoomId=String(socket.data.roomId||"");
-      const activeRoom=db.rooms.find(r=>String(r.id)===activeRoomId);
-      if(!activeRoom||!socket.rooms.has("room:"+activeRoomId)||!verifyRoomJoinToken(socket.data.roomJoinToken,u.id,activeRoom)){
-        return socket.emit("gravity:error",{error:"Join a chat room before inviting someone to Gravity Run."});
-      }
-      const gameId=id();
-      const difficulty=Math.max(0,Math.min(100,Number(data&&data.difficulty)||25));
-      const match={id:gameId,hostId:String(u.id),hostName:u.displayName||u.username,players:[{userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:0}],status:"waiting",difficulty,createdAt:Date.now(),state:null};
-      gravityMatches.set(gameId,match);
-      socket.join("gravity:"+gameId);
-      const invite={gameId:gameId,hostId:String(u.id),hostName:match.hostName,roomId:activeRoomId,gameName:"Maleficent's Gravity Run",difficulty:difficulty};
-      io.to("room:"+activeRoomId).emit("system-message",{id:id(),roomId:activeRoomId,system:true,bot:"Aurora",text:match.hostName+" has started Maleficent's Gravity Run",time:Date.now(),gameInvite:invite});
-      io.to("room:"+activeRoomId).emit("gravity:invite",invite);
-      socket.emit("gravity:created",{gameId:gameId,hostId:String(u.id),hostName:match.hostName,difficulty:difficulty});
-    });
-
-    socket.on("gravity:join", data=>{
-      const u=findUser(socket.data.userId);
-      const match=gravityMatches.get(String(data&&data.gameId||""));
-      if(!u)return socket.emit("gravity:error",{error:"Please log in before joining a game."});
-      if(!match||match.status!=="waiting")return socket.emit("gravity:error",{error:"This game is no longer waiting for a player."});
-      if(String(match.hostId)===String(u.id))return socket.emit("gravity:error",{error:"Invite another player to join your game."});
-      if(match.players.length>=2)return socket.emit("gravity:error",{error:"This game already has two players."});
-      match.players.push({userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:1});
-      match.status="started";
-      socket.join("gravity:"+match.id);
-      const payload={gameId:match.id,hostId:match.hostId,hostName:match.hostName,players:match.players,difficulty:match.difficulty};
-      const matchSockets=io.sockets.adapter.rooms.get("gravity:"+match.id)||new Set();
-      for(const socketId of matchSockets){const peer=io.sockets.sockets.get(socketId);if(peer)peer.emit("gravity:joined",{...payload,myUserId:String(peer.data.userId||"")});}
-    });
-
-    socket.on("gravity:cancel", data=>{
-      const u=findUser(socket.data.userId);
-      const match=gravityMatches.get(String(data&&data.gameId||""));
-      if(!u||!match||String(match.hostId)!==String(u.id))return;
-      socket.to("gravity:"+match.id).emit("gravity:ended",{gameId:match.id,winnerId:"",reason:"cancelled"});
-      gravityMatches.delete(match.id);
-    });
-
-    socket.on("gravity:input", data=>{
-      const u=findUser(socket.data.userId);
-      const match=gravityMatches.get(String(data&&data.gameId||""));
-      if(!u||!match||match.status!=="started"||!match.players.some(p=>String(p.userId)===String(u.id)))return;
-      socket.to("gravity:"+match.id).emit("gravity:input",{gameId:match.id,playerId:String(u.id),action:String(data.action||"flip")});
-    });
-
-    socket.on("gravity:state", data=>{
-      const u=findUser(socket.data.userId);
-      const match=gravityMatches.get(String(data&&data.gameId||""));
-      if(!u||!match||String(match.hostId)!==String(u.id)||match.status!=="started")return;
-      match.state=data.state||null;
-      socket.to("gravity:"+match.id).emit("gravity:state",{gameId:match.id,state:match.state});
-    });
-
-    socket.on("gravity:end", data=>{
-      const u=findUser(socket.data.userId);
-      const match=gravityMatches.get(String(data&&data.gameId||""));
-      if(!u||!match||String(match.hostId)!==String(u.id))return;
-      socket.to("gravity:"+match.id).emit("gravity:ended",{gameId:match.id,winnerId:String(data.winnerId||u.id),reason:String(data.reason||"finished")});
-      gravityMatches.delete(match.id);
-    });
-
-    socket.on("gravity:leave", data=>{
-      const gameId=String(data&&data.gameId||"");
-      socket.leave("gravity:"+gameId);
-    });
-
-
     socket.on(
       "auth",
       async(credentials, acknowledge)=>{
@@ -7627,7 +7448,7 @@ io.on(
         const previousUserId=String(socket.data.userId||"");
         if(previousUserId&&previousUserId!==userId){
           for(const channel of socket.rooms){
-            if(channel!==socket.id&&(channel.startsWith("user:")||channel.startsWith("room:")||channel.startsWith("gravity:")))socket.leave(channel);
+            if(channel!==socket.id&&(channel.startsWith("user:")||channel.startsWith("room:")))socket.leave(channel);
           }
           socket.data.roomId=null;
           socket.data.roomJoinToken=null;
@@ -7819,7 +7640,6 @@ function ensureUserSchema(u){
   u.profilePhotos=Array.isArray(u.profilePhotos)?u.profilePhotos.slice(0,10):[];
   u.saved ||= [];
   u.badges ||= [];
-  u.achievements ||= [];
   u.badgesStats ||= {goldSent:0,goldReceived:0,likes:u.profileLikes||0};
   u.stats ||= {messages:0,rooms:0,friends:0};
   u.gameStats ||= {played:0,wins:0,losses:0,draws:0};
@@ -7880,10 +7700,10 @@ const FEATURE_NAME_POOLS = {
   'Profile & Accounts':['Profile editing','Profile visibility','Profile privacy','Profile details','Display preferences','Username controls','Avatar management','Banner management','Bio management','Pronoun settings','Mood settings','Relationship settings','Profile activity','Profile discovery','Profile sharing','Profile URL controls','Profile completion','Profile verification','Account preferences','Account recovery','Account security','Account history','Account export','Account deactivation','Account deletion','Account restoration','Account status','Account age display','Username history','Display-name history'],
   'Messaging & Communication':['Private messaging','Message editing','Message deletion','Message reporting','Message quoting','Message replies','Message reactions','Message search','Message history','Message pinning','Message saving','Message forwarding','Message attachments','Photo sharing','Audio sharing','Voice messages','Message mentions','Message notifications','Conversation controls','Conversation privacy','Conversation search','Conversation history','Conversation clearing','Message moderation','Message filtering','Message delivery status','Read receipts','Typing indicators','Conversation blocking','Conversation muting'],
   'Rooms & Communities':['Room creation','Room editing','Room deletion','Room settings','Room permissions','Room passwords','Room categories','Room descriptions','Room announcements','Room limits','Slow mode','Room moderation','Room clearing','Room history','Room search','Room discovery','Room membership','Room access control','Room rank requirements','Room notifications','Community spaces','Community rules','Community announcements','Community moderation','Community events','Community discovery','Community search','Community privacy','Community reporting','Community management'],
-  'Notifications':['Private-message notifications','Mention notifications','Reply notifications','Report notifications','Staff notifications','Security notifications','Gold notifications','Level notifications','Achievement notifications','News notifications','Friend notifications','Room notifications','Moderation notifications','Account notifications','Login notifications','Password notifications','Profile notifications','Notification preferences','Notification sound','Notification badges','Notification dots','Unread counters','Notification history','Notification clearing','Notification filtering','Notification grouping','Notification privacy','Notification delivery','Notification controls'],
+  'Notifications':['Private-message notifications','Mention notifications','Reply notifications','Report notifications','Staff notifications','Security notifications','Gold notifications','Level notifications','News notifications','Friend notifications','Room notifications','Moderation notifications','Account notifications','Login notifications','Password notifications','Profile notifications','Notification preferences','Notification sound','Notification badges','Notification dots','Unread counters','Notification history','Notification clearing','Notification filtering','Notification grouping','Notification privacy','Notification delivery','Notification controls'],
   'Moderation':['Warn users','Mute users','Unmute users','Kick users','Ban users','Unban users','Permanent bans','Temporary bans','Mute duration','Kick reasons','Ban reasons','Moderation history','Staff action history','Report review','Report resolution','Reported message review','Reported photo review','Filter words','Filter actions','Automatic mute','Automatic moderation','Moderation logs','Staff notes','User history review','Moderation permissions','Moderation notifications','Message deletion','Room moderation','User restrictions','Appeal handling'],
   'Social Features':['Friend requests','Friends list','Remove friends','Block users','Unblock users','Mute users personally','Profile likes','Profile views','Followers','Following','User search','People discovery','Online users','Offline users','Staff list','Rank filtering','User tagging','User mentions','User interactions','Social notifications','Friend notifications','Social privacy','Social visibility','User relationships','User activity','Community connections'],
-  'Gamification':['XP collection','Level progression','Gold collection','Gold wallet','Gold transfers','Gold history','Gold transactions','Gold rewards','Daily rewards','Achievements','Badges','Leaderboards','Rank progression','Level notifications','Gold notifications','Achievement notifications','Reward history','Reward controls','Gamification settings','Gold-per-minute rewards','XP-per-level settings','Daily XP limits','Custom reward systems','User milestones','Activity rewards','Progress tracking','Level display','Gold display'],
+  'Gamification':['XP collection','Level progression','Gold collection','Gold wallet','Gold transfers','Gold history','Gold transactions','Gold rewards','Daily rewards','Badges','Leaderboards','Rank progression','Level notifications','Gold notifications','Reward history','Reward controls','Gamification settings','Gold-per-minute rewards','XP-per-level settings','Daily XP limits','Custom reward systems','User milestones','Activity rewards','Progress tracking','Level display','Gold display'],
   'News & Content':['Publish news','Edit news','Delete news','News photos','News comments','News reactions','News reporting','News notifications','News history','News search','News discovery','News moderation','News attachments','News previews','News author display','News timestamps','News permissions','News privacy','News categories','News announcements','Content sharing','Content reporting','Content deletion','Content moderation','Content history','Content attachments','Content search','Content notifications','Content permissions','Content management'],
   'Customization':['Theme selection','Accent color','Font size','Compact mode','Reduced motion','High contrast','Language selection','Timezone selection','Interface layout','Navigation preferences','Sidebar preferences','Room layout','Profile layout','Message layout','Notification layout','Mobile layout','Desktop layout','Accessibility settings','Appearance settings','Display density','Avatar display','Rank icons','Status display','Timestamp display','Media previews','Chat backgrounds','Custom profile colors','Interface preferences','Visual preferences','Personalization controls'],
   'Search & Discovery':['User search','Message search','Room search','News search','Report search','Moderation search','Advanced search','Search filters','Search history','Recent searches','Saved searches','Search suggestions','User discovery','Room discovery','News discovery','Content discovery','Online discovery','Staff discovery','Rank discovery','Profile discovery','Search by username','Search by display name','Search by date','Search by rank','Search by room','Search by category','Search by content type','Search privacy','Search permissions','Discovery controls'],
@@ -7958,7 +7778,7 @@ app.put('/api/profile',auth,(req,res)=>{
   }
   if(req.body.privacy && typeof req.body.privacy==='object'){
     u.privacy={...(u.privacy||{lastSeen:true,online:true})};
-    for(const key of ['lastSeen','online','country','location','website','bio','pronouns','relationship','mood','interests','photos','friends','showGuestbook','showGifts','showScrapbook']) if(req.body.privacy[key]!==undefined)u.privacy[key]=!!req.body.privacy[key];
+    for(const key of ['lastSeen','online','country','location','website','bio','pronouns','relationship','mood','interests','photos','friends','showGuestbook','showGifts']) if(req.body.privacy[key]!==undefined)u.privacy[key]=!!req.body.privacy[key];
   }
   const next={displayName:req.body.displayName,gender:req.body.gender,birthDate:req.body.birthDate??req.body.dateOfBirth??req.body.birthday,bio:req.body.bio,pronouns:req.body.pronouns,relationship:req.body.relationship,mood:req.body.mood,country:req.body.country,location:req.body.location,website:req.body.website,interests:req.body.interests,profileColor:req.body.profileColor,profileAccentColor:req.body.profileAccentColor,theme:req.body.theme,badge:req.body.badge,banner:req.body.banner};
   for(const [k,v] of Object.entries(next)) if(v!==undefined){
@@ -8193,7 +8013,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)===String(u.id)||hasRank(u,'MOD')) profile.staffPoints=Math.max(0,Math.floor(Number(v.staffPoints)||0));
   if(String(v.id)!==String(u.id)){
-    const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,showScrapbook:true,...(v.privacy||{})};
+    const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,...(v.privacy||{})};
     for(const key of ['country','location','website','bio','pronouns','relationship','mood','interests']) if(p[key]===false){if(key==='socials')profile.socials={};else if(key==='interests')profile.interests=[];else profile[key]='';}
     if(p.lastSeen===false||privacyControls.lastSeen===false)profile.lastSeen=null;
     if(p.online===false||privacyControls.onlineStatus===false)profile.online=false;
@@ -8511,7 +8331,7 @@ app.post('/api/games/quick',auth,(req,res)=>{
   else if(type==='word'){title='🟩 Word Chain';message='Start with a word beginning with the last letter of MALeficent: T.';result='draw';}
   else return res.status(400).json({error:'Unknown quick game.'});
   gameStats(); if(result==='win')u.gameStats.wins=(u.gameStats.wins||0)+1;if(result==='loss')u.gameStats.losses=(u.gameStats.losses||0)+1;if(result==='draw')u.gameStats.draws=(u.gameStats.draws||0)+1;
-  awardXp(u,result==='win'?10:4); checkAchievements(u); save(); res.json({ok:true,title,message,result});
+  awardXp(u,result==='win'?10:4);  save(); res.json({ok:true,title,message,result});
 });
 // Account-settings endpoints used by the frontend.
 app.post('/api/scheduled',auth,featureAllowed("schedule_message"),async(req,res)=>{
