@@ -626,3 +626,14 @@ assert.ok(auditHistoryRoute.includes('hasRank(actor,"ADMIN")'),
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
   "staff audit-history must enforce audit_log_access");
 console.log("Dedicated audit-log access grant check passed.");
+
+
+// Room-message Gold rewards must use an atomic, bounded database increment.
+const roomRewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage");
+const roomRewardEnd=server.indexOf("// Push is best-effort",roomRewardStart);
+assert.ok(roomRewardStart>=0&&roomRewardEnd>roomRewardStart,"room-message reward persistence must exist");
+const roomRewardSource=server.slice(roomRewardStart,roomRewardEnd);
+assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,COALESCE(gold,0)::bigint)+$2)::int"),"room-message Gold rewards must increment the PostgreSQL balance atomically with a safe upper bound");
+assert.ok(roomRewardSource.includes("RETURNING gold"),"room-message reward persistence must return the authoritative balance");
+assert.ok(!roomRewardSource.includes("SET gold=$2"),"room-message rewards must never overwrite a newer wallet balance from stale memory");
+assert.ok(roomRewardSource.includes("if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the returned database balance");
