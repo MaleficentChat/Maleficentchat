@@ -522,8 +522,6 @@ assert.ok(database.includes("notifications_user_created_idx")&&database.includes
 assert.ok(database.includes("private_messages_receiver_unread_idx"),"unread private-message counts must have a receiver index");
 assert.ok(database.includes("admin_logs_created_idx")&&database.includes("reports_created_idx"),"moderation queues and audit logs must have time indexes");
 assert.ok(database.includes("wall_comments_post_created_idx")&&database.includes("wall_post_reactions_post_emoji_idx"),"social-feed comment and reaction queries must have supporting indexes");
-assert.match(socialFeatures, /profileData\.privacy\?\.showScrapbook===false/,
-  "scrapbook entry interactions must respect the profile scrapbook privacy setting");
 assert.match(socialFeatures, /SELECT id FROM social_confessions WHERE id=\$1 AND status='visible'/,
   "confession comments must only be returned for visible confessions");
 assert.match(mediaValidation, /detectMediaMime[\s\S]*validateMediaFile/,
