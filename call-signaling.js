@@ -2,7 +2,7 @@
 
 // Authenticated one-to-one WebRTC call signalling. Media stays peer-to-peer;
 // this server only routes invitations and SDP/ICE messages.
-function registerCallSignaling({io,findUser,privateMessagesBlocked,findRoom,roomAccessAllowed}){
+function registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom,roomAccessAllowed}){
   const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");
   const getRtcConfig=()=>{
     const urls=String(process.env.TURN_URLS||"").split(",").map(value=>value.trim()).filter(Boolean);
