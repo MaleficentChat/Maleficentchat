@@ -557,3 +557,11 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Gravity Run invitations must remain room-scoped, expire, and validate relayed payloads.
+assert.match(server, /roomId:activeRoomId[\s\S]*gravity:invite/);
+assert.match(server, /Join the invitation's room before joining this game[\s\S]*verifyRoomJoinToken/);
+assert.match(server, /Date\.now\(\)-match\.createdAt>120000[\s\S]*invitation expired/);
+assert.match(server, /\["flip","move-left","move-right","jump","restart"\][\s\S]*gravity:input/);
+assert.match(server, /serialized\.length>12000[\s\S]*gravity:state/);
