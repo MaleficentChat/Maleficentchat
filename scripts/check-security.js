@@ -61,7 +61,8 @@ assert.doesNotMatch(server.slice(roomListStart, roomListEnd),
   /DELETE FROM room_messages/,
   "room-directory refresh must never delete existing room messages");
 assert.ok(server.includes("const passwordAccepted=!!r.passwordHash") &&
-  server.includes("!inviteAccepted&&!passwordAccepted"),
+  server.includes("const hasSecretRoomAccess=owner||roomStaff||!!member.rowCount||inviteAccepted") &&
+  server.includes("if(r.hidden&&!hasSecretRoomAccess&&!passwordAccepted)"),
   "hidden rooms must require a valid invitation, membership, staff access, ownership, or a verified password");
 assert.ok(server.includes("app.get('/api/dm/:peerId/search'") &&
   server.includes("ILIKE $3") && server.includes("'%'+q+'%'"),
