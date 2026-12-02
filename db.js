@@ -78,7 +78,7 @@ async function initDB() {
     ALTER TABLE device_fingerprints ADD COLUMN IF NOT EXISTS ip_hash VARCHAR(255);
     CREATE TABLE IF NOT EXISTS private_nicknames(id SERIAL PRIMARY KEY,owner_id INT REFERENCES users(id) ON DELETE CASCADE,target_user_id INT REFERENCES users(id) ON DELETE CASCADE,nickname VARCHAR(50) NOT NULL,UNIQUE(owner_id,target_user_id));
     CREATE TABLE IF NOT EXISTS admin_logs(id SERIAL PRIMARY KEY,action_type VARCHAR(100),performed_by INT REFERENCES users(id) ON DELETE SET NULL,target_user_id INT REFERENCES users(id) ON DELETE SET NULL,details TEXT,created_at TIMESTAMP DEFAULT NOW());
-CREATE INDEX IF NOT EXISTS admin_logs_created_at_idx ON admin_logs(created_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,id DESC);
     CREATE INDEX IF NOT EXISTS admin_logs_actor_created_idx ON admin_logs(performed_by,created_at DESC);
     CREATE TABLE IF NOT EXISTS profile_notes(id SERIAL PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,added_by INT REFERENCES users(id) ON DELETE SET NULL,note TEXT,created_at TIMESTAMP DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS profile_guestbook(id BIGSERIAL PRIMARY KEY,target_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,author_id INT REFERENCES users(id) ON DELETE SET NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','HIDDEN')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
