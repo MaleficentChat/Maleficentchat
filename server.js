@@ -3290,7 +3290,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         await walletClient.query("BEGIN");
         const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
         if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"Wallet account not found."});}
-        before=Math.max(0,Math.floor(Number(locked.rows[0].gold)||0));
+        before=Math.max(0,Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0)));
         const magnitude=Math.floor(Math.random()*1000001);
         const delta=(Math.random()<0.5?-1:1)*magnitude;
         after=Math.max(0,Math.min(1000000,before+delta));
