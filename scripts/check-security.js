@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const server = fs.readFileSync("server.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
+const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
 
 assert.match(server, /process\.env\.NODE_ENV\s*===\s*["']production["']/,
   "production must enforce an explicit session secret");
@@ -712,3 +713,7 @@ const walletTransferEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",
 const walletTransferSource=server.slice(walletTransferStart,walletTransferEnd);
 assert.ok(walletTransferSource.includes("const maxBalance=currency==='DIAMONDS'?'9223372036854775807':'2147483647'"),"wallet transfers must enforce currency-specific storage limits");
 assert.ok(walletTransferSource.includes("WALLET_TRANSFER_SENT")&&walletTransferSource.includes("WALLET_TRANSFER_RECEIVED"),"Gold wallet transfers must ledger both sides");
+
+
+// Diamond Store credits must guard the BIGINT balance limit.
+assert.ok(diamondStore.includes("COALESCE(diamonds,0)<=9223372036854775807-$1"),"Diamond Store credits must reject overflow before granting Diamonds");
