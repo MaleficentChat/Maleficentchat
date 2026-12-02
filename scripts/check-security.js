@@ -69,6 +69,11 @@ assert.ok(server.includes("app.get('/api/dm/:peerId/search'") &&
   "private-message search must use a parameterized SQL query");
 assert.ok(server.includes("app.get('/api/wall/friends'"),
   "friends-only Shadow Feed endpoint must exist");
+assert.ok(server.includes('SELECT room_id FROM room_members WHERE user_id=$1') &&
+  server.includes('memberRoomIds.has(String(r.id))'),
+  "existing secret-room members must continue seeing their rooms after returning without an invite link");
+assert.doesNotMatch(server, /app\.get\(["']\/api\/dm\/unread-count["'].*?\+['"]%['"]\]\);/s,
+  "the private-message unread-count route must not contain a malformed duplicate search fragment");
 assert.match(fs.readFileSync("public/app.js", "utf8"), /voiceRecorderBound[\s\S]*getUserMedia/,
   "voice-note recording must request microphone access through the browser API");
 
