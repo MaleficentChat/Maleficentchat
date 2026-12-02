@@ -382,6 +382,18 @@ assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), 
   /reserveRoomSlowMode\(u,r\)/,
   "room message delivery must enforce slow mode on the server");
 
+const stealStart=server.indexOf('if(canonicalCommand==="steal"){');
+const stealEnd=server.indexOf('if(canonicalCommand==="welcome"){',stealStart);
+assert.ok(stealStart>=0&&stealEnd>stealStart,"the /steal command must exist for wallet consistency checks");
+const stealSource=server.slice(stealStart,stealEnd);
+assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
+  "the /steal command must lock both wallet rows in a stable order and commit both balance changes together");
+assert.match(stealSource,/const MAX_GOLD=2147483647/,"the /steal command must respect PostgreSQL's INT Gold limit");
+assert.doesNotMatch(stealSource,/Number\(target\.gold\)|Number\(u\.gold\)/,
+  "the /steal command must not calculate wallet changes from stale in-memory balances");
+assert.match(stealSource,/Refresh cached balances only after the two-account transaction commits/,
+  "the /steal command must update in-memory balances only after its transaction commits");
+
 const messageHelperStart = server.indexOf("async function getStoredRoomMessage(messageId){");
 const messageHelperEnd = server.indexOf('app.patch("/api/messages/:id"', messageHelperStart);
 assert.ok(messageHelperStart >= 0 && messageHelperEnd > messageHelperStart, "durable message helpers must exist");
