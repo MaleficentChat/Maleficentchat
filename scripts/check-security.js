@@ -81,9 +81,9 @@ const accountEditorEnd = activeClient.indexOf("function openAccountUploadMenu(ta
 assert.ok(accountEditorStart >= 0 && accountEditorEnd > accountEditorStart,
   "the account editor must expose its own action list");
 const accountEditorSource = activeClient.slice(accountEditorStart, accountEditorEnd);
-assert.match(accountEditorSource, /title:'Remove profile picture'[\\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove profile picture'[\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
   "the Edit account menu must expose picture removal to the owner and authorized staff on lower-ranked profiles");
-assert.match(accountEditorSource, /title:'Remove background'[\\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove background'[\s\\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
   "the Edit account menu must expose background removal to the owner and authorized staff on lower-ranked profiles");
 assert.match(accountEditorSource, /removeProfilePicture'[\s\S]*deleteStaffProfileMedia\(user,'avatar'\)/);
 assert.match(accountEditorSource, /removeProfileBackground'[\s\S]*deleteStaffProfileMedia\(user,'banner'\)/);
@@ -951,14 +951,14 @@ const accountModificationEnd=server.indexOf("app.patch('/api/staff/user/:id/prof
 assert.ok(accountModificationStart>=0&&accountModificationEnd>accountModificationStart,"staff profile modification middleware must exist");
 const accountModificationSource=server.slice(accountModificationStart,accountModificationEnd);
 assert.ok(accountModificationSource.includes("canAccessStaffTarget(actor,target)"),"profile/avatar/banner changes must use strict staff-target access");
-assert.doesNotMatch(accountModificationSource,/rankOrder\\s*\\[\\s*target\\.rank\\s*\\]/,"profile modification must not compare raw target rank keys");
+assert.doesNotMatch(accountModificationSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"profile modification must not compare raw target rank keys");
 
 const staffPasswordStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
 const staffPasswordEnd=server.indexOf("app.get('/api/staff/user/:id/email-history'",staffPasswordStart);
 assert.ok(staffPasswordStart>=0&&staffPasswordEnd>staffPasswordStart,"staff password route must exist");
 const staffPasswordSource=server.slice(staffPasswordStart,staffPasswordEnd);
 assert.ok(staffPasswordSource.includes("canAccessStaffTarget(actor,target)"),"staff password changes must use strict staff-target access");
-assert.doesNotMatch(staffPasswordSource,/rankOrder\\s*\\[\\s*target\\.rank\\s*\\]/,"staff password changes must not compare raw target rank keys");
+assert.doesNotMatch(staffPasswordSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"staff password changes must not compare raw target rank keys");
 
 const staffEmailHistoryStart=server.indexOf("app.get('/api/staff/user/:id/email-history'");
 const staffEmailStart=server.indexOf("app.patch('/api/staff/user/:id/email'",staffEmailHistoryStart);
@@ -968,5 +968,5 @@ const staffEmailHistorySource=server.slice(staffEmailHistoryStart,staffEmailStar
 const staffEmailSource=server.slice(staffEmailStart,staffRankStart);
 assert.ok(staffEmailHistorySource.includes("canAccessStaffTarget(actor,target)"),"staff email-history reads must use strict staff-target access");
 assert.ok(staffEmailSource.includes("canAccessStaffTarget(actor,target)"),"staff email changes must use strict staff-target access");
-assert.doesNotMatch(staffEmailHistorySource+staffEmailSource,/rankOrder\\s*\\[\\s*target\\.rank\\s*\\]/,"staff email endpoints must not compare raw target rank keys");
+assert.doesNotMatch(staffEmailHistorySource+staffEmailSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"staff email endpoints must not compare raw target rank keys");
 console.log("Staff account-modification hierarchy regression checks passed.");
