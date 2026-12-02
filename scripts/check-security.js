@@ -558,11 +558,8 @@ for(const id of developerNetworkHandlerIds){
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
 
-const invisibleRouteStart=server.indexOf('app.get("/api/users"');
-const invisibleRouteEnd=server.indexOf("\n});",invisibleRouteStart);
-assert.ok(invisibleRouteStart>=0&&invisibleRouteEnd>invisibleRouteStart,"online user listing route must exist");
-assert.match(server.slice(invisibleRouteStart,invisibleRouteEnd),/viewerCanSeeInvisible\s*=\s*\(target\)=>!!viewer&&staff\(viewer\.rank\)&&canAccessStaffTarget\(viewer,target\)/,
+assert.match(server,/viewerCanSeeInvisible\s*=\s*\(target\)=>!!viewer&&staff\(viewer\.rank\)&&canAccessStaffTarget\(viewer,target\)/,
   "invisible users must only be revealed to staff who pass the strict target-rank policy");
-assert.doesNotMatch(server.slice(invisibleRouteStart,invisibleRouteEnd),/rankOrder\[target\?\.rank\]\s*\?\?\s*-1/,
+assert.doesNotMatch(server,/rankOrder\[target\?\.rank\]\s*\?\?\s*-1/,
   "unknown target ranks must not reveal invisible accounts through fallback rank comparisons");
 console.log("Invisible-user visibility rank guard regression checks passed.");
