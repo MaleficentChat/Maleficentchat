@@ -7551,9 +7551,9 @@ app.post(
     let fromGold,toGold;
     try{
       await client.query("BEGIN");
+      await client.query("SELECT id FROM users WHERE id IN ($1,$2) ORDER BY id FOR UPDATE",[Number(u.id),Number(v.id)]);
       const recentGifts=await client.query("SELECT COUNT(*)::int AS count FROM wallet_transactions WHERE sender_id=$1 AND currency='GOLD' AND type='TRANSFER' AND note='Gold gift' AND created_at>NOW()-INTERVAL '1 hour'",[Number(u.id)]);
       if(Number(recentGifts.rows[0]?.count||0)>=10){await client.query("ROLLBACK");return res.status(429).json({error:"Gold gift limit reached. Please try again later."});}
-      await client.query("SELECT id FROM users WHERE id IN ($1,$2) ORDER BY id FOR UPDATE",[Number(u.id),Number(v.id)]);
       const debit=await client.query(
         "UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0) >= $1 RETURNING gold",
         [amount,Number(u.id)]
