@@ -4024,30 +4024,24 @@ app.post(
   "/api/messages/:id/save",
   auth,
   featureAllowed("save_message"),
-  (req,res)=>{
+  async(req,res)=>{
     const u=current(req);
-
-    u.saved??=[];
-
-    u.saved.includes(
-      req.params.id
-    )
-      ?u.saved=
-        u.saved.filter(
-          x=>x!==req.params.id
-        )
-      :u.saved.push(
-        req.params.id
-      );
-
-    save();
-
-    res.json({
-      saved:
-        u.saved.includes(
-          req.params.id
-        )
-    });
+    try{
+      const message=await getStoredRoomMessage(req.params.id);
+      if(!message||message.deleted)return res.status(404).json({error:"Message not found."});
+      const room=db.rooms.find(item=>String(item.id)===String(message.roomId));
+      if(!room)return res.status(404).json({error:"Room not found."});
+      if(!requirePrivateRoomAccess(req,res,room,u))return;
+      u.saved=Array.isArray(u.saved)?u.saved:[];
+      const messageId=String(message.id);
+      const alreadySaved=u.saved.some(value=>String(value)===messageId);
+      u.saved=alreadySaved?u.saved.filter(value=>String(value)!==messageId):[...u.saved,message.id];
+      save();
+      res.json({saved:!alreadySaved});
+    }catch(error){
+      console.error("Saved room message update failed:",error);
+      res.status(500).json({error:"Could not update the saved message."});
+    }
   }
 );
 
