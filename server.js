@@ -2355,6 +2355,7 @@ app.delete(
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
   const actorRank=rankSystem.normalize(actor?.rank);
+  if(!featureGrantAllowed(actor,"delete_accounts"))return res.status(403).json({error:"Account deletion permission has not been granted."});
   if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
     return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
   }
@@ -6903,7 +6904,7 @@ app.get('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
   if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   db.settings ||= {};db.settings.user_feature_blocks ||= {};
   res.json({user:{id:target.id,username:target.username},features:USER_BLOCKABLE_FEATURES,blocked:db.settings.user_feature_blocks[String(target.id)]||{}});
 });
@@ -6911,7 +6912,7 @@ app.put('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
   if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   const incoming=req.body?.blocked;
   if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))return res.status(400).json({error:'Provide a feature block list.'});
   const allowed=new Set(USER_BLOCKABLE_FEATURES.map(f=>f.key));
