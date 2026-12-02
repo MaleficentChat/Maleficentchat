@@ -1008,3 +1008,16 @@ assert.ok(uploadRoute.includes("if(!isParticipant)return res.sendStatus(404)"),"
 assert.ok(uploadRoute.includes("presentedVersion!==Number(version.rows[0].auth_token_version||0)"),"private-message media access must respect revoked authentication versions");
 assert.ok(uploadRoute.includes('isPrivateMessageMedia?"private, no-store"'),"private-message media must not be stored in shared caches");
 console.log("Private-message attachment access regression checks passed.");
+
+
+// Logout-all revokes signed tokens as well as persisted sessions.
+const logoutAllStart=server.indexOf("app.post('/api/security/logout-all'");
+const logoutAllEnd=server.indexOf('\n});',logoutAllStart);
+assert.ok(logoutAllStart>=0&&logoutAllEnd>logoutAllStart,"logout-all endpoint must exist");
+const logoutAllRoute=server.slice(logoutAllStart,logoutAllEnd);
+assert.ok(logoutAllRoute.includes("UPDATE users SET auth_token_version=auth_token_version+1"),"logout-all must revoke every previously issued signed token");
+assert.ok(logoutAllRoute.includes("DELETE FROM user_sessions WHERE sess->>'userId'=$1"),"logout-all must delete persisted login sessions for the account");
+assert.ok(logoutAllRoute.includes('io.in("user:"+u.id).disconnectSockets(true)'),"logout-all must disconnect the account's active sockets");
+assert.ok(logoutAllRoute.includes('res.clearCookie("mc_auth"'),"logout-all must clear the current authentication cookie");
+assert.ok(logoutAllRoute.includes("return res.status(500)"),"logout-all must report cleanup failures rather than claim success");
+console.log("Logout-all credential revocation regression checks passed.");
