@@ -7042,7 +7042,7 @@ app.patch(
 app.patch(
   "/api/owner/user/:id/gold",
   ownerOnly,
-  (req,res)=>{
+  async(req,res)=>{
     const v=findUser(
       req.params.id
     );
