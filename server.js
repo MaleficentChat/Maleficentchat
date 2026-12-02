@@ -4890,8 +4890,10 @@ app.post(
   async (req,res)=>{
     const actor=current(req);
 
-    const action=req.params.action.toUpperCase();
-    const permission={MUTE:"can_mute",UNMUTE:"can_mute",KICK:"can_kick",REVOKE_KICK:"can_kick",BAN:"can_ban",REVOKE_BAN:"can_ban",WARN:"can_warn"}[action];
+    const action=String(req.params.action||"").toUpperCase();
+    const moderationPermissions={MUTE:"can_mute",UNMUTE:"can_mute",REVOKE_MUTE:"can_mute",KICK:"can_kick",REVOKE_KICK:"can_kick",BAN:"can_ban",REVOKE_BAN:"can_ban",WARN:"can_warn"};
+    if(!Object.prototype.hasOwnProperty.call(moderationPermissions,action))return res.status(400).json({error:"Unknown moderation action."});
+    const permission=moderationPermissions[action];
     const explicit=permission?userFeatureGrant(actor,permission):null;
     if(explicit===false || (explicit!==true&&!hasFeature(actor,"moderate_user"))){
       return res.status(403).json({
