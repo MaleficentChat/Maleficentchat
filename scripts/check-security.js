@@ -837,3 +837,12 @@ assert.match(server,/req\.session\.regenerate[\s\S]*?registrationSessionReady[\s
 assert.match(server,/req\.session\.regenerate[\s\S]*?loginSessionReady[\s\S]*?req\.session\.userId=u\.id/);
 assert.match(server,/if\(!loginSessionReady\)return res\.json\(loginResponse\)/);
 assert.match(server,/if\(!registrationSessionReady\)return res\.json\(registrationResponse\)/);
+
+
+const uploadMiddlewareStart=server.indexOf("upload.single=(field)=>");
+const uploadMiddlewareEnd=server.indexOf("\nfunction visibleRoomOnlineCount",uploadMiddlewareStart);
+assert.ok(uploadMiddlewareStart>=0&&uploadMiddlewareEnd>uploadMiddlewareStart,"central upload middleware must exist");
+const uploadMiddlewareSource=server.slice(uploadMiddlewareStart,uploadMiddlewareEnd);
+assert.match(uploadMiddlewareSource,/res\\.once\\(["']finish["']/,"upload middleware must clean files after the response completes");
+assert.match(uploadMiddlewareSource,/res\\.statusCode>=400/,"rejected uploads must be cleaned up");
+assert.match(uploadMiddlewareSource,/discardUploadedMedia\\(req\\.file\\)/,"rejected uploads must remove both stored media and disk copies");
