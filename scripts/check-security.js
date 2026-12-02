@@ -1080,8 +1080,8 @@ console.log("Atomic report submission throttling regression checks passed.");
 
 // One-to-one WebRTC calls must enforce the same private-message entitlement and
 // user feature-block policy at invitation, acceptance, and every signal relay.
-assert.match(server,/registerCallSignaling\\(\\{io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:/);
-assert.match(callSignaling,/const privateMessagingAllowed=user=>!!user&&hasFeature\\(user,"private_messages"\\)&&!isUserFeatureBlocked\\(user,"private_messages"\\)/);
+assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
+assert.ok(callSignaling.includes('const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");'),"call signaling must use both rank entitlement and per-user PM blocks");
 const callInviteRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:invite"'),callSignaling.indexOf('socket.on("call:respond"'));
 const callRespondRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:respond"'),callSignaling.indexOf('socket.on("call:signal"'));
 const callSignalRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:signal"'),callSignaling.indexOf('socket.on("call:end"'));
