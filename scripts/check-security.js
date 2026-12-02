@@ -626,3 +626,15 @@ assert.ok(auditHistoryRoute.includes('hasRank(actor,"ADMIN")'),
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
   "staff audit-history must enforce audit_log_access");
 console.log("Dedicated audit-log access grant check passed.");
+
+
+// GIF sending must charge and persist its message in one transaction.
+const gifSendStart=server.indexOf("app.post('/api/rooms/:id/gif'");
+const gifSendNext=server.indexOf("app.post('/api/rooms/:id/youtube'",gifSendStart);
+assert.ok(gifSendStart>=0&&gifSendNext>gifSendStart,"GIF send route must exist");
+const gifSendSource=server.slice(gifSendStart,gifSendNext);
+assert.ok(gifSendSource.includes("await client.query('BEGIN')"),"GIF charge and message insert must share a transaction");
+assert.ok(gifSendSource.includes("UPDATE users SET gold=COALESCE(gold,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=$1 RETURNING gold"),"GIF sends must debit atomically only when sufficient");
+assert.ok(gifSendSource.includes("await client.query('COMMIT')"),"GIF sends must commit only after message persistence");
+assert.ok(gifSendSource.includes("Your Gold was not charged"),"GIF failures must explain that the charge was rolled back");
+assert.ok(gifSendSource.indexOf("u.gold=updatedGold")>gifSendSource.indexOf("await client.query('COMMIT')"),"cached Gold must update only after commit");
