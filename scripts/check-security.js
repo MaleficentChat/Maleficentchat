@@ -557,3 +557,10 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Group voice/music socket access revalidates current room authorization; only actual voice members can leave.
+const callSignaling=fs.readFileSync("call-signaling.js","utf8");
+assert.match(server,/registerCallSignaling\(\{io,findUser,privateMessagesBlocked,verifyRoomJoinToken,findRoom:roomId=>db\.rooms\.find/);
+assert.match(callSignaling,/const room=typeof findRoom==='function'\?findRoom\(roomId\):null[\s\S]*verifyRoomJoinToken\(socket\.data\.roomJoinToken,user\.id,room\)/);
+assert.match(callSignaling,/if\(!session\.members\.has\(userId\)\|\|!socket\.rooms\.has\(voiceRoomName\(roomId\)\)\)continue/);
