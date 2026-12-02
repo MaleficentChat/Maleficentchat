@@ -557,3 +557,14 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Audit-history API must enforce its dedicated configurable grant.
+const auditHistoryStart=server.indexOf('app.get("/api/staff/system-center/audit"');
+assert.ok(auditHistoryStart>=0,"staff audit-history route must exist");
+const auditHistoryRoute=server.slice(auditHistoryStart,auditHistoryStart+500);
+assert.ok(auditHistoryRoute.includes('hasRank(actor,"ADMIN")'),
+  "staff audit-history must retain its Admin minimum rank");
+assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
+  "staff audit-history must enforce audit_log_access");
+console.log("Dedicated audit-log access grant check passed.");
