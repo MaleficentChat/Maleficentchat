@@ -41,7 +41,7 @@ assert.match(server, /Persist first: never tell the client a receipt was saved i
   "read receipts must only update in-memory state after PostgreSQL succeeds");
 assert.match(server, /app\.post\(\s*"\/api\/gold\/gift",[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?COALESCE\(gold,0\) >= \$1[\s\S]*?await client\.query\("COMMIT"\)/,
   "gold transfers must use a transaction and prevent overspending");
-assert.match(server, /GOLD_SENT[\s\S]*GOLD_RECEIVED/,
+assert.match(server, /WALLET_TRANSFER_SENT[\s\S]*WALLET_TRANSFER_RECEIVED/,
   "gold transfer history must record both sender and receiver entries");
 
 assert.match(database, /equippedCosmetics/,
