@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const server = fs.readFileSync("server.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
+const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
 
 assert.match(server, /process\.env\.NODE_ENV\s*===\s*["']production["']/,
   "production must enforce an explicit session secret");
@@ -37,7 +38,7 @@ assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save 
   "private-message read receipts must be access-checked and report persistence failures");
 assert.match(server, /Persist first: never tell the client a receipt was saved if PostgreSQL failed/,
   "read receipts must only update in-memory state after PostgreSQL succeeds");
-assert.match(server, /app\.post\(\s*"\/api\/gold\/gift",[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?gold >= \$1[\s\S]*?await client\.query\("COMMIT"\)/,
+assert.match(server, /app\.post\(\s*"\/api\/gold\/gift",[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?COALESCE\(gold,0\) >= \$1[\s\S]*?await client\.query\("COMMIT"\)/,
   "gold transfers must use a transaction and prevent overspending");
 assert.match(server, /GOLD_SENT[\s\S]*GOLD_RECEIVED/,
   "gold transfer history must record both sender and receiver entries");
@@ -633,10 +634,10 @@ const roomRewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Num
 const roomRewardEnd=server.indexOf("// Push is best-effort",roomRewardStart);
 assert.ok(roomRewardStart>=0&&roomRewardEnd>roomRewardStart,"room-message reward persistence must exist");
 const roomRewardSource=server.slice(roomRewardStart,roomRewardEnd);
-assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,COALESCE(gold,0)::bigint)+$2)::int"),"room-message Gold rewards must increment the PostgreSQL balance atomically with a safe upper bound");
-assert.ok(roomRewardSource.includes("RETURNING gold"),"room-message reward persistence must return the authoritative balance");
+assert.ok(roomRewardSource.includes("gold=LEAST(2147483647::bigint,GREATEST(0,wallet.old_gold::bigint)+$2)::int"),"room-message Gold rewards must increment the PostgreSQL balance atomically with a safe upper bound");
+assert.ok(roomRewardSource.includes("RETURNING u.gold"),"room-message reward persistence must return the authoritative balance");
 assert.ok(!roomRewardSource.includes("SET gold=$2"),"room-message rewards must never overwrite a newer wallet balance from stale memory");
-assert.ok(roomRewardSource.includes("if(progressResult.rowCount)u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the returned database balance");
+assert.ok(roomRewardSource.includes("u.gold=Number(progressResult.rows[0].gold||0)"),"the in-memory Gold balance must update only from the committed database balance");
 
 
 // GIF sends must charge and persist their message in one transaction.
@@ -668,3 +669,59 @@ const snapshotStart=database.indexOf("UPDATE users AS u SET ");
 const snapshotEnd=database.indexOf("WHERE u.id=x.id",snapshotStart);
 const snapshotSql=database.slice(snapshotStart,snapshotEnd);
 assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart&&!snapshotSql.includes("gold=x.gold")&&!snapshotSql.includes("diamonds=x.diamonds"),"routine snapshots must not update Gold or Diamond columns");
+
+
+// Wallet-changing routes must serialize updates and write ledger entries atomically.
+const abrStart=server.indexOf('if(canonicalCommand==="abrakadabra"){');
+const abrEnd=server.indexOf('if(canonicalCommand==="bank"){',abrStart);
+const abrSource=server.slice(abrStart,abrEnd);
+assert.ok(abrSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&abrSource.includes("'ABRAKADABRA'"),"Abrakadabra must lock and ledger its wallet update");
+assert.ok(abrSource.includes("Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0))"),"Abrakadabra must preserve its existing 1,000,000 Gold cap");
+const dailyStart=server.indexOf("app.post('/api/daily/claim'");
+const dailyEnd=server.indexOf("app.post('/api/wallet/reward'",dailyStart);
+const dailySource=server.slice(dailyStart,dailyEnd);
+assert.ok(dailySource.includes("2147483647-$1")&&dailySource.includes("'DAILY_REWARD'"),"daily rewards must cap Gold and write the ledger atomically");
+const ownerGoldStart=server.indexOf('app.patch(\n  "/api/owner/user/:id/gold"');
+const ownerGoldEnd=server.indexOf("app.patch('/api/owner/user/:id/diamonds'",ownerGoldStart);
+const ownerGoldSource=server.slice(ownerGoldStart,ownerGoldEnd);
+assert.ok(ownerGoldSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&ownerGoldSource.includes("'OWNER_EDIT'"),"Owner Gold edits must lock and ledger balance changes");
+const ownerDiaStart=server.indexOf("app.patch('/api/owner/user/:id/diamonds'");
+const ownerDiaEnd=server.indexOf("app.patch('/api/owner/user/:id/progress'",ownerDiaStart);
+assert.ok(server.slice(ownerDiaStart,ownerDiaEnd).includes("'ADMIN_BALANCE_SET'"),"Owner Diamond edits must record balance history");
+const giftStart=server.indexOf("app.post('/api/users/:id/gifts'");
+const giftEnd=server.indexOf("app.patch('/api/users/me/gift-visibility'",giftStart);
+const giftSource=server.slice(giftStart,giftEnd);
+assert.ok(giftSource.includes("PROFILE_GIFT")&&giftSource.includes("RETURNING gold"),"Profile gifts must debit Gold and ledger it atomically");
+const rewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage");
+const rewardEnd=server.indexOf("// Push is best-effort",rewardStart);
+const rewardSource=server.slice(rewardStart,rewardEnd);
+assert.ok(rewardSource.includes("MESSAGE_REWARD")&&rewardSource.includes('await rewardClient.query("COMMIT")'),"Room-message rewards must ledger the capped Gold credit in their transaction");
+
+
+// Direct Gold gifts must lock both accounts, cap recipient balance, and ledger both sides.
+const goldGiftStart=server.indexOf('app.post(\n  "/api/gold/gift"');
+const goldGiftEnd=server.indexOf("// Passive gold collection",goldGiftStart);
+const goldGiftSource=server.slice(goldGiftStart,goldGiftEnd);
+assert.ok(goldGiftSource.includes("ORDER BY id FOR UPDATE"),"Gold gifts must lock both accounts in a stable order");
+assert.ok(goldGiftSource.includes("2147483647-$1"),"Gold gifts must prevent recipient integer overflow");
+assert.ok(goldGiftSource.includes("GOLD_GIFT_SENT")&&goldGiftSource.includes("GOLD_GIFT_RECEIVED"),"Gold gifts must ledger both sides of the transfer");
+
+
+// Currency sharing must cap recipient balances and write Gold ledger history.
+const walletTransferStart=server.indexOf("async function walletTransferHandler(req,res){");
+const walletTransferEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",walletTransferStart);
+const walletTransferSource=server.slice(walletTransferStart,walletTransferEnd);
+assert.ok(walletTransferSource.includes("const maxBalance=currency==='DIAMONDS'?'9223372036854775807':'2147483647'"),"wallet transfers must enforce currency-specific storage limits");
+assert.ok(walletTransferSource.includes("WALLET_TRANSFER_SENT")&&walletTransferSource.includes("WALLET_TRANSFER_RECEIVED"),"Gold wallet transfers must ledger both sides");
+
+
+// Diamond Store credits must guard the BIGINT balance limit.
+assert.ok(diamondStore.includes("COALESCE(diamonds,0)<=9223372036854775807-$1"),"Diamond Store credits must reject overflow before granting Diamonds");
+
+
+// Staff wallet rewards must reject balance overflow and ledger Gold credits.
+const staffRewardStart=server.indexOf("app.post('/api/wallet/reward'");
+const staffRewardEnd=server.indexOf("app.get('/api/account/export'",staffRewardStart);
+const staffRewardSource=server.slice(staffRewardStart,staffRewardEnd);
+assert.ok(staffRewardSource.includes("const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807'"),"staff rewards must apply the correct wallet storage limit");
+assert.ok(staffRewardSource.includes("gold_ledger")&&staffRewardSource.includes("STAFF_REWARD"),"staff Gold rewards must write the ledger in the same transaction");
