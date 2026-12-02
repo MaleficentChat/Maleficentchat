@@ -6883,12 +6883,12 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   if(!target) return res.status(404).json({error:'User not found'});
   if(!hasFeature(actor,'manage_staff_accounts')) return res.status(403).json({error:`Staff account management requires ${featureRank('manage_staff_accounts')} or higher.`});
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
-  if(rankOrder[target.rank] >= rankOrder[actor.rank] && target.id!==actor.id) return res.status(403).json({error:'You cannot manage an equal or higher rank.'});
+  if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You may only manage accounts ranked below you. The permanent owner and Developer are protected.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
     if(db.users.some(x=>x.id!==target.id && x.username.toLowerCase()===nu.toLowerCase())) return res.status(409).json({error:'Username already exists.'});
-    if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username==='Maleficent') return res.status(403).json({error:'Developer account is protected.'});
+    if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username===DEFAULT_OWNER) return res.status(403).json({error:'Developer account is protected.'});
     const previousUsername=target.username;
     target.usernameHistory ||= []; target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username}); target.username=nu;
     systemNotice(`@${previousUsername} has changed name to @${nu}.`);
