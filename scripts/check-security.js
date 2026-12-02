@@ -557,3 +557,16 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+const ownerFeatureGrantStart=server.indexOf("app.put('/api/owner/feature-grants'");
+const ownerFeatureGrantEnd=server.indexOf("\n});",ownerFeatureGrantStart);
+assert.ok(ownerFeatureGrantStart>=0&&ownerFeatureGrantEnd>ownerFeatureGrantStart,"bulk owner feature-grant route must exist");
+const ownerFeatureGrantRoute=server.slice(ownerFeatureGrantStart,ownerFeatureGrantEnd);
+assert.match(ownerFeatureGrantRoute,/const staged=\{\.\.\.db\.settings\.feature_grants\}/,
+  "bulk feature grants must be staged separately from live permission state");
+assert.match(ownerFeatureGrantRoute,/staged\[key\]=\[\.\.\.new Set\(selected\)\]/,
+  "rank-list updates must modify only the staged permission object");
+assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settings\.feature_grants=staged/,
+  "live feature grants must update only after the database write succeeds");
+assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,
+  "invalid later entries must not leave earlier partial permission changes active");
