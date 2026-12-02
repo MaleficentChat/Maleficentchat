@@ -7374,12 +7374,27 @@ app.post('/api/reports',auth,async(req,res)=>{
   if(String(target.id)===String(reporter.id))return res.status(400).json({error:"You cannot report your own account."});
   if(!reason)return res.status(400).json({error:"Please provide a reason for this report."});
   const reportId=id(),data={id:reportId,reporter:reporter.id,reportedUserId:target.id,reason,status:"OPEN",time:Date.now(),kind:"profile"};
+  let client;
   try{
-    await pool.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
+    client=await pool.connect();
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){
+      await client.query("ROLLBACK");
+      res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
+      return res.status(429).json({error:"Report limit reached. Try again later."});
+    }
+    await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
+    await client.query("COMMIT");
     db.reports ||= [];db.reports.push(data);
     notifyStaff("report","New profile report",`@${reporter.username} reported @${target.username}.`);
     res.json({ok:true,report:data});
-  }catch(e){console.error("Profile report failed:",e);res.status(500).json({error:"Could not submit this report."});}
+  }catch(e){
+    if(client)try{await client.query("ROLLBACK");}catch(_){}
+    console.error("Profile report failed:",e?.message||e);
+    res.status(503).json({error:"Report service is temporarily unavailable."});
+  }finally{if(client)client.release();}
 });
 
 app.post("/api/report",auth,async(req,res)=>{
@@ -7388,11 +7403,30 @@ app.post("/api/report",auth,async(req,res)=>{
   if(String(reporter.id)!==String(convo.id))return res.status(403).json({error:"You can only report a private conversation you participated in."});
   if(String(reported.id)===String(convo.id))return res.status(400).json({error:"Choose the other participant as the reported user."});
   const reportId=id(), reason=cleanText(req.body.reason).slice(0,500)||"Private message report";
-  const q=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
   const data={id:reportId,reporter:reporter.id,reportedUserId:reported.id,conversationUserId:convo.id,reason,status:"OPEN",time:Date.now(),kind:"private_message"};
-  await pool.query(`INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW())`,
-    [reportId,Number(reporter.id),Number(reported.id),Number(convo.id),reason,JSON.stringify({...data,privateMessages:q.rows.map(x=>x.data)})]);
-  db.reports.push({...data,privateMessages:q.rows.map(x=>x.data)}); notifyStaff("report","New private-message report",`@${reporter.username} reported @${reported.username}.`); res.json({ok:true,report:data});
+  let client;
+  try{
+    client=await pool.connect();
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){
+      await client.query("ROLLBACK");
+      res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
+      return res.status(429).json({error:"Report limit reached. Try again later."});
+    }
+    const q=await client.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
+    await client.query(`INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW())`,
+      [reportId,Number(reporter.id),Number(reported.id),Number(convo.id),reason,JSON.stringify({...data,privateMessages:q.rows.map(x=>x.data)})]);
+    await client.query("COMMIT");
+    db.reports.push({...data,privateMessages:q.rows.map(x=>x.data)});
+    notifyStaff("report","New private-message report",`@${reporter.username} reported @${reported.username}.`);
+    res.json({ok:true,report:data});
+  }catch(error){
+    if(client)try{await client.query("ROLLBACK");}catch(_){}
+    console.error("Private-message report failed:",error?.message||error);
+    res.status(503).json({error:"Report service is temporarily unavailable."});
+  }finally{if(client)client.release();}
 });
 app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
   const u=current(req);if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
