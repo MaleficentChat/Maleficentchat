@@ -992,5 +992,5 @@ const registrationRoute=server.slice(registrationStart,registrationEnd);
 assert.ok(registrationRoute.includes("registrationAttemptsByIp.get(registrationIp)"),"registration endpoint must count attempts by client IP");
 assert.ok(registrationRoute.includes("attemptLimit=10")&&registrationRoute.includes("attemptWindow=15*60*1000"),"registration endpoint must enforce ten attempts per 15-minute window");
 assert.ok(registrationRoute.includes("res.status(429)")&&registrationRoute.includes("Retry-After"),"registration throttling must return 429 with Retry-After");
-assert.ok(registrationRoute.includes("registrationAttemptsByIp.size>5000"),"registration attempt tracking must be bounded");
+assert.ok(registrationRoute.includes("registrationAttemptsByIp.size>5000")&&registrationRoute.includes("while(registrationAttemptsByIp.size>5000)"),"registration attempt tracking must have a hard memory bound");
 console.log("Registration attempt throttling regression checks passed.");
