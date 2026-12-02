@@ -7927,8 +7927,12 @@ io.on(
       const networkDecision=await networkAccessDecision(socket.request,u);
       if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason});socket.emit("room-error",{error:networkDecision.reason});socket.disconnect(true);return;}
       if(!verifyRoomJoinToken(joinRequest?.joinToken,u.id,r)){ack({ok:false,error:"Join this room through the room access flow first."});socket.emit("room-error",{error:"Join this room through the room access flow first."});return;}
-      if(!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
-      if(!roomCapacityAvailable(u,r)){ack({ok:false,error:"This room has reached its member limit."});socket.emit("room-error",{roomId:String(roomId),error:"This room has reached its member limit."});return;}
+      // Staff are exempt from age, rank, and room-capacity restrictions. The HTTP
+      // join route already grants this access; keep the Socket.IO subscription
+      // policy aligned so it cannot immediately evict a valid staff room join.
+      const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
+      if(!isStaffAccount&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
+      if(!isStaffAccount&&!roomCapacityAvailable(u,r)){ack({ok:false,error:"This room has reached its member limit."});socket.emit("room-error",{roomId:String(roomId),error:"This room has reached its member limit."});return;}
       if(u.banned===true){ack({ok:false,error:"This account cannot join rooms."});return;}
       if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
       for(const room of socket.rooms){
