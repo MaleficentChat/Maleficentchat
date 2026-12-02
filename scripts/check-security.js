@@ -557,3 +557,10 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+// Password-change attempts are throttled and bcrypt's byte-length limit is enforced.
+assert.match(server,/const passwordChangeAttempts=new Map[\s\S]*15\*60\*1000[\s\S]*previous\.count>=5[\s\S]*status\(429\)/);
+assert.match(server,/Buffer\.byteLength\(newPassword,"utf8"\)>72[\s\S]*72 bytes or fewer/);
+assert.match(server,/try\{valid=\(u\.password[\s\S]*Password verification failed/);
+assert.match(server,/UPDATE users SET password=\$1,auth_token_version=auth_token_version\+1[\s\S]*DELETE FROM user_sessions[\s\S]*disconnectSockets/);
