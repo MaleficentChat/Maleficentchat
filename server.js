@@ -6488,7 +6488,7 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
   const purchaseClient=await pool.connect();let purchasedRow=null;
   try{
     await purchaseClient.query("BEGIN");
-    const purchased=await purchaseClient.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN rank='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3 AND rank='member' AND COALESCE(gold,0)>=$2 RETURNING gold,vip_expires_at`,[plan.interval,plan.price,Number(u.id)]);
+    const purchased=await purchaseClient.query(`UPDATE users SET gold=gold-$2,rank='verified',vip_expires_at=CASE WHEN LOWER(rank)='verified' AND vip_expires_at>NOW() THEN vip_expires_at+($1::interval) ELSE NOW()+($1::interval) END WHERE id=$3 AND LOWER(rank)='member' AND COALESCE(gold,0)>=$2 RETURNING gold,vip_expires_at`,[plan.interval,plan.price,Number(u.id)]);
     if(!purchased.rowCount){await purchaseClient.query("ROLLBACK");return res.status(400).json({error:"Not enough Gold or your account rank changed. Refresh and try again."});}
     purchasedRow=purchased.rows[0];
     await purchaseClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'VERIFIED_PURCHASE',$2,$3,$4)",[Number(u.id),-plan.price,Number(purchasedRow.gold||0),`Purchased Verified rank for ${plan.days} days`]);
