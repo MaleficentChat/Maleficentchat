@@ -800,4 +800,5 @@ const goldGiftRoute=server.slice(goldGiftStart,goldGiftEnd);
 assert.match(goldGiftRoute,/const amount=Number\(req\.body\.amount\)[\s\S]*Number\.isSafeInteger\(amount\)/,"Gold gifts must reject fractional amounts");
 assert.match(goldGiftRoute,/wallet_transactions WHERE sender_id=\$1 AND currency='GOLD' AND type='TRANSFER' AND note='Gold gift'[\s\S]*INTERVAL '1 hour'/,"Gold gifts must enforce a rolling hourly sender limit");
 assert.match(goldGiftRoute,/recentGifts[\s\S]*>=10[\s\S]*status\(429\)/,"Gold gift limit must reject excess requests");
+assert.match(goldGiftRoute,/SELECT id FROM users WHERE id IN \(\$1,\$2\) ORDER BY id FOR UPDATE[\s\S]*recentGifts/,"Gold gift rate-limit checks must run after locking the sender wallet to prevent concurrent bypasses");
 assert.match(goldGiftRoute,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*COMMIT/,"Gold gift transfer and ledger history must remain in one transaction");
