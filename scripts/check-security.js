@@ -51,6 +51,8 @@ assert.match(server, /SELECT gold FROM users WHERE id=\$1 FOR UPDATE[\s\S]*?ABRA
   "Abrakadabra must lock the authoritative balance and commit its ledger atomically");
 assert.match(server, /gold=COALESCE\(gold,0\)\+\$1,xp=COALESCE\(xp,0\)\+\$2,diamonds=COALESCE\(diamonds,0\)\+\$3[\s\S]*?DAILY_REWARD/,
   "daily rewards must credit wallet balances and their history in one transaction");
+assert.match(server, /MESSAGE_REWARD[\s\S]*?await rewardClient\.query\("COMMIT"\)/,
+  "room-message Gold rewards must be persisted with their ledger entry atomically");
 assert.match(server, /DIAMOND_CONVERSION[\s\S]*?await client\.query\('COMMIT'\)/,
   "Diamond conversion must record the Gold credit before committing");
 assert.match(server, /STAFF_REWARD[\s\S]*?gold_ledger[\s\S]*?await client\.query\('COMMIT'\)/,
