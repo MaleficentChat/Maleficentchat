@@ -932,3 +932,12 @@ assert.match(server,/viewerCanSeeInvisible\s*=\s*\(target\)=>!!viewer&&staff\(vi
 assert.doesNotMatch(server,/rankOrder\[target\?\.rank\]\s*\?\?\s*-1/,
   "unknown target ranks must not reveal invisible accounts through fallback rank comparisons");
 console.log("Invisible-user visibility rank guard regression checks passed.");
+ 
+const ipInsightsStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
+const ipInsightsEnd=server.indexOf("\n});",ipInsightsStart);
+assert.ok(ipInsightsStart>=0&&ipInsightsEnd>ipInsightsStart,"staff IP insights endpoint must exist");
+assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\(actor,target\)/,
+  "staff IP insights must fail closed for unknown or equal/higher-ranked targets");
+const profileEmailIndex=server.indexOf("email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))");
+assert.ok(profileEmailIndex>=0,"profile email disclosure must use centralized strict staff-target access");
+console.log("Sensitive staff IP-insights and profile-email rank guard regression checks passed.");
