@@ -20,7 +20,7 @@ const {registerCallSignaling}=require("./call-signaling");
 const {validateMediaFile}=require("./media-validation");
 
 const {initDB,loadState,persistState,pool}=require("./db");
-const {initSocialFeatureTables,registerSocialFeatureRoutes}=require("./social-features");
+const {initMediaVaultTable,registerMediaVaultRoutes}=require("./media-vault");
 let firebaseAdminApp=null;
 function getFirebaseAdmin(){
   if(firebaseAdminApp)return firebaseAdminApp;
@@ -1184,7 +1184,7 @@ async function auth(req,res,next){
 
   next();
 }
-registerSocialFeatureRoutes({app,auth,current,pool,storeMediaBuffer,hasFeature,getState:()=>db});
+registerMediaVaultRoutes({app,auth,current,pool});
 
 async function persistUnderConstructionSetting(setting){
   // Persist independently of the legacy whole-state snapshot so Render restarts
@@ -5221,7 +5221,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
     if(Array.isArray(value)){value.forEach(collectUploads);return;}
     if(typeof value==="object")Object.values(value).forEach(collectUploads);
   };
-  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,confessionReports:0,wallPosts:0,wallComments:0,wallReactions:0,wallSaves:0,wallReportHistory:0,media:0};
+  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,wallPosts:0,wallComments:0,wallReactions:0,wallSaves:0,wallReportHistory:0,media:0};
   try{
     await client.query("BEGIN");
     const [roomData,dmData,evidenceData,reportData,wallMedia]=await Promise.all([
@@ -5240,7 +5240,6 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
     counts.privateMessages=Number((await client.query("DELETE FROM private_messages")).rowCount||0);
     counts.clearedRoomRecords=Number((await client.query("DELETE FROM room_clear_evidence")).rowCount||0);
     counts.reports=Number((await client.query("DELETE FROM reports")).rowCount||0);
-    counts.confessionReports=Number((await client.query("DELETE FROM social_confession_reports")).rowCount||0);
     counts.wallReactions=Number((await client.query("DELETE FROM wall_post_reactions")).rowCount||0);
     counts.wallSaves=Number((await client.query("DELETE FROM wall_post_saves")).rowCount||0);
     counts.wallComments=Number((await client.query("DELETE FROM wall_comments")).rowCount||0);
@@ -8777,7 +8776,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
   try {
     await initDB();
     await ensureNameStickerSchema();
-    await initSocialFeatureTables(pool);
+    await initMediaVaultTable(pool);
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
