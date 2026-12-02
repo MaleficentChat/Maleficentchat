@@ -6803,7 +6803,10 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     daily_reward_gold:Math.max(0,Number(b.dailyRewardGold??db.settings.daily_reward_gold??25)),
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15))
   };
-  for(const [k,v] of Object.entries(vals)) await pool.query(`INSERT INTO settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[k,JSON.stringify(v)]);
+  const settingEntries=Object.entries(vals);
+  if(settingEntries.length){
+    await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
+  }
   if(b.featureGrants) {
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
