@@ -5749,21 +5749,25 @@ app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
 });
 
 /* Staff applications persist in PostgreSQL so submissions survive redeploys. */
+let staffApplicationsTableInitialization=null;
 async function ensureStaffApplicationsTable(){
-  await pool.query(`CREATE TABLE IF NOT EXISTS staff_applications(
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    username TEXT NOT NULL,
-    display_name TEXT NOT NULL DEFAULT '',
-    requested_rank TEXT NOT NULL,
-    activity TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    experience TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'PENDING',
-    reviewed_by BIGINT,
-    reviewed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-  )`);
+  if(!staffApplicationsTableInitialization){
+    staffApplicationsTableInitialization=pool.query(`CREATE TABLE IF NOT EXISTS staff_applications(
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL,
+      username TEXT NOT NULL,
+      display_name TEXT NOT NULL DEFAULT '',
+      requested_rank TEXT NOT NULL,
+      activity TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      experience TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      reviewed_by BIGINT,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`).catch(error=>{staffApplicationsTableInitialization=null;throw error;});
+  }
+  await staffApplicationsTableInitialization;
 }
 app.get('/api/staff-applications/mine',auth,async(req,res)=>{
   try{
