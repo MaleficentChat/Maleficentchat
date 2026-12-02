@@ -626,3 +626,15 @@ assert.ok(auditHistoryRoute.includes('hasRank(actor,"ADMIN")'),
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
   "staff audit-history must enforce audit_log_access");
 console.log("Dedicated audit-log access grant check passed.");
+
+
+// Verified rank purchases must serialize balance checks, debit, and ledger writes.
+const verifiedPurchaseStart=server.indexOf("app.post(['/api/shop/verified','/api/shop/vip']");
+const verifiedPurchaseEnd=server.indexOf("app.get('/api/bots'",verifiedPurchaseStart);
+assert.ok(verifiedPurchaseStart>=0&&verifiedPurchaseEnd>verifiedPurchaseStart,"Verified purchase endpoint must exist");
+const verifiedPurchaseRoute=server.slice(verifiedPurchaseStart,verifiedPurchaseEnd);
+assert.ok(verifiedPurchaseRoute.includes('await client.query("BEGIN")'),"Verified purchases must use a transaction");
+assert.ok(verifiedPurchaseRoute.includes("SELECT id,username,rank,gold FROM users WHERE id=$1 FOR UPDATE"),"Verified purchases must lock the account row");
+assert.ok(verifiedPurchaseRoute.includes("gold_ledger"),"Verified purchases must write the Gold ledger");
+assert.ok(verifiedPurchaseRoute.includes('await client.query("COMMIT")'),"Verified purchase and ledger must commit together");
+assert.ok(verifiedPurchaseRoute.includes("u.gold=balance;u.rank=\"VERIFIED\""),"cached rank and balance must update after commit");
