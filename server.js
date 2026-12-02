@@ -3474,7 +3474,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
       }
       // Durable wallet and staff-audit rows were written inside the transaction.
-      // Avoid save(): it snapshots every cached user and could overwrite a newer wallet update.
+      // Avoid the whole-state persistence helper: it snapshots every cached user and could overwrite a newer wallet update.
       db.moderationHistory ||= [];
       db.moderationHistory.push({id:id(),target:String(target.username),actor:String(u.id),actorUsername:String(u.username||"System"),action:"GOLD_STEAL",reason:JSON.stringify({outcome,amount,targetId:target.id}),time:Date.now(),source:"application",durationMinutes:0});
       const stealMessage={
