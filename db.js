@@ -293,6 +293,7 @@ CREATE INDEX IF NOT EXISTS wall_comments_post_created_idx ON wall_comments(post_
     DROP TABLE IF EXISTS achievement_showcase;
     DROP TABLE IF EXISTS achievements;
     UPDATE users SET profile_data=profile_data-'achievements' WHERE profile_data ? 'achievements';
+    UPDATE users SET profile_data=jsonb_set(profile_data,'{privacy}',COALESCE(profile_data->'privacy','{}'::jsonb)-'showScrapbook',true) WHERE profile_data ? 'privacy' AND profile_data->'privacy' ? 'showScrapbook';
     CREATE TABLE IF NOT EXISTS gold_ledger(
       id BIGSERIAL PRIMARY KEY,
       user_id INT REFERENCES users(id) ON DELETE CASCADE,
