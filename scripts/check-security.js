@@ -725,3 +725,12 @@ const staffRewardEnd=server.indexOf("app.get('/api/account/export'",staffRewardS
 const staffRewardSource=server.slice(staffRewardStart,staffRewardEnd);
 assert.ok(staffRewardSource.includes("const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807'"),"staff rewards must apply the correct wallet storage limit");
 assert.ok(staffRewardSource.includes("gold_ledger")&&staffRewardSource.includes("STAFF_REWARD"),"staff Gold rewards must write the ledger in the same transaction");
+
+
+// Moderation endpoints must reject unknown actions and map revoke-mute to can_mute.
+const moderationStart=server.indexOf('app.post(\n  "/api/moderation/:action"');
+const moderationEnd=server.indexOf("\\napp.",moderationStart);
+const moderationSource=server.slice(moderationStart,moderationEnd);
+assert.ok(moderationSource.includes('String(req.params.action||"").toUpperCase()'),"moderation action parsing must fail safely for missing values");
+assert.ok(moderationSource.includes('REVOKE_MUTE:"can_mute"'),"REVOKE_MUTE must require the can_mute grant");
+assert.ok(moderationSource.includes('hasOwnProperty.call(moderationPermissions,action)'),"unknown moderation actions must be rejected before target lookup");
