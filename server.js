@@ -8676,19 +8676,51 @@ app.put('/api/me/email',auth,async(req,res)=>{
     res.status(500).json({error:"Could not update email."});
   }
 });
+const PASSWORD_CHANGE_WINDOW_MS=15*60*1000;
+const PASSWORD_CHANGE_MAX_FAILURES=5;
+const PASSWORD_CHANGE_MAX_KEYS=10000;
+const passwordChangeAttempts=new Map();
 app.post('/api/password/change',auth,async(req,res)=>{
   const u=current(req),currentPassword=String(req.body.currentPassword||""),newPassword=String(req.body.newPassword||"");
+  const attemptKey=String(u.id)+":"+clientIp(req),now=Date.now();
+  let attempt=passwordChangeAttempts.get(attemptKey);
+  if(!attempt||now-attempt.startedAt>=PASSWORD_CHANGE_WINDOW_MS){
+    attempt={count:0,startedAt:now};
+    passwordChangeAttempts.delete(attemptKey);
+  }
+  if(attempt.count>=PASSWORD_CHANGE_MAX_FAILURES){
+    const retryAfter=Math.max(1,Math.ceil((PASSWORD_CHANGE_WINDOW_MS-(now-attempt.startedAt))/1000));
+    res.set("Retry-After",String(retryAfter));
+    return res.status(429).json({error:"Too many password-change attempts. Please wait before trying again."});
+  }
   if(newPassword.length<8)return res.status(400).json({error:"New password must be at least 8 characters."});
-  const valid=(u.password&&currentPassword===String(u.password))||(u.passwordHash&&await bcrypt.compare(currentPassword,String(u.passwordHash)));
-  if(!valid)return res.status(401).json({error:"Current password is incorrect."});
+  if(Buffer.byteLength(newPassword,"utf8")>72)return res.status(400).json({error:"New password must be 72 bytes or fewer."});
+  let valid=false;
+  try{
+    if(u.password&&currentPassword===String(u.password))valid=true;
+    else if(u.passwordHash&&Buffer.byteLength(currentPassword,"utf8")<=72)valid=await bcrypt.compare(currentPassword,String(u.passwordHash));
+  }catch(error){console.error("Password verification failed:",error?.message||error);}
+  if(!valid){
+    attempt.count++;
+    attempt.lastAttemptAt=now;
+    passwordChangeAttempts.delete(attemptKey);
+    if(passwordChangeAttempts.size>=PASSWORD_CHANGE_MAX_KEYS){
+      const oldestKey=passwordChangeAttempts.keys().next().value;
+      if(oldestKey!==undefined)passwordChangeAttempts.delete(oldestKey);
+    }
+    passwordChangeAttempts.set(attemptKey,attempt);
+    return res.status(401).json({error:"Current password is incorrect."});
+  }
   try{
     const hash=await bcrypt.hash(newPassword,10);
     const changed=await pool.query("UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version",[hash,Number(u.id)]);
-    u.authTokenVersion=Number(changed.rows[0]?.auth_token_version||0);
+    if(!changed.rowCount)return res.status(404).json({error:"Account not found."});
+    u.authTokenVersion=Number(changed.rows[0].auth_token_version||0);
     await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
     io.in("user:"+u.id).disconnectSockets(true);
     u.password=hash;u.passwordHash=hash;
     await persistState(db);
+    passwordChangeAttempts.delete(attemptKey);
     log(u,"PASSWORD_CHANGE",u.username);
     res.json({ok:true});
   }catch(e){console.error("Password change failed:",e);res.status(500).json({error:"Could not change password."});}
