@@ -20,7 +20,6 @@ const {registerCallSignaling}=require("./call-signaling");
 const {validateMediaFile}=require("./media-validation");
 
 const {initDB,loadState,persistState,pool}=require("./db");
-const {initMediaVaultTable,registerMediaVaultRoutes}=require("./media-vault");
 let firebaseAdminApp=null;
 function getFirebaseAdmin(){
   if(firebaseAdminApp)return firebaseAdminApp;
@@ -1184,7 +1183,6 @@ async function auth(req,res,next){
 
   next();
 }
-registerMediaVaultRoutes({app,auth,current,pool});
 
 async function persistUnderConstructionSetting(setting){
   // Persist independently of the legacy whole-state snapshot so Render restarts
@@ -5270,7 +5268,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
   io.emit("site:content-renewed");
   io.emit("site:messages-cleared");
   res.set("Cache-Control","no-store");
-  res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list","personal media vault"]});
+  res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list"]});
 });
 
 app.post("/api/owner/refresh-site-messages",auth,ownerOnly,async(req,res)=>{
@@ -8776,7 +8774,6 @@ app.get('/api/me/account',auth,async(req,res)=>{
   try {
     await initDB();
     await ensureNameStickerSchema();
-    await initMediaVaultTable(pool);
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
