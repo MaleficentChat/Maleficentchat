@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
+const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
@@ -1075,3 +1076,17 @@ for(const [name,route] of [["profile",profileReportRoute],["private-message",pri
 assert.ok(profileReportRoute.indexOf("pg_advisory_xact_lock")<profileReportRoute.indexOf("INSERT INTO reports"),"profile report limit must be checked before insertion");
 assert.ok(privateReportRoute.indexOf("pg_advisory_xact_lock")<privateReportRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
 console.log("Atomic report submission throttling regression checks passed.");
+
+
+// One-to-one WebRTC calls must enforce the same private-message entitlement and
+// user feature-block policy at invitation, acceptance, and every signal relay.
+assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
+assert.ok(callSignaling.includes('const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");'),"call signaling must use both rank entitlement and per-user PM blocks");
+const callInviteRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:invite"'),callSignaling.indexOf('socket.on("call:respond"'));
+const callRespondRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:respond"'),callSignaling.indexOf('socket.on("call:signal"'));
+const callSignalRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:signal"'),callSignaling.indexOf('socket.on("call:end"'));
+assert.ok(callInviteRoute.includes("privateMessagingAllowed(caller)")&&callInviteRoute.includes("privateMessagingAllowed(target)"),"call invitations must check PM access for both users");
+assert.ok(callRespondRoute.includes("privateMessagingAllowed(caller)")&&callRespondRoute.includes("privateMessagingAllowed(user)"),"call acceptance must re-check PM access for both users");
+assert.ok(callSignalRoute.includes("privateMessagingAllowed(user)")&&callSignalRoute.includes("privateMessagingAllowed(peer)"),"each WebRTC signal must re-check PM access for both users");
+assert.ok(callRespondRoute.includes("privateMessagesBlocked(caller,user)")&&callSignalRoute.includes("privateMessagesBlocked(user,peer)"),"existing account block checks must remain active");
+console.log("WebRTC private-message entitlement regression checks passed.");
