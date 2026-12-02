@@ -7531,7 +7531,7 @@ io.on(
       }
       const gameId=id();
       const difficulty=Math.max(0,Math.min(100,Number(data&&data.difficulty)||25));
-      const match={id:gameId,hostId:String(u.id),hostName:u.displayName||u.username,players:[{userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:0}],status:"waiting",difficulty,createdAt:Date.now(),state:null};
+      const match={id:gameId,hostId:String(u.id),hostName:u.displayName||u.username,roomId:activeRoomId,players:[{userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:0}],status:"waiting",difficulty,createdAt:Date.now(),state:null};
       gravityMatches.set(gameId,match);
       socket.join("gravity:"+gameId);
       const invite={gameId:gameId,hostId:String(u.id),hostName:match.hostName,roomId:activeRoomId,gameName:"Maleficent's Gravity Run",difficulty:difficulty};
@@ -7545,6 +7545,12 @@ io.on(
       const match=gravityMatches.get(String(data&&data.gameId||""));
       if(!u)return socket.emit("gravity:error",{error:"Please log in before joining a game."});
       if(!match||match.status!=="waiting")return socket.emit("gravity:error",{error:"This game is no longer waiting for a player."});
+      const invitedRoomId=String(match.roomId||"");
+      const invitedRoom=db.rooms.find(room=>String(room.id)===invitedRoomId);
+      if(!invitedRoom||String(socket.data.roomId||"")!==invitedRoomId||!socket.rooms.has("room:"+invitedRoomId)||!verifyRoomJoinToken(socket.data.roomJoinToken,u.id,invitedRoom)){
+        return socket.emit("gravity:error",{error:"Join the room where this game was invited before joining."});
+      }
+      if(!roomRankCanEnter(u,invitedRoom)||u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now()))return socket.emit("gravity:error",{error:"You no longer have permission to join this room game."});
       if(String(match.hostId)===String(u.id))return socket.emit("gravity:error",{error:"Invite another player to join your game."});
       if(match.players.length>=2)return socket.emit("gravity:error",{error:"This game already has two players."});
       match.players.push({userId:String(u.id),username:u.username,displayName:u.displayName||u.username,side:1});
