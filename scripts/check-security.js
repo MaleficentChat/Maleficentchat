@@ -895,3 +895,8 @@ assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM
 const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
 assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
 assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"active call signalling must stop when either user blocks the other");
+
+
+// Explicit untrusted Origin must be rejected for state-changing methods, not only preflight.
+assert.match(server,/const safeMethods=\["GET","HEAD","OPTIONS"\][\s\S]*origin&&!ALLOWED_ORIGINS\.has\(origin\)&&!safeMethods\.includes\(req\.method\)[\s\S]*403/);
+assert.match(server,/if\(req\.method==="OPTIONS"\)[\s\S]*origin && !ALLOWED_ORIGINS\.has\(origin\)/);
