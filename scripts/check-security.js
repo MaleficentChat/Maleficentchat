@@ -1023,7 +1023,7 @@ assert.ok(uploadRoute.includes("if(!viewer)return res.sendStatus(401)"),"private
 assert.ok(uploadRoute.includes("const isParticipant=privateMessageMedia.rows.some"),"private-message media must be limited to sender or receiver");
 assert.ok(uploadRoute.includes("if(!isParticipant)return res.sendStatus(404)"),"non-participants must not retrieve private-message media");
 assert.ok(uploadRoute.includes("presentedVersion!==Number(version.rows[0].auth_token_version||0)"),"private-message media access must respect revoked authentication versions");
-assert.ok(uploadRoute.includes('isPrivateMessageMedia?"private, no-store"'),"private-message media must not be stored in shared caches");
+assert.ok(uploadRoute.includes('(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'),"private-message media must not be stored in shared caches");
 console.log("Private-message attachment access regression checks passed.");
 
 
