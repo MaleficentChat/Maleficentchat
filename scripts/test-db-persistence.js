@@ -55,7 +55,7 @@ async function testBatchedTransaction(){
   assert.equal(userRows[0].diamonds,undefined,"routine snapshots must never write Diamond balances");
   assert.equal(userRows[0].profile_data.customField,"keep");
   const bulkUpdate=fake.calls.find(x=>/UPDATE users AS u/.test(x.sql)).sql;
-  assert.doesNotMatch(bulkUpdate,/\\bgold\\s*=|\\bdiamonds\\s*=/i,"bulk snapshots must not update wallet columns");
+  assert.ok(!bulkUpdate.includes("gold=x.gold")&&!bulkUpdate.includes("diamonds=x.diamonds"),"bulk snapshots must not update wallet columns");
   assert.equal(userRows[0].profile_data.passwordHash,undefined);
   assert.deepEqual(fake.calls.find(x=>/INSERT INTO filter_words/.test(x.sql)).params[0],["foo","bar"]);
   assert.equal(fake.released,true);
