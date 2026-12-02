@@ -1622,6 +1622,23 @@ app.get("/uploads/*",async(req,res,next)=>{
   const mediaKey=String(req.params[0]||"").replace(/\\/g,"/");
   if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
   try{
+    // Private-message attachments must be readable only by an authenticated participant.
+    const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",["/uploads/"+mediaKey]);
+    let isPrivateMessageMedia=false;
+    if(privateMessageMedia.rowCount){
+      isPrivateMessageMedia=true;
+      const viewer=current(req);
+      if(!viewer)return res.sendStatus(401);
+      const claims=tokenClaimsFromRequest(req);
+      const matchingToken=claims&&String(claims.sub)===String(viewer.id)?claims:null;
+      if(matchingToken||req.session?.userId){
+        const version=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(viewer.id)]);
+        const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
+        if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
+      }
+      const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
+      if(!isParticipant)return res.sendStatus(404);
+    }
     const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
@@ -1647,7 +1664,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
     const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r\n"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
-    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
+    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":isPrivateMessageMedia?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
       const match=/^bytes=(\d*)-(\d*)$/.exec(range);
