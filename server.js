@@ -3097,6 +3097,7 @@ app.post(
         roomPasswordAttemptWindows.set(attemptKey,state);
         if(roomPasswordAttemptWindows.size>10000){
           for(const [key,value] of roomPasswordAttemptWindows){if(!value.failures.length||now-value.failures[value.failures.length-1]>15*60*1000)roomPasswordAttemptWindows.delete(key);}
+        }
         return res.status(403).json({error:"Wrong room password."});
       }
       roomPasswordAttemptWindows.delete(attemptKey);
