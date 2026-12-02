@@ -7111,9 +7111,21 @@ app.patch(
 );
 
 app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
- const v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
+ const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0||amount>2147483647)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
- try{const updated=await pool.query('UPDATE users SET diamonds=$1 WHERE id=$2 RETURNING diamonds,gold',[amount,Number(v.id)]);if(!updated.rowCount)return res.status(404).json({error:'User not found'});v.diamonds=Number(updated.rows[0].diamonds||0);v.gold=Number(updated.rows[0].gold||0);io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(current(req),'DIAMONDS_EDIT',v.username,{after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});}catch(error){console.error('Owner Diamond edit failed:',error);return res.status(500).json({error:'Could not update Diamonds.'});}
+ const client=await pool.connect();let previous=0,committed=0;
+ try{
+  await client.query('BEGIN');
+  const locked=await client.query('SELECT diamonds,gold FROM users WHERE id=$1 FOR UPDATE',[Number(v.id)]);
+  if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'User not found'});}
+  previous=Number(locked.rows[0].diamonds||0);
+  const updated=await client.query('UPDATE users SET diamonds=$1 WHERE id=$2 RETURNING diamonds,gold',[amount,Number(v.id)]);
+  committed=Number(updated.rows[0].diamonds||0);
+  if(committed!==previous)await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'DIAMONDS',$4,'ADMIN_BALANCE_SET',$5)",[id(),Number(actor.id),Number(v.id),Math.abs(committed-previous),"Owner changed Diamond balance from "+previous+" to "+committed]);
+  await client.query('COMMIT');
+  v.diamonds=committed;v.gold=Number(updated.rows[0].gold||0);
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Owner Diamond edit failed:',error);return res.status(500).json({error:'Could not update Diamonds.'});}finally{client.release();}
+ io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(actor,'DIAMONDS_EDIT',v.username,{before:previous,after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});
 });
 app.patch('/api/owner/user/:id/progress',ownerOnly,async(req,res)=>{
  const v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username==='Maleficent')return res.status(403).json({error:'Developer account is protected.'});
