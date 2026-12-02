@@ -856,3 +856,19 @@ assert.ok(youtubeRouteSource.includes("roomRankCanEnter(u,room)"),"YouTube shari
 assert.ok(youtubeRouteSource.includes("u.banned===true"),"banned users must not share YouTube videos");
 assert.ok(youtubeRouteSource.includes("u.kickedUntil&&u.kickedUntil>Date.now()"),"temporarily kicked users must not share YouTube videos");
 assert.ok(youtubeRouteSource.includes("u.mutedUntil&&u.mutedUntil>Date.now()"),"muted users must not share YouTube videos");
+
+ 
+const scheduledRouteStart=server.indexOf("app.post('/api/scheduled'");
+const scheduledRouteEnd=server.indexOf("\n});",scheduledRouteStart);
+assert.ok(scheduledRouteStart>=0&&scheduledRouteEnd>scheduledRouteStart,"scheduled-message route must exist");
+const scheduledRouteSource=server.slice(scheduledRouteStart,scheduledRouteEnd);
+assert.ok(scheduledRouteSource.includes("verifyRoomJoinToken(req.headers['x-room-join-token']"),"scheduling must require a valid room-join token");
+assert.ok(scheduledRouteSource.includes("roomRankCanEnter(u,room)"),"scheduling must enforce room rank access");
+assert.ok(scheduledRouteSource.includes("u.mutedUntil"),"muted users must not schedule messages");
+assert.ok(scheduledRouteSource.includes("u.banned===true"),"banned users must not schedule messages");
+const scheduledDeliveryStart=server.indexOf("setInterval(async()=>{",scheduledRouteEnd);
+const scheduledDeliveryEnd=server.indexOf("\n},10000);",scheduledDeliveryStart);
+assert.ok(scheduledDeliveryStart>=0&&scheduledDeliveryEnd>scheduledDeliveryStart,"scheduled delivery worker must exist");
+const scheduledDeliverySource=server.slice(scheduledDeliveryStart,scheduledDeliveryEnd);
+assert.ok(scheduledDeliverySource.includes("sender.mutedUntil"),"scheduled delivery must recheck mute status");
+assert.ok(scheduledDeliverySource.includes("roomRankCanEnter(sender,room)"),"scheduled delivery must recheck room rank access");
