@@ -1838,6 +1838,7 @@ app.use('/api/register',express.json(),(req,res,next)=>{
   next();
 });
 
+const registrationAttemptsByIp=new Map();
 app.post(
   "/api/register",
   async(req,res)=>{
@@ -1866,8 +1867,21 @@ app.post(
       });
     }
 
+    const registrationIp=clientIp(req)||"unknown";
+    const attemptWindow=15*60*1000,attemptLimit=10,attemptNow=Date.now();
+    const recentAttempts=(registrationAttemptsByIp.get(registrationIp)||[]).filter(ts=>attemptNow-ts<attemptWindow);
+    if(recentAttempts.length>=attemptLimit){
+      res.set("Retry-After",String(Math.ceil((attemptWindow-(attemptNow-recentAttempts[0]))/1000)));
+      return res.status(429).json({error:"Too many registration attempts from this network. Please wait and try again."});
+    }
+    recentAttempts.push(attemptNow);
+    registrationAttemptsByIp.set(registrationIp,recentAttempts);
+    if(registrationAttemptsByIp.size>5000){
+      for(const [key,times] of registrationAttemptsByIp){
+        if(!times.length||attemptNow-times[times.length-1]>=attemptWindow)registrationAttemptsByIp.delete(key);
+      }
+    }
     if(!(await enforceNetworkAccess(req,res,null)))return;
-    const registrationIp=clientIp(req);
     try{const p=await evaluateDeveloperNetworkPolicy(registrationIp);if(p.blocked)return res.status(403).json({error:"Registration blocked by Developer network security.",reason:p.reason});}catch(e){console.error("Developer network policy check failed:",e?.message||e);}
     const ipHash=crypto.createHmac("sha256",TOKEN_SECRET).update(registrationIp||"unknown").digest("hex");
     const fingerprintHash = deviceFingerprint ? crypto.createHash("sha256").update(String(deviceFingerprint).slice(0, 2000)).digest("hex") : "ip:"+ipHash;
