@@ -599,7 +599,7 @@ assert.equal((server.slice(featureBlockStart,featureBlockEnd).match(/canAccessSt
 const developerOnlyStart=server.indexOf("function developerOnly");
 const developerOnlyEnd=server.indexOf("function cleanText",developerOnlyStart);
 assert.ok(developerOnlyStart>=0&&developerOnlyEnd>developerOnlyStart,"developer-only middleware must exist");
-assert.match(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username===DEFAULT_OWNER/,
+assert.match(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username\s*!==\s*DEFAULT_OWNER/,
   "developer-only routes must use the configured permanent owner identity");
 assert.doesNotMatch(server.slice(developerOnlyStart,developerOnlyEnd),/u\.username===['"]Maleficent['"]/,
   "developer-only routes must not hard-code the permanent owner username");
