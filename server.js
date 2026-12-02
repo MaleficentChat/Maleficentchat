@@ -2336,6 +2336,7 @@ app.delete(
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
   const actorRank=rankSystem.normalize(actor?.rank);
+  if(!featureGrantAllowed(actor,"delete_accounts"))return res.status(403).json({error:"Account deletion permission has not been granted."});
   if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
     return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
   }
@@ -4840,7 +4841,7 @@ app.get('/api/account/export',auth,(req,res)=>{
   res.json({exportedAt:Date.now(),account:{username:u.username,displayName:u.displayName,createdAt:u.createdAt,rank:u.rank,level:u.level,xp:u.xp,gold:u.gold,bio:u.bio,interests:u.interests},loginHistory:u.loginHistory||[]});
 });
 
-app.post('/api/staff/system-notifications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),async(req,res)=>{
   const actor=current(req);
   if(!hasRank(actor,'COOWNER'))return res.status(403).json({error:'Co-owner rank or higher required to send system notifications.'});
   const title=String(req.body?.title||'').trim().slice(0,100);
@@ -5777,12 +5778,12 @@ app.post('/api/staff-applications',auth,async(req,res)=>{
     res.json({ok:true,id:String(q.rows[0].id),status:'PENDING'});
   }catch(e){console.error('Staff application submission failed:',e);res.status(500).json({error:'Could not submit your application. Please try again.'});}
 });
-app.get('/api/staff/applications',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("SELECT a.id,a.user_id AS \"userId\",a.username,a.display_name AS \"displayName\",a.requested_rank AS \"requestedRank\",a.activity,a.reason,a.experience,a.status,a.created_at AS \"createdAt\",a.reviewed_at AS \"reviewedAt\",reviewer.username AS \"reviewedBy\" FROM staff_applications a LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by ORDER BY CASE WHEN a.status='PENDING' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300");res.json({applications:q.rows.map(x=>({...x,id:String(x.id),userId:String(x.userId),createdAt:new Date(x.createdAt).getTime(),reviewedAt:x.reviewedAt?new Date(x.reviewedAt).getTime():null}))});}
   catch(e){console.error('Staff application list failed:',e);res.status(500).json({error:'Could not load staff applications.'});}
 });
-app.post('/api/staff/applications/:id/reject',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   try{await ensureStaffApplicationsTable();const q=await pool.query("UPDATE staff_applications SET status='REJECTED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1 AND status='PENDING' RETURNING username",[req.params.id,Number(actor.id)]);if(!q.rowCount)return res.status(404).json({error:'Pending application not found.'});await log(actor,'STAFF_APPLICATION_REJECT',q.rows[0].username,{applicationId:req.params.id});res.json({ok:true});}
   catch(e){console.error('Staff application rejection failed:',e);res.status(500).json({error:'Could not reject this application.'});}
@@ -5798,7 +5799,7 @@ app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
     res.json({ok:true});
   }catch(e){console.error('Staff application deletion failed:',e);res.status(500).json({error:'Could not delete this staff application.'});}
 });
-app.post('/api/staff/applications/:id/grant',auth,featureAllowed('view_staff_dashboard'),async(req,res)=>{
+app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),async(req,res)=>{
   const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
   const requested=rankSystem.normalize(req.body.rank);
   if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(rankSystem.normalize(requested)))return res.status(400).json({error:'Choose a valid staff rank.'});
@@ -5871,7 +5872,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
-app.post("/api/staff/reports/:id/assign",auth,async(req,res)=>{
+app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),async(req,res)=>{
   const actor=current(req);if(!hasRank(actor,"MOD"))return res.status(403).json({error:"Staff only"});
   const assignee=findUser(req.body.staffUserId||req.body.username||"");
   if(!assignee||!hasRank(assignee,"MOD"))return res.status(400).json({error:"Choose an existing site staff member."});
@@ -5885,7 +5886,7 @@ app.post("/api/staff/reports/:id/assign",auth,async(req,res)=>{
     res.json({ok:true,...data});
   }catch(e){console.error("Report assignment failed:",e);res.status(500).json({error:"Could not assign this report."});}
 });
-app.post("/api/staff/reports/:id/resolve",auth,async(req,res)=>{
+app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),async(req,res)=>{
   const u=current(req);
   if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   const status=String(req.body.status||"RESOLVED").toUpperCase();
@@ -6634,6 +6635,8 @@ app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
   const incoming=req.body?.settings;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide command rank settings."});
   const allowed=new Set(ranks),definitions=new Set(COMMAND_SETTING_DEFS.map(x=>x.key)),next={...commandSettings()};
+  // Validate and stage the complete update before changing live permission state.
+  const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){const rank=String(value||"").toUpperCase();if(!definitions.has(key)||!allowed.has(rank))return res.status(400).json({error:"Unknown command or invalid rank."});next[key]=rank;}
   await pool.query("INSERT INTO settings(key,value) VALUES('command_ranks',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
   db.settings.command_ranks=next;save();res.json({ok:true,settings:next});
@@ -6776,7 +6779,15 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15))
   };
   for(const [k,v] of Object.entries(vals)) await pool.query(`INSERT INTO settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[k,JSON.stringify(v)]);
-  if(b.featureGrants) { ensureFeatureGrants(); for(const [k,v] of Object.entries(b.featureGrants)){if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))db.settings.feature_grants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];} await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]); }
+  if(b.featureGrants) {
+    ensureFeatureGrants();
+    const stagedFeatureGrants={...db.settings.feature_grants};
+    for(const [k,v] of Object.entries(b.featureGrants)){
+      if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];
+    }
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
+    db.settings.feature_grants=stagedFeatureGrants;
+  }
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
   db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
   res.json({ok:true,settings:db.settings});
@@ -6829,18 +6840,19 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
     if(Array.isArray(value)){
       const selected=value.map(x=>String(x).toUpperCase());
       if(selected.some(rank=>!GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
-      db.settings.feature_grants[key]=[...new Set(selected)];
+      staged[key]=[...new Set(selected)];
       continue;
     }
     const threshold=String(value||"").toUpperCase(),idx=GRANT_RANKS.indexOf(threshold);
-    if(idx>=0) db.settings.feature_grants[key]=GRANT_RANKS.slice(idx);
-    else if(value===null||threshold==="OFF"||threshold==="") db.settings.feature_grants[key]=[];
+    if(idx>=0) staged[key]=GRANT_RANKS.slice(idx);
+    else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
     else return res.status(400).json({error:"Invalid rank for feature "+key});
   }
   try{
-    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]);
-    const actor=current(req);log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:db.settings.feature_grants[key]||[]}))});
-    res.json({ok:true,grants:db.settings.feature_grants});
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(staged)]);
+    db.settings.feature_grants=staged;
+    const actor=current(req);log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:staged[key]||[]}))});
+    res.json({ok:true,grants:staged});
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
@@ -6856,7 +6868,13 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
   const key=String(req.params.key);
   const f=FEATURE_CONTROLS.find(x=>x.key===key);
   const r=req.body.rank;
-  if(key==='wall_posting'){const grantKey='wall_post';db.settings.feature_grants ||= {};db.settings.feature_grants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]);return res.json({ok:true,key,featureGrants:db.settings.feature_grants});}
+  if(key==='wall_posting'){
+    const grantKey='wall_post',stagedFeatureGrants={...(db.settings.feature_grants||{})};
+    stagedFeatureGrants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);
+    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
+    db.settings.feature_grants=stagedFeatureGrants;
+    return res.json({ok:true,key,featureGrants:stagedFeatureGrants});
+  }
   if(!f) return res.status(404).json({error:'Feature control not found'});
   if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
   db.featurePermissions[key]=r;
@@ -6976,7 +6994,7 @@ app.get('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
   if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   db.settings ||= {};db.settings.user_feature_blocks ||= {};
   res.json({user:{id:target.id,username:target.username},features:USER_BLOCKABLE_FEATURES,blocked:db.settings.user_feature_blocks[String(target.id)]||{}});
 });
@@ -6984,7 +7002,7 @@ app.put('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found'});
   if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'profile_note')||rankOrder[target.rank]>=rankOrder[actor.rank])return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
+  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
   const incoming=req.body?.blocked;
   if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))return res.status(400).json({error:'Provide a feature block list.'});
   const allowed=new Set(USER_BLOCKABLE_FEATURES.map(f=>f.key));
