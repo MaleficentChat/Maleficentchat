@@ -7432,14 +7432,16 @@ app.post(
   async(req,res)=>{
     const u=current(req);
     const v=findUser(req.body.userId);
-    const amount=Math.floor(Number(req.body.amount));
+    const amount=Number(req.body.amount);
     if(!v||String(v.id)===String(u.id)||!Number.isSafeInteger(amount)||amount<1||amount>1000000){
-      return res.status(400).json({error:"Choose another user and a valid gold amount."});
+      return res.status(400).json({error:"Choose another user and a valid whole gold amount."});
     }
     const client=await pool.connect();
     let fromGold,toGold;
     try{
       await client.query("BEGIN");
+      const recentGifts=await client.query("SELECT COUNT(*)::int AS count FROM wallet_transactions WHERE sender_id=$1 AND currency='GOLD' AND type='GOLD_GIFT' AND created_at>NOW()-INTERVAL '1 hour'",[Number(u.id)]);
+      if(Number(recentGifts.rows[0]?.count||0)>=10){await client.query("ROLLBACK");return res.status(429).json({error:"Gold gift limit reached. Please try again later."});}
       const debit=await client.query(
         "UPDATE users SET gold=gold-$1 WHERE id=$2 AND gold >= $1 RETURNING gold",
         [amount,Number(u.id)]
@@ -7456,6 +7458,7 @@ app.post(
         await client.query("ROLLBACK");
         return res.status(404).json({error:"Recipient account no longer exists."});
       }
+      await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,'GOLD_GIFT',$5)",[id(),Number(u.id),Number(v.id),amount,"Gold gift"]);
       await client.query("COMMIT");
       fromGold=Number(debit.rows[0].gold);
       toGold=Number(credit.rows[0].gold);
