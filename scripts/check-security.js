@@ -280,6 +280,26 @@ for (const route of [
     `private room route ${route} must require a verified room session`);
 }
 
+const messageSearchStart = server.indexOf('"/api/search/messages"');
+const messageSearchEnd = server.indexOf("\n);", messageSearchStart);
+assert.ok(messageSearchStart >= 0 && messageSearchEnd > messageSearchStart, "message search route must exist");
+const messageSearchRoute = server.slice(messageSearchStart, messageSearchEnd);
+assert.match(messageSearchRoute, /searchableRoomIds\.has\(String\(m\.roomId\)\)/,
+  "global message search must exclude private-room messages");
+assert.match(messageSearchRoute, /requirePrivateRoomAccess\(req,res,requestedRoom,actor\)/,
+  "searching a specific private room must require its signed room session");
+assert.match(messageSearchRoute, /visibleRooms\.map/,
+  "message search must return only public rooms and the specifically authorized private room");
+
+const savedMessagesStart = server.indexOf('"/api/saved-messages"');
+const savedMessagesEnd = server.indexOf("\n);", savedMessagesStart);
+assert.ok(savedMessagesStart >= 0 && savedMessagesEnd > savedMessagesStart, "saved messages route must exist");
+const savedMessagesRoute = server.slice(savedMessagesStart, savedMessagesEnd);
+assert.match(savedMessagesRoute, /verifyRoomJoinToken\(req\.headers\["x-room-join-token"\],u\.id,room\)/,
+  "saved private-room messages must require the current user's signed room session");
+assert.match(savedMessagesRoute, /savedIds:messages\.map/,
+  "saved-message IDs must not reveal messages hidden by room access restrictions");
+
 const joinClientStart = app.indexOf("async function joinRoom(id");
 const joinClientEnd = app.indexOf("\nfunction ", joinClientStart + 1);
 const joinClient = app.slice(joinClientStart, joinClientEnd);
