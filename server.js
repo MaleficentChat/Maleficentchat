@@ -44,11 +44,15 @@ async function sendNativePushToUser(userId,payload){
       data:Object.fromEntries(Object.entries(payload).map(([k,v])=>[k,String(v??"")])),
       android:{priority:"high"}
     });
+    const invalidTokens=[];
     for(let i=0;i<response.responses.length;i++){
       const item=response.responses[i];
       if(!item.success && /registration-token-not-registered|invalid-registration-token/i.test(String(item.error?.code||""))){
-        await pool.query("DELETE FROM native_device_tokens WHERE fcm_token=$1",[result.rows[i].fcm_token]);
+        invalidTokens.push(result.rows[i].fcm_token);
       }
+    }
+    if(invalidTokens.length){
+      await pool.query("DELETE FROM native_device_tokens WHERE fcm_token=ANY($1::text[])",[invalidTokens]);
     }
   }catch(error){console.error("Native FCM delivery failed:",error?.message||error);}
 }
