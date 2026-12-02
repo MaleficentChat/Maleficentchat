@@ -1647,6 +1647,18 @@ app.get("/uploads/*",async(req,res,next)=>{
   const mediaKey=String(req.params[0]||"").replace(/\\/g,"/");
   if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
   try{
+    let privateMedia=false;
+    // Direct profile-gallery URLs must enforce the same privacy as the profile API.
+    const profilePhotoOwner=(db.users||[]).find(user=>(Array.isArray(user.profilePhotos)?user.profilePhotos:[]).some(photo=>String(photo.url||"")==="/uploads/"+mediaKey));
+    if(profilePhotoOwner){
+      const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
+      const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
+      if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner)return res.sendStatus(404);}
+      if(privacy.photos===false||controls.photosTab===false){
+        if(!viewer||!isOwner)return res.sendStatus(404);
+        privateMedia=true;
+      }
+    }
     // Private-message attachments must be readable only by an authenticated participant.
     const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",["/uploads/"+mediaKey]);
     let isPrivateMessageMedia=false;
@@ -1689,7 +1701,7 @@ app.get("/uploads/*",async(req,res,next)=>{
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
     const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r\n"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
-    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":isPrivateMessageMedia?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
+    res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
       const match=/^bytes=(\d*)-(\d*)$/.exec(range);
@@ -2083,6 +2095,17 @@ app.post(
       return res.status(401).json({error:"Invalid username or password."});
     }
     clearLoginIdentityFailures(req,loginUsername);
+    // Upgrade legacy plaintext credentials after successful verification.
+    if(u.password&&!String(u.password).startsWith("$2")){
+      try{
+        const migratedHash=await bcrypt.hash(passwordInput,10);
+        await pool.query("UPDATE users SET password=$1 WHERE id=$2",[migratedHash,Number(u.id)]);
+        u.password=migratedHash;u.passwordHash=migratedHash;
+      }catch(error){
+        console.error("Legacy password migration failed:",error?.message||error);
+        return res.status(503).json({error:"Account security upgrade failed. Please try again."});
+      }
+    }
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
@@ -7444,6 +7467,10 @@ app.post("/api/report",auth,async(req,res)=>{
       return res.status(429).json({error:"Report limit reached. Try again later."});
     }
     const q=await client.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
+    if(!q.rows.length){
+      await client.query("ROLLBACK");
+      return res.status(400).json({error:"There are no private messages in this conversation to report."});
+    }
     await client.query(`INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW())`,
       [reportId,Number(reporter.id),Number(reported.id),Number(convo.id),reason,JSON.stringify({...data,privateMessages:q.rows.map(x=>x.data)})]);
     await client.query("COMMIT");
@@ -7790,6 +7817,16 @@ io.on(
     socket.use((packet,next)=>{
       const userId=String(socket.data.userId||"");
       if(!userId)return next();
+      const activeUser=findUser(userId);
+      if(activeUser?.banned===true||(activeUser?.kickedUntil&&Number(activeUser.kickedUntil)>Date.now())){
+        socket.disconnect(true);
+        return next(new Error("Account restriction active"));
+      }
+      const construction=db.settings?.under_construction||{};
+      if(construction.enabled===true&&activeUser&&![ "DEVELOPER","OWNER" ].includes(rankSystem.normalize(activeUser.rank))){
+        socket.disconnect(true);
+        return next(new Error("Site is under construction"));
+      }
       const checkedAt=Number(socket.data.authVersionCheckedAt||0),now=Date.now();
       if(now-checkedAt<5000)return next();
       pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(userId)]).then(result=>{
@@ -7837,6 +7874,12 @@ io.on(
         const storedVersion=Number(versionResult.rows[0]?.auth_token_version||0);
         if(!versionResult.rowCount||Number(claims.ver||0)!==storedVersion){ack({ok:false,error:"Session expired"});return socket.disconnect(true);}
         u.authTokenVersion=storedVersion;
+        if(u.banned===true){ack({ok:false,error:"You have been banned",reason:u.banReason||"Community rules"});return socket.disconnect(true);}
+        if(u.kickedUntil&&Number(u.kickedUntil)>Date.now()){ack({ok:false,error:"You have been kicked",reason:u.kickReason||"Community rules"});return socket.disconnect(true);}
+        const networkDecision=await networkAccessDecision(socket.request,u);
+        if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason||"Network access is restricted."});return socket.disconnect(true);}
+        const construction=db.settings?.under_construction||{};
+        if(construction.enabled===true&&![ "DEVELOPER","OWNER" ].includes(rankSystem.normalize(u.rank))){ack({ok:false,error:"The site is under construction."});return socket.disconnect(true);}
 
         const previousUserId=String(socket.data.userId||"");
         if(previousUserId&&previousUserId!==userId){
