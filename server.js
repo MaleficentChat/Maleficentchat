@@ -201,6 +201,7 @@ const systemNetworkWindows = new Map();
 const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
 const loginAttemptWindows = new Map();
+const roomPasswordAttemptWindows = new Map();
 function systemAudit(entry){
   db.moderationHistory ||= [];
   db.moderationHistory.push({id:id(),target:String(entry.target||""),actor:String(entry.actor||"SYSTEM"),actorUsername:String(entry.actorUsername||"System Moderation"),action:String(entry.action||"EVENT"),reason:String(entry.reason||""),time:Date.now(),source:String(entry.source||"system"),durationMinutes:Number(entry.durationMinutes)||0});
@@ -3152,16 +3153,38 @@ app.post(
     }
     if(!isStaffAccount&&!existingJoinToken&&!roomCapacityAvailable(u,r))return res.status(403).json({error:"This room has reached its member limit."});
 
-    if(
-      !isStaffAccount&&r.passwordHash&&
-      !(await bcrypt.compare(
-        req.body.password||"",
-        r.passwordHash
-      ))
-    ){
-      return res.status(403).json({
-        error:"Wrong room password."
-      });
+    if(!isStaffAccount&&r.passwordHash){
+      const attemptKey=String(u.id)+":"+String(r.id);
+      const now=Date.now();
+      const state=roomPasswordAttemptWindows.get(attemptKey)||{failures:[],blockedUntil:0};
+      if(state.blockedUntil>now){
+        res.set("Retry-After",String(Math.ceil((state.blockedUntil-now)/1000)));
+        return res.status(429).json({error:"Too many incorrect room-password attempts. Try again later."});
+      }
+      if(state.blockedUntil&&state.blockedUntil<=now){
+        state.blockedUntil=0;
+        state.failures=[];
+      }
+      const roomPasswordValid=await bcrypt.compare(String(req.body.password||""),String(r.passwordHash));
+      if(!roomPasswordValid){
+        state.failures=state.failures.filter(time=>now-time<15*60*1000);
+        state.failures.push(now);
+        if(state.failures.length>=5)state.blockedUntil=now+15*60*1000;
+        roomPasswordAttemptWindows.set(attemptKey,state);
+        if(roomPasswordAttemptWindows.size>10000){
+          for(const [key,value] of roomPasswordAttemptWindows){
+            const lastFailure=value.failures[value.failures.length-1]||0;
+            if(value.blockedUntil<=now&&now-lastFailure>=15*60*1000)roomPasswordAttemptWindows.delete(key);
+          }
+          while(roomPasswordAttemptWindows.size>10000){
+            const oldestKey=roomPasswordAttemptWindows.keys().next().value;
+            if(oldestKey===undefined)break;
+            roomPasswordAttemptWindows.delete(oldestKey);
+          }
+        }
+        return res.status(403).json({error:"Wrong room password."});
+      }
+      roomPasswordAttemptWindows.delete(attemptKey);
     }
 
     // Track the selected room as soon as the authenticated HTTP join succeeds.
