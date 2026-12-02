@@ -6365,7 +6365,17 @@ async function ensureNameStickerSchema(){
   await pool.query('CREATE TABLE IF NOT EXISTS name_sticker_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,sticker_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,sticker_id))');
   await pool.query("CREATE INDEX IF NOT EXISTS name_sticker_ownership_user_idx ON name_sticker_ownership(user_id)");
   const q=await pool.query("SELECT id,equipped_name_sticker FROM users WHERE equipped_name_sticker IS NOT NULL");
-  for(const row of q.rows){const user=db.users?.find(x=>String(x.id)===String(row.id));if(user)user.equippedNameSticker=row.equipped_name_sticker;}
+  // Preserve Array.find's first-match behavior while avoiding a full user scan
+  // for every equipped sticker during startup.
+  const usersById=new Map();
+  for(const user of db.users||[]){
+    const key=String(user.id);
+    if(!usersById.has(key))usersById.set(key,user);
+  }
+  for(const row of q.rows){
+    const user=usersById.get(String(row.id));
+    if(user)user.equippedNameSticker=row.equipped_name_sticker;
+  }
 }
 function isValidNameSticker(id){return NAME_STICKER_CATALOG.includes(String(id||''));}
 app.get('/api/name-stickers',auth,async(req,res)=>{
