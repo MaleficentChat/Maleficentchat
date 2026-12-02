@@ -2,7 +2,6 @@ const crypto=require("crypto");
 const CATEGORIES=["Love & Crushes","Heartbreak","Secrets","Rants","Friendships","Random Thoughts"];
 const REACTIONS=["❤️","🥀","😭","👀","🖤"];
 async function initSocialFeatureTables(pool){
-  await pool.query("CREATE INDEX IF NOT EXISTS social_scrapbook_entries_owner_time_idx ON social_scrapbook_entries(user_id,created_at DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS social_confessions(id UUID PRIMARY KEY,category VARCHAR(40) NOT NULL,body VARCHAR(2000) NOT NULL,content_warning VARCHAR(160) NOT NULL DEFAULT '',status VARCHAR(12) NOT NULL DEFAULT 'visible' CHECK(status IN ('visible','hidden','removed')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await pool.query("CREATE INDEX IF NOT EXISTS social_confessions_feed_idx ON social_confessions(status,created_at DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS social_confession_identities(confession_id UUID PRIMARY KEY REFERENCES social_confessions(id) ON DELETE CASCADE,sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
@@ -15,7 +14,7 @@ async function initSocialFeatureTables(pool){
   await pool.query("CREATE INDEX IF NOT EXISTS personal_media_vault_owner_time_idx ON personal_media_vault(user_id,created_at DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS social_confession_audit_logs(id BIGSERIAL PRIMARY KEY,confession_id UUID NOT NULL REFERENCES social_confessions(id) ON DELETE CASCADE,actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,action VARCHAR(40) NOT NULL,reason VARCHAR(500) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
 }
-function registerSocialFeatureRoutes({app,auth,current,pool,storeMediaBuffer,hasFeature,getState}){
+function registerSocialFeatureRoutes({app,auth,current,pool,hasFeature}){
   const who=req=>current(req),clean=(v,n)=>String(v??"").trim().slice(0,n),int=v=>Number.isSafeInteger(Number(v))&&Number(v)>0?Number(v):null;
   const senior=u=>["OWNER","DEVELOPER"].includes(String(u?.rank||"").toUpperCase());
   const moderate=u=>senior(u)||(typeof hasFeature==="function"&&hasFeature(u,"moderate_user"));
