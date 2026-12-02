@@ -8307,7 +8307,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  res.json({user:profile,email:(hasRank(u,'MOD')&&v.id!==u.id&&rankOrder[v.rank]<rankOrder[u.rank])?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
+  res.json({user:profile,email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
