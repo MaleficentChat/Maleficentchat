@@ -941,3 +941,31 @@ assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\
 const profileEmailIndex=server.indexOf("email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))");
 assert.ok(profileEmailIndex>=0,"profile email disclosure must use centralized strict staff-target access");
 console.log("Sensitive staff IP-insights and profile-email rank guard regression checks passed.");
+
+// Staff account-modification endpoints must share the centralized strict hierarchy.
+// This prevents rank-order fallback behavior from granting access to equal, higher,
+// protected, or unrecognized target ranks.
+const accountModificationStart=server.indexOf("function accountModificationAccess(req,res,next)");
+const accountModificationEnd=server.indexOf("app.patch('/api/staff/user/:id/profile'",accountModificationStart);
+assert.ok(accountModificationStart>=0&&accountModificationEnd>accountModificationStart,"staff profile modification middleware must exist");
+const accountModificationSource=server.slice(accountModificationStart,accountModificationEnd);
+assert.ok(accountModificationSource.includes("canAccessStaffTarget(actor,target)"),"profile/avatar/banner changes must use strict staff-target access");
+assert.doesNotMatch(accountModificationSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"profile modification must not compare raw target rank keys");
+
+const staffPasswordStart=server.indexOf("app.patch('/api/staff/user/:id/password'");
+const staffPasswordEnd=server.indexOf("app.get('/api/staff/user/:id/email-history'",staffPasswordStart);
+assert.ok(staffPasswordStart>=0&&staffPasswordEnd>staffPasswordStart,"staff password route must exist");
+const staffPasswordSource=server.slice(staffPasswordStart,staffPasswordEnd);
+assert.ok(staffPasswordSource.includes("canAccessStaffTarget(actor,target)"),"staff password changes must use strict staff-target access");
+assert.doesNotMatch(staffPasswordSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"staff password changes must not compare raw target rank keys");
+
+const staffEmailHistoryStart=server.indexOf("app.get('/api/staff/user/:id/email-history'");
+const staffEmailStart=server.indexOf("app.patch('/api/staff/user/:id/email'",staffEmailHistoryStart);
+const staffRankStart=server.indexOf("app.patch('/api/staff/user/:id/rank'",staffEmailStart);
+assert.ok(staffEmailHistoryStart>=0&&staffEmailStart>staffEmailHistoryStart&&staffRankStart>staffEmailStart,"staff email history and update routes must exist");
+const staffEmailHistorySource=server.slice(staffEmailHistoryStart,staffEmailStart);
+const staffEmailSource=server.slice(staffEmailStart,staffRankStart);
+assert.ok(staffEmailHistorySource.includes("canAccessStaffTarget(actor,target)"),"staff email-history reads must use strict staff-target access");
+assert.ok(staffEmailSource.includes("canAccessStaffTarget(actor,target)"),"staff email changes must use strict staff-target access");
+assert.doesNotMatch(staffEmailHistorySource+staffEmailSource,/rankOrder\s*\[\s*target\.rank\s*\]/,"staff email endpoints must not compare raw target rank keys");
+console.log("Staff account-modification hierarchy regression checks passed.");
