@@ -3630,11 +3630,18 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         stats:u.stats,achievements:u.achievements,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
-      const progressUpdate=await pool.query(
-        `UPDATE users SET gold=COALESCE(gold,0)+$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
-        [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
-      );
-      if(progressUpdate.rowCount)u.gold=Number(progressUpdate.rows[0].gold||0);
+      const rewardClient=await pool.connect();let progressUpdate;
+      try{
+        await rewardClient.query("BEGIN");
+        progressUpdate=await rewardClient.query(
+          `UPDATE users SET gold=COALESCE(gold,0)+$2,xp=$3,profile_data=COALESCE(profile_data,'{}'::jsonb) || $4::jsonb WHERE id=$1 RETURNING gold`,
+          [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
+        );
+        if(!progressUpdate.rowCount)throw new Error("Message reward account no longer exists.");
+        if(goldReward>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'MESSAGE_REWARD',$2,$3,'Room message reward')",[Number(u.id),goldReward,Number(progressUpdate.rows[0].gold||0)]);
+        await rewardClient.query("COMMIT");
+      }catch(rewardError){await rewardClient.query("ROLLBACK").catch(()=>{});throw rewardError;}finally{rewardClient.release();}
+      u.gold=Number(progressUpdate.rows[0].gold||0);
 
       // Push is best-effort and never part of the message-send response path.
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
