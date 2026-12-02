@@ -570,3 +570,12 @@ assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settin
   "live feature grants must update only after the database write succeeds");
 assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,
   "invalid later entries must not leave earlier partial permission changes active");
+
+const ownerSettingsStart=server.indexOf("app.post('/api/settings/save',ownerOnly");
+const ownerSettingsEnd=server.indexOf("\n});",ownerSettingsStart);
+assert.ok(ownerSettingsStart>=0&&ownerSettingsEnd>ownerSettingsStart,"owner settings save route must exist");
+const ownerSettingsRoute=server.slice(ownerSettingsStart,ownerSettingsEnd);
+assert.match(ownerSettingsRoute,/const stagedFeatureGrants=\{\.\.\.db\.settings\.feature_grants\}[\s\S]*?JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,
+  "owner settings must persist staged feature grants before replacing live permission state");
+assert.doesNotMatch(ownerSettingsRoute,/db\.settings\.feature_grants\[k\]=/,
+  "owner settings validation must not mutate live feature grants before persistence");
