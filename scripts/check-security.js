@@ -872,3 +872,12 @@ assert.ok(scheduledDeliveryStart>=0&&scheduledDeliveryEnd>scheduledDeliveryStart
 const scheduledDeliverySource=server.slice(scheduledDeliveryStart,scheduledDeliveryEnd);
 assert.ok(scheduledDeliverySource.includes("sender.mutedUntil"),"scheduled delivery must recheck mute status");
 assert.ok(scheduledDeliverySource.includes("roomRankCanEnter(sender,room)"),"scheduled delivery must recheck room rank access");
+
+
+// Group voice and music socket actions must revalidate the current signed room token,
+// rank and age access; group voice signalling is bound to the joining socket.
+const callSignalingSource=fs.readFileSync("call-signaling.js","utf8");
+assert.ok(server.includes("roomAccessAllowed:(user,room,token)=>roomRankCanEnter(user,room)&&roomAgeAllowed(user,room)&&verifyRoomJoinToken(token,user.id,room)"),"call signalling must revalidate current room token, rank and age access");
+assert.ok(callSignalingSource.includes("roomAccessAllowed(user,room,socket.data.roomJoinToken)"),"group voice/music actions must use current room access");
+assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==socket.id"),"group voice signalling must be limited to the socket that joined");
+assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
