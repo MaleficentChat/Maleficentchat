@@ -5716,14 +5716,9 @@ function filterAuditRowsForRank(rows,user){
     return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
   });
 }
-async function ensureAdminLogsTable(){
-  await pool.query("CREATE TABLE IF NOT EXISTS admin_logs(id BIGSERIAL PRIMARY KEY,action_type TEXT NOT NULL DEFAULT 'ACTION',performed_by BIGINT,target_user_id BIGINT,details JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-  await pool.query('CREATE INDEX IF NOT EXISTS admin_logs_created_at_idx ON admin_logs(created_at DESC,id DESC)');
-}
 app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
   if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
   try{
-    await ensureAdminLogsTable();
     const deleted=await pool.query("DELETE FROM admin_logs");
     db.moderationHistory=[];
     save();
@@ -5735,7 +5730,6 @@ app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   if(!hasRank(actor,"ADMIN")||!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Admin rank and audit-log access permission are required."});
   const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
   try{
-    await ensureAdminLogsTable();
     const auditRows=await pool.query("SELECT l.id,l.action_type,l.performed_by,l.target_user_id,l.details,l.created_at,performer.username AS performer_username,target.username AS target_username FROM admin_logs l LEFT JOIN users performer ON performer.id=l.performed_by LEFT JOIN users target ON target.id=l.target_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 5000");
     const rows=await Promise.all(auditRows.rows.map(async row=>{
       let details={};try{details=typeof row.details==="string"?JSON.parse(row.details):(row.details||{});}catch{details={message:String(row.details||"")};}
