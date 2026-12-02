@@ -1687,7 +1687,8 @@ const staticAssetOptions = {
   }
 };
 
-app.use("/uploads", express.static(UP, staticAssetOptions));
+// Uploaded media is served only through the access-controlled /uploads handler above.
+// Do not expose the filesystem directly: orphaned/deleted files could bypass privacy checks.
 app.use(express.static(path.join(__dirname,"public"), staticAssetOptions));
 app.get("/", (req, res) => {
   // HTML carries current asset versions; never cache it longer than needed.
