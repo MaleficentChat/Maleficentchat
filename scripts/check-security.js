@@ -557,3 +557,13 @@ for(const id of developerNetworkHandlerIds){
   const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
+
+
+const walletTransferStart=server.indexOf("async function walletTransferHandler");
+const walletTransferEnd=server.indexOf("\napp.post('/api/users/:id/wallet/share'",walletTransferStart);
+assert.ok(walletTransferStart>=0&&walletTransferEnd>walletTransferStart,"wallet transfer handler must exist");
+const walletTransferSource=server.slice(walletTransferStart,walletTransferEnd);
+assert.match(walletTransferSource,/COALESCE\\(\\$?\\{column\\},0\\)<=2147483647-\\$1/,
+  "wallet transfers must reject recipient credits that exceed the 32-bit balance limit");
+assert.match(walletTransferSource,/recipient's \\$\\{currency===.*storage limit/,
+  "wallet transfers must explain recipient balance-limit failures");
