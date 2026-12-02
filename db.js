@@ -290,19 +290,6 @@ CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_
       created_at TIMESTAMP DEFAULT NOW()
     );
 CREATE INDEX IF NOT EXISTS wall_comments_post_created_idx ON wall_comments(post_id,created_at ASC);
-    CREATE TABLE IF NOT EXISTS achievements(
-      id SERIAL PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL, icon TEXT DEFAULT '🏆', earned_at TIMESTAMP DEFAULT NOW(),
-      UNIQUE(user_id,name)
-    );
-    CREATE TABLE IF NOT EXISTS achievement_showcase(
-      user_id INT REFERENCES users(id) ON DELETE CASCADE,
-      achievement_name TEXT NOT NULL,
-      position SMALLINT NOT NULL CHECK(position BETWEEN 1 AND 3),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(user_id,achievement_name),
-      UNIQUE(user_id,position)
-    );
     CREATE TABLE IF NOT EXISTS gold_ledger(
       id BIGSERIAL PRIMARY KEY,
       user_id INT REFERENCES users(id) ON DELETE CASCADE,
