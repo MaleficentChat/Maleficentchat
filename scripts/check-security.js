@@ -802,3 +802,31 @@ assert.match(directGoldGiftRateLimitValidationRouteSource,/wallet_transactions W
 assert.match(directGoldGiftRateLimitValidationRouteSource,/recentGifts[\s\S]*>=10[\s\S]*status\(429\)/,"Gold gift limit must reject excess requests");
 assert.match(directGoldGiftRateLimitValidationRouteSource,/SELECT id FROM users WHERE id IN \(\$1,\$2\) ORDER BY id FOR UPDATE[\s\S]*recentGifts/,"Gold gift rate-limit checks must run after locking the sender wallet to prevent concurrent bypasses");
 assert.match(directGoldGiftRateLimitValidationRouteSource,/INSERT INTO wallet_transactions[\s\S]*INSERT INTO gold_ledger[\s\S]*COMMIT/,"Gold gift transfer and ledger history must remain in one transaction");
+
+ 
+// Permanent owner identity and staff hierarchy must use the configured owner and normalized shared guard.
+const permanentOwnerGoldStart=server.indexOf('"/api/owner/user/:id/gold"');
+const permanentOwnerGoldEnd=server.indexOf("app.patch('/api/owner/user/:id/diamonds'",permanentOwnerGoldStart);
+assert.ok(permanentOwnerGoldStart>=0&&permanentOwnerGoldEnd>permanentOwnerGoldStart,"owner Gold edit route must exist");
+assert.match(server.slice(permanentOwnerGoldStart,permanentOwnerGoldEnd),/v\.username===DEFAULT_OWNER/,"owner Gold edits must protect the configured permanent owner");
+const permanentOwnerDiamondStart=server.indexOf("app.patch('/api/owner/user/:id/diamonds'");
+const permanentOwnerProgressStart=server.indexOf("app.patch('/api/owner/user/:id/progress'",permanentOwnerDiamondStart);
+assert.ok(permanentOwnerDiamondStart>=0&&permanentOwnerProgressStart>permanentOwnerDiamondStart,"owner Diamond edit route must exist");
+assert.match(server.slice(permanentOwnerDiamondStart,permanentOwnerProgressStart),/v\.username===DEFAULT_OWNER/,"owner Diamond edits must protect the configured permanent owner");
+const permanentOwnerProfileStart=server.indexOf("app.put('/api/profile'");
+const permanentOwnerProfileEnd=server.indexOf("\n});",permanentOwnerProfileStart);
+assert.match(server.slice(permanentOwnerProfileStart,permanentOwnerProfileEnd),/u\.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER/,"the permanent owner username must remain protected");
+const permanentOwnerDeveloperStart=server.indexOf("function developerOnly");
+const permanentOwnerDeveloperEnd=server.indexOf("function cleanText",permanentOwnerDeveloperStart);
+assert.match(server.slice(permanentOwnerDeveloperStart,permanentOwnerDeveloperEnd),/u\.username!==DEFAULT_OWNER/,"developer-only middleware must use configured owner identity");
+const permanentOwnerAccountStart=server.indexOf("app.patch('/api/staff/user/:id/account'");
+const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'",permanentOwnerAccountStart);
+assert.ok(permanentOwnerAccountStart>=0&&permanentOwnerAccountEnd>permanentOwnerAccountStart,"staff account edit route must exist");
+assert.match(server.slice(permanentOwnerAccountStart,permanentOwnerAccountEnd),/canAccessStaffTarget\(actor,target\)/,"staff account edits must use normalized fail-closed hierarchy checks");
+const permanentOwnerModifyStart=server.indexOf("function accountModificationAccess");
+const permanentOwnerModifyEnd=server.indexOf("app.patch('/api/staff/user/:id/profile'",permanentOwnerModifyStart);
+assert.match(server.slice(permanentOwnerModifyStart,permanentOwnerModifyEnd),/canAccessStaffTarget\(actor,target\)/,"staff profile modification must use shared target authorization");
+const permanentOwnerIPStart=server.indexOf("app.get('/api/staff/user/:id/ip-insights'");
+const permanentOwnerIPEnd=server.indexOf("\n});",permanentOwnerIPStart);
+assert.match(server.slice(permanentOwnerIPStart,permanentOwnerIPEnd),/canAccessStaffTarget\(actor,target\)/,"IP insights must retain protected-target authorization");
+assert.doesNotMatch(server,/username\s*===\s*['"]Maleficent['"]|username\)\.toLowerCase\(\)===['"]maleficent['"]/,"permanent owner identity must not be hard-coded");
