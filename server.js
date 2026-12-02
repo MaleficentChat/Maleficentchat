@@ -6635,8 +6635,6 @@ app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
   const incoming=req.body?.settings;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide command rank settings."});
   const allowed=new Set(ranks),definitions=new Set(COMMAND_SETTING_DEFS.map(x=>x.key)),next={...commandSettings()};
-  // Validate and stage the complete update before changing live permission state.
-  const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){const rank=String(value||"").toUpperCase();if(!definitions.has(key)||!allowed.has(rank))return res.status(400).json({error:"Unknown command or invalid rank."});next[key]=rank;}
   await pool.query("INSERT INTO settings(key,value) VALUES('command_ranks',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
   db.settings.command_ranks=next;save();res.json({ok:true,settings:next});
@@ -6835,6 +6833,8 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide feature grants."});
+  // Validate and stage the complete update before changing live permission state.
+  const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key))return res.status(400).json({error:"Unknown feature: "+key});
     if(Array.isArray(value)){
