@@ -18,3 +18,5 @@
 
 .mc-effect-avatar:has(.mc-ring-art){overflow:visible!important}
 .mc-profile-border-ring-royal-crown,.mc-profile-border-ring-crystal-aura,.mc-profile-border-ring-enchanted-rose,.mc-profile-border-ring-electric-storm,.mc-profile-border-ring-celestial-wings,.mc-profile-border-ring-cosmic-portal{position:relative!important;overflow:visible!important;isolation:isolate}
+
+.mc-profile-border-ring-royal-crown::after,.mc-profile-border-ring-crystal-aura::after,.mc-profile-border-ring-enchanted-rose::after,.mc-profile-border-ring-electric-storm::after,.mc-profile-border-ring-celestial-wings::after,.mc-profile-border-ring-cosmic-portal::after{content:"";position:absolute;z-index:3;pointer-events:none;inset:-23%;background-position:center;background-repeat:no-repeat;background-size:contain;animation:mc-premium-ring-glow 3.8s ease-in-out infinite;filter:drop-shadow(0 0 5px var(--mc-avatar-ring-color,#7ddcff))}
