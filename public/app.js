@@ -864,9 +864,10 @@ let activeDMOverlayElementReturn=null;
 function restoreDMOverlayElement(){
   const saved=activeDMOverlayElementReturn;
   if(!saved)return;
-  const {element,parent,next}=saved;
-  if(parent?.isConnected)parent.insertBefore(element,next&&next.parentNode===parent?next:null);
-  element.classList.remove("dm-overlay-mounted","mobile-open");
+  const {nodes,parent,next}=saved;
+  if(parent?.isConnected){
+    nodes.forEach(node=>parent.insertBefore(node,next&&next.parentNode===parent?next:null));
+  }
   activeDMOverlayElementReturn=null;
 }
 function getDMOverlayLayer(card){
@@ -907,12 +908,19 @@ function openDMOverlayElement(element){
   close.setAttribute("aria-label","Close panel");close.textContent="✕";
   close.addEventListener("click",closeModal);
   panelCard.appendChild(close);
-  activeDMOverlayElementReturn={element,parent:element.parentNode,next:element.nextSibling};
-  panelCard.appendChild(element);
+
+  // Keep the original chat-side header in place. It contains the Room Options
+  // and Alternate Dimensions triggers, which must remain available to the PM.
+  const topbar=element.querySelector(":scope > .chat-side-topbar");
+  const nodes=Array.from(element.children).filter(node=>node!==topbar);
+  if(!nodes.length)return false;
+  const parent=element;
+  const last=nodes[nodes.length-1];
+  activeDMOverlayElementReturn={nodes,parent,next:last.nextSibling};
+  nodes.forEach(node=>panelCard.appendChild(node));
   layer.replaceChildren(panelCard);
   layer.classList.add("is-open");
   layer.setAttribute("aria-hidden","false");
-  element.classList.add("mobile-open","dm-overlay-mounted");
   return true;
 }
 function closeModal() {
@@ -3707,7 +3715,12 @@ mcGetById("openOnlinePanel")?.addEventListener("click",()=>{
   const panel=mcGetById("onlinePanel");
   if(!panel)return;
   const dmBody=mcGetById("modalBody");
-  if(dmBody?.querySelector(".dm-chat-header")&&!mcGetById("modal")?.querySelector(".dm-panel-layer.is-open")){
+  const dmLayer=mcGetById("modal")?.querySelector(".dm-panel-layer");
+  if(dmBody?.querySelector(".dm-chat-header")){
+    if(dmLayer?.classList.contains("is-open")){
+      closeModal();
+      return;
+    }
     if(openDMOverlayElement(panel)){renderOnline();return;}
   }
   panel.classList.toggle("mobile-open");
