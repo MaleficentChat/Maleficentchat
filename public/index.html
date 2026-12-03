@@ -515,60 +515,108 @@
 <style id="mc-snow-effect-styles">
 #messages{position:relative}
 #mcSnowEffectLayer{position:fixed;z-index:8;overflow:hidden;pointer-events:none;contain:layout paint}
-.mc-snow-butterfly{position:absolute;display:block;left:var(--sx);top:100%;font-size:clamp(20px,4.2vw,31px);line-height:1;filter:sepia(.75) saturate(2.1) hue-rotate(345deg) drop-shadow(0 2px 5px rgba(255,170,55,.3));animation:mcButterflyRise var(--sd) linear var(--delay) infinite;will-change:transform}
-.mc-butterfly-sprite{display:block;transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate;will-change:transform,filter}.mc-snow-butterfly:nth-child(3n) .mc-butterfly-sprite{animation-duration:.15s}.mc-snow-butterfly:nth-child(3n + 1) .mc-butterfly-sprite{animation-duration:.23s}
-@keyframes mcButterflyRise{0%{transform:translate3d(-10px,0,0) rotate(-12deg) scale(.82)}25%{transform:translate3d(20px,calc(var(--rise-distance)*-.25),0) rotate(13deg) scale(1)}50%{transform:translate3d(-18px,calc(var(--rise-distance)*-.5),0) rotate(-10deg) scale(.94)}75%{transform:translate3d(16px,calc(var(--rise-distance)*-.75),0) rotate(12deg) scale(1.04)}100%{transform:translate3d(-8px,calc(var(--rise-distance)*-1),0) rotate(-8deg) scale(.88)}}
+#mcSnowEffectLayer .mc-particle{position:absolute;display:block;left:var(--sx);top:var(--sy);font-size:var(--size);line-height:1;opacity:0;will-change:transform,opacity;animation-delay:var(--delay);animation-duration:var(--duration);animation-iteration-count:infinite;animation-timing-function:linear}
+.mc-particle-butterfly{top:100%!important;filter:drop-shadow(0 2px 5px rgba(255,170,55,.3));animation-name:mcButterflyRise}
+.mc-particle-butterfly .mc-sprite{display:block;transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate}
+.mc-particle-butterfly:nth-child(3n) .mc-sprite{animation-duration:.15s}
+.mc-particle-butterfly:nth-child(3n + 1) .mc-sprite{animation-duration:.23s}
+.mc-particle-snow{top:-8%!important;animation-name:mcSnowFall;filter:drop-shadow(0 0 3px rgba(210,235,255,.7))}
+.mc-particle-sakura{top:-8%!important;animation-name:mcPetalDrift;filter:drop-shadow(0 1px 3px rgba(255,130,180,.35))}
+.mc-particle-sparkle{animation-name:mcSparkle;filter:drop-shadow(0 0 5px rgba(255,220,120,.9))}
+.mc-particle-firefly{animation-name:mcFirefly;filter:drop-shadow(0 0 8px #b8ff8b)}
+.mc-particle-rose{top:-8%!important;animation-name:mcRoseDrift;filter:drop-shadow(0 1px 3px rgba(220,40,70,.4))}
+.mc-particle-bubble{top:108%!important;animation-name:mcBubbleRise;filter:drop-shadow(0 0 4px rgba(140,220,255,.6))}
+.mc-particle-star{animation-name:mcShootingStar;filter:drop-shadow(0 0 5px #b9d9ff)}
+.mc-particle-feather{top:-10%!important;animation-name:mcFeatherFloat;filter:drop-shadow(0 1px 3px rgba(220,230,255,.3))}
+@keyframes mcButterflyRise{0%{opacity:0;transform:translate3d(-10px,0,0) rotate(-12deg) scale(.82)}10%{opacity:1}25%{transform:translate3d(20px,calc(var(--rise-distance)*-.25),0) rotate(13deg) scale(1)}50%{transform:translate3d(-18px,calc(var(--rise-distance)*-.5),0) rotate(-10deg) scale(.94)}75%{transform:translate3d(16px,calc(var(--rise-distance)*-.75),0) rotate(12deg) scale(1.04)}90%{opacity:1}100%{opacity:0;transform:translate3d(-8px,calc(var(--rise-distance)*-1),0) rotate(-8deg) scale(.88)}}
 @keyframes mcButterflyWings{0%{transform:perspective(80px) rotateY(-62deg) scaleX(.48) rotate(-7deg)}45%{transform:perspective(80px) rotateY(18deg) scaleX(1.08) rotate(3deg)}100%{transform:perspective(80px) rotateY(66deg) scaleX(.52) rotate(-5deg)}}
+@keyframes mcSnowFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}10%{opacity:.9}50%{transform:translate3d(24px,50vh,0) rotate(180deg)}90%{opacity:.8}100%{opacity:0;transform:translate3d(-16px,110vh,0) rotate(360deg)}}
+@keyframes mcPetalDrift{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}12%{opacity:.95}35%{transform:translate3d(42px,32vh,0) rotate(130deg)}68%{transform:translate3d(-35px,70vh,0) rotate(260deg)}100%{opacity:0;transform:translate3d(22px,112vh,0) rotate(420deg)}}
+@keyframes mcSparkle{0%,100%{opacity:0;transform:translate3d(0,0,0) scale(.2) rotate(0)}20%,65%{opacity:1;transform:translate3d(8px,-28px,0) scale(1.15) rotate(80deg)}82%{opacity:.2;transform:translate3d(-4px,-42px,0) scale(.45) rotate(150deg)}}
+@keyframes mcFirefly{0%,100%{opacity:.08;transform:translate3d(0,0,0) scale(.55)}25%{opacity:1;transform:translate3d(22px,-20px,0) scale(1.2)}50%{opacity:.25;transform:translate3d(-16px,-42px,0) scale(.7)}75%{opacity:.95;transform:translate3d(28px,-12px,0) scale(1.1)}}
+@keyframes mcRoseDrift{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(-15deg) scale(.8)}12%{opacity:.95}30%{transform:translate3d(-30px,30vh,0) rotate(100deg) scale(1)}62%{transform:translate3d(38px,68vh,0) rotate(250deg) scale(.9)}100%{opacity:0;transform:translate3d(-18px,112vh,0) rotate(430deg) scale(.75)}}
+@keyframes mcBubbleRise{0%{opacity:0;transform:translate3d(0,0,0) scale(.7)}12%{opacity:.75}40%{transform:translate3d(18px,-42vh,0) scale(1.05)}75%{transform:translate3d(-14px,-82vh,0) scale(.92)}94%{opacity:.65}100%{opacity:0;transform:translate3d(8px,-115vh,0) scale(1.2)}}
+@keyframes mcShootingStar{0%,68%{opacity:0;transform:translate3d(0,0,0) scale(.4)}72%{opacity:1}88%{opacity:.9;transform:translate3d(100px,70px,0) scale(1.15)}100%{opacity:0;transform:translate3d(130px,92px,0) scale(.2)}}
+@keyframes mcFeatherFloat{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(-35deg)}12%{opacity:.9}30%{transform:translate3d(24px,30vh,0) rotate(65deg)}55%{transform:translate3d(-28px,58vh,0) rotate(165deg)}78%{transform:translate3d(20px,84vh,0) rotate(265deg)}100%{opacity:0;transform:translate3d(-12px,112vh,0) rotate(360deg)}}
 #snowEffectBtn.is-active{border-color:rgba(239,177,75,.8)!important;background:rgba(199,132,42,.17)!important}
-@media(prefers-reduced-motion:reduce){.mc-snow-butterfly{animation:none!important}}
+#mcEffectPicker{position:fixed;z-index:30;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(300px,calc(100vw - 28px));padding:10px;border:1px solid rgba(180,195,220,.24);border-radius:14px;background:rgba(16,25,42,.97);box-shadow:0 12px 34px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+#mcEffectPicker.is-open{display:grid}
+#mcEffectPicker button{min-height:54px;border:1px solid rgba(180,195,220,.16);border-radius:10px;background:rgba(255,255,255,.055);color:inherit;font:inherit;font-size:12px}
+#mcEffectPicker button[aria-pressed=true]{border-color:#d8ad60;background:rgba(216,173,96,.17)}
+#mcEffectPicker button span{display:block;font-size:20px;margin-bottom:3px}
+@media(prefers-reduced-motion:reduce){#mcSnowEffectLayer .mc-particle{animation:none!important;display:none!important}.mc-particle-butterfly .mc-sprite{animation:none!important}}
 </style>
 <script id="mc-snow-effect-controller">
 (function(){
   var button=document.getElementById("snowEffectBtn"),messages=document.getElementById("messages");
   if(!button||!messages)return;
-  var layer=null,enabled=false,resizeObserver=null;
-  try{enabled=localStorage.getItem("mc_snow_effect")==="on"}catch(e){}
+  var layer=null,picker=null,active="off",resizeObserver=null;
+  var effects=[
+    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:12,chars:["🦋"],duration:[9,14]},
+    {id:"snow",name:"Snowfall",icon:"❄️",cls:"snow",count:22,chars:["❄","❅","❆","✼"],duration:[8,15]},
+    {id:"sakura",name:"Sakura",icon:"🌸",cls:"sakura",count:17,chars:["🌸","🌺","✿"],duration:[9,16]},
+    {id:"sparkles",name:"Sparkles",icon:"✨",cls:"sparkle",count:20,chars:["✦","✧","✴","✨"],duration:[2.2,4.8]},
+    {id:"fireflies",name:"Fireflies",icon:"🪲",cls:"firefly",count:13,chars:["•","✧","·"],duration:[5,9]},
+    {id:"rose",name:"Rose petals",icon:"🌹",cls:"rose",count:16,chars:["🌹","🌺","❀"],duration:[10,17]},
+    {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14]},
+    {id:"stars",name:"Shooting stars",icon:"🌠",cls:"star",count:7,chars:["✦","🌠","★"],duration:[3.5,7]},
+    {id:"feathers",name:"Feathers",icon:"🪶",cls:"feather",count:13,chars:["🪶","⋰","❧"],duration:[11,18]}
+  ];
+  try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"butterflies":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
+  function rand(a,b){return a+Math.random()*(b-a)}
   function syncLayer(){
     if(!layer||!messages.isConnected)return;
-    var r=messages.getBoundingClientRect();
-    layer.style.left=Math.max(0,r.left)+"px";layer.style.top=Math.max(0,r.top)+"px";
-    layer.style.width=Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left))+"px";
-    layer.style.height=Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top))+"px";
-    layer.style.setProperty("--rise-distance",(Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top))+90)+"px");
+    var r=messages.getBoundingClientRect(),left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
+    layer.style.left=left+"px";layer.style.top=top+"px";layer.style.width=Math.max(0,right-left)+"px";layer.style.height=Math.max(0,bottom-top)+"px";
+    layer.style.setProperty("--rise-distance",(Math.max(0,bottom-top)+90)+"px");
   }
   function create(){
-    if(layer)return;
+    destroyLayer();
+    if(active==="off")return;
+    var effect=effects.find(function(x){return x.id===active});if(!effect)return;
     layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
-    var count=innerWidth<600?16:24;
+    var count=innerWidth<600?Math.max(7,Math.round(effect.count*.65)):effect.count;
     for(var i=0;i<count;i++){
-      var b=document.createElement("span");b.className="mc-snow-butterfly";var sprite=document.createElement("span");sprite.className="mc-butterfly-sprite";sprite.textContent="🦋";b.appendChild(sprite);
-      b.style.setProperty("--sx",(4+Math.random()*90)+"%");
-      b.style.setProperty("--sd",(8+Math.random()*6)+"s");
-      b.style.setProperty("--delay",(-Math.random()*14)+"s");
-      layer.appendChild(b);
+      var particle=document.createElement("span"),sprite=document.createElement("span");
+      particle.className="mc-particle mc-particle-"+effect.cls;
+      sprite.className="mc-sprite";sprite.textContent=effect.chars[i%effect.chars.length];particle.appendChild(sprite);
+      particle.style.setProperty("--sx",rand(2,96)+"%");particle.style.setProperty("--sy",rand(5,95)+"%");
+      particle.style.setProperty("--size",rand(effect.cls==="sparkle"?11:15,effect.cls==="sparkle"?23:27)+"px");
+      particle.style.setProperty("--duration",rand(effect.duration[0],effect.duration[1])+"s");
+      particle.style.setProperty("--delay",-rand(0,effect.duration[1])+"s");
+      layer.appendChild(particle);
     }
     messages.appendChild(layer);syncLayer();
-    window.addEventListener("resize",syncLayer,{passive:true});
-    messages.addEventListener("scroll",syncLayer,{passive:true});
-    if("ResizeObserver" in window){resizeObserver=new ResizeObserver(syncLayer);resizeObserver.observe(messages);}
+    window.addEventListener("resize",syncLayer,{passive:true});messages.addEventListener("scroll",syncLayer,{passive:true});
+    if("ResizeObserver" in window){resizeObserver=new ResizeObserver(syncLayer);resizeObserver.observe(messages)}
   }
-  function destroy(){
-    if(layer)layer.remove();layer=null;
-    window.removeEventListener("resize",syncLayer);
-    messages.removeEventListener("scroll",syncLayer);
-    if(resizeObserver){resizeObserver.disconnect();resizeObserver=null;}
+  function destroyLayer(){
+    if(layer)layer.remove();layer=null;window.removeEventListener("resize",syncLayer);messages.removeEventListener("scroll",syncLayer);
+    if(resizeObserver){resizeObserver.disconnect();resizeObserver=null}
   }
+  function save(){try{localStorage.setItem("mc_snow_effect",active)}catch(e){}}
   function paint(){
-    button.classList.toggle("is-active",enabled);
-    button.setAttribute("aria-pressed",String(enabled));
-    button.querySelector("b").textContent=enabled?"Snow Effect · On":"Snow Effect";
-    if(enabled)create();else destroy();
+    button.classList.toggle("is-active",active!=="off");button.setAttribute("aria-pressed",String(active!=="off"));
+    var chosen=effects.find(function(x){return x.id===active});
+    var label=button.querySelector("b");if(label)label.textContent=chosen?chosen.name+" · On":"Snow Effect";
+    create();
+    if(picker)picker.querySelectorAll("button[data-effect]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-effect")===active))});
   }
-  button.addEventListener("click",function(e){
-    e.preventDefault();e.stopPropagation();enabled=!enabled;
-    try{localStorage.setItem("mc_snow_effect",enabled?"on":"off")}catch(err){}
-    paint();
-  });
+  function openPicker(){
+    if(picker){picker.classList.toggle("is-open");return}
+    picker=document.createElement("div");picker.id="mcEffectPicker";picker.setAttribute("role","group");picker.setAttribute("aria-label","Choose chat effect");
+    effects.forEach(function(effect){
+      var item=document.createElement("button");item.type="button";item.setAttribute("data-effect",effect.id);
+      var icon=document.createElement("span");icon.textContent=effect.icon;item.appendChild(icon);item.appendChild(document.createTextNode(effect.name));
+      item.addEventListener("click",function(){active=effect.id;save();paint();picker.classList.remove("is-open")});picker.appendChild(item);
+    });
+    var off=document.createElement("button");off.type="button";off.setAttribute("data-effect","off");var offIcon=document.createElement("span");offIcon.textContent="⏹️";off.appendChild(offIcon);off.appendChild(document.createTextNode("Off"));
+    off.addEventListener("click",function(){active="off";save();paint();picker.classList.remove("is-open")});picker.appendChild(off);
+    document.body.appendChild(picker);picker.classList.add("is-open");
+    var r=button.getBoundingClientRect(),w=Math.min(300,innerWidth-28);picker.style.left=Math.max(14,Math.min(innerWidth-w-14,r.left))+"px";picker.style.bottom=Math.max(14,innerHeight-r.top+8)+"px";
+  }
+  button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();openPicker()});
+  document.addEventListener("click",function(e){if(picker&&!picker.contains(e.target)&&!button.contains(e.target))picker.classList.remove("is-open")});
   paint();
 })();
 </script>
