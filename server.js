@@ -689,6 +689,9 @@ async function convertDiamonds(u,amount){
 
 function safeUser(u){
   if(!u)return null;
+  // Socket.IO authenticated sessions are the authoritative online signal.
+  // HTTP API traffic alone must not make an offline account appear online.
+  const hasLiveSocket=!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size;
 
   return {
     id:u.id,
@@ -720,7 +723,7 @@ function safeUser(u){
     mutedUntil:u.mutedUntil||null,
     createdAt:u.createdAt,
     lastSeen:u.lastSeen,
-    online:!!u.online && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
+    online:hasLiveSocket && !!u.online && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
     customStatus:u.customStatus||"Available",
     lastSeen:u.profilePrivacyControls?.lastSeen===false?null:u.lastSeen,
     lastActive:u.profilePrivacyControls?.lastSeen===false?null:(u.lastSeen||u.last_active||null),
