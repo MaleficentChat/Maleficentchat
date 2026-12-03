@@ -248,7 +248,7 @@
         <div id="typing" class="typing"></div>
         <form id="composer" class="composer" onsubmit="return false;">
           <button type="button" id="chatToolsToggle" class="chat-tools-toggle" aria-label="Open chat tools" aria-expanded="false">＋</button>
-          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button></div>
+          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button><button type="button" id="snowEffectBtn" aria-label="Snow Effect" aria-pressed="false"><span class="chat-tool-icon">🦋</span><span><b>Snow Effect</b></span></button></div>
           <input id="message" maxlength="4000" placeholder="Write a message… Use @username to mention">
           <span id="fileName" class="composer-file-name" aria-live="polite"></span>
           <button type="button" id="roomVoiceBtn" class="composer-voice-btn" aria-label="Record voice note" title="Voice note">🎤</button>
@@ -511,5 +511,67 @@
   });
 })();
 </script>
+
+<style id="mc-snow-effect-styles">
+#messages{position:relative}
+#mcSnowEffectLayer{position:fixed;z-index:8;overflow:hidden;pointer-events:none;contain:layout paint}
+.mc-snow-butterfly{position:absolute;display:block;left:var(--sx);top:var(--sy);font-size:clamp(20px,4.2vw,31px);line-height:1;filter:sepia(.75) saturate(2.1) hue-rotate(345deg) drop-shadow(0 2px 5px rgba(255,170,55,.3));animation:mcButterflyDrift var(--sd) ease-in-out var(--delay) infinite alternate;will-change:transform}
+.mc-snow-butterfly::after{content:"";position:absolute;inset:0;animation:mcButterflyWings .22s ease-in-out infinite alternate;transform-origin:50% 50%}
+@keyframes mcButterflyDrift{0%{transform:translate3d(-8px,18px,0) rotate(-15deg) scale(.82)}35%{transform:translate3d(22px,-35px,0) rotate(13deg) scale(1)}70%{transform:translate3d(-18px,-72px,0) rotate(-10deg) scale(.92)}100%{transform:translate3d(16px,-115px,0) rotate(16deg) scale(1.06)}}
+@keyframes mcButterflyWings{from{transform:scaleX(.82)}to{transform:scaleX(1.08)}}
+#snowEffectBtn.is-active{border-color:rgba(239,177,75,.8)!important;background:rgba(199,132,42,.17)!important}
+@media(prefers-reduced-motion:reduce){.mc-snow-butterfly{animation:none!important}}
+</style>
+<script id="mc-snow-effect-controller">
+(function(){
+  var button=document.getElementById("snowEffectBtn"),messages=document.getElementById("messages");
+  if(!button||!messages)return;
+  var layer=null,enabled=false,resizeObserver=null;
+  try{enabled=localStorage.getItem("mc_snow_effect")==="on"}catch(e){}
+  function syncLayer(){
+    if(!layer||!messages.isConnected)return;
+    var r=messages.getBoundingClientRect();
+    layer.style.left=Math.max(0,r.left)+"px";layer.style.top=Math.max(0,r.top)+"px";
+    layer.style.width=Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left))+"px";
+    layer.style.height=Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top))+"px";
+  }
+  function create(){
+    if(layer)return;
+    layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
+    var count=innerWidth<600?7:10;
+    for(var i=0;i<count;i++){
+      var b=document.createElement("span");b.className="mc-snow-butterfly";b.textContent="🦋";
+      b.style.setProperty("--sx",(4+Math.random()*90)+"%");
+      b.style.setProperty("--sy",(15+Math.random()*78)+"%");
+      b.style.setProperty("--sd",(7+Math.random()*8)+"s");
+      b.style.setProperty("--delay",(-Math.random()*14)+"s");
+      layer.appendChild(b);
+    }
+    messages.appendChild(layer);syncLayer();
+    window.addEventListener("resize",syncLayer,{passive:true});
+    messages.addEventListener("scroll",syncLayer,{passive:true});
+    if("ResizeObserver" in window){resizeObserver=new ResizeObserver(syncLayer);resizeObserver.observe(messages);}
+  }
+  function destroy(){
+    if(layer)layer.remove();layer=null;
+    window.removeEventListener("resize",syncLayer);
+    messages.removeEventListener("scroll",syncLayer);
+    if(resizeObserver){resizeObserver.disconnect();resizeObserver=null;}
+  }
+  function paint(){
+    button.classList.toggle("is-active",enabled);
+    button.setAttribute("aria-pressed",String(enabled));
+    button.querySelector("b").textContent=enabled?"Snow Effect · On":"Snow Effect";
+    if(enabled)create();else destroy();
+  }
+  button.addEventListener("click",function(e){
+    e.preventDefault();e.stopPropagation();enabled=!enabled;
+    try{localStorage.setItem("mc_snow_effect",enabled?"on":"off")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>
+
 </body>
 </html>
