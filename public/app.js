@@ -5824,8 +5824,21 @@ async function openDM(id) {
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
       </form>
+      <div class="dm-bottom-controls" aria-label="Private chat controls">
+        <button type="button" class="dm-bottom-control" data-dm-bottom-action="roomMenu" aria-label="Room options" title="Room options">⋯</button>
+        <button type="button" class="dm-bottom-control" data-dm-bottom-action="openParallelSplits" aria-label="Alternate dimensions" title="Alternate dimensions">⋮</button>
+        <button type="button" class="dm-bottom-control" data-dm-bottom-action="openOnlinePanel" aria-label="People panel" title="People panel">☰</button>
+      </div>
     `);
 
+    mcGetById('modalBody')?.querySelectorAll('[data-dm-bottom-action]').forEach(button=>{
+      button.addEventListener('click',event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        const target=mcGetById(button.dataset.dmBottomAction);
+        if(target&&!target.disabled)target.click();
+      });
+    });
     mcGetById('dmToolsToggle')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const drawer=mcGetById('dmToolsDrawer'),button=mcGetById('dmToolsToggle');if(!drawer||!button)return;const opening=drawer.classList.contains('hidden');if(opening){drawer.classList.remove('hidden');drawer.classList.add('open');button.setAttribute('aria-expanded','true');positionChatTools(button,drawer,'grid');}else closeQuickActions(drawer,button);});
     mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}if(kind==='reels'){openReelSharePicker(id);return;}});
     const dmTargetId=String(user.id),dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
