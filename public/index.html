@@ -516,9 +516,9 @@
 #messages{position:relative}
 #mcSnowEffectLayer{position:fixed;z-index:8;overflow:hidden;pointer-events:none;contain:layout paint}
 .mc-snow-butterfly{position:absolute;display:block;left:var(--sx);top:100%;font-size:clamp(20px,4.2vw,31px);line-height:1;filter:sepia(.75) saturate(2.1) hue-rotate(345deg) drop-shadow(0 2px 5px rgba(255,170,55,.3));animation:mcButterflyRise var(--sd) linear var(--delay) infinite;will-change:transform}
-.mc-snow-butterfly::after{content:"";position:absolute;inset:0;animation:mcButterflyWings .22s ease-in-out infinite alternate;transform-origin:50% 50%}
+.mc-butterfly-sprite{display:block;transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate;will-change:transform,filter}.mc-snow-butterfly:nth-child(3n) .mc-butterfly-sprite{animation-duration:.15s}.mc-snow-butterfly:nth-child(3n + 1) .mc-butterfly-sprite{animation-duration:.23s}
 @keyframes mcButterflyRise{0%{transform:translate3d(-10px,0,0) rotate(-12deg) scale(.82)}25%{transform:translate3d(20px,calc(var(--rise-distance)*-.25),0) rotate(13deg) scale(1)}50%{transform:translate3d(-18px,calc(var(--rise-distance)*-.5),0) rotate(-10deg) scale(.94)}75%{transform:translate3d(16px,calc(var(--rise-distance)*-.75),0) rotate(12deg) scale(1.04)}100%{transform:translate3d(-8px,calc(var(--rise-distance)*-1),0) rotate(-8deg) scale(.88)}}
-@keyframes mcButterflyWings{from{transform:scaleX(.82)}to{transform:scaleX(1.08)}}
+@keyframes mcButterflyWings{0%{transform:perspective(80px) rotateY(-62deg) scaleX(.48) rotate(-7deg)}45%{transform:perspective(80px) rotateY(18deg) scaleX(1.08) rotate(3deg)}100%{transform:perspective(80px) rotateY(66deg) scaleX(.52) rotate(-5deg)}}
 #snowEffectBtn.is-active{border-color:rgba(239,177,75,.8)!important;background:rgba(199,132,42,.17)!important}
 @media(prefers-reduced-motion:reduce){.mc-snow-butterfly{animation:none!important}}
 </style>
@@ -541,7 +541,7 @@
     layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
     var count=innerWidth<600?16:24;
     for(var i=0;i<count;i++){
-      var b=document.createElement("span");b.className="mc-snow-butterfly";b.textContent="🦋";
+      var b=document.createElement("span");b.className="mc-snow-butterfly";var sprite=document.createElement("span");sprite.className="mc-butterfly-sprite";sprite.textContent="🦋";b.appendChild(sprite);
       b.style.setProperty("--sx",(4+Math.random()*90)+"%");
       b.style.setProperty("--sd",(8+Math.random()*6)+"s");
       b.style.setProperty("--delay",(-Math.random()*14)+"s");
