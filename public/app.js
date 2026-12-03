@@ -3654,22 +3654,40 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else if(onlineSortMode==="recent")list.sort((a,b)=>Number(b.lastActive||0)-Number(a.lastActive||0));
     else list.sort((a,b)=>(Number(b.online)-Number(a.online))||((rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1))||a.username.localeCompare(b.username));
 
-    list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
-    const count=online.filter(u=>!u.isAuroraBot&&!u.isMalBot).length;
-    mcGetById("onlinePanelTitle").innerHTML=`${esc(title)} <span class="online-badge">${count}</span>`;
-    mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>`
-      <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${user.online?'is-online':'is-offline'}" onclick="openQuickUserCard('${esc(user.id)}')">
-        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||user.customStatus|| (user.online?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):statusEmoji(user.customStatus|| (user.online?'Online':'Away'))) + '</span>'}
+    const renderUserCard=(user,forceOnline=false)=>`
+      <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}')">
+        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||user.customStatus|| ((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):statusEmoji((forceOnline||user.online)?(user.customStatus||'Online'):'Away')) + '</span>'}
         <div class="online-user-copy">
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
           </div>
-          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(user.customStatus||(user.online?"Available":"Away"))}</small><small class="online-user-presence" role="status" aria-label="${user.online?"Online":"Offline"}" style="display:block;color:${user.online?"#39d99a":"#a0a8b5"};font-weight:700">${user.online?"● Online":"○ Offline"}</small>
+          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(forceOnline||user.online?(user.customStatus||"Available"):(user.customStatus||"Away"))}</small>
+          <small class="online-user-presence" role="status" aria-label="${(forceOnline||user.online)?"Online":"Offline"}">${(forceOnline||user.online)?"● Online":"○ Offline"}</small>
         </div>
-        ${user.isAuroraBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
-        
-      </div>
-    `).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
+        ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
+      </div>`;
+    const rankSections=[
+      ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
+      ["SUPER_ADMIN","⚔️"],["ADMIN","🌟"],["MOD","🛡️"],["EMERALD","💚"],
+      ["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["USER","⚡"]
+    ];
+    if(tab==="online"){
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot);
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
+      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
+      const sections=rankSections.map(([rank,emoji])=>{
+        const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
+        return members.length?`<section class="people-rank-section"><div class="people-rank-capsule"><span>${emoji} ${esc(rank.replaceAll("_"," "))}</span><b>${members.length}</b></div><div class="online-user-grid">${members.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
+      }).join("");
+      const botSection=bots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${bots.length}</b></div><div class="online-user-grid">${bots.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
+      const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(u=>renderUserCard(u,false)).join("")}</div></section>`:"";
+      mcGetById("onlinePanelTitle").textContent="People";
+      mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${sections}${botSection}${offlineSection}</div>`;
+    }else{
+      list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
+      mcGetById("onlinePanelTitle").textContent=esc(title);
+      mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
+    }
     const sortSelect=mcGetById("onlineSortMode");if(sortSelect){sortSelect.value=onlineSortMode;sortSelect.onchange=()=>{onlineSortMode=sortSelect.value;renderOnline(onlinePanelTab);};}
     const statusToggle=mcGetById("myStatusToggle"),statusOptions=mcGetById("myStatusOptions");
     const statusChoices=[["Online","🟢"],["Away","🕒"],["Busy","⛔"],["Working","⚙️"],["Happy","😊"],["Sad","😔"],["Angry","🔥"],["Listening to music","🎧"],["Birthday","🎂"],["Friendly","💬"],["Watching video","▶️"],["Eating","🍜"],["Gaming","🎮"]];
@@ -3682,7 +3700,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       statusOptions.setAttribute("aria-label","Choose your status");
     }
 
-    mcGetById("onlineCount").textContent=`${count} online`;
+    const overallCount=mcGetById("onlineCount");if(overallCount){overallCount.textContent="";overallCount.hidden=true;}
     document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
   }catch{}
 }
