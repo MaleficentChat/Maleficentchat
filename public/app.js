@@ -864,10 +864,11 @@ let activeDMOverlayElementReturn=null;
 function restoreDMOverlayElement(){
   const saved=activeDMOverlayElementReturn;
   if(!saved)return;
-  const {nodes,parent,next}=saved;
+  const {element,parent,next}=saved;
   if(parent?.isConnected){
-    nodes.forEach(node=>parent.insertBefore(node,next&&next.parentNode===parent?next:null));
+    parent.insertBefore(element,next&&next.parentNode===parent?next:null);
   }
+  element.classList.remove("dm-overlay-mounted","mobile-open");
   activeDMOverlayElementReturn=null;
 }
 function getDMOverlayLayer(card){
