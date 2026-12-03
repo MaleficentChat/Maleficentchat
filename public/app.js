@@ -3662,7 +3662,6 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(forceOnline||user.online?(user.customStatus||"Available"):(user.customStatus||"Away"))}</small>
-          <small class="online-user-presence" role="status" aria-label="${(forceOnline||user.online)?"Online":"Offline"}">${(forceOnline||user.online)?"● Online":"○ Offline"}</small>
         </div>
         ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
