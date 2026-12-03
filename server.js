@@ -8023,12 +8023,17 @@ setInterval(
     for(
       const u of db.users
     ){
+      // A live authenticated Socket.IO session is authoritative for online
+      // presence. Do not mark connected members offline merely because they have
+      // been quiet for two minutes; lastSeen tracks activity, not connectivity.
+      const hasLiveSession=!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size;
       if(
         u.online&&
-        Date.now()-u.lastSeen>
-        120000
+        Date.now()-Number(u.lastSeen||0)>120000&&
+        !hasLiveSession
       ){
         u.online=false;
+        u.roomId=null;
         changed=true;
       }
 
