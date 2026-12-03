@@ -9062,7 +9062,7 @@ document.addEventListener("click", async event => {
         room.myRole=roomStaffInfo.myRole||"USER";
       } catch (_) {}
     }
-    const roomName = esc(room?.name || "Current room");
+    const roomName = room?.name || "Current room";
     // Keep the dashboard and chat-header menus in sync, with permissions evaluated for this room.
     const actions=[];
     const pinRank=rankSystem.normalize(state.user?.rank);
@@ -9080,11 +9080,10 @@ document.addEventListener("click", async event => {
     const panel = document.getElementById("modal");
     const body = document.getElementById("modalBody");
     if (!panel || !body) throw new Error("The menu dialog elements are missing.");
-    const roomMenuHTML='<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+
-      actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("")+
-      '</div></div>';
+    const roomMenuActionsHTML=actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("");
+    const roomMenuHTML='<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+roomMenuActionsHTML+'</div></div>';
     if(!openDMOverlayLayer(roomMenuHTML,"dm-room-menu-overlay")){
-      body.innerHTML=roomMenuHTML;
+      body.innerHTML = '<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+roomMenuActionsHTML+'</div></div>';
       panel.classList.remove("hidden");
       panel.setAttribute("aria-hidden","false");
     }
