@@ -316,3 +316,12 @@
   overflow:hidden!important;
 }
 #viewRooms #chatWrap { margin-top:0!important; padding-top:0!important; }
+
+
+/* Keep the bottom dock's reserved layout while hiding Main Chat actions in an open PM. */
+body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #roomMenu,
+body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openParallelSplits,
+body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnlinePanel{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
