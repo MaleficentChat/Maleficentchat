@@ -11,3 +11,7 @@
 .mc-effect-avatar.mc-ring-preview-royal-crown,.mc-effect-avatar.mc-ring-preview-crystal-aura,.mc-effect-avatar.mc-ring-preview-enchanted-rose,.mc-effect-avatar.mc-ring-preview-electric-storm,.mc-effect-avatar.mc-ring-preview-celestial-wings,.mc-effect-avatar.mc-ring-preview-cosmic-portal{position:relative;overflow:visible;background:transparent}
 @keyframes mc-premium-ring-glow{0%,100%{transform:scale(1);opacity:.96}50%{transform:scale(1.025);opacity:1}}
 @media(prefers-reduced-motion:reduce){.mc-avatar-profile-effect::after{animation:none}}
+
+/* Artwork is layered over the avatar only; the image remains visible in the open centre. */
+.mc-ring-art{position:absolute;z-index:4;pointer-events:none;left:-23%;top:-23%;width:146%;height:146%;object-fit:contain;overflow:visible;filter:drop-shadow(0 0 4px var(--mc-avatar-ring-color,#7ddcff));animation:mc-premium-ring-glow 3.8s ease-in-out infinite}
+.mc-effect-avatar .mc-ring-art{left:-23%;top:-23%;width:146%;height:146%}
