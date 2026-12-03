@@ -14188,16 +14188,4 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .people-offline-section .online-user-presence{color:#9298a4!important}
 
 
-/* Premium profile ring artwork: decorative overlay stays outside the real avatar photo. */
-.mc-avatar-profile-effect{position:relative!important;isolation:isolate;overflow:visible!important;z-index:0}
-.mc-avatar-profile-effect>img:not(.mc-avatar-ring-art){position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.mc-avatar-profile-effect>.mc-avatar-ring-art{position:absolute;inset:-13%;width:126%;height:126%;object-fit:contain;z-index:3;pointer-events:none;user-select:none;filter:drop-shadow(0 0 3px rgba(80,170,255,.42))}
-.mc-avatar-profile-effect[data-mc-profile-ring="royal-crown"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 5px #e7b84c)}
-.mc-avatar-profile-effect[data-mc-profile-ring="crystal-aura"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 6px #4dcaff)}
-.mc-avatar-profile-effect[data-mc-profile-ring="enchanted-rose"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 5px #e83d68)}
-.mc-avatar-profile-effect[data-mc-profile-ring="electric-storm"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 7px #2baaff);animation:mcRingElectricPulse 2.4s ease-in-out infinite}
-.mc-avatar-profile-effect[data-mc-profile-ring="celestial-wings"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 5px #fff1c2)}
-.mc-avatar-profile-effect[data-mc-profile-ring="cosmic-portal"]>.mc-avatar-ring-art{filter:drop-shadow(0 0 7px #b76bff);animation:mcRingCosmicPulse 5s ease-in-out infinite}
-@keyframes mcRingElectricPulse{0%,100%{filter:drop-shadow(0 0 3px #2baaff)}50%{filter:drop-shadow(0 0 10px #7beaff)}}
-@keyframes mcRingCosmicPulse{0%,100%{filter:drop-shadow(0 0 4px #8b4dff)}50%{filter:drop-shadow(0 0 10px #e1a0ff)}}
-@media(prefers-reduced-motion:reduce){.mc-avatar-ring-art{animation:none!important}}
+
