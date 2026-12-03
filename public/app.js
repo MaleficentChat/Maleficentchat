@@ -1530,8 +1530,9 @@ async function start() {
       renderRooms();
       const requestedRoom=attempt===0&&state.returnRoomId?state.rooms.find(room=>String(room.id)===String(state.returnRoomId)):null;
       const targetRoom=requestedRoom||roomForAgeRouting();
+      window.__mcLastRoomJoinError="";
       joined=await joinRoom(String(targetRoom.id),{silent:true});
-      if(!joined)lastJoinError="The server did not complete the room join.";
+      if(!joined)lastJoinError=window.__mcLastRoomJoinError||"The server did not complete the room join.";
     }catch(error){
       lastJoinError=String(error?.message||error);
       if(attempt===0)console.warn("Automatic age-room routing is waiting for room setup:",lastJoinError);
@@ -3523,8 +3524,9 @@ mcGetById("messages").innerHTML =
     // The confirmed Socket.IO room subscription now receives new messages live.
     return true;
   } catch (error) {
-    if(!options.silent)toast(error.message);
-    else console.warn("Automatic room join attempt failed:",error?.message||error);
+    window.__mcLastRoomJoinError=String(error?.message||error||"Room join failed.");
+    if(!options.silent)toast(window.__mcLastRoomJoinError);
+    else console.warn("Automatic room join attempt failed:",window.__mcLastRoomJoinError);
     return false;
   }
 }
