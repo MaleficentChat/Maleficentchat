@@ -14122,3 +14122,33 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #modalBody:has(.dm-chat-header) .dm-composer{padding:7px 8px!important}
   #modalBody:has(.dm-chat-header) .dm-bottom-controls{padding-left:8px!important;padding-right:8px!important}
 }
+
+
+/* Private-message action panels float above the active conversation. */
+#modal .modal-card{position:relative}
+#modal .dm-panel-layer{
+  display:none;position:absolute;inset:0;z-index:10050;
+  align-items:center;justify-content:center;padding:clamp(10px,3vw,22px);
+  box-sizing:border-box;background:rgba(3,8,18,.68);backdrop-filter:blur(7px);
+}
+#modal .dm-panel-layer.is-open{display:flex}
+#modal .dm-panel-card{
+  position:relative;width:min(560px,100%);max-height:calc(100% - 8px);
+  overflow:auto;overscroll-behavior:contain;padding:48px 16px 16px;
+  border:1px solid rgba(130,175,235,.38);border-radius:18px;
+  background:var(--panel,#101827);color:var(--text,#f5f7fb);
+  box-shadow:0 18px 60px rgba(0,0,0,.55);box-sizing:border-box;
+}
+#modal .dm-panel-close{
+  position:absolute;top:9px;right:10px;z-index:2;width:34px;height:34px;
+  border:1px solid var(--border);border-radius:10px;background:rgba(120,150,190,.13);
+  color:inherit;font-size:17px;cursor:pointer;
+}
+#modal .dm-people-overlay{width:min(620px,100%);padding:48px 0 0}
+#modal .dm-people-overlay>#onlineUsers{max-height:calc(100% - 4px);overflow:auto}
+#modal .dm-people-overlay .online-panel-header{padding-left:14px;padding-right:54px}
+@media(max-width:600px){
+  #modal .dm-panel-layer{padding:8px}
+  #modal .dm-panel-card{width:100%;max-height:calc(100% - 4px);border-radius:15px;padding-left:12px;padding-right:12px}
+  #modal .dm-people-overlay{padding-left:0;padding-right:0}
+}
