@@ -4,7 +4,8 @@
 #onlinePanel .online-tabs{display:flex;align-items:center;gap:5px;min-height:52px;overflow-x:auto;overflow-y:hidden}
 #onlinePanel .online-tabs .mc-online-panel-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;margin-left:auto}
 #onlinePanel .online-tabs .mc-online-panel-actions .panel-more,
-#onlinePanel .online-tabs .mc-online-panel-actions .mc-call-launch{position:static;inset:auto;display:grid;place-items:center;width:34px;height:34px;min-width:34px;max-width:34px;padding:0;flex:none;border-radius:10px;font-size:17px}
+#onlinePanel .online-tabs .mc-online-panel-actions .mc-call-launch,
+#onlinePanel .online-tabs .mc-online-panel-actions .mcre-launch-icon{position:static;inset:auto;display:grid;place-items:center;width:34px;height:34px;min-width:34px;max-width:34px;padding:0;flex:none;border-radius:10px;font-size:17px}
 #onlinePanel .online-tabs .mc-online-panel-actions .panel-more{border:1px solid rgba(142,181,222,.2);background:rgba(23,45,68,.76);color:#d7e8f8}
 #onlinePanel .online-tabs .mc-online-panel-actions .mc-call-launch{box-shadow:none}
 #onlinePanel .mc-online-panel-title-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
@@ -13,5 +14,11 @@
   #onlinePanel .online-tabs button{flex-basis:32px;width:32px;height:32px}
   #onlinePanel .online-tabs .mc-online-panel-actions{gap:4px}
   #onlinePanel .online-tabs .mc-online-panel-actions .panel-more,
-  #onlinePanel .online-tabs .mc-online-panel-actions .mc-call-launch{width:32px;height:32px;min-width:32px;max-width:32px}
+  #onlinePanel .online-tabs .mc-online-panel-actions .mc-call-launch,
+  #onlinePanel .online-tabs .mc-online-panel-actions .mcre-launch-icon{width:32px;height:32px;min-width:32px;max-width:32px}
 }
+
+/* The People title strip is redundant: controls now live in the icon strip. */
+#onlinePanel .panel-head{display:none!important}
+
+#onlinePanel .online-tabs .mcre-launch-actions{display:flex;align-items:center;gap:5px;margin:0}

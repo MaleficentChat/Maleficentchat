@@ -2,7 +2,7 @@
 (function(){
   if(window.__midnightCallsLoaded)return;
   window.__midnightCallsLoaded=true;
-  const style=document.createElement("link");style.rel="stylesheet";style.href="/calls.css?v=4";document.head.appendChild(style);
+  const style=document.createElement("link");style.rel="stylesheet";style.href="/calls.css?v=5";document.head.appendChild(style);
   const root=document.createElement("div");root.id="midnightCallsRoot";root.innerHTML=`
     <button class="mc-call-launch" id="mcCallLaunch" type="button" aria-label="Open Midnight Calls">☎</button>
     <section class="mc-call-panel" id="mcCallPanel" hidden aria-label="Midnight Calls">
@@ -26,25 +26,12 @@
   // Place the call launcher in the Online Users panel, away from the message composer.
   const callLauncher=mcCallGetById("mcCallLaunch");
   const onlinePanel=document.getElementById("onlinePanel");
-  const onlineHeading=onlinePanel?.querySelector("#onlinePanelTitle")?.closest(".panel-head");
-  if(callLauncher&&onlineHeading){
-    onlineHeading.classList.add("mc-online-panel-head");
-    const moreButton=onlineHeading.querySelector(".panel-more");
-    const actions=document.createElement("div");
-    actions.className="mc-online-panel-actions";
-    if(moreButton)actions.appendChild(moreButton);
+  const onlineTabs=onlinePanel?.querySelector("#onlineTabs");
+  if(callLauncher&&onlineTabs){
+    let actions=onlineTabs.querySelector(".mc-online-panel-actions");
+    if(!actions){actions=document.createElement("div");actions.className="mc-online-panel-actions";onlineTabs.appendChild(actions);}
     actions.appendChild(callLauncher);
-    const tabs=onlinePanel.querySelector("#onlineTabs");
-    const title=onlineHeading.querySelector("#onlinePanelTitle");
-    if(tabs){
-      // Keep the title node available for app.js while collapsing its duplicate row.
-      if(title){title.classList.add("mc-online-panel-title-visually-hidden");tabs.appendChild(title);}
-      tabs.appendChild(actions);
-      onlineHeading.remove();
-      onlinePanel.classList.add("mc-people-toolbar-compact");
-    }else{
-      onlineHeading.appendChild(actions);
-    }
+    onlinePanel.classList.add("mc-people-toolbar-compact");
   }else if(callLauncher){
     callLauncher.hidden=true;
   }
