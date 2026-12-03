@@ -6715,6 +6715,26 @@ async function openDailyRewardsPanel(){
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
+function setAccountButterflies(profile,enabled){
+  if(!profile)return;
+  profile.querySelector('.mc-account-butterfly-layer')?.remove();
+  if(!enabled)return;
+  const layer=document.createElement('div');
+  layer.className='mc-account-butterfly-layer';
+  layer.setAttribute('aria-hidden','true');
+  layer.style.setProperty('--rise-distance',(profile.clientHeight+120)+'px');
+  for(let i=0;i<9;i++){
+    const particle=document.createElement('span');
+    particle.className='mc-account-butterfly';
+    particle.textContent='🦋';
+    particle.style.left=(5+Math.random()*88)+'%';
+    particle.style.setProperty('--size',(34+Math.random()*22)+'px');
+    particle.style.animationDuration=(8+Math.random()*7)+'s';
+    particle.style.animationDelay=(-Math.random()*12)+'s';
+    layer.appendChild(particle);
+  }
+  profile.appendChild(layer);
+}
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
     const profile=document.querySelector('#modal .profile-modal');
@@ -6745,7 +6765,18 @@ async function openProfileActionDrawer(user,data={}){
   let staffPointInfo=null;
   if(isSelf||actorIsStaff){try{staffPointInfo=await api('/api/staff-points/'+encodeURIComponent(user.id));}catch{}}
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerEdit">✏️ Edit profile</button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerEdit">✏️ Edit profile</button><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Account Butterflies</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
+    const profileCard=document.querySelector('#modal .profile-modal');
+    const butterflyKey='mc_account_butterflies_'+String(state.user.id);
+    let butterfliesOn=false;try{butterfliesOn=localStorage.getItem(butterflyKey)==='on'}catch{}
+    if(profileCard)setAccountButterflies(profileCard,butterfliesOn);
+    const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On':'Off';
+    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
+      butterfliesOn=!butterfliesOn;
+      try{localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
+      if(profileCard)setAccountButterflies(profileCard,butterfliesOn);
+      const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On':'Off';
+    });
     mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
     mcGetById('drawerStaffPoints')?.addEventListener('click',()=>modal(`<div class="profile-drawer"><h2>🏅 Staff Points</h2><div class="profile-info-row"><b>Your points</b><strong>${Number(staffPointInfo?.staffPoints||0).toLocaleString()}</strong></div><p class="muted">Points are earned when your suggestions are accepted or approved.</p></div>`));
     mcGetById('drawerEditStaffPoints')?.addEventListener('click',()=>openStaffPointsEditor(user,staffPointInfo?.staffPoints||0));return;
