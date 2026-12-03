@@ -23,13 +23,18 @@
   document.body.appendChild(root);
   const mcCallGetById =id=>document.getElementById(id);
   const panel=mcCallGetById("mcCallPanel"),startBox=mcCallGetById("mcCallStart"),status=mcCallGetById("mcCallStatus"),media=mcCallGetById("mcCallMedia"),controls=mcCallGetById("mcCallControls"),incoming=mcCallGetById("mcCallIncoming");
-  // Place the call launcher in the Online Users panel, away from the message composer.
+  // Keep Midnight Calls inside the People category strip, in the old More slot.
+  // The launcher is hidden by default so it never floats over the public login screen.
   const callLauncher=mcCallGetById("mcCallLaunch");
   const onlinePanel=document.getElementById("onlinePanel");
   const onlineTabs=onlinePanel?.querySelector("#onlineTabs");
   if(callLauncher&&onlineTabs){
     let actions=onlineTabs.querySelector(".mc-online-panel-actions");
     if(!actions){actions=document.createElement("div");actions.className="mc-online-panel-actions";onlineTabs.appendChild(actions);}
+    actions.querySelectorAll(".panel-more").forEach(button=>button.remove());
+    callLauncher.classList.add("mc-call-in-toolbar");
+    callLauncher.title="Midnight Calls";
+    callLauncher.setAttribute("aria-label","Open Midnight Calls");
     actions.appendChild(callLauncher);
     onlinePanel.classList.add("mc-people-toolbar-compact");
   }else if(callLauncher){

@@ -275,7 +275,7 @@
             <button type="button" data-online-tab="staff" title="Staff">🛡️</button>
             <button type="button" data-online-tab="friends" title="Friends">💜</button>
             <b id="onlinePanelTitle" class="mc-online-panel-title-visually-hidden">Online <span class="online-badge" id="roomOnlineBadge"></span></b>
-            <div class="mc-online-panel-actions"><button class="panel-more" type="button" onclick="openOnlinePanelMenu()" aria-label="People options">⋯</button></div>
+            <div class="mc-online-panel-actions"></div>
           </div>
           <div id="onlineUsers"></div>
         </aside>
@@ -552,7 +552,7 @@
   if(!button||!messages)return;
   var layer=null,picker=null,active="off",resizeObserver=null;
   var effects=[
-    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:12,chars:["🦋"],duration:[9,14]},
+    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:18,chars:["🦋"],duration:[9,14]},
     {id:"snow",name:"Snowfall",icon:"❄️",cls:"snow",count:22,chars:["❄","❅","❆","✼"],duration:[8,15]},
     {id:"sakura",name:"Sakura",icon:"🌸",cls:"sakura",count:17,chars:["🌸","🌺","✿"],duration:[9,16]},
     {id:"sparkles",name:"Sparkles",icon:"✨",cls:"sparkle",count:20,chars:["✦","✧","✴","✨"],duration:[2.2,4.8]},
@@ -575,12 +575,12 @@
     if(active==="off")return;
     var effect=effects.find(function(x){return x.id===active});if(!effect)return;
     layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
-    var count=innerWidth<600?Math.max(7,Math.round(effect.count*.65)):effect.count;
+    var count=innerWidth<600?Math.max(10,Math.round(effect.count*.8)):effect.count;
     for(var i=0;i<count;i++){
       var particle=document.createElement("span"),sprite=document.createElement("span");
       particle.className="mc-particle mc-particle-"+effect.cls;
       sprite.className="mc-sprite";sprite.textContent=effect.chars[i%effect.chars.length];particle.appendChild(sprite);
-      particle.style.setProperty("--sx",rand(2,96)+"%");particle.style.setProperty("--sy",rand(5,95)+"%");
+      particle.style.setProperty("--sx",(((i+rand(.12,.88))/count)*94+3)+"%");particle.style.setProperty("--sy",rand(5,95)+"%");
       particle.style.setProperty("--size",rand(effect.cls==="sparkle"?11:15,effect.cls==="sparkle"?23:27)+"px");
       particle.style.setProperty("--duration",rand(effect.duration[0],effect.duration[1])+"s");
       particle.style.setProperty("--delay",-rand(0,effect.duration[1])+"s");
