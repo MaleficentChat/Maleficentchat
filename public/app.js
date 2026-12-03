@@ -864,10 +864,11 @@ let activeDMOverlayElementReturn=null;
 function restoreDMOverlayElement(){
   const saved=activeDMOverlayElementReturn;
   if(!saved)return;
-  const {nodes,parent,next}=saved;
+  const {element,parent,next}=saved;
   if(parent?.isConnected){
-    nodes.forEach(node=>parent.insertBefore(node,next&&next.parentNode===parent?next:null));
+    parent.insertBefore(element,next&&next.parentNode===parent?next:null);
   }
+  element.classList.remove("dm-overlay-mounted","mobile-open");
   activeDMOverlayElementReturn=null;
 }
 function getDMOverlayLayer(card){
@@ -909,15 +910,11 @@ function openDMOverlayElement(element){
   close.addEventListener("click",closeModal);
   panelCard.appendChild(close);
 
-  // Keep the original chat-side header in place. It contains the Room Options
-  // and Alternate Dimensions triggers, which must remain available to the PM.
-  const topbar=element.querySelector(":scope > .chat-side-topbar");
-  const nodes=Array.from(element.children).filter(node=>node!==topbar);
-  if(!nodes.length)return false;
-  const parent=element;
-  const last=nodes[nodes.length-1];
-  activeDMOverlayElementReturn={nodes,parent,next:last.nextSibling};
-  nodes.forEach(node=>panelCard.appendChild(node));
+  // Mount the original Main Chat People panel as-is. Do not split its header,
+  // tabs, list, or controls into a newly composed PM-specific panel.
+  activeDMOverlayElementReturn={element,parent:element.parentNode,next:element.nextSibling};
+  panelCard.appendChild(element);
+  element.classList.add("mobile-open","dm-overlay-mounted");
   layer.replaceChildren(panelCard);
   layer.classList.add("is-open");
   layer.setAttribute("aria-hidden","false");

@@ -14145,17 +14145,27 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   color:inherit;font-size:17px;cursor:pointer;
 }
 #modal .dm-people-overlay{
-  width:min(620px,100%);max-height:86dvh;padding:48px 10px 10px;
-  display:flex;flex-direction:column;gap:10px;overflow:auto;
+  width:min(620px,100%);max-height:86dvh;padding:48px 0 0;
+  display:flex;flex-direction:column;overflow:hidden;
 }
-#modal .dm-people-overlay>.mobile-users-head,
-#modal .dm-people-overlay>.panel-head,
-#modal .dm-people-overlay>.online-tabs{flex:0 0 auto}
-#modal .dm-people-overlay>#onlineUsers{
-  display:block!important;flex:1 1 auto!important;min-height:80px;
-  max-height:calc(86dvh - 230px);overflow-y:auto!important;
+#modal .dm-people-overlay>.online-panel,
+#modal .dm-people-overlay>.online-panel.mobile-open{
+  display:flex!important;position:static!important;inset:auto!important;
+  flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:auto!important;min-height:0!important;max-height:calc(86dvh - 52px)!important;
+  margin:0!important;overflow:hidden!important;
 }
-#modal .dm-people-overlay .panel-head{padding-left:14px;padding-right:14px}
+#modal .dm-people-overlay>.online-panel>.chat-side-topbar,
+#modal .dm-people-overlay>.online-panel>.mobile-users-head,
+#modal .dm-people-overlay>.online-panel>#onlineTabs,
+#modal .dm-people-overlay>.online-panel>.panel-head{flex:0 0 auto!important}
+#modal .dm-people-overlay>.online-panel>#onlineUsers{
+  display:block!important;flex:1 1 auto!important;min-height:0!important;
+  max-height:none!important;overflow-y:auto!important;
+}
+#modal .dm-people-overlay>.online-panel>.chat-side-topbar{position:sticky;top:0;z-index:5}
+
 @media(max-width:600px){
   #modal .dm-panel-layer{padding:8px}
   #modal .dm-panel-card{width:100%;max-height:calc(100% - 4px);border-radius:15px;padding-left:12px;padding-right:12px}
