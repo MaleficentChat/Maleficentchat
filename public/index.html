@@ -274,8 +274,11 @@
             <button type="button" data-online-tab="roomstaff" title="Room staff">🏠</button>
             <button type="button" data-online-tab="staff" title="Staff">🛡️</button>
             <button type="button" data-online-tab="friends" title="Friends">💜</button>
+            <div class="panel-head mc-online-panel-head people-inline-actions">
+              <b id="onlinePanelTitle" class="visually-hidden">Users</b>
+              <button class="panel-more" type="button" onclick="openOnlinePanelMenu()" aria-label="People panel options" title="People panel options">⋯</button>
+            </div>
           </div>
-          <div class="panel-head"><b id="onlinePanelTitle">Online <span class="online-badge" id="roomOnlineBadge"></span></b><button class="panel-more" type="button" onclick="openOnlinePanelMenu()">⋯</button></div>
           <div id="onlineUsers"></div>
         </aside>
     </div>
