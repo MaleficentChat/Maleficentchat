@@ -3666,23 +3666,28 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
         </div>
         ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
-    const rankSections=[
+    const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
-      ["SUPER_ADMIN","⚔️"],["ADMIN","🌟"],["MOD","🛡️"],["EMERALD","💚"],
-      ["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["USER","⚡"]
+      ["SUPER_ADMIN","⚔️"],["ADMIN","🌟"],["MOD","🛡️"]
+    ];
+    const memberRankSections=[
+      ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="online"){
       const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot);
       const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
       const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
-      const sections=rankSections.map(([rank,emoji])=>{
+      const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
-        return members.length?`<section class="people-rank-section"><div class="people-rank-capsule"><span>${emoji} ${esc(rank.replaceAll("_"," "))}</span><b>${members.length}</b></div><div class="online-user-grid">${members.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
+        const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
+        return members.length?`<section class="people-rank-section"><div class="people-rank-capsule"><span>${emoji} ${esc(label)}</span><b>${members.length}</b></div><div class="online-user-grid">${members.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
       }).join("");
+      const staffSections=renderRankSections(staffRankSections);
+      const memberSections=renderRankSections(memberRankSections);
       const botSection=bots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${bots.length}</b></div><div class="online-user-grid">${bots.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
       const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(u=>renderUserCard(u,false)).join("")}</div></section>`:"";
       mcGetById("onlinePanelTitle").textContent="People";
-      mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${sections}${botSection}${offlineSection}</div>`;
+      mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
       list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
