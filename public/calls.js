@@ -2,7 +2,7 @@
 (function(){
   if(window.__midnightCallsLoaded)return;
   window.__midnightCallsLoaded=true;
-  const style=document.createElement("link");style.rel="stylesheet";style.href="/calls.css?v=3";document.head.appendChild(style);
+  const style=document.createElement("link");style.rel="stylesheet";style.href="/calls.css?v=4";document.head.appendChild(style);
   const root=document.createElement("div");root.id="midnightCallsRoot";root.innerHTML=`
     <button class="mc-call-launch" id="mcCallLaunch" type="button" aria-label="Open Midnight Calls">☎</button>
     <section class="mc-call-panel" id="mcCallPanel" hidden aria-label="Midnight Calls">
@@ -34,7 +34,17 @@
     actions.className="mc-online-panel-actions";
     if(moreButton)actions.appendChild(moreButton);
     actions.appendChild(callLauncher);
-    onlineHeading.appendChild(actions);
+    const tabs=onlinePanel.querySelector("#onlineTabs");
+    const title=onlineHeading.querySelector("#onlinePanelTitle");
+    if(tabs){
+      // Keep the title node available for app.js while collapsing its duplicate row.
+      if(title){title.classList.add("mc-online-panel-title-visually-hidden");tabs.appendChild(title);}
+      tabs.appendChild(actions);
+      onlineHeading.remove();
+      onlinePanel.classList.add("mc-people-toolbar-compact");
+    }else{
+      onlineHeading.appendChild(actions);
+    }
   }else if(callLauncher){
     callLauncher.hidden=true;
   }
