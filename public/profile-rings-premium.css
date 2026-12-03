@@ -1,0 +1,22 @@
+/* Premium avatar-ring artwork. Each SVG is a transparent overlay around the existing avatar. */
+.mc-avatar-profile-effect{position:relative!important;overflow:visible!important;isolation:isolate}
+.mc-avatar-profile-effect>img{position:relative;z-index:1;border-radius:50%;object-fit:cover}
+.mc-avatar-profile-effect::after{content:"";position:absolute;z-index:3;pointer-events:none;inset:-23%;background-position:center;background-repeat:no-repeat;background-size:contain;animation:mc-premium-ring-glow 3.8s ease-in-out infinite;filter:drop-shadow(0 0 5px var(--mc-avatar-ring-color,#7ddcff))}
+.mc-profile-border-ring-royal-crown::after,[data-mc-profile-ring="ring-royal-crown"]::after{background-image:url("/images/profile-rings/royal-crown.svg")}
+.mc-profile-border-ring-crystal-aura::after,[data-mc-profile-ring="ring-crystal-aura"]::after{background-image:url("/images/profile-rings/crystal-aura.svg")}
+.mc-profile-border-ring-enchanted-rose::after,[data-mc-profile-ring="ring-enchanted-rose"]::after{background-image:url("/images/profile-rings/enchanted-rose.svg")}
+.mc-profile-border-ring-electric-storm::after,[data-mc-profile-ring="ring-electric-storm"]::after{background-image:url("/images/profile-rings/electric-storm.svg")}
+.mc-profile-border-ring-celestial-wings::after,[data-mc-profile-ring="ring-celestial-wings"]::after{background-image:url("/images/profile-rings/celestial-wings.svg")}
+.mc-profile-border-ring-cosmic-portal::after,[data-mc-profile-ring="ring-cosmic-portal"]::after{background-image:url("/images/profile-rings/cosmic-portal.svg")}
+.mc-effect-avatar.mc-ring-preview-royal-crown,.mc-effect-avatar.mc-ring-preview-crystal-aura,.mc-effect-avatar.mc-ring-preview-enchanted-rose,.mc-effect-avatar.mc-ring-preview-electric-storm,.mc-effect-avatar.mc-ring-preview-celestial-wings,.mc-effect-avatar.mc-ring-preview-cosmic-portal{position:relative;overflow:visible;background:transparent}
+@keyframes mc-premium-ring-glow{0%,100%{transform:scale(1);opacity:.96}50%{transform:scale(1.025);opacity:1}}
+@media(prefers-reduced-motion:reduce){.mc-avatar-profile-effect::after{animation:none}}
+
+/* Artwork is layered over the avatar only; the image remains visible in the open centre. */
+.mc-ring-art{position:absolute;z-index:4;pointer-events:none;left:-23%;top:-23%;width:146%;height:146%;object-fit:contain;overflow:visible;filter:drop-shadow(0 0 4px var(--mc-avatar-ring-color,#7ddcff));animation:mc-premium-ring-glow 3.8s ease-in-out infinite}
+.mc-effect-avatar .mc-ring-art{left:-23%;top:-23%;width:146%;height:146%}
+
+.mc-effect-avatar:has(.mc-ring-art){overflow:visible!important}
+.mc-profile-border-ring-royal-crown,.mc-profile-border-ring-crystal-aura,.mc-profile-border-ring-enchanted-rose,.mc-profile-border-ring-electric-storm,.mc-profile-border-ring-celestial-wings,.mc-profile-border-ring-cosmic-portal{position:relative!important;overflow:visible!important;isolation:isolate}
+
+.mc-profile-border-ring-royal-crown::after,.mc-profile-border-ring-crystal-aura::after,.mc-profile-border-ring-enchanted-rose::after,.mc-profile-border-ring-electric-storm::after,.mc-profile-border-ring-celestial-wings::after,.mc-profile-border-ring-cosmic-portal::after{content:"";position:absolute;z-index:3;pointer-events:none;inset:-23%;background-position:center;background-repeat:no-repeat;background-size:contain;animation:mc-premium-ring-glow 3.8s ease-in-out infinite;filter:drop-shadow(0 0 5px var(--mc-avatar-ring-color,#7ddcff))}
