@@ -861,41 +861,67 @@ function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernam
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 let activeDMOverlayElementReturn=null;
+function restoreDMOverlayElement(){
+  const saved=activeDMOverlayElementReturn;
+  if(!saved)return;
+  const {element,parent,next}=saved;
+  if(parent?.isConnected)parent.insertBefore(element,next&&next.parentNode===parent?next:null);
+  element.classList.remove("dm-overlay-mounted","mobile-open");
+  activeDMOverlayElementReturn=null;
+}
+function getDMOverlayLayer(card){
+  let layer=card.querySelector(":scope > .dm-panel-layer");
+  if(!layer){
+    layer=document.createElement("div");
+    layer.className="dm-panel-layer";
+    layer.setAttribute("role","dialog");
+    layer.setAttribute("aria-modal","true");
+    layer.setAttribute("aria-hidden","true");
+    layer.addEventListener("click",event=>{if(event.target===layer)closeModal();});
+    card.appendChild(layer);
+  }
+  return layer;
+}
 function openDMOverlayLayer(html, className="dm-overlay-content"){
-  const overlay=mcGetById("modal"), body=mcGetById("modalBody");
+  const overlay=mcGetById("modal"),body=mcGetById("modalBody");
   if(!overlay||!body||!body.querySelector(".dm-chat-header"))return false;
   const card=overlay.querySelector(".modal-card")||overlay;
-  let layer=card.querySelector(":scope > .dm-panel-layer");
-  if(!layer){layer=document.createElement("div");layer.className="dm-panel-layer";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");card.appendChild(layer);}
+  const layer=getDMOverlayLayer(card);
+  // Restore the live People DOM before replacing an overlay opened from inside it.
+  restoreDMOverlayElement();
   layer.innerHTML='<div class="dm-panel-card '+className+'"><button type="button" class="dm-panel-close" aria-label="Close panel">✕</button>'+html+'</div>';
   layer.querySelector(".dm-panel-close")?.addEventListener("click",closeModal);
   layer.classList.add("is-open");
+  layer.setAttribute("aria-hidden","false");
   return true;
 }
 function openDMOverlayElement(element){
   const overlay=mcGetById("modal"),body=mcGetById("modalBody");
-  if(!element||!overlay||!body||!body.querySelector(".dm-chat-header"))return false;
+  if(!element||!overlay||!body||!body.querySelector(".dm-chat-header")||!element.parentNode)return false;
   const card=overlay.querySelector(".modal-card")||overlay;
-  let layer=card.querySelector(":scope > .dm-panel-layer");
-  if(!layer){layer=document.createElement("div");layer.className="dm-panel-layer";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");card.appendChild(layer);}
-  const panelCard=document.createElement("div");panelCard.className="dm-panel-card dm-people-overlay";
-  const close=document.createElement("button");close.type="button";close.className="dm-panel-close";close.setAttribute("aria-label","Close panel");close.textContent="✕";close.addEventListener("click",closeModal);
+  const layer=getDMOverlayLayer(card);
+  const panelCard=document.createElement("div");
+  panelCard.className="dm-panel-card dm-people-overlay";
+  const close=document.createElement("button");
+  close.type="button";close.className="dm-panel-close";
+  close.setAttribute("aria-label","Close panel");close.textContent="✕";
+  close.addEventListener("click",closeModal);
   panelCard.appendChild(close);
   activeDMOverlayElementReturn={element,parent:element.parentNode,next:element.nextSibling};
-  panelCard.appendChild(element);layer.replaceChildren(panelCard);layer.classList.add("is-open");
+  panelCard.appendChild(element);
+  layer.replaceChildren(panelCard);
+  layer.classList.add("is-open");
+  layer.setAttribute("aria-hidden","false");
   element.classList.add("mobile-open","dm-overlay-mounted");
   return true;
 }
-function closeModal() { 
+function closeModal() {
   const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
   if(dmLayer?.classList.contains("is-open")){
+    stopModalMedia(dmLayer);
     dmLayer.classList.remove("is-open");
-    if(activeDMOverlayElementReturn){
-      const {element,parent,next}=activeDMOverlayElementReturn;
-      if(parent)parent.insertBefore(element,next&&next.parentNode===parent?next:null);
-      element.classList.remove("dm-overlay-mounted","mobile-open");
-      activeDMOverlayElementReturn=null;
-    }
+    dmLayer.setAttribute("aria-hidden","true");
+    restoreDMOverlayElement();
     dmLayer.replaceChildren();
     return;
   }
