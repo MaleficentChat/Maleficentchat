@@ -860,7 +860,46 @@ function openUsernameStudio(targetUser=null){
 function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
-function closeModal() {
+let activeDMOverlayElementReturn=null;
+function openDMOverlayLayer(html, className="dm-overlay-content"){
+  const overlay=mcGetById("modal"), body=mcGetById("modalBody");
+  if(!overlay||!body||!body.querySelector(".dm-chat-header"))return false;
+  const card=overlay.querySelector(".modal-card")||overlay;
+  let layer=card.querySelector(":scope > .dm-panel-layer");
+  if(!layer){layer=document.createElement("div");layer.className="dm-panel-layer";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");card.appendChild(layer);}
+  layer.innerHTML='<div class="dm-panel-card '+className+'"><button type="button" class="dm-panel-close" aria-label="Close panel">✕</button>'+html+'</div>';
+  layer.querySelector(".dm-panel-close")?.addEventListener("click",closeModal);
+  layer.classList.add("is-open");
+  return true;
+}
+function openDMOverlayElement(element){
+  const overlay=mcGetById("modal"),body=mcGetById("modalBody");
+  if(!element||!overlay||!body||!body.querySelector(".dm-chat-header"))return false;
+  const card=overlay.querySelector(".modal-card")||overlay;
+  let layer=card.querySelector(":scope > .dm-panel-layer");
+  if(!layer){layer=document.createElement("div");layer.className="dm-panel-layer";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");card.appendChild(layer);}
+  const panelCard=document.createElement("div");panelCard.className="dm-panel-card dm-people-overlay";
+  const close=document.createElement("button");close.type="button";close.className="dm-panel-close";close.setAttribute("aria-label","Close panel");close.textContent="✕";close.addEventListener("click",closeModal);
+  panelCard.appendChild(close);
+  activeDMOverlayElementReturn={element,parent:element.parentNode,next:element.nextSibling};
+  panelCard.appendChild(element);layer.replaceChildren(panelCard);layer.classList.add("is-open");
+  element.classList.add("mobile-open","dm-overlay-mounted");
+  return true;
+}
+function closeModal() { 
+  const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
+  if(dmLayer?.classList.contains("is-open")){
+    dmLayer.classList.remove("is-open");
+    if(activeDMOverlayElementReturn){
+      const {element,parent,next}=activeDMOverlayElementReturn;
+      if(parent)parent.insertBefore(element,next&&next.parentNode===parent?next:null);
+      element.classList.remove("dm-overlay-mounted","mobile-open");
+      activeDMOverlayElementReturn=null;
+    }
+    dmLayer.replaceChildren();
+    return;
+  }
+
   if(activeWarningNotificationId)return;
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
@@ -904,6 +943,7 @@ if(!window.__quickUserOutsideDismissBound){
 
 function modal(html) {
   if(activeWarningNotificationId&&!renderingPersistentWarning)return;
+  if(openDMOverlayLayer(html))return;
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
   if(!body)return;
@@ -3640,6 +3680,10 @@ function returnToMainRoomAfterPanelClose(){
 mcGetById("openOnlinePanel")?.addEventListener("click",()=>{
   const panel=mcGetById("onlinePanel");
   if(!panel)return;
+  const dmBody=mcGetById("modalBody");
+  if(dmBody?.querySelector(".dm-chat-header")&&!mcGetById("modal")?.querySelector(".dm-panel-layer.is-open")){
+    if(openDMOverlayElement(panel)){renderOnline();return;}
+  }
   panel.classList.toggle("mobile-open");
   if(panel.classList.contains("mobile-open"))renderOnline();
 });
@@ -9010,12 +9054,16 @@ document.addEventListener("click", async event => {
     const panel = document.getElementById("modal");
     const body = document.getElementById("modalBody");
     if (!panel || !body) throw new Error("The menu dialog elements are missing.");
-    body.innerHTML = '<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+
+    const roomMenuHTML='<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+
       actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("")+
       '</div></div>';
-    panel.classList.remove("hidden");
-    panel.setAttribute("aria-hidden","false");
-    body.querySelectorAll("[data-room-menu-action]").forEach(button => {
+    if(!openDMOverlayLayer(roomMenuHTML,"dm-room-menu-overlay")){
+      body.innerHTML=roomMenuHTML;
+      panel.classList.remove("hidden");
+      panel.setAttribute("aria-hidden","false");
+    }
+    const actionRoot=mcGetById("modal")?.querySelector(".dm-panel-layer.is-open")||body;
+    actionRoot.querySelectorAll("[data-room-menu-action]").forEach(button => {
       button.addEventListener("click", () => {
         const action = button.dataset.roomMenuAction;
         try {
