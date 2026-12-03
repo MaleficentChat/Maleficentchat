@@ -3171,14 +3171,16 @@ app.post(
     if(!roomAgeAllowed(u,r)){
       return res.status(403).json({error:"This chat is restricted to the age group assigned to your account. Staff accounts must use Teen Chat."});
     }
+    const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
     const roomState=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
-    const blocked=roomState.room_blocks[roomKey]?.[uid];
+    // Global staff may inspect and enter any room; room-local blocks and kicks
+    // apply to members, not to the site's staff accounts.
+    const blocked=isStaffAccount?null:roomState.room_blocks[roomKey]?.[uid];
     if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room rules").slice(0,240)});
-    const kicked=roomState.room_kicks[roomKey]?.[uid];
+    const kicked=isStaffAccount?null:roomState.room_kicks[roomKey]?.[uid];
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room rules").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
     if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
