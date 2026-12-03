@@ -3602,7 +3602,7 @@ mcGetById("messages").innerHTML =
   }
 }
 
-let onlinePanelTab="online";
+let onlinePanelTab="users";
 let onlinePanelCache=[];
 
 function statusEmoji(status){
@@ -3617,6 +3617,7 @@ function isStaffUser(user){
 let onlineSortMode="online-rank";
 
 async function renderOnline(tab=onlinePanelTab,searchQuery=""){
+  if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
   onlinePanelTab=tab;
   try{
     const data=await api("/api/users");
@@ -3672,7 +3673,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const memberRankSections=[
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
-    if(tab==="online"){
+    if(tab==="users"){
       const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot);
       const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
       const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
@@ -3685,7 +3686,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const memberSections=renderRankSections(memberRankSections);
       const botSection=bots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${bots.length}</b></div><div class="online-user-grid">${bots.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
       const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(u=>renderUserCard(u,false)).join("")}</div></section>`:"";
-      mcGetById("onlinePanelTitle").textContent="People";
+      mcGetById("onlinePanelTitle").textContent="Users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
       list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
@@ -3710,7 +3711,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
 }
 
 function openOnlinePanelMenu(){
-  modal(`<h2>People panel</h2><p class="muted">Switch between online users, offline users, everyone, staff, room staff, recently active users and friends.</p><div class="toolbar"><button class="mini" onclick="renderOnline('online');closeModal()">Online</button><button class="mini" onclick="renderOnline('offline');closeModal()">Offline</button><button class="mini" onclick="renderOnline('all');closeModal()">All users</button><button class="mini" onclick="renderOnline('staff');closeModal()">Staff</button><button class="mini" onclick="renderOnline('recent');closeModal()">Recently active</button><button class="mini" onclick="renderOnline('friends');closeModal()">Friends</button><button class="mini" onclick="renderOnline('roomstaff');closeModal()">Room staff</button></div>`);
+  modal(`<h2>People panel</h2><p class="muted">Switch between users, all users, room staff, staff and friends.</p><div class="toolbar"><button class="mini" onclick="renderOnline('users');closeModal()">Users</button><button class="mini" onclick="renderOnline('all');closeModal()">All users</button><button class="mini" onclick="renderOnline('roomstaff');closeModal()">Room staff</button><button class="mini" onclick="renderOnline('staff');closeModal()">Staff</button><button class="mini" onclick="renderOnline('friends');closeModal()">Friends</button></div>`);
 }
 
 
