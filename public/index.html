@@ -546,22 +546,23 @@
 #mcEffectPicker button{min-height:54px;border:1px solid rgba(180,195,220,.16);border-radius:10px;background:rgba(255,255,255,.055);color:inherit;font:inherit;font-size:12px}
 #mcEffectPicker button[aria-pressed=true]{border-color:#d8ad60;background:rgba(216,173,96,.17)}
 #mcEffectPicker button span{display:block;font-size:20px;margin-bottom:3px}
+#mcEffectPicker .mc-effect-price{display:block;font-size:10px;opacity:.72;margin-top:3px}
 @media(prefers-reduced-motion:reduce){#mcSnowEffectLayer .mc-particle{animation:none!important;display:none!important}.mc-particle-butterfly .mc-sprite{animation:none!important}}
 </style>
 <script id="mc-snow-effect-controller">
 (function(){
   var button=document.getElementById("snowEffectBtn"),messages=document.getElementById("messages");
   if(!button||!messages)return;
-  var layer=null,picker=null,active="off",resizeObserver=null;
+  var layer=null,picker=null,active="off",resizeObserver=null,selecting=false;
   var effects=[
-    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:18,chars:["🦋"],duration:[9,14]},
-    {id:"snow",name:"Snowfall",icon:"❄️",cls:"snow",count:22,chars:["❄","❅","❆","✼"],duration:[8,15]},
-    {id:"sakura",name:"Sakura petals",icon:"🌸",cls:"sakura",count:17,chars:["🌸"],duration:[9,16]},
-    {id:"sparkles",name:"Magic sparkles",icon:"✨",cls:"sparkle",count:20,chars:["✦","✧","✴","✨"],duration:[2.2,4.8]},
-    {id:"fireflies",name:"Fireflies",icon:"🪲",cls:"firefly",count:13,chars:["•","✧","·"],duration:[5,9]},
-    {id:"rose",name:"Rose petals",icon:"🌹",cls:"rose",count:16,chars:["🌹"],duration:[10,17]},
-    {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14]},
-    {id:"stars",name:"Shooting stars",icon:"✦",cls:"star",count:7,chars:["✦"],duration:[3.5,7]}
+    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:18,chars:["🦋"],duration:[9,14],currency:"DIAMONDS",price:20},
+    {id:"snow",name:"Snowfall",icon:"❄️",cls:"snow",count:22,chars:["❄","❅","❆","✼"],duration:[8,15],currency:"DIAMONDS",price:20},
+    {id:"sakura",name:"Sakura petals",icon:"🌸",cls:"sakura",count:17,chars:["🌸"],duration:[9,16],currency:"DIAMONDS",price:20},
+    {id:"sparkles",name:"Magic sparkles",icon:"✨",cls:"sparkle",count:20,chars:["✦","✧","✴","✨"],duration:[2.2,4.8],currency:"GOLD",price:500},
+    {id:"fireflies",name:"Fireflies",icon:"🪲",cls:"firefly",count:13,chars:["•","✧","·"],duration:[5,9],currency:null,price:0},
+    {id:"rose",name:"Rose petals",icon:"🌹",cls:"rose",count:16,chars:["🌹"],duration:[10,17],currency:"GOLD",price:500},
+    {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14],currency:"GOLD",price:500},
+    {id:"stars",name:"Shooting stars",icon:"✦",cls:"star",count:7,chars:["✦"],duration:[3.5,7],currency:null,price:0}
   ];
   try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"butterflies":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
   function rand(a,b){return a+Math.random()*(b-a)}
@@ -603,16 +604,35 @@
     create();
     if(picker)picker.querySelectorAll("button[data-effect]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-effect")===active))});
   }
+  async function activate(effect,item){
+    if(selecting)return;
+    if(effect.id===active){if(picker)picker.classList.remove("is-open");return}
+    selecting=true;if(item)item.disabled=true;
+    try{
+      if(effect.currency){
+        if(typeof api!=="function")throw new Error("Please refresh the chat and try again.");
+        await api("/api/chat-effects/activate",{method:"POST",body:JSON.stringify({effect:effect.id})});
+      }
+      active=effect.id;save();paint();if(picker)picker.classList.remove("is-open");
+    }catch(error){
+      var message=error&&error.message?error.message:"Could not activate this effect.";
+      if(typeof window.showToast==="function")window.showToast(message);
+      else alert(message);
+    }finally{selecting=false;if(item)item.disabled=false}
+  }
   function openPicker(){
     if(picker){picker.classList.toggle("is-open");return}
     picker=document.createElement("div");picker.id="mcEffectPicker";picker.setAttribute("role","group");picker.setAttribute("aria-label","Choose chat effect");
     effects.forEach(function(effect){
       var item=document.createElement("button");item.type="button";item.setAttribute("data-effect",effect.id);
       var icon=document.createElement("span");icon.textContent=effect.icon;item.appendChild(icon);item.appendChild(document.createTextNode(effect.name));
-      item.addEventListener("click",function(){active=effect.id;save();paint();picker.classList.remove("is-open")});picker.appendChild(item);
+      var price=document.createElement("small");price.className="mc-effect-price";
+      price.textContent=effect.currency==="DIAMONDS"?"20 Diamonds":effect.currency==="GOLD"?"500 Gold":"Free";
+      item.appendChild(price);
+      item.addEventListener("click",function(){activate(effect,item)});picker.appendChild(item);
     });
     var off=document.createElement("button");off.type="button";off.setAttribute("data-effect","off");var offIcon=document.createElement("span");offIcon.textContent="⏹️";off.appendChild(offIcon);off.appendChild(document.createTextNode("Off"));
-    off.addEventListener("click",function(){active="off";save();paint();picker.classList.remove("is-open")});picker.appendChild(off);
+    off.addEventListener("click",function(){if(selecting)return;active="off";save();paint();picker.classList.remove("is-open")});picker.appendChild(off);
     document.body.appendChild(picker);picker.classList.add("is-open");
     var r=button.getBoundingClientRect(),w=Math.min(300,innerWidth-28);picker.style.left=Math.max(14,Math.min(innerWidth-w-14,r.left))+"px";picker.style.bottom=Math.max(14,innerHeight-r.top+8)+"px";
   }
