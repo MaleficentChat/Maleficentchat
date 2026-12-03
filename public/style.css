@@ -13947,3 +13947,35 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  border-color:color-mix(in srgb,var(--mc-profile-frame-color) 55%,transparent)!important;
  box-shadow:0 0 10px color-mix(in srgb,var(--mc-profile-frame-color) 28%,transparent)!important;
 }
+
+
+/* Private-message footer mirrors the three Main Chat bottom controls. */
+.dm-bottom-controls{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  box-sizing:border-box;
+  margin-top:50px;
+  padding:0 2px 4px;
+}
+.dm-bottom-control{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 38px;
+  width:38px;
+  min-width:38px;
+  height:38px;
+  min-height:38px;
+  padding:0;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--panel);
+  color:var(--text);
+  font-size:22px;
+  line-height:1;
+  cursor:pointer;
+}
+.dm-bottom-control:last-child{margin-left:auto}
