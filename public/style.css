@@ -14171,3 +14171,18 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #modal .dm-panel-card{width:100%;max-height:calc(100% - 4px);border-radius:15px;padding-left:12px;padding-right:12px}
   #modal .dm-people-overlay{padding-left:0;padding-right:0}
 }
+
+
+/* Rank-grouped People panel */
+.people-rank-groups{display:grid;gap:13px;padding:10px 8px 18px;overflow:auto;max-height:100%;align-content:start}
+.people-rank-section{min-width:0}
+.people-rank-capsule{display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:100%;margin:0 auto 7px;padding:6px 15px;border:1px solid rgba(190,205,235,.22);border-radius:999px;background:linear-gradient(135deg,rgba(62,91,145,.24),rgba(26,43,73,.38));color:#e7efff;font-size:11px;font-weight:800;letter-spacing:.55px;text-align:center}
+.people-rank-capsule b{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:rgba(143,174,225,.18);color:#dce9ff;font-size:10px}
+.people-rank-section .online-user-grid{padding:3px 0;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.people-bots-section .people-rank-capsule{border-color:rgba(150,165,205,.3);background:linear-gradient(135deg,rgba(90,100,145,.22),rgba(37,43,70,.42))}
+.people-offline-section .people-rank-capsule{border-color:rgba(145,151,165,.2);background:rgba(105,111,125,.12);color:#aeb4c0}
+.people-offline-section .people-rank-capsule b{background:rgba(150,155,168,.15);color:#aeb4c0}
+.people-offline-section .online-user{background:rgba(115,121,135,.075);border-color:rgba(150,155,168,.13);filter:saturate(.35);opacity:.68}
+.people-offline-section .online-user .avatar{filter:grayscale(.72);opacity:.75}
+.people-offline-section .online-user-copy b,.people-offline-section .online-user-copy small{color:#a4a9b3!important}
+.people-offline-section .online-user-presence{color:#9298a4!important}
