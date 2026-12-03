@@ -6724,9 +6724,8 @@ function setAccountButterflies(profile,enabled){
   layer.setAttribute('aria-hidden','true');
   layer.style.setProperty('--rise-distance',(profile.clientHeight+120)+'px');
   for(let i=0;i<9;i++){
-    const particle=document.createElement('span');
-    particle.className='mc-account-butterfly';
-    particle.textContent='🦋';
+    const particle=document.createElement('span'),sprite=document.createElement('span');
+    particle.className='mc-account-butterfly';sprite.className='mc-account-butterfly-sprite';sprite.textContent='🦋';particle.appendChild(sprite);
     particle.style.left=(5+Math.random()*88)+'%';
     particle.style.setProperty('--size',(34+Math.random()*22)+'px');
     particle.style.animationDuration=(8+Math.random()*7)+'s';
