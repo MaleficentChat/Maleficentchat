@@ -697,8 +697,8 @@ function safeUser(u){
     id:u.id,
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
-    profileBorderId:u.profileBorderId||u.profile_data?.profileBorderId||"default",
-    profileFrameId:u.profileFrameId||u.profile_data?.profileFrameId||"default",
+    profileBorderId:u.profile_data?.profileBorderId||u.profileBorderId||"default",
+    profileFrameId:u.profile_data?.profileFrameId||u.profileFrameId||"default",
     ownedProfileBorders:Array.isArray(u.ownedProfileBorders)?u.ownedProfileBorders:(Array.isArray(u.profile_data?.ownedProfileBorders)?u.profile_data.ownedProfileBorders:[]),
     displayName:u.displayName,
     rank:u.rank,
@@ -6440,7 +6440,7 @@ app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
  if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
- res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profileBorderId||target.profile_data?.profileBorderId||'default',frameEquipped:target.profileFrameId||target.profile_data?.profileFrameId||'default'});
+ res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profile_data?.profileBorderId||target.profileBorderId||'default',frameEquipped:target.profile_data?.profileFrameId||target.profileFrameId||'default'});
 });
 app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default'),effectSlot=req.body?.effectSlot==='frame'?'frame':'ring';
@@ -6475,7 +6475,7 @@ app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  }catch(err){console.error('Staff name sticker update failed:',err);res.status(500).json({error:'Could not update animated sticker.'});}
 });
 app.get('/api/profile-borders',auth,async(req,res)=>{
- const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profileBorderId||u.profile_data?.profileBorderId||"default",frameEquipped:u.profileFrameId||u.profile_data?.profileFrameId||"default",gold:Number(u.gold||0)});
+ const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profile_data?.profileBorderId||u.profileBorderId||"default",frameEquipped:u.profile_data?.profileFrameId||u.profileFrameId||"default",gold:Number(u.gold||0)});
 });
 app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
  const u=current(req),borderId=String(req.body.borderId||""),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
