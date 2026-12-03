@@ -5927,11 +5927,7 @@ async function openDM(id) {
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
       </form>
-      <div class="dm-bottom-controls" aria-label="Private chat controls">
-        <button type="button" class="dm-bottom-control" data-dm-bottom-action="roomMenu" aria-label="Room options" title="Room options">⋯</button>
-        <button type="button" class="dm-bottom-control" data-dm-bottom-action="openParallelSplits" aria-label="Alternate dimensions" title="Alternate dimensions">⋮</button>
-        <button type="button" class="dm-bottom-control" data-dm-bottom-action="openOnlinePanel" aria-label="People panel" title="People panel">☰</button>
-      </div>
+      <div class="dm-bottom-controls" aria-hidden="true"></div>
     `);
 
     mcGetById('modalBody')?.querySelectorAll('[data-dm-bottom-action]').forEach(button=>{
