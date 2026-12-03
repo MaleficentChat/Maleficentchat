@@ -516,7 +516,7 @@
 #modal .profile-modal{position:relative}
 .mc-account-butterfly-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6;border-radius:inherit}
 .mc-account-butterfly{position:absolute;top:100%;display:block;font-size:var(--size);line-height:1;opacity:0;filter:drop-shadow(0 2px 7px rgba(255,190,90,.5));animation-name:mcButterflyRise;animation-timing-function:linear;animation-iteration-count:infinite}
-.mc-account-butterfly:after{content:"";position:absolute;inset:0;animation:mcButterflyWings .19s ease-in-out infinite alternate;transform-origin:50% 50%;pointer-events:none}
+.mc-account-butterfly-sprite{display:block;font-size:var(--size);transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate}.mc-account-butterfly:nth-child(3n) .mc-account-butterfly-sprite{animation-duration:.15s}.mc-account-butterfly:nth-child(3n + 1) .mc-account-butterfly-sprite{animation-duration:.23s}
 .mc-account-butterfly:nth-child(3n) {animation-duration:9s}
 .mc-account-butterfly:nth-child(3n + 1) {filter:drop-shadow(0 2px 9px rgba(125,190,255,.6))}
 </style>
