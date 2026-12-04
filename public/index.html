@@ -632,6 +632,9 @@
 .mc-particle-star .mc-sprite{position:relative;display:block;color:#fff;text-shadow:0 0 5px #b9d9ff,0 0 12px #70aaff}
 .mc-particle-star .mc-sprite:after{content:"";position:absolute;right:55%;top:50%;width:48px;height:3px;transform:translateY(-50%) rotate(-28deg);transform-origin:right center;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(170,215,255,.15),rgba(220,240,255,.9));filter:blur(.5px);pointer-events:none}
 .mc-particle-feather{top:-10%!important;animation-name:mcFeatherFloat;filter:drop-shadow(0 1px 3px rgba(220,230,255,.3))}
+.mc-particle-leaf{top:-9%!important;animation-name:mcLeafFall;filter:drop-shadow(0 2px 3px rgba(75,35,12,.28))}
+.mc-particle-leaf .mc-sprite{display:block;color:var(--leaf-color);transform-origin:50% 50%}
+.mc-particle-leaf svg{display:block;width:1em;height:1em;overflow:visible}
 @keyframes mcButterflyRise{0%{opacity:0;transform:translate3d(-10px,0,0) rotate(-12deg) scale(.82)}10%{opacity:1}25%{transform:translate3d(20px,calc(var(--rise-distance)*-.25),0) rotate(13deg) scale(1)}50%{transform:translate3d(-18px,calc(var(--rise-distance)*-.5),0) rotate(-10deg) scale(.94)}75%{transform:translate3d(16px,calc(var(--rise-distance)*-.75),0) rotate(12deg) scale(1.04)}90%{opacity:1}100%{opacity:0;transform:translate3d(-8px,calc(var(--rise-distance)*-1),0) rotate(-8deg) scale(.88)}}
 @keyframes mcButterflyWings{0%{transform:perspective(80px) rotateY(-62deg) scaleX(.48) rotate(-7deg)}45%{transform:perspective(80px) rotateY(18deg) scaleX(1.08) rotate(3deg)}100%{transform:perspective(80px) rotateY(66deg) scaleX(.52) rotate(-5deg)}}
 @keyframes mcSnowFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}10%{opacity:.9}50%{transform:translate3d(24px,50vh,0) rotate(180deg)}90%{opacity:.8}100%{opacity:0;transform:translate3d(-16px,110vh,0) rotate(360deg)}}
@@ -642,6 +645,7 @@
 @keyframes mcBubbleRise{0%{opacity:0;transform:translate3d(0,0,0) scale(.7)}12%{opacity:.75}40%{transform:translate3d(18px,-42vh,0) scale(1.05)}75%{transform:translate3d(-14px,-82vh,0) scale(.92)}94%{opacity:.65}100%{opacity:0;transform:translate3d(8px,-115vh,0) scale(1.2)}}
 @keyframes mcShootingStar{0%,58%{opacity:0;transform:translate3d(-24px,-18px,0) scale(.45) rotate(0)}64%{opacity:1}78%{opacity:1;transform:translate3d(72px,48px,0) scale(1.05) rotate(8deg)}92%{opacity:.75;transform:translate3d(132px,88px,0) scale(.8) rotate(12deg)}100%{opacity:0;transform:translate3d(158px,106px,0) scale(.25) rotate(16deg)}}
 @keyframes mcFeatherFloat{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(-35deg)}12%{opacity:.9}30%{transform:translate3d(24px,30vh,0) rotate(65deg)}55%{transform:translate3d(-28px,58vh,0) rotate(165deg)}78%{transform:translate3d(20px,84vh,0) rotate(265deg)}100%{opacity:0;transform:translate3d(-12px,112vh,0) rotate(360deg)}}
+@keyframes mcLeafFall{0%{opacity:0;transform:translate3d(0,-6vh,0) rotate(-18deg) scale(.82)}10%{opacity:.96}24%{transform:translate3d(34px,22vh,0) rotate(105deg) scale(1)}46%{transform:translate3d(-28px,47vh,0) rotate(225deg) scale(.94)}68%{transform:translate3d(38px,73vh,0) rotate(345deg) scale(1.04)}86%{opacity:.9;transform:translate3d(-22px,94vh,0) rotate(465deg) scale(.9)}100%{opacity:0;transform:translate3d(12px,114vh,0) rotate(570deg) scale(.78)}}
 #snowEffectBtn.is-active{border-color:rgba(239,177,75,.8)!important;background:rgba(199,132,42,.17)!important}
 #mcEffectPicker{position:fixed;z-index:30;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(300px,calc(100vw - 28px));padding:10px;border:1px solid rgba(180,195,220,.24);border-radius:14px;background:rgba(16,25,42,.97);box-shadow:0 12px 34px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
 #mcEffectPicker.is-open{display:grid}
@@ -674,7 +678,8 @@
     {id:"fireflies",name:"Fireflies",icon:"🪲",cls:"firefly",count:13,chars:["•","✧","·"],duration:[5,9],currency:null,price:0},
     {id:"rose",name:"Rose petals",icon:"🌹",cls:"rose",count:16,chars:["🌹"],duration:[10,17],currency:"GOLD",price:500},
     {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14],currency:"GOLD",price:500},
-    {id:"stars",name:"Shooting stars",icon:"✦",cls:"star",count:7,chars:["✦"],duration:[3.5,7],currency:null,price:0}
+    {id:"stars",name:"Shooting stars",icon:"✦",cls:"star",count:7,chars:["✦"],duration:[3.5,7],currency:null,price:0},
+    {id:"leaves",name:"Falling leaves",icon:"🍂",cls:"leaf",count:18,chars:["leaf"],duration:[9,16],currency:"GOLD",price:500}
   ];
   try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"butterflies":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
   function rand(a,b){return a+Math.random()*(b-a)}
@@ -693,7 +698,7 @@
     for(var i=0;i<count;i++){
       var particle=document.createElement("span"),sprite=document.createElement("span");
       particle.className="mc-particle mc-particle-"+effect.cls;
-      sprite.className="mc-sprite";sprite.textContent=effect.chars[i%effect.chars.length];particle.appendChild(sprite);
+      sprite.className="mc-sprite";if(effect.cls==="leaf"){var leafColors=["#b84b24","#d46b2e","#df9b35","#8d9a3d","#a94a35"];particle.style.setProperty("--leaf-color",leafColors[i%leafColors.length]);sprite.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path fill="currentColor" d="M52 5C29 5 10 14 7 34c-2 13 8 23 21 21C48 52 56 29 52 5Z"/><path d="M13 50C24 38 34 26 49 10M27 36l-2-13m10 2 10-2M20 43l-9-2" fill="none" stroke="#f7d9a0" stroke-opacity=".78" stroke-width="2.2" stroke-linecap="round"/></svg>';}else sprite.textContent=effect.chars[i%effect.chars.length];particle.appendChild(sprite);
       particle.style.setProperty("--sx",(((i+rand(.12,.88))/count)*94+3)+"%");particle.style.setProperty("--sy",rand(5,95)+"%");
       particle.style.setProperty("--size",rand(effect.cls==="sparkle"?11:15,effect.cls==="sparkle"?23:27)+"px");
       particle.style.setProperty("--duration",rand(effect.duration[0],effect.duration[1])+"s");
