@@ -6578,15 +6578,17 @@ document.addEventListener('click',event=>{const button=event.target.closest('#to
 
 function setAccountButterflies(profile,enabled,selectedKinds){
   document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
-  if(!profile||!enabled)return;
+  const activeTab=document.querySelector('#modal .profile-tab.active')?.dataset.tab;
+  if(!profile||!enabled||activeTab!=='info'||!profile.closest('.profile-modal'))return;
   const layer=document.createElement('div');
   layer.className='mc-account-butterfly-layer';
   layer.setAttribute('aria-hidden','true');
-  const bounds=profile.getBoundingClientRect();
-  layer.style.left=bounds.left+'px';
-  layer.style.top=bounds.top+'px';
-  layer.style.width=bounds.width+'px';
-  layer.style.height=bounds.height+'px';
+  layer.style.width='100%';
+  layer.style.height='100%';
+  layer.style.left='0';
+  layer.style.top='0';
+  layer.setAttribute('aria-hidden','true');
+  const bounds={height:profile.clientHeight,width:profile.clientWidth};
   layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.78)+'px');
   const allInsects=[
     {kind:'butterfly',sprite:'🦋',count:4,size:[27,38],duration:[7,12]},
@@ -6632,8 +6634,28 @@ function setAccountButterflies(profile,enabled,selectedKinds){
     }
   });
   layer.dataset.insectCount=String(total);
-  document.body.appendChild(layer);
+  profile.appendChild(layer);
 }
+
+document.addEventListener('click',event=>{
+  const tab=event.target.closest('#modal .profile-tab');
+  if(!tab)return;
+  const profile=document.querySelector('#modal .profile-modal');
+  const content=profile?.querySelector('#profileTabContent');
+  if(!content)return;
+  if(tab.dataset.tab!=='info'){
+    content.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
+    return;
+  }
+  let enabled=false,selected=[];
+  try{
+    const userId=profile.getAttribute('data-sf-user-id')||'';
+    enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';
+    selected=JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'[]');
+  }catch{}
+  setAccountButterflies(content,enabled,selected);
+});
+
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
     const profile=document.querySelector('#modal .profile-modal');
@@ -6675,7 +6697,7 @@ async function openProfileActionDrawer(user,data={}){
       const saved=JSON.parse(localStorage.getItem(insectSelectionKey)||'null');
       if(Array.isArray(saved))selectedInsects=saved.filter(kind=>insectOptions.some(item=>item[0]===kind));
     }catch{}
-    if(profileCard)setAccountButterflies(profileCard,butterfliesOn,selectedInsects);
+    if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
     const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
     mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
       const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
@@ -6688,7 +6710,7 @@ async function openProfileActionDrawer(user,data={}){
         selectedInsects=getChecks().filter(input=>input.checked).map(input=>input.value);
         butterfliesOn=selectedInsects.length>0;
         try{localStorage.setItem(insectSelectionKey,JSON.stringify(selectedInsects));localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
-        if(profileCard)setAccountButterflies(profileCard,butterfliesOn,selectedInsects);
+        if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
         const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
         drawer.remove();
         toast(butterfliesOn?'Insect selection saved!':'Insect Garden turned off');
