@@ -787,7 +787,29 @@ const MC_USERNAME_EFFECTS=[
  {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
-function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
+function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
+  const nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name";
+  window.__mcUsernameEffectObserver=new MutationObserver(records=>{
+    let relevant=false;
+    for(const record of records){
+      if(record.type==="attributes"){relevant=true;break;}
+      for(const node of record.addedNodes||[]){
+        if(node.nodeType!==1)continue;
+        if(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)){relevant=true;break;}
+      }
+      if(relevant)break;
+    }
+    // Most chat DOM changes are unrelated to usernames. Avoid a full-document
+    // scan for those mutations, and coalesce relevant updates to one frame.
+    if(relevant&&!window.__mcUsernameEffectFrame){
+      window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{
+        window.__mcUsernameEffectFrame=0;
+        decorate();
+      });
+    }
+  });
+  window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});
+}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
