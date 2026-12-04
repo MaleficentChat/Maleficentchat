@@ -1042,6 +1042,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   // Build compact per-message fingerprints once. Socket.IO already renders
   // live arrivals immediately, so recovery should patch only changed/missing
   // nodes instead of rebuilding up to 300 rich message cards every poll.
+  const previousMessages=new Map((Array.isArray(state.messages)?state.messages:[]).map(message=>[String(message.id),message]));
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
     const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt]);
@@ -1057,7 +1058,9 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   for(const message of reconciled){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
-    const changed=roomMessageSyncItemSignatures.get(messageId)!==messageSignatures.get(messageId);
+    const previous=previousMessages.get(messageId);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.expiresAt]):null);
+    const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){
       existingNodes.delete(messageId);
       continue;
@@ -1112,13 +1115,16 @@ async function refreshActiveDMMessageList(peerId){
       :liveMessage);
   }
   const reconciled=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+  const previousMessages=new Map((Array.isArray(state.dmMessages)?state.dmMessages:[]).map(message=>[String(message.id),message]));
   const messageSignatures=new Map();
   const changedIds=new Set();
   const signature=requestedPeer+":"+reconciled.map(m=>{
     const messageId=String(m.id);
     const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data]);
     messageSignatures.set(messageId,itemSignature);
-    if(activeDMSyncItemSignatures.get(messageId)!==itemSignature)changedIds.add(messageId);
+    const previous=previousMessages.get(messageId);
+    const previousSignature=activeDMSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.message,previous.text,previous.edited,previous.deleted,previous.read,previous.reactions,previous.attachment,previous.expiresAt,previous.data]):null);
+    if(previousSignature!==itemSignature)changedIds.add(messageId);
     return itemSignature;
   }).join("|");
   state.dmMessages=reconciled;
@@ -1132,6 +1138,8 @@ async function refreshActiveDMMessageList(peerId){
     if(!reconciled.length){
       list.innerHTML='<p class="muted">No private messages yet.</p>';
     }else{
+      const emptyState=list.querySelector(":scope > .muted");
+      if(emptyState?.textContent.trim()==="No private messages yet.")emptyState.remove();
       for(const message of reconciled){
         const messageId=String(message.id);
         const existing=existingNodes.get(messageId);
