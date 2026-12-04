@@ -4960,6 +4960,7 @@ app.post('/api/chat-effects/activate',auth,async(req,res)=>{
     sparkles:{currency:'GOLD',amount:500,name:'Magic sparkles'},
     rose:{currency:'GOLD',amount:500,name:'Rose petals'},
     bubbles:{currency:'GOLD',amount:500,name:'Bubbles'},
+    leaves:{currency:'GOLD',amount:500,name:'Falling leaves'},
     fireflies:{currency:null,amount:0,name:'Fireflies'},
     stars:{currency:null,amount:0,name:'Shooting stars'}
   };
