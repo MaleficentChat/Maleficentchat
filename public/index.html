@@ -519,8 +519,11 @@
 .mc-account-butterfly-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;contain:none}
 .mc-account-insect{position:absolute;display:block;line-height:1;opacity:0;will-change:transform,opacity;animation-duration:var(--duration);animation-delay:var(--delay,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out}
 .mc-account-insect-sprite{display:block;font-size:var(--size);line-height:1;transform-origin:50% 50%;filter:drop-shadow(0 2px 5px rgba(255,205,115,.35))}
-.mc-insect-butterfly{animation-name:mcInsectButterfly}
-.mc-insect-butterfly .mc-account-insect-sprite{animation:mcInsectWingFlap .2s ease-in-out infinite alternate}
+.mc-insect-butterfly{animation-name:mcButterflyRise}
+.mc-insect-butterfly .mc-account-insect-sprite{display:block;transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate}
+.mc-insect-butterfly:nth-child(3n) .mc-account-insect-sprite{animation-duration:.15s}
+.mc-insect-butterfly:nth-child(3n + 1) .mc-account-insect-sprite{animation-duration:.23s}
+.mc-insect-moth .mc-account-insect-sprite{animation:none}
 .mc-insect-dragonfly{animation-name:mcInsectDragonfly}
 .mc-insect-dragonfly .mc-account-insect-sprite{animation:mcInsectWingFlap .09s ease-in-out infinite alternate}
 .mc-insect-firefly{animation-name:mcInsectFirefly}
