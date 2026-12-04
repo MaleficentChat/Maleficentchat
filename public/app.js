@@ -5171,7 +5171,7 @@ function renderUserProfileModal(user,data={}){
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
   const liked=!!data.likedByMe;
-  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" style="${profileFrameId!=='default'?'--mc-full-frame:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';--mc-profile-frame-color:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';':''}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" data-account-insects-enabled="${user.accountInsects?.enabled?'true':'false'}" data-account-insects="${esc(JSON.stringify(user.accountInsects?.selected||[]))}" >
+  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" style="${profileFrameId!=='default'?'--mc-full-frame:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';--mc-profile-frame-color:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';':''}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" data-account-insects-enabled="${user.accountInsects?.enabled?'true':'false'}" data-account-insects-saved="${user.accountInsects?'true':'false'}" data-account-insects="${esc(JSON.stringify(user.accountInsects?.selected||[]))}" >
     <div class="profile-banner" ${bannerStyle}>
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame mc-equipped-ring-${esc(profileRingId)}" title="Profile avatar">${avatar(user,'avatar big-avatar mc-public-profile-avatar')}</div>
@@ -6775,7 +6775,7 @@ document.addEventListener('click',event=>{
   }
   let enabled=profile.dataset.accountInsectsEnabled==='true',selected=[];
   try{const saved=JSON.parse(profile.dataset.accountInsects||'[]');if(Array.isArray(saved))selected=saved;}catch{}
-  if(profile.dataset.sfIsSelf==='true'&&profile.dataset.accountInsectsEnabled!=='true'&&!profile.dataset.accountInsects){try{const userId=profile.getAttribute('data-sf-user-id')||'';enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'null'));}catch{}}
+  if(profile.dataset.sfIsSelf==='true'&&profile.dataset.accountInsectsSaved!=='true'){try{const userId=profile.getAttribute('data-sf-user-id')||'';enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'null'));}catch{}}
   setAccountButterflies(content,enabled,selected);
 });
 
