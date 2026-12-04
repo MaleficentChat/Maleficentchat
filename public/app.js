@@ -6716,12 +6716,16 @@ async function openDailyRewardsPanel(){
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
 function setAccountButterflies(profile,enabled){
-  if(!profile)return;
-  profile.querySelector('.mc-account-butterfly-layer')?.remove();
-  if(!enabled)return;
+  document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
+  if(!profile||!enabled)return;
   const layer=document.createElement('div');
   layer.className='mc-account-butterfly-layer';
   layer.setAttribute('aria-hidden','true');
+  const bounds=profile.getBoundingClientRect();
+  layer.style.left=bounds.left+'px';
+  layer.style.top=bounds.top+'px';
+  layer.style.width=bounds.width+'px';
+  layer.style.height=bounds.height+'px';
   for(let i=0;i<12;i++){
     const particle=document.createElement('span'),sprite=document.createElement('span');
     particle.className='mc-account-butterfly';
@@ -6735,7 +6739,7 @@ function setAccountButterflies(profile,enabled){
     particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(18+Math.random()*34)+'px');
     layer.appendChild(particle);
   }
-  profile.appendChild(layer);
+  document.body.appendChild(layer);
 }
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
