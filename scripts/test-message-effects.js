@@ -10,7 +10,7 @@ assert.equal(policy.canUseMessageEffect("royal-shine","VIP",ranks),false);
 assert.equal(policy.canUseMessageEffect("royal-shine","PREMIUM",ranks),true);
 assert.equal(policy.canUseMessageEffect("butterfly-trail","PREMIUM",ranks),false);
 assert.equal(policy.canUseMessageEffect("butterfly-trail","EMERALD",ranks),true);
-assert.equal(policy.canUseMessageEffect("fireflies","ADMIN",ranks),false);
+assert.equal(policy.canUseMessageEffect("fireflies","VIP",ranks),false);
 assert.equal(policy.canUseMessageEffect("fireflies","MOD",ranks),true);
 assert.equal(policy.canUseMessageEffect("shooting-stars","GUARDIAN",ranks),true);
 assert.equal(policy.canUseMessageEffect("shooting-stars","PREMIUM",ranks),false);
