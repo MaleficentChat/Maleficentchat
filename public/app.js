@@ -833,31 +833,8 @@ async function openProfileEffects(targetUser=null){
  const draw=()=>{let list=items.filter(x=>x.slot===slot),equipped=slot==="ring"?ring:frame,chosen=list.find(x=>x.id===selected)||list.find(x=>x.id===equipped)||list[0];let preview=slot==="ring"?'<div class="mc-effect-avatar" style="border-color:'+chosen.color+';box-shadow:0 0 0 3px '+chosen.shadow+',0 0 14px '+chosen.color+'">'+avatarMarkup()+'</div>':'<div class="mc-border-style-preview mc-border-preview-'+chosen.id+'"><div class="mc-border-preview-top"><div class="mc-border-preview-avatar">'+avatarMarkup()+'</div><div><b>💎 VIP</b><strong>Maleficent</strong><small>Preview Mode</small></div></div><div class="mc-border-preview-tabs"><span>INFO</span><span>ABOUT</span><span>FRIENDS</span></div><div class="mc-border-preview-details"><span>🌍 Country <b>India</b></span><span>⚧ Gender <b>Male</b></span><span>💬 Language <b>English</b></span></div></div>';let tiles=list.map(x=>'<button class="mc-effect-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'"><div class="'+(slot==="ring"?'mc-effect-avatar small':'mc-border-mini mc-border-preview-'+x.id)+'">'+(slot==="ring"?avatarMarkup():'<span class="mc-border-mini-star">✦</span>')+'</div><b>'+x.name+'</b><small>'+(slot==="ring"?'Static glow · Free':'Premium frame')+'</small></button>').join("");modal('<section class="mc-effects-simple"><div class="mc-effects-head"><div><h2>✨ Profile Effects</h2><p>Premium profile frames with ornamental glow. Rings remain unchanged.</p></div><button class="mini" onclick="closeModal()">×</button></div><div class="mc-effects-tabs"><button data-slot="ring" class="'+(slot==="ring"?"active":"")+'">⭕ Rings</button><button data-slot="frame" class="'+(slot==="frame"?"active":"")+'">🖼️ Borders</button></div><div class="mc-effects-preview"><small>LIVE PREVIEW</small>'+preview+'<b>'+chosen.name+'</b><small>Non-animated</small></div><div class="mc-effects-grid">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove">Remove</button><button id="fx-apply" '+(equipped===chosen.id?'disabled':'')+'>Apply</button></div></section>');document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{slot=b.dataset.slot;selected="";draw();});document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});const apply=async id=>{let btn=mcGetById("fx-apply");if(btn)btn.disabled=true;try{let endpoint=self?"/api/profile-borders/equip":"/api/staff/user/"+encodeURIComponent(target.id||target.userId||target._id)+"/profile-borders";let r=await api(endpoint,{method:"POST",body:JSON.stringify({borderId:id,effectSlot:slot})});if(r?.equipped&&r.equipped!==id)throw Error("Effect not confirmed.");if(slot==="ring"){ring=id;target.profileBorderId=id;target.profile_data={...(target.profile_data||{}),profileBorderId:id};}else{frame=id;target.profileFrameId=id;target.profile_data={...(target.profile_data||{}),profileFrameId:id};}if(self){if(id!=="default"&&!owned.includes(id))owned.push(id);state.user.profileBorderId=ring;state.user.profileFrameId=frame;state.user.ownedProfileBorders=owned;state.user.profile_data={...(state.user.profile_data||{}),profileBorderId:ring,profileFrameId:frame,ownedProfileBorders:owned};}toast(id==="default"?"Removed effect":"Applied effect");closeModal();const uid=target.id||target.userId||target._id;if(uid)await openUser(uid);}catch(e){toast(e.message||"Could not save effect");if(btn)btn.disabled=false;}};mcGetById("fx-apply").onclick=()=>apply(chosen.id);mcGetById("fx-remove").onclick=()=>apply("default");};
  try{draw();}catch(e){console.error("Profile Effects render:",e);modal('<section class="mc-effects-simple"><h2>✨ Profile Effects</h2><p>Unable to render preview.</p><button onclick="closeModal()">Close</button></section>');}
 }
-function openUsernameStudio(targetUser=null){
- const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
- let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
- const colors=["#ff69b4","#b56cff","#55dcff","#b8f2ff","#ffd166","#55e6a5","#ff5c70","#65a9ff","#ff9d4d","#ffffff","#d2b4ff","#ff3cac"];
- const effects={none:"◯ None",glow:"✨ Soft Glow",pulse:"💓 Pulse",rainbow:"🌈 Rainbow",shimmer:"💫 Shimmer",sparkle:"✧ Sparkle",stardust:"🌌 Stardust",electric:"⚡ Electric",fire:"🔥 Flame Aura",frost:"❄ Frost Aura",heartbeat:"💗 Heartbeat",orbit:"🪐 Orbit Glow",glitch:"👾 Glitch",aurora:"🌈 Aurora Flow",gold:"👑 Golden Shine",shadow:"🌑 Shadow Aura"};
- const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><small>'+esc(x.status)+'</small><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
- const colorButtons=colors.map(c=>'<button type="button" class="mc-color-dot'+(color===c?' active':'')+'" data-color="'+c+'" aria-label="'+c+'" title="'+c+'" aria-pressed="'+(color===c)+'"><span class="mc-color-swatch" style="background-color:'+c+' !important"></span></button>').join("");
- const effectButtons=Object.entries(effects).map(([id,n])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+n+'</button>').join("");
- modal('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="styles" role="tab">🪽 Styles</button><button data-tab="colors" role="tab">🎨 Colors</button><button data-tab="effects" role="tab">✨ Effects</button><button data-tab="settings" role="tab">⚡ Settings</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>');
- 
- const panel=mcGetById("mcStudioTabPanel"),sampleName=esc(target?.displayName||target?.username||"Your name");
- function preview(){const sample=panel.querySelector("#mcStudioSample");if(!sample)return;sample.classList.add("mc-name-color-target","mc-username-effect-target");sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.decorationEffect=selected;sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);sample.style.setProperty("color",color);sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");if(effect==="rainbow"||effect==="shimmer"||effect==="gold")sample.style.removeProperty("color");}
- function showTab(tab){document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- if(tab==="styles"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><div class="mc-studio-style-grid">'+styles+'</div>';preview();panel.querySelectorAll("[data-style]").forEach(card=>card.querySelector("button").onclick=()=>{selected=card.dataset.style;panel.querySelectorAll("[data-style]").forEach(x=>{x.classList.toggle("selected",x.dataset.style===selected);x.querySelector("button").textContent=x.dataset.style===selected?"✓ Selected":"Select";});preview();});return;}
- if(tab==="colors"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Color palette</h3><div class="mc-color-palette">'+colorButtons+'</div><label class="mc-custom-color">Custom color <input id="mcStudioCustom" type="color" value="'+color+'"></label>';panel.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x===b));panel.querySelector("#mcStudioCustom").value=color;preview();});panel.querySelector("#mcStudioCustom").oninput=e=>{color=e.target.value;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x.dataset.color===color));preview();};preview();return;}
- if(tab==="effects"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Choose one animation</h3><div class="mc-color-effects">'+effectButtons+'</div>';panel.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{effect=b.dataset.effect;panel.querySelectorAll("[data-effect]").forEach(x=>x.classList.toggle("active",x===b));preview();});preview();return;}
- panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Effect intensity</h3><label class="mc-studio-slider">Subtle <input id="mcStudioIntensity" type="range" min="10" max="100" step="5" value="'+strength+'"> Strong <b id="mcStudioIntensityVal">'+strength+'%</b></label><h3>Animation speed</h3><label class="mc-studio-slider">Slow <input id="mcStudioSpeed" type="range" min="10" max="100" step="5" value="'+speed+'"> Fast <b id="mcStudioSpeedVal">'+speed+'%</b></label>';panel.querySelector("#mcStudioIntensity").oninput=e=>{strength=+e.target.value;panel.querySelector("#mcStudioIntensityVal").textContent=strength+"%";preview();};panel.querySelector("#mcStudioSpeed").oninput=e=>{speed=+e.target.value;panel.querySelector("#mcStudioSpeedVal").textContent=speed+"%";preview();};preview();}
- document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));showTab("styles");
- mcGetById("mcStudioSave").onclick=async function(){this.disabled=true;try{const payload={usernameColor:color,profileColor:color,usernameColorGradient:"",usernameColorEffect:effect,usernameColorIntensity:strength,usernameColorSpeed:speed,usernameDecorationEffect:selected};
- const r=self?await api("/api/settings",{method:"PUT",body:JSON.stringify(payload)}):await api("/api/staff/user/"+encodeURIComponent(target.id)+"/username-style",{method:"PATCH",body:JSON.stringify(payload)});
- if(self){state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...payload};state.user.profileColor=color;mcApplyUsernameEffect(selected);applyUsernameColor();}
- else {Object.assign(target,r.user||{});}
- closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
-}
-function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
+
+
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 let activeDMOverlayElementReturn=null;
@@ -920,40 +897,7 @@ function openDMOverlayElement(element){
   layer.setAttribute("aria-hidden","false");
   return true;
 }
-function closeModal() {
-  const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
-  if(dmLayer?.classList.contains("is-open")){
-    stopModalMedia(dmLayer);
-    dmLayer.classList.remove("is-open");
-    dmLayer.setAttribute("aria-hidden","true");
-    restoreDMOverlayElement();
-    dmLayer.replaceChildren();
-    return;
-  }
 
-  if(activeWarningNotificationId)return;
-  const overlay=mcGetById("modal");
-  const body=mcGetById("modalBody");
-  if(!overlay)return;
-  stopModalMedia(body);
-  if(modalHistory.length&&body){
-    const previousNodes=modalHistory.pop();
-    body.replaceChildren(...previousNodes);
-    overlay.classList.remove("hidden");
-    overlay.setAttribute("aria-hidden","false");
-    return;
-  }
-  const closingContent=body?.firstElementChild||null;
-  overlay.classList.remove("warning-modal");
-  overlay.classList.add("hidden");
-  overlay.setAttribute("aria-hidden","true");
-  requestAnimationFrame(()=>{
-    if(overlay.classList.contains("hidden")&&body&&body.firstElementChild===closingContent){
-      body.replaceChildren();
-      modalHistory.length=0;
-    }
-  });
-}
 
 // A chat quick-profile popup is a floating panel: tapping anywhere outside
 // its card dismisses only that popup, while taps inside it keep working normally.
@@ -972,115 +916,19 @@ if(!window.__quickUserOutsideDismissBound){
   },true);
 }
 
-function modal(html) {
-  if(activeWarningNotificationId&&!renderingPersistentWarning)return;
-  if(openDMOverlayLayer(html))return;
-  const overlay=mcGetById("modal");
-  const body=mcGetById("modalBody");
-  if(!body)return;
-  if(!overlay.classList.contains("hidden")){
-    // Detach, rather than serialize, so previously attached handlers and form
-    // state survive while a child option is open.
-    if(body.childNodes.length)modalHistory.push(Array.from(body.childNodes));
-  }else{
-    modalHistory.length=0;
-  }
-  body.innerHTML=html;
-  // Every panel opened from profile actions gets its own close control.
-  // The public profile is the exception: its close button is moved into the
-  // profile action row by renderUserProfileModal().
-  if(!body.querySelector(".profile-modal")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")&&!body.querySelector(".mc-profile-border-shop")) addProfileEditPanelClose();
-  overlay.classList.remove("hidden");
-  overlay.setAttribute("aria-hidden","false");
-}
 
-function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
-function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
-function avatar(u, cls = "avatar") {
-  const name = u?.displayName || u?.username || "?";
-  const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
-  const src = String(u?.avatar || "").trim();
-  const ringId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||"default").toLowerCase().replace(/[^a-z0-9-]/g,"");
-  const ringColors={"ring-ocean":"#61dcff","ring-gold":"#ffbf57","ring-amethyst":"#df8cff","ring-emerald":"#61ffb1","ring-ruby":"#ff718e","ring-silver":"#f2f5ff"};
-  const ringColor=ringColors[ringId]||"";
-  return `
-    <div class="${cls} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-mc-profile-ring="${esc(ringId)}" ${ringColor?`style="--mc-avatar-ring-color:${ringColor}"`:""}>
-      ${src
-        ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
-        : initial}
-    </div>
-  `;
-}
 
-function can(requiredRank) {
-  if (!state.user) return false;
-  const userRank=rankSystem.normalize(state.user.rank);
-  const neededRank=rankSystem.normalize(requiredRank);
-  return (rankOrder[userRank] ?? -1) >= (rankOrder[neededRank] ?? 999);
-}
 
-function canAccessStaffTarget(user){
-  if(!state.user||!user||String(state.user.id)===String(user.id))return false;
-  const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
-  if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
-  return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
-}
-function canFeature(key){
-  if(!state.user) return false;
-  // News publishing is always available to Admin and every higher staff rank.
-  if(key==='publish_news'||key==='news_posting')return (rankOrder[rankSystem.normalize(state.user.rank)]??-1)>=(rankOrder.ADMIN??999);
-  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
-  const roomOwnedFeature={
-    edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
-    edit_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    clear_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_clear_own)&&state.featureGrants.room_clear_own.length>0,
-    delete_message:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_delete_messages)&&state.featureGrants.room_delete_messages.length>0
-  };
-  if(roomOwnedFeature[key])return true;
-  if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
-  if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
-  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
-  const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
-  const grantKey=key==='publish_news'?'news_posting':key;
-  const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
-  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
-  const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
-  return required ? can(required) : false;
-}
+
+
+
 
 /* ---------------- AUTH ---------------- */
 
-function setAuthMode(login) {
-  mcGetById("tabLogin").classList.toggle("active", login);
-  mcGetById("tabRegister").classList.toggle("active", !login);
-
-  document
-    .querySelectorAll(".register-only")
-    .forEach(el => el.classList.toggle("hidden", login));
-
-  if (mcGetById("confirmPassword")) mcGetById("confirmPassword").classList.toggle("hidden", login);
-  if (mcGetById("passwordStrength")) mcGetById("passwordStrength").classList.toggle("hidden", login);
-  [mcGetById("displayName"),mcGetById("registerEmail"),mcGetById("dateOfBirth"),mcGetById("gender"),mcGetById("confirmPassword")].forEach(el=>{if(el) el.required=!login;});
-  if(mcGetById("dateOfBirth"))mcGetById("dateOfBirth").max=new Date().toISOString().slice(0,10);
-
-  mcGetById("authSubmit").textContent = login ? "Login" : "Register";
-  mcGetById("authMsg").textContent = "";
-}
 
 mcGetById("tabLogin").onclick = () => setAuthMode(true);
 mcGetById("tabRegister").onclick = () => setAuthMode(false);
 
-async function browserDeviceFingerprint(){
-  const canvas=document.createElement('canvas');
-  canvas.width=220;canvas.height=40;
-  const ctx=canvas.getContext('2d');
-  if(ctx){ctx.textBaseline='top';ctx.font='14px Arial';ctx.fillStyle='#7f7f7f';ctx.fillRect(10,5,100,20);ctx.fillStyle='#545454';ctx.fillText('Maleficent Chat device',2,2);}
-  const material=[navigator.userAgent,screen.width,Intl.DateTimeFormat().resolvedOptions().timeZone,canvas.toDataURL()||''].join('|');
-  if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(material));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-  return btoa(unescape(encodeURIComponent(material))).slice(0,2000);
-}
 
 if (mcGetById("password")) mcGetById("password").addEventListener("input",()=>{
   if (mcGetById("tabRegister").classList.contains("active")) {
@@ -2597,6 +2445,15 @@ function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernam
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 function closeModal() {
+  const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
+  if(dmLayer?.classList.contains("is-open")){
+    stopModalMedia(dmLayer);
+    dmLayer.classList.remove("is-open");
+    dmLayer.setAttribute("aria-hidden","true");
+    restoreDMOverlayElement();
+    dmLayer.replaceChildren();
+    return;
+  }
   if(activeWarningNotificationId)return;
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
@@ -2640,6 +2497,7 @@ if(!window.__quickUserOutsideDismissBound){
 
 function modal(html) {
   if(activeWarningNotificationId&&!renderingPersistentWarning)return;
+  if(openDMOverlayLayer(html))return;
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
   if(!body)return;
@@ -2663,13 +2521,16 @@ function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
-  const initial = esc(name.slice(0, 1).toUpperCase());
+  const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
   const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
   const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
+  const ringId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").toLowerCase().replace(/[^a-z0-9-]/g,"");
+  const ringColors={"ring-ocean":"#61dcff","ring-gold":"#ffbf57","ring-amethyst":"#df8cff","ring-emerald":"#61ffb1","ring-ruby":"#ff718e","ring-silver":"#f2f5ff"};
+  const ringColor=ringColors[ringId]||"";
   return `
-    <div class="${cls}${borderClass}" data-user-id="${esc(u?.id||"")}">
+    <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-mc-profile-ring="${esc(ringId)}" ${ringColor?`style="--mc-avatar-ring-color:${ringColor}"`:""}>
       ${src
         ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
