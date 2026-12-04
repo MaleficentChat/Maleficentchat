@@ -1113,7 +1113,7 @@ function startRoomMessageBackgroundSync(){
   if(roomMessageSyncTimer)clearInterval(roomMessageSyncTimer);
   roomMessageSyncTimer=setInterval(async()=>{
     const roomId=String(state.currentRoom||"");
-    if(!state.user||!roomId||roomMessageSyncInFlight||document.hidden)return;
+    if(!state.user||!roomId||roomMessageSyncInFlight||document.hidden||state.socket?.connected)return;
     roomMessageSyncInFlight=true;
     try{await refreshRoomMessageList(roomId);}
     catch(error){console.warn("Background room-message sync failed:",error?.message||error);}
@@ -1198,7 +1198,7 @@ function startActiveDMMessageBackgroundSync(){
   if(activeDMSyncTimer)clearInterval(activeDMSyncTimer);
   activeDMSyncTimer=setInterval(async()=>{
     const peerId=String(state.dmUserId||"");
-    if(!state.user||!peerId||activeDMSyncInFlight||document.hidden)return;
+    if(!state.user||!peerId||activeDMSyncInFlight||document.hidden||state.socket?.connected)return;
     activeDMSyncInFlight=true;
     try{await refreshActiveDMMessageList(peerId);}
     catch(error){console.warn("Background private-message recovery failed:",error?.message||error);}
@@ -6889,7 +6889,7 @@ async function openProfileActionDrawer(user,data={}){
       const nextEnabled=selected.length>0;
       const button=mcGetById('mcTargetInsectSave');if(button){button.disabled=true;button.textContent='Applying…';}
       try{
-        const result=await api('/api/users/'+encodeURIComponent(id)+'/account-insects',{method:'PATCH',body:{enabled:nextEnabled,selected}});
+        const result=await api('/api/users/'+encodeURIComponent(id)+'/account-insects',{method:'PATCH',body:JSON.stringify({enabled:nextEnabled,selected})});
         user.accountInsects=result.accountInsects||{enabled:nextEnabled,selected};
         const profile=document.querySelector('#modal .profile-modal');
         if(profile){profile.dataset.accountInsectsEnabled=String(nextEnabled);profile.dataset.accountInsects=JSON.stringify(selected);}
