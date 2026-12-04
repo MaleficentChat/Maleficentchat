@@ -787,7 +787,29 @@ const MC_USERNAME_EFFECTS=[
  {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
-function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(decorate);window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
+function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
+  const nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name";
+  window.__mcUsernameEffectObserver=new MutationObserver(records=>{
+    let relevant=false;
+    for(const record of records){
+      if(record.type==="attributes"){relevant=true;break;}
+      for(const node of record.addedNodes||[]){
+        if(node.nodeType!==1)continue;
+        if(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)){relevant=true;break;}
+      }
+      if(relevant)break;
+    }
+    // Most chat DOM changes are unrelated to usernames. Avoid a full-document
+    // scan for those mutations, and coalesce relevant updates to one frame.
+    if(relevant&&!window.__mcUsernameEffectFrame){
+      window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{
+        window.__mcUsernameEffectFrame=0;
+        decorate();
+      });
+    }
+  });
+  window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});
+}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
@@ -6724,6 +6746,15 @@ function setAccountButterflies(profile,enabled,selectedKinds){
   });
   let active=0;
   layer._speciesTimer=setInterval(()=>{
+    // Profile overlays can be closed while this rotation timer is active.
+    // Release the timer as soon as its layer is detached instead of retaining
+    // the old profile DOM and insect groups indefinitely.
+    if(!layer.isConnected){
+      clearInterval(layer._speciesTimer);
+      layer._speciesTimer=null;
+      return;
+    }
+    if(document.hidden)return;
     groups[active].style.display='none';
     active=(active+1)%groups.length;
     groups[active].style.display='block';
@@ -6842,8 +6873,31 @@ async function openProfileActionDrawer(user,data={}){
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
+      ${actorIsStaff?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Staff preview</small><i>›</i></button>':''}
       ${canSeeStaffPoints?`<div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditTargetPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div>`:''}
    </div>`);
+  mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{
+    const targetButterflyKey='mc_account_butterflies_'+id;
+    const targetInsectKey='mc_account_insects_'+id;
+    const options=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
+    let enabled=false,selected=options.map(item=>item[0]);
+    try{enabled=localStorage.getItem(targetButterflyKey)==='on';const saved=JSON.parse(localStorage.getItem(targetInsectKey)||'null');if(Array.isArray(saved))selected=mcAccountInsectSelection(id,saved);}catch{}
+    const choices=options.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selected.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
+    const layer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🦋 Insect Garden · '+esc(user.username||'user')+'</h2><p class="muted">Staff-only preview on this device. This does not change the member’s saved settings.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcTargetInsectAll">Select all</button><button class="mini" type="button" id="mcTargetInsectNone">Clear all</button><button class="primary" type="button" id="mcTargetInsectSave">Preview</button></div></div>');
+    if(!layer)return;
+    const checks=()=>Array.from(layer.querySelectorAll('.mc-insect-choice input'));
+    mcGetById('mcTargetInsectAll')?.addEventListener('click',()=>checks().forEach(input=>input.checked=true));
+    mcGetById('mcTargetInsectNone')?.addEventListener('click',()=>checks().forEach(input=>input.checked=false));
+    mcGetById('mcTargetInsectSave')?.addEventListener('click',()=>{
+      selected=checks().filter(input=>input.checked).map(input=>input.value);
+      enabled=selected.length>0;
+      try{localStorage.setItem(targetButterflyKey,enabled?'on':'off');localStorage.setItem(targetInsectKey,JSON.stringify(selected));}catch{}
+      const content=document.querySelector('#modal .profile-modal #profileTabContent');
+      if(content)setAccountButterflies(content,enabled,selected);
+      layer.remove();
+      toast(enabled?'Insect Garden preview updated':'Insect Garden preview cleared');
+    });
+  });
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeModal();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeModal();}catch(e){toast(e.message)}});
   mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
