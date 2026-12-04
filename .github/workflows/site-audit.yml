@@ -1,0 +1,36 @@
+name: Site audit verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/site-audit.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'db.js'
+      - 'media-validation.js'
+      - 'call-signaling.js'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/site-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run complete repository check suite
+        run: npm run check
