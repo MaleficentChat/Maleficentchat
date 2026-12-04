@@ -6612,10 +6612,12 @@ function setAccountButterflies(profile,enabled,selectedKinds){
         sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
       }else sprite.textContent=item.sprite;
       particle.appendChild(sprite);
-      particle.style.left=((col+.5+(Math.random()-.5)*.28)/3*100)+'%';
+      const startX=(col+.5+(Math.random()-.5)*.28)/3*100;
+      particle.style.left=startX+'%';
       particle.style.top=((row+.5+(Math.random()-.5)*.28)/3*100)+'%';
       particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
-      particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(16+Math.random()*30)+'px');
+      const leftTravel=Math.min(bounds.width*(.16+Math.random()*.28),Math.max(24,bounds.width*(startX/100-.025)));
+      particle.style.setProperty('--drift',(-leftTravel)+'px');
       particle.style.setProperty('--rise-distance',Math.max(150,bounds.height*(.48+Math.random()*.38))+'px');
       particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
       particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
