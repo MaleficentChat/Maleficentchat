@@ -313,7 +313,8 @@ async function api(url, opt = {}) {
   // The server validates rank access and persists the effect ID with each message.
   if(opt.body instanceof FormData && String(opt.method||"GET").toUpperCase()==="POST"){
     const target=String(url);
-    const isMessageEndpoint=/^\\/api\\/rooms\\/[^/?#]+\\/messages(?:[?#]|$)/.test(target)||/^\\/api\\/dm\\/[^/?#]+(?:[?#]|$)/.test(target);
+    const cleanTarget=target.split(/[?#]/,1)[0];
+    const isMessageEndpoint=(cleanTarget.startsWith("/api/rooms/")&&cleanTarget.endsWith("/messages"))||(cleanTarget.startsWith("/api/dm/")&&cleanTarget.split("/").length===4);
     const effectId=isMessageEndpoint?window.MCMessageEffects?.getSelectedEffect?.():"";
     if(effectId)opt.body.set("effectId",effectId);
     else if(isMessageEndpoint)opt.body.delete("effectId");
