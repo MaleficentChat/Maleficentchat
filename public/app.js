@@ -311,19 +311,28 @@ async function api(url, opt = {}) {
   // In particular, chat history must be fetched fresh after reloads.
   // Attach the selected visual effect only to room and private-message sends.
   // The server validates rank access and persists the effect ID with each message.
-  if(opt.body instanceof FormData && String(opt.method||"GET").toUpperCase()==="POST"){
+  if(String(opt.method||"GET").toUpperCase()==="POST"){
     const target=String(url);
     const cleanTarget=target.split(/[?#]/,1)[0];
     const isRoomMessage=cleanTarget.startsWith("/api/rooms/")&&["/messages","/sticker","/gif","/youtube"].some(suffix=>cleanTarget.endsWith(suffix));
     const isDirectMessage=cleanTarget.startsWith("/api/dm/")&&cleanTarget.split("/").length===4;
     const isMessageEndpoint=isRoomMessage||isDirectMessage;
-    const effectId=isMessageEndpoint?window.MCMessageEffects?.getSelectedEffect?.():"";
-    if(effectId&&isMessageEndpoint){
-      if(opt.body instanceof FormData)opt.body.set("effectId",effectId);
-      else if(typeof opt.body==="string"){
-        try{const payload=JSON.parse(opt.body);if(payload&&typeof payload==="object"&&!Array.isArray(payload)){payload.effectId=effectId;opt.body=JSON.stringify(payload);}}catch{}
+    if(isMessageEndpoint){
+      const effectId=window.MCMessageEffects?.getSelectedEffect?.()||"";
+      if(opt.body instanceof FormData){
+        if(effectId)opt.body.set("effectId",effectId);
+        else opt.body.delete("effectId");
+      }else if(typeof opt.body==="string"){
+        try{
+          const payload=JSON.parse(opt.body);
+          if(payload&&typeof payload==="object"&&!Array.isArray(payload)){
+            if(effectId)payload.effectId=effectId;
+            else delete payload.effectId;
+            opt.body=JSON.stringify(payload);
+          }
+        }catch{}
       }
-    }else if(isMessageEndpoint&&opt.body instanceof FormData)opt.body.delete("effectId");
+    }
   }
   const {uploadProgress=false,...cleanOpt}=opt;
   const requestOptions={...cleanOpt,cache:"no-store",headers,credentials:"same-origin"};
