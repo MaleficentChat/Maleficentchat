@@ -6623,7 +6623,8 @@ function setAccountButterflies(profile,enabled){
       particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
       particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
       particle.style.setProperty('--direction',Math.random()>.5?'1':'-1');
-      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');\n      particle.style.setProperty('--thread',(18+Math.random()*38)+'px');
+      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');
+      particle.style.setProperty('--thread',(18+Math.random()*38)+'px');
       layer.appendChild(particle);
     }
   });
