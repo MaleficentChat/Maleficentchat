@@ -314,10 +314,16 @@ async function api(url, opt = {}) {
   if(opt.body instanceof FormData && String(opt.method||"GET").toUpperCase()==="POST"){
     const target=String(url);
     const cleanTarget=target.split(/[?#]/,1)[0];
-    const isMessageEndpoint=(cleanTarget.startsWith("/api/rooms/")&&cleanTarget.endsWith("/messages"))||(cleanTarget.startsWith("/api/dm/")&&cleanTarget.split("/").length===4);
+    const isRoomMessage=cleanTarget.startsWith("/api/rooms/")&&["/messages","/sticker","/gif","/youtube"].some(suffix=>cleanTarget.endsWith(suffix));
+    const isDirectMessage=cleanTarget.startsWith("/api/dm/")&&cleanTarget.split("/").length===4;
+    const isMessageEndpoint=isRoomMessage||isDirectMessage;
     const effectId=isMessageEndpoint?window.MCMessageEffects?.getSelectedEffect?.():"";
-    if(effectId)opt.body.set("effectId",effectId);
-    else if(isMessageEndpoint)opt.body.delete("effectId");
+    if(effectId&&isMessageEndpoint){
+      if(opt.body instanceof FormData)opt.body.set("effectId",effectId);
+      else if(typeof opt.body==="string"){
+        try{const payload=JSON.parse(opt.body);if(payload&&typeof payload==="object"&&!Array.isArray(payload)){payload.effectId=effectId;opt.body=JSON.stringify(payload);}}catch{}
+      }
+    }else if(isMessageEndpoint&&opt.body instanceof FormData)opt.body.delete("effectId");
   }
   const {uploadProgress=false,...cleanOpt}=opt;
   const requestOptions={...cleanOpt,cache:"no-store",headers,credentials:"same-origin"};
