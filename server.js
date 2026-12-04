@@ -715,6 +715,7 @@ function safeUser(u){
     profileColor:u.profileColor||"",
     profileMusicTitle:u.profileMusicTitle||"",
     profileMusicUrl:u.profileMusicUrl||"",
+    accountInsects:{enabled:!!u.accountInsects?.enabled,selected:Array.isArray(u.accountInsects?.selected)?u.accountInsects.selected.filter(x=>["moth","butterfly","dragonfly","firefly","bee","cricket","spider","mosquito"].includes(x)):[]},
     badge:u.badge||"",
     equippedCosmetics:Array.isArray(u.equippedCosmetics)?u.equippedCosmetics.map(x=>({id:x.id,name:x.name,category:x.category,icon:x.icon,description:x.description})):[],
     verified:!!u.verified,
@@ -5334,6 +5335,19 @@ app.post(
     });
   }
 );
+
+app.patch("/api/users/:id/account-insects",auth,(req,res)=>{
+  const actor=current(req),target=findUser(req.params.id);
+  if(!target)return res.status(404).json({error:"User not found"});
+  if(!hasRank(actor,"MOD")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Staff permission required to apply account effects to this member."});
+  const allowed=new Set(["moth","butterfly","dragonfly","firefly","bee","cricket","spider","mosquito"]);
+  const selected=Array.isArray(req.body?.selected)?[...new Set(req.body.selected.map(x=>String(x)).filter(x=>allowed.has(x)))].slice(0,8):[];
+  const enabled=!!req.body?.enabled&&selected.length>0;
+  target.accountInsects={enabled,selected:enabled?selected:[]};
+  save();
+  log(actor,"ACCOUNT_INSECT_EFFECTS_APPLIED",target.username,{enabled,selected:target.accountInsects.selected});
+  res.json({ok:true,accountInsects:target.accountInsects});
+});
 
 app.get("/api/users/:id/action-history",auth,(req,res)=>{
   const u=current(req);
