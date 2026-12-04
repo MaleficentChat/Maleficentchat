@@ -6577,56 +6577,62 @@ async function openDailyRewardsPanel(){
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
 function setAccountButterflies(profile,enabled,selectedKinds){
-  document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
+  document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
   const activeTab=document.querySelector('#modal .profile-tab.active')?.dataset.tab;
   if(!profile||!enabled||activeTab!=='info'||!profile.closest('.profile-modal'))return;
+  const allInsects=[
+    {kind:'butterfly',sprite:'🦋',size:[27,38],duration:[9,13]},
+    {kind:'dragonfly',sprite:'🪰',size:[22,29],duration:[7,10]},
+    {kind:'firefly',sprite:'✨',size:[9,15],duration:[8,12]},
+    {kind:'bee',sprite:'🐝',size:[20,27],duration:[6,9]},
+    {kind:'cricket',sprite:'🦗',size:[18,24],duration:[7,10]},
+    {kind:'spider',sprite:'🕷️',size:[20,27],duration:[8,12]},
+    {kind:'mosquito',sprite:'🦟',size:[17,22],duration:[6,9]}
+  ];
+  const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
+  const insects=allInsects.filter(item=>chosen.has(item.kind));
+  if(!insects.length)return;
+  const bounds={height:profile.clientHeight,width:profile.clientWidth};
   const layer=document.createElement('div');
   layer.className='mc-account-butterfly-layer';
   layer.setAttribute('aria-hidden','true');
-  layer.style.width='100%';
-  layer.style.height='100%';
-  layer.style.left='0';
-  layer.style.top='0';
-  layer.setAttribute('aria-hidden','true');
-  const bounds={height:profile.clientHeight,width:profile.clientWidth};
-  layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.78)+'px');
-  const allInsects=[
-    {kind:'butterfly',sprite:'🦋',count:0,size:[27,38],duration:[7,12]},
-    {kind:'dragonfly',sprite:'🪰',count:0,size:[22,29],duration:[5,8]},
-    {kind:'firefly',sprite:'✨',count:0,size:[9,15],duration:[5,9]},
-    {kind:'bee',sprite:'🐝',count:0,size:[20,27],duration:[4,7]},
-    {kind:'cricket',sprite:'🦗',count:0,size:[18,24],duration:[6,9]},
-    {kind:'spider',sprite:'🕷️',count:0,size:[20,27],duration:[7,11]},
-    {kind:'mosquito',sprite:'🦟',count:0,size:[17,22],duration:[4,7]}
-  ];
-  const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
-  const insects=allInsects.filter(item=>chosen.has(item.kind)).map(item=>({...item,count:3+Math.floor(Math.random()*6)}));
-  if(!insects.length)return;
-  const total=insects.reduce((sum,item)=>sum+item.count,0);
-  let index=0;
-  insects.forEach(item=>{
-    for(let n=0;n<item.count;n++,index++){
+  const positions=[[0,0],[2,0],[1,1],[0,2],[2,2],[1,0],[0,1],[2,1],[1,2]];
+  const groups=[];
+  insects.forEach((item,speciesIndex)=>{
+    const group=document.createElement('div');
+    group.className='mc-account-insect-species';
+    group.style.display=speciesIndex===0?'block':'none';
+    const count=3+Math.floor(Math.random()*6);
+    const slots=positions.slice().sort(()=>Math.random()-.5).slice(0,count);
+    slots.forEach(([col,row])=>{
       const particle=document.createElement('span'),sprite=document.createElement('span');
       particle.className='mc-account-insect mc-insect-'+item.kind;
       sprite.className='mc-account-insect-sprite';
-      if(item.kind==='dragonfly'){sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';}else{sprite.textContent=item.sprite;}
+      if(item.kind==='dragonfly'){
+        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
+      }else sprite.textContent=item.sprite;
       particle.appendChild(sprite);
-      const crawler=item.kind==='spider'||item.kind==='cricket';
-      particle.style.left=(3+Math.random()*92)+'%';
-      particle.style.top=(5+Math.random()*88)+'%';
+      particle.style.left=((col+.5+(Math.random()-.5)*.28)/3*100)+'%';
+      particle.style.top=((row+.5+(Math.random()-.5)*.28)/3*100)+'%';
       particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
-      particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(14+Math.random()*48)+'px');
-      particle.style.setProperty('--crawl',(Math.random()>.5?'':'-')+(18+Math.random()*45)+'px');
-      particle.style.setProperty('--rise-distance',Math.max(180,bounds.height*(.5+Math.random()*.38))+'px');
+      particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(16+Math.random()*30)+'px');
+      particle.style.setProperty('--rise-distance',Math.max(150,bounds.height*(.48+Math.random()*.38))+'px');
       particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
       particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
-      particle.style.setProperty('--direction',Math.random()>.5?'1':'-1');
-      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');
-      particle.style.setProperty('--thread',(18+Math.random()*38)+'px');
-      layer.appendChild(particle);
-    }
+      particle.style.setProperty('--tilt',(Math.random()*18-9)+'deg');
+      particle.style.setProperty('--thread',(18+Math.random()*30)+'px');
+      group.appendChild(particle);
+    });
+    layer.appendChild(group);
+    groups.push(group);
   });
-  layer.dataset.insectCount=String(total);
+  let active=0;
+  layer._speciesTimer=setInterval(()=>{
+    groups[active].style.display='none';
+    active=(active+1)%groups.length;
+    groups[active].style.display='block';
+  },9000);
+  layer.dataset.insectCount=String(groups.reduce((sum,group)=>sum+group.childElementCount,0));
   profile.appendChild(layer);
 }
 
@@ -6637,7 +6643,7 @@ document.addEventListener('click',event=>{
   const content=profile?.querySelector('#profileTabContent');
   if(!content)return;
   if(tab.dataset.tab!=='info'){
-    content.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
+    content.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
     return;
   }
   let enabled=false,selected=[];
