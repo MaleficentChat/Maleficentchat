@@ -515,10 +515,48 @@
 <style id="mc-account-butterfly-styles">
 #modal .profile-modal{position:relative}
 .mc-account-butterfly-layer{position:fixed;overflow:visible;pointer-events:none;z-index:2147483000;contain:none}
-.mc-account-butterfly{position:absolute;display:block;font-size:var(--size);line-height:1;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 2px 7px rgba(255,190,90,.5));animation-name:mcAccountButterflyFloat;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
-.mc-account-butterfly-sprite{display:block;font-size:var(--size);transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate}.mc-account-butterfly:nth-child(3n) .mc-account-butterfly-sprite{animation-duration:.15s}.mc-account-butterfly:nth-child(3n + 1) .mc-account-butterfly-sprite{animation-duration:.23s}
-.mc-account-butterfly:nth-child(3n + 1) {filter:drop-shadow(0 2px 9px rgba(125,190,255,.6))}
-@keyframes mcAccountButterflyFloat{0%{opacity:0;transform:translate3d(0,28px,0) rotate(-12deg) scale(.82)}12%{opacity:1}35%{transform:translate3d(var(--drift),-24px,0) rotate(12deg) scale(1)}65%{opacity:1;transform:translate3d(calc(var(--drift)*-1),-72px,0) rotate(-10deg) scale(.96)}88%{opacity:1}100%{opacity:0;transform:translate3d(0,-118px,0) rotate(10deg) scale(.86)}}
+.mc-account-insect{position:absolute;display:block;line-height:1;opacity:0;will-change:transform,opacity;animation-duration:var(--duration);animation-delay:var(--delay,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.mc-account-insect-sprite{display:block;font-size:var(--size);line-height:1;transform-origin:50% 50%;filter:drop-shadow(0 2px 5px rgba(255,205,115,.35))}
+.mc-insect-butterfly{animation-name:mcInsectButterfly}
+.mc-insect-butterfly .mc-account-insect-sprite{animation:mcInsectWingFlap .2s ease-in-out infinite alternate}
+.mc-insect-dragonfly{animation-name:mcInsectDragonfly}
+.mc-insect-dragonfly .mc-account-insect-sprite{animation:mcInsectWingFlap .09s ease-in-out infinite alternate}
+.mc-insect-firefly{animation-name:mcInsectFirefly}
+.mc-insect-firefly .mc-account-insect-sprite{animation:mcInsectGlow 1.6s ease-in-out infinite alternate}
+.mc-insect-ladybug{animation-name:mcInsectLadybug}
+.mc-insect-ladybug .mc-account-insect-sprite{animation:mcInsectTinyWings 1.2s ease-in-out infinite}
+.mc-insect-bee{animation-name:mcInsectBee}
+.mc-insect-bee .mc-account-insect-sprite{animation:mcInsectWingFlap .075s ease-in-out infinite alternate}
+.mc-insect-grasshopper{animation-name:mcInsectJump}
+.mc-insect-grasshopper .mc-account-insect-sprite{animation:mcInsectLegs .22s ease-in-out infinite alternate}
+.mc-insect-moth{animation-name:mcInsectMoth}
+.mc-insect-moth .mc-account-insect-sprite{animation:mcInsectWingFlap .28s ease-in-out infinite alternate}
+.mc-insect-beetle,.mc-insect-rhino-beetle{animation-name:mcInsectCrawl}
+.mc-insect-cricket{animation-name:mcInsectJump}
+.mc-insect-ant{animation-name:mcInsectAnt}
+.mc-insect-ant .mc-account-insect-sprite{animation:mcInsectLegs .16s ease-in-out infinite alternate}
+.mc-insect-spider{animation-name:mcInsectSpider}
+.mc-insect-spider::before{content:"";position:absolute;left:50%;bottom:80%;height:var(--thread,32px);border-left:1px solid rgba(220,230,255,.55)}
+.mc-insect-caterpillar{animation-name:mcInsectCaterpillar}
+.mc-insect-caterpillar .mc-account-insect-sprite{animation:mcInsectWiggle .42s ease-in-out infinite alternate}
+.mc-insect-mosquito{animation-name:mcInsectMosquito}
+.mc-insect-mosquito .mc-account-insect-sprite{animation:mcInsectWingFlap .045s linear infinite alternate}
+@keyframes mcInsectWingFlap{from{transform:rotate(-13deg) scaleX(.88)}to{transform:rotate(13deg) scaleX(1.08)}}
+@keyframes mcInsectTinyWings{0%,75%,100%{transform:scale(1)}80%,90%{transform:scale(1.18) rotate(-8deg)}}
+@keyframes mcInsectGlow{0%,100%{opacity:.25;filter:drop-shadow(0 0 2px #baff91)}50%{opacity:1;filter:drop-shadow(0 0 12px #caff91)}}
+@keyframes mcInsectButterfly{0%{opacity:0;transform:translate3d(0,20px,0) rotate(-12deg) scale(.82)}12%{opacity:1}32%{transform:translate3d(var(--drift),calc(var(--rise-distance)*-.3),0) rotate(14deg)}58%{transform:translate3d(calc(var(--drift)*-1),calc(var(--rise-distance)*-.62),0) rotate(-13deg)}82%{opacity:1}100%{opacity:0;transform:translate3d(0,calc(var(--rise-distance)*-1),0) rotate(10deg) scale(.9)}}
+@keyframes mcInsectDragonfly{0%,100%{opacity:0;transform:translate3d(0,0,0) rotate(-4deg)}12%,85%{opacity:1}30%{transform:translate3d(var(--drift),-24px,0) rotate(8deg)}55%{transform:translate3d(calc(var(--drift)*-.7),18px,0) rotate(-7deg)}75%{transform:translate3d(var(--drift),-12px,0) rotate(4deg)}}
+@keyframes mcInsectFirefly{0%,100%{opacity:.08;transform:translate3d(0,0,0)}20%,70%{opacity:1}45%{transform:translate3d(var(--drift),-22px,0)}80%{transform:translate3d(calc(var(--drift)*-.5),12px,0)}}
+@keyframes mcInsectBee{0%{opacity:0;transform:translate3d(0,0,0) rotate(-8deg)}12%,85%{opacity:1}25%{transform:translate3d(var(--drift),-18px,0) rotate(12deg)}48%{transform:translate3d(calc(var(--drift)*-.55),12px,0) rotate(-12deg)}70%{transform:translate3d(var(--drift),-9px,0) rotate(8deg)}100%{opacity:0;transform:translate3d(0,0,0)}}
+@keyframes mcInsectLadybug{0%,100%{opacity:0;transform:translate3d(0,0,0) rotate(0)}12%,85%{opacity:1}40%{transform:translate3d(var(--drift),-5px,0) rotate(12deg)}70%{transform:translate3d(calc(var(--drift)*-.4),4px,0) rotate(-8deg)}}
+@keyframes mcInsectCrawl{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--tilt))}10%,88%{opacity:1}45%{transform:translate3d(var(--crawl),-7px,0) rotate(calc(var(--tilt)*-1))}70%{transform:translate3d(calc(var(--crawl)*.5),5px,0) rotate(var(--tilt))}100%{opacity:0;transform:translate3d(var(--crawl),0,0)}}
+@keyframes mcInsectAnt{0%{opacity:0;transform:translate3d(0,0,0) scaleX(var(--direction))}10%,90%{opacity:1}50%{transform:translate3d(var(--crawl),-2px,0) scaleX(var(--direction))}100%{opacity:0;transform:translate3d(calc(var(--crawl)*1.5),1px,0) scaleX(var(--direction))}}
+@keyframes mcInsectSpider{0%{opacity:0;transform:translate3d(0,-24px,0) rotate(-8deg)}12%,85%{opacity:1}35%{transform:translate3d(var(--drift),20px,0) rotate(8deg)}58%{transform:translate3d(calc(var(--drift)*-.5),-8px,0) rotate(-6deg)}100%{opacity:0;transform:translate3d(0,-28px,0)}}
+@keyframes mcInsectCaterpillar{0%{opacity:0;transform:translate3d(0,0,0)}10%,90%{opacity:1}35%{transform:translate3d(calc(var(--crawl)*.45),-4px,0)}65%{transform:translate3d(var(--crawl),2px,0)}100%{opacity:0;transform:translate3d(calc(var(--crawl)*1.25),0,0)}}
+@keyframes mcInsectJump{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}10%,88%{opacity:1}22%{transform:translate3d(calc(var(--drift)*.35),-48px,0) rotate(-18deg)}34%{transform:translate3d(calc(var(--drift)*.65),0,0) rotate(8deg)}55%{transform:translate3d(var(--drift),-38px,0) rotate(-14deg)}68%{transform:translate3d(calc(var(--drift)*1.2),0,0) rotate(6deg)}100%{opacity:0;transform:translate3d(calc(var(--drift)*1.5),0,0)}}
+@keyframes mcInsectMosquito{0%,100%{opacity:0;transform:translate3d(0,0,0) rotate(-5deg)}10%,88%{opacity:1}20%{transform:translate3d(var(--drift),-10px,0) rotate(15deg)}33%{transform:translate3d(calc(var(--drift)*-.6),9px,0) rotate(-14deg)}48%{transform:translate3d(var(--drift),-7px,0) rotate(12deg)}67%{transform:translate3d(calc(var(--drift)*-.4),5px,0) rotate(-8deg)}}
+@keyframes mcInsectWiggle{from{transform:translateY(-1px) rotate(-4deg)}to{transform:translateY(2px) rotate(5deg)}}
+@keyframes mcInsectLegs{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 </style>
 <style id="mc-snow-effect-styles">
 #messages{position:relative}
