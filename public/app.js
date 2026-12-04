@@ -6722,14 +6722,17 @@ function setAccountButterflies(profile,enabled){
   const layer=document.createElement('div');
   layer.className='mc-account-butterfly-layer';
   layer.setAttribute('aria-hidden','true');
-  layer.style.setProperty('--rise-distance',(profile.clientHeight+120)+'px');
-  for(let i=0;i<9;i++){
+  for(let i=0;i<12;i++){
     const particle=document.createElement('span'),sprite=document.createElement('span');
-    particle.className='mc-account-butterfly';sprite.className='mc-account-butterfly-sprite';sprite.textContent='🦋';particle.appendChild(sprite);
-    particle.style.left=(5+Math.random()*88)+'%';
-    particle.style.setProperty('--size',(34+Math.random()*22)+'px');
-    particle.style.animationDuration=(8+Math.random()*7)+'s';
-    particle.style.animationDelay=(-Math.random()*12)+'s';
+    particle.className='mc-account-butterfly';
+    sprite.className='mc-account-butterfly-sprite';sprite.textContent='🦋';
+    particle.appendChild(sprite);
+    particle.style.left=(4+Math.random()*88)+'%';
+    particle.style.top=(12+Math.random()*82)+'%';
+    particle.style.setProperty('--size',(30+Math.random()*24)+'px');
+    particle.style.animationDuration=(6+Math.random()*6)+'s';
+    particle.style.animationDelay=(-Math.random()*6)+'s';
+    particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(18+Math.random()*34)+'px');
     layer.appendChild(particle);
   }
   profile.appendChild(layer);
