@@ -6587,27 +6587,47 @@ function setAccountButterflies(profile,enabled){
   layer.style.top=bounds.top+'px';
   layer.style.width=bounds.width+'px';
   layer.style.height=bounds.height+'px';
-  /* Let account butterflies rise from the lower profile area up to the music bar. */
-  layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.72)+'px');
-  if(!document.getElementById('mc-account-butterfly-motion-fix')){
-    const motionStyle=document.createElement('style');
-    motionStyle.id='mc-account-butterfly-motion-fix';
-    motionStyle.textContent='@keyframes mcAccountButterflyFloat{0%{opacity:0;transform:translate3d(0,22px,0) rotate(-12deg) scale(.82)}12%{opacity:1}35%{transform:translate3d(var(--drift),calc(var(--rise-distance)*-.32),0) rotate(12deg) scale(1)}65%{opacity:1;transform:translate3d(calc(var(--drift)*-1),calc(var(--rise-distance)*-.68),0) rotate(-10deg) scale(.96)}88%{opacity:1}100%{opacity:0;transform:translate3d(0,calc(var(--rise-distance)*-1),0) rotate(10deg) scale(.86)}}';
-    document.head.appendChild(motionStyle);
-  }
-  for(let i=0;i<12;i++){
-    const particle=document.createElement('span'),sprite=document.createElement('span');
-    particle.className='mc-account-butterfly';
-    sprite.className='mc-account-butterfly-sprite';sprite.textContent='🦋';
-    particle.appendChild(sprite);
-    particle.style.left=(4+Math.random()*88)+'%';
-    particle.style.top=(72+Math.random()*20)+'%';
-    particle.style.setProperty('--size',(30+Math.random()*24)+'px');
-    particle.style.animationDuration=(6+Math.random()*6)+'s';
-    particle.style.animationDelay=(-Math.random()*6)+'s';
-    particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(18+Math.random()*34)+'px');
-    layer.appendChild(particle);
-  }
+  layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.78)+'px');
+  const insects=[
+    {kind:'butterfly',sprite:'🦋',count:4,size:[27,38],duration:[7,12]},
+    {kind:'dragonfly',sprite:'🪰',count:2,size:[22,29],duration:[5,8]},
+    {kind:'firefly',sprite:'✨',count:5,size:[9,15],duration:[5,9]},
+    {kind:'ladybug',sprite:'🐞',count:2,size:[20,25],duration:[8,13]},
+    {kind:'bee',sprite:'🐝',count:3,size:[20,27],duration:[4,7]},
+    {kind:'grasshopper',sprite:'🦗',count:2,size:[20,26],duration:[5,8]},
+    {kind:'moth',sprite:'🦋',count:2,size:[24,32],duration:[8,13]},
+    {kind:'beetle',sprite:'🪲',count:2,size:[20,26],duration:[8,12]},
+    {kind:'rhino-beetle',sprite:'🪲',count:1,size:[25,31],duration:[10,14]},
+    {kind:'cricket',sprite:'🦗',count:2,size:[18,24],duration:[6,9]},
+    {kind:'ant',sprite:'🐜',count:4,size:[13,18],duration:[9,15]},
+    {kind:'spider',sprite:'🕷️',count:2,size:[20,27],duration:[7,11]},
+    {kind:'caterpillar',sprite:'🐛',count:2,size:[19,25],duration:[9,14]},
+    {kind:'mosquito',sprite:'🦟',count:2,size:[17,22],duration:[4,7]}
+  ];
+  const total=insects.reduce((sum,item)=>sum+item.count,0);
+  let index=0;
+  insects.forEach(item=>{
+    for(let n=0;n<item.count;n++,index++){
+      const particle=document.createElement('span'),sprite=document.createElement('span');
+      particle.className='mc-account-insect mc-insect-'+item.kind;
+      sprite.className='mc-account-insect-sprite';
+      sprite.textContent=item.sprite;
+      particle.appendChild(sprite);
+      const crawler=['ant','spider','caterpillar','beetle','rhino-beetle','cricket'].includes(item.kind);
+      particle.style.left=(crawler?(Math.random()<.5?2+Math.random()*12:82+Math.random()*14):4+Math.random()*90)+'%';
+      particle.style.top=(item.kind==='spider'?3+Math.random()*16:(crawler?18+Math.random()*72:12+Math.random()*76))+'%';
+      particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
+      particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(14+Math.random()*48)+'px');
+      particle.style.setProperty('--crawl',(Math.random()>.5?'':'-')+(18+Math.random()*45)+'px');
+      particle.style.setProperty('--rise-distance',Math.max(180,bounds.height*(.5+Math.random()*.38))+'px');
+      particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
+      particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
+      particle.style.setProperty('--direction',Math.random()>.5?'1':'-1');
+      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');
+      layer.appendChild(particle);
+    }
+  });
+  layer.dataset.insectCount=String(total);
   document.body.appendChild(layer);
 }
 async function openProfileActionDrawer(user,data={}){
