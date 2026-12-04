@@ -5173,7 +5173,7 @@ function renderUserProfileModal(user,data={}){
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
       // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
-      if(isSelf){let enabled=false,selected=[];try{const uid=String(user.id);enabled=localStorage.getItem('mc_account_butterflies_'+uid)==='on';const saved=JSON.parse(localStorage.getItem('mc_account_insects_'+uid)||'null');selected=Array.isArray(saved)?saved:[];}catch{}setAccountButterflies(box,enabled,selected);}
+      if(isSelf){let enabled=false,selected=[];try{const uid=String(user.id);enabled=localStorage.getItem('mc_account_butterflies_'+uid)==='on';const saved=JSON.parse(localStorage.getItem('mc_account_insects_'+uid)||'null');selected=mcAccountInsectSelection(uid,saved);}catch{}setAccountButterflies(box,enabled,selected);}
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
@@ -6581,12 +6581,19 @@ async function openDailyRewardsPanel(){
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
+function mcAccountInsectSelection(userId,raw){
+  let selected=Array.isArray(raw)?raw:[];
+  try{const versionKey='mc_account_insects_version_'+String(userId);if(localStorage.getItem(versionKey)!=='2'){selected=selected.map(kind=>kind==='butterfly'?'moth':kind);localStorage.setItem('mc_account_insects_'+String(userId),JSON.stringify(selected));localStorage.setItem(versionKey,'2');}}catch{}
+  return selected;
+}
+
 function setAccountButterflies(profile,enabled,selectedKinds){
   document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
   const activeTab=document.querySelector('#modal .profile-tab.active')?.dataset.tab;
   if(!profile||!enabled||activeTab!=='info'||!profile.closest('.profile-modal'))return;
   const allInsects=[
-    {kind:'butterfly',sprite:'🦋',size:[27,38],duration:[9,13]},
+    {kind:'moth',sprite:'🦋',size:[27,38],duration:[9,13]},
+    {kind:'butterfly',sprite:'🦋',size:[25,35],duration:[9,14]},
     {kind:'dragonfly',sprite:'🪰',size:[22,29],duration:[7,10]},
     {kind:'firefly',sprite:'✨',size:[9,15],duration:[8,12]},
     {kind:'bee',sprite:'🐝',size:[20,27],duration:[6,9]},
@@ -6613,7 +6620,7 @@ function setAccountButterflies(profile,enabled,selectedKinds){
       const particle=document.createElement('span'),sprite=document.createElement('span');
       particle.className='mc-account-insect mc-insect-'+item.kind;
       sprite.className='mc-account-insect-sprite';
-      if(item.kind==='butterfly'){
+      if(item.kind==='moth'){
         sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g class="mc-butterfly-wing mc-butterfly-wing-left"><path d="M31 30 C23 8 4 5 5 22 C6 35 19 40 31 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M29 34 C15 30 10 42 18 49 C25 53 30 43 31 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><g class="mc-butterfly-wing mc-butterfly-wing-right"><path d="M33 30 C41 8 60 5 59 22 C58 35 45 40 33 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M35 34 C49 30 54 42 46 49 C39 53 34 43 33 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><path d="M32 22 Q27 12 23 15 M32 22 Q37 12 41 15" fill="none" stroke="#fff0fa" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="32" cy="34" rx="2.5" ry="13" fill="#34264f"/><circle cx="32" cy="21" r="3" fill="#34264f"/></svg>';
       }else if(item.kind==='dragonfly'){
         sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -6659,7 +6666,7 @@ document.addEventListener('click',event=>{
   try{
     const userId=profile.getAttribute('data-sf-user-id')||'';
     enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';
-    selected=JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'[]');
+    selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'[]'));
   }catch{}
   setAccountButterflies(content,enabled,selected);
 });
@@ -6698,12 +6705,12 @@ async function openProfileActionDrawer(user,data={}){
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
-    const insectOptions=[['butterfly','🦋','Butterflies'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
+    const insectOptions=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
     let butterfliesOn=false,selectedInsects=insectOptions.map(item=>item[0]);
     try{
       butterfliesOn=localStorage.getItem(butterflyKey)==='on';
       const saved=JSON.parse(localStorage.getItem(insectSelectionKey)||'null');
-      if(Array.isArray(saved))selectedInsects=saved.filter(kind=>insectOptions.some(item=>item[0]===kind));
+      if(Array.isArray(saved))selectedInsects=mcAccountInsectSelection(state.user.id,saved).filter(kind=>insectOptions.some(item=>item[0]===kind));
     }catch{}
     if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
     const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
