@@ -6587,13 +6587,21 @@ function setAccountButterflies(profile,enabled){
   layer.style.top=bounds.top+'px';
   layer.style.width=bounds.width+'px';
   layer.style.height=bounds.height+'px';
+  /* Let account butterflies rise from the lower profile area up to the music bar. */
+  layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.72)+'px');
+  if(!document.getElementById('mc-account-butterfly-motion-fix')){
+    const motionStyle=document.createElement('style');
+    motionStyle.id='mc-account-butterfly-motion-fix';
+    motionStyle.textContent='@keyframes mcAccountButterflyFloat{0%{opacity:0;transform:translate3d(0,22px,0) rotate(-12deg) scale(.82)}12%{opacity:1}35%{transform:translate3d(var(--drift),calc(var(--rise-distance)*-.32),0) rotate(12deg) scale(1)}65%{opacity:1;transform:translate3d(calc(var(--drift)*-1),calc(var(--rise-distance)*-.68),0) rotate(-10deg) scale(.96)}88%{opacity:1}100%{opacity:0;transform:translate3d(0,calc(var(--rise-distance)*-1),0) rotate(10deg) scale(.86)}}';
+    document.head.appendChild(motionStyle);
+  }
   for(let i=0;i<12;i++){
     const particle=document.createElement('span'),sprite=document.createElement('span');
     particle.className='mc-account-butterfly';
     sprite.className='mc-account-butterfly-sprite';sprite.textContent='🦋';
     particle.appendChild(sprite);
     particle.style.left=(4+Math.random()*88)+'%';
-    particle.style.top=(12+Math.random()*82)+'%';
+    particle.style.top=(72+Math.random()*20)+'%';
     particle.style.setProperty('--size',(30+Math.random()*24)+'px');
     particle.style.animationDuration=(6+Math.random()*6)+'s';
     particle.style.animationDelay=(-Math.random()*6)+'s';
