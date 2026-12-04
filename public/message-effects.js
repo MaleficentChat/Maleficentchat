@@ -36,10 +36,14 @@ function syncComposerForms(){
  [document.getElementById("composer"),document.getElementById("dmForm")].filter(Boolean).forEach(form=>{
   form.classList.add("mc-message-effects-host");
   const input=form.querySelector("#message, #dmText");if(!input)return;
-  let trigger=form.querySelector("[data-mc-message-effects-trigger]");
-  if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="mc-message-effects-trigger";trigger.dataset.mcMessageEffectsTrigger="";trigger.setAttribute("aria-haspopup","dialog");trigger.setAttribute("aria-expanded","false");trigger.textContent="✨";input.parentNode.insertBefore(trigger,input);}
-  let popup=form.querySelector("[data-mc-message-effects-popup]");
-  if(!popup){popup=document.createElement("section");popup.className="mc-message-effects-popup";popup.dataset.mcMessageEffectsPopup="";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","Message effects");input.parentNode.insertBefore(popup,input);}
+  let anchor=form.querySelector(".mc-message-effects-anchor");
+  if(!anchor){anchor=document.createElement("span");anchor.className="mc-message-effects-anchor";input.parentNode.insertBefore(anchor,input);}
+  let trigger=anchor.querySelector("[data-mc-message-effects-trigger]")||form.querySelector("[data-mc-message-effects-trigger]");
+  if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="mc-message-effects-trigger";trigger.dataset.mcMessageEffectsTrigger="";trigger.setAttribute("aria-haspopup","dialog");trigger.setAttribute("aria-expanded","false");trigger.textContent="✨";}
+  if(trigger.parentElement!==anchor)anchor.appendChild(trigger);
+  let popup=anchor.querySelector("[data-mc-message-effects-popup]")||form.querySelector("[data-mc-message-effects-popup]");
+  if(!popup){popup=document.createElement("section");popup.className="mc-message-effects-popup";popup.dataset.mcMessageEffectsPopup="";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","Message effects");}
+  if(popup.parentElement!==anchor)anchor.appendChild(popup);
   if(!popup.dataset.ready){popup.innerHTML=popupMarkup();popup.dataset.ready="true";}
  });
  updateTriggers();
