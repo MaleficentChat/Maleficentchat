@@ -5275,7 +5275,7 @@ function renderUserProfileModal(user,data={}){
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
       // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
-      {const enabled=!!user.accountInsects?.enabled;const selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];setAccountButterflies(box,enabled,selected);}
+      {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null')));}catch{}}setAccountButterflies(box,enabled,selected);}
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
@@ -6775,6 +6775,7 @@ document.addEventListener('click',event=>{
   }
   let enabled=profile.dataset.accountInsectsEnabled==='true',selected=[];
   try{const saved=JSON.parse(profile.dataset.accountInsects||'[]');if(Array.isArray(saved))selected=saved;}catch{}
+  if(profile.dataset.sfIsSelf==='true'&&profile.dataset.accountInsectsEnabled!=='true'&&!profile.dataset.accountInsects){try{const userId=profile.getAttribute('data-sf-user-id')||'';enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'null'));}catch{}}
   setAccountButterflies(content,enabled,selected);
 });
 
