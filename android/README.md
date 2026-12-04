@@ -12,9 +12,9 @@ The Android app wraps the existing Maleficent Chat site and uses Firebase Cloud 
 ## Server configuration required
 
 1. In Firebase Console, open Project settings → Service accounts and generate a Firebase Admin SDK private key.
-2. In Render, add an environment variable named `FIREBASE_SERVICE_ACCOUNT` whose value is the complete service-account JSON document. Keep this private key only in Render; never commit it or put it in the APK.
+2. In Railway, open the Maleficent Chat service's Variables tab and add an environment variable named `FIREBASE_SERVICE_ACCOUNT` whose value is the complete service-account JSON document. Keep this private key only in Railway; never commit it or put it in the APK.
 3. Ensure Firebase Cloud Messaging is enabled for the project.
-4. Redeploy the Render service after setting the variable.
+4. Redeploy the Railway service after setting the variable.
 
 The server stores FCM registration tokens and SHA-256 hashes of revocable per-device reply credentials in PostgreSQL. A device credential is issued only through the authenticated web session after login. Native reply requests use that credential and re-check account moderation, network restrictions, maintenance mode, private-message feature grants, and user blocks.
 
