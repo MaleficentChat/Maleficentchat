@@ -2458,6 +2458,8 @@ function closeModal() {
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
   if(!overlay)return;
+  // Stop account insect timers before the profile DOM is detached; reopening creates a fresh animation layer.
+  body?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
   stopModalMedia(body);
   if(modalHistory.length&&body){
     const previousNodes=modalHistory.pop();
@@ -5155,6 +5157,7 @@ function renderUserProfileModal(user,data={}){
   const renderTab=(tab)=>{
     document.querySelectorAll('.profile-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
     const box=mcGetById('profileTabContent');
+    if(tab!=='info')box?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
     if(tab==='info') { box.innerHTML=`
       ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
@@ -5169,6 +5172,8 @@ function renderUserProfileModal(user,data={}){
       </div>
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
+      // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
+      if(isSelf){let enabled=false,selected=[];try{const uid=String(user.id);enabled=localStorage.getItem('mc_account_butterflies_'+uid)==='on';const saved=JSON.parse(localStorage.getItem('mc_account_insects_'+uid)||'null');selected=Array.isArray(saved)?saved:[];}catch{}setAccountButterflies(box,enabled,selected);}
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
@@ -6622,7 +6627,7 @@ function setAccountButterflies(profile,enabled,selectedKinds){
       particle.style.setProperty('--drift',(-leftTravel)+'px');
       particle.style.setProperty('--rise-distance',Math.max(150,bounds.height*(.48+Math.random()*.38))+'px');
       particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
-      particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
+      particle.style.animationDelay=(Math.random()*1.6)+'s';
       particle.style.setProperty('--tilt',(Math.random()*18-9)+'deg');
       particle.style.setProperty('--thread',(18+Math.random()*30)+'px');
       group.appendChild(particle);
