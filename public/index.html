@@ -514,7 +514,7 @@
 
 <style id="mc-account-butterfly-styles">
 #modal .profile-modal{position:relative}
-.mc-account-butterfly-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6;border-radius:inherit}
+.mc-account-butterfly-layer{position:fixed;overflow:visible;pointer-events:none;z-index:2147483000;contain:none}
 .mc-account-butterfly{position:absolute;display:block;font-size:var(--size);line-height:1;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 2px 7px rgba(255,190,90,.5));animation-name:mcAccountButterflyFloat;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
 .mc-account-butterfly-sprite{display:block;font-size:var(--size);transform-origin:50% 50%;animation:mcButterflyWings .19s ease-in-out infinite alternate}.mc-account-butterfly:nth-child(3n) .mc-account-butterfly-sprite{animation-duration:.15s}.mc-account-butterfly:nth-child(3n + 1) .mc-account-butterfly-sprite{animation-duration:.23s}
 .mc-account-butterfly:nth-child(3n + 1) {filter:drop-shadow(0 2px 9px rgba(125,190,255,.6))}
