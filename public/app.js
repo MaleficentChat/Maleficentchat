@@ -6608,7 +6608,9 @@ function setAccountButterflies(profile,enabled,selectedKinds){
       const particle=document.createElement('span'),sprite=document.createElement('span');
       particle.className='mc-account-insect mc-insect-'+item.kind;
       sprite.className='mc-account-insect-sprite';
-      if(item.kind==='dragonfly'){
+      if(item.kind==='butterfly'){
+        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g class="mc-butterfly-wing mc-butterfly-wing-left"><path d="M31 30 C23 8 4 5 5 22 C6 35 19 40 31 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M29 34 C15 30 10 42 18 49 C25 53 30 43 31 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><g class="mc-butterfly-wing mc-butterfly-wing-right"><path d="M33 30 C41 8 60 5 59 22 C58 35 45 40 33 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M35 34 C49 30 54 42 46 49 C39 53 34 43 33 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><path d="M32 22 Q27 12 23 15 M32 22 Q37 12 41 15" fill="none" stroke="#fff0fa" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="32" cy="34" rx="2.5" ry="13" fill="#34264f"/><circle cx="32" cy="21" r="3" fill="#34264f"/></svg>';
+      }else if(item.kind==='dragonfly'){
         sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
       }else sprite.textContent=item.sprite;
       particle.appendChild(sprite);
