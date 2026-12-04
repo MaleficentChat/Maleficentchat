@@ -6724,6 +6724,15 @@ function setAccountButterflies(profile,enabled,selectedKinds){
   });
   let active=0;
   layer._speciesTimer=setInterval(()=>{
+    // Profile overlays can be closed while this rotation timer is active.
+    // Release the timer as soon as its layer is detached instead of retaining
+    // the old profile DOM and insect groups indefinitely.
+    if(!layer.isConnected){
+      clearInterval(layer._speciesTimer);
+      layer._speciesTimer=null;
+      return;
+    }
+    if(document.hidden)return;
     groups[active].style.display='none';
     active=(active+1)%groups.length;
     groups[active].style.display='block';
