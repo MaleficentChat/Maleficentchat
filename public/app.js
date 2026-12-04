@@ -6591,23 +6591,16 @@ function setAccountButterflies(profile,enabled,selectedKinds){
   const bounds={height:profile.clientHeight,width:profile.clientWidth};
   layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.78)+'px');
   const allInsects=[
-    {kind:'butterfly',sprite:'🦋',count:4,size:[27,38],duration:[7,12]},
-    {kind:'dragonfly',sprite:'🪰',count:2,size:[22,29],duration:[5,8]},
-    {kind:'firefly',sprite:'✨',count:5,size:[9,15],duration:[5,9]},
-    {kind:'ladybug',sprite:'🐞',count:2,size:[20,25],duration:[8,13]},
-    {kind:'bee',sprite:'🐝',count:3,size:[20,27],duration:[4,7]},
-    {kind:'grasshopper',sprite:'🦗',count:2,size:[20,26],duration:[5,8]},
-    {kind:'moth',sprite:'🦋',count:2,size:[24,32],duration:[8,13]},
-    {kind:'beetle',sprite:'🪲',count:2,size:[20,26],duration:[8,12]},
-    {kind:'rhino-beetle',sprite:'🪲',count:1,size:[25,31],duration:[10,14]},
-    {kind:'cricket',sprite:'🦗',count:2,size:[18,24],duration:[6,9]},
-    {kind:'ant',sprite:'🐜',count:4,size:[13,18],duration:[9,15]},
-    {kind:'spider',sprite:'🕷️',count:2,size:[20,27],duration:[7,11]},
-    {kind:'caterpillar',sprite:'🐛',count:2,size:[19,25],duration:[9,14]},
-    {kind:'mosquito',sprite:'🦟',count:2,size:[17,22],duration:[4,7]}
+    {kind:'butterfly',sprite:'🦋',count:0,size:[27,38],duration:[7,12]},
+    {kind:'dragonfly',sprite:'🪰',count:0,size:[22,29],duration:[5,8]},
+    {kind:'firefly',sprite:'✨',count:0,size:[9,15],duration:[5,9]},
+    {kind:'bee',sprite:'🐝',count:0,size:[20,27],duration:[4,7]},
+    {kind:'cricket',sprite:'🦗',count:0,size:[18,24],duration:[6,9]},
+    {kind:'spider',sprite:'🕷️',count:0,size:[20,27],duration:[7,11]},
+    {kind:'mosquito',sprite:'🦟',count:0,size:[17,22],duration:[4,7]}
   ];
   const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
-  const insects=allInsects.filter(item=>chosen.has(item.kind));
+  const insects=allInsects.filter(item=>chosen.has(item.kind)).map(item=>({...item,count:3+Math.floor(Math.random()*6)}));
   if(!insects.length)return;
   const total=insects.reduce((sum,item)=>sum+item.count,0);
   let index=0;
@@ -6618,9 +6611,9 @@ function setAccountButterflies(profile,enabled,selectedKinds){
       sprite.className='mc-account-insect-sprite';
       if(item.kind==='dragonfly'){sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';}else{sprite.textContent=item.sprite;}
       particle.appendChild(sprite);
-      const crawler=['ant','spider','caterpillar','beetle','rhino-beetle','cricket'].includes(item.kind);
-      particle.style.left=(crawler?(Math.random()<.5?2+Math.random()*12:82+Math.random()*14):4+Math.random()*90)+'%';
-      particle.style.top=(item.kind==='spider'?3+Math.random()*16:(crawler?18+Math.random()*72:12+Math.random()*76))+'%';
+      const crawler=item.kind==='spider'||item.kind==='cricket';
+      particle.style.left=(3+Math.random()*92)+'%';
+      particle.style.top=(5+Math.random()*88)+'%';
       particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
       particle.style.setProperty('--drift',(Math.random()>.5?'':'-')+(14+Math.random()*48)+'px');
       particle.style.setProperty('--crawl',(Math.random()>.5?'':'-')+(18+Math.random()*45)+'px');
@@ -6690,7 +6683,7 @@ async function openProfileActionDrawer(user,data={}){
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
-    const insectOptions=[['butterfly','🦋','Butterflies'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['ladybug','🐞','Ladybugs'],['bee','🐝','Honeybees'],['grasshopper','🦗','Grasshoppers'],['moth','🦋','Moths'],['beetle','🪲','Beetles'],['rhino-beetle','🪲','Rhinoceros beetles'],['cricket','🦗','Crickets'],['ant','🐜','Ants'],['spider','🕷️','Spiders'],['caterpillar','🐛','Caterpillars'],['mosquito','🦟','Mosquitoes']];
+    const insectOptions=[['butterfly','🦋','Butterflies'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
     let butterfliesOn=false,selectedInsects=insectOptions.map(item=>item[0]);
     try{
       butterfliesOn=localStorage.getItem(butterflyKey)==='on';
