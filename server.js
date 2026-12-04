@@ -8795,10 +8795,13 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(!roomRankCanEnter(u,r))return res.status(403).json({error:'Your rank cannot enter this room.'});
  if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:'Your account cannot send messages right now.'});
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
+ const requestedEffectId=String(req.body.effectId||"").trim();
+ if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+ if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null;let attachment=null;
  if(media){let parsed;try{parsed=new URL(String(media.url||''));}catch{}const type=String(media.type||'');if(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
  else if(!emoji||emoji.length>32||! /\p{Extended_Pictographic}/u.test(emoji))return res.status(400).json({error:'Choose a valid sticker.'});
- const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+ const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
  try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);db.messages.push(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
  catch(error){console.error('Sticker send failed:',error);res.status(500).json({error:'Could not send sticker.'});}
 });
@@ -8809,11 +8812,14 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!roomRankCanEnter(u,r))return res.status(403).json({error:'Your rank cannot enter this room.'});
   if(u.banned===true || (u.kickedUntil&&u.kickedUntil>Date.now()) || (u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:'Your account cannot send messages right now.'});
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
+  const requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
   if(!Number.isSafeInteger(cost))return res.status(400).json({error:'GIF cost is invalid.'});
-  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',effectId:requestedEffectId||undefined,gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   const client=await pool.connect();let updatedGold;
   try{
     await client.query('BEGIN');
@@ -8839,7 +8845,10 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:"Your account cannot send messages right now."});
   const videoId=String(req.body.videoId||"").trim(),title=cleanText(req.body.title||(req.body.music?"YouTube Music":"YouTube video")).slice(0,200),music=req.body.music===true;
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
-  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",youtube:{videoId,title,platform:music?"music":"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+  const requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:music?"music":"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
     db.messages.push(m);u.stats ||= {messages:0,rooms:0,friends:0};u.stats.messages=(u.stats.messages||0)+1;
