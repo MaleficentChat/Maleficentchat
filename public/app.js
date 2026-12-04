@@ -1016,6 +1016,7 @@ let roomMessageSyncItemSignatures=new Map();
 let activeDMSyncTimer=null;
 let activeDMSyncInFlight=false;
 let activeDMSyncSignature="";
+let activeDMSyncItemSignatures=new Map();
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
@@ -1052,11 +1053,9 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   const existingNodes=new Map(Array.from(list.children)
     .filter(node=>node?.dataset?.mid)
     .map(node=>[String(node.dataset.mid),node]));
-  const wantedIds=new Set();
   state.messages=reconciled;
   for(const message of reconciled){
     const messageId=String(message.id);
-    wantedIds.add(messageId);
     const existing=existingNodes.get(messageId);
     const changed=roomMessageSyncItemSignatures.get(messageId)!==messageSignatures.get(messageId);
     if(existing&&!changed){
@@ -1113,16 +1112,50 @@ async function refreshActiveDMMessageList(peerId){
       :liveMessage);
   }
   const reconciled=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-  const signature=requestedPeer+":"+reconciled.map(m=>JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data])).join("|");
+  const messageSignatures=new Map();
+  const changedIds=new Set();
+  const signature=requestedPeer+":"+reconciled.map(m=>{
+    const messageId=String(m.id);
+    const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data]);
+    messageSignatures.set(messageId,itemSignature);
+    if(activeDMSyncItemSignatures.get(messageId)!==itemSignature)changedIds.add(messageId);
+    return itemSignature;
+  }).join("|");
   state.dmMessages=reconciled;
   if(list){
     const count=mcGetById("dmSearchCount");if(count)count.textContent=incoming.length+" messages";
-    // Polling remains the recovery path, but don't rebuild hundreds of message
-    // nodes every 8 seconds when the conversation has not changed.
     if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
-    list.innerHTML=reconciled.length?reconciled.map(m=>dmMessageHTML(m,reconciled,state.dmPeerUser||{})).join(""):'<p class="muted">No private messages yet.</p>';
+    const existingNodes=new Map(Array.from(list.children)
+      .filter(node=>node?.dataset?.dmid)
+      .map(node=>[String(node.dataset.dmid),node]));
+    if(!reconciled.length){
+      list.innerHTML='<p class="muted">No private messages yet.</p>';
+    }else{
+      for(const message of reconciled){
+        const messageId=String(message.id);
+        const existing=existingNodes.get(messageId);
+        // A changed original also refreshes any reply preview that quotes it.
+        const needsRender=!existing||changedIds.has(messageId)||changedIds.has(String(message.replyTo||""));
+        if(!needsRender){existingNodes.delete(messageId);continue;}
+        const html=dmMessageHTML(message,reconciled,state.dmPeerUser||{});
+        if(existing){
+          if(html){
+            const holder=document.createElement("div");
+            holder.innerHTML=html;
+            const replacement=holder.firstElementChild;
+            if(replacement)existing.replaceWith(replacement);
+            else existing.remove();
+          }else existing.remove();
+          existingNodes.delete(messageId);
+        }else if(html){
+          list.insertAdjacentHTML("beforeend",html);
+        }
+      }
+      for(const node of existingNodes.values())node.remove();
+    }
     if(nearBottom)list.scrollTop=list.scrollHeight;
+    activeDMSyncItemSignatures=messageSignatures;
     activeDMSyncSignature=signature;
   }
   return true;
