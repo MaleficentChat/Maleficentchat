@@ -594,6 +594,16 @@
 #mcEffectPicker button span{display:block;font-size:20px;margin-bottom:3px}
 #mcEffectPicker .mc-effect-price{display:block;font-size:10px;opacity:.72;margin-top:3px}
 @media(prefers-reduced-motion:reduce){#mcSnowEffectLayer .mc-particle{animation:none!important;display:none!important}.mc-particle-butterfly .mc-sprite{animation:none!important}}
+
+.mc-insect-picker{max-height:min(72vh,620px);overflow:auto}
+.mc-insect-choice-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.mc-insect-choice{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid rgba(150,180,230,.2);border-radius:12px;background:rgba(255,255,255,.045);font-size:13px}
+.mc-insect-choice input{width:17px;height:17px;accent-color:#66aaff;flex:0 0 auto}
+.mc-insect-choice>span{font-size:19px}
+.mc-insect-choice>b{font-weight:600}
+.mc-insect-picker-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.mc-insect-picker-actions #mcInsectSave{margin-left:auto}
+@media(max-width:420px){.mc-insect-choice-list{grid-template-columns:1fr 1fr;gap:6px}.mc-insect-choice{padding:7px 6px;gap:6px;font-size:12px}}
 </style>
 <script id="mc-snow-effect-controller">
 (function(){
