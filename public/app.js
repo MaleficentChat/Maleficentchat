@@ -309,6 +309,15 @@ async function api(url, opt = {}) {
   }
   // API responses must never be read from or written to the browser HTTP cache.
   // In particular, chat history must be fetched fresh after reloads.
+  // Attach the selected visual effect only to room and private-message sends.
+  // The server validates rank access and persists the effect ID with each message.
+  if(opt.body instanceof FormData && String(opt.method||"GET").toUpperCase()==="POST"){
+    const target=String(url);
+    const isMessageEndpoint=/^\\/api\\/rooms\\/[^/?#]+\\/messages(?:[?#]|$)/.test(target)||/^\\/api\\/dm\\/[^/?#]+(?:[?#]|$)/.test(target);
+    const effectId=isMessageEndpoint?window.MCMessageEffects?.getSelectedEffect?.():"";
+    if(effectId)opt.body.set("effectId",effectId);
+    else if(isMessageEndpoint)opt.body.delete("effectId");
+  }
   const {uploadProgress=false,...cleanOpt}=opt;
   const requestOptions={...cleanOpt,cache:"no-store",headers,credentials:"same-origin"};
   const res=uploadProgress && opt.body instanceof FormData
