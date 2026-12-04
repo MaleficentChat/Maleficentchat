@@ -1012,6 +1012,7 @@ function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);acti
 let roomMessageSyncTimer=null;
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
+let roomMessageSyncItemSignatures=new Map();
 let activeDMSyncTimer=null;
 let activeDMSyncInFlight=false;
 let activeDMSyncSignature="";
@@ -1037,11 +1038,49 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   for(const message of reconciled){
     if(isFireworksWishMessage(message)&&!knownIds.has(String(message.id)))showFireworksWishPopup(message);
   }
-  const signature=requestedRoom+":"+reconciled.map(m=>JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt])).join("|");
+  // Build compact per-message fingerprints once. Socket.IO already renders
+  // live arrivals immediately, so recovery should patch only changed/missing
+  // nodes instead of rebuilding up to 300 rich message cards every poll.
+  const messageSignatures=new Map();
+  const signature=requestedRoom+":"+reconciled.map(m=>{
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt]);
+    messageSignatures.set(String(m.id),itemSignature);
+    return itemSignature;
+  }).join("|");
   if(!force&&signature===roomMessageSyncSignature)return true;
   const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
+  const existingNodes=new Map(Array.from(list.children)
+    .filter(node=>node?.dataset?.mid)
+    .map(node=>[String(node.dataset.mid),node]));
+  const wantedIds=new Set();
   state.messages=reconciled;
-  list.innerHTML=reconciled.map(messageHTML).join("");
+  for(const message of reconciled){
+    const messageId=String(message.id);
+    wantedIds.add(messageId);
+    const existing=existingNodes.get(messageId);
+    const changed=roomMessageSyncItemSignatures.get(messageId)!==messageSignatures.get(messageId);
+    if(existing&&!changed){
+      existingNodes.delete(messageId);
+      continue;
+    }
+    const html=messageHTML(message);
+    if(existing){
+      if(html){
+        const holder=document.createElement("div");
+        holder.innerHTML=html;
+        const replacement=holder.firstElementChild;
+        if(replacement)existing.replaceWith(replacement);
+        else existing.remove();
+      }else existing.remove();
+      existingNodes.delete(messageId);
+    }else if(html){
+      // Missed Socket.IO messages are newer than the currently rendered tail;
+      // append them in the server's chronological order.
+      list.insertAdjacentHTML("beforeend",html);
+    }
+  }
+  for(const node of existingNodes.values())node.remove();
+  roomMessageSyncItemSignatures=messageSignatures;
   roomMessageSyncSignature=signature;
   if(nearBottom)list.scrollTop=list.scrollHeight;
   return true;
