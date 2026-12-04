@@ -6576,7 +6576,7 @@ async function openDailyRewardsPanel(){
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
-function setAccountButterflies(profile,enabled){
+function setAccountButterflies(profile,enabled,selectedKinds){
   document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>layer.remove());
   if(!profile||!enabled)return;
   const layer=document.createElement('div');
@@ -6588,7 +6588,7 @@ function setAccountButterflies(profile,enabled){
   layer.style.width=bounds.width+'px';
   layer.style.height=bounds.height+'px';
   layer.style.setProperty('--rise-distance',Math.max(180,bounds.height*.78)+'px');
-  const insects=[
+  const allInsects=[
     {kind:'butterfly',sprite:'🦋',count:4,size:[27,38],duration:[7,12]},
     {kind:'dragonfly',sprite:'🪰',count:2,size:[22,29],duration:[5,8]},
     {kind:'firefly',sprite:'✨',count:5,size:[9,15],duration:[5,9]},
@@ -6604,6 +6604,9 @@ function setAccountButterflies(profile,enabled){
     {kind:'caterpillar',sprite:'🐛',count:2,size:[19,25],duration:[9,14]},
     {kind:'mosquito',sprite:'🦟',count:2,size:[17,22],duration:[4,7]}
   ];
+  const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
+  const insects=allInsects.filter(item=>chosen.has(item.kind));
+  if(!insects.length)return;
   const total=insects.reduce((sum,item)=>sum+item.count,0);
   let index=0;
   insects.forEach(item=>{
@@ -6664,14 +6667,32 @@ async function openProfileActionDrawer(user,data={}){
     mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerEdit">✏️ Edit profile</button><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
-    let butterfliesOn=false;try{butterfliesOn=localStorage.getItem(butterflyKey)==='on'}catch{}
-    if(profileCard)setAccountButterflies(profileCard,butterfliesOn);
-    const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On':'Off';
+    const insectSelectionKey='mc_account_insects_'+String(state.user.id);
+    const insectOptions=[['butterfly','🦋','Butterflies'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['ladybug','🐞','Ladybugs'],['bee','🐝','Honeybees'],['grasshopper','🦗','Grasshoppers'],['moth','🦋','Moths'],['beetle','🪲','Beetles'],['rhino-beetle','🪲','Rhinoceros beetles'],['cricket','🦗','Crickets'],['ant','🐜','Ants'],['spider','🕷️','Spiders'],['caterpillar','🐛','Caterpillars'],['mosquito','🦟','Mosquitoes']];
+    let butterfliesOn=false,selectedInsects=insectOptions.map(item=>item[0]);
+    try{
+      butterfliesOn=localStorage.getItem(butterflyKey)==='on';
+      const saved=JSON.parse(localStorage.getItem(insectSelectionKey)||'null');
+      if(Array.isArray(saved))selectedInsects=saved.filter(kind=>insectOptions.some(item=>item[0]===kind));
+    }catch{}
+    if(profileCard)setAccountButterflies(profileCard,butterfliesOn,selectedInsects);
+    const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
     mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
-      butterfliesOn=!butterfliesOn;
-      try{localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
-      if(profileCard)setAccountButterflies(profileCard,butterfliesOn);
-      const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On':'Off';
+      const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
+      const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
+      if(!drawer)return;
+      const getChecks=()=>Array.from(drawer.querySelectorAll('.mc-insect-choice input'));
+      mcGetById('mcInsectSelectAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=true));
+      mcGetById('mcInsectClearAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=false));
+      mcGetById('mcInsectSave')?.addEventListener('click',()=>{
+        selectedInsects=getChecks().filter(input=>input.checked).map(input=>input.value);
+        butterfliesOn=selectedInsects.length>0;
+        try{localStorage.setItem(insectSelectionKey,JSON.stringify(selectedInsects));localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
+        if(profileCard)setAccountButterflies(profileCard,butterfliesOn,selectedInsects);
+        const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
+        drawer.remove();
+        toast(butterfliesOn?'Insect selection saved!':'Insect Garden turned off');
+      });
     });
     mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
     mcGetById('drawerStaffPoints')?.addEventListener('click',()=>modal(`<div class="profile-drawer"><h2>🏅 Staff Points</h2><div class="profile-info-row"><b>Your points</b><strong>${Number(staffPointInfo?.staffPoints||0).toLocaleString()}</strong></div><p class="muted">Points are earned when your suggestions are accepted or approved.</p></div>`));
