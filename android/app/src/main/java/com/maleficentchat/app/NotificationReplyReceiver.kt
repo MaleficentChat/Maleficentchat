@@ -25,7 +25,7 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         executor.execute {
             var success = false
             try {
-                val connection = (URL("https://maleficentchat.onrender.com/api/native/dm/reply").openConnection() as HttpURLConnection)
+                val connection = (URL("https://maleficentchat.up.railway.app/api/native/dm/reply").openConnection() as HttpURLConnection)
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 12000
                 connection.readTimeout = 12000

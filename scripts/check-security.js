@@ -14,10 +14,13 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
   "sessions must be stored in PostgreSQL");
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
-assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the current Render origin must be included in the default CORS allowlist");
+assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway origin must be included in the default CORS allowlist");
+assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the legacy Render origin must remain available for compatibility");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
-assert.ok(android.includes("https://maleficentchat-74cd.onrender.com"),"the Android WebView must use the current MC host");
-assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "maleficentchat-74cd.onrender.com"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
+const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
+assert.ok(android.includes("https://maleficentchat.up.railway.app"),"the Android WebView must use the active Railway MC host");
+assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "maleficentchat.up.railway.app"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
+assert.ok(androidReply.includes("https://maleficentchat.up.railway.app"),"native notification replies must target the active Railway host");
 assert.doesNotMatch(server, /if\(origin\)\s*\{\s*res\.setHeader\(["']Access-Control-Allow-Origin["'],origin\)/,
   "CORS must not blindly reflect arbitrary origins");
 assert.match(database, /SELECT l\.id,l\.action_type[\s\S]*FROM admin_logs l/,
