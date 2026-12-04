@@ -6611,7 +6611,7 @@ function setAccountButterflies(profile,enabled){
       const particle=document.createElement('span'),sprite=document.createElement('span');
       particle.className='mc-account-insect mc-insect-'+item.kind;
       sprite.className='mc-account-insect-sprite';
-      sprite.textContent=item.sprite;
+      if(item.kind==='dragonfly'){sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';}else{sprite.textContent=item.sprite;}
       particle.appendChild(sprite);
       const crawler=['ant','spider','caterpillar','beetle','rhino-beetle','cricket'].includes(item.kind);
       particle.style.left=(crawler?(Math.random()<.5?2+Math.random()*12:82+Math.random()*14):4+Math.random()*90)+'%';
@@ -6623,7 +6623,7 @@ function setAccountButterflies(profile,enabled){
       particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
       particle.style.animationDelay=(-Math.random()*item.duration[1])+'s';
       particle.style.setProperty('--direction',Math.random()>.5?'1':'-1');
-      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');
+      particle.style.setProperty('--tilt',(Math.random()*28-14)+'deg');\n      particle.style.setProperty('--thread',(18+Math.random()*38)+'px');
       layer.appendChild(particle);
     }
   });
@@ -6660,7 +6660,7 @@ async function openProfileActionDrawer(user,data={}){
   let staffPointInfo=null;
   if(isSelf||actorIsStaff){try{staffPointInfo=await api('/api/staff-points/'+encodeURIComponent(user.id));}catch{}}
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerEdit">✏️ Edit profile</button><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Account Butterflies</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerEdit">✏️ Edit profile</button><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     let butterfliesOn=false;try{butterfliesOn=localStorage.getItem(butterflyKey)==='on'}catch{}
