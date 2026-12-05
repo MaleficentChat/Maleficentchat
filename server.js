@@ -3864,7 +3864,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   setImmediate(()=>{
     if(!anonymousMode && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
-      const auroraMention=/(?:^|[.!?]\\s|,\\s)(?:hey\\s+|hi\\s+|hello\\s+|yo\\s+)?@?aurora\\b/i.test(String(text||"")) || /@aurora\\b/i.test(String(text||"")) || /\\b(?:hey|hi|hello|yo)\\s+@?aurora\\b/i.test(String(text||"")) || /,\\s*@?aurora\\s*[.!?]*$/i.test(String(text||""));
+      const auroraMention=/(?:^|[.!?]\s|,\s)(?:hey\s+|hi\s+|hello\s+|yo\s+)?@?aurora\b/i.test(String(text||"")) || /@aurora\b/i.test(String(text||"")) || /\b(?:hey|hi|hello|yo)\s+@?aurora\b/i.test(String(text||"")) || /,\s*@?aurora\s*[.!?]*$/i.test(String(text||""));
       const runAurora=async()=>{
         let quotedAurora=null;
         if(quotedId){
