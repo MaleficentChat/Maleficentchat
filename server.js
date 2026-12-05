@@ -664,6 +664,7 @@ function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
+    if(key==="private_messages"&&String(req.params?.id||"")==="diaval-bot")return next();
     ensureFeatureGrants();
     if(isUserFeatureBlocked(u,key)) return res.status(403).json({error:"This feature has been disabled for your account by staff."});
     // News publishing is fixed to Admin and above; rank-grant settings and per-user grants cannot change this threshold.
@@ -4652,7 +4653,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.json({conversations});
 });
 
-app.get("/api/dm/:id",auth,async(req,res)=>{
+app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
   if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";if(!isDiaval&&(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")))return res.status(403).json({error:"Private messaging is not available for this account."});const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
@@ -4772,7 +4773,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
   }catch(error){console.error("Native inline reply failed:",error?.message||error);res.status(500).json({error:"Could not send reply."});}
 });
 
-app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
+app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   const isDiaval=String(req.params.id)==="diaval-bot";
