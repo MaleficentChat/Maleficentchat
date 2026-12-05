@@ -4850,7 +4850,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
         replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,isDiaval?20000:5000);
         if(!replyText)throw new Error("Empty AI response");
         if(isDiaval&&diavalReplyMentionsRestrictedFeature(replyText,diavalAccess?.restrictedTerms))replyText="I can help with the Maleficent Chat features available to your account. What would you like to do?";
-      }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
+      }catch(error){console.error((isDiaval?"Diaval":"Aurora")+" AI reply failed:",error.message);replyText=isDiaval?"I'm having trouble checking that right now. Please try again in a moment.":"I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
     const auroraProfile=db.settings?.[isDiaval?"diaval_profile":"aurora_profile"]||{};const botMessage={id:id(),from:isDiaval?"diaval-bot":"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:isDiaval?"Diaval":"Aurora",displayName:auroraProfile.displayName||(isDiaval?"Diaval":"Aurora"),rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:!isDiaval,isDiavalBot:isDiaval,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
@@ -4858,7 +4858,6 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
