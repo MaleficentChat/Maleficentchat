@@ -37,6 +37,7 @@ assert.match(editRoute,/const updated=\{\.\.\.m,text,edited:true,editedAt:Date\.
 assert.doesNotMatch(editRoute,/stickerReactions:\{\}/,"Editing a message must not erase existing sticker reactions");
 assert.match(app,/stickerReactions/,"Message renderer must display sticker reactions");
 assert.match(css,/mc-sticker-reaction/,"Sticker reaction styles must be present");
+assert.match(css,/@media\(max-width:480px\)\{[^}]*\}[^\n]*\.mc-sticker-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,"Mobile sticker picker must show four stickers per row");
 const stickerRouteStart=server.indexOf('"/api/messages/:id/sticker-reaction"');
 const stickerRouteEnd=server.indexOf('"/api/messages/:id/sticker-reactions"');
 const stickerRoutes=server.slice(stickerRouteStart,stickerRouteEnd);
