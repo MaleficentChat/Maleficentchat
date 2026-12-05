@@ -7146,7 +7146,7 @@ function openProfileEditMenu(targetUser=null){
   const isAuroraTarget=!self&&!!user.isAuroraBot;
   const isDiavalTarget=!self&&!!user.isDiavalBot;
   const isMalBotTarget=!self&&!!user.isMalBot;
-  const sections=isMalBotTarget?[
+  const sections=isDiavalTarget?[{id:'editDiavalAbout',icon:'📝',title:'Edit About Me',desc:'Edit Diaval’s guide profile bio',show:['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))}]:isMalBotTarget?[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture',show:true},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:'Clear Mal Bot’s current profile photo',show:!!user.avatar},
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove profile music',show:true},
