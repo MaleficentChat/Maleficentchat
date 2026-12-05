@@ -2801,6 +2801,24 @@ function roomAgeAllowed(user,room){
 function roomFriendsOnly(room){
   return !!(db.settings?.room_access?.[String(room.id)]?.friendsOnly ?? room.friendsOnly);
 }
+function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
+  const a=String(userA??''),b=String(userB??'');
+  if(!a||!b||a===b)return 0;
+  const friendship=(db.friends||[]).find(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&((String(f.a)===a&&String(f.b)===b)||(String(f.a)===b&&String(f.b)===a)));
+  if(!friendship)return 0;
+  const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
+  friendship.closenessPoints=Math.max(0,Math.floor(Number(friendship.closenessPoints)||0));
+  friendship.closenessDaily=friendship.closenessDaily&&friendship.closenessDaily.day===day?friendship.closenessDaily:{day,chat:0,gift:0,together:0};
+  const daily=friendship.closenessDaily,used=Math.max(0,Number(daily[kind])||0);
+  if(cooldownMs&&now-Number(friendship['last_'+kind+'_at']||0)<cooldownMs)return 0;
+  const awarded=Math.max(0,Math.min(Math.floor(Number(amount)||0),Math.floor(dailyCap-used)));
+  if(!awarded)return 0;
+  friendship.closenessPoints+=awarded;daily[kind]=used+awarded;
+  if(cooldownMs)friendship['last_'+kind+'_at']=now;
+  save();
+  return awarded;
+}
+
 function areAcceptedFriends(userA,userB){
   const a=String(userA?.id??""),b=String(userB?.id??"");
   if(!a||!b||a===b)return a===b;
@@ -3844,6 +3862,13 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       [m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
   }catch(error){releaseRoomSlowMode(slowModeReservation);throw error;}
   db.messages.push(m);
+  // Friendship closeness rewards genuine chat activity, with a daily cap.
+  for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
+    const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
+    awardFriendshipPoints(u.id,friendId,'chat',2,20);
+    const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
+    if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
+  }
   // Fan out to the room and every authenticated user who currently has a
   // connected socket subscribed to it. Do not rely on users.roomId here: that
   // persisted presence field can lag behind reconnects or another device's
@@ -4848,6 +4873,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   // private_messages is already the durable source; avoid save(), which rewrites
   // every user row and filter-word entry for each private message.
   db.privateMessages.push(m);
+  awardFriendshipPoints(u.id,v.id,'chat',2,20);
   const dmPreview=m.text?String(m.text).trim().slice(0,180):(m.attachment?"📎 Attachment":"New private message");
   notify(v.id,"private-message",`💌 @${u.username}`,`${u.displayName||u.username||"Someone"} has sent you a private message`,`/?dm=${encodeURIComponent(u.id)}`);
   // Notify every active device for both participants. The client deduplicates
@@ -8710,6 +8736,7 @@ app.post('/api/users/:id/gifts',auth,async(req,res)=>{
     await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PROFILE_GIFT',$2,$3,$4)",[Number(sender.id),-cost,Number(debited.rows[0].gold||0),"Sent profile gift: "+String(gift.name)]);
     await client.query('COMMIT');
     sender.gold=Number(debited.rows[0].gold||0);
+    awardFriendshipPoints(sender.id,target.id,'gift',15,60);
     save();
     notify(target.id,'profile-gift','You received a gift',`@${sender.username} sent you ${gift.image||'🎁'} ${gift.name}!`);
     io.to("user:"+String(sender.id)).emit('gold:update',{userId:String(sender.id),gold:sender.gold});
@@ -8723,6 +8750,19 @@ app.patch('/api/users/me/gift-visibility',auth,(req,res)=>{
   u.privacy={...(u.privacy||{}),showGifts:req.body.showGifts};
   save();
   res.json({ok:true,showGifts:u.privacy.showGifts});
+});
+
+app.get('/api/users/:id/friendship-levels',auth,(req,res)=>{
+  const viewer=current(req),target=findUser(req.params.id);
+  if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
+  const controls={friendsTab:true,friendshipTab:true,...(target.profilePrivacyControls||{})};
+  if(String(target.id)!==String(viewer.id)&&(target.privacy?.friends===false||controls.friendsTab===false||controls.friendshipTab===false))return res.json({hidden:true,friendships:[]});
+  const friendships=(db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(target.id)||String(f.b)===String(target.id))).map(f=>{
+    const friendId=String(f.a)===String(target.id)?f.b:f.a,friend=findUser(friendId);
+    if(!friend||friend.hideMode)return null;
+    return {user:safeUser(friend),points:Math.max(0,Math.floor(Number(f.closenessPoints)||0))};
+  }).filter(Boolean).sort((a,b)=>b.points-a.points||String(a.user.displayName||a.user.username).localeCompare(String(b.user.displayName||b.user.username)));
+  res.json({hidden:false,friendships});
 });
 
 app.get('/api/users/:id/friends',auth,(req,res)=>{
