@@ -219,6 +219,28 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS user_gifts_receiver_created_idx ON user_gifts(receiver_user_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS mc_moments(
+      id BIGSERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      moment_type TEXT NOT NULL CHECK(moment_type IN ('photo','video','text')),
+      media_url TEXT NOT NULL DEFAULT '',
+      caption TEXT NOT NULL DEFAULT '',
+      audience TEXT NOT NULL DEFAULT 'friends' CHECK(audience IN ('everyone','friends','selected')),
+      selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+      overlay_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS mc_moments_expiry_idx ON mc_moments(expires_at);
+    CREATE INDEX IF NOT EXISTS mc_moments_user_created_idx ON mc_moments(user_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS mc_moment_views(
+      moment_id BIGINT NOT NULL REFERENCES mc_moments(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(moment_id,user_id)
+    );
+    CREATE INDEX IF NOT EXISTS mc_moment_views_user_idx ON mc_moment_views(user_id,viewed_at DESC);
+
 
     CREATE TABLE IF NOT EXISTS wall_posts(
       id SERIAL PRIMARY KEY,
