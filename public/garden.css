@@ -197,3 +197,113 @@
 @keyframes mcGardenPetIdle{0%,100%{translate:0 0;rotate:-1deg}50%{translate:0 -4px;rotate:1deg}}
 @media(max-width:560px){.mc-garden-scene{border-radius:15px;box-shadow:inset 0 1px #ffffff70,0 8px 18px #061b2b38}.mc-garden-scene-caption{left:8px;bottom:8px}.mc-garden-plant{min-width:42px;min-height:46px}.mc-garden-tabs button,.mc-garden-actions button,.mc-garden-env{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.mc-garden-sun,.mc-garden-cloud,.mc-garden-plant span,.mc-garden-pet{animation:none!important;transition:none!important}.mc-garden-tabs button,.mc-garden-actions button,.mc-garden-env{transition:none!important}}
+
+/* Zen Garden game-table redesign */
+.modal:has(.mc-garden-app) .modal-card{background:#102d3a!important}
+.mc-garden-app{width:100%;height:100%;max-height:100dvh;overflow-y:auto;padding:clamp(7px,1.2vw,16px);background:linear-gradient(160deg,#102b38,#203c3e 55%,#493b2c)}
+.mc-garden-head{padding:5px 8px 8px;align-items:center}
+.mc-garden-head h2{font-family:Georgia,serif;color:#f5df9b;text-shadow:0 2px 2px #49301d}
+.mc-garden-head p{font-size:11px}
+.mc-garden-eyebrow{color:#d8bd76}
+.mc-garden-stats{background:#59351e;border:2px solid #a86a35;border-radius:9px;color:#ffedbd;justify-content:space-around}
+.mc-garden-stats span{background:#3e281c}
+.mc-garden-tabs{padding:6px 0;gap:5px;overflow-x:auto;flex-wrap:nowrap}
+.mc-garden-tabs button{white-space:nowrap;border-radius:6px;background:linear-gradient(#a65d27,#653318);border:2px solid #d18b46;color:#fff1c6;padding:7px 10px;font-size:11px}
+.mc-garden-tabs button.active{background:linear-gradient(#d58a39,#8b481d);border-color:#ffda87}
+.mc-garden-content{gap:7px}
+.mc-garden-environments{gap:5px;padding-bottom:2px}
+.mc-garden-env{min-width:110px;padding:6px 8px;border-radius:6px;background:linear-gradient(#93602f,#54351f);border:1px solid #d6a45b;color:#fff0c9}
+.mc-garden-env.active{background:linear-gradient(#d99a45,#8b4e23);border-color:#ffe09a}
+.mc-garden-scene.mc-zen-world{height:clamp(510px,70vh,850px);min-height:510px;border:3px solid #79512e;border-radius:7px;overflow:hidden;isolation:isolate;background:linear-gradient(#b9e7e5 0%,#e6edcf 42%,#8a6544 100%);box-shadow:inset 0 0 0 5px #e7c78c,0 9px 20px #0008}
+.mc-zen-glasshouse{position:absolute;inset:0 0 20%;display:flex;justify-content:space-around;z-index:0;pointer-events:none}
+.mc-zen-glasshouse span{height:100%;width:2px;background:linear-gradient(90deg,#fff9,#718d7b,#fff9);box-shadow:0 0 0 4px #fff2}
+.mc-zen-window-glow{position:absolute;inset:0 0 38%;background:linear-gradient(120deg,#fff7,transparent 36%,#fff4 66%,transparent);pointer-events:none}
+.mc-zen-hanging-vines{position:absolute;top:2%;left:0;right:0;font-size:clamp(18px,3vw,36px);opacity:.8;text-align:center;pointer-events:none}
+.mc-zen-back-fence{position:absolute;left:0;right:0;top:15%;height:15%;background:repeating-linear-gradient(90deg,transparent 0 7%,#8a643b 7.2% 7.8%,transparent 8%),linear-gradient(#b7a071 0 8%,#d4bd88 9% 15%,#8b6844 16% 19%,transparent 20%);opacity:.5}
+.mc-zen-floor{position:absolute;inset:30% 0 0;background:repeating-linear-gradient(0deg,#b8b5a5 0 3px,#eee8d5 4px 34px);opacity:.6}
+.mc-zen-table{position:absolute;left:2.5%;right:2.5%;top:19%;height:69%;z-index:2;background:linear-gradient(180deg,#f2e8c9,#c5b48b);border:8px solid #76502d;border-bottom:15px solid #8a633c;border-radius:5px;box-shadow:0 7px 0 #49301d,0 13px 24px #0008,inset 0 0 0 4px #fff5;overflow:visible}
+.mc-zen-table:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 24%,#9d8865 24.4% 25%,transparent 25.4% 49.5%,#9d8865 50% 50.5%,transparent 51% 74.5%,#9d8865 75% 75.5%,transparent 76%);opacity:.3;pointer-events:none}
+.mc-zen-table-top{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff3 0 1px,transparent 2px 18px);pointer-events:none}
+.mc-zen-table-leg{position:absolute;top:99%;height:15%;width:8%;background:linear-gradient(90deg,#54371e,#b19a70,#654326);z-index:-1}
+.mc-zen-table-leg.left{left:12%}.mc-zen-table-leg.right{right:12%}
+.mc-zen-table-cross{position:absolute;top:104%;height:8%;width:25%;background:#84613b;z-index:-1}
+.mc-zen-table-cross.left{left:3%;transform:rotate(14deg)}.mc-zen-table-cross.right{right:3%;transform:rotate(-14deg)}
+.mc-zen-grid{position:absolute;inset:1.5% 1.2% 2%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.5% 1.1%}
+.mc-zen-pot{position:relative;align-self:stretch;justify-self:stretch;min-width:0;min-height:0;border:2px solid #8a683b;border-radius:5px;background:repeating-linear-gradient(0deg,#d7bd7e 0 5px,#f1dca4 6px 9px,#b28c4d 10px 12px);box-shadow:inset 0 0 0 2px #fff6,0 3px 2px #4b3925;cursor:pointer;overflow:visible;touch-action:manipulation}
+.mc-zen-pot:before,.mc-zen-pot:after{content:"";position:absolute;left:-3px;right:-3px;height:6px;border-radius:4px;background:linear-gradient(#f5df9e,#9b713b);border:1px solid #77532e}
+.mc-zen-pot:before{top:-3px}.mc-zen-pot:after{bottom:-3px}
+.mc-zen-pot-body{position:absolute;left:19%;right:19%;top:25%;bottom:10%;border-radius:16% 16% 42% 42%;background:linear-gradient(90deg,#6e3214,#b96829 28%,#d0833d 52%,#783814);border:2px solid #54290f;box-shadow:inset 0 3px 4px #f9bd68,0 3px 3px #52351e}
+.mc-zen-pot-rim{position:absolute;left:15%;right:15%;top:19%;height:18%;border-radius:50%;background:linear-gradient(#d78b42,#7c3b17 55%,#4c250f);border:2px solid #51280e;z-index:1;box-shadow:0 2px 2px #52351e}
+.mc-zen-pot-soil{position:absolute;left:20%;right:20%;top:23%;height:12%;border-radius:50%;background:radial-gradient(ellipse,#282018,#51402b);z-index:2}
+.mc-zen-pot-glint{position:absolute;right:9%;top:11%;font-style:normal;color:#fff2b1;opacity:.7}
+.mc-zen-pot.empty:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.mc-zen-pot.occupied{cursor:default}
+.mc-zen-plant{position:absolute;z-index:5;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:0;border:0;background:transparent;color:#fff;padding:0;min-width:0;cursor:pointer}
+.mc-zen-plant-face{font-size:clamp(27px,5.3vw,62px);line-height:1.05;filter:drop-shadow(0 3px 2px #392314);transform-origin:50% 90%;animation:mcZenPlantSway 3.4s ease-in-out infinite alternate}
+.mc-zen-plant small{font-size:9px;color:#fff9d9;background:#3b281dbb;border:1px solid #dcb77788;border-radius:8px;padding:1px 5px}
+.mc-zen-plant.sprout .mc-zen-plant-face{font-size:clamp(22px,3.8vw,43px);animation:mcZenSprout 2.8s ease-in-out infinite}
+.mc-zen-plant.bloom .mc-zen-plant-face{animation:mcZenBloom 3s ease-in-out infinite}
+.mc-zen-plant-face:after{content:"";display:block}
+.mc-zen-game-title{position:absolute;z-index:7;left:1%;top:1%;padding:6px 11px;border:2px solid #8b5429;border-radius:6px;background:linear-gradient(#f1d59a,#a96c31);color:#593517;font:bold clamp(12px,2vw,19px) Georgia,serif;box-shadow:0 2px 4px #3c281c}
+.mc-zen-game-title>span{color:#a24d25}.mc-zen-game-title small{display:block;font:8px Arial;letter-spacing:2px;text-align:center}
+.mc-zen-game-menu{position:absolute;z-index:8;right:1%;top:1%;display:flex;gap:4px}
+.mc-zen-game-menu button,.mc-zen-toolbar button{border:2px solid #9d5e2a;border-radius:6px;background:linear-gradient(#d99242,#8c481e);color:#fff1c9;font:bold 10px Georgia,serif;padding:6px 9px;box-shadow:0 2px 3px #442a1b}
+.mc-zen-wallet{position:absolute;z-index:7;left:1%;bottom:1%;display:flex;gap:5px}
+.mc-zen-wallet span{padding:5px 8px;border:2px solid #9d5e2a;border-radius:5px;background:#7b401c;color:#ffe6a3;font-weight:900;font-size:11px}
+.mc-zen-toolbar{position:absolute;z-index:9;top:7%;left:1%;display:flex;gap:4px;max-width:98%;overflow-x:auto;padding:2px}
+.mc-zen-toolbar button{display:grid;justify-items:center;min-width:47px;gap:1px;padding:3px 6px}
+.mc-zen-toolbar button span{font-size:clamp(19px,3vw,29px);line-height:1.1}.mc-zen-toolbar button small{font-size:8px}
+.mc-zen-seed-tray{position:absolute;z-index:10;left:1%;right:1%;bottom:7%;display:flex;align-items:center;gap:7px;padding:5px 7px;border:2px solid #87502a;border-radius:7px;background:linear-gradient(#a9602b,#62351e);box-shadow:0 3px 8px #0006}
+.mc-zen-seed-label{min-width:68px;color:#ffe4a7;font:bold 9px Georgia,serif}.mc-zen-seed-label small{display:block;font:7px Arial;color:#fff0c9}
+.mc-zen-seed-list{display:flex;gap:5px;overflow-x:auto;min-width:0;flex:1}
+.mc-zen-seed-tray .mc-garden-seedpacket{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:4px;min-width:57px;padding:3px 5px;border:1px solid #e6bd78;border-radius:5px;background:linear-gradient(#d9ad62,#9a602f);color:#fff3ce}
+.mc-zen-seed-tray .mc-garden-seedpacket span{grid-row:span 2;font-size:22px}.mc-zen-seed-tray .mc-garden-seedpacket b{font-size:8px}.mc-zen-seed-tray .mc-garden-seedpacket small{font-size:8px}
+.mc-zen-seed-tray .mc-garden-seedpacket.selected{outline:3px solid #fff2a0;filter:brightness(1.2);transform:translateY(-3px)}
+.mc-garden-placement-hint{position:absolute;z-index:11;bottom:1%;left:50%;transform:translateX(-50%);max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #e5c58b;border-radius:20px;background:#412a1de8;color:#fff0c6;padding:4px 10px;font-size:9px}
+.mc-zen-butterflies{position:absolute;right:12%;top:38%;font-size:22px;z-index:5;pointer-events:none;animation:mcZenFlutter 7s ease-in-out infinite}
+.mc-zen-butterflies span{display:inline-block;animation:mcZenFlutter 5s ease-in-out infinite reverse}
+.mc-zen-pet{position:absolute;z-index:6;left:88%;top:88%;display:grid;justify-items:center;pointer-events:none}
+.mc-zen-pet .mc-garden-pet{position:static;font-size:29px;animation:mcGardenPetWander 6s ease-in-out infinite alternate}
+.mc-zen-pet small{font-size:8px;color:#fff;background:#3d281bcc;padding:2px 5px;border-radius:8px}
+.mc-garden-world.planting .mc-zen-pot.empty{animation:mcZenPotPulse 1.2s ease-in-out infinite alternate}
+.mc-garden-world.planting .mc-zen-pot.empty:focus{outline:3px solid #fff2a0}
+.mc-garden-world .mc-garden-weather-overlay{z-index:12;pointer-events:none;opacity:.4}
+.mc-garden-world .mc-garden-decor{z-index:6}
+.mc-garden-world .mc-garden-pet{pointer-events:none}
+.mc-garden-actions{gap:5px;padding:5px 0}
+.mc-garden-actions button{border-radius:6px;background:linear-gradient(#a9602b,#63351e);border:1px solid #d6a45b;color:#fff1c9;padding:6px 9px;font-size:10px}
+.mc-garden-subgrid article{background:#563a24;border-color:#b9854c;color:#ffedc7}
+.mc-garden-note{color:#f3ddb2}
+@keyframes mcZenPlantSway{0%{transform:rotate(-5deg) translateY(1px)}100%{transform:rotate(5deg) translateY(-2px)}}
+@keyframes mcZenSprout{0%,100%{transform:scale(.92) rotate(-3deg)}50%{transform:scale(1.04) rotate(3deg)}}
+@keyframes mcZenBloom{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.09)}}
+@keyframes mcZenFlutter{0%,100%{transform:translate(0,0) rotate(-10deg)}50%{transform:translate(-25px,-15px) rotate(15deg)}}
+@keyframes mcZenPotPulse{from{box-shadow:0 0 0 0 #fff4a044}to{box-shadow:0 0 0 5px #fff4a066}}
+@media(max-width:600px){
+.mc-garden-app{padding:5px}
+.mc-garden-head h2{font-size:18px}
+.mc-garden-head p{display:none}
+.mc-garden-tabs button{padding:6px 8px;font-size:10px}
+.mc-garden-scene.mc-zen-world{height:min(70dvh,720px);min-height:470px}
+.mc-zen-table{left:1%;right:1%;top:22%;height:65%;border-width:5px;border-bottom-width:10px}
+.mc-zen-grid{inset:1.5% 1% 2%;gap:1.2% .8%}
+.mc-zen-pot{border-width:1px}
+.mc-zen-pot-body{left:14%;right:14%;border-width:1px}
+.mc-zen-pot-rim{left:10%;right:10%;border-width:1px}
+.mc-zen-plant-face{font-size:clamp(20px,6vw,39px)}
+.mc-zen-game-title{top:1%;font-size:11px;padding:4px 7px}
+.mc-zen-game-title small{font-size:6px}
+.mc-zen-game-menu button{font-size:8px;padding:4px 5px}
+.mc-zen-toolbar{top:9%;left:1%;gap:2px}
+.mc-zen-toolbar button{min-width:38px;padding:3px}
+.mc-zen-toolbar button span{font-size:19px}
+.mc-zen-toolbar button small{font-size:7px}
+.mc-zen-seed-tray{bottom:8%;padding:4px;gap:4px}
+.mc-zen-seed-label{min-width:48px;font-size:7px}
+.mc-zen-seed-label small{font-size:6px}
+.mc-zen-seed-tray .mc-garden-seedpacket{min-width:49px;padding:2px 3px}
+.mc-zen-seed-tray .mc-garden-seedpacket span{font-size:18px}
+.mc-zen-seed-tray .mc-garden-seedpacket b,.mc-zen-seed-tray .mc-garden-seedpacket small{font-size:7px}
+.mc-garden-placement-hint{bottom:1%;font-size:8px;max-width:88%}
+}
+@media(prefers-reduced-motion:reduce){.mc-zen-world *{animation:none!important;transition:none!important}}
