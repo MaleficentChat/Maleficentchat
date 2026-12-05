@@ -3967,7 +3967,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           }
           if(auroraPrompt&&(db.settings?.aurora_controls?.mainChat!==false))await auroraRoomAIReply(u,r,auroraPrompt);
         }
-        const diavalMention=/(?:^|[\\s,])@?diaval\\b/i.test(String(text||""));
+        const diavalMention=/(?:^|[\s,])@?diaval\b/i.test(String(text||""));
         let quotedDiaval=null;
         if(quotedId){
           const quoted=await getStoredRoomMessage(quotedId);
