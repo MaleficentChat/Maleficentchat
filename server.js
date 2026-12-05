@@ -4797,10 +4797,10 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
           endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
           requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:110}};
+          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:isDiaval?0.45:0.95,maxOutputTokens:isDiaval?4096:110}};
         }else{
           headers.Authorization="Bearer "+key;
-          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:130};
+          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:isDiaval?0.45:0.95,max_tokens:isDiaval?4096:130};
         }
         const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
         if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
