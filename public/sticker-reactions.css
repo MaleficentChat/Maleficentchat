@@ -27,3 +27,12 @@
 .mc-sticker-list-group{padding:9px 11px;border:1px solid rgba(120,180,255,.18);border-radius:10px;background:rgba(30,65,105,.16)}
 .mc-sticker-list-group ul{display:flex;flex-direction:column;gap:5px;margin:7px 0 0;padding-left:20px}
 .mc-sticker-list-group small{opacity:.65;font-size:11px}
+
+.mc-sticker-shop-balance{grid-column:1/-1;padding:7px 10px;border-radius:9px;background:rgba(65,125,190,.14);font-weight:700;font-size:12px}
+.mc-sticker-pack{grid-column:1/-1;padding:10px;border:1px solid rgba(130,180,240,.2);border-radius:11px;background:rgba(20,50,85,.18)}
+.mc-sticker-pack-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mc-sticker-pack p{margin:6px 0 9px;font-size:12px;opacity:.75}
+.mc-sticker-pack button{width:100%;min-height:34px;border:0;border-radius:9px;font-weight:700;background:linear-gradient(100deg,#e9c46a,#9cc9ff);color:#17243a}
+.mc-sticker-pack button:disabled{opacity:.5}
+.mc-sticker-rarity{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.rarity-common{color:#b9c4d2}.rarity-rare{color:#6fc6ff}.rarity-epic{color:#c89bff}.rarity-legendary{color:#f2c66d}
