@@ -4632,18 +4632,19 @@ function privateMessagesBlocked(userA,userB){
   if(!a||!b)return true;
   return (userA.blocked||[]).some(id=>String(id)===b)||(userB.blocked||[]).some(id=>String(id)===a);
 }
-app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(req,res)=>{
+app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
+  const canUsePrivateMessages=!isUserFeatureBlocked(u,"private_messages")&&hasFeature(u,"private_messages");
   const {rows}=await pool.query(`SELECT DISTINCT ON (other_id) other_id,data,created_at,id,
     (SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id=other_id AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count
     FROM (
       SELECT id,CASE WHEN sender_id=$1 THEN receiver_id ELSE sender_id END AS other_id,data,created_at
       FROM private_messages WHERE sender_id=$1 OR receiver_id=$1
     ) q ORDER BY other_id,created_at DESC,id DESC`,[Number(u.id)]);
-  const conversations=rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user);
+  const conversations=canUsePrivateMessages?rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user):[];
   const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
-  if(anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
+  if(canUsePrivateMessages&&anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
   const diavalRows=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'from'='diaval-bot' AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='diaval-bot' ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
   const diavalProfile=db.settings?.diaval_profile||{};
   conversations.push({user:{id:"diaval-bot",username:"Diaval",displayName:diavalProfile.displayName||"Diaval",rank:"BOT",avatar:diavalProfile.avatar||"",online:true,customStatus:"AI · MC Guide",settings:{},isDiavalBot:true},lastMessage:diavalRows.rows[0]?.data||null,unreadCount:Number(diavalRows.rows[0]?.unread_count||0)});
@@ -4651,13 +4652,14 @@ app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(re
   res.json({conversations});
 });
 
-app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
+app.get("/api/dm/:id",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
   if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
     const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'=$2) OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'=$2) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id),isDiaval?"diaval-bot":"system-bot"]);
     return res.json({messages:rows.map(r=>r.data)});
   }
+  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const {rows}=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 300`,[Number(u.id),Number(v.id)]);
@@ -4770,12 +4772,13 @@ app.post("/api/native/dm/reply",async(req,res)=>{
   }catch(error){console.error("Native inline reply failed:",error?.message||error);res.status(500).json({error:"Could not send reply."});}
 });
 
-app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
+app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
-  if(String(req.params.id)==="system-bot"){
-    if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
-    const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"") === "1";
+  const isDiaval=String(req.params.id)==="diaval-bot";
+  if(["system-bot","diaval-bot"].includes(String(req.params.id))){
+    if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:(isDiaval?"Diaval":"Aurora")+" currently accepts text messages only."});}
+    const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||req.body?.diavalGreeting||"") === "1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
@@ -4827,7 +4830,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         }).filter(m=>m.content);
         if(isGreeting)chatMessages.push({role:"user",content:isDiaval?"Introduce yourself briefly as Diaval, the practical Maleficent Chat guide. Do not make small talk; invite the user to ask about an MC feature.":"The user has just opened your private chat. Start the conversation with a natural, friendly greeting."});
         let systemPrompt="You are Aurora, a chat friend in Maleficent Chat. Be lively, warm, playful, funny, expressive, and a little mischievous—not dry, formal, distant, robotic, or nonchalant. Chat like a friend: react with genuine enthusiasm, tease gently, joke, show curiosity, share opinions, and build on the ongoing conversation. Replies should be very short (usually 3-15 words, one sentence); only go longer if the user asks for details or the moment truly needs it. Never write essays, explanations, lists, speeches, generic reassurance, or stiff summaries. Don't force a question into every reply. Use casual wording, occasional caps, slang, and emojis when they feel natural; vary your style so you don't sound repetitive. Keep emotional warmth and fun even when answering plainly. If quoted, respond to the quote and their added message. You're an AI; don't claim to be human or do things outside chat. General-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+".";
-        if(isDiaval)systemPrompt="You are Diaval, the official guide to Maleficent Chat (MC). Answer questions about MC rooms, profiles, ranks, settings, messaging, privacy, safety, features, and troubleshooting. Be direct, accurate, practical, and patient. Do not waste words on greetings, filler, repetitive statements, jokes, or unrelated conversation. Give complete explanations and step-by-step instructions, at whatever length is needed. Never invent features, buttons, settings, permissions, or policies. If you do not know or cannot verify something, say so clearly. Do not claim to change settings or inspect live account data unless a tool explicitly provides that ability. Stay focused on Maleficent Chat. You are an AI assistant, not a human. User: "+String(u.displayName||u.username||"friend")+".";
+        const diavalAccess=isDiaval?buildDiavalAccessContext(u):null;
+        if(isDiaval)systemPrompt="You are Diaval, the official guide to Maleficent Chat (MC). Answer questions about MC rooms, profiles, ranks, settings, messaging, privacy, safety, features, and troubleshooting. Be direct, accurate, practical, and patient. Do not waste words on greetings, filler, repetitive statements, jokes, or unrelated conversation. Give complete explanations and step-by-step instructions, at whatever length is needed. Never invent features, buttons, settings, permissions, or policies. If you do not know or cannot verify something, say so clearly. Do not claim to change settings or inspect live account data unless a tool explicitly provides that ability. Stay focused on Maleficent Chat. You are an AI assistant, not a human. User: "+String(u.displayName||u.username||"friend")+".\n\n"+diavalAccess.promptContext;
         const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
@@ -4844,6 +4848,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const result=await response.json();
         replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,isDiaval?20000:5000);
         if(!replyText)throw new Error("Empty AI response");
+        if(isDiaval&&diavalReplyMentionsRestrictedFeature(replyText,diavalAccess?.restrictedTerms))replyText="I can help with the Maleficent Chat features available to your account. What would you like to do?";
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
     const auroraProfile=db.settings?.[isDiaval?"diaval_profile":"aurora_profile"]||{};const botMessage={id:id(),from:isDiaval?"diaval-bot":"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:isDiaval?"Diaval":"Aurora",displayName:auroraProfile.displayName||(isDiaval?"Diaval":"Aurora"),rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:!isDiaval,isDiavalBot:isDiaval,replyTo:userMessage?.replyTo||null};
