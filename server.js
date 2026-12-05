@@ -3974,7 +3974,7 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
       if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"No permission"});
     const text=cleanText(req.body.text).slice(0,5000);
     if(!text.trim()&&!m.attachment)return res.status(400).json({error:"Message text cannot be empty."});
-    const updated={...m,text,edited:true,editedAt:Date.now()};
+    const updated={...m,text,edited:true,editedAt:Date.now(),stickerReactions:{}};
     const saved=await saveStoredRoomMessage(updated);
     if(!saved)return res.status(404).json({error:"Message could not be saved."});
     io.to("room:"+saved.roomId).emit("message:update",saved);
@@ -4003,7 +4003,7 @@ app.delete(
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
         attachment:m.attachment||null,deletedBy:u.username,deletedAt:Date.now()
       };
-      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null};
+      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null,stickerReactions:{},reactions:{}};
       const saved=await saveStoredRoomMessage(updated);
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       const attachmentUrl=String(deletedSnapshot.attachment?.url||"");
@@ -4045,6 +4045,38 @@ app.post(
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({message:saved});
     }catch(error){console.error("Room message reaction failed:",error);res.status(500).json({error:"Could not save the reaction."});}
+  }
+);
+
+app.post(
+  "/api/messages/:id/sticker-reaction",
+  auth,
+  featureAllowed("react_message"),
+  async(req,res)=>{
+    const u=current(req);
+    const stickerId=String(req.body?.stickerId||"").trim();
+    const allowedStickerIds=new Set(Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0")));
+    if(!allowedStickerIds.has(stickerId))return res.status(400).json({error:"Unsupported sticker."});
+    try{
+      const m=await getStoredRoomMessage(req.params.id);
+      if(!m)return res.status(404).json({error:"Message not found"});
+      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
+      if(!room)return res.status(404).json({error:"Room not found"});
+      if(!requirePrivateRoomAccess(req,res,room,u))return;
+      if(m.deleted)return res.status(400).json({error:"This message has been deleted."});
+      const userId=String(u.id);
+      const stickerReactions=m.stickerReactions&&typeof m.stickerReactions==="object"?Object.fromEntries(Object.entries(m.stickerReactions).map(([key,value])=>[key,Array.isArray(value)?value.map(String):[]])):{};
+      const alreadySelected=Array.isArray(stickerReactions[stickerId])&&stickerReactions[stickerId].includes(userId);
+      for(const key of Object.keys(stickerReactions)){
+        stickerReactions[key]=stickerReactions[key].filter(id=>id!==userId);
+        if(!stickerReactions[key].length)delete stickerReactions[key];
+      }
+      if(!alreadySelected)stickerReactions[stickerId]=[...(stickerReactions[stickerId]||[]),userId];
+      const saved=await saveStoredRoomMessage({...m,stickerReactions});
+      if(!saved)return res.status(404).json({error:"Message could not be saved."});
+      io.to("room:"+saved.roomId).emit("message:update",saved);
+      res.json({message:saved});
+    }catch(error){console.error("Room sticker reaction failed:",error);res.status(500).json({error:"Could not save the sticker reaction."});}
   }
 );
 
