@@ -8817,18 +8817,18 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actorRank=rankSystem.normalize(actor.rank);
   if(!['OWNER','DEVELOPER'].includes(actorRank))return res.status(403).json({error:'Owner or Developer only.'});
   if(String(req.params.id)==="system-bot"){
-    const allowedKeys=['accountTab','aboutTab','friendsTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
+    const allowedKeys=['accountTab','aboutTab','friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
     const incoming=req.body?.controls;if(!incoming||typeof incoming!=='object')return res.status(400).json({error:'Privacy controls are required.'});
     db.settings ||= {};db.settings.aurora_profile ||= {};
     const controls={accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(db.settings.aurora_profile.profilePrivacyControls||{})};
     for(const key of allowedKeys)if(incoming[key]!==undefined)controls[key]=incoming[key]!==false;
-    for(const key of ['friendsTab','guestbookTab','giftsTab','photosTab'])controls[key]=false;
+    for(const key of ['friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab'])controls[key]=false;
     db.settings.aurora_profile.profilePrivacyControls=controls;save();
     log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED','Aurora',{controls});
     return res.json({ok:true,controls});
   }
   if(!target)return res.status(404).json({error:'User not found.'});
-  const allowedKeys=['accountTab','aboutTab','friendsTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
+  const allowedKeys=['accountTab','aboutTab','friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
   const incoming=req.body?.controls;
   if(!incoming||typeof incoming!=='object')return res.status(400).json({error:'Privacy controls are required.'});
   target.profilePrivacyControls={...(target.profilePrivacyControls||{})};
@@ -8857,7 +8857,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
-  const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
+  const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)===String(u.id)||hasRank(u,'MOD')) profile.staffPoints=Math.max(0,Math.floor(Number(v.staffPoints)||0));
   if(String(v.id)!==String(u.id)){
