@@ -2655,7 +2655,7 @@ function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
-  const initial = (u?.isAuroraBot||u?.isDiavalBot)?"🤖":esc(name.slice(0, 1).toUpperCase());
+  const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
   const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
   const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
@@ -3660,7 +3660,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(forceOnline||user.online?(user.customStatus||"Available"):(user.customStatus||"Away"))}</small>
         </div>
-        ${user.isAuroraBot||user.isDiavalBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
@@ -3670,9 +3670,9 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isDiavalBot||u.isMalBot);
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isDiavalBot&&!u.isMalBot);
-      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isDiavalBot&&!u.isMalBot);
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot);
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
+      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
@@ -3685,7 +3685,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       mcGetById("onlinePanelTitle").textContent="Users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
-      list.sort((a,b)=>(a.isAuroraBot||a.isDiavalBot?-2:b.isAuroraBot||b.isDiavalBot?2:a.isMalBot?-1:b.isMalBot?1:0));
+      list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
     }
@@ -5175,7 +5175,7 @@ async function openQuickUserCard(id){
     <p>${esc(user.age?user.age+" years":(user.dateOfBirth?"Member":""))}${user.gender?" · "+esc(user.gender):""}</p>${countryFlag?`<div class="quick-user-flag">${esc(countryFlag)}</div>`:""}
     <small>@${esc(user.username)}</small></div>
     <button class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>
-    ${(user.isAuroraBot||user.isDiavalBot)?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with '+(user.isDiavalBot?'Diaval':'Aurora')+'</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
+    ${user.isAuroraBot?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
   </div>`);
   mcGetById('quickViewProfile')?.addEventListener('click',()=>{openUser(user.id)});
   mcGetById('quickPrivate')?.addEventListener('click',()=>{closeModal();openDM(user.id)});
@@ -5828,8 +5828,8 @@ function openDMVoiceRecorder(peerId){
 async function openDM(id) {
   try {
     let user;
-    if(String(id)==="system-bot"||String(id)==="diaval-bot"){
-      const isDiaval=String(id)==="diaval-bot";user={id:String(id),username:isDiaval?"Diaval":"Aurora",displayName:isDiaval?"Diaval":"Aurora",rank:"BOT",online:true,customStatus:isDiaval?"AI · MC Guide":"AI · Always here",settings:{},avatar:null,isAuroraBot:!isDiaval,isDiavalBot:isDiaval};
+    if(String(id)==="system-bot"){
+      user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
     }else{
       const users = await api("/api/users");
       user = (users.users || []).find(x => String(x.id) === String(id));
@@ -6076,7 +6076,7 @@ async function openDM(id) {
     };
     mcGetById("reportDmBtn")?.addEventListener("click",async()=>{const reason=prompt("Reason for reporting this private conversation:","Inappropriate private message");if(reason===null)return;try{await api("/api/report",{method:"POST",body:JSON.stringify({reportedUserId:id,conversationWithId:state.user.id,reason})});toast("Report submitted.");}catch(e){toast(e.message)}});
     mcGetById("dmText")?.focus();
-    if(String(id)==="system-bot"||String(id)==="diaval-bot"){
+    if(String(id)==="system-bot"){
       const greetingForm=new FormData();greetingForm.append("companionGreeting","1");
       api("/api/dm/"+encodeURIComponent(id),{method:"POST",body:greetingForm}).then(result=>{
         if(!result?.reply)return;
@@ -7144,9 +7144,8 @@ function openProfileEditMenu(targetUser=null){
   const canViewAccount=self||canFeature('manage_staff_accounts');
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot;
-  const isDiavalTarget=!self&&!!user.isDiavalBot;
   const isMalBotTarget=!self&&!!user.isMalBot;
-  const sections=isDiavalTarget?[{id:'editDiavalAbout',icon:'📝',title:'Edit About Me',desc:'Edit Diaval’s guide profile bio',show:['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))}]:isMalBotTarget?[
+  const sections=isMalBotTarget?[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture',show:true},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:'Clear Mal Bot’s current profile photo',show:!!user.avatar},
     {id:'profileMusic',icon:'🎵',title:'Profile music',desc:'Upload or remove profile music',show:true},
@@ -7162,7 +7161,6 @@ function openProfileEditMenu(targetUser=null){
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
-    {id:'editDiavalAbout',icon:'📝',title:'Edit About Me',desc:'Edit Diaval’s guide profile bio',show:isDiavalTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
@@ -7179,7 +7177,6 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
   mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)));
   mcGetById('editAuroraAbout')?.addEventListener('click',()=>openAuroraAboutEditor(user));
-  mcGetById('editDiavalAbout')?.addEventListener('click',()=>openDiavalAboutEditor(user));
   mcGetById('editMalBotAbout')?.addEventListener('click',()=>openMalBotAboutEditor(user));
   mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
@@ -7188,7 +7185,6 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
   mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
 }
-function openDiavalAboutEditor(user){modal(`<div class="profile-edit-menu"><h2>📝 Edit Diaval About Me</h2><label>About Me / Bio<textarea id="diavalProfileBio" maxlength="500" placeholder="Describe Diaval’s role as the MC guide…">${esc(user.bio||'')}</textarea></label><button class="primary" id="diavalProfileSave">Save About Me</button></div>`);addProfileEditPanelClose();mcGetById('diavalProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('diavalProfileSave');button.disabled=true;try{await api('/api/staff/diaval-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('diavalProfileBio')?.value})});toast('Diaval About Me saved.');closeModal();openUser('diaval-bot');}catch(error){toast(error.message||'Could not save Diaval About Me.');}finally{button.disabled=false;}});}
 async function pickMalBotMediaUpload(kind){const picker=document.createElement('input');picker.type='file';picker.accept=kind==='avatar'?'image/png,image/jpeg,image/gif,image/webp,image/avif':'.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*';picker.style.display='none';document.body.appendChild(picker);picker.onchange=async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;if(kind==='music'&&file.size>15*1024*1024){toast('Profile music must be 15 MB or smaller.');return;}const fd=new FormData();fd.append('file',file);try{const r=await api('/api/staff/malbot-media/'+kind,{method:'POST',body:fd,uploadProgress:true});Object.assign(user||{},kind==='avatar'?{avatar:r.profile?.avatar||''}:{profileMusicTitle:r.profile?.profileMusicTitle||'',profileMusicUrl:r.profile?.profileMusicUrl||''});closeModal();await openUser('mal-bot');toast(kind==='avatar'?'Mal Bot profile picture updated.':'Mal Bot profile music uploaded.');}catch(error){toast(error.message||'Upload failed.');}};picker.click();}
 async function removeMalBotMedia(kind){if(!confirm('Remove Mal Bot '+(kind==='avatar'?'profile picture':'profile music')+'?'))return;try{await api('/api/staff/malbot-media/'+kind,{method:'DELETE'});toast('Mal Bot '+kind+' removed.');closeModal();openUser('mal-bot');}catch(error){toast(error.message||'Could not remove Mal Bot media.');}}
 function openMalBotProfileMusicMenu(user){const hasMusic=!!user?.profileMusicUrl;modal(`<div class="profile-edit-menu"><h2>🎵 Mal Bot Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="malBotMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace Mal Bot’s profile music</small><strong>›</strong></button>${hasMusic?'<button class="settings-row danger-row" id="malBotMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear Mal Bot’s current music</small><strong>›</strong></button>':''}</div></div>`);addProfileEditPanelClose();mcGetById('malBotMusicUpload')?.addEventListener('click',()=>pickMalBotMediaUpload('music'));mcGetById('malBotMusicRemove')?.addEventListener('click',()=>removeMalBotMedia('music'));}
