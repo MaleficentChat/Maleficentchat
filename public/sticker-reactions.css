@@ -61,3 +61,5 @@
 .mc-sticker-remove-effect{position:absolute;z-index:3;pointer-events:none;color:#ffe3a3;font-size:18px;letter-spacing:5px;animation:mcStickerVanish .42s ease-out both}
 @keyframes mcStickerVanish{0%{opacity:1;transform:translate(0,0) scale(.8)}100%{opacity:0;transform:translate(12px,-13px) scale(1.5)}}
 @media(prefers-reduced-motion:reduce){.mc-sticker-reaction.is-new .mc-sticker-glyph,.mc-sticker-remove-effect{animation:none!important}}
+
+.mc-sticker-art img,.mc-sticker-glyph img,.mc-sticker-name-art{display:block;width:100%;height:100%;max-width:54px;max-height:54px;object-fit:contain;margin:auto}.mc-sticker-art img{width:100%;height:100%;max-width:none;max-height:none}.mc-sticker-glyph img{width:26px;height:26px}.mc-sticker-name-art{display:inline-block;vertical-align:middle;width:24px;height:24px;margin-right:5px}
