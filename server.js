@@ -4776,12 +4776,12 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           }
         }
         const chatMessages=historyRows.map(m=>{
-          const role=String(m.from)==="system-bot"?"assistant":"user";
+          const role=String(m.from)===(isDiaval?"diaval-bot":"system-bot")?"assistant":"user";
           let content=String(m.text||"").trim();
           if(role==="user"&&m.replyTo){
             const quoted=historyById.get(String(m.replyTo));
             if(quoted&&!quoted.deleted){
-              const quoteAuthor=String(quoted.from)==="system-bot"?"Aurora":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
+              const quoteAuthor=String(quoted.from)===(isDiaval?"diaval-bot":"system-bot")?(isDiaval?"Diaval":"Aurora"):String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
               const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
               content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\\n"+content;
             }
