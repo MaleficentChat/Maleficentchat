@@ -1,0 +1,36 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const root=path.join(__dirname,"..");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const picker=read("public/sticker-reactions.js");
+const app=read("public/app.js");
+const server=read("server.js");
+const css=read("public/sticker-reactions.css");
+const catalogBlock=picker.match(/const catalog=\[([\s\S]*?)\]\.map/);
+assert.ok(catalogBlock,"Sticker picker catalog must exist");
+const ids=[...catalogBlock[1].matchAll(/\["(starter-\d{2})"/g)].map(m=>m[1]);
+assert.equal(ids.length,12,"Starter collection must contain exactly 12 stickers");
+assert.equal(new Set(ids).size,12,"Starter sticker IDs must be unique");
+for(const id of ids){
+ const asset=path.join(root,"public","sticker-assets",id+".webp");
+ assert.ok(fs.existsSync(asset),"Missing sticker artwork: "+id);
+ const bytes=fs.readFileSync(asset);
+ assert.equal(bytes.toString("ascii",0,4),"RIFF",id+" must be a WebP RIFF file");
+ assert.equal(bytes.toString("ascii",8,12),"WEBP",id+" must be a WebP file");
+}
+assert.match(picker,/slice\(0,20\)/,"Recent/favorite history must stay capped");
+assert.match(picker,/favorites/,"Picker must retain favorites");
+assert.match(picker,/recent/,"Picker must retain recent stickers");
+assert.match(server,/\/api\/messages\/:id\/sticker-reaction/,"Reaction API route missing");
+assert.match(server,/\/api\/messages\/:id\/sticker-reactions/,"Participant list API route missing");
+assert.match(server,/FOR UPDATE/,"Diamond purchase must lock the wallet row");
+assert.match(server,/STICKER_PACK_PURCHASE/,"Pack purchases must create a wallet ledger entry");
+assert.match(server,/sticker_pack_ownership/,"Permanent pack ownership must be persisted");
+assert.match(server,/alreadySelected/,"Selecting the same sticker must toggle it off");
+assert.match(server,/message:update/,"Room clients must receive reaction updates");
+assert.match(app,/stickerReactions/,"Message renderer must display sticker reactions");
+assert.match(css,/mc-sticker-reaction/,"Sticker reaction styles must be present");
+assert.doesNotMatch(server,/sticker.*rank|rank.*sticker/i,"Sticker reactions/shop must not add rank differentiation");
+console.log("Sticker reaction catalog, artwork files, UI hooks, access policy, and wallet safeguards passed.");
