@@ -4764,7 +4764,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'=$2) OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'=$2) ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id),isDiaval?"diaval-bot":"system-bot"]);
         const historyRows=history.rows.reverse().map(row=>{
           const raw=row.data&&typeof row.data==="object"?row.data:{};
-          return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
+          return {...raw,id:raw.id||row.id,from:row.sender_id===null?(isDiaval?"diaval-bot":"system-bot"):String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
         });
         const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
         const quotedId=String(userMessage?.replyTo||"");
