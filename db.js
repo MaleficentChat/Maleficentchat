@@ -171,25 +171,6 @@ CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messag
     CREATE INDEX IF NOT EXISTS private_messages_reverse_pair_idx ON private_messages(receiver_id,sender_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS private_messages_receiver_unread_idx ON private_messages(receiver_id,created_at DESC) WHERE data->>'read' IS DISTINCT FROM 'true';
 
-    CREATE TABLE IF NOT EXISTS aurora_memories(
-      id BIGSERIAL PRIMARY KEY,
-      title TEXT NOT NULL DEFAULT '',
-      content TEXT NOT NULL,
-      category TEXT NOT NULL DEFAULT 'site',
-      visibility_rank TEXT NOT NULL DEFAULT 'MEMBER',
-      source_type TEXT NOT NULL DEFAULT 'conversation',
-      source_room_id TEXT,
-      source_message_id TEXT,
-      confidence REAL NOT NULL DEFAULT 0.75,
-      fingerprint TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','superseded','deleted')),
-      created_by INT REFERENCES users(id) ON DELETE SET NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE(fingerprint,visibility_rank)
-    );
-    CREATE INDEX IF NOT EXISTS aurora_memories_active_scope_idx ON aurora_memories(status,visibility_rank,updated_at DESC);
-    CREATE INDEX IF NOT EXISTS aurora_memories_search_idx ON aurora_memories USING GIN(to_tsvector('english',coalesce(title,'')||' '||content));
     CREATE TABLE IF NOT EXISTS native_device_tokens(
       id BIGSERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
