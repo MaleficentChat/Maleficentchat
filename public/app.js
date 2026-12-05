@@ -1029,6 +1029,7 @@ mcGetById("authForm").onsubmit = async e => {
 
     await startAuthenticatedAppSafely();
     await loadMcMoments();
+    if(!window.mcMomentsRefreshTimer)window.mcMomentsRefreshTimer=setInterval(()=>{if(state.user&&!document.hidden)loadMcMoments();},60000);
   } catch (error) {
     mcGetById("authMsg").textContent = error.message;
     if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been banned\s*/i,"").replace(/^[:.\-]\s*/,"")||"Community rules");}
