@@ -1681,6 +1681,9 @@ async function bootstrap() {
     state.modeManagement=data.settings?.mode_management||{};
     state.userPermissions=data.userPermissions||{};
     await startAuthenticatedAppSafely();
+    // Load Moments for restored sessions as well as fresh logins.
+    await loadMcMoments();
+    if(!window.mcMomentsRefreshTimer)window.mcMomentsRefreshTimer=setInterval(()=>{if(state.user&&!document.hidden)loadMcMoments();},60000);
   }
 }
 
@@ -5337,7 +5340,7 @@ function renderUserProfileModal(user,data={}){
       }).catch(error=>{const grid=mcGetById('profileFriendsGrid');if(grid)grid.innerHTML='<p class="muted">'+esc(error.message||'Could not load friends.')+'</p>';});
     }
     else if(tab==='friendship'){
-      box.innerHTML='<div class="profile-friendship-wrap"><div class="profile-friendship-heading"><h3>💕 Friendship Levels</h3><p class="muted">Every friendship has its own journey. Cards are ordered by closeness.</p></div><div class="profile-friendship-list" id="profileFriendshipList"><p class="muted">Loading friendship levels…</p></div></div>';
+      box.innerHTML='<div class="profile-friendship-wrap"><div class="profile-friendship-list" id="profileFriendshipList"><p class="muted">Loading friendship levels…</p></div></div>';
       api('/api/users/'+encodeURIComponent(user.id)+'/friendship-levels').then(result=>{
         if(!box.isConnected)return;
         const list=mcGetById('profileFriendshipList');if(!list)return;
@@ -9842,8 +9845,10 @@ function showKickLock(until,reason="Community rules"){
 
 let mcMomentStories=[];
 function loadMcMoments(){
-  if(!state.user)return Promise.resolve();
-  return api('/api/moments').then(result=>{mcMomentStories=Array.isArray(result.stories)?result.stories:[];renderMcMomentsRow();}).catch(error=>{const row=mcGetById('mcMomentsRow');if(row)row.innerHTML='<span class="muted">Moments could not be loaded.</span>';});
+  const row=mcGetById('mcMomentsRow');
+  if(!state.user){if(row)row.innerHTML='<span class="muted">Sign in to view Moments.</span>';return Promise.resolve();}
+  if(row)row.innerHTML='<span class="muted">Loading Moments…</span>';
+  return api('/api/moments').then(result=>{mcMomentStories=Array.isArray(result.stories)?result.stories:[];renderMcMomentsRow();}).catch(error=>{console.error('MC Moments failed to load:',error);if(row)row.innerHTML='<span class="muted">Moments unavailable · Tap to retry</span>';row?.addEventListener('click',loadMcMoments,{once:true});});
 }
 function renderMcMomentsRow(){
   const row=mcGetById('mcMomentsRow');if(!row)return;
