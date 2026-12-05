@@ -3864,15 +3864,22 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   setImmediate(()=>{
     if(!anonymousMode && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
-      const auroraMention=/(?:^|[.!?]\s|,\s)(?:hey\s+|hi\s+|hello\s+|yo\s+)?@?aurora\b/i.test(String(text||"")) || /@aurora\b/i.test(String(text||"")) || /\b(?:hey|hi|hello|yo)\s+@?aurora\b/i.test(String(text||"")) || /,\s*@?aurora\s*[.!?]*$/i.test(String(text||""));
+      // Match Aurora as a complete name token anywhere in the submitted message.
+      // Use the persisted message text so detection matches exactly what was delivered.
+      const auroraMention=/(?:^|[^a-z0-9_])@?aurora(?=$|[^a-z0-9_])/i.test(String(m.text??text??""));
       const runAurora=async()=>{
         let quotedAurora=null;
         if(quotedId){
-          const quoted=await getStoredRoomMessage(quotedId);
-          if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
+          // A failed quote lookup must never suppress a direct Aurora mention.
+          try{
+            const quoted=await getStoredRoomMessage(quotedId);
+            if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
+          }catch(error){
+            console.warn("Aurora quote lookup failed; continuing with mention detection:",error?.message||error);
+          }
         }
         if(auroraMention||quotedAurora){
-          let auroraPrompt=String(text||"").trim();
+          let auroraPrompt=String(m.text??text??"").trim();
           if(quotedAurora)auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
           if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
         }
