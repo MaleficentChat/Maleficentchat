@@ -1,0 +1,58 @@
+
+.mc-room-entry-settings{display:flex;flex-direction:column;gap:13px;max-height:min(78vh,720px);overflow:auto;padding:2px}
+.mc-room-entry-settings-head h2{margin:0;font-size:19px}.mc-room-entry-settings-head p{margin:4px 0 0;color:var(--muted,#9db4cb);font-size:12px}
+.mc-room-entry-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(105,160,215,.24);border-radius:12px;background:rgba(20,48,76,.48);cursor:pointer}
+.mc-room-entry-toggle span{display:flex;flex-direction:column;gap:3px}.mc-room-entry-toggle b{font-size:13px}.mc-room-entry-toggle small{font-size:11px;color:var(--muted,#9db4cb)}
+.mc-room-entry-toggle input{position:absolute;opacity:0;width:1px;height:1px}.mc-room-entry-toggle i{position:relative;display:block;width:42px;height:24px;border-radius:20px;background:#596777;flex:none;transition:background .18s}.mc-room-entry-toggle i:after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .18s}.mc-room-entry-toggle input:checked+i{background:#3188cf}.mc-room-entry-toggle input:checked+i:after{transform:translateX(18px)}.mc-room-entry-toggle input:focus-visible+i{outline:2px solid #9bd2ff;outline-offset:3px}
+.mc-room-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mc-room-entry-choice{min-width:0;overflow:hidden;border:1px solid rgba(120,165,210,.2);border-radius:12px;background:rgba(13,31,51,.76);transition:border-color .16s,background .16s}
+.mc-room-entry-choice.selected{border-color:#d6ad61;box-shadow:0 0 0 1px rgba(214,173,97,.2);background:rgba(34,51,68,.88)}
+.mc-room-entry-art{position:relative;height:76px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%,rgba(91,160,235,.28),transparent 64%),linear-gradient(135deg,#102c4a,#0a1728)}
+.mc-room-entry-art>span{position:relative;z-index:2;font-size:30px;filter:drop-shadow(0 0 9px rgba(145,205,255,.75));animation:mcRoomCardFloat 2.2s ease-in-out infinite alternate}
+.mc-room-entry-art:before,.mc-room-entry-art:after{content:"";position:absolute;inset:20% 28%;border:1px solid rgba(150,205,255,.65);border-radius:50%;box-shadow:0 0 14px rgba(85,165,245,.35);animation:mcRoomCardPulse 2s ease-out infinite}
+.mc-room-entry-art:after{animation-delay:.8s;transform:scale(.65)}
+.mc-room-entry-art-butterfly-dreams{background:radial-gradient(circle at 50%,rgba(83,169,255,.35),transparent 65%),linear-gradient(135deg,#142d54,#10172d)}
+.mc-room-entry-art-butterfly-dreams:before,.mc-room-entry-art-butterfly-dreams:after{border:0;border-radius:0;box-shadow:none;background:radial-gradient(circle,rgba(130,210,255,.8) 0 1px,transparent 2px);background-size:22px 22px;inset:0;animation:mcRoomCardDrift 3s linear infinite}
+.mc-room-entry-art-cosmic-arrival{background:radial-gradient(ellipse at 50% 100%,rgba(139,103,255,.36),transparent 70%),linear-gradient(135deg,#171638,#08182c)}
+.mc-room-entry-art-cosmic-arrival:before{border-color:rgba(194,170,255,.75);box-shadow:0 0 22px rgba(160,130,255,.5)}
+.mc-room-entry-art-crystal-wave{background:linear-gradient(135deg,#12384d,#10203d)}
+.mc-room-entry-art-crystal-wave:before,.mc-room-entry-art-crystal-wave:after{border-radius:4px;transform:rotate(45deg) scale(.7);border-color:rgba(145,230,255,.8)}
+.mc-room-entry-art-enchanted-garden{background:radial-gradient(circle at 50% 60%,rgba(89,210,145,.28),transparent 65%),linear-gradient(135deg,#103b36,#10271f)}
+.mc-room-entry-art-enchanted-garden:before,.mc-room-entry-art-enchanted-garden:after{border-color:rgba(132,255,180,.72);box-shadow:0 0 18px rgba(94,255,159,.35)}
+.mc-room-entry-art-aurora-lights{background:linear-gradient(135deg,#122d4b,#182044 55%,#0b3b43)}
+.mc-room-entry-art-aurora-lights:before,.mc-room-entry-art-aurora-lights:after{inset:35% -10%;border:0;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(80,230,210,.55),rgba(120,140,255,.5),transparent);filter:blur(8px);transform:rotate(-14deg);animation:mcRoomCardAurora 2.4s ease-in-out infinite alternate}
+.mc-room-entry-choice-copy{display:flex;flex-direction:column;gap:3px;padding:8px 9px 4px}.mc-room-entry-choice-copy b{font-size:12px}.mc-room-entry-choice-copy small{min-height:29px;color:var(--muted,#9db4cb);font-size:10px;line-height:1.35}
+.mc-room-entry-choice-actions{display:flex;gap:6px;padding:5px 8px 9px}.mc-room-entry-choice-actions button{flex:1;min-width:0;padding:6px 5px;font-size:11px}
+.mc-room-entry-footnote{margin:0;color:var(--muted,#9db4cb);font-size:10px;line-height:1.45}
+@keyframes mcRoomCardFloat{from{transform:translateY(3px) scale(.96)}to{transform:translateY(-3px) scale(1.05)}}
+@keyframes mcRoomCardPulse{0%{opacity:0;transform:scale(.35)}40%{opacity:.8}100%{opacity:0;transform:scale(1.6)}}
+@keyframes mcRoomCardDrift{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+@keyframes mcRoomCardAurora{from{opacity:.3;transform:translateX(-8px) rotate(-14deg)}to{opacity:.9;transform:translateX(8px) rotate(10deg)}}
+.mc-room-entry-overlay{--mc-room-entry-a:#4da9ff;--mc-room-entry-b:#7ce7ff;position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:none;contain:strict;animation:mcRoomEntryFade 1.35s ease-out both}
+.mc-room-entry-overlay.mc-room-theme-adult{--mc-room-entry-a:#e9b95e;--mc-room-entry-b:#ffdf9a}
+.mc-room-entry-overlay:before{content:"";position:absolute;inset:-20%;background:linear-gradient(108deg,transparent 30%,color-mix(in srgb,var(--mc-room-entry-a) 10%,transparent) 43%,color-mix(in srgb,var(--mc-room-entry-b) 22%,transparent) 50%,transparent 65%);transform:translateX(-75%);animation:mcRoomEntrySweep 1.15s cubic-bezier(.18,.7,.25,1) both}
+.mc-room-entry-overlay:after{content:"";position:absolute;left:50%;top:50%;width:min(72vw,540px);aspect-ratio:1;border:2px solid color-mix(in srgb,var(--mc-room-entry-a) 68%,transparent);border-radius:50%;box-shadow:0 0 24px color-mix(in srgb,var(--mc-room-entry-a) 40%,transparent),inset 0 0 24px color-mix(in srgb,var(--mc-room-entry-b) 20%,transparent);transform:translate(-50%,-50%) scale(.08);opacity:0;animation:mcRoomEntryPortal 1.2s ease-out both}
+.mc-room-entry-overlay[data-style="butterfly-dreams"]:after{display:none}
+.mc-room-entry-overlay[data-style="cosmic-arrival"]:before{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--mc-room-entry-a) 20%,transparent),transparent 65%),linear-gradient(115deg,transparent 20%,rgba(255,255,255,.1),transparent 75%)}
+.mc-room-entry-overlay[data-style="crystal-wave"]:after{border-radius:24%;transform:translate(-50%,-50%) rotate(45deg) scale(.08)}
+.mc-room-entry-overlay[data-style="enchanted-garden"]:after{border-style:dashed}
+.mc-room-entry-overlay[data-style="aurora-lights"]:after{width:120vw;height:38vh;aspect-ratio:auto;border:0;border-radius:50%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--mc-room-entry-a) 32%,transparent),color-mix(in srgb,var(--mc-room-entry-b) 36%,transparent),transparent);filter:blur(18px);box-shadow:none;transform:translate(-50%,-50%) rotate(-12deg) scale(.25)}
+.mc-room-entry-particle{position:absolute;left:var(--x);top:var(--y);font-size:var(--size);line-height:1;color:var(--mc-room-entry-b);text-shadow:0 0 7px var(--mc-room-entry-a),0 0 18px var(--mc-room-entry-b);opacity:0;will-change:transform,opacity;animation:mcRoomEntryParticle 1.2s cubic-bezier(.15,.65,.25,1) var(--delay) both}
+.mc-room-entry-overlay[data-style="butterfly-dreams"] .mc-room-entry-particle{animation-name:mcRoomEntryButterfly}
+.mc-room-entry-overlay[data-style="cosmic-arrival"] .mc-room-entry-particle{animation-name:mcRoomEntryStar}
+.mc-room-entry-overlay[data-style="crystal-wave"] .mc-room-entry-particle{animation-name:mcRoomEntryCrystal}
+.mc-room-entry-overlay[data-style="enchanted-garden"] .mc-room-entry-particle{animation-name:mcRoomEntryFirefly}
+.mc-room-entry-overlay[data-style="aurora-lights"] .mc-room-entry-particle{animation-name:mcRoomEntryAurora}
+.mc-room-entry-header-glow{animation:mcRoomHeaderGlow 1.35s ease-out both!important;border-radius:9px;position:relative}
+@keyframes mcRoomEntryFade{0%,84%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes mcRoomEntrySweep{0%{transform:translateX(-85%)}100%{transform:translateX(85%)}}
+@keyframes mcRoomEntryPortal{0%{opacity:0;transform:translate(-50%,-50%) scale(.08)}28%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+@keyframes mcRoomEntryParticle{0%{opacity:0;transform:translate3d(0,28px,0) scale(.35) rotate(-20deg)}18%{opacity:1}78%{opacity:.9}100%{opacity:0;transform:translate3d(var(--dx),-110px,0) scale(1.15) rotate(65deg)}}
+@keyframes mcRoomEntryButterfly{0%{opacity:0;transform:translate3d(-35px,65px,0) rotate(-25deg) scale(.5)}18%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),-140px,0) rotate(35deg) scale(1.1)}}
+@keyframes mcRoomEntryStar{0%{opacity:0;transform:translate3d(-45px,30px,0) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),-90px,0) scale(1.35)}}
+@keyframes mcRoomEntryCrystal{0%{opacity:0;transform:translate3d(0,25px,0) rotate(0) scale(.3)}22%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),-95px,0) rotate(160deg) scale(.8)}}
+@keyframes mcRoomEntryFirefly{0%{opacity:0;transform:translate3d(0,25px,0) scale(.3)}25%{opacity:1}65%{opacity:.9;transform:translate3d(var(--dx),-65px,0) scale(1.2)}100%{opacity:0;transform:translate3d(calc(var(--dx)*1.3),-120px,0) scale(.4)}}
+@keyframes mcRoomEntryAurora{0%{opacity:0;transform:translate3d(-35px,20px,0) scaleX(.3) rotate(-20deg)}25%{opacity:.95}100%{opacity:0;transform:translate3d(var(--dx),-85px,0) scaleX(1.7) rotate(18deg)}}
+@keyframes mcRoomHeaderGlow{0%{box-shadow:0 0 0 transparent}25%{box-shadow:0 0 24px color-mix(in srgb,var(--mc-room-entry-a) 65%,transparent),0 0 8px var(--mc-room-entry-b)}100%{box-shadow:0 0 0 transparent}}
+@media(max-width:430px){.mc-room-entry-grid{gap:7px}.mc-room-entry-art{height:68px}.mc-room-entry-choice-actions{gap:4px;padding-inline:6px}.mc-room-entry-choice-actions button{font-size:10px;padding:6px 3px}}
+@media(prefers-reduced-motion:reduce){.mc-room-entry-overlay,.mc-room-entry-overlay *,.mc-room-entry-art>span,.mc-room-entry-art:before,.mc-room-entry-art:after{animation:none!important}.mc-room-entry-overlay{display:none!important}}
