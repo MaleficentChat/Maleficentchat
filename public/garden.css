@@ -46,3 +46,82 @@
 
 /* Weather effects are visual only and must never intercept planting taps. */
 .mc-garden-weather-overlay{pointer-events:none!important}
+
+
+/* Personal Garden world redesign — layered landscape, calm UI and clear touch targets */
+.mc-garden-app{background:linear-gradient(160deg,#09233a 0%,#123b50 55%,#1c4a4b 100%)!important}
+.mc-garden-head{min-height:42px;padding:8px 15px 5px!important}
+.mc-garden-head h2{font-size:clamp(16px,2.8vw,20px)!important;letter-spacing:.01em}
+.mc-garden-close{width:34px;height:34px;border-radius:50%;background:#ffffff16!important;box-shadow:0 4px 16px #0017}
+.mc-garden-tabs{padding:4px 12px 8px!important;gap:7px!important}
+.mc-garden-tabs button{border:1px solid #c4e8e52b!important;border-radius:999px!important;background:#ffffff0c!important;padding:7px 13px!important;color:#d9eee8!important;font-weight:650;transition:background .2s,border-color .2s}
+.mc-garden-tabs button.active{background:linear-gradient(135deg,#d6b66d,#9e8249)!important;border-color:#ffe6a4!important;color:#172f31!important;box-shadow:0 4px 16px #d4ae5540}
+.mc-garden-environments{padding:4px 12px 9px!important;gap:8px!important}
+.mc-garden-env{min-width:116px!important;border-radius:13px!important;background:linear-gradient(145deg,#ffffff18,#ffffff08)!important;border-color:#d5eee42b!important;padding:7px 10px!important}
+.mc-garden-env.active{background:linear-gradient(135deg,#d6b66d,#9d824b)!important;border-color:#ffe6a4!important;color:#1d3030!important}
+.mc-garden-env.active small{opacity:.8}
+.mc-garden-scene.mc-garden-world{border:0!important;border-radius:0!important;background:linear-gradient(180deg,#8fd3e7 0%,#c8e7d7 43%,#83bd83 44%,#4f8a5c 100%)!important;isolation:isolate;overflow:hidden}
+.mc-garden-world .mc-garden-sky{inset:0 0 38%;background:linear-gradient(180deg,#79c5e2 0%,#b9e2e1 76%,#d6ebd2 100%);z-index:0}
+.mc-garden-world.night .mc-garden-sky{background:linear-gradient(180deg,#182b52 0%,#536d91 76%,#9ba99a 100%)}
+.mc-garden-world .mc-garden-sun{width:58px;height:58px;right:15%;top:17%;background:radial-gradient(circle at 35% 35%,#fffbd2,#ffe58a 68%,#f3c66d);box-shadow:0 0 0 10px #fff4a51c,0 0 50px #fff1a6aa}
+.mc-garden-world .mc-garden-cloud{height:23px;width:82px;background:#ffffffb8;filter:drop-shadow(0 5px 5px #477a7730)}
+.mc-garden-world .cloud-one{left:13%;top:25%;transform:scale(1.05)}
+.mc-garden-world .cloud-two{left:55%;top:38%;transform:scale(.72);opacity:.8}
+.mc-garden-world .mc-garden-birds{position:absolute;left:42%;top:23%;color:#356f72;font-size:23px;letter-spacing:5px;opacity:.8}
+.mc-garden-world .mc-garden-distant-hill{position:absolute;z-index:1;left:-15%;right:-15%;bottom:35%;height:30%;background:linear-gradient(180deg,#9bcf9c,#75b67f);border-radius:50% 50% 0 0/80% 80% 0 0}
+.mc-garden-world .mc-garden-hills{z-index:2;left:-10%;right:-10%;bottom:28%;height:31%;background:linear-gradient(180deg,#72b878,#4e9a68);border-radius:48% 52% 0 0/60% 60% 0 0;box-shadow:inset 0 12px 25px #d7f0ad33}
+.mc-garden-world .mc-garden-ground{z-index:3;height:40%;background:linear-gradient(180deg,#70ad68 0%,#4d9257 42%,#36764c 100%)}
+.mc-garden-world .mc-garden-fence{position:absolute;z-index:3;left:0;right:0;bottom:37%;height:31px;opacity:.55;background:repeating-linear-gradient(90deg,transparent 0 20px,#e9d4a4 21px 26px,transparent 27px 43px);border-top:5px solid #d8c49a;border-bottom:4px solid #c4ae82;filter:drop-shadow(0 3px 2px #234b3b55)}
+.mc-garden-world .mc-garden-tree{position:absolute;z-index:3;bottom:40%;font-size:clamp(42px,8vw,82px);filter:drop-shadow(0 7px 5px #1d553e55);pointer-events:none}
+.mc-garden-world .tree-left{left:1%;transform:scaleX(-1)}
+.mc-garden-world .tree-right{right:2%;font-size:clamp(40px,7vw,72px)}
+.mc-garden-world .mc-garden-path{z-index:4;bottom:-17%;left:42%;width:22%;height:61%;background:linear-gradient(90deg,#b89c71,#e2c99a 48%,#b99c70);border-radius:48% 48% 0 0;transform:rotate(-5deg);box-shadow:inset 8px 0 12px #8d714d44,inset -8px 0 12px #8d714d44}
+.mc-garden-world .mc-garden-pond{position:absolute;z-index:5;left:49%;top:57%;width:12%;height:8%;border:5px solid #a9b78b;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#a5e2d8,#4d9b9d 70%,#377c83);box-shadow:0 4px 8px #1b503e66;transform:rotate(-12deg);pointer-events:none}
+.mc-garden-world .mc-garden-pond span{position:absolute;left:35%;top:-28%;font-size:20px}
+.mc-garden-world .mc-garden-pond i{position:absolute;left:62%;top:38%;width:18%;height:18%;border:1px solid #e4fff5aa;border-radius:50%}
+.mc-garden-world .mc-garden-flower-border{position:absolute;z-index:5;left:0;right:0;bottom:2%;height:24px;overflow:hidden;color:#fff4c5;text-shadow:0 2px 3px #315c39;font-size:17px;white-space:nowrap;letter-spacing:3px;pointer-events:none;opacity:.9}
+.mc-garden-world .mc-garden-butterflies{position:absolute;z-index:6;left:36%;top:36%;font-size:17px;filter:drop-shadow(0 2px 2px #315b3b55);animation:mcGardenFloat 7s ease-in-out infinite alternate;pointer-events:none}
+.mc-garden-world .mc-garden-butterflies span{display:inline-block;margin-left:80px;animation:mcGardenFloat 5s ease-in-out infinite alternate-reverse}
+.mc-garden-world .mc-garden-pot{z-index:10;width:clamp(48px,7vw,68px);height:clamp(48px,7vw,62px);filter:drop-shadow(0 6px 5px #234a315e)}
+.mc-garden-world .mc-garden-pot-soil{top:9%;left:18%;width:64%;height:25%;background:radial-gradient(ellipse,#34291e,#755139 72%,#33251b);border:2px solid #d9a56d}
+.mc-garden-world .mc-garden-pot-rim{top:15%;left:10%;width:80%;height:22%;border-radius:8px;background:linear-gradient(180deg,#f5c28a,#d18a58 60%,#a95f3c);border:1px solid #ffd4a0;box-shadow:inset 0 2px 3px #fff2d4a8,0 2px 3px #70432f55}
+.mc-garden-world .mc-garden-pot-body{top:31%;left:19%;width:62%;height:57%;background:linear-gradient(90deg,#9d5138,#d88958 38%,#bd6d48 75%,#87442f);border:1px solid #f1b58b;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+.mc-garden-world .mc-garden-pot-sparkle{position:absolute;z-index:12;top:-16%;right:0;color:#fff1b7;font-size:12px;text-shadow:0 0 8px #ffe48a;animation:mcGardenTwinkle 1.5s ease-in-out infinite alternate}
+.mc-garden-world .mc-garden-pot.empty{cursor:pointer;touch-action:manipulation}
+.mc-garden-world .mc-garden-pot.occupied{opacity:.95}
+.mc-garden-world .mc-garden-plant{z-index:13}
+.mc-garden-world .mc-garden-plant span{font-size:clamp(28px,5vw,46px);filter:drop-shadow(0 3px 3px #244b315e)}
+.mc-garden-world .mc-garden-scene-caption{z-index:15;left:14px;bottom:84px;padding:8px 12px;border:1px solid #ffffff70;border-radius:13px;background:#153e35a8;backdrop-filter:blur(8px);text-shadow:0 2px 4px #163c30}
+.mc-garden-world .mc-garden-scene-caption b{font-size:14px}
+.mc-garden-world .mc-garden-scene-caption small{text-transform:capitalize;color:#e4f3d9}
+.mc-garden-world .mc-garden-seedbar{top:10px;left:10px;right:10px;border:1px solid #f4e5bd99;border-radius:17px;background:linear-gradient(120deg,#183d37eF,#1d5148eF);box-shadow:0 8px 24px #153a3655}
+.mc-garden-world .mc-garden-seedpacket{flex-basis:72px;min-height:74px;border-radius:13px;border-color:#f6e4b55c;background:linear-gradient(160deg,#ffffff22,#ffffff0a)}
+.mc-garden-world .mc-garden-seedpacket.selected{border:2px solid #ffe69b;background:linear-gradient(160deg,#d7a94d88,#ffffff1a);box-shadow:0 0 0 3px #ffe69b25,0 0 20px #ffe49a99}
+.mc-garden-world .mc-garden-floating-hud{top:99px;right:12px;z-index:16}
+.mc-garden-world .mc-garden-floating-hud span{background:#173e36df;border-color:#f1e2bd66;box-shadow:0 3px 10px #1d4a3b44}
+.mc-garden-world .mc-garden-floating-dock{z-index:18;left:12px;right:12px;bottom:12px;padding:7px;border:1px solid #f4e4bc99;border-radius:19px;background:linear-gradient(145deg,#173d37f2,#0e302cf5);box-shadow:0 12px 30px #12382f77}
+.mc-garden-world .mc-garden-floating-dock button{border-radius:12px;color:#f8f4df;min-height:50px}
+.mc-garden-world .mc-garden-floating-dock button.is-primary{background:linear-gradient(145deg,#d9b866,#a98543);border-color:#ffe4a0;color:#26352d;box-shadow:0 4px 14px #d4b26044}
+.mc-garden-world .mc-garden-floating-dock button span{font-size:21px}
+.mc-garden-world .mc-garden-floating-dock button small{font-size:9px;font-weight:700}
+.mc-garden-world .mc-garden-placement-hint{z-index:19;bottom:78px;background:#173d37ed;border-color:#f3d78b;color:#fff6dc;box-shadow:0 5px 18px #102d2880}
+.mc-garden-world.planting .mc-garden-pot.empty{animation:mcGardenPotPulse 1.25s ease-in-out infinite alternate}
+.mc-garden-world .mc-garden-weather-overlay{z-index:14;pointer-events:none!important}
+.mc-garden-world .mc-garden-pet{z-index:13}
+@keyframes mcGardenFloat{from{transform:translateY(-5px) rotate(-5deg)}to{transform:translateY(9px) rotate(5deg)}}
+@keyframes mcGardenTwinkle{from{opacity:.3;transform:scale(.75)}to{opacity:1;transform:scale(1.18)}}
+@media(max-width:560px){
+ .mc-garden-head{padding:6px 10px 3px!important}
+ .mc-garden-tabs{padding:3px 8px 7px!important}
+ .mc-garden-environments{max-height:46px;padding:3px 8px 7px!important}
+ .mc-garden-env{min-width:105px!important}
+ .mc-garden-world .mc-garden-tree{font-size:44px;bottom:39%}
+ .mc-garden-world .mc-garden-pond{width:16%;height:7%;left:46%;top:59%}
+ .mc-garden-world .mc-garden-pot{width:48px;height:49px}
+ .mc-garden-world .mc-garden-pot small{display:none}
+ .mc-garden-world .mc-garden-floating-dock{left:7px;right:7px;bottom:7px}
+ .mc-garden-world .mc-garden-floating-dock button{min-height:48px}
+ .mc-garden-world .mc-garden-scene-caption{bottom:72px;left:8px;padding:6px 9px}
+ .mc-garden-world .mc-garden-floating-hud{top:91px;right:8px}
+}
+@media(prefers-reduced-motion:reduce){.mc-garden-world *{animation:none!important;transition:none!important}}
