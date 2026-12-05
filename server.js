@@ -4055,9 +4055,14 @@ app.post(
   async(req,res)=>{
     const u=current(req);
     const stickerId=String(req.body?.stickerId||"").trim();
-    const allowedStickerIds=new Set(Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0")));
-    if(!allowedStickerIds.has(stickerId))return res.status(400).json({error:"Unsupported sticker."});
+    const starterStickerIds=new Set(Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0")));
+    const packForSticker=(MC_STICKER_PACKS||[]).find(pack=>pack.stickers.includes(stickerId));
+    if(!starterStickerIds.has(stickerId)&&!packForSticker)return res.status(400).json({error:"Unsupported sticker."});
     try{
+      if(packForSticker){
+        const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),packForSticker.id]);
+        if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});
+      }
       const m=await getStoredRoomMessage(req.params.id);
       if(!m)return res.status(404).json({error:"Message not found"});
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
