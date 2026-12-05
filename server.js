@@ -4616,7 +4616,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   if(String(req.params.id)==="system-bot"){
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(db.settings?.aurora_controls?.privateMessages===false)return res.json({skipped:true,disabled:true});
-    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
+    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
     return res.json({messages:rows.map(r=>r.data)});
   }
   if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
@@ -4762,7 +4762,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       try{
         const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
         const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
-        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
+        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot')) ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
         const historyRows=history.rows.reverse().map(row=>{
           const raw=row.data&&typeof row.data==="object"?row.data:{};
           return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
@@ -4770,7 +4770,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
         const quotedId=String(userMessage?.replyTo||"");
         if(quotedId&&!historyById.has(quotedId)){
-          const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$2 AND data->>'from'='system-bot') LIMIT 1",[quotedId,Number(u.id)]);
+          const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$2 AND data->>'from'='system-bot')) LIMIT 1",[quotedId,Number(u.id)]);
           if(quotedQuery.rows[0]){
             const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
             historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
