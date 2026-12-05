@@ -30,6 +30,11 @@ assert.match(server,/STICKER_PACK_PURCHASE/,"Pack purchases must create a wallet
 assert.match(server,/sticker_pack_ownership/,"Permanent pack ownership must be persisted");
 assert.match(server,/alreadySelected/,"Selecting the same sticker must toggle it off");
 assert.match(server,/message:update/,"Room clients must receive reaction updates");
+const editStart=server.indexOf('app.patch("/api/messages/:id"');
+const editEnd=server.indexOf("app.delete(",editStart);
+const editRoute=server.slice(editStart,editEnd);
+assert.match(editRoute,/const updated=\{\.\.\.m,text,edited:true,editedAt:Date\.now\(\)\};/,"Editing a message must preserve its sticker reactions");
+assert.doesNotMatch(editRoute,/stickerReactions:\{\}/,"Editing a message must not erase existing sticker reactions");
 assert.match(app,/stickerReactions/,"Message renderer must display sticker reactions");
 assert.match(css,/mc-sticker-reaction/,"Sticker reaction styles must be present");
 const stickerRouteStart=server.indexOf('"/api/messages/:id/sticker-reaction"');
