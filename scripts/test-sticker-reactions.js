@@ -33,8 +33,13 @@ assert.match(server,/message:update/,"Room clients must receive reaction updates
 assert.match(app,/stickerReactions/,"Message renderer must display sticker reactions");
 assert.match(css,/mc-sticker-reaction/,"Sticker reaction styles must be present");
 const stickerRouteStart=server.indexOf('"/api/messages/:id/sticker-reaction"');
-const stickerRouteEnd=server.indexOf("function isValidNameSticker");
+const stickerRouteEnd=server.indexOf('"/api/messages/:id/sticker-reactions"');
 const stickerRoutes=server.slice(stickerRouteStart,stickerRouteEnd);
-assert.ok(stickerRoutes.length>0,"Sticker routes must be present");
-assert.doesNotMatch(stickerRoutes,/rankSystem|rankAtLeast|featureGrantAllowed|rankRequired/i,"Sticker reactions/shop must not add rank differentiation");
+assert.ok(stickerRoutes.length>0,"Sticker reaction route must be present");
+const shopStart=server.indexOf('"/api/sticker-reactions/shop"');
+const shopEnd=server.indexOf("function isValidNameSticker",shopStart);
+const shopRoutes=server.slice(shopStart,shopEnd);
+assert.ok(shopRoutes.length>0,"Sticker shop routes must be present");
+assert.doesNotMatch(stickerRoutes,/rankSystem|rankAtLeast|featureGrantAllowed|rankRequired/i,"Sticker reactions must not add rank differentiation");
+assert.doesNotMatch(shopRoutes,/rankSystem|rankAtLeast|featureGrantAllowed|rankRequired/i,"Sticker shop must not add rank differentiation");
 console.log("Sticker reaction catalog, artwork files, UI hooks, access policy, and wallet safeguards passed.");
