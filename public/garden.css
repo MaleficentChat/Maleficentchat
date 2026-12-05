@@ -351,3 +351,10 @@
 .mc-zen-cell>.mc-zen-plant small{position:absolute;z-index:4;bottom:-3px;font-size:9px;}
 .mc-zen-world.care-mode .mc-zen-cell>.mc-zen-plant{top:2%;height:78%;}
 @media(max-width:600px){.mc-zen-scroll{inset:1.5% 1% 2%;}.mc-zen-grid{width:340%;min-width:340%;gap:2.5% 2%;}.mc-zen-cell>.mc-zen-plant .mc-zen-plant-face{font-size:clamp(36px,9vw,58px);}.mc-zen-cell>.mc-zen-pot .mc-zen-pot-body{left:7%;right:7%;}.mc-zen-cell>.mc-zen-pot .mc-zen-pot-rim{left:4%;right:4%;}}
+/* Keep plant artwork inside the pot without a glass-like button panel. */
+.mc-zen-cell>.mc-zen-plant{left:45%!important;background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important;}
+.mc-zen-cell>.mc-zen-plant .mc-zen-plant-face{background:transparent!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;}
+.mc-zen-world.shovel-mode .mc-zen-cell>.mc-zen-plant{cursor:crosshair;filter:drop-shadow(0 0 8px #ffd27a);animation:mcZenWaterPulse 1s ease-in-out infinite alternate;}
+.mc-zen-world.shovel-mode .mc-zen-toolbar [data-garden-action="shovel"]{outline:3px solid #ffd27a;filter:brightness(1.2);}
+.mc-zen-harvest{position:absolute;z-index:9;left:45%;top:76%;transform:translateX(-50%);padding:3px 6px;border:1px solid #f7d47b;border-radius:7px;background:#176b3b;color:#fff;font-size:8px;font-weight:800;white-space:nowrap;box-shadow:0 2px 5px #1b2c1c88;}
+.mc-zen-harvest:active{transform:translateX(-50%) scale(.96);}
