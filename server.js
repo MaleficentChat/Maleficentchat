@@ -717,6 +717,7 @@ function safeUser(u){
     profileMusicTitle:u.profileMusicTitle||"",
     profileMusicUrl:u.profileMusicUrl||"",
     accountInsects:{enabled:!!u.accountInsects?.enabled,selected:Array.isArray(u.accountInsects?.selected)?u.accountInsects.selected.filter(x=>["moth","butterfly","dragonfly","firefly","bee","cricket","spider","mosquito"].includes(x)):[]},
+    roomEntryEffects:{enabled:u.roomEntryEffects?.enabled!==false,style:["royal-portal","butterfly-dreams","cosmic-arrival","crystal-wave","enchanted-garden","aurora-lights"].includes(u.roomEntryEffects?.style)?u.roomEntryEffects.style:"royal-portal"},
     badge:u.badge||"",
     equippedCosmetics:Array.isArray(u.equippedCosmetics)?u.equippedCosmetics.map(x=>({id:x.id,name:x.name,category:x.category,icon:x.icon,description:x.description})):[],
     verified:!!u.verified,
@@ -8303,6 +8304,18 @@ app.put('/api/settings',auth,(req,res)=>{
   if(req.body.status && ['online','offline','away','busy','invisible'].includes(req.body.status)) u.status=req.body.status;
   if(req.body.statusText!==undefined) u.statusText=cleanText(req.body.statusText).slice(0,120);
   save(); io.emit('presence'); res.json({ok:true,settings:u.settings,status:u.status,statusText:u.statusText});
+});
+
+
+app.put('/api/me/room-entry-effects',auth,(req,res)=>{
+  const u=current(req);
+  const allowed=new Set(['royal-portal','butterfly-dreams','cosmic-arrival','crystal-wave','enchanted-garden','aurora-lights']);
+  const style=String(req.body?.style||'royal-portal');
+  if(!allowed.has(style))return res.status(400).json({error:'Choose a valid room-entry animation.'});
+  u.roomEntryEffects={enabled:req.body?.enabled!==false,style};
+  u.profile_data={...(u.profile_data||{}),roomEntryEffects:u.roomEntryEffects};
+  save();
+  res.json({ok:true,roomEntryEffects:u.roomEntryEffects});
 });
 
 app.put('/api/profile',auth,(req,res)=>{
