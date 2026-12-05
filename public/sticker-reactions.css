@@ -43,3 +43,16 @@
 .mc-sticker-shop-tools input{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
 .mc-sticker-shop-tools input,.mc-sticker-shop-tools select{height:32px;border:1px solid rgba(130,180,240,.25);border-radius:8px;padding:0 8px;background:rgba(9,24,52,.8);color:inherit;font:inherit;font-size:11px}
 .mc-sticker-shop-tools select{min-width:0;width:100%}
+
+.mc-sticker-pack-actions{display:flex;gap:6px;margin-top:8px}
+.mc-sticker-pack-actions button{flex:1;min-width:0}
+.mc-sticker-pack-actions button:first-child{background:rgba(100,160,220,.18);border:1px solid rgba(130,190,255,.3);color:inherit}
+.mc-sticker-confirm{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(242,198,109,.45);border-radius:10px;background:rgba(21,43,69,.98);font-size:12px}
+.mc-sticker-confirm>span{opacity:.8}
+.mc-sticker-confirm>div{display:flex;gap:6px;margin-top:3px}
+.mc-sticker-confirm button{flex:1;min-height:32px;border:0;border-radius:8px;font-weight:700}
+.mc-sticker-confirm [data-cancel]{background:#ffffff16;color:inherit}
+.mc-sticker-pack-preview{display:flex;flex-direction:column;gap:10px}
+.mc-sticker-preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc-sticker-preview-grid span{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ffffff20;border-radius:12px;background:rgba(50,100,150,.18);font-size:30px}
+.mc-sticker-pack-preview small{opacity:.7}
