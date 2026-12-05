@@ -6727,10 +6727,10 @@ async function ensureNameStickerSchema(){
 }
 
 const MC_STICKER_PACKS=[
- {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,stickers:Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0"))},
- {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
- {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
- {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
+ {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0"))},
+ {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:false,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
+ {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:false,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
+ {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:false,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
 ];
 async function ensureStickerReactionShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
@@ -6746,6 +6746,7 @@ app.get("/api/sticker-reactions/shop",auth,async(req,res)=>{
 app.post("/api/sticker-reactions/shop/purchase",auth,async(req,res)=>{
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
+ if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
  const client=await pool.connect();let balance=0;
  try{
   await client.query("BEGIN");
