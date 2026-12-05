@@ -5175,7 +5175,7 @@ async function openQuickUserCard(id){
     <p>${esc(user.age?user.age+" years":(user.dateOfBirth?"Member":""))}${user.gender?" · "+esc(user.gender):""}</p>${countryFlag?`<div class="quick-user-flag">${esc(countryFlag)}</div>`:""}
     <small>@${esc(user.username)}</small></div>
     <button class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>
-    ${user.isAuroraBot?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
+    ${(user.isAuroraBot||user.isDiavalBot)?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with '+(user.isDiavalBot?'Diaval':'Aurora')+'</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
   </div>`);
   mcGetById('quickViewProfile')?.addEventListener('click',()=>{openUser(user.id)});
   mcGetById('quickPrivate')?.addEventListener('click',()=>{closeModal();openDM(user.id)});
