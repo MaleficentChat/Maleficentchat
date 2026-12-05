@@ -4080,6 +4080,35 @@ app.post(
   }
 );
 
+
+app.get(
+  "/api/messages/:id/sticker-reactions",
+  auth,
+  async(req,res)=>{
+    const u=current(req);
+    try{
+      const m=await getStoredRoomMessage(req.params.id);
+      if(!m)return res.status(404).json({error:"Message not found"});
+      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
+      if(!room)return res.status(404).json({error:"Room not found"});
+      if(!requirePrivateRoomAccess(req,res,room,u))return;
+      const groups=Object.entries(m.stickerReactions||{}).map(([stickerId,ids])=>({
+        stickerId,
+        users:(Array.isArray(ids)?ids:[]).map(id=>db.users.find(person=>String(person.id)===String(id))).filter(Boolean).map(person=>({
+          id:String(person.id),
+          displayName:String(person.displayName||person.name||person.username||"Member"),
+          username:String(person.username||"")
+        }))
+      })).filter(group=>group.users.length);
+      res.set("Cache-Control","no-store");
+      res.json({groups});
+    }catch(error){
+      console.error("Sticker reaction list failed:",error);
+      res.status(500).json({error:"Could not load sticker reactions."});
+    }
+  }
+);
+
 app.post(
   "/api/messages/:id/pin",
   auth,
