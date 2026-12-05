@@ -8679,6 +8679,17 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   log(actor,'AURORA_PROFILE_UPDATED','Aurora',{fields:Object.keys(body)});
   res.json({ok:true,profile});
 });
+app.patch('/api/staff/diaval-profile',auth,(req,res)=>{
+  const actor=current(req);
+  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});
+  const body=req.body||{},profile=db.settings.diaval_profile||{};
+  if(Object.prototype.hasOwnProperty.call(body,'displayName'))profile.displayName=cleanText(String(body.displayName??'')).trim().slice(0,60)||'Diaval';
+  if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);
+  profile.createdAt=profile.createdAt||Date.now();
+  db.settings.diaval_profile=profile;save();
+  log(actor,'DIAVAL_PROFILE_UPDATED','Diaval',{fields:Object.keys(body)});
+  res.json({ok:true,profile});
+});
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   const actorRank=rankSystem.normalize(actor.rank);
