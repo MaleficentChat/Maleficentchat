@@ -4785,7 +4785,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
     if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
     if(isGreeting){
-      const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
+      const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>$2=$3 ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id),"from",isDiaval?"diaval-bot":"system-bot"]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
     }
     let userMessage=null;
@@ -4812,7 +4812,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
           const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL AND data->>'to'=$3) OR (sender_id IS NULL AND receiver_id=$2 AND data->>'from'=$3)) LIMIT 1",[quotedId,Number(u.id),isDiaval?"diaval-bot":"system-bot"]);
           if(quotedQuery.rows[0]){
             const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
-            historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
+            historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?(isDiaval?"diaval-bot":"system-bot"):String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
           }
         }
         const chatMessages=historyRows.map(m=>{
@@ -4857,6 +4857,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
+  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
