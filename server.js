@@ -4983,6 +4983,20 @@ async function auroraHandleMemoryCommand(user,messageText){
 
 async function auroraCallMemoryAI(systemPrompt,userPrompt){const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||'').trim();if(!key)return '';const endpoint=String(process.env.AI_COMPANION_API_URL||'https://generativelanguage.googleapis.com/v1beta').trim(),model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-flash-lite').trim(),url=new URL(endpoint);let headers={'Content-Type':'application/json'},payload,requestUrl=endpoint;const gemini=url.hostname==='generativelanguage.googleapis.com'&&!url.pathname.includes('/openai');if(gemini){const version=url.pathname.includes('/v1beta')?'/v1beta':(url.pathname.includes('/v1')?'/v1':'/v1beta');url.pathname=version+'/models/'+encodeURIComponent(model)+':generateContent';url.search='';url.hash='';requestUrl=url.toString();headers['x-goog-api-key']=key;payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:'user',parts:[{text:String(userPrompt||'').slice(0,3500)}]}],generationConfig:{temperature:0,maxOutputTokens:500,responseMimeType:'application/json'}};}else{headers.Authorization='Bearer '+key;payload={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:String(userPrompt||'').slice(0,3500)}],temperature:0,max_tokens:500,response_format:{type:'json_object'}};}const response=await fetch(requestUrl,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error('AI provider HTTP '+response.status);const result=await response.json();return String(gemini?(result.candidates&&result.candidates[0]&&result.candidates[0].content&&result.candidates[0].content.parts||[]).map(x=>x.text||'').join(''):(result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content||'')).trim();}
 async function auroraLearnFromMessage(message,user,room=null,sourceType='room'){try{const raw=String(message&&message.text||'').trim();if(raw.length<12||message.deleted||message.anonymous||message.system||message.isBot||message.attachment)return;if(!/(maleficent chat|\bmc\b|site|website|room|feature|rank|permission|aurora|announcement|bug|error|fix|setting|moderation|staff|developer|owner|premium|emerald|verified|vip|remember|learn|keep in mind)/i.test(raw))return;if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(raw))return;const requestedScope=rankSystem.normalize(user?.rank||'MEMBER'),scope=room?auroraMemoryScopeForRoom(room):(Number.isInteger(rankOrder[requestedScope])?requestedScope:'OWNER');const prompt='Source: '+sourceType+'; visibility: '+scope+'; message: '+raw.slice(0,1400)+'\nExtract only explicit durable MC facts: confirmed features, rules, rank permissions, approved decisions, troubleshooting fixes, configuration. Never store personal details, secrets, private interpersonal content, speculation, unapproved suggestions, temporary chatter, or raw transcripts. Return JSON {"facts":[{"title":"...","content":"standalone fact","category":"feature|policy|rank|decision|troubleshooting|configuration","confidence":0.0}]}; empty array if none.';const output=await auroraCallMemoryAI('You are a conservative site-knowledge curator. JSON only; never infer personal data.',prompt);if(!output)return;let data;try{data=JSON.parse(output.replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim());}catch{return;}await ensureAuroraMemoryTable();for(const fact of (Array.isArray(data.facts)?data.facts:[]).slice(0,4)){const title=String(fact.title||'').trim().slice(0,120),content=String(fact.content||'').trim().slice(0,900),confidence=Number(fact.confidence)||0;if(title.length<4||content.length<20||confidence<0.72||/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))continue;const category=['feature','policy','rank','decision','troubleshooting','configuration'].includes(fact.category)?fact.category:'site_knowledge',fp=auroraMemoryFingerprint(title,content);await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[scope,title,fp]);await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,source_room_id,source_message_id,fingerprint,confidence,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(fingerprint,visibility_rank) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=GREATEST(aurora_memories.confidence,EXCLUDED.confidence)",[title,content,category,scope,sourceType,room?Number(room.id):null,String(message.id||'').slice(0,160),fp,Math.min(1,confidence),Number(user.id)||null]);}}catch(e){console.warn('Aurora memory learning skipped:',e.message||e);}}
+async function auroraRecordVerifiedFeatureConfiguration(actor,sourceType='site_configuration'){
+  try{
+    await ensureAuroraMemoryTable();
+    const rank='OWNER';
+    const grants=db.settings?.feature_grants&&typeof db.settings.feature_grants==='object'?db.settings.feature_grants:{};
+    const permissions=db.featurePermissions&&typeof db.featurePermissions==='object'?db.featurePermissions:{};
+    const grantLines=Object.entries(grants).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+(Array.isArray(value)?value.map(x=>rankSystem.normalize(x)).join(', ')||'disabled':'configured'));
+    const permissionLines=Object.entries(permissions).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+String(value));
+    const content='Verified live MC feature access configuration. Feature grants: '+(grantLines.join('; ')||'No explicit feature grants configured')+'. Feature permission thresholds: '+(permissionLines.join('; ')||'No feature permission thresholds recorded')+'. This is an owner/developer-only configuration snapshot; it describes live saved settings, not proposed changes.';
+    const title='Current MC feature access configuration',fingerprint=auroraMemoryFingerprint(title,content);
+    await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[rank,title,fingerprint]);
+    await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'configuration',$3,$4,$5,1,$6) ON CONFLICT(fingerprint,visibility_rank) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=1",[title,content,rank,sourceType,fingerprint,Number(actor?.id)||null]);
+  }catch(error){console.warn('Aurora verified configuration sync skipped:',error.message||error);}
+}
 async function auroraGenerateRoomReply(user, room, promptText){
   const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
   const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
@@ -7219,6 +7233,7 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     }
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
+    auroraRecordVerifiedFeatureConfiguration(current(req),'feature_grant_change').catch(()=>{});
   }
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
   db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
@@ -7285,7 +7300,7 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   try{
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(staged)]);
     db.settings.feature_grants=staged;
-    const actor=current(req);log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:staged[key]||[]}))});
+    const actor=current(req);auroraRecordVerifiedFeatureConfiguration(actor,'feature_grant_change').catch(()=>{});log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:staged[key]||[]}))});
     res.json({ok:true,grants:staged});
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
@@ -7307,12 +7322,14 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
     stagedFeatureGrants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
+    auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
     return res.json({ok:true,key,featureGrants:stagedFeatureGrants});
   }
   if(!f) return res.status(404).json({error:'Feature control not found'});
   if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
   db.featurePermissions[key]=r;
   save();
+  auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
   log(current(req),'FEATURE_PERMISSION_CHANGE',key,{rank:r});
   res.json({ok:true,key,rank:r,permissions:db.featurePermissions});
 });
@@ -9124,6 +9141,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
+    await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND source_type='announcement' AND source_message_id=$1",[String(req.params.announcementId)]).catch(()=>{});
     r.announcements=(r.announcements||[]).filter(item=>String(item.id)!==String(req.params.announcementId));
     r.announcement=r.announcements[0]?.text||'';
     io.to('room:'+r.id).emit('room:announcement-delete',{id:String(req.params.announcementId),roomId:String(r.id)});
