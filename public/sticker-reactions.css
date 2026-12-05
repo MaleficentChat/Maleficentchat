@@ -36,3 +36,10 @@
 .mc-sticker-pack button:disabled{opacity:.5}
 .mc-sticker-rarity{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .rarity-common{color:#b9c4d2}.rarity-rare{color:#6fc6ff}.rarity-epic{color:#c89bff}.rarity-legendary{color:#f2c66d}
+
+.mc-sticker-shop-featured{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:10px;background:linear-gradient(105deg,rgba(36,107,190,.28),rgba(185,145,65,.16));border:1px solid rgba(115,170,255,.24);font-size:12px}
+.mc-sticker-shop-featured span{font-size:11px;opacity:.72}
+.mc-sticker-shop-tools{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mc-sticker-shop-tools input{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
+.mc-sticker-shop-tools input,.mc-sticker-shop-tools select{height:32px;border:1px solid rgba(130,180,240,.25);border-radius:8px;padding:0 8px;background:rgba(9,24,52,.8);color:inherit;font:inherit;font-size:11px}
+.mc-sticker-shop-tools select{min-width:0;width:100%}
