@@ -6727,7 +6727,7 @@ async function ensureNameStickerSchema(){
 }
 
 const MC_STICKER_PACKS=[
- {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0"))},
+ {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:false,stickers:Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0"))},
  {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:false,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
  {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:false,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
  {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:false,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
