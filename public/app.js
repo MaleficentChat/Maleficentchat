@@ -7144,6 +7144,7 @@ function openProfileEditMenu(targetUser=null){
   const canViewAccount=self||canFeature('manage_staff_accounts');
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot;
+  const isDiavalTarget=!self&&!!user.isDiavalBot;
   const isMalBotTarget=!self&&!!user.isMalBot;
   const sections=isMalBotTarget?[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture',show:true},
@@ -7161,6 +7162,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
+    {id:'editDiavalAbout',icon:'📝',title:'Edit About Me',desc:'Edit Diaval’s guide profile bio',show:isDiavalTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
@@ -7177,6 +7179,7 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
   mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)));
   mcGetById('editAuroraAbout')?.addEventListener('click',()=>openAuroraAboutEditor(user));
+  mcGetById('editDiavalAbout')?.addEventListener('click',()=>openDiavalAboutEditor(user));
   mcGetById('editMalBotAbout')?.addEventListener('click',()=>openMalBotAboutEditor(user));
   mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
   mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
@@ -7185,6 +7188,7 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
   mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
 }
+function openDiavalAboutEditor(user){modal(`<div class="profile-edit-menu"><h2>📝 Edit Diaval About Me</h2><label>About Me / Bio<textarea id="diavalProfileBio" maxlength="500" placeholder="Describe Diaval’s role as the MC guide…">${esc(user.bio||'')}</textarea></label><button class="primary" id="diavalProfileSave">Save About Me</button></div>`);addProfileEditPanelClose();mcGetById('diavalProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('diavalProfileSave');button.disabled=true;try{await api('/api/staff/diaval-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('diavalProfileBio')?.value})});toast('Diaval About Me saved.');closeModal();openUser('diaval-bot');}catch(error){toast(error.message||'Could not save Diaval About Me.');}finally{button.disabled=false;}});}
 async function pickMalBotMediaUpload(kind){const picker=document.createElement('input');picker.type='file';picker.accept=kind==='avatar'?'image/png,image/jpeg,image/gif,image/webp,image/avif':'.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*';picker.style.display='none';document.body.appendChild(picker);picker.onchange=async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;if(kind==='music'&&file.size>15*1024*1024){toast('Profile music must be 15 MB or smaller.');return;}const fd=new FormData();fd.append('file',file);try{const r=await api('/api/staff/malbot-media/'+kind,{method:'POST',body:fd,uploadProgress:true});Object.assign(user||{},kind==='avatar'?{avatar:r.profile?.avatar||''}:{profileMusicTitle:r.profile?.profileMusicTitle||'',profileMusicUrl:r.profile?.profileMusicUrl||''});closeModal();await openUser('mal-bot');toast(kind==='avatar'?'Mal Bot profile picture updated.':'Mal Bot profile music uploaded.');}catch(error){toast(error.message||'Upload failed.');}};picker.click();}
 async function removeMalBotMedia(kind){if(!confirm('Remove Mal Bot '+(kind==='avatar'?'profile picture':'profile music')+'?'))return;try{await api('/api/staff/malbot-media/'+kind,{method:'DELETE'});toast('Mal Bot '+kind+' removed.');closeModal();openUser('mal-bot');}catch(error){toast(error.message||'Could not remove Mal Bot media.');}}
 function openMalBotProfileMusicMenu(user){const hasMusic=!!user?.profileMusicUrl;modal(`<div class="profile-edit-menu"><h2>🎵 Mal Bot Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="malBotMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace Mal Bot’s profile music</small><strong>›</strong></button>${hasMusic?'<button class="settings-row danger-row" id="malBotMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear Mal Bot’s current music</small><strong>›</strong></button>':''}</div></div>`);addProfileEditPanelClose();mcGetById('malBotMusicUpload')?.addEventListener('click',()=>pickMalBotMediaUpload('music'));mcGetById('malBotMusicRemove')?.addEventListener('click',()=>removeMalBotMedia('music'));}
