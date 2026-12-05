@@ -125,3 +125,34 @@
  .mc-garden-world .mc-garden-floating-hud{top:91px;right:8px}
 }
 @media(prefers-reduced-motion:reduce){.mc-garden-world *{animation:none!important;transition:none!important}}
+
+/* Five-tier backyard planting stand redesign */
+.mc-garden-world{min-height:690px!important;overflow:hidden!important;background:linear-gradient(180deg,#a9ddf2 0%,#d8f0d9 43%,#78b96e 44%,#4f8e4e 100%)!important}
+.mc-garden-world .mc-garden-sky{height:44%!important;background:linear-gradient(180deg,#8bd0ef,#d6eff2)!important}
+.mc-garden-world .mc-garden-distant-hill{top:30%!important}
+.mc-garden-world .mc-garden-hills{top:36%!important}
+.mc-garden-world .mc-garden-fence{top:34%!important;height:25%!important;opacity:.9}
+.mc-garden-world .mc-garden-ground{top:51%!important;height:49%!important;background:linear-gradient(180deg,#79b96b,#3f8248)!important}
+.mc-garden-backyard-sign{position:absolute;z-index:7;top:28%;left:50%;transform:translateX(-50%);padding:5px 14px;border:2px solid #9b7045;border-radius:7px;background:#f4dfad;color:#6a4a2b;font:700 10px/1.3 Georgia,serif;letter-spacing:1px;white-space:nowrap;box-shadow:0 3px 0 #795334}
+.mc-garden-stand{position:absolute;z-index:8;left:50%;top:32%;width:min(76%,520px);height:58%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 8px 5px rgba(35,61,31,.24))}
+.mc-garden-stand-post{position:absolute;top:0;bottom:0;width:13px;border:2px solid #70421f;border-radius:7px;background:linear-gradient(90deg,#8b552c,#c68a4c 45%,#885027);box-shadow:inset 2px 0 rgba(255,255,255,.22)}
+.mc-garden-stand-post.left{left:5%}.mc-garden-stand-post.right{right:5%}
+.mc-garden-tier{position:absolute;left:3%;right:3%;height:0;z-index:1}
+.mc-garden-tier-board{position:absolute;left:0;right:0;top:0;height:13px;border:2px solid #704321;border-radius:5px;background:linear-gradient(180deg,#d39a5d,#9a5e30 65%,#704321);box-shadow:0 5px 0 rgba(66,43,25,.28),inset 0 2px rgba(255,255,255,.24)}
+.mc-garden-tier-bracket{position:absolute;top:4px;width:10px;height:20px;border:2px solid #80502b;border-top:0;background:#a66d3d}
+.mc-garden-tier-bracket.left{left:7%}.mc-garden-tier-bracket.right{right:7%}
+.mc-garden-tier-number{position:absolute;left:-18px;top:-7px;color:#fff1cf;font:bold 10px Georgia,serif;text-shadow:0 1px 3px #294d29}
+.mc-garden-pot{z-index:12!important;width:clamp(34px,7vw,48px)!important;height:clamp(35px,7vw,49px)!important;transform:translate(-50%,-76%)!important;pointer-events:auto!important;touch-action:manipulation!important}
+.mc-garden-pot .mc-garden-pot-body{background:linear-gradient(90deg,#a94f2d,#df8953 48%,#a94f2d)!important;border-color:#874326!important}
+.mc-garden-pot.empty{filter:drop-shadow(0 2px 2px rgba(44,35,20,.2))}
+.mc-garden-world.planting .mc-garden-pot.empty{outline:2px solid rgba(255,232,135,.95);outline-offset:3px;animation:mcPotReady 1.5s ease-in-out infinite}
+@keyframes mcPotReady{50%{filter:drop-shadow(0 0 9px rgba(255,233,125,.95))}}
+.mc-garden-plant{z-index:14!important;transform:translate(-50%,-100%)!important}
+.mc-garden-pet-ground{position:absolute;z-index:9;left:5%;bottom:13%;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(35,48,25,.2))}
+.mc-garden-pet-ground .mc-garden-pet{position:static!important;display:block;font-size:clamp(30px,7vw,48px);animation:mcGardenPetIdle 2.8s ease-in-out infinite}
+.mc-garden-pet-ground small{padding:2px 7px;border-radius:8px;background:rgba(255,246,216,.88);color:#65462e;font-size:9px;font-weight:700}
+@keyframes mcGardenPetIdle{50%{transform:translateY(-4px)}}
+.mc-garden-world .mc-garden-seedbar{z-index:24!important}
+.mc-garden-world .mc-garden-floating-dock{z-index:25!important}
+.mc-garden-world .mc-garden-weather-overlay{pointer-events:none!important}
+@media(max-width:600px){.mc-garden-world{min-height:680px!important}.mc-garden-stand{width:88%;top:34%;height:54%}.mc-garden-backyard-sign{top:30%;font-size:8px}.mc-garden-tier-board{height:11px}.mc-garden-pot{width:35px!important;height:37px!important}.mc-garden-pet-ground{left:2%;bottom:15%}}
