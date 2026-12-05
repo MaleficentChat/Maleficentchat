@@ -655,6 +655,27 @@ function buildDiavalAccessContext(user){
     restrictedTerms:[...new Set(restrictedTerms)]
   };
 }
+function buildDiavalSiteKnowledge(user){
+  const age=Number(user?.age||user?.birthAge||0);
+  const publicRooms=(Array.isArray(db.rooms)?db.rooms:[])
+    .filter(room=>room&&room.is_public!==false&&!room.password&&!room.is_private)
+    .filter(room=>{
+      const min=Number(room.min_age||0),max=Number(room.max_age||0);
+      return (!min||!age||age>=min)&&(!max||!age||age<=max);
+    })
+    .map(room=>({name:String(room.name||"").trim(),description:String(room.description||"").trim(),category:String(room.category||"").trim()}))
+    .filter(room=>room.name)
+    .slice(0,60);
+  const roomText=publicRooms.length?publicRooms.map(room=>"- "+room.name+(room.description?" — "+room.description:"")+(room.category?" ["+room.category+"]":"")).join("\\n"):"The live public room directory is not currently available in server context; do not invent room names.";
+  return [
+    "VERIFIED MC SITE KNOWLEDGE:",
+    "The MC rank ladder, from lowest to highest, is User → VIP → Verified → Premium → Emerald → Mod → Admin → Super Admin → Elite → Guardian → CoOwner → Owner → Developer.",
+    "User is the standard member rank. VIP, Verified, Premium, and Emerald are member tiers. Mod, Admin, Super Admin, Elite, Guardian, CoOwner, and Owner are staff/leadership tiers. Developer is the technical platform role.",
+    "When asked what ranks are, explain this ladder and the broad tier distinctions. Explain permissions only for the logged-in user's own rank and only when explicitly present in the server-verified access allowlist. Do not list other ranks' tools or permissions.",
+    "The default community rooms are Teen Chat (for members aged 19 and under) and Adult Chat (for members aged 20 and above). Additional room names below come from the live public room records; describe only these rooms and do not invent other room categories.",
+    "Live public rooms visible in the current server data:\\n"+roomText
+  ].join("\\n");
+}
 function diavalReplyMentionsRestrictedFeature(reply,restrictedTerms){
   const normalized=String(reply||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   return (restrictedTerms||[]).some(term=>{
