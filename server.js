@@ -3861,6 +3861,25 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   roomDelivery.emit("message",m);
   res.json({message:m,autoMuted});
 
+  setImmediate(()=>{
+    if(!anonymousMode && db.settings?.aurora_controls?.mainChat!==false){
+      const quotedId=String(m.replyTo||"");
+      const auroraMention=/(?:^|[.!?]\\s|,\\s)(?:hey\\s+|hi\\s+|hello\\s+|yo\\s+)?@?aurora\\b/i.test(String(text||"")) || /@aurora\\b/i.test(String(text||"")) || /\\b(?:hey|hi|hello|yo)\\s+@?aurora\\b/i.test(String(text||"")) || /,\\s*@?aurora\\s*[.!?]*$/i.test(String(text||""));
+      const runAurora=async()=>{
+        let quotedAurora=null;
+        if(quotedId){
+          const quoted=await getStoredRoomMessage(quotedId);
+          if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
+        }
+        if(auroraMention||quotedAurora){
+          let auroraPrompt=String(text||"").trim();
+          if(quotedAurora)auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
+          if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+        }
+      };
+      runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
+    }
+  });
   setImmediate(async()=>{
     try{
       if(!anonymousMode)auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
@@ -3905,26 +3924,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
       }
       const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\\s+([\\s\\S]*))?/i);
-      // Aurora only joins when directly mentioned or when a member replies/quotes her.
-      // Ordinary room messages and quotes of other members must not trigger her.
-      if(!anonymousMode){
-        const quotedId=String(m.replyTo||"");
-
-          // Aurora only joins when directly mentioned or when a member replies/quotes her.
-        try{
-          const auroraMention=/(?:^|[.!?]\\s|,\\s)(?:hey\\s+|hi\\s+|hello\\s+|yo\\s+)?@?aurora\\b/i.test(String(text||"")) || /@aurora\\b/i.test(String(text||"")) || /\\b(?:hey|hi|hello|yo)\\s+@?aurora\\b/i.test(String(text||"")) || /,\\s*@?aurora\\s*[.!?]*$/i.test(String(text||""));
-          let quotedAurora=null;
-          if(quotedId){
-            const quoted=await getStoredRoomMessage(quotedId);
-            if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
-          }
-          if(auroraMention||quotedAurora){
-            let auroraPrompt=String(text||"").trim();
-            if(quotedAurora)auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
-            if(auroraPrompt&&(db.settings?.aurora_controls?.mainChat!==false))await auroraRoomAIReply(u,r,auroraPrompt);
-          }
-        }catch(auroraError){console.error("Aurora main-chat trigger failed:",auroraError?.message||auroraError);}
-      }
       if(botMention && !/^Aurora$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
         const botRow=bq.rows[0];
