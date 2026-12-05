@@ -32,7 +32,9 @@ assert.match(server,/alreadySelected/,"Selecting the same sticker must toggle it
 assert.match(server,/message:update/,"Room clients must receive reaction updates");
 assert.match(app,/stickerReactions/,"Message renderer must display sticker reactions");
 assert.match(css,/mc-sticker-reaction/,"Sticker reaction styles must be present");
-const stickerRoutes=server.slice(server.indexOf('app.post("/api/messages/:id/sticker-reaction"'),server.indexOf("function isValidNameSticker"));
+const stickerRouteStart=server.indexOf('"/api/messages/:id/sticker-reaction"');
+const stickerRouteEnd=server.indexOf("function isValidNameSticker");
+const stickerRoutes=server.slice(stickerRouteStart,stickerRouteEnd);
 assert.ok(stickerRoutes.length>0,"Sticker routes must be present");
 assert.doesNotMatch(stickerRoutes,/rankSystem|rankAtLeast|featureGrantAllowed|rankRequired/i,"Sticker reactions/shop must not add rank differentiation");
 console.log("Sticker reaction catalog, artwork files, UI hooks, access policy, and wallet safeguards passed.");
