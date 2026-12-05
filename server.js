@@ -6586,6 +6586,7 @@ app.get('/api/moments/:id/views',auth,async(req,res)=>{
     res.json({views:result.rows.map(row=>({id:String(row.id),username:row.username,displayName:row.display_name||row.username,avatar:row.avatar||'',viewedAt:row.viewed_at}))});
   }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
 });
+setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC Moments cleanup failed:',error?.message||error)),5*60*1000);
 app.delete('/api/moments/:id',auth,async(req,res)=>{
   const viewer=current(req);
   try{
