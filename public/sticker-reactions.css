@@ -2,7 +2,8 @@
 .mc-sticker-reactions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0 0 2px}
 .mc-sticker-reaction{display:inline-flex;align-items:center;gap:4px;min-width:38px;padding:3px 7px;border:1px solid rgba(120,180,255,.22);border-radius:18px;background:rgba(30,65,105,.24);color:inherit;cursor:pointer}
 .mc-sticker-reaction.is-own{border-color:rgba(95,190,255,.85);background:rgba(35,125,195,.22)}
-.mc-sticker-glyph{font-size:20px;line-height:1.1;animation:mcStickerPop .38s ease-out both}
+.mc-sticker-glyph{font-size:20px;line-height:1.1}
+.mc-sticker-reaction.is-new .mc-sticker-glyph{animation:mcStickerPop .38s ease-out both}
 .mc-sticker-count{font-size:11px;opacity:.85}
 .mc-sticker-view-all{border:0;background:transparent;color:var(--accent,#8bcaff);font-size:11px}
 @keyframes mcStickerPop{0%{transform:scale(.5);opacity:0}65%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
@@ -56,3 +57,7 @@
 .mc-sticker-preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mc-sticker-preview-grid span{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ffffff20;border-radius:12px;background:rgba(50,100,150,.18);font-size:30px}
 .mc-sticker-pack-preview small{opacity:.7}
+
+.mc-sticker-remove-effect{position:absolute;z-index:3;pointer-events:none;color:#ffe3a3;font-size:18px;letter-spacing:5px;animation:mcStickerVanish .42s ease-out both}
+@keyframes mcStickerVanish{0%{opacity:1;transform:translate(0,0) scale(.8)}100%{opacity:0;transform:translate(12px,-13px) scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.mc-sticker-reaction.is-new .mc-sticker-glyph,.mc-sticker-remove-effect{animation:none!important}}
