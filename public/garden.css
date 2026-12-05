@@ -155,4 +155,12 @@
 .mc-garden-world .mc-garden-seedbar{z-index:24!important}
 .mc-garden-world .mc-garden-floating-dock{z-index:25!important}
 .mc-garden-world .mc-garden-weather-overlay{pointer-events:none!important}
-@media(max-width:600px){.mc-garden-world{min-height:680px!important}.mc-garden-stand{width:88%;top:34%;height:54%}.mc-garden-backyard-sign{top:30%;font-size:8px}.mc-garden-tier-board{height:11px}.mc-garden-pot{width:35px!important;height:37px!important}.mc-garden-pet-ground{left:2%;bottom:15%}}
+@media(max-width:600px){.mc-garden-stand{width:88%;top:34%;height:54%}.mc-garden-backyard-sign{top:30%;font-size:8px}.mc-garden-tier-board{height:11px}.mc-garden-pot{width:35px!important;height:37px!important}.mc-garden-pet-ground{left:2%;bottom:15%}}
+
+/* Mobile viewport fit: keep the full garden and controls visible. */
+.mc-garden-app{height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+.mc-garden-content{min-height:0!important;height:100%!important}
+.mc-garden-world{min-height:0!important;height:100%!important;max-height:100%!important;flex:1 1 0!important}
+.mc-garden-world .mc-garden-floating-dock{bottom:max(7px,env(safe-area-inset-bottom,0px))!important}
+@media(max-width:600px){.mc-garden-app{height:100dvh!important;max-height:100dvh!important}.mc-garden-content{flex:1 1 0!important}.mc-garden-world{min-height:0!important;height:100%!important;flex:1 1 0!important}.mc-garden-world .mc-garden-seedbar{top:7px!important;left:7px!important;right:7px!important}.mc-garden-world .mc-garden-floating-hud{top:91px!important}.mc-garden-world .mc-garden-floating-dock{left:6px!important;right:6px!important;bottom:max(6px,env(safe-area-inset-bottom,0px))!important}.mc-garden-world .mc-garden-floating-dock button{min-height:44px!important}}
+@media(max-height:700px) and (max-width:600px){.mc-garden-head{padding-top:5px!important}.mc-garden-tabs{padding-top:2px!important;padding-bottom:4px!important}.mc-garden-environments{max-height:42px!important}.mc-garden-env{min-width:100px!important;padding:4px 7px!important}.mc-garden-stand{top:36%;height:52%}.mc-garden-world .mc-garden-floating-hud{top:82px!important}.mc-garden-world .mc-garden-seedpacket{min-height:64px!important}}
