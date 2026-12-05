@@ -25,3 +25,16 @@
 .mc-garden-actions{display:none!important}.mc-garden-subgrid,.mc-garden-note{display:none!important}.mc-garden-app.photo-mode .mc-garden-scene{height:auto!important}
 @media(max-width:560px){.modal:has(.mc-garden-app) .modal-card{width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:0!important;border-radius:0!important}.mc-garden-head{padding:7px 10px 3px!important}.mc-garden-tabs{padding:3px 8px 7px!important}.mc-garden-scene-caption{bottom:72px}.mc-garden-seedbar{top:8px;left:7px;right:7px;gap:5px;padding:6px}.mc-garden-seedpacket{flex-basis:62px;min-height:70px}.mc-garden-floating-hud{top:94px;right:8px}.mc-garden-floating-dock{left:7px;right:7px;bottom:7px;padding:5px;gap:2px}.mc-garden-floating-dock button span{font-size:20px}.mc-garden-floating-dock button small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.mc-garden-seedpacket.selected{transform:none}}
+
+/* Visible, functional terracotta planting pots */
+.mc-garden-pot{position:absolute;z-index:2;width:clamp(44px,8vw,66px);height:clamp(42px,7vw,56px);transform:translate(-50%,-50%);border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 4px 3px #27462b66)}
+.mc-garden-pot-soil{position:absolute;z-index:1;top:12%;left:19%;width:62%;height:25%;border-radius:50%;background:radial-gradient(ellipse,#49301f 0%,#69452c 68%,#352519 100%);border:2px solid #d99a58}
+.mc-garden-pot-rim{position:absolute;z-index:2;top:17%;left:13%;width:74%;height:19%;border-radius:7px 7px 5px 5px;background:linear-gradient(#f2b66f,#bd7040 55%,#8c4b2e);border:1px solid #f4c18b;box-shadow:inset 0 2px 2px #ffe1b277}
+.mc-garden-pot-body{position:absolute;z-index:1;top:30%;left:20%;width:60%;height:58%;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%);border-radius:0 0 9px 9px;background:linear-gradient(90deg,#9b4e30,#d47c45 35%,#b65e36 72%,#85402c);border:1px solid #f0b17a}
+.mc-garden-pot small{position:absolute;z-index:3;top:100%;margin-top:1px;padding:2px 5px;border-radius:8px;background:#153d25c9;color:#fff;font-size:8px;white-space:nowrap;opacity:.88}
+.mc-garden-pot.empty:active{transform:translate(-50%,-50%) scale(.94)}.mc-garden-pot.occupied{cursor:default;pointer-events:none;opacity:.95}
+.mc-garden-plant{z-index:4}.mc-garden-plant span{filter:drop-shadow(0 2px 2px #29432677)}
+.mc-garden-scene.planting .mc-garden-pot.empty{animation:mcGardenPotPulse 1.2s ease-in-out infinite alternate;filter:drop-shadow(0 0 7px #ffe7a2) drop-shadow(0 4px 3px #27462b66)}
+.mc-garden-scene.planting .mc-garden-pot.empty small{background:#805322;color:#fff6d8;opacity:1}
+@keyframes mcGardenPotPulse{from{filter:drop-shadow(0 0 2px #ffe7a2) drop-shadow(0 4px 3px #27462b66)}to{filter:drop-shadow(0 0 11px #ffe7a2) drop-shadow(0 4px 3px #27462b66)}}
+@media(max-width:560px){.mc-garden-pot{width:clamp(43px,11vw,55px);height:46px}.mc-garden-pot small{font-size:7px}.mc-garden-plant span{font-size:clamp(24px,7vw,36px)}}
