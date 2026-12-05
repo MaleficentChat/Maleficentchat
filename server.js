@@ -3974,7 +3974,7 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
       if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"No permission"});
     const text=cleanText(req.body.text).slice(0,5000);
     if(!text.trim()&&!m.attachment)return res.status(400).json({error:"Message text cannot be empty."});
-    const updated={...m,text,edited:true,editedAt:Date.now(),stickerReactions:{}};
+    const updated={...m,text,edited:true,editedAt:Date.now()};
     const saved=await saveStoredRoomMessage(updated);
     if(!saved)return res.status(404).json({error:"Message could not be saved."});
     io.to("room:"+saved.roomId).emit("message:update",saved);
