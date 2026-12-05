@@ -3562,6 +3562,7 @@ async function joinRoom(id, options = {}) {
 
     const displayRoomName=room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
     mcGetById("roomName").innerHTML = `${room.banner?`<img class="room-title-picture" src="${esc(room.banner)}" alt="" loading="lazy">`:esc(room.icon||"💬")} <span>${esc(displayRoomName)}</span>`;
+     window.MCRoomEntryEffects?.play(room,state.user);
 
     mcGetById("roomDesc").textContent =
       room.description || "";
@@ -7030,6 +7031,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="changePasswordModal()"><span>🔑</span><b>Change password</b><small>Update your login password</small><strong>›</strong></button><button class="settings-row" data-daily-reward onclick="claimDailyReward()"><span>💎</span><b>Daily Diamond Reward</b><small>Claim Diamonds, Gold and XP once per day</small><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" onclick="privacyModal()"><span>🔒</span><b>Privacy Control</b><small>Choose which profile details other members can see</small><strong>›</strong></button>
+      <button class="settings-row" onclick="openRoomEntryEffectsSettings()"><span>✨</span><b>Room Entry Effects</b><small>Choose the animation shown when you enter a room</small><strong>›</strong></button>
       
       <button class="settings-row" onclick="editProfileMusic()"><span>🎵</span><b>Profile music</b><small>${esc(user.profileMusicTitle||'Choose a song for your profile')}</small><strong>›</strong></button>
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Username history</b><small>${(user.usernameHistory||[]).length} recorded changes</small><strong>›</strong></button>
@@ -7037,6 +7039,49 @@ async function loadProfile(user){
     </div>`;}
   };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
+}
+
+
+function openRoomEntryEffectsSettings(){
+  const defaults={enabled:true,style:'royal-portal'};
+  const current=state.user?.roomEntryEffects&&typeof state.user.roomEntryEffects==='object'?state.user.roomEntryEffects:{};
+  let prefs={enabled:current.enabled!==false,style:['royal-portal','butterfly-dreams','cosmic-arrival','crystal-wave','enchanted-garden','aurora-lights'].includes(current.style)?current.style:defaults.style};
+  const styles=[
+    {id:'royal-portal',name:'Royal Portal',icon:'👑',desc:'A radiant portal opens with sparkling light.'},
+    {id:'butterfly-dreams',name:'Butterfly Dreams',icon:'🦋',desc:'Glowing butterflies glide across the screen.'},
+    {id:'cosmic-arrival',name:'Cosmic Arrival',icon:'🌌',desc:'A galaxy sweep filled with tiny stars.'},
+    {id:'crystal-wave',name:'Crystal Wave',icon:'💎',desc:'Shimmering crystal shards dissolve into light.'},
+    {id:'enchanted-garden',name:'Enchanted Garden',icon:'✨',desc:'Magical fireflies and soft glowing blooms.'},
+    {id:'aurora-lights',name:'Aurora Lights',icon:'🌈',desc:'Flowing aurora ribbons sweep across the room.'}
+  ];
+  const persist=async()=>{
+    const result=await api('/api/me/room-entry-effects',{method:'PUT',body:JSON.stringify(prefs)});
+    prefs=result.roomEntryEffects||prefs;
+    state.user={...state.user,roomEntryEffects:prefs};
+  };
+  const render=()=>{
+    const cards=styles.map(style=>'<article class="mc-room-entry-choice '+(prefs.style===style.id?'selected':'')+'" data-style="'+style.id+'">'+
+      '<div class="mc-room-entry-art mc-room-entry-art-'+style.id+'"><span>'+style.icon+'</span></div>'+
+      '<div class="mc-room-entry-choice-copy"><b>'+style.name+'</b><small>'+style.desc+'</small></div>'+
+      '<div class="mc-room-entry-choice-actions"><button type="button" class="mini mc-room-entry-preview" data-preview="'+style.id+'">Preview</button><button type="button" class="mini '+(prefs.style===style.id?'primary':'')+' mc-room-entry-select" data-select="'+style.id+'">'+(prefs.style===style.id?'Selected':'Select')+'</button></div></article>').join('');
+    modal('<div class="mc-room-entry-settings"><div class="mc-room-entry-settings-head"><div><h2>✨ Room Entry Effects</h2><p>Choose the animation that welcomes you into a room.</p></div></div>'+
+      '<label class="mc-room-entry-toggle"><span><b>Room entry animations</b><small>Play an animation every time you enter a room</small></span><input id="mcRoomEntryEnabled" type="checkbox" '+(prefs.enabled?'checked':'')+'><i aria-hidden="true"></i></label>'+
+      '<div class="mc-room-entry-grid">'+cards+'</div><p class="mc-room-entry-footnote">Teen Chat uses blue and cyan. Adult Chat uses gold and amber. Your choice is saved to your account.</p></div>');
+    const enabled=mcGetById('mcRoomEntryEnabled');
+    enabled?.addEventListener('change',async()=>{
+      const previous=prefs.enabled;prefs.enabled=enabled.checked;
+      try{await persist();}catch(error){prefs.enabled=previous;enabled.checked=previous;toast(error.message||'Could not save room-entry setting.');}
+    });
+    document.querySelectorAll('[data-preview]').forEach(button=>button.addEventListener('click',()=>{
+      const room=state.rooms?.find(item=>String(item.id)===String(state.currentRoom))||{name:'Teen Chat'};
+      window.MCRoomEntryEffects?.preview(button.dataset.preview,room);
+    }));
+    document.querySelectorAll('[data-select]').forEach(button=>button.addEventListener('click',async()=>{
+      const previous=prefs.style;prefs.style=button.dataset.select;
+      try{await persist();render();}catch(error){prefs.style=previous;toast(error.message||'Could not save animation choice.');}
+    }));
+  };
+  render();
 }
 
 async function saveMyProfile(fields,message){try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(fields)});state.user=r.user;applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');renderMessages();closeModal();updateNav();await loadProfile(state.user);toast(message||'Saved.');}catch(e){toast(e.message)}}
