@@ -3982,15 +3982,17 @@ function messageHTML(message) {
     }
   }
 
-  const reactionData = message.reactions && typeof message.reactions === "object" ? message.reactions : {};
-  const reactions = Object.entries(reactionData)
-      .map(([emoji, value]) => [emoji, Array.isArray(value) ? value.map(String) : (Number(value)>0 ? Array.from({length:Math.min(Number(value),100)},(_,i)=>"legacy-"+i) : [])])
-      .filter(([, users]) => users.length)
-      .map(([emoji, users]) => `
-        <button class="mini reaction-chip ${users.includes(String(state.user?.id)) ? "reacted" : ""}" type="button"
-          aria-label="${esc(emoji)} reaction, ${users.length} reactions"
-          onclick="reactMsg('${esc(message.id)}','${esc(emoji)}')">${emoji} ${users.length}</button>
-      `).join("");
+  const stickerReactionData = message.stickerReactions && typeof message.stickerReactions === "object" ? message.stickerReactions : {};
+  const stickerReactionEntries = Object.entries(stickerReactionData)
+    .map(([stickerId, users]) => [stickerId, Array.isArray(users) ? users.map(String) : []])
+    .filter(([, users]) => users.length);
+  const visibleStickerReactions = stickerReactionEntries.slice(0, 5);
+  const stickerGlyphs = {"starter-01":"💖","starter-02":"👻","starter-03":"😂","starter-04":"🥺","starter-05":"🦋","starter-06":"✨","starter-07":"😡","starter-08":"🎉","starter-09":"🐱","starter-10":"🌸","starter-11":"💎","starter-12":"🪽"};
+  const reactions = stickerReactionEntries.length ? `
+    <div class="mc-sticker-reactions" data-sticker-reactions-for="${esc(message.id)}">
+      ${visibleStickerReactions.map(([stickerId, users]) => `<button class="mc-sticker-reaction ${users.includes(String(state.user?.id)) ? "is-own" : ""}" type="button" onclick="reactStickerMsg('${esc(message.id)}','${esc(stickerId)}')" aria-label="Sticker reaction, ${users.length} people"><span class="mc-sticker-glyph">${stickerGlyphs[stickerId]||"✨"}</span><span class="mc-sticker-count">${users.length}</span></button>`).join("")}
+      ${stickerReactionEntries.length > 5 ? `<button class="mc-sticker-view-all" type="button" onclick="showStickerReactionList('${esc(message.id)}')">View all +${stickerReactionEntries.length-5}</button>` : ""}
+    </div>` : "";
 
   return `
     <div
