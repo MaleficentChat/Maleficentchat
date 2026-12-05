@@ -3660,7 +3660,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(forceOnline||user.online?(user.customStatus||"Available"):(user.customStatus||"Away"))}</small>
         </div>
-        ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot||user.isDiavalBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
@@ -3671,8 +3671,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     ];
     if(tab==="users"){
       const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isDiavalBot||u.isMalBot);
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
-      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isDiavalBot&&!u.isMalBot);
+      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isDiavalBot&&!u.isMalBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
