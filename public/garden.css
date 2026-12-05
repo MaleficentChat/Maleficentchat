@@ -38,3 +38,8 @@
 .mc-garden-scene.planting .mc-garden-pot.empty small{background:#805322;color:#fff6d8;opacity:1}
 @keyframes mcGardenPotPulse{from{filter:drop-shadow(0 0 2px #ffe7a2) drop-shadow(0 4px 3px #27462b66)}to{filter:drop-shadow(0 0 11px #ffe7a2) drop-shadow(0 4px 3px #27462b66)}}
 @media(max-width:560px){.mc-garden-pot{width:clamp(43px,11vw,55px);height:46px}.mc-garden-pot small{font-size:7px}.mc-garden-plant span{font-size:clamp(24px,7vw,36px)}}
+
+/* Pot interaction and requested alignment adjustment */
+.mc-garden-pot{z-index:20;pointer-events:auto!important;touch-action:manipulation;cursor:pointer}
+.mc-garden-pot:disabled{cursor:default}
+.mc-garden-pot.empty{pointer-events:auto!important}
