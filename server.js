@@ -4643,7 +4643,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
       FROM private_messages WHERE sender_id=$1 OR receiver_id=$1
     ) q ORDER BY other_id,created_at DESC,id DESC`,[Number(u.id)]);
   const conversations=canUsePrivateMessages?rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user):[];
-  const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
+  const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'from'='system-bot' AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
   if(canUsePrivateMessages&&anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
   const diavalRows=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'from'='diaval-bot' AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='diaval-bot' ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
   const diavalProfile=db.settings?.diaval_profile||{};
@@ -4655,7 +4655,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
 app.get("/api/dm/:id",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
+  if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";if(!isDiaval&&(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")))return res.status(403).json({error:"Private messaging is not available for this account."});const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
     const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'=$2) OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'=$2) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id),isDiaval?"diaval-bot":"system-bot"]);
     return res.json({messages:rows.map(r=>r.data)});
   }
@@ -4777,6 +4777,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   const isDiaval=String(req.params.id)==="diaval-bot";
   if(["system-bot","diaval-bot"].includes(String(req.params.id))){
+    if(!isDiaval&&(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:(isDiaval?"Diaval":"Aurora")+" currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||req.body?.diavalGreeting||"") === "1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
