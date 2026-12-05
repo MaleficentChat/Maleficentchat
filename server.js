@@ -4759,8 +4759,9 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
+    const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
     const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
-    if(key){
+    if(memoryCommandReply){replyText=memoryCommandReply;}else if(key){
       try{
         const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
         const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
@@ -4931,9 +4932,58 @@ function auroraMemoryFingerprint(title,content){return crypto.createHash('sha256
 function auroraMemoryScopeForRoom(room){if(roomIsPrivate(room))return 'OWNER';const required=rankSystem.normalize(room.rankRequired||room.rank_required||'MEMBER');return Number.isInteger(rankOrder[required])?required:'OWNER';}
 function auroraMemoryVisibleTo(user,scope){const required=rankSystem.normalize(scope||'OWNER');return Number.isInteger(rankOrder[required])&&hasRank(user,required);}
 async function auroraRelevantMemories(user,queryText,limit=10){await ensureAuroraMemoryTable();const terms=[...new Set(String(queryText||'').toLowerCase().match(/[a-z0-9]{3,}/g)||[])].slice(0,12);if(!terms.length)return [];const q=await pool.query("SELECT title,content,category,visibility_rank,updated_at FROM aurora_memories WHERE status='active' ORDER BY updated_at DESC LIMIT 250");return q.rows.filter(row=>auroraMemoryVisibleTo(user,row.visibility_rank)).map(row=>{const hay=(row.title+' '+row.content+' '+row.category).toLowerCase();return {...row,score:terms.reduce((n,t)=>n+(hay.includes(t)?(t.length>5?2:1):0),0)};}).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||new Date(b.updated_at)-new Date(a.updated_at)).slice(0,limit);}
+async function auroraHandleMemoryCommand(user,messageText){
+  const text=String(messageText||"").trim();
+  const isStaff=['OWNER','DEVELOPER'].includes(rankSystem.normalize(user?.rank));
+  const command=text.replace(/^(?:@?aurora[,!:\s-]*)?/i,"").trim();
+  const show=command.match(/^(?:what do you remember|show(?: me)? (?:your )?memories|list memories)(?: about\s+(.+))?[?.!]*$/i);
+  if(show){
+    const query=String(show[1]||"").trim();
+    const rows=await auroraRelevantMemories(user,query||"Maleficent Chat site features ranks settings",12);
+    if(!rows.length)return "I don't have any matching saved site knowledge yet. Teach me with: remember: Title — details";
+    return "Here's what I can access:\n"+rows.slice(0,10).map(row=>"• "+row.title+": "+row.content).join("\n");
+  }
+  const remember=command.match(/^(?:remember(?: that)?|teach(?: yourself)?|save memory)\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
+  if(remember){
+    const title=cleanText(remember[1]).trim().slice(0,120),content=cleanText(remember[2]).trim().slice(0,1200);
+    if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
+    await ensureAuroraMemoryTable();
+    const scope="MEMBER",fp=auroraMemoryFingerprint(title,content);
+    await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[scope,title,fp]);
+    await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'site_knowledge',$3,'user_taught',$4,0.9,$5) ON CONFLICT(fingerprint,visibility_rank) DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=GREATEST(aurora_memories.confidence,EXCLUDED.confidence)",[title,content,scope,fp,Number(user.id)||null]);
+    return "Got it — I've saved that site knowledge for future chats. 💾";
+  }
+  const update=command.match(/^update(?: memory)?\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
+  if(update){
+    if(!isStaff)return "Only Owner or Developer can directly rewrite saved memories. Teach me a correction with: remember: Title — corrected details";
+    const title=cleanText(update[1]).trim().slice(0,120),content=cleanText(update[2]).trim().slice(0,1200);
+    if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
+    await ensureAuroraMemoryTable();
+    const found=await pool.query("SELECT id,visibility_rank FROM aurora_memories WHERE status='active' AND LOWER(title)=LOWER($1) ORDER BY updated_at DESC LIMIT 20",[title]);
+    const target=found.rows.find(row=>auroraMemoryVisibleTo(user,row.visibility_rank));
+    if(!target)return "I couldn't find a memory with that title that you can access.";
+    const fp=auroraMemoryFingerprint(title,content);
+    await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2)",[target.visibility_rank,title]);
+    await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'site_knowledge',$3,'owner_command',$4,1,$5)",[title,content,target.visibility_rank,fp,Number(user.id)||null]);
+    return "Updated. I'll use the corrected information from now on. ✨";
+  }
+  const forget=command.match(/^(?:forget|delete)(?: memory)?\s*[:,-]\s*(.{4,120})$/i);
+  if(forget){
+    const title=cleanText(forget[1]).trim().slice(0,120);
+    await ensureAuroraMemoryTable();
+    const found=await pool.query("SELECT id,visibility_rank,created_by FROM aurora_memories WHERE status='active' AND LOWER(title)=LOWER($1) ORDER BY updated_at DESC LIMIT 30",[title]);
+    const target=found.rows.find(row=>auroraMemoryVisibleTo(user,row.visibility_rank)&&(isStaff||String(row.created_by||"")===String(user.id)));
+    if(!target)return "I couldn't find a memory you're allowed to remove. Ask Owner or Developer to remove shared knowledge.";
+    await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1",[target.id]);
+    return "Okay — that saved memory is no longer used. 🗑️";
+  }
+  return null;
+}
+
 async function auroraCallMemoryAI(systemPrompt,userPrompt){const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||'').trim();if(!key)return '';const endpoint=String(process.env.AI_COMPANION_API_URL||'https://generativelanguage.googleapis.com/v1beta').trim(),model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-flash-lite').trim(),url=new URL(endpoint);let headers={'Content-Type':'application/json'},payload,requestUrl=endpoint;const gemini=url.hostname==='generativelanguage.googleapis.com'&&!url.pathname.includes('/openai');if(gemini){const version=url.pathname.includes('/v1beta')?'/v1beta':(url.pathname.includes('/v1')?'/v1':'/v1beta');url.pathname=version+'/models/'+encodeURIComponent(model)+':generateContent';url.search='';url.hash='';requestUrl=url.toString();headers['x-goog-api-key']=key;payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:'user',parts:[{text:String(userPrompt||'').slice(0,3500)}]}],generationConfig:{temperature:0,maxOutputTokens:500,responseMimeType:'application/json'}};}else{headers.Authorization='Bearer '+key;payload={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:String(userPrompt||'').slice(0,3500)}],temperature:0,max_tokens:500,response_format:{type:'json_object'}};}const response=await fetch(requestUrl,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error('AI provider HTTP '+response.status);const result=await response.json();return String(gemini?(result.candidates&&result.candidates[0]&&result.candidates[0].content&&result.candidates[0].content.parts||[]).map(x=>x.text||'').join(''):(result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content||'')).trim();}
 async function auroraLearnFromMessage(message,user,room=null,sourceType='room'){try{const raw=String(message&&message.text||'').trim();if(raw.length<12||message.deleted||message.anonymous||message.system||message.isBot||message.attachment)return;if(!/(maleficent chat|\bmc\b|site|website|room|feature|rank|permission|aurora|announcement|bug|error|fix|setting|moderation|staff|developer|owner|premium|emerald|verified|vip|remember|learn|keep in mind)/i.test(raw))return;if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(raw))return;const scope=room?auroraMemoryScopeForRoom(room):'MEMBER';const prompt='Source: '+sourceType+'; visibility: '+scope+'; message: '+raw.slice(0,1400)+'\nExtract only explicit durable MC facts: confirmed features, rules, rank permissions, approved decisions, troubleshooting fixes, configuration. Never store personal details, secrets, private interpersonal content, speculation, unapproved suggestions, temporary chatter, or raw transcripts. Return JSON {"facts":[{"title":"...","content":"standalone fact","category":"feature|policy|rank|decision|troubleshooting|configuration","confidence":0.0}]}; empty array if none.';const output=await auroraCallMemoryAI('You are a conservative site-knowledge curator. JSON only; never infer personal data.',prompt);if(!output)return;let data;try{data=JSON.parse(output.replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim());}catch{return;}await ensureAuroraMemoryTable();for(const fact of (Array.isArray(data.facts)?data.facts:[]).slice(0,4)){const title=String(fact.title||'').trim().slice(0,120),content=String(fact.content||'').trim().slice(0,900),confidence=Number(fact.confidence)||0;if(title.length<4||content.length<20||confidence<0.72||/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))continue;const category=['feature','policy','rank','decision','troubleshooting','configuration'].includes(fact.category)?fact.category:'site_knowledge',fp=auroraMemoryFingerprint(title,content);await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[scope,title,fp]);await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,source_room_id,source_message_id,fingerprint,confidence,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(fingerprint,visibility_rank) DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=GREATEST(aurora_memories.confidence,EXCLUDED.confidence)",[title,content,category,scope,sourceType,room?Number(room.id):null,String(message.id||'').slice(0,160),fp,Math.min(1,confidence),Number(user.id)||null]);}}catch(e){console.warn('Aurora memory learning skipped:',e.message||e);}}
 async function auroraGenerateRoomReply(user, room, promptText){
+  const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
   const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
