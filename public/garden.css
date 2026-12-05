@@ -43,3 +43,6 @@
 .mc-garden-pot{z-index:20;pointer-events:auto!important;touch-action:manipulation;cursor:pointer}
 .mc-garden-pot:disabled{cursor:default}
 .mc-garden-pot.empty{pointer-events:auto!important}
+
+/* Weather effects are visual only and must never intercept planting taps. */
+.mc-garden-weather-overlay{pointer-events:none!important}
