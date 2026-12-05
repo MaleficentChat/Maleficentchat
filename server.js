@@ -4762,7 +4762,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       try{
         const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
         const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
-        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot')) ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
+        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
         const historyRows=history.rows.reverse().map(row=>{
           const raw=row.data&&typeof row.data==="object"?row.data:{};
           return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
