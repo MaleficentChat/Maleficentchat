@@ -231,6 +231,7 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL
     );
+    ALTER TABLE mc_moments ADD COLUMN IF NOT EXISTS text_content TEXT NOT NULL DEFAULT ''; 
     CREATE INDEX IF NOT EXISTS mc_moments_expiry_idx ON mc_moments(expires_at);
     CREATE INDEX IF NOT EXISTS mc_moments_user_created_idx ON mc_moments(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS mc_moment_views(
