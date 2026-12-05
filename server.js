@@ -6521,7 +6521,7 @@ app.get('/api/moments',auth,async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
-    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
+    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
     const grouped=new Map();
     for(const row of rows){
       const owner=findUser(row.user_id);
@@ -6529,7 +6529,7 @@ app.get('/api/moments',auth,async(req,res)=>{
       if(String(owner.id)!==String(viewer.id)&&owner.hideMode)continue;
       const key=String(owner.id);
       if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
-      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
+      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
     }
     const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
     res.json({stories});
@@ -6558,12 +6558,12 @@ app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
   let overlay={};
   try{overlay=JSON.parse(String(req.body?.overlayData||'{}'));}catch{overlay={};}
   if(!overlay||typeof overlay!=='object'||Array.isArray(overlay))overlay={};
-  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000)};
+  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100)};
   const mediaUrl=req.file?'/uploads/'+req.file.filename:'';
   try{
-    const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
+    const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,text_content,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,text_content,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,textContent,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
     const row=result.rows[0];
-    res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
+    res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
 app.post('/api/moments/:id/view',auth,async(req,res)=>{
