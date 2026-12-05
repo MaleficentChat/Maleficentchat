@@ -4607,6 +4607,10 @@ app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(re
   const conversations=rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user);
   const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
   if(anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
+  const diavalRows=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'from'='diaval-bot' AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='diaval-bot' ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
+  const diavalProfile=db.settings?.diaval_profile||{};
+  conversations.push({user:{id:"diaval-bot",username:"Diaval",displayName:diavalProfile.displayName||"Diaval",rank:"BOT",avatar:diavalProfile.avatar||"",online:true,customStatus:"AI · MC Guide",settings:{},isDiavalBot:true},lastMessage:diavalRows.rows[0]?.data||null,unreadCount:Number(diavalRows.rows[0]?.unread_count||0)});
+
   res.json({conversations});
 });
 
