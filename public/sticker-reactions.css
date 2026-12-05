@@ -22,7 +22,7 @@
 .mc-sticker-empty,.mc-sticker-shop-note{grid-column:1/-1;padding:18px 8px;text-align:center;font-size:12px;opacity:.75}
 .mc-sticker-picker footer{border-top:1px solid #ffffff15;justify-content:flex-end}
 .mc-sticker-sound{border:0;background:transparent;font-size:11px;opacity:.85}
-@media(max-width:480px){.mc-sticker-picker{max-height:65vh}.mc-sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.mc-sticker-art{font-size:25px}}
+@media(max-width:480px){.mc-sticker-picker{max-height:65vh}.mc-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.mc-sticker-art{font-size:25px}}
 
 .mc-sticker-list{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
 .mc-sticker-list-group{padding:9px 11px;border:1px solid rgba(120,180,255,.18);border-radius:10px;background:rgba(30,65,105,.16)}
