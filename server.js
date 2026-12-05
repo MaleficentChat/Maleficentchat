@@ -4614,7 +4614,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
   if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
-    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id IS NULL AND receiver_id=$1) OR (sender_id=$1 AND receiver_id IS NULL) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
+    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'=$2) OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'=$2) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id),isDiaval?"diaval-bot":"system-bot"]);
     return res.json({messages:rows.map(r=>r.data)});
   }
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
