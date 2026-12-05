@@ -4777,6 +4777,7 @@ app.post("/api/dm/:id",auth,upload.single("file"),async(req,res)=>{
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   const isDiaval=String(req.params.id)==="diaval-bot";
   if(["system-bot","diaval-bot"].includes(String(req.params.id))){
+    if(isDiaval&&db.settings?.diaval_controls?.privateMessages===false)return res.status(403).json({error:"Diaval is currently unavailable."});
     if(!isDiaval&&(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:(isDiaval?"Diaval":"Aurora")+" currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||req.body?.diavalGreeting||"") === "1";
