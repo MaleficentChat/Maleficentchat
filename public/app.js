@@ -2655,7 +2655,7 @@ function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
-  const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
+  const initial = (u?.isAuroraBot||u?.isDiavalBot)?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
   const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
   const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
@@ -3670,7 +3670,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot);
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isDiavalBot||u.isMalBot);
       const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
       const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
@@ -3685,7 +3685,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       mcGetById("onlinePanelTitle").textContent="Users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
-      list.sort((a,b)=>(a.isAuroraBot?-2:b.isAuroraBot?2:a.isMalBot?-1:b.isMalBot?1:0));
+      list.sort((a,b)=>(a.isAuroraBot||a.isDiavalBot?-2:b.isAuroraBot||b.isDiavalBot?2:a.isMalBot?-1:b.isMalBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
     }
@@ -5828,8 +5828,8 @@ function openDMVoiceRecorder(peerId){
 async function openDM(id) {
   try {
     let user;
-    if(String(id)==="system-bot"){
-      user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
+    if(String(id)==="system-bot"||String(id)==="diaval-bot"){
+      const isDiaval=String(id)==="diaval-bot";user={id:String(id),username:isDiaval?"Diaval":"Aurora",displayName:isDiaval?"Diaval":"Aurora",rank:"BOT",online:true,customStatus:isDiaval?"AI · MC Guide":"AI · Always here",settings:{},avatar:null,isAuroraBot:!isDiaval,isDiavalBot:isDiaval};
     }else{
       const users = await api("/api/users");
       user = (users.users || []).find(x => String(x.id) === String(id));
