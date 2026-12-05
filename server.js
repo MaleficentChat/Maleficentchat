@@ -6500,6 +6500,103 @@ async function canViewWallPost(postId,userId){
   const {rowCount}=await pool.query('SELECT 1 FROM wall_close_friends WHERE owner_id=$1 AND friend_id=$2',[authorId,viewerId]);
   return rowCount>0;
 }
+
+async function cleanupExpiredMcMoments(){
+  const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url");
+  for(const row of expired.rows){
+    const key=String(row.media_url||'').replace('/uploads/','');
+    if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+  }
+}
+function canViewMcMoment(viewer,owner,moment){
+  if(String(viewer.id)===String(owner.id))return true;
+  if(privateMessagesBlocked(viewer,owner))return false;
+  const audience=String(moment.audience||'friends');
+  if(audience==='everyone')return !owner.hideMode;
+  if(audience==='friends')return areAcceptedFriends(viewer,owner);
+  const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
+  return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
+}
+app.get('/api/moments',auth,async(req,res)=>{
+  const viewer=current(req);
+  try{
+    await cleanupExpiredMcMoments();
+    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
+    const grouped=new Map();
+    for(const row of rows){
+      const owner=findUser(row.user_id);
+      if(!owner||!canViewMcMoment(viewer,owner,row))continue;
+      if(String(owner.id)!==String(viewer.id)&&owner.hideMode)continue;
+      const key=String(owner.id);
+      if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
+      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
+    }
+    const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
+    res.json({stories});
+  }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
+});
+app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
+  const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
+  if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
+  if(!['photo','video','text'].includes(type)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
+  if(type==='photo'&&(!req.file||!String(req.file.mimetype||'').startsWith('image/'))){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo for this Moment.'});}
+  if(type==='video'&&(!req.file||!String(req.file.mimetype||'').startsWith('video/'))){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a video for this Moment.'});}
+  if(type==='text'&&req.file){await discardUploadedMedia(req.file);return res.status(400).json({error:'Text Moments do not need an attachment.'});}
+  const textContent=cleanText(req.body?.textContent||'').trim().slice(0,1000);
+  if(type==='text'&&!textContent)return res.status(400).json({error:'Write something before sharing your Moment.'});
+  const audience=String(req.body?.audience||'friends').toLowerCase();
+  if(!['everyone','friends','selected'].includes(audience)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Moment audience.'});}
+  let selected=[];
+  try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{selected=[];}
+  if(!Array.isArray(selected))selected=[];
+  selected=[...new Set(selected.map(x=>String(x)).filter(x=>/^[0-9]+$/.test(x)))].slice(0,100);
+  if(audience==='selected'){
+    const valid=selected.filter(id=>areAcceptedFriends(user,findUser(id)));
+    if(!valid.length){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Select at least one accepted friend.'});}
+    selected=valid;
+  }else selected=[];
+  let overlay={};
+  try{overlay=JSON.parse(String(req.body?.overlayData||'{}'));}catch{overlay={};}
+  if(!overlay||typeof overlay!=='object'||Array.isArray(overlay))overlay={};
+  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000)};
+  const mediaUrl=req.file?'/uploads/'+req.file.filename:'';
+  try{
+    const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
+    const row=result.rows[0];
+    res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
+  }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
+});
+app.post('/api/moments/:id/view',auth,async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({error:'Moment expired or not found.'});
+    const row=found.rows[0],owner=findUser(row.user_id);
+    if(!owner||!canViewMcMoment(viewer,owner,row))return res.status(404).json({error:'Moment not found.'});
+    await pool.query("INSERT INTO mc_moment_views(moment_id,user_id) VALUES($1,$2) ON CONFLICT(moment_id,user_id) DO UPDATE SET viewed_at=NOW()",[Number(row.id),Number(viewer.id)]);
+    res.json({ok:true});
+  }catch(error){res.status(500).json({error:'Could not record Moment view.'});}
+});
+app.get('/api/moments/:id/views',auth,async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const found=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
+    if(!found.rowCount||String(found.rows[0].user_id)!==String(viewer.id))return res.status(404).json({error:'Moment not found.'});
+    const result=await pool.query("SELECT v.viewed_at,u.id,u.username,u.display_name,u.avatar FROM mc_moment_views v JOIN users u ON u.id=v.user_id WHERE v.moment_id=$1 ORDER BY v.viewed_at DESC",[Number(req.params.id)]);
+    res.json({views:result.rows.map(row=>({id:String(row.id),username:row.username,displayName:row.display_name||row.username,avatar:row.avatar||'',viewedAt:row.viewed_at}))});
+  }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
+});
+app.delete('/api/moments/:id',auth,async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url",[req.params.id,Number(viewer.id)]);
+    if(!result.rowCount)return res.status(404).json({error:'Moment not found.'});
+    const key=String(result.rows[0].media_url||'').replace('/uploads/','');
+    if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]);await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+    res.json({ok:true});
+  }catch(error){res.status(500).json({error:'Could not delete Moment.'});}
+});
+
 app.get('/api/close-friends',auth,async(req,res)=>{
   await ensureCloseFriendsTable();
   const u=current(req),accepted=acceptedWallFriendIds(u.id);
