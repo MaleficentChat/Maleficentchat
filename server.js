@@ -9058,6 +9058,7 @@ app.post('/api/rooms/:id/announcements',auth,requireRoomAnnouncementStaff,async(
   try{
     const inserted=await pool.query('INSERT INTO room_announcements(id,room_id,user_id,text) VALUES($1,$2,$3,$4) RETURNING created_at',[announcementId,Number(r.id),Number(u.id),text]);
     const n={id:announcementId,roomId:String(r.id),userId:String(u.id),text,time:inserted.rows[0]?.created_at?new Date(inserted.rows[0].created_at).getTime():Date.now()};
+    auroraLearnFromMessage({id:announcementId,text},u,r,'announcement').catch(()=>{});
     r.announcements||=[];r.announcements.unshift(n);r.announcement=text;
     io.to('room:'+r.id).emit('room:announcement',{roomId:String(r.id)});
     res.json({announcement:roomAnnouncementForViewer(n)});
