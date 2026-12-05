@@ -4945,6 +4945,7 @@ async function auroraHandleMemoryCommand(user,messageText){
   }
   const remember=command.match(/^(?:remember(?: that)?|teach(?: yourself)?|save memory)\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(remember){
+    if(!isStaff)return "Only Owner or Developer can add permanent shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
     const title=cleanText(remember[1]).trim().slice(0,120),content=cleanText(remember[2]).trim().slice(0,1200);
     if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
     await ensureAuroraMemoryTable();
