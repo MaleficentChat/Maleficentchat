@@ -4801,7 +4801,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         if(!replyText)throw new Error("Empty AI response");
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
-    const auroraProfile=db.settings?.aurora_profile||{};const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
+    const auroraProfile=db.settings?.[isDiaval?"diaval_profile":"aurora_profile"]||{};const botMessage={id:id(),from:isDiaval?"diaval-bot":"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:isDiaval?"Diaval":"Aurora",displayName:auroraProfile.displayName||(isDiaval?"Diaval":"Aurora"),rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:!isDiaval,isDiavalBot:isDiaval,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
     db.privateMessages.push(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
