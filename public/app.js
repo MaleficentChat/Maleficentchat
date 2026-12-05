@@ -9849,10 +9849,10 @@ function renderMcMomentsRow(){
   const own=mcMomentStories.find(story=>String(story.user.id)===String(state.user?.id));
   let html='<button type="button" class="mc-moment-circle mc-moment-add" id="mcMomentAdd"><span class="mc-moment-avatar"><span class="mc-moment-plus">＋</span></span><b>Your Moment</b></button>';
   const others=mcMomentStories.filter(story=>String(story.user.id)!==String(state.user?.id));
-  if(own)html='<button type="button" class="mc-moment-circle mc-moment-add" id="mcMomentAdd"><span class="mc-moment-avatar has-story">'+avatar(state.user)+'<i>＋</i></span><b>Your Moment</b></button>';
+  if(own)html='<button type="button" class="mc-moment-circle mc-moment-add" id="mcMomentAdd"><span class="mc-moment-avatar has-story">'+avatar(state.user)+'<i class="mc-moment-plus-action">＋</i></span><b>Your Moment</b></button>';
   others.forEach((story,index)=>{html+='<button type="button" class="mc-moment-circle" data-mc-moment-index="'+index+'"><span class="mc-moment-avatar has-story">'+avatar(story.user)+'</span><b>'+esc(story.user.displayName||story.user.username||'Member')+'</b></button>';});
   row.innerHTML=html;
-  mcGetById('mcMomentAdd')?.addEventListener('click',openMcMomentComposer);
+  mcGetById('mcMomentAdd')?.addEventListener('click',event=>{if(event.target.closest('.mc-moment-plus-action')||!own)openMcMomentComposer();else openMcMomentViewer(own,0);});
   row.querySelectorAll('[data-mc-moment-index]').forEach(button=>button.addEventListener('click',()=>openMcMomentViewer(others[Number(button.dataset.mcMomentIndex)],0)));
 }
 function stopMcMomentCamera(stream){(stream||window.mcMomentActiveStream)?.getTracks?.().forEach(track=>track.stop());window.mcMomentActiveStream=null;}
@@ -9892,7 +9892,7 @@ function openMcMomentComposer(){
       if(tool==='music'){const value=prompt('Add a song title or music credit:',draft.overlay.music||'');if(value!==null){draft.overlay.music=value.slice(0,100);toast(draft.overlay.music?'Music label added.':'Music label removed.');}}
       if(tool==='effects'){const filters=['none','saturate(1.35) contrast(1.08)','sepia(.35) saturate(1.2)','grayscale(.8)','brightness(1.12) saturate(.85)'];const next=(filters.indexOf(draft.overlay.filter)+1)%filters.length;draft.overlay.filter=filters[next];mcGetById('mcMomentEditorStage').style.filter=draft.overlay.filter;}
       if(tool==='crop'){const media=mcGetById('mcMomentEditorStage').querySelector('.mc-moment-edit-media');if(media)media.style.objectFit=media.style.objectFit==='contain'?'cover':'contain';}
-      if(tool==='doodle')openMcMomentDoodle(draft,()=>{const image=mcGetById('mcMomentDoodlePreview');if(image)image.src=draft.overlay.doodle;});
+      if(tool==='doodle')openMcMomentDoodle(draft,()=>goToEditor());
     }));
     mcGetById('mcMomentEditorNext')?.addEventListener('click',goToShare);
   }
