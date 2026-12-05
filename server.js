@@ -4610,7 +4610,7 @@ app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(re
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.aurora_controls||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
+  if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.[isDiaval?"diaval_controls":"aurora_controls"]||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
     const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id IS NULL AND receiver_id=$1) OR (sender_id=$1 AND receiver_id IS NULL) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
     return res.json({messages:rows.map(r=>r.data)});
   }
@@ -4731,7 +4731,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
-    const isGreeting=String(req.body?.auroraGreeting||"") === "1";
+    const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"") === "1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
@@ -4743,7 +4743,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     }
     let userMessage=null;
     if(!isGreeting){
-      userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
+      userMessage={id:id(),from:String(u.id),to:isDiaval?"diaval-bot":"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
