@@ -4610,7 +4610,7 @@ app.get("/api/dm/conversations",auth,featureAllowed("private_messages"),async(re
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  if(String(req.params.id)==="system-bot"){const auroraControls=db.settings?.aurora_controls||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
+  if(["system-bot","diaval-bot"].includes(String(req.params.id))){ const isDiaval=String(req.params.id)==="diaval-bot";const auroraControls=db.settings?.aurora_controls||{};if(auroraControls.privateMessages===false)return res.json({skipped:true,disabled:true});
     const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id IS NULL AND receiver_id=$1) OR (sender_id=$1 AND receiver_id IS NULL) ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
     return res.json({messages:rows.map(r=>r.data)});
   }
