@@ -892,7 +892,7 @@ async function openProfileEffects(targetUser=null){
   const chosen=items.find(x=>x.id===selected)||items.find(x=>x.id===frame)||items[0];
   const preview='<div class="mc-border-style-preview mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'"><div class="mc-border-preview-top"><div class="mc-border-preview-avatar">'+avatarMarkup()+'</div><div><b>💎 VIP</b><strong>'+esc(target.displayName||target.username||"Member")+'</strong><small>Preview Mode</small></div></div><div class="mc-border-preview-tabs"><span>INFO</span><span>ABOUT</span><span>FRIENDS</span></div><div class="mc-border-preview-details"><span>🌍 Country <b>'+esc(target.country||"India")+'</b></span><span>⚧ Gender <b>'+esc(target.gender||"—")+'</b></span><span>💬 Language <b>English</b></span></div></div>';
   const tiles=items.map(x=>'<button type="button" class="mc-effect-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'"><div class="mc-border-mini mc-border-preview-'+x.id+'" style="--frame-color:'+x.color+'"><span class="mc-border-mini-star">✦</span></div><b>'+x.name+'</b><small>Premium border</small></button>').join("");
-  modal('<section class="mc-effects-simple"><div class="mc-effects-head"><div><h2>✨ Profile Effects</h2><p>Premium ornamental profile borders.</p></div><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Effects">×</button></div><div class="mc-effects-preview"><small>LIVE PREVIEW</small>'+preview+'<b>'+chosen.name+'</b></div><div class="mc-effects-grid">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove border</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply border</button></div></section>');
+  modal('<section class="mc-effects-simple"><div class="mc-effects-head"><div><h2>🖼️ Profile Border</h2><p>Premium ornamental profile borders.</p></div><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Border">×</button></div><div class="mc-effects-preview"><small>LIVE PREVIEW</small>'+preview+'<b>'+chosen.name+'</b></div><div class="mc-effects-grid">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove border</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply border</button></div></section>');
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
   const apply=async id=>{
    const button=mcGetById("fx-apply");if(button)button.disabled=true;
@@ -909,7 +909,7 @@ async function openProfileEffects(targetUser=null){
   mcGetById("fx-apply").onclick=()=>apply(chosen.id);
   mcGetById("fx-remove").onclick=()=>apply("default");
  };
- try{draw();}catch(error){console.error("Profile Effects render:",error);modal('<section class="mc-effects-simple"><h2>✨ Profile Effects</h2><p>Unable to render profile borders.</p><button type="button" onclick="closeModal()">Close</button></section>');}
+ try{draw();}catch(error){console.error("Profile Border render:",error);modal('<section class="mc-effects-simple"><h2>🖼️ Profile Border</h2><p>Unable to render profile borders.</p><button type="button" onclick="closeModal()">Close</button></section>');}
 }
 
 
