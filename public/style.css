@@ -14248,3 +14248,17 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  #modal .modal-card:has(.mc-sticker-picker){width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;padding:13px!important;border-radius:16px!important}
  #modal .mc-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;max-height:calc(100dvh - 230px)!important}
 }
+
+/* News feed attachment preview: compact, centered, aspect-ratio safe. */
+#viewNews .news-card-premium > .news-attachment{
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:calc(100% - clamp(32px, 12vw, 120px))!important;
+  max-height:130px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  margin:8px auto 12px!important;
+  border-radius:12px!important;
+  cursor:zoom-in;
+}
