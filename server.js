@@ -177,7 +177,7 @@ async function migrateExistingUploads(){
   console.log("[MEDIA MIGRATION] Existing uploads copied to PostgreSQL:",{migrated,failed});
 }
 
-const DEFAULT_OWNER=process.env.OWNER_USERNAME||"Maleficent";
+const DEFAULT_OWNER=process.env.OWNER_USERNAME||"";
 const OWNER_DISPLAY=process.env.OWNER_DISPLAY_NAME||"Maleficent";
 
 function load(){
@@ -1132,7 +1132,7 @@ function normalizedList(value,max=80){
 }
 async function networkAccessDecision(req,userOverride=null){
   const actor=userOverride||current(req);
-  if(rankSystem.normalize(actor?.rank)==="DEVELOPER"&&String(actor?.username||"")===DEFAULT_OWNER)return {allowed:true,ip:clientIp(req)};
+  if(rankSystem.normalize(actor?.rank)==="DEVELOPER")return {allowed:true,ip:clientIp(req)};
   const config=await getDeveloperNetworkSecurity();
   const ip=clientIp(req);
   const matchingRule=(config.ipRules||[]).find(rule=>rule.enabled!==false&&networkRuleMatches(ip,rule.pattern));
@@ -1367,7 +1367,7 @@ function ownerOnly(req,res,next){
 
 function developerOnly(req,res,next){
   const u=current(req);
-  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER" || u.username!==DEFAULT_OWNER){
+  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
     return res.status(403).json({error:"Permanent Developer account only"});
   }
   next();
@@ -1581,17 +1581,9 @@ function awardXp(u,n=5){
 }
 
 async function ensureDeveloper(){
-  let q;
-  if (process.env.OWNER_PASSWORD) {
-    const hash = await bcrypt.hash(process.env.OWNER_PASSWORD, 10);
-    q = await pool.query(`INSERT INTO users(username,password,rank,gold,xp) VALUES('Maleficent',$1,'Developer',999999,999999) ON CONFLICT(username) DO UPDATE SET rank='Developer',password=EXCLUDED.password RETURNING *`, [hash]);
-  } else {
-    q = await pool.query(`UPDATE users SET rank='Developer' WHERE username='Maleficent' RETURNING *`);
-    if (!q.rowCount) throw new Error('OWNER_PASSWORD is required to initialize the permanent Developer account.');
-  }
-  const row=q.rows[0]; let u=findUser('Maleficent');
-  if(!u){ u={id:String(row.id),username:'Maleficent',displayName:'Maleficent',password:row.password,passwordHash:row.password,rank:'DEVELOPER',gold:999999,xp:999999,verified:true,createdAt:Date.now(),lastSeen:Date.now(),online:false,level:999999,bio:'Permanent Developer of Maleficent Chat.',settings:{rememberLogin:true,theme:'obsidian',notificationPrefs:{messages:true,mentions:true,replies:true,security:true,staff:true,gamification:true,other:true}}}; db.users.push(u); }
-  else { u.rank='DEVELOPER'; u.password=row.password; u.passwordHash=row.password; }
+  // The first successful registration creates the Developer account.
+  // Never recreate a deleted account during server startup.
+  return null;
 }
 ensureFeaturePermissions();
 
@@ -2054,11 +2046,26 @@ app.post(
       }
     };
 
-    const inserted=await pool.query(`INSERT INTO users(username,password,rank,gold,xp,birth_date,gender,bio,email,device_fingerprint,created_at) VALUES($1,$2,'member',0,0,$3,$4,$5,$6,$7,NOW()) RETURNING id`,
-      [u.username,u.passwordHash,u.dateOfBirth||null,u.gender||null,u.bio||"",u.email||null,fingerprintHash]);
-    u.id=String(inserted.rows[0].id);
-    u.authTokenVersion=0;
-    await pool.query(`INSERT INTO device_fingerprints(fingerprint_hash,ip_hash,user_id) VALUES($1,$2,$3)`,[fingerprintHash,ipHash,Number(u.id)]);
+    const registrationClient=await pool.connect();
+    let firstAccount=false;
+    try{
+      await registrationClient.query("BEGIN");
+      // Serialize first-account checks to prevent two simultaneous Developer accounts.
+      await registrationClient.query("SELECT pg_advisory_xact_lock($1)",[741928316]);
+      const accountCount=await registrationClient.query("SELECT COUNT(*)::int AS count FROM users");
+      firstAccount=Number(accountCount.rows[0]?.count||0)===0;
+      const assignedRank=firstAccount?"developer":"member";
+      const inserted=await registrationClient.query("INSERT INTO users(username,password,rank,gold,xp,birth_date,gender,bio,email,device_fingerprint,created_at) VALUES($1,$2,$3,0,0,$4,$5,$6,$7,$8,NOW()) RETURNING id",
+        [u.username,u.passwordHash,assignedRank,u.dateOfBirth||null,u.gender||null,u.bio||"",u.email||null,fingerprintHash]);
+      u.id=String(inserted.rows[0].id);
+      u.rank=firstAccount?"DEVELOPER":"MEMBER";
+      u.authTokenVersion=0;
+      await registrationClient.query("INSERT INTO device_fingerprints(fingerprint_hash,ip_hash,user_id) VALUES($1,$2,$3)",[fingerprintHash,ipHash,Number(u.id)]);
+      await registrationClient.query("COMMIT");
+    }catch(registrationError){
+      await registrationClient.query("ROLLBACK").catch(()=>{});
+      throw registrationError;
+    }finally{registrationClient.release();}
     db.users.push(u);
 
     // Rotate the anonymous session ID before attaching a newly registered account.
@@ -6296,7 +6303,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
 
 app.get("/api/developer/database-usage",auth,async(req,res)=>{
   const u=current(req);
-  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER"||u.username!==DEFAULT_OWNER)return res.status(403).json({error:"Developer access only"});
+  if(!u||rankSystem.normalize(u.rank)!=="DEVELOPER")return res.status(403).json({error:"Developer access only"});
   try{
     const [size,media,tables]=await Promise.all([
       pool.query("SELECT pg_database_size(current_database())::bigint AS database_bytes"),
@@ -7668,7 +7675,7 @@ app.patch(
 
     const actor=current(req);
     const requestedRank=String(req.body.rank||"").trim().toUpperCase();
-    const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER"&&actor?.username===DEFAULT_OWNER;
+    const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
     if(
       !v||
       !ranks.includes(requestedRank)||
@@ -9537,12 +9544,6 @@ app.get('/api/me/account',auth,async(req,res)=>{
     ensureFeaturePermissions();
     ensureFeatureGrants();
     for (const u of db.users) ensureUserSchema(u);
-    const developer = db.users.find(u => String(u.username).toLowerCase() === "maleficent");
-    if (developer) {
-      developer.rank = "DEVELOPER";
-      developer.passwordHash = developer.password && String(developer.password).startsWith("$2") ? developer.password : developer.passwordHash;
-    }
-
     await persistState(db);
 
     // Cross-site promotional bot messages are disabled on both communities.
@@ -9587,7 +9588,7 @@ async function ensureSuggestionsTable(){
   }
   await suggestionsTableInitialization;
 }
-function isSuggestionsDeveloper(u){return String(u?.username||'').toLowerCase()==='maleficent'||String(u?.rank||'').toUpperCase()==='DEVELOPER';}
+function isSuggestionsDeveloper(u){return String(u?.rank||'').toUpperCase()==='DEVELOPER';}
 app.get('/api/suggestions',auth,async(req,res)=>{
   try{
     await ensureSuggestionsTable();const u=current(req);
