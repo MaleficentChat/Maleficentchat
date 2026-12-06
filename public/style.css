@@ -14539,3 +14539,26 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     max-width:520px!important;
   }
 }
+
+
+/* Final removal of legacy profile rings. Keep ornamental profile borders only. */
+.avatar[data-mc-profile-ring],
+.avatar[class*="mc-equipped-ring-"],
+.avatar[class*="mc-profile-border-ring-"]{
+  border:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  padding:0!important;
+}
+#modal .kp-public-profile[data-profile-ring] .mc-public-profile-avatar,
+#modal .kp-public-profile[data-profile-ring] .mc-public-profile-avatar::before{
+  border:0!important;
+  box-shadow:none!important;
+  animation:none!important;
+  content:none!important;
+}
+#modal .mc-static-effect-grid,
+#modal .mc-profile-effects .mc-static-effect-grid,
+#modal .mc-profile-effects [data-effect-type="ring"]{
+  display:none!important;
+}
