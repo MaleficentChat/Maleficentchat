@@ -7,9 +7,9 @@
   "theme_color": "#07172a",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/mc-brand-icon.webp?v=20261206-1",
+      "sizes": "128x128",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ],
