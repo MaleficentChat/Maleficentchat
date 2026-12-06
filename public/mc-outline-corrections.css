@@ -1,3 +1,18 @@
+/* ==========================================================================
+   MC CSS MAP — FINAL OUTLINE / INTERACTION CORRECTION LAYER
+   --------------------------------------------------------------------------
+   Role: late-loaded, cross-site corrective rules for outlines, controls,
+   navigation, message actions, rank halos and public-profile controls.
+
+   Most rules here are overrides by design. "Override" does NOT mean unused:
+   these declarations can be the final active computed styles. The file also
+   contains sequential hotfixes where later rules refine earlier corrections.
+
+   Keep the order intact until each selector is checked in computed styles
+   across desktop/mobile, relevant states, and reduced-motion preferences.
+   Never remove a block solely because its selector appears earlier elsewhere.
+   ========================================================================== */
+
 /* MC correction pass — match the user's thin-outline reference across the entire app. */
 :root{
   --mc-outline:rgba(210, 210, 210, .22);
