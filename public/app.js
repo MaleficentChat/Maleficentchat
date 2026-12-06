@@ -2912,9 +2912,9 @@ function setupStickerPicker(gridId,peerId=null){
    const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
    const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
     const stickerId=(pack.stickers||[])[index]||"";
-    const asset=pid==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"";
-    const visual=asset?'<img src="'+asset+'" alt="" loading="lazy">':'<span>'+emoji+'</span>';
-    const mediaAttr=asset?' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="Chibi sticker"':' data-sticker="'+esc(emoji)+'"';
+    const asset=pid==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"https://fonts.gstatic.com/s/e/notoemoji/latest/"+Array.from(emoji).map(char=>char.codePointAt(0).toString(16)).join("-")+"/512.webp";
+    const visual='<img src="'+asset+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
+    const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
     return '<button type="button" class="mc-sticker-choice '+(asset?'mc-media-sticker':'mc-emoji-only')+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
    }).join("")+'</div><small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
    const action=owned?'<button type="button" class="mc-sticker-preview-button is-owned" disabled>✓ Collected</button>':'<button type="button" class="mc-sticker-buy-button" data-pack-buy="'+esc(pid)+'">💎 Collect · '+Number(pack.price)+' Diamonds</button>';
