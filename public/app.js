@@ -2664,13 +2664,12 @@ function avatar(u, cls = "avatar") {
   const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
   const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
-  const borderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
+  const savedBorderId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
+  // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
+  const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
-  const ringId=String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").toLowerCase().replace(/[^a-z0-9-]/g,"");
-  const ringColors={"ring-ocean":"#61dcff","ring-gold":"#ffbf57","ring-amethyst":"#df8cff","ring-emerald":"#61ffb1","ring-ruby":"#ff718e","ring-silver":"#f2f5ff"};
-  const ringColor=ringColors[ringId]||"";
   return `
-    <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-mc-profile-ring="${esc(ringId)}" ${ringColor?`style="--mc-avatar-ring-color:${ringColor}"`:""}>
+    <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
       ${src
         ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
