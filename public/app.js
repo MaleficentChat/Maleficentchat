@@ -290,7 +290,9 @@ function uploadWithProgress(url,options={}){
 async function api(url, opt = {}) {
   const headers = { ...(opt.headers || {}) };
 
-  if (!(opt.body instanceof FormData)) {
+  // GET/HEAD requests have no body, so omit Content-Type rather than sending
+  // an unnecessary header on every read-only action.
+  if (opt.body != null && !(opt.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -8859,7 +8861,7 @@ function mcSetupPwaInstall(){
  if(standalone){button.hidden=true;return;}
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
  if(isIOS){button.hidden=false;button.textContent="＋ Add Mal Chat to Home Screen";}
- window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();mcDeferredInstallPrompt=event;button.hidden=false;button.textContent="⬇ Install Maleficent Chat";});
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();mcDeferredInstallPrompt=event;button.hidden=false;button.textContent="Install Maleficent Chat";});
  window.addEventListener("appinstalled",()=>{mcDeferredInstallPrompt=null;button.hidden=true;if(typeof toast==="function")toast("Maleficent Chat installed successfully!");});
  button.addEventListener("click",async()=>{
   if(mcDeferredInstallPrompt){mcDeferredInstallPrompt.prompt();const choice=await mcDeferredInstallPrompt.userChoice.catch(()=>null);if(choice?.outcome==="accepted")button.hidden=true;mcDeferredInstallPrompt=null;return;}
