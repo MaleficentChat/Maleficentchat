@@ -14736,3 +14736,40 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-choice,.name-sticker-card{content-visibility:auto;contain-intrinsic-size:72px 84px;}
 .mc-sticker-choice img,.name-sticker-card img{width:48px;height:48px;max-width:100%;object-fit:contain;}
 .mc-sticker-load-more{display:block;margin:12px auto 4px;}
+
+
+/* Compact profile editor/profile preview header and remove the rank capsule. */
+.my-profile-wrap .profile-settings-head{
+  min-height:0!important;
+  padding:12px 14px 15px!important;
+  gap:5px!important;
+}
+.my-profile-wrap .profile-settings-head .big-avatar{
+  width:82px!important;height:82px!important;margin:0 auto 2px!important;
+}
+#viewProfile .profile-settings-head{
+  min-height:0!important;
+  padding:14px 14px 16px!important;
+  gap:6px!important;
+}
+#viewProfile .profile-settings-head .big-avatar{
+  width:88px!important;height:88px!important;margin:0 auto 2px!important;
+}
+#viewProfile .profile-settings-head .profile-rank{display:none!important;}
+.profile-modal .profile-banner{
+  min-height:0!important;
+  padding:12px 14px 14px!important;
+  gap:5px!important;
+}
+.profile-modal .profile-banner .big-avatar{
+  width:82px!important;height:82px!important;margin:0 auto 2px!important;
+}
+.profile-modal .profile-rank{display:none!important;}
+@media(max-width:700px){
+  .my-profile-wrap .profile-settings-head,
+  #viewProfile .profile-settings-head,
+  .profile-modal .profile-banner{padding:10px 12px 12px!important;}
+  .my-profile-wrap .profile-settings-head .big-avatar,
+  #viewProfile .profile-settings-head .big-avatar,
+  .profile-modal .profile-banner .big-avatar{width:76px!important;height:76px!important;}
+}
