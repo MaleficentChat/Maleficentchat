@@ -1,0 +1,378 @@
+/* Public profile renderer. Loaded on first profile open. */
+function renderUserProfileModalImpl(user,data={}){
+  // Resolve equipped cosmetics locally for the viewed user's profile. These variables
+  // previously existed only inside loadProfile(), causing a ReferenceError here.
+  const cosmetics=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
+  const profileRingId=String(user.profileBorderId||user.profile_data?.profileBorderId||'default').replace(/[^a-z0-9-]/gi,'');
+  const profileFrameId=String(user.profileFrameId||user.profile_data?.profileFrameId||'default').replace(/[^a-z0-9-]/gi,'');
+  const frame=cosmetics.find(x=>x.category==='frame');
+  const profileBadge=cosmetics.find(x=>x.category==='badge');
+  const memberSince=user.createdAt?new Date(user.createdAt).toLocaleDateString():'Unknown';
+  const lastSeen=user.privacy?.lastSeen!==false&&user.lastSeen?new Date(user.lastSeen).toLocaleString():'Hidden';
+  const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
+  const isSelf=user.id===state.user.id;
+  const liked=!!data.likedByMe;
+  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" style="${profileFrameId!=='default'?'--mc-full-frame:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';--mc-profile-frame-color:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';':''}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" data-account-insects-enabled="${user.accountInsects?.enabled?'true':'false'}" data-account-insects-saved="${user.accountInsects?'true':'false'}" data-account-insects="${esc(JSON.stringify(user.accountInsects?.selected||[]))}" >
+    <div class="profile-banner" ${bannerStyle}>
+      ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
+      <div class="equipped-profile-frame mc-equipped-ring-${esc(profileRingId)}" title="Profile avatar">${avatar(user,'avatar big-avatar mc-public-profile-avatar')}</div>
+
+      <div class="profile-stats" ${user.profilePrivacyControls?.accountTab===false&&!isSelf?'hidden':''}><div class="profile-stat-group">${user.profilePrivacyControls?.levelXp===false&&!isSelf?'':`<span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>`}${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${!isSelf && (rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (state.user?.username==="Maleficent" && rankSystem.normalize(state.user?.rank)==="OWNER") || canFeature("staff_rank_assignment")) ? `<button class="mini profile-rank-btn" id="profileRankBtn" title="Change rank" aria-label="Change rank">🏅</button>` : ""}${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit account" aria-label="Edit account">✏️</button><button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions">☰</button>':'<button class="mini profile-hamburger" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")||(user.isMalBot&&["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))) && (canAccessStaffTarget(user)|| (user.isMalBot&&["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))) ? '<button class="mini profile-edit-btn" id="staffProfileEditBtn" title="Edit this member account" aria-label="Edit this member account">✏️</button>' : '')}</div></div>
+      <div class="profile-rank">${user.isAuroraBot?'🤖 AI Companion':user.isMalBot?'🤖 Chat Assistant':user.profilePrivacyControls?.rankBadge===false&&!isSelf?'':rank(user.rank)+(user.verified?' · ✓ Verified':'')}</div>
+      <div class="profile-name mc-name-color-target mc-username-effect-target" data-username="${esc(user.username)}" data-user-id="${esc(user.id)}" data-name-color="${esc(user.settings?.usernameColor||user.profileColor||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" style="--mc-color:${esc(user.settings?.usernameColor||user.profileColor||'currentColor')};--mc-strength:${Number(user.settings?.usernameColorIntensity||65)/100};--mc-speed:${Number(user.settings?.usernameColorSpeed||50)/100}">${esc(user.displayName)}${user._nickname?` <span class="nickname-badge">“${esc(user._nickname)}”</span>`:''}${nameStickerAccessory(user)}</div>
+      ${(user.profilePrivacyControls?.onlineStatus===false&&!isSelf)?"":`<div class="profile-live-status" role="status" style="font-size:12px;font-weight:700;color:${user.online?"#39d99a":"#a0a8b5"}">${user.online?"● Online":"○ Offline"}</div>`}
+
+
+
+    </div>
+    <div class="profile-tabs">
+      ${isSelf||user.profilePrivacyControls?.accountTab!==false?'<button class="profile-tab active" data-tab="info">Account</button>':''}
+      ${(isSelf||user.profilePrivacyControls?.aboutTab!==false)&&(user.privacy?.bio!==false||user.privacy?.country!==false||user.privacy?.location!==false||user.privacy?.pronouns!==false||user.privacy?.website!==false||user.privacy?.interests!==false)?'<button class="profile-tab" data-tab="about">About Me</button>':''}
+      ${isSelf||(user.profilePrivacyControls?.friendsTab!==false&&user.privacy?.friends!==false)?'<button class="profile-tab" data-tab="friends">Friends</button>':''}
+      ${isSelf||(user.profilePrivacyControls?.friendshipTab!==false&&user.profilePrivacyControls?.friendsTab!==false&&user.privacy?.friends!==false)?'<button class="profile-tab" data-tab="friendship">Friendship Level</button>':''}
+      ${isSelf||(user.profilePrivacyControls?.guestbookTab!==false&&user.privacy?.showGuestbook!==false)?'<button class="profile-tab" data-tab="guestbook">📖 Guestbook</button>':''}
+      ${isSelf||(user.profilePrivacyControls?.giftsTab!==false&&user.privacy?.showGifts!==false)?'<button class="profile-tab" data-tab="gifts">🎁 Gifts</button>':''}
+      ${isSelf||(user.profilePrivacyControls?.photosTab!==false&&user.privacy?.photos!==false)?'<button class="profile-tab" data-tab="photos">📷 Photos</button>':''}
+      <button class="profile-tab" data-tab="more">More</button>
+    </div>
+    <div id="profileTabContent" class="profile-info"></div>
+  </div>`);
+  // Public profile avatar: bind to the frame itself, and resolve the image URL
+  // at click time so lazy-loaded images and framed avatars both open reliably.
+  const profileAvatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
+  if(profileAvatarFrame){
+    profileAvatarFrame.setAttribute('role','button');
+    profileAvatarFrame.setAttribute('tabindex','0');
+    profileAvatarFrame.setAttribute('aria-label','Open profile picture');
+    profileAvatarFrame.style.cursor='zoom-in';
+    const openProfileAvatar=(event)=>{
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      if(document.getElementById('profileAvatarViewer'))return;
+      const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
+      const imageUrl=String(user.avatar||profileAvatarImage?.currentSrc||profileAvatarImage?.src||'').trim();
+      if(!imageUrl){toast('This profile has no picture to open.');return;}
+      const viewer=document.createElement('div');
+      viewer.id='profileAvatarViewer';
+      viewer.className='profile-avatar-viewer';
+      viewer.setAttribute('role','dialog');
+      viewer.setAttribute('aria-modal','true');
+      viewer.setAttribute('aria-label','Profile picture');
+      const image=document.createElement('img');
+      image.src=imageUrl;
+      image.alt=(user.displayName||user.username||'Profile picture')+' profile picture';
+      image.loading='eager';
+      image.decoding='async';
+      const close=document.createElement('button');
+      close.type='button';
+      close.className='profile-avatar-viewer-close';
+      close.setAttribute('aria-label','Close profile picture');
+      close.textContent='×';
+      const previousOverflow=document.body.style.overflow;
+      const dismiss=()=>{
+        viewer.remove();
+        document.body.style.overflow=previousOverflow;
+        document.removeEventListener('keydown',onKeyDown);
+      };
+      const onKeyDown=(keyEvent)=>{if(keyEvent.key==='Escape')dismiss();};
+      close.addEventListener('click',dismiss);
+      viewer.addEventListener('click',(clickEvent)=>{if(clickEvent.target===viewer)dismiss();});
+      image.addEventListener('click',(clickEvent)=>clickEvent.stopPropagation());
+      image.addEventListener('error',()=>{toast('Could not load this profile picture.');dismiss();});
+      viewer.append(image,close);
+      document.body.appendChild(viewer);
+      document.body.style.overflow='hidden';
+      document.addEventListener('keydown',onKeyDown);
+      close.focus();
+    };
+    profileAvatarFrame.addEventListener('click',openProfileAvatar);
+    profileAvatarFrame.addEventListener('keydown',(event)=>{
+      if(event.key==='Enter'||event.key===' '){openProfileAvatar(event);}
+    });
+  }
+  const bindProfileMusic=()=>{
+    const box=mcGetById('profileTabContent'),audio=mcGetById('profileMusicAudio'),toggle=mcGetById('profileMusicToggle');
+    if(!box||!audio||!toggle||toggle.dataset.bound)return;
+    toggle.dataset.bound='1';
+    const sync=()=>{const playing=!audio.paused&&!audio.ended;toggle.textContent=playing?'Ⅱ':'▶';toggle.setAttribute('aria-label',playing?'Pause profile music':'Play profile music');toggle.classList.toggle('playing',playing);};
+    toggle.addEventListener('click',async()=>{try{if(audio.paused)await audio.play();else audio.pause();}catch{toast('This audio link could not be played.');}sync();});
+    audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.addEventListener('ended',sync);
+  };
+  const renderTab=(tab)=>{
+    document.querySelectorAll('.profile-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+    const box=mcGetById('profileTabContent');
+    if(tab!=='info')box?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
+    if(tab==='info') { box.innerHTML=`
+      ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
+      <div class="profile-account-details public-profile-account-list">
+        <div class="profile-info-row"><b>🏅 Rank</b><span>${rank(user.rank)}</span></div>
+        <div class="profile-info-row"><b>⭐ Level</b><span>${user.level||1} · ${Number(user.xp||0).toLocaleString()} XP</span></div>
+        <div class="profile-info-row"><b>💎 Diamonds</b><span>${Number(user.diamonds||0).toLocaleString()}</span></div>
+        <div class="profile-info-row"><b>🪙 Gold</b><span>${Number(user.gold||0).toLocaleString()}</span></div>
+        <div class="profile-info-row"><b>📅 Member since</b><span>${esc(memberSince)}</span></div>
+        <div class="profile-info-row"><b>🏠 Status</b><span class="profile-live-status">${user.online?'Online':'Offline'}</span></div>
+        <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${user.online&&user.currentRoom?(user.currentRoom.icon?esc(user.currentRoom.icon)+' ':'')+esc(user.currentRoom.name||'Chat'):'Not in a room'}</span></div>
+        ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
+      </div>
+      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
+      bindProfileMusic();
+      // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
+      {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null')));}catch{}}setAccountButterflies(box,enabled,selected);}
+    }
+    else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
+      <div class="profile-account-details public-profile-account-list">
+      ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
+      ${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}
+      ${user.privacy?.pronouns!==false&&user.pronouns?`<div class="profile-info-row"><b>Pronouns</b><span>${esc(user.pronouns)}</span></div>`:''}
+      ${user.privacy?.website!==false&&user.website?`<div class="profile-info-row"><b>🔗 Website</b><span><a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">${esc(user.website)}</a></span></div>`:''}
+      ${user.privacy?.interests!==false&&user.interests?.length?`<div class="profile-info-row"><b>✨ Interests</b><span>${user.interests.map(x=>esc(x)).join(' · ')}</span></div>`:''}
+      </div>
+      ${user.privacy?.bio!==false?`<section class="profile-about-bio"><h3>About Me</h3><p>${esc(user.bio||'This user has not written an About Me yet.')}</p></section>`:''}
+      ${isSelf?`<div class="profile-actions"><button class="primary" id="editAboutBtn">✏️ Edit About Me</button></div>`:''}
+    </div>`;
+    else if(tab==='photos') renderProfilePhotos();
+
+    else if(tab==='friends'){
+      box.innerHTML=`<div class="profile-friends-grid-wrap"><div class="profile-friends-grid" id="profileFriendsGrid"><span class="muted">Loading friends…</span></div></div>`;
+      api('/api/users/'+encodeURIComponent(user.id)+'/friends').then(result=>{
+        if(!box.isConnected)return;
+        const grid=mcGetById('profileFriendsGrid'),friends=result.users||[];if(!grid)return;
+        if(result.hidden){box.innerHTML='<div class="about-card"><p class="muted">This user has hidden their friends list.</p></div>';return;}
+        grid.innerHTML=friends.length?friends.map(friend=>`<button type="button" class="profile-friend-tile" data-friend-profile="${esc(friend.id)}" title="${esc(friend.displayName||friend.username)}"><span class="profile-friend-photo">${avatar(friend)}</span><span class="profile-friend-name">${esc(friend.displayName||friend.username)}</span></button>`).join(''):'<p class="muted">No friends to show yet.</p>';
+        grid.querySelectorAll('[data-friend-profile]').forEach(button=>button.addEventListener('click',()=>openUser(button.dataset.friendProfile)));
+      }).catch(error=>{const grid=mcGetById('profileFriendsGrid');if(grid)grid.innerHTML='<p class="muted">'+esc(error.message||'Could not load friends.')+'</p>';});
+    }
+    else if(tab==='friendship'){
+      box.innerHTML='<div class="profile-friendship-wrap"><div class="profile-friendship-list" id="profileFriendshipList"><p class="muted">Loading friendship levels…</p></div></div>';
+      api('/api/users/'+encodeURIComponent(user.id)+'/friendship-levels').then(result=>{
+        if(!box.isConnected)return;
+        const list=mcGetById('profileFriendshipList');if(!list)return;
+        if(result.hidden){list.innerHTML='<p class="muted">This user has hidden their friendship list.</p>';return;}
+        const levels=[{name:'New Friends',icon:'🤝',min:0,next:100},{name:'Getting Closer',icon:'💗',min:100,next:500},{name:'Close Friends',icon:'💕',min:500,next:1500},{name:'Best Friends',icon:'💞',min:1500,next:3500},{name:'Soul Friends',icon:'💖',min:3500,next:7000},{name:'Forever Friends',icon:'♾️',min:7000,next:null}];
+        const friendships=result.friendships||[];
+        list.innerHTML=friendships.length?friendships.map(item=>{
+          const points=Math.max(0,Number(item.points)||0),level=levels.reduce((current,candidate)=>points>=candidate.min?candidate:current,levels[0]),progress=level.next?Math.max(0,Math.min(100,(points-level.min)/(level.next-level.min)*100)):100;
+          const nextText=level.next?points.toLocaleString()+' / '+level.next.toLocaleString()+' pts':points.toLocaleString()+' pts · Maximum level';
+          return '<article class="profile-friendship-card"><button type="button" class="profile-friendship-user" data-friendship-profile="'+esc(item.user.id)+'"><span class="profile-friendship-avatar">'+avatar(item.user)+'</span><span class="profile-friendship-identity"><b>'+esc(item.user.displayName||item.user.username)+'</b><small>'+esc(item.user.rank||'Member')+'</small></span></button><div class="profile-friendship-level"><span class="profile-friendship-level-icon">'+level.icon+'</span><span><b>'+level.name+'</b><small>'+nextText+'</small></span><span class="profile-friendship-level-number">Level '+(levels.indexOf(level)+1)+'</span></div><div class="profile-friendship-progress" role="progressbar" aria-valuenow="'+Math.round(progress)+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+progress+'%"></span></div></article>';
+        }).join(''):'<p class="muted">No accepted friends yet. Add friends and start building your friendship levels! 💕</p>';
+        list.querySelectorAll('[data-friendship-profile]').forEach(button=>button.addEventListener('click',()=>openUser(button.dataset.friendshipProfile)));
+      }).catch(error=>{const list=mcGetById('profileFriendshipList');if(list)list.innerHTML='<p class="muted">'+esc(error.message||'Could not load friendship levels.')+'</p>';});
+    }
+    else if(tab==='guestbook'){
+      box.innerHTML='<div class="about-card"><h3>📖 Guestbook</h3><p class="muted">Loading messages…</p></div>';
+      api('/api/users/'+encodeURIComponent(user.id)+'/guestbook').then(result=>{
+        if(!box.isConnected)return;
+        if(result.hidden){box.innerHTML='<div class="about-card"><h3>📖 Guestbook</h3><p class="muted">This user has hidden their guestbook.</p></div>';return;}
+        const entries=result.entries||[];
+        const ownerControls=result.isOwner;
+        const dateLabel=value=>{try{return new Date(value).toLocaleString();}catch{return '';}};
+        const statusLabel=status=>status==='APPROVED'?'Visible':status==='HIDDEN'?'Hidden':'Awaiting approval';
+        box.innerHTML='<div class="about-card guestbook-card"><div class="guestbook-heading"><div><h3>📖 Guestbook</h3><p class="muted">'+(ownerControls?'Approve messages before they appear on your profile.':'Leave a little note for @'+esc(user.username)+'.')+'</p></div></div>'+
+          
+          (result.canPost?'<form id="guestbookPostForm" class="guestbook-compose"><textarea id="guestbookMessage" maxlength="500" rows="3" placeholder="Write a kind message…"></textarea><div class="guestbook-compose-footer"><small>Up to 500 characters · visible after approval</small><button class="primary" type="submit">Sign Guestbook</button></div></form>':(!ownerControls?'<p class="guestbook-note">Anyone can leave a message here.</p>':''))+
+          '<div class="guestbook-list">'+(entries.length?entries.map(entry=>'<article class="guestbook-entry"><div class="guestbook-entry-head"><div class="guestbook-author">'+avatar({username:entry.authorUsername,avatar:entry.authorAvatar})+'<span><b>'+esc(entry.authorDisplayName||entry.authorUsername)+'</b><small>@'+esc(entry.authorUsername)+' · '+esc(dateLabel(entry.createdAt))+'</small></span></div>'+(ownerControls?'<span class="guestbook-status">'+esc(statusLabel(entry.status))+'</span>':'')+'</div><p class="guestbook-message">'+esc(entry.message)+'</p>'+(ownerControls?'<div class="guestbook-actions">'+(entry.status!=='APPROVED'?'<button type="button" class="mini" data-guestbook-action="APPROVED" data-entry-id="'+esc(entry.id)+'">✓ Approve</button>':'')+(entry.status!=='HIDDEN'?'<button type="button" class="mini" data-guestbook-action="HIDDEN" data-entry-id="'+esc(entry.id)+'">Hide</button>':'')+'<button type="button" class="mini danger" data-guestbook-delete="'+esc(entry.id)+'">Delete</button></div>':'')+'</article>').join(''):'<p class="guestbook-empty">'+(ownerControls?'No guestbook messages yet. Share your profile with friends!':'No approved messages yet. Be the first to leave a note!')+'</p>')+'</div></div>';
+        mcGetById('guestbookVisibilityToggle')?.addEventListener('change',async event=>{
+          const previous=!event.target.checked;
+          try{await api('/api/profile',{method:'PUT',body:JSON.stringify({privacy:{showGuestbook:event.target.checked}})});user.privacy={...(user.privacy||{}),showGuestbook:event.target.checked};if(state.user&&String(state.user.id)===String(user.id))state.user.privacy={...(state.user.privacy||{}),showGuestbook:event.target.checked};toast(event.target.checked?'Guestbook is visible on your profile.':'Guestbook is hidden from your profile.');}
+          catch(error){event.target.checked=previous;toast(error.message||'Could not update guestbook privacy.');}
+        });
+        mcGetById('guestbookPostForm')?.addEventListener('submit',async event=>{
+          event.preventDefault();
+          const form=event.currentTarget;
+          const field=mcGetById('guestbookMessage');
+          const message=field?.value||'';
+          if(!message.trim()){field?.focus();return;}
+          const button=form.querySelector('button[type="submit"]');
+          if(button){button.disabled=true;button.textContent='Sending…';}
+          try{
+            await api('/api/users/'+encodeURIComponent(user.id)+'/guestbook',{method:'POST',body:JSON.stringify({message})});
+            toast('Message sent for approval.');
+            // Keep the sender on the guestbook tab and show a clear confirmation.
+            // Pending notes are intentionally not shown in the public message list,
+            // so reloading the tab here made a successful send look like a blank page.
+            form.outerHTML='<div class="about-card guestbook-sent-notice" role="status"><h3>✓ Note sent successfully</h3><p>Your message is waiting for the profile owner to approve it. It will appear on their guestbook once approved.</p></div>';
+          }catch(error){
+            if(button){button.disabled=false;button.textContent='Sign Guestbook';}
+            toast(error.message||'Could not send message.');
+          }
+        });
+        box.querySelectorAll('[data-guestbook-action]').forEach(button=>button.addEventListener('click',async()=>{
+          try{await api('/api/users/'+encodeURIComponent(user.id)+'/guestbook/'+encodeURIComponent(button.dataset.entryId),{method:'PATCH',body:JSON.stringify({status:button.dataset.guestbookAction})});toast(button.dataset.guestbookAction==='APPROVED'?'Message approved.':'Message hidden.');renderTab('guestbook');}
+          catch(error){toast(error.message||'Could not update message.');}
+        }));
+        box.querySelectorAll('[data-guestbook-delete]').forEach(button=>button.addEventListener('click',async()=>{
+          if(!confirm('Delete this guestbook message permanently?'))return;
+          try{await api('/api/users/'+encodeURIComponent(user.id)+'/guestbook/'+encodeURIComponent(button.dataset.guestbookDelete),{method:'DELETE'});toast('Guestbook message deleted.');renderTab('guestbook');}
+          catch(error){toast(error.message||'Could not delete message.');}
+        }));
+      }).catch(error=>{if(box.isConnected)box.innerHTML='<div class="about-card"><h3>📖 Guestbook</h3><p class="muted">'+esc(error.message||'Could not load guestbook.')+'</p></div>';});
+    }
+    else if(tab==='gifts'){
+      box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">Gold gifts received by this user.</p><div class="gift-profile-list">Loading gifts…</div></div>';
+      Promise.all([api('/api/users/'+encodeURIComponent(user.id)+'/gifts'),api('/api/gifts/catalog')]).then(([giftData,catalogData])=>{
+        if(!box.isConnected)return;
+        if(giftData.hidden){box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">This user has hidden their gifts.</p></div>';return;}
+        const gifts=giftData.gifts||[],catalog=catalogData.gifts||[];
+        box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">Gifts received by @'+esc(user.username)+'.</p>'+
+          
+          (!isSelf?'<button class="primary gift-open-send" id="sendGiftFromProfile">🎁 Send a gift · Use gold</button>':'')+
+          '<div class="gift-profile-grid">'+(gifts.length?(()=>{const grouped=new Map();gifts.forEach(g=>{const key=String(g.gift_name||'Gift')+'|'+String(g.gift_icon||'🎁');const item=grouped.get(key)||{name:g.gift_name||'Gift',icon:g.gift_icon||'🎁',quantity:0};item.quantity++;grouped.set(key,item);});return Array.from(grouped.values()).map(g=>'<article class="gift-profile-tile"><span class="gift-profile-art">'+esc(g.icon)+'</span><b>'+esc(g.name)+'</b><small>× '+g.quantity+'</small></article>').join('');})():'<p class="muted">No gifts yet. Send the first one! 💜</p>')+'</div></div>';
+        mcGetById('giftVisibilityToggle')?.addEventListener('change',async e=>{try{await api('/api/users/me/gift-visibility',{method:'PATCH',body:JSON.stringify({showGifts:e.target.checked})});user.privacy={...(user.privacy||{}),showGifts:e.target.checked};if(state.user&&String(state.user.id)===String(user.id))state.user.privacy={...(state.user.privacy||{}),showGifts:e.target.checked};toast(e.target.checked?'Gifts are visible on your profile.':'Gifts are now hidden from your profile.');}catch(err){e.target.checked=!e.target.checked;toast(err.message)}});
+        mcGetById('sendGiftFromProfile')?.addEventListener('click',()=>openGiftPicker(user,catalog));
+      }).catch(e=>{if(box.isConnected)box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">'+esc(e.message||'Could not load gifts.')+'</p></div>';});
+    }
+    else box.innerHTML=`<div class="about-card profile-more-redesign">
+      ${user.isAuroraBot&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))?'<details class="profile-more-dropdown" id="profileMoreAuroraDaily"><summary><span class="profile-more-icon">🤖</span><span class="profile-more-label"><b>Aurora Daily Messages</b><small>Owner / Developer only · Daily usage</small></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileAuroraDailyBox"><p class="muted">Open to load usage.</p></div></details>':''}
+      ${can('MOD')&&canAccessStaffTarget(user)?`<details class="profile-more-dropdown" id="profileMoreWallet"><summary><span class="profile-more-icon">🪙</span><span class="profile-more-label"><b>Gold Wallet</b></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileWalletBox"><p class="muted">Open to load wallet balances.</p></div></details>`:''}
+      ${can('MOD')&&!isSelf&&canAccessStaffTarget(user)?`<details class="profile-more-dropdown" id="profileMoreInsights"><summary><span class="profile-more-icon">🔎</span><span class="profile-more-label"><b>View Insights</b></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileIpInsightsBox"><p class="muted">Open to load account insights.</p></div></details>`:''}
+      ${can('MOD')&&canAccessStaffTarget(user)?`<details class="profile-more-dropdown" id="profileMoreStaffHistory"><summary><span class="profile-more-icon">🛡️</span><span class="profile-more-label"><b>Staff Action History</b></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileHistoryBox"><p class="muted">Open to load history.</p></div></details>`:''}
+      ${['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))?'<details class="profile-more-dropdown" id="profileMorePrivacyControls"><summary><span class="profile-more-icon">🔐</span><span class="profile-more-label"><b>Profile Privacy Controls</b><small>Owner / Developer</small></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content"><p class="muted">Hide or show profile options for everyone. This does not delete data.</p><div class="profile-privacy-control-list">'+[['accountTab','Account tab'],['aboutTab','About Me'],['friendsTab','Friends'],['friendshipTab','Friendship Level'],['guestbookTab','Guestbook'],['giftsTab','Gifts'],['photosTab','Photos'],['rankBadge','Rank badge'],['levelXp','Level & XP'],['wallet','Wallet & statistics'],['song','Profile song'],['profileCustomization','Profile customization'],['onlineStatus','Online status'],['lastSeen','Last seen'],['bio','Bio'],['country','Country'],['pronouns','Pronouns'],['website','Website']].map(([key,label])=>'<label class="profile-privacy-control-row"><span>'+label+'</span><input type="checkbox" data-profile-privacy-control="'+key+'" '+((user.profilePrivacyControls||{})[key]!==false?'checked':'')+' '+(user.isAuroraBot&&['friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab'].includes(key)?'disabled':'')+'></label>').join('')+'</div><button class="mini" type="button" id="profilePrivacyRestore">Restore all visibility</button></div></details>':''}
+      <div class="profile-actions">${can('COOWNER')&&canAccessStaffTarget(user)?'<button class="mini danger" id="profileDeleteAccountBtn">🗑️ Delete account</button>':''}${!isSelf?'<button class="mini danger" id="profileReportBtn">⚑ Report user</button>':''}</div></div>`;
+    if(tab==='more'){
+      const auroraDailyDetails=mcGetById('profileMoreAuroraDaily'),auroraDailyPanel=mcGetById('profileAuroraDailyBox');auroraDailyDetails?.addEventListener('toggle',async()=>{if(!auroraDailyDetails.open)return;auroraDailyPanel.dataset.loaded='true';auroraDailyPanel.innerHTML='<p class="muted">Loading daily usage…</p>';try{const data=await api('/api/staff/aurora-daily-count');const count=Number(data.countToday||0),limit=Number(data.limit||500),remaining=Math.max(0,limit-count),pct=Math.min(100,limit?count/limit*100:0),mainToday=Number(data.mainChatToday||0),pmToday=Number(data.pmsToday||0);const days=(data.days||[]).map(day=>'<div class="profile-more-history-row"><span>'+esc(day.day)+'</span><b>'+Number(day.count||0).toLocaleString()+' total · 💬 '+Number(day.mainChat||0)+' · 💌 '+Number(day.pms||0)+'</b></div>').join('');auroraDailyPanel.innerHTML='<div class="profile-more-balance"><div><small>📨 Total today</small><b>'+count.toLocaleString()+' / '+limit.toLocaleString()+'</b></div><div><small>Remaining at limit</small><b>'+remaining.toLocaleString()+'</b></div></div><div class="profile-more-balance"><div><small>💬 Main Chat</small><b>'+mainToday.toLocaleString()+'</b></div><div><small>💌 Private Messages</small><b>'+pmToday.toLocaleString()+'</b></div></div><div style="height:8px;background:var(--panel-border,#333);border-radius:99px;overflow:hidden;margin:10px 0"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#4c8dff,#d6b45d);border-radius:99px"></div></div><div class="profile-more-insight-group"><b>Daily history · last 14 days</b>'+(days||'<p class="muted">No Aurora replies recorded yet.</p>')+'</div><div class="profile-more-insight-group" id="profileAuroraChannelControls"><b>AI reply controls</b><p class="muted">Turn Aurora off in a channel to conserve your daily AI limit.</p><div class="profile-privacy-control-list"><label class="profile-privacy-control-row"><span>💬 Main Chat replies</span><input type="checkbox" id="auroraMainChatToggle" checked></label><label class="profile-privacy-control-row"><span>💌 Private Message replies</span><input type="checkbox" id="auroraPrivateMessagesToggle" checked></label></div><small id="auroraControlsStatus" class="profile-more-note">Loading controls…</small></div><details id="profileAuroraMemoryDetails" class="profile-more-insight-group"><summary><b>🧠 Aurora long-term memory</b></summary><p class="muted">Review, correct, remove, or teach Aurora durable Maleficent Chat knowledge. Visibility is enforced by rank on every reply.</p><div id="profileAuroraMemoryBox"><p class="muted">Open to load memories.</p></div></details><p class="profile-more-note">Counts Aurora replies in both Main Chat and private messages.</p>';try{const controls=await api('/api/staff/aurora-controls');const mainToggle=mcGetById('auroraMainChatToggle'),pmToggle=mcGetById('auroraPrivateMessagesToggle'),status=mcGetById('auroraControlsStatus');if(mainToggle)mainToggle.checked=controls.mainChat!==false;if(pmToggle)pmToggle.checked=controls.privateMessages!==false;const saveControls=async()=>{if(status)status.textContent='Saving…';mainToggle.disabled=pmToggle.disabled=true;try{const saved=await api('/api/staff/aurora-controls',{method:'PUT',body:JSON.stringify({mainChat:mainToggle.checked,privateMessages:pmToggle.checked})});mainToggle.checked=saved.mainChat;pmToggle.checked=saved.privateMessages;if(status)status.textContent='Saved · '+(saved.mainChat?'Main Chat ON':'Main Chat OFF')+' · '+(saved.privateMessages?'PMs ON':'PMs OFF');toast('Aurora controls saved.');}catch(err){if(status)status.textContent=err.message||'Could not save controls.';toast(err.message||'Could not save Aurora controls.');}finally{mainToggle.disabled=pmToggle.disabled=false;}};mainToggle?.addEventListener('change',saveControls);pmToggle?.addEventListener('change',saveControls);if(status)status.textContent='Current settings loaded.';}catch(err){const status=mcGetById('auroraControlsStatus');if(status)status.textContent='Could not load controls: '+(err.message||'Error');}}catch(error){auroraDailyPanel.dataset.loaded='false';auroraDailyPanel.innerHTML='<p class="error">'+esc(error.message||'Could not load daily counts.')+'</p>';}});
+      if(auroraDailyDetails&&!auroraDailyDetails._usageRefreshTimer)auroraDailyDetails._usageRefreshTimer=setInterval(()=>{if(auroraDailyDetails.open)auroraDailyDetails.dispatchEvent(new Event('toggle'));},5000);
+
+      const auroraMemoryDetails=mcGetById('profileAuroraMemoryDetails'),auroraMemoryBox=mcGetById('profileAuroraMemoryBox');
+      auroraMemoryDetails?.addEventListener('toggle',async()=>{
+        if(!auroraMemoryDetails.open||auroraMemoryBox.dataset.loaded==='true')return;
+        auroraMemoryBox.dataset.loaded='true';auroraMemoryBox.innerHTML='<p class="muted">Loading Aurora memories…</p>';
+        const renderMemoryForm=(memory={})=>'<div class="profile-more-insight-group" data-memory-id="'+esc(memory.id||'new')+'" style="padding:10px;border:1px solid var(--panel-border,#444);border-radius:10px;margin:8px 0"><label>Title<input class="input" data-field="title" maxlength="120" value="'+esc(memory.title||'')+'" placeholder="Memory title"></label><label>Knowledge<textarea class="input" data-field="content" rows="3" maxlength="1200" placeholder="Write a clear, standalone site fact">'+esc(memory.content||'')+'</textarea></label><label>Visible to rank<select class="input" data-field="visibilityRank">'+['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].map(rank=>'<option value="'+rank+'" '+(String(memory.visibility_rank||'MEMBER')===rank?'selected':'')+'>'+rank.replace('_',' ')+'</option>').join('')+'</select></label><div class="profile-actions"><button type="button" class="mini" data-action="save">'+(memory.id?'Save changes':'Add memory')+'</button>'+(memory.id?'<button type="button" class="mini danger" data-action="delete">Delete</button>':'')+'</div></div>';
+        const loadMemories=async()=>{const data=await api('/api/staff/aurora-memories');auroraMemoryBox.innerHTML='<button type="button" class="mini" id="auroraMemoryAdd">＋ Teach Aurora</button><div id="auroraMemoryList">'+(data.memories||[]).map(renderMemoryForm).join('')+'</div>';mcGetById('auroraMemoryAdd')?.addEventListener('click',()=>{const list=mcGetById('auroraMemoryList');if(list)list.insertAdjacentHTML('afterbegin',renderMemoryForm());});auroraMemoryBox.querySelectorAll('[data-action="save"]').forEach(button=>button.addEventListener('click',async()=>{const card=button.closest('[data-memory-id]'),id=card.dataset.memoryId,payload={title:card.querySelector('[data-field="title"]').value,content:card.querySelector('[data-field="content"]').value,visibilityRank:card.querySelector('[data-field="visibilityRank"]').value};button.disabled=true;try{await api(id==='new'?'/api/staff/aurora-memories':'/api/staff/aurora-memories/'+encodeURIComponent(id),{method:id==='new'?'POST':'PATCH',body:JSON.stringify(payload)});toast('Aurora memory saved.');auroraMemoryBox.dataset.loaded='false';await loadMemories();}catch(error){toast(error.message||'Could not save memory.');button.disabled=false;}}));auroraMemoryBox.querySelectorAll('[data-action="delete"]').forEach(button=>button.addEventListener('click',async()=>{const card=button.closest('[data-memory-id]');if(!confirm('Delete this Aurora memory?'))return;button.disabled=true;try{await api('/api/staff/aurora-memories/'+encodeURIComponent(card.dataset.memoryId),{method:'DELETE'});toast('Aurora memory deleted.');auroraMemoryBox.dataset.loaded='false';await loadMemories();}catch(error){toast(error.message||'Could not delete memory.');button.disabled=false;}}));};
+        try{await loadMemories();}catch(error){auroraMemoryBox.dataset.loaded='false';auroraMemoryBox.innerHTML='<p class="error">'+esc(error.message||'Could not load Aurora memories.')+'</p>';}
+      });
+
+      const walletDetails=mcGetById('profileMoreWallet'),walletPanel=mcGetById('profileWalletBox');
+      walletDetails?.addEventListener('toggle',async()=>{if(!walletDetails.open||walletPanel.dataset.loaded==='true')return;walletPanel.dataset.loaded='true';walletPanel.innerHTML='<p class="muted">Loading wallet balances…</p>';try{const result=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/wallet');walletPanel.innerHTML='<div class="profile-more-balance"><div><small>💎 Diamonds</small><b>'+Number(result.wallet?.diamonds||0).toLocaleString()+'</b></div><div><small>🪙 Gold</small><b>'+Number(result.wallet?.gold||0).toLocaleString()+'</b></div></div>';}catch(error){walletPanel.dataset.loaded='false';walletPanel.innerHTML='<p class="error">'+esc(error.message||'Could not load wallet.')+'</p>'; }});
+      const insightsDetails=mcGetById('profileMoreInsights'),insightsPanel=mcGetById('profileIpInsightsBox');
+      insightsDetails?.addEventListener('toggle',async()=>{if(!insightsDetails.open||insightsPanel.dataset.loaded==='true')return;insightsPanel.dataset.loaded='true';insightsPanel.innerHTML='<p class="muted">Loading account insights…</p>';try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/ip-insights');const registered=d.user?.registeredAt?fmt(new Date(d.user.registeredAt).getTime()):'Unknown';const history=Array.isArray(d.user?.usernameHistory)?d.user.usernameHistory:[];const changes=history.map(h=>{const from=String(h.from||h.username||'').replace(/^@/,'');const to=String(h.to||'').replace(/^@/,'');if(!from||!to||from.toLowerCase()===to.toLowerCase())return '';return '<div class="profile-more-history-row"><span>@'+esc(from)+' → @'+esc(to)+'</span><small>'+esc(h.time||h.changedAt?fmt(h.time||h.changedAt):'Date unavailable')+'</small></div>';}).filter(Boolean).join('');const matches=d.matches||[];insightsPanel.innerHTML='<div class="profile-more-insight-row"><b>📅 Registration date</b><span>'+esc(registered)+'</span></div><div class="profile-more-insight-group"><b>📜 Previous usernames</b>'+(changes||'<p class="muted">No username changes recorded.</p>')+'</div><div class="profile-more-insight-group"><b>🔗 Accounts with matching IP ('+matches.length+')</b>'+(matches.length?matches.map(m=>'<div class="profile-more-history-row"><span>@'+esc(m.username)+'</span><small>'+Number(m.sharedIpEvents||0)+' matching event(s)</small></div>').join(''):'<p class="muted">No other accounts with a matching recorded IP were found.</p>')+'<p class="profile-more-note">Shared IP addresses can be used by families, schools, workplaces, mobile carriers, VPNs and public networks. A match alone does not establish that accounts belong to the same person.</p></div>'; }catch(error){insightsPanel.dataset.loaded='false';insightsPanel.innerHTML='<p class="error">'+esc(error.message||'Could not load insights.')+'</p>'; }});
+      const auroraUpload=(kind,pickerId,buttonId)=>{mcGetById(buttonId)?.addEventListener('click',()=>mcGetById(pickerId)?.click());mcGetById(pickerId)?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;const button=mcGetById(buttonId);if(button)button.disabled=true;try{const fd=new FormData();fd.append('file',file);await api('/api/staff/aurora-media/'+kind,{method:'POST',body:fd,uploadProgress:true});toast('Aurora '+kind+' uploaded.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Upload failed.');}finally{event.target.value='';if(button)button.disabled=false;}});};auroraUpload('avatar','auroraAvatarFile','auroraAvatarUploadBtn');auroraUpload('music','auroraMusicFile','auroraMusicUploadBtn');auroraUpload('banner','auroraBannerFile','auroraBannerUploadBtn');for(const [kind,id] of [['avatar','auroraAvatarRemoveBtn'],['music','auroraMusicRemoveBtn'],['banner','auroraBannerRemoveBtn']])mcGetById(id)?.addEventListener('click',async()=>{if(!confirm('Remove Aurora '+kind+'?'))return;try{await api('/api/staff/aurora-media/'+kind,{method:'DELETE'});toast('Aurora '+kind+' removed.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not remove media.');}});mcGetById('auroraProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('auroraProfileSave');button.disabled=true;try{await api('/api/staff/aurora-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('auroraProfileBio')?.value})});toast('Aurora About Me saved.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not save Aurora About Me.');}finally{button.disabled=false;}});
+      const historyDetails=mcGetById('profileMoreStaffHistory'),historyPanel=mcGetById('profileHistoryBox');
+      historyDetails?.addEventListener('toggle',async()=>{if(!historyDetails.open||historyPanel.dataset.loaded==='true')return;historyPanel.dataset.loaded='true';historyPanel.innerHTML='<p class="muted">Loading staff history…</p>';try{const result=await api('/api/users/'+encodeURIComponent(user.id)+'/action-history');const entries=result.history||[];historyPanel.innerHTML='<div class="profile-more-history-list">'+(entries.length?entries.map(h=>'<article class="profile-more-history-item"><div><b>'+esc(h.action)+'</b><small>'+esc(h.actorUsername||h.actor||'SYSTEM')+' · '+esc(fmt(h.time))+(h.expiresAt?' · expires '+esc(fmt(h.expiresAt)):'')+'</small><p>'+esc(h.reason||'No reason recorded')+'</p></div><button type="button" class="mini danger" data-more-history-delete="'+esc(h.id)+'">Delete</button></article>').join(''):'<p class="muted">No staff action history recorded.</p>')+'</div>'+(entries.length?'<button type="button" class="mini danger" id="profileMoreClearHistory">Clear history</button>':'');historyPanel.querySelectorAll('[data-more-history-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('Delete this specific history action?'))return;try{await api('/api/users/'+encodeURIComponent(user.id)+'/action-history/'+encodeURIComponent(button.dataset.moreHistoryDelete),{method:'DELETE'});historyPanel.dataset.loaded='false';historyDetails.open=false;toast('History action deleted.');}catch(error){toast(error.message||'Could not delete history action.');}}));mcGetById('profileMoreClearHistory')?.addEventListener('click',async()=>{if(!confirm('Clear all staff-action history for this user? This will not delete their account or chat messages.'))return;try{await api('/api/users/'+encodeURIComponent(user.id)+'/action-history/clear',{method:'POST'});historyPanel.dataset.loaded='false';historyDetails.open=false;toast('Staff action history cleared.');}catch(error){toast(error.message||'Could not clear history.');}});}catch(error){historyPanel.dataset.loaded='false';historyPanel.innerHTML='<p class="error">'+esc(error.message||'Could not load staff history.')+'</p>'; }});
+    }
+    if(tab==='info'&&!isSelf&&canFeature('profile_note'))api(`/api/staff/user/${encodeURIComponent(user.id)}/note`).then(n=>{if(mcGetById('profileNoteDot'))mcGetById('profileNoteDot').style.display=n.hasNote?'inline-block':'none';}).catch(()=>{});
+    wireProfileTabActions();
+  };
+  async function renderProfilePhotos(){
+    const box=mcGetById('profileTabContent');
+    if(!box)return;
+    const canStaffRemove=!isSelf&&can('MOD')&&canAccessStaffTarget(user);
+    box.innerHTML='<div class="about-card profile-photos-card"><div class="profile-photos-heading"><div><h3>📷 Photos</h3><p class="muted">Up to 10 square photos on this profile.</p></div>'+(isSelf?'<button type="button" class="mini primary profile-photo-add" id="profilePhotoAddBtn">＋ Add photo</button>':'')+'</div>'+(isSelf?'<input id="profilePhotoUpload" class="profile-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choose a profile photo">':'')+'<div class="profile-photo-grid" id="profilePhotoGrid"><p class="muted">Loading photos…</p></div></div>';
+    const grid=mcGetById('profilePhotoGrid');
+    const load=async()=>{
+      try{
+        const result=await api('/api/users/'+encodeURIComponent(user.id)+'/profile-photos');
+        if(!grid?.isConnected)return;
+        if(result.hidden){box.innerHTML='<div class="about-card"><h3>📷 Photos</h3><p class="muted">This user has hidden their photo gallery.</p></div>';return;}
+        const photos=result.photos||[];
+        grid.innerHTML=photos.length?photos.map(photo=>'<figure class="profile-photo-tile"><img src="'+esc(photo.url)+'" alt="Profile photo" loading="lazy">'+((isSelf||canStaffRemove)?'<button type="button" class="profile-photo-remove" data-remove-photo="'+esc(photo.id)+'" title="Remove photo" aria-label="Remove photo">×</button>':'')+'</figure>').join(''):'<div class="profile-photos-empty">No photos added yet.</div>';
+        grid.querySelectorAll('.profile-photo-tile img').forEach(image=>image.addEventListener('click',()=>{
+          const viewer=document.createElement('div');viewer.className='profile-photo-lightbox';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');
+          const full=document.createElement('img');full.src=image.currentSrc||image.src;full.alt='Profile photo';
+          const close=document.createElement('button');close.type='button';close.className='profile-photo-lightbox-close';close.textContent='×';close.setAttribute('aria-label','Close photo');
+          const dismiss=()=>{viewer.remove();document.removeEventListener('keydown',keyHandler);};const keyHandler=e=>{if(e.key==='Escape')dismiss();};
+          close.addEventListener('click',dismiss);viewer.addEventListener('click',e=>{if(e.target===viewer)dismiss();});viewer.append(full,close);document.body.appendChild(viewer);document.addEventListener('keydown',keyHandler);
+        }));
+        grid.querySelectorAll('[data-remove-photo]').forEach(button=>button.addEventListener('click',async()=>{
+          if(!confirm(isSelf?'Remove this photo from your profile?':'Remove this photo from the user profile?'))return;
+          try{await api('/api/users/'+encodeURIComponent(user.id)+'/profile-photos/'+encodeURIComponent(button.dataset.removePhoto),{method:'DELETE'});await load();toast('Photo removed.');}
+          catch(error){toast(error.message||'Could not remove photo.');}
+        }));
+      }catch(error){if(grid?.isConnected)grid.innerHTML='<p class="muted">'+esc(error.message||'Could not load photos.')+'</p>';}
+    };
+    await load();
+    const picker=mcGetById('profilePhotoUpload');
+    mcGetById('profilePhotoAddBtn')?.addEventListener('click',()=>picker?.click());
+    picker?.addEventListener('change',async()=>{
+      const file=picker.files?.[0];if(!file)return;
+      const form=new FormData();form.append('file',file);
+      try{
+        const result=await api('/api/users/me/profile-photos',{method:'POST',body:form,uploadProgress:true});
+        user.profilePhotos=result.photos||user.profilePhotos||[];
+        if(state.user&&String(state.user.id)===String(user.id))state.user.profilePhotos=user.profilePhotos;
+        picker.value='';await load();toast('Photo added to your profile.');
+      }catch(error){picker.value='';toast(error.message||'Could not upload photo.');}
+    });
+  }
+  function openGiftPicker(target,catalog){
+    if(!Array.isArray(catalog)||!catalog.length){toast('No gifts are available right now.');return;}
+    modal('<div class="gift-picker"><h2>🎁 Send a gift</h2><p class="muted">Choose a gift for @'+esc(target.username)+'. Your gold balance: 🪙 '+Number(state.user?.gold||0).toLocaleString()+'</p><div class="gift-picker-grid">'+catalog.map(g=>'<button type="button" class="gift-choice" data-gift-id="'+esc(g.id)+'"><span>'+esc(g.icon||'🎁')+'</span><b>'+esc(g.name)+'</b><small>🪙 '+Number(g.price||0).toLocaleString()+'</small></button>').join('')+'</div><label for="giftMessage">Add a note (optional)</label><textarea id="giftMessage" maxlength="180" rows="2" placeholder="A little something for you…"></textarea><div class="toolbar"><button class="primary" id="giftSendConfirm" disabled>Send gift</button><button class="mini" id="giftSendCancel">Cancel</button></div><p id="giftPickerStatus" class="muted"></p></div>');
+    let selected=null;
+    document.querySelectorAll('.gift-choice').forEach(btn=>btn.addEventListener('click',()=>{selected=btn.dataset.giftId;document.querySelectorAll('.gift-choice').forEach(x=>x.classList.toggle('selected',x===btn));mcGetById('giftSendConfirm').disabled=false;}));
+    mcGetById('giftSendCancel').onclick=closeModal;
+    mcGetById('giftSendConfirm').onclick=async()=>{
+      if(!selected)return;
+      const btn=mcGetById('giftSendConfirm');btn.disabled=true;btn.textContent='Sending…';
+      try{const result=await api('/api/users/'+encodeURIComponent(target.id)+'/gifts',{method:'POST',body:JSON.stringify({giftId:selected,message:mcGetById('giftMessage')?.value||''})});state.user.gold=result.gold;updateNav();closeModal();toast('Gift sent! 🎁');}
+      catch(e){mcGetById('giftPickerStatus').textContent=e.message||'Could not send gift.';btn.disabled=false;btn.textContent='Send gift';}
+    };
+  }
+  function wireProfileTabActions(){
+    mcGetById('profileDeleteAccountBtn')?.addEventListener('click',async()=>{
+      const expected=String(user.username||'');
+      const entered=prompt('Permanently delete @'+expected+'? This cannot be undone. Type the exact username to confirm:');
+      if(entered===null)return;
+      if(entered.trim()!==expected){toast('Username confirmation did not match.');return;}
+      try{
+        await api('/api/staff/users/'+encodeURIComponent(user.id),{method:'DELETE',body:JSON.stringify({confirmUsername:entered.trim()})});
+        closeModal();
+        toast('Account @'+expected+' deleted.');
+      }catch(e){toast(e.message||'Could not delete this account.');}
+    });
+    mcGetById('profileNoteBtn')?.addEventListener('click',()=>staffProfileNoteModal(user));
+    mcGetById('profileFeatureBlockBtn')?.addEventListener('click',()=>staffFeatureBlockModal(user));
+    mcGetById('profileLikeBtn')?.addEventListener('click',async(event)=>{
+      const button=event.currentTarget;
+      if(button.disabled)return;
+      button.disabled=true;
+      try{
+        const r=await api(`/api/users/${encodeURIComponent(user.id)}/like`,{method:'POST'});
+        data.likedByMe=!!r.liked;
+        data.profileLikes=Number(r.likes||0);
+        user.profileLikes=Number(r.likes||0);
+        button.setAttribute('aria-pressed',r.liked?'true':'false');
+        button.innerHTML=`❤️ <span class="profile-like-count">${Number(r.likes||0).toLocaleString()}</span>`;
+        button.setAttribute('aria-label',r.liked?'Unlike profile':'Like profile');
+        toast(r.liked?'Profile liked.':'Like removed.');
+      }catch(error){
+        toast(error?.message||'Could not update profile like.');
+      }finally{
+        button.disabled=false;
+      }
+    });
+    mcGetById('profileMessageBtn')?.addEventListener('click',()=>{closeModal();openDM(user.id);});
+    mcGetById('profileFriendBtn')?.addEventListener('click',async()=>{if(data.friendship==='ACCEPTED'){toast('Already friends.');return;}try{await friend(user.id);data.friendship='PENDING';renderTab('info');}catch(e){}});
+    mcGetById('profileBlockBtn')?.addEventListener('click',async()=>{await block(user.id);closeModal();});
+    mcGetById('profileGoldBtn')?.addEventListener('click',()=>shareWalletModal(user));
+    mcGetById('profileNicknameBtn')?.addEventListener('click',()=>nicknameModal(user));
+    mcGetById('profileModerateBtn')?.addEventListener('click',()=>moderate(user.id));
+
+    mcGetById('profileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(user,data));
+    mcGetById('profileRankBtn')?.addEventListener('click',()=>rankFromProfile(user));
+    mcGetById('profileEditBtn')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
+    mcGetById('staffProfileEditBtn')?.addEventListener('click',()=>openProfileEditMenu(user));
+
+    mcGetById('editProfileFromModal')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
+    mcGetById('editAboutBtn')?.addEventListener('click',()=>{modal(`<h2>Edit About Me</h2><textarea id="aboutEdit" rows="7">${esc(state.user.bio||'')}</textarea><div class="toolbar"><button class="primary" id="saveAbout">Save</button></div>`);mcGetById('saveAbout').onclick=async()=>{try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({bio:mcGetById('aboutEdit').value})});state.user=r.user;closeModal();toast('About Me saved.');}catch(e){toast(e.message)}};});
+    mcGetById('viewFriendsBtn')?.addEventListener('click',()=>{closeModal();state.view='friends';renderView();});
+    mcGetById('profileReportBtn')?.addEventListener('click',()=>{modal('<div class="profile-report-form"><div class="section-title"><div><h2>🚩 Report @'+esc(user.username||'User')+'</h2><p class="muted">Tell us why you are reporting this user.</p></div></div><form id="profileReportForm"><textarea id="profileReportReason" rows="6" maxlength="1000" placeholder="Write your report here…" required></textarea><div class="profile-report-counter muted" id="profileReportCounter">0/1000</div><div class="toolbar"><button type="button" class="mini" id="profileReportCancel">Cancel</button><button type="submit" class="mini primary">Submit Report</button></div></form></div>');const input=mcGetById('profileReportReason'),counter=mcGetById('profileReportCounter');input?.addEventListener('input',()=>{if(counter)counter.textContent=(input.value.length)+'/1000';});mcGetById('profileReportCancel')?.addEventListener('click',closeModal);mcGetById('profileReportForm')?.addEventListener('submit',async e=>{e.preventDefault();const reason=input?.value.trim();if(!reason)return toast('Please write your report.');const submit=e.currentTarget.querySelector('[type="submit"]');if(submit)submit.disabled=true;try{await api('/api/reports',{method:'POST',body:JSON.stringify({target:user.id,reason})});closeModal();toast('Report submitted to staff.');}catch(err){toast(err.message);if(submit)submit.disabled=false;}});});
+  }
+  document.querySelectorAll('.profile-tab').forEach(b=>b.addEventListener('click',()=>renderTab(b.dataset.tab)));
+  const privacyDetails=mcGetById('profileMorePrivacyControls');
+  const privacyDefaults={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true};
+  privacyDetails?.querySelectorAll('[data-profile-privacy-control]').forEach(input=>input.addEventListener('change',async()=>{
+    const key=input.dataset.profilePrivacyControl,controls={...(user.profilePrivacyControls||privacyDefaults),[key]:input.checked};
+    input.disabled=true;
+    try{const result=await api('/api/staff/users/'+encodeURIComponent(user.id)+'/profile-privacy-controls',{method:'PATCH',body:JSON.stringify({controls})});user.profilePrivacyControls=result.controls;toast(input.checked?'Profile option shown to everyone.':'Profile option hidden from everyone.');}
+    catch(error){input.checked=!input.checked;toast(error.message||'Could not update privacy control.');}
+    finally{input.disabled=false;}
+  }));
+  mcGetById('profilePrivacyRestore')?.addEventListener('click',async()=>{
+    const controls={...privacyDefaults};if(user.isAuroraBot)Object.assign(controls,{friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false});privacyDetails?.querySelectorAll('[data-profile-privacy-control]').forEach(input=>input.checked=controls[input.dataset.profilePrivacyControl]!==false);
+    try{const result=await api('/api/staff/users/'+encodeURIComponent(user.id)+'/profile-privacy-controls',{method:'PATCH',body:JSON.stringify({controls})});user.profilePrivacyControls=result.controls;toast('Profile visibility restored.');}
+    catch(error){toast(error.message||'Could not restore visibility.');}
+  });
+  renderTab(user.profilePrivacyControls?.accountTab===false&&!isSelf?'more':'info');
+}
+
+async
+window.renderUserProfileModalImpl=renderUserProfileModalImpl;
