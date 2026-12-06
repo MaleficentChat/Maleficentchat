@@ -144,3 +144,13 @@ In `public/style.css`, the exact top-level rule
 (outside conditional contexts). The later copy repeated the same selector,
 property, value and importance without adding any other declarations. The
 later copy was removed; the earlier rule remains and still hides the menu.
+
+
+## Follow-up exact duplicate declarations (2026-12-06)
+
+A declaration-level scan of the four largest stylesheets found two additional provably redundant copies inside individual rule blocks:
+
+- `public/style.css`, mobile `#viewRooms.chatting .chat-tools-drawer` rule near line 9189: the same `display:none` declaration appeared twice in one rule, with only other declarations between them. The later duplicate was removed. The rule still defaults to hidden; its separate `.open` state rule still sets `display:grid!important`.
+- `public/mc-outline-corrections.css`, final People-panel badge-size rule near line 1007: `top:50%!important` and `bottom:auto!important` appeared twice consecutively in the same declaration block. The second pair was removed.
+
+These are declaration-level duplicates in the exact same selector and conditional context, not cross-file cascade guesses. No effective value changes. The scan's other repeated values occur across different rules or contexts and were retained for further review.
