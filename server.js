@@ -1598,6 +1598,9 @@ const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
     .split(",").map(value => value.trim()).filter(Boolean)
 );
+// Explicitly trust the verified MC custom domain without replacing or weakening
+// the existing ALLOWED_ORIGINS environment allowlist.
+ALLOWED_ORIGINS.add("https://www.malchat.dpdns.org");
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
   const safeMethods=["GET","HEAD","OPTIONS"];
