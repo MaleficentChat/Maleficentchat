@@ -15,6 +15,7 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
 assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway origin must be included in the default CORS allowlist");
+assert.ok(server.includes('mailto:admin@maleficentchat.up.railway.app'),"the default web-push contact must use the active Railway production identity");
 assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the legacy Render origin must remain available for compatibility");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
 const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
