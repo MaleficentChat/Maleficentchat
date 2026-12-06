@@ -2898,7 +2898,23 @@ function setupStickerPicker(gridId,peerId=null){
  picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";
  sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});
  const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.map(item=>item.type==="webp"?'<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(item.value)+'" data-sticker-type="image/webp" data-sticker-title="Recent sticker"><img src="'+esc(item.value)+'" alt="Sticker" loading="lazy"></button>':'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
- const showCollections=()=>{grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button></div><div id="mcStickerCollectionGrid"></div>';renderStickerTab(mcGetById("mcStickerCollectionGrid"),collectionTab,peerId);};
+ const showCollections=async()=>{
+  if(collectionTab==="packs"&&!shopPacks.length){try{const data=await api("/api/sticker-reactions/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];}catch{}}
+  grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">My Packs</button></div><div id="mcStickerCollectionGrid"></div>';
+  const target=mcGetById("mcStickerCollectionGrid");if(!target)return;
+  if(collectionTab!=="packs"){renderStickerTab(target,collectionTab,peerId);return;}
+  const owned=shopPacks.filter(pack=>pack.owned);
+  if(!owned.length){target.innerHTML='<p class="muted mc-sticker-empty">Your collected sticker packs will appear here.</p>';return;}
+  target.innerHTML=owned.map(pack=>{
+   const emojis=packEmojis[pack.id]||[];
+   return '<section class="mc-owned-sticker-pack"><b>'+esc(pack.name)+'</b><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
+    const stickerId=(pack.stickers||[])[index]||"";
+    const asset=pack.id==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"https://fonts.gstatic.com/s/e/notoemoji/latest/"+Array.from(emoji).map(char=>char.codePointAt(0).toString(16)).join("-")+"/512.webp";
+    const visual='<img src="'+asset+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
+    return '<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker" data-sticker-pack-id="'+esc(pack.id)+'" data-sticker-id="'+esc(stickerId)+'" aria-label="'+esc(pack.name)+' sticker '+(index+1)+'">'+visual+'</button>';
+   }).join("")+'</div></section>';
+  }).join("");
+ };
  let shopPacks=[],shopPreviewPack="",shopQuery="",shopRarity="all";
  const packEmojis={
   "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
