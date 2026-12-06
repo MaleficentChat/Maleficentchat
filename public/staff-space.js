@@ -258,3 +258,283 @@ window.loadStaffSpace = async function loadStaffSpace() {
     renderActiveActions();
   }catch(e){toast(e.message)}
 };
+
+window.loadOwnerSpace = async function loadOwnerSpace() {
+  try {
+    const data =
+      await api("/api/owner/overview");
+    const premiumRequests = await api("/api/owner/premium-requests").catch(()=>({requests:[]}));
+
+    mcGetById("owner").innerHTML = `
+        <section class="card owner-inspect-dms-card" style="margin-top:14px">
+          
+          <button class="primary" type="button" onclick="inspectDMs()">💬 Inspect private messages</button>
+        </section>
+        <section class="card owner-message-refresh-card" style="margin-top:14px;border-color:var(--danger,#646464)">
+          
+          <button class="danger" type="button" id="ownerClearAllMessages">🧹 Clear Messages</button>
+          <p class="muted" id="ownerClearAllMessagesStatus" aria-live="polite"></p>
+        </section>
+
+
+      <details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card">
+        <h3>⚙️ Site Settings</h3>
+        <details class="filter-words-details owner-settings-dropdown">
+          <summary hidden>Site settings</summary>
+          <div class="owner-settings-content">
+            <div class="owner-settings-grid">
+<label>Gold cost per GIF<input id="ownerGifCost" type="number" min="0" value="${Number(data.settings?.gif_cost??10)}"></label><label>Gold per message<input id="ownerGoldPerMessage" type="number" min="0" value="${Number(data.settings?.gold_per_message??data.settings?.goldPerMessage??0)}"></label>
+<label>XP per message<input id="ownerXpPerMessage" type="number" min="0" value="${Number(data.settings?.xp_per_message??data.settings?.xpPerMessage??5)}"></label>
+<label>Daily XP limit<input id="ownerDailyXp" type="number" min="1" value="${Number(data.settings?.daily_xp_limit??data.settings?.dailyXpLimit??500)}"></label><label>Daily reward gold<input id="ownerDailyRewardGold" type="number" min="0" value="${Number(data.settings?.daily_reward_gold??25)}"></label><label>Daily reward XP<input id="ownerDailyRewardXp" type="number" min="0" value="${Number(data.settings?.daily_reward_xp??15)}"></label>
+<label>Filter mute duration (minutes)<input id="ownerFilterDuration" type="number" min="1" value="${Number(data.settings?.filter_mute_duration??data.settings?.filterMuteDurationMinutes??5)}"></label>
+</div><div class="owner-filter-ranks"><label class="owner-filter-ranks-label">Filter word affected ranks</label><details id="ownerFilterRanksDropdown" class="owner-filter-ranks-dropdown"><summary><span id="ownerFilterRanksSummary">${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).map(r=>({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',VERIFIED:'Verified',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)).join(', ')||'Select affected ranks'}</span><span aria-hidden="true">▾</span></summary><div class="owner-filter-ranks-list">${['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].map(r=>`<button type="button" class="owner-filter-rank-option ${((data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)?'selected':'')}" data-filter-rank="${r}" aria-pressed="${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)}">${({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',VERIFIED:'Verified',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)}</button>`).join('')}</div></details></div><button class="primary" onclick="saveOwnerSiteState()">Save Site Settings</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="card owner-user-controls-card">
+        <h3>👥 User controls</h3>
+        <details class="filter-words-details owner-user-controls-dropdown">
+          <summary>Manage accounts</summary>
+          <div class="owner-user-controls-content">
+            <div class="owner-user-search">
+              <input id="ownerUserSearch" type="search" placeholder="🔎 Search users by username, display name, or rank…" autocomplete="off" aria-label="Search user controls">
+              <span id="ownerUserSearchCount" class="muted">${(data.users||[]).length} users</span>
+            </div>
+        ${
+          (data.users || [])
+            .map(user => `
+              <div class="user-card owner-user-control-row" data-user-search="${esc([user.username,user.displayName,user.rank,user.id].filter(Boolean).join(" ").toLowerCase())}">
+
+                ${avatar(user)}
+
+                <div style="flex:1">
+
+                  <b>
+                    ${esc(user.displayName)}
+                  </b>
+
+                  @${esc(user.username)}
+
+                  <br>
+
+                  ${rank(user.rank)}
+
+                  · 🪙 ${user.gold || 0}
+
+                  · 💎 ${user.diamonds || 0}
+
+                  · Lv ${user.level || 1}
+
+                </div>
+
+                ${user.username === "Maleficent" || rankSystem.normalize(user.rank) === "DEVELOPER"
+                  ? '<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>'
+                  : '<button class="mini" type="button" onclick="ownerEdit(\''+esc(user.id)+'\')">Manage</button>'}
+
+              </div>
+            `)
+            .join("")
+        }
+          </div>
+        </details>
+      </div>
+
+
+    `;
+
+    
+    
+    // Keep these management tools exclusively in Staff Dashboard, never Owner Space.
+    const ownerRoot=mcGetById("owner");
+    ownerRoot?.querySelectorAll("details").forEach(section=>{
+      const heading=String(section.querySelector("summary")?.textContent||"").toLowerCase();
+      if(heading.includes("guide management")||heading.includes("filter management"))section.remove();
+    });
+    ownerRoot?.querySelector(".owner-filter-management")?.remove();
+    mcGetById("ownerClearAllMessages")?.addEventListener("click",async()=>{
+      const confirmation="PERMANENTLY DELETE EVERY ROOM CHAT MESSAGE AND EVERY PRIVATE MESSAGE FOR ALL USERS?\n\nThis cannot be undone. Accounts, passwords, ranks, gold, settings, rooms, reports, and moderation/audit history will remain. Type CLEAR in the next prompt to continue.";
+      if(!window.confirm(confirmation))return;
+      if(window.prompt("Type CLEAR to permanently remove all room and private messages:")!=="CLEAR")return;
+      const button=mcGetById("ownerClearAllMessages"),status=mcGetById("ownerClearAllMessagesStatus");
+      if(button){button.disabled=true;button.textContent="⏳ Clearing messages…";}
+      if(status)status.textContent="Deleting stored chat messages…";
+      try{
+        const result=await api("/api/owner/refresh-site-messages",{method:"POST"});
+        state.messages=[];state.privateMessages=[];
+        if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+        if(mcGetById("dmMessages"))mcGetById("dmMessages").innerHTML="";
+        toast("Cleared "+Number(result.roomMessagesRemoved||0)+" room messages and "+Number(result.privateMessagesRemoved||0)+" private messages.");
+        if(status)status.textContent="All room and private messages were permanently cleared.";
+      }catch(error){
+        if(status)status.textContent=error.message||"Could not clear messages.";
+        toast(error.message||"Could not clear messages.");
+      }finally{if(button){button.disabled=false;button.textContent="🧹 Clear Messages";}}
+    });
+
+    // Owner controls are injected dynamically; sync the toggle with persisted server state after rendering.
+    await checkUnderConstruction();
+    for(const key of ['multi_account','ban_evasion','spam_flood','vpn_proxy']){const actionSelect=mcGetById('sm_'+key+'_action'),durationInput=mcGetById('sm_'+key+'_duration'),label=durationInput?.closest('label');const sync=()=>{const needed=['MUTE','KICK'].includes(actionSelect?.value);if(durationInput)durationInput.disabled=!needed;if(label)label.firstChild.nodeValue=needed?'Duration (minutes)':'No duration required';};actionSelect?.addEventListener('change',sync);sync();}
+    if(mcGetById('saveSystemModeration')) mcGetById('saveSystemModeration').onclick=async()=>{
+      const rules={};
+      for(const key of ['multi_account','ban_evasion','spam_flood','vpn_proxy']){
+        const action=mcGetById('sm_'+key+'_action').value;
+        const needsDuration=['MUTE','KICK'].includes(action);
+        const duration=needsDuration?Number(mcGetById('sm_'+key+'_duration').value):0;
+        const reason=mcGetById('sm_'+key+'_reason').value.trim();
+        if(!['WARN','MUTE','KICK','BAN'].includes(action)){toast('Choose a valid action.');return;}
+        if(needsDuration&&(!Number.isFinite(duration)||duration<1||duration>10080)){toast('Duration must be between 1 and 10080 minutes for mute/kick.');return;}
+        if(!reason){toast('Enter a reason for each System Moderation rule.');return;}
+        rules[key]={enabled:mcGetById('sm_'+key+'_enabled').checked,action,durationMinutes:needsDuration?duration:0,reason};
+      }
+      try{await api('/api/owner/settings',{method:'PATCH',body:JSON.stringify({systemModeration:rules})});toast('System Moderation settings saved.');}
+      catch(e){toast(e.message);}
+    };
+    const auditTypes = [
+      ["deleted_messages","Deleted messages","MESSAGE_DELETE, DELETE_MESSAGE, MESSAGE_DELETED"],
+      ["rank_changes","Rank changes","RANK_CHANGE, USER_RANK, RANK_UPDATE"],
+      ["account_changes","Account changes & registrations","ACCOUNT_MODIFY, USER_UPDATE, ACCOUNT_UPDATE, USER_REGISTER"],
+      ["feature_permissions","Feature permission changes","FEATURE_ACCESS_BULK_SAVE, FEATURE_ACCESS"],
+      ["moderation_actions","Bans, mutes and kicks","BAN, UNBAN, MUTE, KICK, MODERATION"],
+      ["reports","Reports and report resolution","REPORT"],
+      ["room_changes","Room creation / edits / deletion","ROOM_CREATE, ROOM_EDIT, ROOM_DELETE, ROOM_CLEAR"],
+      ["gold_transactions","Gold and currency changes","GOLD, GOLD_SHARE, GOLD_TRANSFER"],
+      ["site_settings","Site settings changes","SETTINGS_UPDATE, SITE_SETTINGS"],
+      ["private_messages","Private message moderation","PRIVATE_MESSAGE, DM_"],
+      ["file_uploads","Uploads and attachments","UPLOAD, ATTACHMENT"],
+      ["profile_changes","Profile and avatar changes","PROFILE, AVATAR, BIO"],
+      ["staff_actions","Staff dashboard actions","STAFF_"]
+    ];
+    const auditRanks = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+    const defaultAuditVisibility = Object.fromEntries(auditTypes.map(([key])=>[key,{enabled:true,minimumRank:"ADMIN"}]));
+    const auditVisibility = {...defaultAuditVisibility,...(data.settings?.audit_log_visibility||{})};
+    const renderOwnerAuditVisibility = (query="") => {
+      const host=mcGetById("ownerAuditVisibilityRows"); if(!host)return;
+      const q=query.trim().toLowerCase();
+      host.innerHTML=auditTypes.filter(([key,label,actions])=>!q||(key+" "+label+" "+actions).toLowerCase().includes(q)).map(([key,label,actions])=>{
+        const rule={...defaultAuditVisibility[key],...(auditVisibility[key]||{})};
+        return '<div class="owner-audit-rule" data-audit-rule="'+esc(key)+'"><div class="owner-audit-rule-main"><b>'+esc(label)+'</b><small>Events: '+esc(actions.split(", ").join(" · "))+'</small></div><label class="owner-audit-toggle"><input type="checkbox" data-audit-enabled="'+esc(key)+'" '+(rule.enabled!==false?'checked':'')+'><span>Visible</span></label><label class="owner-audit-rank-label">Minimum rank<select data-audit-rank="'+esc(key)+'">'+auditRanks.map(rankName=>'<option value="'+rankName+'" '+(String(rule.minimumRank||"ADMIN").toUpperCase()===rankName?'selected':'')+'>'+rankName.replace(/_/g," ")+'</option>').join("")+'</select></label></div>';
+      }).join("")||'<p class="muted">No event types match your search.</p>';
+      host.querySelectorAll("[data-audit-enabled]").forEach(el=>el.addEventListener("change",()=>{auditVisibility[el.dataset.auditEnabled]={...(auditVisibility[el.dataset.auditEnabled]||{}),enabled:el.checked};mcGetById("ownerAuditSaveStatus").textContent="Unsaved changes";}));
+      host.querySelectorAll("[data-audit-rank]").forEach(el=>el.addEventListener("change",()=>{auditVisibility[el.dataset.auditRank]={...(auditVisibility[el.dataset.auditRank]||{}),minimumRank:el.value};mcGetById("ownerAuditSaveStatus").textContent="Unsaved changes";}));
+    };
+    renderOwnerAuditVisibility();
+    mcGetById("ownerAuditTypeSearch")?.addEventListener("input",e=>renderOwnerAuditVisibility(e.target.value));
+    mcGetById("ownerAuditAllOn")?.addEventListener("click",()=>{auditTypes.forEach(([key])=>auditVisibility[key]={...(auditVisibility[key]||{}),enabled:true});renderOwnerAuditVisibility(mcGetById("ownerAuditTypeSearch")?.value||"");mcGetById("ownerAuditSaveStatus").textContent="Unsaved changes";});
+    mcGetById("ownerAuditAllOff")?.addEventListener("click",()=>{auditTypes.forEach(([key])=>auditVisibility[key]={...(auditVisibility[key]||{}),enabled:false});renderOwnerAuditVisibility(mcGetById("ownerAuditTypeSearch")?.value||"");mcGetById("ownerAuditSaveStatus").textContent="Unsaved changes";});
+    mcGetById("saveOwnerAuditVisibility")?.addEventListener("click",async()=>{
+      const btn=mcGetById("saveOwnerAuditVisibility");btn.disabled=true;
+      try{const result=await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({auditLogVisibility:auditVisibility})});Object.assign(auditVisibility,result.settings?.audit_log_visibility||{});mcGetById("ownerAuditSaveStatus").textContent="Saved successfully.";toast("Audit log visibility settings saved.");}
+      catch(error){mcGetById("ownerAuditSaveStatus").textContent="Save failed: "+(error.message||"Unknown error");toast(error.message||"Could not save audit settings.");}
+      finally{btn.disabled=false;}
+    });
+    if(mcGetById('ownerUserSearch')) mcGetById('ownerUserSearch').oninput=()=>{const q=mcGetById('ownerUserSearch').value.trim().toLowerCase();const rows=[...document.querySelectorAll('.owner-user-control-row')];let showing=0;rows.forEach(row=>{const match=(row.dataset.userSearch||'').includes(q);row.style.display=match?'':'none';if(match)showing++});if(mcGetById('ownerUserSearchCount'))mcGetById('ownerUserSearchCount').textContent=q?(`${showing} of ${rows.length} users`):(`${rows.length} users`)};
+    if(mcGetById('addBulkFilter')) mcGetById('addBulkFilter').onclick=async()=>{try{await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:mcGetById('bulkFilterWords').value})});mcGetById('bulkFilterWords').value='';toast('Filter entries saved.');await loadOwner();}catch(e){toast(e.message)}};
+    const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await loadOwner();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
+    if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
+
+    const commandKeys=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"],rankChoices=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],commandLabels={rose:"Rose",bread:"Bread",brain:"Brain",welcome:"Welcome",ship:"Ship",bank:"Bank",steal:"Steal",roast:"Roast",aura:"Aura",anonymous:"Anonymous message",abrakadabra:"Abrakadabra",clear:"Clear room"};
+    const commandData=(await api("/api/owner/command-management").catch(()=>({commands:{}}))).commands||{},commandHost=mcGetById("ownerCommandManagementRows");
+    if(commandHost)commandHost.innerHTML=commandKeys.map(key=>{const item=commandData[key]||{name:key,ranks:rankChoices},chosen=Array.isArray(item.ranks)?item.ranks:rankChoices;return '<div class="card" style="margin:8px 0"><b>'+esc(commandLabels[key]||key)+'</b><label>Command name<input data-command-name="'+key+'" maxlength="24" value="'+esc(item.name||key)+'"></label><div class="rank-check-grid">'+rankChoices.map(rank=>'<label><input type="checkbox" data-command-rank="'+key+'" value="'+rank+'" '+(chosen.includes(rank)?'checked':'')+'> '+rank+'</label>').join('')+'</div></div>';}).join('');
+    mcGetById("saveOwnerCommandManagement")?.addEventListener("click",async()=>{const commands={};commandKeys.forEach(key=>commands[key]={name:mcGetById('[data-command-name="'+key+'"]')?.value||key,ranks:[...document.querySelectorAll('[data-command-rank="'+key+'"]:checked')].map(x=>x.value)});const status=mcGetById("ownerCommandManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({commandManagement:commands})});if(status)status.textContent="Saved.";toast("Command settings saved.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
+    const modeData=(await api("/api/owner/mode-management").catch(()=>({modes:{}}))).modes||{},modeLabels={ghost:"👻 Ghost Mode",dead:"💀 Dead Mode",invisible:"😈 Invisible Mode"},modeHost=mcGetById("ownerModeManagementRows");
+    if(modeHost)modeHost.innerHTML=Object.keys(modeLabels).map(key=>{const chosen=Array.isArray(modeData[key])?modeData[key]:(key==="invisible"?["OWNER"]:["OWNER"]);return '<div class="card" style="margin:8px 0"><b>'+modeLabels[key]+'</b><div class="rank-check-grid">'+rankChoices.map(rank=>'<label><input type="checkbox" data-mode-rank="'+key+'" value="'+rank+'" '+(chosen.includes(rank)?'checked':'')+'> '+rank+'</label>').join('')+'</div></div>';}).join('');
+    mcGetById("saveOwnerModeManagement")?.addEventListener("click",async()=>{const modes={};Object.keys(modeLabels).forEach(key=>{modes[key]=[...document.querySelectorAll('[data-mode-rank="'+key+'"]:checked')].map(x=>x.value);});const status=mcGetById("ownerModeManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({modeManagement:modes})});if(status)status.textContent="Saved.";toast("Mode settings saved.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
+    document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});loadOwner()}catch(e){toast(e.message)}});
+    document.querySelectorAll('[data-grant-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/owner/premium-requests/'+b.dataset.grantPremium+'/grant',{method:'POST'});toast('Premium granted.');loadOwner()}catch(e){toast(e.message)}});
+document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/premium/cancel',{method:'POST',body:JSON.stringify({userId:b.dataset.cancelPremium})});b.closest('.hub-row')?.remove();toast('Premium cancelled.');}catch(e){toast(e.message)}});
+    organizeOwnerSpace();
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
+  try{
+    const d=await api('/api/owner/feature-grants');
+    const labels={
+      send_messages:'Send messages',private_messages:'Private messages',create_rooms:'Create rooms',edit_rooms:'Edit rooms',delete_rooms:'Delete rooms',join_rooms:'Join rooms',delete_own_room:'Delete own room',
+      friend_wall_posting:'Post on Friends Wall',wall_commenting:'Comment on Friends Wall',wall_liking:'Like Friends Wall posts',wall_upload:'Upload to Friends Wall',news_posting:'Publish news',
+      change_avatar:'Change own avatar',change_bio:'Edit own bio',account_modifications:'Edit other accounts',profile_note:'Staff profile notes',emojis_stickers:'Use emojis and stickers',
+      chat_file_upload:'Upload chat files',gif_sending:'Send GIFs',clear_history_button:'Clear personal history',view_online_users:'View online users',
+      manage_filter_words:'Manage filtered words',premium_granting:'Grant Premium',reports_management:'Manage reports',moderate_users:'Moderate users',
+      bypass_filter_words:'Bypass filtered words',bypass_mute:'Bypass mute',change_password:'Change another user password',edit_email:'Edit another user email',
+      manage_xp_level:'Manage XP and levels',invisible_mode:'Invisible mode',share_gold:'Share gold',delete_message:'Delete chat messages',view_ips:'View IP inspection',
+      view_emails:'View account emails',manage_ranks:'Manage ranks',manage_settings:'Manage site settings',manage_clubs:'Manage clubs',manage_bots:'Manage bots',
+      manage_mal_ai:'Manage Mal AI',manage_aurora:'Manage Aurora bot',manage_feature_lab:'Manage Feature Lab',report_message:'Report messages',
+      moderate_user:'Moderate users',clear_room:'Clear room messages',edit_message:'Edit own messages',pin_message:'Pin messages',save_message:'Save messages',
+      react_message:'React to messages',use_youtube:'Share YouTube videos and YouTube Music',
+      room_announcement:'Post room announcements',view_pinned:'View pinned messages',manage_filters:'Manage filtered words',delete_news:'Delete news',
+      manage_staff_accounts:'Manage staff account details',staff_rank_assignment:'Assign staff ranks',manage_gold:'Manage user gold',manage_diamonds:'Manage user Diamonds',profile_like:'Like profiles',
+      enter_private_club:'Enter private clubs',wall_post:'Friends Wall posting',manage_news:'Manage news'
+    };
+    const descriptions={
+      send_messages:'Send text in public rooms.',private_messages:'Start and reply to private conversations.',create_rooms:'Create new chat rooms.',edit_rooms:'Change room details.',delete_rooms:'Delete rooms.',join_rooms:'Enter rooms.',delete_own_room:'Delete rooms created by this account.',
+      friend_wall_posting:'Create posts on the Friends Wall.',wall_commenting:'Comment on wall posts.',wall_liking:'React to wall posts.',wall_upload:'Attach uploads to wall posts.',news_posting:'Publish site news.',
+      change_avatar:'Change this account’s avatar.',change_bio:'Edit this account’s bio.',account_modifications:'Edit another user’s account details.',profile_note:'View or add staff notes.',emojis_stickers:'Send emojis and stickers.',
+      chat_file_upload:'Attach files in chat.',gif_sending:'Send GIFs.',clear_history_button:'Clear personal chat history.',view_online_users:'View the online user list.',
+      manage_filter_words:'Edit blocked-word settings.',premium_granting:'Grant Premium status.',reports_management:'Review and resolve reports.',moderate_users:'Warn, mute, kick or ban users.',
+      bypass_filter_words:'Bypass filtered-word restrictions.',bypass_mute:'Bypass mute restrictions.',change_password:'Change another user’s password.',edit_email:'Edit another user’s email address.',
+      manage_xp_level:'Change another user’s XP or level.',invisible_mode:'Use invisible presence mode.',share_gold:'Send gold to another user.',delete_message:'Delete chat messages.',
+      view_ips:'Access IP inspection details.',view_emails:'View registered email addresses.',manage_ranks:'Change account ranks.',manage_settings:'Change site-wide settings.',
+      manage_clubs:'Manage clubs.',manage_bots:'Manage community bots.',manage_mal_ai:'Edit Mal AI commands.',manage_aurora:'Manage Aurora bot.',manage_feature_lab:'Manage Feature Lab.',
+      report_message:'Submit reports about messages.',moderate_user:'Access moderation actions.',clear_room:'Clear room messages.',edit_message:'Edit messages you sent.',pin_message:'Pin chat messages.',
+      save_message:'Save messages.',react_message:'React to messages.',use_youtube:'Share YouTube videos and YouTube Music.',
+      room_announcement:'Post room announcements.',view_pinned:'View pinned messages.',manage_filters:'Manage filtered-word settings.',delete_news:'Delete published news.',
+      manage_staff_accounts:'Edit staff account details.',staff_rank_assignment:'Assign eligible staff ranks.',manage_gold:'Adjust user gold.',manage_diamonds:'Adjust user Diamond balances.',profile_like:'Like user profiles.',enter_private_club:'Enter private clubs.',
+      account_register:'Register accounts',account_login:'Log in',account_settings:'Access account settings',change_own_password:'Change own password',change_own_email:'Change own email',account_export:'Export account data',manage_sessions:'Manage all sessions',view_login_history:'View login history',manage_device_sessions:'Manage device sessions',manage_push_notifications:'Manage push notifications',
+      search_users:'Search users',view_profiles:'View profiles',friend_requests:'Send and manage friend requests',manage_friends:'Manage friends',block_users:'Block users',nickname_users:'Set user nicknames',profile_status:'Set profile status',profile_frames:'Use profile frames',profile_backgrounds:'Use profile backgrounds',profile_colors:'Customize profile colors',profile_pronouns:'Set profile pronouns',profile_showcase:'Customize profile showcase',presence_modes:'Change presence mode',ghost_mode:'Use Ghost Mode',dead_mode:'Use Dead Mode',
+      search_rooms:'Search rooms',leave_rooms:'Leave rooms',room_passwords:'Use room passwords',room_member_limits:'Configure room member limits',room_rank_restrictions:'Restrict rooms by rank',room_friends_only:'Use friends-only rooms',room_topics:'Edit room topics',room_rules:'View room rules',room_staff_list:'View room staff list',room_mute_users:'Mute users in rooms',room_kick_users:'Kick users from rooms',room_block_users:'Block users from rooms',room_edit_rules:'Edit room rules',room_persistence:'Use persistent rooms',room_themes:'Apply room themes',room_message_search:'Search room messages',
+      reply_messages:'Reply to messages',quote_messages:'Quote messages',delete_own_messages:'Delete own messages',copy_messages:'Copy messages',hide_messages:'Hide messages',mention_users:'Mention users',chat_unread_counts:'View chat unread counts',chat_attachments:'Send chat attachments',chat_image_upload:'Upload chat images',chat_video_upload:'Upload chat videos',chat_audio_upload:'Upload chat audio',chat_youtube_music:'Share YouTube Music',chat_message_search:'Search chat messages',chat_message_expiry:'Use expiring messages',chat_scheduled_messages:'Schedule messages',chat_doodle_share:'Share doodles',chat_doodle_save:'Save doodles',chat_aurora_announcements:'Post Aurora announcements',
+      dm_search:'Search private conversations',dm_unread_counts:'View private-message unread counts',dm_previews:'View private-message previews',dm_reply:'Reply to private messages',dm_pin:'Pin private conversations',dm_mute:'Mute private conversations',dm_archive:'Archive private conversations',dm_filters:'Filter private conversations',dm_nicknames:'Set private nicknames',dm_preferences:'Manage private-message preferences',dm_report:'Report private messages',inspect_private_messages:'Inspect private messages',manage_dm_reports:'Manage private-message reports',
+      news_read:'Read news',news_comment:'Comment on news',news_react:'React to news',news_report:'Report news',news_pin:'Pin news',wall_read:'Read Friends Wall',wall_comment:'Comment on wall posts',wall_react:'React to wall posts',wall_report:'Report wall posts',wall_pin:'Pin wall posts',suggestions_submit:'Submit suggestions',suggestions_review:'Review suggestions',suggestions_set_status:'Set suggestion status',suggestions_notify_submitter:'Notify suggestion submitter',
+      games_access:'Access games',doodle_studio_save:'Save Doodle Studio drawings',doodle_studio_share:'Share Doodle Studio drawings',gif_search:'Search GIF library',media_embeds:'Use media embeds',
+      premium_access:'Access Premium features',vip_access:'Access VIP features',gold_wallet:'View gold wallet',gold_catalogue:'Browse gold catalogue',gold_purchase:'Purchase catalogue items',gold_equip:'Equip owned items',gold_transaction_history:'View gold transaction history',daily_rewards:'Claim daily rewards',premium_requests:'Submit Premium requests',grant_premium:'Grant Premium status',
+      view_rules:'View site rules',submit_reports:'Submit reports',manage_reports:'Manage reports',report_assign:'Assign reports',report_resolve:'Resolve reports',edit_site_rules:'Edit site rules',edit_room_rules:'Edit room rules',leaderboard_access:'View leaderboards',saved_messages:'Access saved messages',advanced_search:'Use advanced search',staff_application_submit:'Submit staff applications',staff_application_review:'Review staff applications',staff_dashboard_access:'Access staff dashboard',staff_notifications:'Manage staff notifications',system_notifications:'Send system notifications',audit_log_access:'View audit logs',audit_log_settings:'Configure audit logs',under_construction_control:'Toggle Under Construction mode',site_hard_refresh:'Use staff site refresh',
+      inspect_ip_details:'Inspect IP details',inspect_similar_ips:'Inspect similar-IP insights',view_user_history:'View user history',view_username_history:'View username history',manage_profile_notes:'Manage profile notes',manage_account_locks:'Manage account locks',manage_avatar:'Manage user avatars',delete_accounts:'Delete user accounts',manage_bans:'Ban and unban users',manage_mutes:'Mute and unmute users',manage_kicks:'Kick users',manage_warnings:'Warn users',manage_automated_filters:'Manage automated filters',manage_vpn_proxy_rules:'Manage VPN/proxy rules',manage_multi_account_rules:'Manage multi-account rules',manage_spam_flood_rules:'Manage spam/flood rules',manage_user_feature_exceptions:'Manage individual-user permissions',manage_rank_feature_grants:'Manage rank-based feature grants',manage_individual_feature_grants:'Manage individual feature grants',manage_owner_space:'Access Owner Space',manage_site_refresh:'Manage site refresh',view_system_diagnostics:'View system diagnostics',manage_site_themes:'Manage site themes',manage_economy_settings:'Manage economy settings',manage_premium_settings:'Manage Premium settings',manage_notifications_settings:'Manage notification settings',manage_room_permissions:'Manage room permissions',manage_room_themes:'Manage room themes',manage_room_staff:'Manage room staff',manage_suggestions_settings:'Manage suggestion settings',manage_feature_granting:'Manage Feature Granting'
+    };
+    const categoryFor={
+      send_messages:'Chat & media',emojis_stickers:'Chat & media',chat_file_upload:'Chat & media',gif_sending:'Chat & media',private_messages:'Chat & media',edit_message:'Chat & media',pin_message:'Chat & media',save_message:'Chat & media',react_message:'Chat & media',use_youtube:'Chat & media',
+      create_rooms:'Rooms',edit_rooms:'Rooms',delete_rooms:'Rooms',join_rooms:'Rooms',delete_own_room:'Rooms',clear_room:'Rooms',room_announcement:'Rooms',view_pinned:'Rooms',
+      friend_wall_posting:'Social & community',wall_post:'Social & community',wall_commenting:'Social & community',wall_liking:'Social & community',wall_upload:'Social & community',profile_like:'Social & community',manage_clubs:'Social & community',enter_private_club:'Social & community',share_gold:'Gold & rewards',
+      news_posting:'News & content',manage_news:'News & content',delete_news:'News & content',
+      change_avatar:'Accounts & profiles',change_bio:'Accounts & profiles',account_modifications:'Accounts & profiles',change_password:'Accounts & profiles',edit_email:'Accounts & profiles',profile_note:'Accounts & profiles',view_emails:'Accounts & profiles',
+      view_online_users:'Staff & moderation',manage_filter_words:'Staff & moderation',manage_filters:'Staff & moderation',premium_granting:'Staff & moderation',reports_management:'Staff & moderation',moderate_users:'Staff & moderation',moderate_user:'Staff & moderation',bypass_filter_words:'Staff & moderation',bypass_mute:'Staff & moderation',delete_message:'Staff & moderation',view_ips:'Staff & moderation',manage_staff_accounts:'Staff & moderation',staff_rank_assignment:'Staff & moderation',invisible_mode:'Staff & moderation',
+      manage_xp_level:'Owner tools',manage_ranks:'Owner tools',manage_settings:'Owner tools',manage_gold:'Owner tools',manage_diamonds:'Owner tools',manage_bots:'Owner tools',manage_mal_ai:'Owner tools',manage_aurora:'Owner tools',manage_feature_lab:'Owner tools',clear_history_button:'Owner tools',
+       account_register:'Accounts & profiles',account_login:'Accounts & profiles',account_settings:'Accounts & profiles',change_own_password:'Accounts & profiles',change_own_email:'Accounts & profiles',account_export:'Accounts & profiles',manage_sessions:'Security & privacy',view_login_history:'Security & privacy',manage_device_sessions:'Security & privacy',manage_push_notifications:'Notifications',search_users:'Social & community',view_profiles:'Social & community',friend_requests:'Social & community',manage_friends:'Social & community',block_users:'Social & community',nickname_users:'Social & community',profile_status:'Accounts & profiles',profile_frames:'Accounts & profiles',profile_backgrounds:'Accounts & profiles',profile_colors:'Accounts & profiles',profile_pronouns:'Accounts & profiles',profile_showcase:'Accounts & profiles',presence_modes:'Accounts & profiles',ghost_mode:'Accounts & profiles',dead_mode:'Accounts & profiles',
+       search_rooms:'Rooms',leave_rooms:'Rooms',room_passwords:'Rooms',room_member_limits:'Rooms',room_rank_restrictions:'Rooms',room_friends_only:'Rooms',room_topics:'Rooms',room_rules:'Rooms',room_staff_list:'Rooms',room_mute_users:'Room staff & moderation',room_kick_users:'Room staff & moderation',room_block_users:'Room staff & moderation',room_edit_rules:'Room staff & moderation',room_persistence:'Rooms',room_themes:'Rooms',room_message_search:'Chat & media',reply_messages:'Chat & media',quote_messages:'Chat & media',delete_own_messages:'Chat & media',copy_messages:'Chat & media',hide_messages:'Chat & media',mention_users:'Chat & media',chat_unread_counts:'Chat & media',chat_attachments:'Chat & media',chat_image_upload:'Chat & media',chat_video_upload:'Chat & media',chat_audio_upload:'Chat & media',chat_youtube_music:'Chat & media',chat_message_search:'Chat & media',chat_message_expiry:'Chat & media',chat_scheduled_messages:'Chat & media',chat_doodle_share:'Games & media',chat_doodle_save:'Games & media',chat_aurora_announcements:'Rooms',
+       dm_search:'Private messages',dm_unread_counts:'Private messages',dm_previews:'Private messages',dm_reply:'Private messages',dm_pin:'Private messages',dm_mute:'Private messages',dm_archive:'Private messages',dm_filters:'Private messages',dm_nicknames:'Private messages',dm_preferences:'Private messages',dm_report:'Private messages',inspect_private_messages:'Private messages',manage_dm_reports:'Private messages',
+       news_read:'News & content',news_comment:'News & content',news_react:'News & content',news_report:'News & content',news_pin:'News & content',wall_read:'Social & community',wall_comment:'Social & community',wall_react:'Social & community',wall_report:'Social & community',wall_pin:'Social & community',suggestions_submit:'Suggestions & community',suggestions_review:'Suggestions & community',suggestions_set_status:'Suggestions & community',suggestions_notify_submitter:'Suggestions & community',
+       games_access:'Games & media',doodle_studio_save:'Games & media',doodle_studio_share:'Games & media',gif_search:'Games & media',media_embeds:'Games & media',premium_access:'Gold & rewards',vip_access:'Gold & rewards',gold_wallet:'Gold & rewards',gold_catalogue:'Gold & rewards',gold_purchase:'Gold & rewards',gold_equip:'Gold & rewards',gold_transaction_history:'Gold & rewards',daily_rewards:'Gold & rewards',premium_requests:'Gold & rewards',grant_premium:'Staff & moderation',view_rules:'Safety & reports',submit_reports:'Safety & reports',manage_reports:'Safety & reports',report_assign:'Safety & reports',report_resolve:'Safety & reports',edit_site_rules:'Safety & reports',edit_room_rules:'Safety & reports',leaderboard_access:'Social & community',saved_messages:'Chat & media',advanced_search:'Social & community',staff_application_submit:'Staff & moderation',staff_application_review:'Staff & moderation',staff_dashboard_access:'Staff & moderation',staff_notifications:'Notifications',system_notifications:'Notifications',audit_log_access:'Staff & moderation',audit_log_settings:'Owner tools',under_construction_control:'Owner tools',site_hard_refresh:'Staff & moderation',
+       inspect_ip_details:'Security & privacy',inspect_similar_ips:'Security & privacy',view_user_history:'Security & privacy',view_username_history:'Security & privacy',manage_profile_notes:'Staff & moderation',manage_account_locks:'Security & privacy',manage_avatar:'Accounts & profiles',delete_accounts:'Owner tools',manage_bans:'Staff & moderation',manage_mutes:'Staff & moderation',manage_kicks:'Staff & moderation',manage_warnings:'Staff & moderation',manage_automated_filters:'Staff & moderation',manage_vpn_proxy_rules:'Security & privacy',manage_multi_account_rules:'Security & privacy',manage_spam_flood_rules:'Staff & moderation',manage_user_feature_exceptions:'Owner tools',manage_rank_feature_grants:'Owner tools',manage_individual_feature_grants:'Owner tools',manage_owner_space:'Owner tools',manage_site_refresh:'Owner tools',view_system_diagnostics:'Owner tools',manage_site_themes:'Owner tools',manage_economy_settings:'Owner tools',manage_premium_settings:'Owner tools',manage_notifications_settings:'Owner tools',manage_room_permissions:'Owner tools',manage_room_themes:'Owner tools',manage_room_staff:'Owner tools',manage_suggestions_settings:'Owner tools',manage_feature_granting:'Owner tools'
+    };
+    const ranks=d.ranks||['MEMBER','VIP','PREMIUM','MOD','ADMIN','SUPER_ADMIN','ELITE','COOWNER','OWNER'];
+    const rankLabels={MEMBER:'User',VIP:'VIP',VERIFIED:'Verified',PREMIUM:'Premium',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'};
+    const keys=Object.keys(d.features||{}).filter(key=>!['schedule_message','expire_message'].includes(key)), categories={};
+    keys.forEach(key=>{const category=categoryFor[key]||'Other site features';if(!categories[category])categories[category]=[];categories[category].push(key);});
+    function renderRow(key){
+      const allowed=d.grants?.[key]||[];
+      const name=labels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+      const description=descriptions[key]||'Select exactly which ranks can use this feature.';
+      return '<div class="feature-grant-row" data-feature-row="'+esc(key)+'" data-feature-search="'+esc((name+' '+key+' '+description).toLowerCase())+'"><div><b>'+esc(name)+'</b><small>'+esc(description)+'</small></div><div class="feature-grant-rank-checks">'+ranks.map(rank=>'<label><input type="checkbox" data-grant-rank="'+esc(key)+'" value="'+rank+'" '+(allowed.includes(rank)?'checked':'')+'> '+esc(rankLabels[rank]||rank)+'</label>').join('')+'</div></div>';
+    }
+    const grouped=Object.entries(categories).map(([name,items])=>'<details class="grant-category" '+(name==='Chat & media'?'open':'')+'><summary>'+esc(name)+' <span class="muted">('+items.length+')</span></summary>'+items.map(renderRow).join('')+'</details>').join('');
+    modal('<div class="feature-grant-modal feature-grant-simple"><h2>🧩 Feature Access</h2><p class="muted">Choose the exact ranks allowed to use each feature. Select multiple ranks when needed. Developer and the protected owner account keep built-in access.</p><label class="feature-grant-search-label">🔎 Find a feature<input id="featureGrantSearch" type="search" placeholder="Search messages, rooms, gold, reports…"></label><div class="feature-grant-summary">'+keys.length+' feature controls · Changes are saved together</div><div id="featureGrantCategories">'+(grouped||'<p class="muted">No feature controls are available.</p>')+'</div><div class="toolbar feature-grant-footer"><button class="primary" id="saveAllFeatureGrants">Save all changes</button><button class="mini" id="closeFeatureGrants">Close</button></div><p class="muted feature-grant-note">These are exact rank permissions. Individual account exceptions are managed separately in User Permissions.</p></div>');
+    const search=mcGetById('featureGrantSearch');
+    search?.addEventListener('input',()=>{
+      const query=search.value.trim().toLowerCase();
+      document.querySelectorAll('[data-feature-row]').forEach(el=>{el.hidden=!!query&&!el.dataset.featureSearch.includes(query);});
+      document.querySelectorAll('#featureGrantCategories .grant-category').forEach(el=>{const visible=el.querySelectorAll('[data-feature-row]:not([hidden])').length;el.hidden=visible===0;if(query&&visible)el.open=true;});
+    });
+    mcGetById('closeFeatureGrants')?.addEventListener('click',()=>mcGetById('modal')?.classList.add('hidden'));
+    mcGetById('saveAllFeatureGrants')?.addEventListener('click',async event=>{
+      const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
+      try{
+        const grants={};keys.forEach(key=>{grants[key]=[...document.querySelectorAll('[data-grant-rank="'+key+'"]:checked')].map(input=>input.value);});
+        await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
+        toast('All feature access settings saved.');await ownerFeatureGrants();
+      }catch(error){toast(error.message||'Could not save feature access.');button.disabled=false;button.textContent='Save all changes';}
+    });
+  }catch(error){toast(error.message||'Could not load feature access.');}
+}
+async
