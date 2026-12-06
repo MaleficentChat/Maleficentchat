@@ -1012,7 +1012,6 @@ body [data-room-filter]:active{
 #onlinePanel #onlineUsers .online-user-grid > .online-user > .online-user-rank-badge{
   position:absolute!important;
   right:9px!important;left:auto!important;top:50%!important;bottom:auto!important;
-  top:50%!important;bottom:auto!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
   box-sizing:border-box!important;
   width:12px!important;min-width:12px!important;max-width:12px!important;
