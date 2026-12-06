@@ -5985,7 +5985,7 @@ async function loadNews() {
       return `<article class="card news-card news-card-premium" data-news-id="${esc(n.id)}">
         <header class="news-card-top">${authorButton}<button class="social-more" data-news-more="${esc(n.id)}" aria-label="Post options">•••</button></header>
         <div class="news-post-content"><div class="news-body">${esc(n.body||'')}</div></div>
-        ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy">`:''}
+        ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy" data-mc-image-view tabindex="0" role="button" aria-label="Expand news photo">`:''}
         <div class="news-actions news-actions-clean"><button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button><button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
         <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:""}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:""}<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button></div>
       </article>`;
