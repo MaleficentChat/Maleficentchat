@@ -19,7 +19,6 @@ const {Server}=require("socket.io");
 const {registerCallSignaling}=require("./call-signaling");
 const {validateMediaFile}=require("./media-validation");
 const messageEffectsPolicy=require("./message-effects-policy");
-const {initGardenSchema,registerGardenRoutes}=require("./garden-system");
 
 const {initDB,loadState,persistState,pool}=require("./db");
 let firebaseAdminApp=null;
@@ -1215,8 +1214,6 @@ async function auth(req,res,next){
 
   next();
 }
-
-registerGardenRoutes(app,{pool,auth,current});
 
 async function persistUnderConstructionSetting(setting){
   // Persist independently of the legacy whole-state snapshot so Render restarts
@@ -9485,7 +9482,6 @@ app.get('/api/me/account',auth,async(req,res)=>{
 (async function bootstrap(){
   try {
     await initDB();
-    await initGardenSchema(pool);
     await ensureNameStickerSchema();
     await ensureStickerReactionShopSchema();
     await migrateExistingUploads();
