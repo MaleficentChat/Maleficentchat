@@ -6563,7 +6563,7 @@ app.get('/api/moments',auth,async(req,res)=>{
 app.post('/api/moments',auth,upload.fields([{name:'file',maxCount:1},{name:'audioFile',maxCount:1},{name:'overlayFiles',maxCount:8}]),async(req,res)=>{
   const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
   const file=req.files?.file?.[0]||null,audioFile=req.files?.audioFile?.[0]||null,overlayFiles=req.files?.overlayFiles||[],uploadedFiles=[file,audioFile,...overlayFiles].filter(Boolean);
-  if(await checkRestrictedMediaUpload(req,res,user,file)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return;}
+  for(const imageFile of [file,...overlayFiles].filter(Boolean)){if(await checkRestrictedMediaUpload(req,res,user,imageFile)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return;}}
   if(!['photo','video','text'].includes(type)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
   if(type==='photo'&&(!file||!String(file.mimetype||'').startsWith('image/'))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a photo for this Moment.'});}
   if(type==='video'&&(!file||!String(file.mimetype||'').startsWith('video/'))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a video for this Moment.'});}
