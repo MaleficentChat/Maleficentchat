@@ -17,7 +17,7 @@ const route = server.slice(routeStart, routeEnd);
 assert.match(route, /name:'overlayFiles',maxCount:8/, "Moment publish must cap overlay uploads at eight");
 assert.match(server, /limits:\{\s*fileSize:15\*1024\*1024/, "Uploads must retain the 15 MB per-file limit");
 assert.match(server, /const parseFieldsUpload=upload\.fields\.bind\(upload\)/, "Multi-file uploads must use the shared signature-validation wrapper");
-assert.match(server, /validateMediaFile\\(\\{\\.\\.\\.file,buffer:uploadBytes\\}\\)/, "Multi-file uploads must validate file signatures");
+assert.match(server, /validateMediaFile\(\{\.\.\.file,buffer:uploadBytes\}\)/, "Multi-file uploads must validate file signatures");
 assert.match(route, /checkRestrictedMediaUpload\(req,res,user,imageFile\)/, "Main media and each photo overlay must pass restricted-image checks");
 assert.match(route, /Every uploaded photo overlay must be attached/, "Unreferenced uploads must be rejected to prevent orphaned media");
 assert.match(route, /fileIndex:type==='image'/, "Persisted image layers must retain their upload reference");
