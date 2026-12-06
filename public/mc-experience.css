@@ -1857,3 +1857,6 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .mc-moment-circle{
   gap:4px!important;
 }
+
+/* Lightweight navigation feedback without blocking taps or the page. */
+.mc-view-loading-indicator{position:sticky;top:6px;z-index:8;width:max-content;max-width:calc(100% - 24px);margin:8px auto;padding:7px 13px;border:1px solid rgba(226,190,104,.35);border-radius:999px;background:rgba(10,25,46,.92);color:#e8d39b;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.18)}
