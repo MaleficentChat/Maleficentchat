@@ -9895,14 +9895,35 @@ function openMcMomentComposer(){
     const musicNode=nodes.music;musicNode.textContent=draft.overlay.music?'♫ '+draft.overlay.music:'';musicNode.classList.toggle('is-visible',!!draft.overlay.music);
     if(draft.overlay.doodle)nodes.doodle.src=draft.overlay.doodle;
     stage.style.filter=draft.overlay.filter==='none'?'none':draft.overlay.filter;
-    Object.entries(nodes).forEach(([key,node])=>node.addEventListener('pointerdown',event=>{
-      if(!((key==='text'&&draft.overlay.text)||(key==='sticker'&&draft.overlay.sticker)||(key==='doodle'&&draft.overlay.doodle)||(key==='music'&&draft.overlay.music)))return;
-      event.preventDefault();event.stopPropagation();node.setPointerCapture?.(event.pointerId);
-      const rect=stage.getBoundingClientRect(),origin=draft.overlay.positions[key]||defaults[key],startX=event.clientX,startY=event.clientY;
-      const move=e=>{const x=Math.max(5,Math.min(95,origin.x+(e.clientX-startX)/rect.width*100)),y=Math.max(5,Math.min(95,origin.y+(e.clientY-startY)/rect.height*100));draft.overlay.positions[key]={x,y};node.style.left=x+'%';node.style.top=y+'%';};
-      const finish=()=>{node.removeEventListener('pointermove',move);node.removeEventListener('pointerup',finish);node.removeEventListener('pointercancel',finish);};
-      node.addEventListener('pointermove',move);node.addEventListener('pointerup',finish);node.addEventListener('pointercancel',finish);
-    }));
+    draft.overlay.transforms=draft.overlay.transforms||{};
+    const gesturePointers=new Map();
+    let activeGesture=null;
+    const gestureGeometry=()=>{const pts=[...gesturePointers.values()];if(!pts.length)return null;const center={x:pts.reduce((v,p)=>v+p.x,0)/pts.length,y:pts.reduce((v,p)=>v+p.y,0)/pts.length};if(pts.length<2)return {center,distance:1,angle:0};return {center,distance:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y),angle:Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)*180/Math.PI};};
+    const applyTransform=(key,node)=>{const t=draft.overlay.transforms[key]||{scale:1,rotation:0};node.style.transform='translate(-50%,-50%) rotate('+t.rotation+'deg) scale('+t.scale+')';};
+    Object.entries(nodes).forEach(([key,node])=>{
+      const pos=draft.overlay.positions[key]||defaults[key];node.style.left=pos.x+'%';node.style.top=pos.y+'%';applyTransform(key,node);
+      node.addEventListener('pointerdown',event=>{
+        if(!((key==='text'&&draft.overlay.text)||(key==='sticker'&&draft.overlay.sticker)||(key==='doodle'&&draft.overlay.doodle)||(key==='music'&&draft.overlay.music)))return;
+        event.preventDefault();event.stopPropagation();node.setPointerCapture?.(event.pointerId);
+        document.querySelectorAll('.mc-moment-draggable.is-selected').forEach(el=>el.classList.remove('is-selected'));
+        node.classList.add('is-selected');gesturePointers.set(event.pointerId,{x:event.clientX,y:event.clientY,key});
+        const rect=stage.getBoundingClientRect(),g=gestureGeometry(),t=draft.overlay.transforms[key]||{scale:1,rotation:0},p=draft.overlay.positions[key]||defaults[key];
+        activeGesture={key,node,rect,start:g,startPos:{...p},startScale:t.scale||1,startRotation:t.rotation||0};
+      });
+    });
+    const updateGesture=event=>{
+      if(!gesturePointers.has(event.pointerId)||!activeGesture)return;
+      gesturePointers.set(event.pointerId,{x:event.clientX,y:event.clientY,key:activeGesture.key});
+      const g=gestureGeometry(),a=activeGesture,dx=(g.center.x-a.start.center.x)/a.rect.width*100,dy=(g.center.y-a.start.center.y)/a.rect.height*100;
+      const x=Math.max(4,Math.min(96,a.startPos.x+dx)),y=Math.max(4,Math.min(96,a.startPos.y+dy));
+      draft.overlay.positions[a.key]={x,y};a.node.style.left=x+'%';a.node.style.top=y+'%';
+      const scale=Math.max(.35,Math.min(3,a.startScale*(gesturePointers.size>1?g.distance/Math.max(1,a.start.distance):1)));
+      let rotation=a.startRotation;
+      if(gesturePointers.size>1){let delta=g.angle-a.start.angle;while(delta>180)delta-=360;while(delta< -180)delta+=360;rotation=Math.max(-180,Math.min(180,a.startRotation+delta));}
+      draft.overlay.transforms[a.key]={scale,rotation};applyTransform(a.key,a.node);
+    };
+    const endGesture=event=>{if(!gesturePointers.has(event.pointerId))return;gesturePointers.delete(event.pointerId);if(!gesturePointers.size)activeGesture=null;else if(activeGesture){const g=gestureGeometry(),a=activeGesture,t=draft.overlay.transforms[a.key]||{scale:1,rotation:0},p=draft.overlay.positions[a.key]||defaults[a.key];activeGesture={...a,start:g,startPos:{...p},startScale:t.scale,startRotation:t.rotation};}};
+    window.addEventListener('pointermove',updateGesture,{passive:false});window.addEventListener('pointerup',endGesture);window.addEventListener('pointercancel',endGesture);
     document.querySelectorAll('[data-moment-edit]').forEach(button=>button.addEventListener('click',()=>{
       const tool=button.dataset.momentEdit;
       if(tool==='text'){const value=prompt('Add text to your Moment:',draft.overlay.text||'');if(value!==null){draft.overlay.text=value.slice(0,240);nodes.text.textContent=draft.overlay.text;}}
