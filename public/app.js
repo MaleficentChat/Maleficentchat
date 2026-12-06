@@ -8454,7 +8454,7 @@ async function ownerFeatureGrants(){
   }
 }
 
-function toggleFriendsDropdown(refresh=false){
+async function toggleFriendsDropdown(refresh=false){
   const box=mcGetById("topFriendsDropdown");if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
   mcGetById("topMessagesDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
