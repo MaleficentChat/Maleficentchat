@@ -5,7 +5,7 @@ Branch: `maintainability-audit-2026-12-06`
 
 ## Existing automated checks
 
-The current `npm run check` script is a sequential chain of static assertions, feature tests, and Node syntax checks. The test files below were inspected directly on the audit branch.
+The current `npm run check` script is a sequential chain of static assertions, feature tests, and Node syntax checks.
 
 | Existing check | What it covers |
 |---|---|
@@ -22,23 +22,21 @@ The current `npm run check` script is a sequential chain of static assertions, f
 | `scripts/test-sticker-reactions.js` | Sticker catalog, picker, app/server integration and stylesheet invariants |
 | Node `--check` entries | Syntax validation for server, database, signaling and selected browser scripts |
 
-## Browser smoke coverage and its boundary
+## Browser smoke coverage
 
-The added Playwright smoke script checks the public homepage at desktop (1365×900) and mobile (390×844) sizes. It verifies HTTP 200, page title, canonical URL, linked stylesheet loading, uncaught page errors, and horizontal overflow.
+### Branch static browser test
 
-**Important limitation:** the workflow currently points `MC_SMOKE_URL` at the live production domain. Therefore, this browser job is a production homepage health check; it does not render the pull-request branch's CSS/HTML/JavaScript. It must not be described as visual or browser regression validation of the PR changes.
+The Playwright branch smoke job serves the checked-out branch's own `public/` directory using a small Node static server. It tests desktop (1365×900) and mobile (390×844) viewports, HTTP 200, title, canonical URL, linked stylesheet loading, and horizontal overflow.
 
-The latest audit-branch commit `fd9f7656369d9e32042e46579e33fbdcb29af83d` was checked by GitHub Actions:
-- Existing `npm run check` suite: passed.
-- Public homepage Playwright smoke: passed in both desktop and mobile viewports.
-- The push and pull-request runs both completed successfully.
-- Site audit, rank-system, news-feed syntax, news UI syntax and general syntax workflows: passed.
+JavaScript is intentionally disabled in this static pass. This isolates the PR's HTML/CSS and avoids pretending that a static file server is a running authenticated MC backend. It is a branch-targeted layout/stylesheet smoke test, not an interactive application test.
 
-These results confirm the repository test suite passed and the current production homepage smoke passed. They do not prove that the branch's stylesheet edits preserve all rendered states.
+### Production homepage health check
+
+The earlier public homepage smoke run targeted `https://www.malchat.dpdns.org`. That confirms production homepage health at the time of the run, but does not test PR branch assets. It is retained in the audit history as a production health check, not branch regression evidence.
 
 ## Gaps relevant to the planned refactor
 
-The current checks do not cover authenticated end-to-end or visual regression flows. Before broad CSS consolidation or moving UI code, add or run branch-targeted browser checks for at least:
+The current checks do not cover authenticated end-to-end or interactive runtime regression. Before broad CSS consolidation or moving UI code, add or run branch-targeted browser checks with an isolated backend for at least:
 
 - Login and direct entry into main chat
 - Room switching and live message delivery
@@ -54,13 +52,13 @@ The current checks do not cover authenticated end-to-end or visual regression fl
 ## Execution status
 
 - Test inventory: inspected from repository source.
-- `npm run check`: passed in GitHub Actions on commit `fd9f7656369d9e32042e46579e33fbdcb29af83d`.
-- Production homepage browser smoke: passed in GitHub Actions at desktop and mobile sizes.
-- Branch-targeted browser regression: not yet run; current workflow smoke target is production, not the PR checkout.
+- Existing `npm run check`: passed in GitHub Actions on commit `ac5a67e64444c8162501b2c0d053ed30202f1f8d`.
+- Earlier production homepage Playwright smoke: passed in desktop and mobile viewports.
+- New branch static browser test: added; its CI result is pending until the latest workflow completes.
 - Authenticated feature-level regression: not yet run.
 - Runtime changes: limited to three exact duplicate CSS removals documented in the cascade triage reports.
 - Production: unchanged.
 
 ## Gate
 
-Do not label a CSS/JavaScript refactor as fully verified until branch-targeted browser checks and the relevant authenticated feature-level regression checks pass. Keep the audit branch isolated until that evidence is available; do not make test tooling a production dependency.
+Do not label a CSS/JavaScript refactor as fully verified until the branch static browser test and relevant authenticated feature-level regression checks pass. Keep the audit branch isolated until that evidence is available; do not make test tooling a production dependency.
