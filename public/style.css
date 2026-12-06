@@ -5743,7 +5743,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 .wallet-package{display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 8px;text-align:center;border:1px solid var(--border);border-radius:12px;background:rgba(255, 255, 255, .035)}
 .wallet-package>span{font-size:22px}.wallet-package>b{font-size:12px}.wallet-package>strong{font-size:20px;color:#d0d0d0}.wallet-package>small{font-size:9px;color:var(--muted)}
 .wallet-payment-note{font-size:11px!important;margin:12px 0 0!important}
-.wallet-staff-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:10px}
+.wallet-staff-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;width:100%;max-width:760px;margin:0 auto 10px}.wallet-staff-form .wallet-grant-button{grid-column:1/-1;justify-self:center;width:min(100%,320px)}
 .wallet-staff-form label,.wallet-transfer-modal label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
 .wallet-staff-form input,.wallet-transfer-modal input,.wallet-transfer-modal select{width:100%;min-width:0}
 .wallet-transactions{display:flex;flex-direction:column;gap:0}
