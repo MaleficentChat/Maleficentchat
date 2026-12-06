@@ -9603,120 +9603,25 @@ function showKickLock(until,reason="Community rules"){
   };refresh();
 }
 
-function stopMcMomentCamera(stream){(stream||window.mcMomentActiveStream)?.getTracks?.().forEach(track=>track.stop());window.mcMomentActiveStream=null;}
-function openMcMomentComposer(){
-  const draft={type:'photo',file:null,text:'',caption:'',audience:'friends',selected:[],overlay:{text:'',sticker:'',filter:'none',doodle:'',music:''},stream:null,recorder:null,chunks:[],facing:'environment',recording:false};
-  modal('<section class="mc-moment-composer"><header class="mc-moment-composer-head"><button type="button" class="mini" id="mcMomentClose">×</button><b>Create Moment</b><span id="mcMomentStepLabel">Camera</span></header><div class="mc-moment-stage" id="mcMomentStage"><video id="mcMomentCamera" autoplay muted playsinline></video><div class="mc-moment-camera-placeholder" id="mcMomentCameraPlaceholder"><span>📷</span><b>Opening your camera…</b><small>If camera access is unavailable, choose a photo or video below.</small></div><div class="mc-moment-text-entry hidden" id="mcMomentTextEntry"><textarea id="mcMomentTextDraft" maxlength="1000" placeholder="Write your Moment…"></textarea><div class="mc-moment-text-colors"><button type="button" data-text-bg="#17385f">Blue</button><button type="button" data-text-bg="#65436f">Violet</button><button type="button" data-text-bg="#8b5b35">Gold</button><button type="button" data-text-bg="#202a3b">Midnight</button></div></div></div><div class="mc-moment-camera-controls"><label class="mc-moment-gallery" for="mcMomentGallery">▧<small>Gallery</small></label><input id="mcMomentGallery" type="file" accept="image/*,video/*" hidden><button type="button" class="mc-moment-shutter" id="mcMomentCapture" aria-label="Capture photo"></button><button type="button" class="mc-moment-flip" id="mcMomentFlip">↻<small>Flip</small></button></div><div class="mc-moment-modes"><button type="button" class="active" data-moment-mode="photo">PHOTO</button><button type="button" data-moment-mode="video">VIDEO</button><button type="button" data-moment-mode="text">TEXT</button></div><div class="mc-moment-footer"><small>Photos and videos are limited to 15 MB.</small></div></section>');
-  const stage=mcGetById('mcMomentStage'),camera=mcGetById('mcMomentCamera'),placeholder=mcGetById('mcMomentCameraPlaceholder');
-  const close=()=>{stopMcMomentCamera(draft.stream);closeModal();};
-  mcGetById('mcMomentClose')?.addEventListener('click',close);
-  const startCamera=async()=>{stopMcMomentCamera(draft.stream);draft.stream=null;if(!navigator.mediaDevices?.getUserMedia){placeholder.innerHTML='<b>Camera is not available in this browser.</b><small>You can still choose media from your gallery.</small>';return;}try{draft.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:draft.facing},audio:false});window.mcMomentActiveStream=draft.stream;camera.srcObject=draft.stream;camera.classList.remove('hidden');placeholder.classList.add('hidden');}catch(error){placeholder.innerHTML='<b>Camera permission is unavailable.</b><small>Allow camera access or choose a photo/video from Gallery.</small>';}};
-  startCamera();
-  document.querySelectorAll('[data-moment-mode]').forEach(button=>button.addEventListener('click',()=>{draft.type=button.dataset.momentMode;document.querySelectorAll('[data-moment-mode]').forEach(x=>x.classList.toggle('active',x===button));if(draft.type==='text'){stopMcMomentCamera(draft.stream);camera.classList.add('hidden');placeholder.classList.add('hidden');mcGetById('mcMomentTextEntry')?.classList.remove('hidden');mcGetById('mcMomentCapture').textContent='Next';mcGetById('mcMomentFlip').classList.add('hidden');}else{mcGetById('mcMomentTextEntry')?.classList.add('hidden');camera.classList.remove('hidden');mcGetById('mcMomentCapture').textContent=draft.type==='video'?'●':' ';mcGetById('mcMomentFlip').classList.remove('hidden');if(!draft.stream)startCamera();}}));
-  mcGetById('mcMomentFlip')?.addEventListener('click',()=>{draft.facing=draft.facing==='environment'?'user':'environment';startCamera();});
-  mcGetById('mcMomentGallery')?.addEventListener('change',event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){toast('Choose a photo or video.');return;}draft.file=file;draft.type=file.type.startsWith('video/')?'video':'photo';stopMcMomentCamera(draft.stream);camera.classList.add('hidden');placeholder.classList.add('hidden');goToEditor();});
-  const capture=mcGetById('mcMomentCapture');
-  capture?.addEventListener('click',async()=>{
-    if(draft.type==='text'){draft.text=mcGetById('mcMomentTextDraft')?.value?.trim()||'';if(!draft.text){toast('Write something first.');return;}draft.textBg=stage?.dataset.textBg||'#17385f';draft.file=null;goToEditor();return;}
-    if(!draft.stream){toast('Allow camera access or choose media from Gallery.');return;}
-    if(draft.type==='photo'){const video=mcGetById('mcMomentCamera'),canvas=document.createElement('canvas');canvas.width=video.videoWidth||720;canvas.height=video.videoHeight||1280;canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(!blob){toast('Could not capture photo.');return;}draft.file=new File([blob],'mc-moment.jpg',{type:'image/jpeg'});stopMcMomentCamera(draft.stream);goToEditor();},'image/jpeg',.9);return;}
-    if(!window.MediaRecorder){toast('Video recording is not supported. Choose a video from Gallery.');return;}
-    if(!draft.recording){draft.chunks=[];try{draft.recorder=new MediaRecorder(draft.stream);draft.recorder.ondataavailable=e=>{if(e.data?.size)draft.chunks.push(e.data);};draft.recorder.onstop=()=>{const blob=new Blob(draft.chunks,{type:draft.recorder.mimeType||'video/webm'});draft.file=new File([blob],'mc-moment.webm',{type:blob.type});stopMcMomentCamera(draft.stream);goToEditor();};draft.recorder.start();draft.recording=true;capture.classList.add('recording');capture.textContent='■';toast('Recording… tap the button again to finish.');}catch(error){toast('Could not start video recording.');}}else{draft.recording=false;capture.classList.remove('recording');draft.recorder.stop();}
-  });
-  stage?.querySelectorAll('[data-text-bg]').forEach(button=>button.addEventListener('click',()=>{stage.dataset.textBg=button.dataset.textBg;stage.style.background=button.dataset.textBg;}));
-  function goToEditor(){
-    stopMcMomentCamera(draft.stream);
-    const media=draft.file?(draft.type==='video'?'<video class="mc-moment-edit-media" controls playsinline src="'+URL.createObjectURL(draft.file)+'"></video>':'<img class="mc-moment-edit-media" src="'+URL.createObjectURL(draft.file)+'" alt="Moment preview">'):'<div class="mc-moment-text-preview" style="background:'+(draft.textBg||'#17385f')+'">'+esc(draft.text)+'</div>';
-    modal('<section class="mc-moment-composer mc-moment-editor"><header class="mc-moment-composer-head"><button type="button" class="mini" id="mcMomentBack">‹</button><b>Edit Moment</b><button type="button" class="primary" id="mcMomentEditorNext">Next</button></header><div class="mc-moment-editor-stage" id="mcMomentEditorStage">' + media + '<div class="mc-moment-overlay-text mc-moment-draggable" data-moment-overlay="text" id="mcMomentOverlayText">' + esc(draft.overlay.text) + '</div><div class="mc-moment-overlay-sticker mc-moment-draggable" data-moment-overlay="sticker" id="mcMomentOverlaySticker">' + esc(draft.overlay.sticker) + '</div><img class="mc-moment-doodle-preview mc-moment-draggable" data-moment-overlay="doodle" id="mcMomentDoodlePreview" alt="Doodle overlay"><div class="mc-moment-overlay-music mc-moment-draggable" data-moment-overlay="music" id="mcMomentOverlayMusic"></div></div><div class="mc-moment-edit-toolbar mc-moment-edit-toolbar-grouped"><div class="mc-moment-tool-group"><button type="button" class="mc-moment-group-trigger" data-moment-group="decorate">✦<span><b>Decorate</b><small>Text · Stickers · Doodle</small></span><i>⌄</i></button><div class="mc-moment-group-panel" data-moment-panel="decorate" hidden><button type="button" data-moment-edit="text">Aa<small>Text</small></button><button type="button" data-moment-edit="sticker">☺<small>Stickers</small></button><button type="button" data-moment-edit="doodle">✎<small>Doodle</small></button></div></div><div class="mc-moment-tool-group"><button type="button" class="mc-moment-group-trigger" data-moment-group="adjust">◈<span><b>Adjust</b><small>Effects · Crop</small></span><i>⌄</i></button><div class="mc-moment-group-panel" data-moment-panel="adjust" hidden><button type="button" data-moment-edit="effects">✧<small>Effects</small></button><button type="button" data-moment-edit="crop">▣<small>Crop</small></button></div></div><button type="button" class="mc-moment-music-trigger" data-moment-edit="music">♫<small>Music</small></button></div><div class="mc-moment-editor-bottom"><small>Make it yours, then tap Next.</small></div></section>');
-    mcGetById('mcMomentBack')?.addEventListener('click',openMcMomentComposer);
-    document.querySelectorAll('[data-moment-group]').forEach(trigger=>trigger.addEventListener('click',()=>{
-      const name=trigger.dataset.momentGroup,panel=stage?.querySelector('[data-moment-panel="'+name+'"]');
-      const wasOpen=panel&&!panel.hidden;
-      stage?.querySelectorAll('[data-moment-panel]').forEach(item=>item.hidden=true);
-      document.querySelectorAll('[data-moment-group]').forEach(item=>item.classList.remove('is-open'));
-      if(panel&&!wasOpen){panel.hidden=false;trigger.classList.add('is-open');}
-    }));
-    const stage=mcGetById('mcMomentEditorStage');
-    const defaults={text:{x:50,y:43},sticker:{x:50,y:62},doodle:{x:50,y:50},music:{x:50,y:82}};
-    draft.overlay.positions=draft.overlay.positions||{};
-    const nodes={text:mcGetById('mcMomentOverlayText'),sticker:mcGetById('mcMomentOverlaySticker'),doodle:mcGetById('mcMomentDoodlePreview'),music:mcGetById('mcMomentOverlayMusic')};
-    Object.entries(nodes).forEach(([key,node])=>{const pos=draft.overlay.positions[key]||defaults[key];node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.style.transform='translate(-50%,-50%)';});
-    const musicNode=nodes.music;musicNode.textContent=draft.overlay.music?'♫ '+draft.overlay.music:'';musicNode.classList.toggle('is-visible',!!draft.overlay.music);
-    if(draft.overlay.doodle)nodes.doodle.src=draft.overlay.doodle;
-    stage.style.filter=draft.overlay.filter==='none'?'none':draft.overlay.filter;
-    draft.overlay.transforms=draft.overlay.transforms||{};
-    const gesturePointers=new Map();
-    let activeGesture=null;
-    const gestureGeometry=()=>{const pts=[...gesturePointers.values()];if(!pts.length)return null;const center={x:pts.reduce((v,p)=>v+p.x,0)/pts.length,y:pts.reduce((v,p)=>v+p.y,0)/pts.length};if(pts.length<2)return {center,distance:1,angle:0};return {center,distance:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y),angle:Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)*180/Math.PI};};
-    const applyTransform=(key,node)=>{const t=draft.overlay.transforms[key]||{scale:1,rotation:0};node.style.transform='translate(-50%,-50%) rotate('+t.rotation+'deg) scale('+t.scale+')';};
-    Object.entries(nodes).forEach(([key,node])=>{
-      const pos=draft.overlay.positions[key]||defaults[key];node.style.left=pos.x+'%';node.style.top=pos.y+'%';applyTransform(key,node);
-      node.addEventListener('pointerdown',event=>{
-        if(!((key==='text'&&draft.overlay.text)||(key==='sticker'&&draft.overlay.sticker)||(key==='doodle'&&draft.overlay.doodle)||(key==='music'&&draft.overlay.music)))return;
-        event.preventDefault();event.stopPropagation();node.setPointerCapture?.(event.pointerId);
-        document.querySelectorAll('.mc-moment-draggable.is-selected').forEach(el=>el.classList.remove('is-selected'));
-        node.classList.add('is-selected');gesturePointers.set(event.pointerId,{x:event.clientX,y:event.clientY,key});
-        const rect=stage.getBoundingClientRect(),g=gestureGeometry(),t=draft.overlay.transforms[key]||{scale:1,rotation:0},p=draft.overlay.positions[key]||defaults[key];
-        activeGesture={key,node,rect,start:g,startPos:{...p},startScale:t.scale||1,startRotation:t.rotation||0};
-      });
-    });
-    const updateGesture=event=>{
-      if(!gesturePointers.has(event.pointerId)||!activeGesture)return;
-      gesturePointers.set(event.pointerId,{x:event.clientX,y:event.clientY,key:activeGesture.key});
-      const g=gestureGeometry(),a=activeGesture,dx=(g.center.x-a.start.center.x)/a.rect.width*100,dy=(g.center.y-a.start.center.y)/a.rect.height*100;
-      const x=Math.max(4,Math.min(96,a.startPos.x+dx)),y=Math.max(4,Math.min(96,a.startPos.y+dy));
-      draft.overlay.positions[a.key]={x,y};a.node.style.left=x+'%';a.node.style.top=y+'%';
-      const scale=Math.max(.35,Math.min(3,a.startScale*(gesturePointers.size>1?g.distance/Math.max(1,a.start.distance):1)));
-      let rotation=a.startRotation;
-      if(gesturePointers.size>1){let delta=g.angle-a.start.angle;while(delta>180)delta-=360;while(delta< -180)delta+=360;rotation=Math.max(-180,Math.min(180,a.startRotation+delta));}
-      draft.overlay.transforms[a.key]={scale,rotation};applyTransform(a.key,a.node);
-    };
-    const endGesture=event=>{if(!gesturePointers.has(event.pointerId))return;gesturePointers.delete(event.pointerId);if(!gesturePointers.size)activeGesture=null;else if(activeGesture){const g=gestureGeometry(),a=activeGesture,t=draft.overlay.transforms[a.key]||{scale:1,rotation:0},p=draft.overlay.positions[a.key]||defaults[a.key];activeGesture={...a,start:g,startPos:{...p},startScale:t.scale,startRotation:t.rotation};}};
-    window.addEventListener('pointermove',updateGesture,{passive:false});window.addEventListener('pointerup',endGesture);window.addEventListener('pointercancel',endGesture);
-    document.querySelectorAll('[data-moment-edit]').forEach(button=>button.addEventListener('click',()=>{
-      const tool=button.dataset.momentEdit;
-      if(tool==='text'){const value=prompt('Add text to your Moment:',draft.overlay.text||'');if(value!==null){draft.overlay.text=value.slice(0,240);nodes.text.textContent=draft.overlay.text;}}
-      if(tool==='sticker'){
-        const choices=['✨','❤️','🥰','😂','😭','😍','🦋','👑','💎','🌹','🔥','⭐','🎀','🫶','😈','👻','🌙','💫','🥳','😘','🤍','💗','💙','💚','🧸','🐱','🦄','🌈','☀️','🎉'];
-        let tray=stage.querySelector('.mc-moment-sticker-tray');if(tray){tray.remove();return;}
-        tray=document.createElement('div');tray.className='mc-moment-sticker-tray';
-        choices.forEach(emoji=>{const choice=document.createElement('button');choice.type='button';choice.textContent=emoji;choice.onclick=()=>{draft.overlay.sticker=emoji;nodes.sticker.textContent=emoji;tray.remove();};tray.appendChild(choice);});stage.appendChild(tray);
-      }
-      if(tool==='music'){const value=prompt('Add a song title or music credit:',draft.overlay.music||'');if(value!==null){draft.overlay.music=value.slice(0,100);musicNode.textContent=draft.overlay.music?'♫ '+draft.overlay.music:'';musicNode.classList.toggle('is-visible',!!draft.overlay.music);}}
-      if(tool==='effects'){const filters=['none','saturate(1.35) contrast(1.08)','sepia(.35) saturate(1.2)','grayscale(.8)','brightness(1.12) saturate(.85)'];const next=(filters.indexOf(draft.overlay.filter)+1)%filters.length;draft.overlay.filter=filters[next];stage.style.filter=draft.overlay.filter;}
-      if(tool==='crop'){const media=stage.querySelector('.mc-moment-edit-media');if(media)media.style.objectFit=media.style.objectFit==='contain'?'cover':'contain';}
-      if(tool==='doodle')openMcMomentDoodle(draft,()=>goToEditor());
-    }));
-    mcGetById('mcMomentEditorNext')?.addEventListener('click',goToShare);
+let mcMomentsToolsLoadPromise = null;
+function ensureMomentsToolsLoaded(){
+  if(typeof window.openMcMomentComposerImpl==="function"&&typeof window.openMcMomentViewerImpl==="function")return Promise.resolve();
+  if(!mcMomentsToolsLoadPromise){
+    mcMomentsToolsLoadPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="/moments-tools.js?v=lazy-moments-tools-20261206-1";
+      script.onload=()=>typeof window.openMcMomentComposerImpl==="function"&&typeof window.openMcMomentViewerImpl==="function"
+        ?resolve()
+        :reject(new Error("Moments tools did not initialize."));
+      script.onerror=()=>reject(new Error("Moments tools could not be loaded."));
+      document.head.appendChild(script);
+    }).catch(error=>{mcMomentsToolsLoadPromise=null;throw error;});
   }
-  function goToShare(){
-    const preview=draft.type==='text'?'<div class="mc-moment-share-preview">'+esc(draft.text)+'</div>':(draft.type==='video'?'<video controls playsinline src="'+URL.createObjectURL(draft.file)+'"></video>':'<img src="'+URL.createObjectURL(draft.file)+'" alt="Moment preview">');
-    modal('<section class="mc-moment-composer mc-moment-share"><header class="mc-moment-composer-head"><button type="button" class="mini" id="mcMomentShareBack">‹</button><b>Share Moment</b><span>24h</span></header><div class="mc-moment-share-preview-wrap">'+preview+'</div><label class="mc-moment-field">Caption<textarea id="mcMomentCaption" maxlength="400" placeholder="Write a caption…"></textarea></label><label class="mc-moment-field">Who can see this?<select id="mcMomentAudience"><option value="friends" selected>Friends</option><option value="everyone">Everyone</option><option value="selected">Selected friends</option></select></label><div id="mcMomentSelectedFriends" class="mc-moment-selected-friends hidden"></div><div class="mc-moment-share-meta"><span>◷ Disappears after 24 hours</span><span>◉ Viewer list visible to you</span></div><button type="button" class="primary mc-moment-publish" id="mcMomentPublish">Share Moment</button></section>');
-    mcGetById('mcMomentShareBack')?.addEventListener('click',goToEditor);
-    const audience=mcGetById('mcMomentAudience'),selectedBox=mcGetById('mcMomentSelectedFriends');
-    const loadSelected=async()=>{if(audience.value!=='selected'){selectedBox.classList.add('hidden');return;}selectedBox.classList.remove('hidden');selectedBox.innerHTML='<small>Loading accepted friends…</small>';try{const result=await api('/api/friends');const friends=result.users||[];selectedBox.innerHTML=friends.length?friends.map(friend=>'<label><input type="checkbox" value="'+esc(friend.id)+'">'+avatar(friend)+'<span>'+esc(friend.displayName||friend.username)+'</span></label>').join(''):'<small>No accepted friends available.</small>';}catch(error){selectedBox.textContent=error.message||'Could not load friends.';}};
-    audience.addEventListener('change',loadSelected);
-    mcGetById('mcMomentPublish')?.addEventListener('click',async()=>{
-      const button=mcGetById('mcMomentPublish');button.disabled=true;button.textContent='Sharing…';
-      try{const form=new FormData();form.append('type',draft.type);form.append('caption',mcGetById('mcMomentCaption').value||'');form.append('textContent',draft.text||'');form.append('audience',audience.value);form.append('selectedUserIds',JSON.stringify([...selectedBox.querySelectorAll('input:checked')].map(input=>input.value)));form.append('overlayData',JSON.stringify(draft.overlay));if(draft.file)form.append('file',draft.file);await api('/api/moments',{method:'POST',body:form,uploadProgress:true});stopMcMomentCamera(draft.stream);closeModal();await loadMcMoments();toast('Your Moment is live for 24 hours! ✨');}
-      catch(error){button.disabled=false;button.textContent='Share Moment';toast(error.message||'Could not publish your Moment.');}
-    });
-  }
+  return mcMomentsToolsLoadPromise;
 }
-function openMcMomentDoodle(draft,onSave){
-  modal('<section class="mc-moment-doodle"><header><button type="button" class="mini" id="mcMomentDoodleCancel">Cancel</button><b>Doodle</b><button type="button" class="primary" id="mcMomentDoodleSave">Save</button></header><canvas id="mcMomentDoodleCanvas" width="720" height="1100"></canvas><footer><button type="button" data-doodle-color="#ffffff">White</button><button type="button" data-doodle-color="#f5c85b">Gold</button><button type="button" data-doodle-color="#5aa9ff">Blue</button><button type="button" data-doodle-color="#ff6e9d">Pink</button><button type="button" id="mcMomentDoodleClear">Clear</button></footer></section>');
-  const canvas=mcGetById('mcMomentDoodleCanvas'),ctx=canvas.getContext('2d');ctx.lineWidth=9;ctx.lineCap='round';ctx.strokeStyle='#ffffff';let drawing=false;
-  canvas.addEventListener('pointerdown',event=>{drawing=true;canvas.setPointerCapture(event.pointerId);const rect=canvas.getBoundingClientRect();ctx.beginPath();ctx.moveTo((event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height);});
-  canvas.addEventListener('pointermove',event=>{if(!drawing)return;const rect=canvas.getBoundingClientRect();ctx.lineTo((event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height);ctx.stroke();});
-  canvas.addEventListener('pointerup',()=>drawing=false);canvas.addEventListener('pointercancel',()=>drawing=false);
-  document.querySelectorAll('[data-doodle-color]').forEach(button=>button.addEventListener('click',()=>ctx.strokeStyle=button.dataset.doodleColor));
-  mcGetById('mcMomentDoodleClear')?.addEventListener('click',()=>ctx.clearRect(0,0,canvas.width,canvas.height));
-  mcGetById('mcMomentDoodleCancel')?.addEventListener('click',()=>{closeModal();});
-  mcGetById('mcMomentDoodleSave')?.addEventListener('click',()=>{draft.overlay.doodle=canvas.toDataURL('image/jpeg',.5);closeModal();onSave?.();});
+function openMcMomentComposer(){
+  return ensureMomentsToolsLoaded().then(()=>window.openMcMomentComposerImpl());
 }
 function openMcMomentViewer(story,index){
-  if(!story||!Array.isArray(story.moments)||!story.moments.length)return;
-  let current=Math.max(0,Math.min(index,story.moments.length-1));
-  const render=()=>{const moment=story.moments[current],media=moment.type==='photo'?'<img class="mc-moment-view-media" src="'+esc(moment.mediaUrl)+'" alt="Moment">':moment.type==='video'?'<video class="mc-moment-view-media" controls autoplay playsinline src="'+esc(moment.mediaUrl)+'"></video>':'<div class="mc-moment-view-text">'+esc(moment.textContent||moment.caption||'')+'</div>';const overlay=moment.overlayData||{};modal('<section class="mc-moment-viewer"><header><button type="button" class="mini" id="mcMomentViewerClose">×</button><span class="mc-moment-view-author">'+avatar(story.user)+'<b>'+esc(story.user.displayName||story.user.username)+'</b></span><small>'+new Date(moment.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</small>'+(moment.isMine?'<button type="button" class="mini danger" id="mcMomentDelete">Delete</button>':'')+'</header><div class="mc-moment-view-stage" id="mcMomentViewerStage">'+media+'<div class="mc-moment-overlay-text">'+esc(overlay.text||'')+'</div><div class="mc-moment-overlay-sticker">'+esc(overlay.sticker||'')+'</div>'+(overlay.doodle?'<img class="mc-moment-doodle-preview" src="'+esc(overlay.doodle)+'" alt="Doodle">':'')+'</div><div class="mc-moment-view-caption">'+esc(moment.caption||'')+(overlay.music?'<small>♫ '+esc(overlay.music)+'</small>':'')+'</div><footer><button type="button" class="mini" id="mcMomentPrevious" '+(current===0?'disabled':'')+'>‹</button><span>'+(current+1)+' / '+story.moments.length+'</span><button type="button" class="mini" id="mcMomentNext" '+(current===story.moments.length-1?'disabled':'')+'>›</button>'+(moment.isMine?'<button type="button" class="mini" id="mcMomentViewers">◉ '+Number(moment.viewsCount||0)+'</button>':'')+'</footer></section>');const mcViewerStageNode=mcGetById('mcMomentViewerStage');if(mcViewerStageNode){const positions=overlay.positions||{};[['.mc-moment-overlay-text','text',43],['.mc-moment-overlay-sticker','sticker',62],['.mc-moment-doodle-preview','doodle',50]].forEach(([selector,key,y])=>{const node=mcViewerStageNode.querySelector(selector),pos=positions[key]||{x:50,y};if(node){node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.style.transform='translate(-50%,-50%)';}});if(overlay.music){const music=document.createElement('div');music.className='mc-moment-overlay-music is-visible';const pos=positions.music||{x:50,y:82};music.style.left=pos.x+'%';music.style.top=pos.y+'%';music.textContent='♫ '+overlay.music;mcViewerStageNode.appendChild(music);}}const filterMap={'none':'none','saturate(1.35) contrast(1.08)':'saturate(1.35) contrast(1.08)','sepia(.35) saturate(1.2)':'sepia(.35) saturate(1.2)','grayscale(.8)':'grayscale(.8)','brightness(1.12) saturate(.85)':'brightness(1.12) saturate(.85)'};const viewerStage=mcGetById('mcMomentViewerStage');if(viewerStage)viewerStage.style.filter=filterMap[overlay.filter]||'none';api('/api/moments/'+encodeURIComponent(moment.id)+'/view',{method:'POST'}).catch(()=>{});mcGetById('mcMomentViewerClose')?.addEventListener('click',closeModal);mcGetById('mcMomentPrevious')?.addEventListener('click',()=>{current--;render();});mcGetById('mcMomentNext')?.addEventListener('click',()=>{current++;render();});mcGetById('mcMomentDelete')?.addEventListener('click',async()=>{if(!confirm('Delete this Moment?'))return;try{await api('/api/moments/'+encodeURIComponent(moment.id),{method:'DELETE'});story.moments.splice(current,1);if(!story.moments.length){closeModal();await loadMcMoments();return;}current=Math.min(current,story.moments.length-1);await loadMcMoments();render();}catch(error){toast(error.message||'Could not delete Moment.');}});mcGetById('mcMomentViewers')?.addEventListener('click',async()=>{try{const result=await api('/api/moments/'+encodeURIComponent(moment.id)+'/views');modal('<div class="mc-moment-viewers"><h3>Moment viewers</h3>'+(result.views||[]).map(view=>'<div>'+avatar(view)+'<span>'+esc(view.displayName||view.username)+'</span><small>'+new Date(view.viewedAt).toLocaleString()+'</small></div>').join('')+'</div>');}catch(error){toast(error.message||'Could not load viewers.');}});};
-  render();
+  return ensureMomentsToolsLoaded().then(()=>window.openMcMomentViewerImpl(story,index));
 }
