@@ -3365,6 +3365,9 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
 
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
+  const requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&isUserFeatureBlocked(u,"chat_file_upload"))return res.status(403).json({error:"Sending image/audio attachments has been disabled for your account by staff."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
