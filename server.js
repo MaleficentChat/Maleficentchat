@@ -2473,6 +2473,78 @@ function removeDeletedAccountFromMemory(user){
   if(db.userFeatureGrants)delete db.userFeatureGrants[id];
 }
 
+async function ensureAccountDeletionSchema(){
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS account_deletion_requests(
+      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      scheduled_for TIMESTAMPTZ NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing'))
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS account_deletion_due_idx ON account_deletion_requests(status,scheduled_for)");
+}
+
+async function processScheduledAccountDeletions(){
+  const client=await pool.connect();
+  let due=[];
+  try{
+    await client.query("BEGIN");
+    const claimed=await client.query(
+      "SELECT user_id,requested_at,scheduled_for FROM account_deletion_requests WHERE status='pending' AND scheduled_for<=NOW() ORDER BY scheduled_for FOR UPDATE SKIP LOCKED LIMIT 25"
+    );
+    due=claimed.rows||[];
+    if(due.length){
+      await client.query(
+        "UPDATE account_deletion_requests SET status='processing' WHERE user_id=ANY($1::bigint[])",
+        [due.map(row=>String(row.user_id))]
+      );
+    }
+    await client.query("COMMIT");
+  }catch(error){
+    try{await client.query("ROLLBACK");}catch{}
+    throw error;
+  }finally{client.release();}
+
+  for(const request of due){
+    const user=db.users.find(item=>String(item.id)===String(request.user_id));
+    if(!user){
+      await pool.query("DELETE FROM account_deletion_requests WHERE user_id=$1",[request.user_id]).catch(()=>{});
+      continue;
+    }
+    if(user.username===DEFAULT_OWNER||rankSystem.normalize(user.rank)==="OWNER"||rankSystem.normalize(user.rank)==="DEVELOPER"){
+      await pool.query("DELETE FROM account_deletion_requests WHERE user_id=$1",[request.user_id]);
+      continue;
+    }
+    try{
+      await log("System","ACCOUNT_DELETE",user.username,{
+        userId:String(user.id),
+        requestedAt:request.requested_at,
+        scheduledFor:request.scheduled_for,
+        reason:"Three-day account deletion grace period elapsed"
+      });
+      const deleted=await permanentlyDeleteAccountRecord(user.id);
+      if(deleted){
+        removeDeletedAccountFromMemory(user);
+        await flushSave();
+        io.emit("presence");
+      }
+    }catch(error){
+      console.error("Scheduled account deletion failed:",error);
+      await pool.query("UPDATE account_deletion_requests SET status='pending' WHERE user_id=$1",[request.user_id]).catch(()=>{});
+    }
+  }
+}
+
+app.get("/api/me/deletion",auth,async(req,res)=>{
+  const u=current(req);
+  const result=await pool.query(
+    "SELECT requested_at,scheduled_for FROM account_deletion_requests WHERE user_id=$1 AND status='pending'",
+    [Number(u.id)]
+  );
+  res.json({pending:!!result.rowCount,request:result.rows[0]||null});
+});
+
 app.delete(
   "/api/me",
   auth,
@@ -2483,21 +2555,42 @@ app.delete(
       return res.status(400).json({error:"The permanent Owner/Developer account cannot be deleted."});
     }
     try{
-      log(u,"ACCOUNT_DELETE",u.username,{userId:String(u.id)});
-      const deleted=await permanentlyDeleteAccountRecord(u.id);
-      if(!deleted)return res.status(404).json({error:"Your account was not found in the database; nothing was changed."});
-      removeDeletedAccountFromMemory(u);
-      await flushSave();
-      req.session.destroy(()=>{});
-      res.clearCookie("mc_auth",{httpOnly:true,secure:!!req.secure,sameSite:"lax",path:"/"});
-      io.emit("presence");
-      return res.json({ok:true});
+      const result=await pool.query(
+        "INSERT INTO account_deletion_requests(user_id,requested_at,scheduled_for,status) VALUES($1,NOW(),NOW()+INTERVAL '3 days','pending') ON CONFLICT(user_id) DO UPDATE SET requested_at=NOW(),scheduled_for=NOW()+INTERVAL '3 days',status='pending' RETURNING requested_at,scheduled_for",
+        [Number(u.id)]
+      );
+      await log(u,"ACCOUNT_DELETION_REQUEST",u.username,{
+        userId:String(u.id),
+        requestedAt:result.rows[0].requested_at,
+        scheduledFor:result.rows[0].scheduled_for,
+        reason:"User requested account deletion; permanent deletion scheduled after three days"
+      });
+      return res.json({ok:true,pending:true,requestedAt:result.rows[0].requested_at,scheduledFor:result.rows[0].scheduled_for});
     }catch(error){
-      console.error("Self-service account deletion failed:",error);
-      return res.status(500).json({error:"Your account could not be permanently deleted. No account-list changes were made."});
+      console.error("Account deletion scheduling failed:",error);
+      return res.status(500).json({error:"Your account deletion could not be scheduled. No account data was deleted."});
     }
   }
 );
+
+app.delete("/api/me/deletion",auth,async(req,res)=>{
+  const u=current(req);
+  try{
+    const cancelled=await pool.query(
+      "DELETE FROM account_deletion_requests WHERE user_id=$1 AND status='pending' AND scheduled_for>NOW() RETURNING user_id",
+      [Number(u.id)]
+    );
+    if(!cancelled.rowCount)return res.status(409).json({error:"There is no cancellable deletion request. It may already have been completed."});
+    await log(u,"ACCOUNT_DELETION_CANCEL",u.username,{
+      userId:String(u.id),
+      reason:"User cancelled their scheduled account deletion"
+    });
+    return res.json({ok:true,cancelled:true});
+  }catch(error){
+    console.error("Account deletion cancellation failed:",error);
+    return res.status(500).json({error:"Could not cancel the scheduled account deletion."});
+  }
+});
 
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
@@ -9503,6 +9596,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
     await initDB();
     await ensureNameStickerSchema();
     await ensureStickerReactionShopSchema();
+    await ensureAccountDeletionSchema();
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
@@ -9511,6 +9605,8 @@ app.get('/api/me/account',auth,async(req,res)=>{
     await ensureSystemRooms();
 
     db = await loadState(load());
+    await processScheduledAccountDeletions();
+    setInterval(()=>processScheduledAccountDeletions().catch(error=>console.error("Scheduled account deletion worker failed:",error)),60*1000);
 
     // Hydrate equipped name stickers only after users exist in memory.
     const { rows: equippedNameStickers } = await pool.query(
