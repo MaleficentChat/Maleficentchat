@@ -14730,3 +14730,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  padding:5px!important;box-sizing:border-box!important;overflow:hidden!important;
 }
 .mc-sticker-pack-cover img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;}
+
+/* Sticker performance: keep off-screen sticker art out of the initial render and decode small previews. */
+.mc-sticker-grid,.name-sticker-grid,.mc-sticker-pack-preview-grid{contain:layout style;}
+.mc-sticker-choice,.name-sticker-card{content-visibility:auto;contain-intrinsic-size:72px 84px;}
+.mc-sticker-choice img,.name-sticker-card img{width:48px;height:48px;max-width:100%;object-fit:contain;}
+.mc-sticker-load-more{display:block;margin:12px auto 4px;}
