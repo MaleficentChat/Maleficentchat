@@ -215,3 +215,22 @@ Prefer cohesive groups with an existing boundary and minimal shared state. Candi
 ## Important limitation
 
 This lexical scan is a triage aid only. It does not parse JavaScript, resolve scopes, or inspect references from every external script and dynamically generated string. No functions are classified as dead code, and none were removed.
+
+## Cross-script duplicate-name and scope review
+
+A follow-up scan covered the inline classic scripts in `public/index.html`
+and the loaded scripts `app.js`, `rank-system.js`, `garden.js`,
+`room-entry-effects.js`, `message-effects.js`, `sticker-reactions.js`,
+`navigation-panels.js`, `calls.js`, and `social-live-rooms.js`.
+
+It found repeated short helper names (`show`, `paint`, `draw`,
+`refreshRtcConfig`, and `ensureSocket`). Inspection of the relevant source
+showed these declarations are inside separate IIFEs/closures, not competing
+top-level classic-script declarations. Their same names therefore do not
+establish a global override or dead-code issue. No function was renamed or
+removed from this scan.
+
+The review also confirms that the app's inline event handlers and dynamically
+generated feature markup make low textual reference counts insufficient proof
+of dead code. The safe conclusion is to preserve these helpers unless a full
+consumer and runtime test proves otherwise.
