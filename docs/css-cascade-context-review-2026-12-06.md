@@ -55,3 +55,23 @@ Repeated `.online-user` declarations occur in multiple portions of the styleshee
 ## Status
 
 This is a context review, not a completed CSS refactor. Production remains unchanged.
+
+
+## 4. Foundational shell selectors in `style.css`
+
+A source-order review of the repeated `.main`, `.top-header`, `.messages`, and `.composer` selectors confirms that the repeated declarations are not safe text-only duplicates:
+
+- `.main` changes between rail-aware desktop geometry, full-width/mobile geometry, fixed app-shell positioning, and later feature/layout corrections. The same property (for example `width` or `margin-left`) has different values and/or applies under different responsive scopes.
+- `.top-header` has an initial fixed header, sticky/fixed responsive variants, later safe-area and z-index corrections, and theme surface changes. The position and dimensions are tied to the app shell and viewport behavior.
+- `.messages` has base flex scrolling, mobile bottom padding, active-chat-specific flex sizing, and later scroll-isolation/background corrections. Similar `min-height` and padding values do not establish equivalent scroll behavior.
+- `.composer` has base flex styling, sticky/fixed alternatives, active-chat grid layout, mobile fixed positioning, and later overrides in the outline-correction layer. Consolidating without a live layout comparison risks composer overlap or message-scroll regressions.
+
+**Decision:** retain these chains. A safe future consolidation requires computed-style capture for the logged-in chat at desktop and mobile sizes, room/chat state transitions, and keyboard/viewport resize conditions. This pass makes no changes to these selectors.
+
+## 5. Exact declaration scan outcome
+
+A follow-up scan checked repeated identical property/value pairs inside individual rules in the four largest CSS files. It found and removed only:
+- the duplicate `display:none` in the mobile chat-tools drawer rule in `style.css`;
+- the duplicate `top:50%!important` and `bottom:auto!important` pair in the final People-panel badge rule in `mc-outline-corrections.css`.
+
+The scan reported no remaining identical property/value repetitions inside a single parsed rule in those four files. This is a targeted textual scan, not a complete standards-compliant CSS parser or proof that cross-rule overrides are obsolete.
