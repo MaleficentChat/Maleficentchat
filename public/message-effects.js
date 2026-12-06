@@ -33,7 +33,7 @@ function updateTriggers(){ensureScope();const selected=getSelectedEffect(),effec
 function closePopups(except=null){document.querySelectorAll("[data-mc-message-effects-popup]").forEach(popup=>{if(popup!==except)popup.hidden=true;});document.querySelectorAll("[data-mc-message-effects-trigger]").forEach(button=>{const open=!!except&&button.parentElement?.querySelector("[data-mc-message-effects-popup]")===except;button.setAttribute("aria-expanded",open?"true":"false");});}
 function syncComposerForms(){
  ensureScope();
- [document.getElementById("composer"),document.getElementById("dmForm")].filter(Boolean).forEach(form=>{
+ [document.getElementById("composer")].filter(Boolean).forEach(form=>{
   form.classList.add("mc-message-effects-host");
   const input=form.querySelector("#message, #dmText");if(!input)return;
   let anchor=form.querySelector(".mc-message-effects-anchor");
@@ -64,9 +64,9 @@ function decorate(html,message){
  return String(html).replace(/(<div\b[^>]*class="[^"]*\bmsg\b[^"]*"[^>]*)(>)/,function(_,opening,close){return opening+' data-mc-effect="'+effectId+'"'+close;});
 }
 if(typeof window.messageHTML==="function"){const original=window.messageHTML;window.messageHTML=function(message){return decorate(original.apply(this,arguments),message);};}
-if(typeof window.dmMessageHTML==="function"){const original=window.dmMessageHTML;window.dmMessageHTML=function(message){let html=decorate(original.apply(this,arguments),message);if(message?.effectId&&!window.__MC_DM_HISTORY_RENDERING)html=String(html).replace(/(<div\b[^>]*class="[^"]*\bdm-msg\b[^"]*"[^>]*)(>)/,function(_,opening,close){return opening+" mc-effect-arrival"+close;});return html;};}
+
 if(typeof window.appendMessage==="function"){const original=window.appendMessage;window.appendMessage=function(message){const result=original.apply(this,arguments);if(message?.effectId){const node=Array.from(document.querySelectorAll(".msg[data-mid]")).find(item=>String(item.dataset.mid)===String(message.id));node?.classList.add("mc-effect-arrival");}return result;};}
-if(typeof window.openDM==="function"){const original=window.openDM;window.openDM=async function(){window.__MC_DM_HISTORY_RENDERING=true;try{return await original.apply(this,arguments);}finally{window.__MC_DM_HISTORY_RENDERING=false;}};}
+
 window.MCMessageEffects={getSelectedEffect,setSelectedEffect,effects:EFFECTS};
 if(document.body){syncComposerForms();const observer=new MutationObserver(()=>syncComposerForms());observer.observe(document.body,{childList:true,subtree:true});window.__MC_MESSAGE_EFFECTS_OBSERVER=observer;}
 })();
