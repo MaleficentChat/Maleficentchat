@@ -8305,11 +8305,21 @@ async function loadNotifications() {
     // The main notification response already contains read state. Avoid a
     // second unread-only query and the retired /api/dm/unread-count endpoint
     // on every refresh; the DM badge has its own conversations-based updater.
-    const [data,staffCounts,friendsData]=await Promise.all([
+    const [data,staffCounts,friendsData,dmData]=await Promise.all([
       api("/api/notifications"),
       api("/api/staff/unread-count").catch(()=>({reports:0,staffNotifications:0,total:0})),
-      api("/api/friends").catch(()=>({incoming:[]}))
+      api("/api/friends").catch(()=>({incoming:[]})),
+      api("/api/dm/conversations").catch(()=>({conversations:[]}))
     ]);
+    // Refresh all header counters from one coordinated polling cycle.
+    const dmUnread=(dmData.conversations||[]).reduce((total,conversation)=>total+Math.max(0,Number(conversation.unreadCount)||0),0);
+    for(const id of ["topDmDot","dmDot"]){
+      const el=mcGetById(id);if(!el)continue;
+      el.textContent=dmUnread>99?"99+":String(dmUnread);
+      el.classList.toggle("count-badge",dmUnread>0);
+      el.style.setProperty("display",dmUnread>0?"inline-flex":"none","important");
+      el.setAttribute("aria-label",dmUnread+" unread private messages");
+    }
     const unread=(data.notifications||[]).filter(n=>!n.read);
     const pendingWarnings=unread.filter(n=>String(n.type||"").toLowerCase()==="warning").sort((x,y)=>new Date(x.time||0)-new Date(y.time||0));
     if(!activeWarningNotificationId&&pendingWarnings.length)showPersistentWarning(pendingWarnings[0]);
@@ -8348,9 +8358,9 @@ if(!window.__mcNotificationBadgeResumeBound){
 // Notification counters are a background convenience, not a live chat
 // transport. Polling five APIs every 5 seconds was creating needless load.
 // Opening notification views and socket reconnects refresh immediately.
-setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},60000);
-setInterval(()=>{if(state.user&&!document.hidden)refreshTopDMUnreadBadge();},60000);
-setTimeout(()=>{if(state.user){loadNotifications();refreshTopDMUnreadBadge();}},1200);
+// One coordinated polling cycle updates notification, staff, friend and DM badges.
+  setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},60000);
+  setTimeout(()=>{if(state.user)loadNotifications();},1200);
 
 async function toggleNotificationDropdown(){
   const box=mcGetById('notificationDropdown');if(!box)return;
