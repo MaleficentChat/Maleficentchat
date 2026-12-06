@@ -8,6 +8,10 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#071326">
 <meta name="application-name" content="Maleficent Chat">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maleficent Chat">
 <link rel="canonical" href="https://www.malchat.dpdns.org/">
 <link rel="icon" href="/mc-brand-icon.webp?v=20261206-2" type="image/webp">
 <link rel="apple-touch-icon" href="/mc-brand-icon.webp?v=20261206-2">
@@ -129,12 +133,15 @@
   .mc-online-panel-actions{flex:0 0 auto!important}
   @media(max-width:760px){.online-tabs{gap:4px!important;padding:0 8px!important}.online-tabs #onlinePanelTitle{font-size:13px!important}.online-tabs>button{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:42px!important}}
 </style>
+
+<style id="mc-pwa-install-ui">.mc-install-app-button{display:block;width:min(100%,280px);min-height:42px;margin:12px auto 0;border:1px solid rgba(106,170,226,.45);border-radius:11px;background:linear-gradient(135deg,#173e62,#234e73);color:#f3f8ff;font-weight:750}.mc-install-app-button[hidden]{display:none!important}</style>
 </head>
 <body>
 <div id="auth" class="auth-screen">
   <div class="auth-card">
     <div class="brand-mark" aria-label="Maleficent Chat logo"><img src="/mc-brand-icon.webp?v=20261206-2" alt="Maleficent Chat cartoon logo"></div><h1>Maleficent Chat — Online Chat Rooms</h1>
     <div class="auth-tabs"><button id="tabLogin" class="active" type="button">Login</button><button id="tabRegister" type="button">Register</button></div>
+    <button id="installAppButton" class="mini mc-install-app-button" type="button" hidden>⬇ Install Maleficent Chat</button>
     <form id="authForm">
       <input id="username" placeholder="Username" required maxlength="24" autocomplete="username">
       <input id="displayName" class="register-only hidden" placeholder="Display name" maxlength="32">
