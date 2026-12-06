@@ -1,3 +1,20 @@
+/* ==========================================================================
+   MC CSS MAP — LATER KNIGHTPULSE / BLUE-GOLD EXPERIENCE LAYER
+   --------------------------------------------------------------------------
+   Role: a later broad theme layer loaded after mc-flat-ui.css. It overlaps
+   shared selectors from earlier stylesheets and is expected to win in parts
+   of the cascade. This is an active styling layer, not a dead duplicate.
+
+   Classification:
+   - Theme overrides: shared surfaces, controls, navigation and typography.
+   - Feature-scoped rules: MC view-specific styling.
+   - Dated corrections: targeted fixes that may depend on earlier declarations.
+   - Similar rules in mc-experience.css may intentionally differ by theme.
+
+   Preserve stylesheet order and selector order. Do not bulk-remove !important.
+   See docs/css-architecture-inventory-2026-12-06.md for the complete load order.
+   ========================================================================== */
+
 /* KNIGHTPULSE / COMPLETE EXPERIENCE
    A full-site visual system, not an authentication-only skin.
    Midnight observatory + royal steel + electric sapphire. */
@@ -1447,12 +1464,7 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 #viewRooms.chatting #onlinePanel #onlineUsers .online-user-copy .room-user-rank{
   display:none!important;
 }
-@media(max-width:700px){
-  #viewRooms.chatting #onlinePanel #onlineUsers .online-user-grid>.online-user{
-    height:48px!important;min-height:48px!important;max-height:48px!important;
-    padding:5px 8px!important;gap:8px!important;
-  }
-}
+
 
 /* Quick actions: one full-width action per row on every screen size. */
 #viewRooms.chatting .chat-tools-drawer{
