@@ -1,17 +1,49 @@
 {
-  "name": "Maleficent Chat — Online Community",
-  "short_name": "Maleficent Chat",
-  "start_url": "/",
+  "name": "Maleficent Chat",
+  "short_name": "Mal Chat",
+  "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#050d1b",
   "theme_color": "#07172a",
   "icons": [
     {
-      "src": "/mc-brand-icon.webp?v=20261206-2",
-      "sizes": "128x128",
-      "type": "image/webp",
-      "purpose": "any maskable"
+      "src": "/mc-app-icon.svg?v=20261206-1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ],
-  "description": "Community chat rooms, friends, private messages and mini-games."
+  "description": "Install Maleficent Chat for quick access to community chat rooms, friends and private messages.",
+  "id": "/",
+  "scope": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Chat",
+      "short_name": "Chat",
+      "url": "/?source=pwa#rooms",
+      "icons": [
+        {
+          "src": "/mc-app-icon.svg?v=20261206-1",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Private Messages",
+      "short_name": "Messages",
+      "url": "/?source=pwa#messages",
+      "icons": [
+        {
+          "src": "/mc-app-icon.svg?v=20261206-1",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
 }
