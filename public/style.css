@@ -14518,3 +14518,24 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  #notificationDropdown .notification-dropdown-actions{width:60px!important;min-width:60px!important;max-width:60px!important;gap:2px!important}
  #notificationDropdown .notification-dropdown-actions .mini{flex-basis:27px!important;width:27px!important;min-width:27px!important;height:27px!important;min-height:27px!important}
 }
+
+
+/* News photos: readable inline width, natural full height, shared MC image viewer. */
+#viewNews .news-card-premium > .news-attachment{
+  display:block!important;
+  width:calc(100% - 120px)!important;
+  max-width:520px!important;
+  height:auto!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  margin:10px auto 14px!important;
+  cursor:zoom-in!important;
+  border-radius:12px!important;
+}
+@media(max-width:480px){
+  #viewNews .news-card-premium > .news-attachment{
+    width:calc(100% - 48px)!important;
+    max-width:520px!important;
+  }
+}
