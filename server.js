@@ -5243,10 +5243,12 @@ app.get('/api/wallet',auth,async(req,res)=>{
   res.json({wallet:{diamonds:u.diamonds,gold:u.gold,conversionRate:100},transactions:history.rows.map(row=>({...row,amount:Number(row.amount),created_at:row.created_at})),packages:[{id:'starter',price:1,diamonds:5000},{id:'popular',price:2,diamonds:12000},{id:'royal',price:3,diamonds:20000},{id:'legendary',price:5,diamonds:40000}],dailyDiamondRewards:DAILY_DIAMOND_REWARDS});
 });
 app.get('/api/wallet/recipients',auth,(req,res)=>{
-  const q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
+  const actor=current(req),q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
   if(q.length<2)return res.json({users:[]});
-  const users=db.users.filter(v=>String(v.id)!==String(current(req).id)&&String(v.username||'').toLowerCase().includes(q)).slice(0,10).map(safeUser);
-  res.json({users});
+  const matches=db.users.filter(v=>String(v.username||'').toLowerCase().includes(q));
+  // Put the signed-in staff member first when their own username matches.
+  matches.sort((a,b)=>Number(String(b.id)===String(actor.id))-Number(String(a.id)===String(actor.id)));
+  res.json({users:matches.slice(0,10).map(safeUser)});
 });
 app.post('/api/wallet/convert',auth,async(req,res)=>{
   const amount=Number(req.body?.amount);
@@ -5267,13 +5269,13 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   const max=rank==='COOWNER'?10:rank==='OWNER'?100:Number.MAX_SAFE_INTEGER;
   const unit=currency==='GOLD'?'gold':'Diamonds',column=currency==='GOLD'?'gold':'diamonds';
   if(!target||!Number.isSafeInteger(amount)||amount<1||amount>max||!reason)return res.status(400).json({error:rank==='COOWNER'?'Choose a user, reason and a reward from 1 to 10.':rank==='OWNER'?'Choose a user, reason and a reward from 1 to 100.':'Choose a user, valid amount and reason.'});
-  const client=await pool.connect();let balance;
+  const client=await pool.connect();let balance,committedBalances;
   try{
     await client.query('BEGIN');
     const maxBalance=currency==='GOLD'?'2147483647':'9223372036854775807';
     const updated=await client.query(`UPDATE users SET ${column}=COALESCE(${column},0)+$1 WHERE id=$2 AND COALESCE(${column},0)<=${maxBalance}-$1 RETURNING diamonds,gold`,[amount,Number(target.id)]);
     if(!updated.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Recipient wallet balance is at its storage limit.'});}
-    const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
+    committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     balance=Number(updated.rows[0][column]||0);
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,'STAFF_REWARD',$6)`,[id(),Number(actor.id),Number(target.id),currency,amount,reason]);
     if(currency==='GOLD')await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'STAFF_REWARD',$3,$4,$5)",[Number(target.id),Number(actor.id),amount,Number(updated.rows[0].gold||0),reason]);
