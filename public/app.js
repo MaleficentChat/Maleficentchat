@@ -1923,11 +1923,22 @@ document
           )
         );
 
-      if(openingAdminLogs){
-        await renderView(); // Load the audit view directly; do not build the entire Staff/Owner dashboard first.
-        return;
+      const targetView=state.view==="wallFriends"?"viewWall":`view${state.view[0].toUpperCase()}${state.view.slice(1)}`;
+      const target=mcGetById(targetView);
+      let loadingIndicator=null;
+      if(target){
+        loadingIndicator=document.createElement("div");
+        loadingIndicator.className="mc-view-loading-indicator";
+        loadingIndicator.setAttribute("role","status");
+        loadingIndicator.textContent="Loading…";
+        target.prepend(loadingIndicator);
       }
-      await renderView();
+      try{
+        await renderView();
+      }finally{
+        loadingIndicator?.remove();
+      }
+      if(openingAdminLogs)return;
 
       // Defensive mobile recovery: ensure My Profile never opens as an empty black view.
       if (state.view === "profile") {
@@ -8801,10 +8812,15 @@ function applyTheme(theme){
 }
 
 async function loadSettings(){
-  const r=await api('/api/settings');
+  // Settings and session metadata are independent; fetch them together so
+  // the second request does not make the entire screen wait in series.
+  const [r,sessionData]=await Promise.all([
+    api('/api/settings'),
+    api('/api/security/sessions').catch(()=>({sessions:[]}))
+  ]);
   const s=r.settings||{};
   const np=s.notificationPrefs||{};
-  const sessions=(await api('/api/security/sessions').catch(()=>({sessions:[]}))).sessions||[];
+  const sessions=sessionData.sessions||[];
   mcGetById('settings').innerHTML=`
     <div class="grid2">
       <div class="panel"><h3>👤 Account</h3><p class="muted">Manage the information connected to your account.</p><div class="settings-list">
