@@ -94,3 +94,30 @@ appears to be a responsive reinforcement rather than a distinct mobile layout.
 
 Documentation only. No stylesheet, script, markup, runtime behavior or feature
 was changed. No rule is marked safe to delete based on this source review.
+
+## Follow-up: exact redundant mobile reinforcement removed
+
+A narrow source-level proof was completed for the mobile block in
+`public/mc-kp-experience.css` immediately after the active-chat drawer rules.
+
+The `@media(max-width:700px)` block repeated only these declarations on
+`#viewRooms.chatting #onlinePanel #onlineUsers .online-user-grid>.online-user`:
+
+- `height:48px!important`
+- `min-height:48px!important`
+- `max-height:48px!important`
+- `padding:5px 8px!important`
+- `gap:8px!important`
+
+All five declarations already exist with identical values in the immediately
+preceding base rule for the exact same selector, which applies at every
+viewport width. The media block added no distinct selector, state, property,
+or value. Removing it therefore leaves the same declarations active at widths
+above and below 700px; it does not change the cascade result.
+
+**Change made:** removed only that 238-character duplicate media block.
+The active 48px drawer row rule, avatar sizing, text truncation, theme colors,
+and generic People-row rules remain untouched.
+
+This is a proven duplicate by selector/property/value and media-scope review,
+not a visual redesign. CI is being rerun against the resulting commit.
