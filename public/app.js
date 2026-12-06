@@ -398,7 +398,7 @@ async function enableSiteNotifications(){
     const permission=await Notification.requestPermission();
     if(permission!=="granted"){toast("Notifications were not enabled. Allow notifications for this site in browser settings.");return;}
     const keyData=await api("/api/push/public-key");
-    if(!keyData.enabled||!keyData.publicKey){toast("Background push is not configured on the server yet. Add the VAPID keys to Render environment variables.");return;}
+    if(!keyData.enabled||!keyData.publicKey){toast("Background push is not configured on the server yet. Add the VAPID keys to Railway service variables.");return;}
     const registration=await registerSiteNotificationWorker();
     if(!registration)throw new Error("Could not register the notification service worker"+(notificationWorkerError?": "+notificationWorkerError:"."));
     let subscription=await registration.pushManager.getSubscription();
