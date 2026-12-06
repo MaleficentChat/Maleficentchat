@@ -1,3 +1,20 @@
+/* ==========================================================================
+   MC CSS MAP — EXPERIENCE THEME LAYER (EARLIER THEME PASS)
+   --------------------------------------------------------------------------
+   Role: broad site-wide component/theme styling for the experience layer.
+   This stylesheet is loaded before mc-kp-experience.css and later correction
+   layers. Some rules are intentionally superseded by later theme rules.
+
+   Classification:
+   - Theme/base component rules: shared visual defaults for this layer.
+   - Feature-specific blocks: scoped styling for individual MC views.
+   - Dated correction blocks: targeted repairs; keep unless proven obsolete.
+   - Repeated selectors may be deliberate cascade stages, not duplicates.
+
+   Preserve stylesheet order and selector order. Do not bulk-remove !important.
+   See docs/css-architecture-inventory-2026-12-06.md for the complete load order.
+   ========================================================================== */
+
 /* KNIGHTPULSE / COMPLETE EXPERIENCE
    A full-site visual system, not an authentication-only skin.
    Midnight observatory + royal steel + electric sapphire. */
