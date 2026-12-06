@@ -224,6 +224,7 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       moment_type TEXT NOT NULL CHECK(moment_type IN ('photo','video','text')),
       media_url TEXT NOT NULL DEFAULT '',
+      audio_url TEXT NOT NULL DEFAULT '',
       caption TEXT NOT NULL DEFAULT '',
       audience TEXT NOT NULL DEFAULT 'friends' CHECK(audience IN ('everyone','friends','selected')),
       selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -231,7 +232,8 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL
     );
-    ALTER TABLE mc_moments ADD COLUMN IF NOT EXISTS text_content TEXT NOT NULL DEFAULT ''; 
+    ALTER TABLE mc_moments ADD COLUMN IF NOT EXISTS text_content TEXT NOT NULL DEFAULT '';
+    ALTER TABLE mc_moments ADD COLUMN IF NOT EXISTS audio_url TEXT NOT NULL DEFAULT ''; 
     CREATE INDEX IF NOT EXISTS mc_moments_expiry_idx ON mc_moments(expires_at);
     CREATE INDEX IF NOT EXISTS mc_moments_user_created_idx ON mc_moments(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS mc_moment_views(
