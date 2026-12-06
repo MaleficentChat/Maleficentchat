@@ -6895,7 +6895,7 @@ ${targetUser?.isMalBot?'':`    <button class="settings-row" id="uploadAccountBac
     ${self&&state.user?.banner?'<button class="settings-row danger-row" id="removeAccountBackground"><span>🗑️</span><b>Remove background</b><small>Clear your current profile background or banner</small><strong>›</strong></button>':''}
   </div></div>`);
   addProfileEditPanelClose();
-  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():(targetUser?.isAuroraBot?pickAuroraMediaUpload('avatar'):targetUser?.isMalBot?pickMalBotMediaUpload('avatar'):pickStaffAccountImage(targetUser,'avatar')));
+  mcGetById('uploadAccountAvatar')?.addEventListener('click',()=>self?uploadAvatar():(targetUser?.isAuroraBot?pickAuroraMediaUpload('avatar'):targetUser?.isMalBot?pickMalBotMediaUpload('avatar'):uploadAvatar(targetUser)));
   mcGetById('uploadAccountBackground')?.addEventListener('click',()=>self?uploadBanner():(targetUser?.isAuroraBot?pickAuroraMediaUpload('banner'):pickStaffAccountImage(targetUser,'banner')));
   mcGetById('removeAccountAvatar')?.addEventListener('click',deleteAvatar);
   mcGetById('removeAccountBackground')?.addEventListener('click',deleteBanner);
@@ -6997,7 +6997,7 @@ async function confirmAccountDeletion(targetUser=null){
 async function editEmail(){try{const r=await api('/api/me/email');modal(`<h2>Edit email</h2><p class="muted">Email is optional. It is not required on the registration screen.</p><input id="emailEdit" type="email" value="${esc(r.email||'')}" placeholder="Email address"><div class="toolbar"><button class="primary" id="saveEmail">Save</button></div>`);mcGetById('saveEmail').onclick=async()=>{try{await api('/api/me/email',{method:'PUT',body:JSON.stringify({email:mcGetById('emailEdit').value.trim()})});closeModal();toast('Email saved.');}catch(e){toast(e.message)}}}catch(e){toast(e.message)}}
 function changePasswordModal(){modal(`<h2>Change password</h2><input id="oldPassword" type="password" placeholder="Current password"><input id="newPassword" type="password" placeholder="New password (8+ characters)"><button class="primary" id="savePassword">Change password</button>`);mcGetById('savePassword').onclick=async()=>{try{await api('/api/password/change',{method:'POST',body:JSON.stringify({currentPassword:mcGetById('oldPassword').value,newPassword:mcGetById('newPassword').value})});closeModal();toast('Password changed.');}catch(e){toast(e.message)}}}
 
-function uploadAvatar() {
+function uploadAvatar(targetUser = null) {
   modal(
     '<div class="avatar-crop-editor">' +
       '<h2>Profile photo</h2>' +
@@ -7127,13 +7127,21 @@ function uploadAvatar() {
       if (!blob) throw new Error('Could not prepare this photo.');
       const form = new FormData();
       form.append('file', blob, 'profile-photo.jpg');
-      const data = await api('/api/me/avatar', {method:'POST', body:form, uploadProgress:true});
-      state.user = data.user;
+      const data = targetUser
+        ? await api('/api/staff/user/'+encodeURIComponent(targetUser.id)+'/avatar', {method:'POST', body:form, uploadProgress:true})
+        : await api('/api/me/avatar', {method:'POST', body:form, uploadProgress:true});
+      if (targetUser) Object.assign(targetUser, data.user || {});
+      else state.user = data.user;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       closeModal();
-      updateNav();
-      await loadProfile(state.user);
-      toast('Profile photo saved.');
+      if (targetUser) {
+        await openUser(targetUser.id);
+        toast('Member profile photo saved.');
+      } else {
+        updateNav();
+        await loadProfile(state.user);
+        toast('Profile photo saved.');
+      }
     } catch (error) {
       save.disabled = false;
       save.textContent = 'Save photo';
