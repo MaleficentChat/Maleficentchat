@@ -14656,3 +14656,30 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-sticker-pack-preview-grid .mc-sticker-choice img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;}
 .mc-sticker-picker .mc-sticker-footer{justify-content:space-between!important;text-align:left!important;}
 @media(max-width:600px){#modal:has(.mc-sticker-picker){padding:10px!important;}#modal .modal-card:has(.mc-sticker-picker){width:calc(100vw - 20px)!important;max-width:440px!important;margin-inline:auto!important;padding:13px!important;}.mc-sticker-picker .mc-sticker-pack-card{gap:9px!important;padding:9px!important;}.mc-sticker-picker .mc-sticker-pack-art{flex-basis:54px!important;width:54px!important;height:54px!important;font-size:29px!important;}}
+
+
+/* Sticker packs: hard-center the modal viewport and keep every control inside its width. */
+#modal .modal-card:has(.mc-sticker-picker){
+ position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+ transform:translate(-50%,-50%)!important;margin:0!important;box-sizing:border-box!important;
+ width:min(460px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+}
+#modal #modalBody:has(.mc-sticker-picker){width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;}
+.mc-sticker-picker,.mc-sticker-content,.mc-sticker-shop,.mc-sticker-pack-card{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+.mc-sticker-pack-card{flex-wrap:wrap!important;align-items:flex-start!important;}
+.mc-sticker-pack-info{flex:1 1 180px!important;min-width:0!important;}
+.mc-sticker-pack-preview{flex:1 0 100%!important;width:100%!important;min-width:0!important;padding-top:8px!important;border-top:1px solid rgba(255,255,255,.09)!important;}
+.mc-sticker-pack-preview-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;width:100%!important;}
+.mc-sticker-pack-preview-grid .mc-sticker-choice{display:grid!important;place-items:center!important;min-width:0!important;aspect-ratio:1!important;padding:5px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;color:#fff!important;font-size:26px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;}
+.mc-sticker-pack-preview-grid .mc-sticker-choice img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;}
+.mc-sticker-pack-preview-grid .mc-sticker-choice:disabled{opacity:.72!important;cursor:default!important;}
+.mc-sticker-pack-hint{display:block!important;margin-top:7px!important;color:rgba(255,255,255,.62)!important;font-size:10px!important;text-align:center!important;}
+.mc-sticker-pack-info>.mc-sticker-preview-button,.mc-sticker-buy-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:30px!important;margin-top:5px!important;padding:6px 10px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:10px!important;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.045))!important;color:rgba(255,255,255,.9)!important;font-size:11px!important;font-weight:650!important;backdrop-filter:blur(13px)!important;-webkit-backdrop-filter:blur(13px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.14)!important;transition:transform .16s,background .16s,border-color .16s!important;}
+.mc-sticker-buy-button{border-color:rgba(220,190,120,.38)!important;background:linear-gradient(145deg,rgba(210,174,105,.22),rgba(75,117,170,.16))!important;color:#f7e4bd!important;}
+.mc-sticker-pack-info>.mc-sticker-preview-button:active,.mc-sticker-buy-button:active{transform:scale(.97)!important;}
+.mc-sticker-pack-info>.is-owned{opacity:.72!important;}
+@media(max-width:600px){
+ #modal .modal-card:has(.mc-sticker-picker){width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;}
+ .mc-sticker-pack-preview-grid{gap:6px!important;}
+ .mc-sticker-pack-preview-grid .mc-sticker-choice{font-size:23px!important;}
+}
