@@ -28,10 +28,11 @@ The added Playwright smoke script checks the public homepage at desktop (1365×9
 
 **Important limitation:** the workflow currently points `MC_SMOKE_URL` at the live production domain. Therefore, this browser job is a production homepage health check; it does not render the pull-request branch's CSS/HTML/JavaScript. It must not be described as visual or browser regression validation of the PR changes.
 
-The latest audit-branch commit `576b5b38e02517796962b62fb72fef7775b902a0` was checked by GitHub Actions:
+The latest audit-branch commit `fd9f7656369d9e32042e46579e33fbdcb29af83d` was checked by GitHub Actions:
 - Existing `npm run check` suite: passed.
 - Public homepage Playwright smoke: passed in both desktop and mobile viewports.
-- A second duplicate run also completed both jobs successfully.
+- The push and pull-request runs both completed successfully.
+- Site audit, rank-system, news-feed syntax, news UI syntax and general syntax workflows: passed.
 
 These results confirm the repository test suite passed and the current production homepage smoke passed. They do not prove that the branch's stylesheet edits preserve all rendered states.
 
@@ -53,11 +54,11 @@ The current checks do not cover authenticated end-to-end or visual regression fl
 ## Execution status
 
 - Test inventory: inspected from repository source.
-- `npm run check`: passed in GitHub Actions on the latest audit-branch commit.
+- `npm run check`: passed in GitHub Actions on commit `fd9f7656369d9e32042e46579e33fbdcb29af83d`.
 - Production homepage browser smoke: passed in GitHub Actions at desktop and mobile sizes.
 - Branch-targeted browser regression: not yet run; current workflow smoke target is production, not the PR checkout.
 - Authenticated feature-level regression: not yet run.
-- Runtime changes: limited to the three exact duplicate CSS removals documented in the cascade triage reports.
+- Runtime changes: limited to three exact duplicate CSS removals documented in the cascade triage reports.
 - Production: unchanged.
 
 ## Gate
