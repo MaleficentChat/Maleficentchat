@@ -94,6 +94,9 @@ window.loadStaffSpace = async function loadStaffSpace() {
       
 `;
 
+    // Keep every staff-space dropdown collapsed until the user opens it.
+    mcGetById('staff')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
+
     // Developer-only storage monitor; the server enforces access independently.
     const databaseUsageCard=mcGetById("developerDatabaseUsageCard");
     if(databaseUsageCard&&rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"){
@@ -354,6 +357,9 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
 
     
     
+    // Owner is also a staff space: start all its dropdowns collapsed.
+    mcGetById('owner')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
+
     // Keep these management tools exclusively in Staff Dashboard, never Owner Space.
     const ownerRoot=mcGetById("owner");
     ownerRoot?.querySelectorAll("details").forEach(section=>{
