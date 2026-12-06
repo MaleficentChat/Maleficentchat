@@ -14220,3 +14220,20 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-moment-selected-friends label span{min-width:0;overflow-wrap:anywhere;line-height:1.25}
 .mc-moment-selected-friends label input{margin:0;accent-color:#69baff}
 @media(max-width:420px){.mc-moment-selected-friends{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-moment-selected-friends label{font-size:11px;padding:7px 5px}}
+
+/* Moments editor: compact grouped tool controls */
+.mc-moment-edit-toolbar-grouped{display:grid;grid-template-columns:1fr 1fr .72fr;align-items:stretch;gap:8px;padding:8px}
+.mc-moment-tool-group{position:relative;min-width:0}
+.mc-moment-group-trigger{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:9px!important;width:100%;min-height:58px!important;padding:8px 10px!important;text-align:left}
+.mc-moment-group-trigger>span{display:grid;gap:3px;min-width:0;flex:1}
+.mc-moment-group-trigger b{font-size:12px;line-height:1.2}
+.mc-moment-group-trigger small{font-size:9px!important;white-space:nowrap;color:#a9bfdc!important}
+.mc-moment-group-trigger>i{font-size:14px;font-style:normal;color:#a9bfdc;transition:transform .18s}
+.mc-moment-group-trigger.is-open{background:rgba(54,133,220,.2)!important;border-color:rgba(125,183,255,.45)!important}
+.mc-moment-group-trigger.is-open>i{transform:rotate(180deg)}
+.mc-moment-group-panel{position:absolute;z-index:12;left:0;right:0;bottom:calc(100% + 7px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px;border:1px solid rgba(137,177,230,.25);border-radius:14px;background:linear-gradient(145deg,#1a3150,#091729);box-shadow:0 12px 32px rgba(0,0,0,.42)}
+.mc-moment-group-panel[hidden]{display:none!important}
+.mc-moment-group-panel button{min-height:52px!important;font-size:19px!important;background:rgba(255,255,255,.06)!important}
+.mc-moment-group-panel button small{font-size:9px!important}
+.mc-moment-music-trigger{min-height:58px!important;border-color:rgba(224,185,100,.2)!important;background:linear-gradient(145deg,rgba(120,87,34,.2),rgba(255,255,255,.035))!important}
+@media(max-width:520px){.mc-moment-edit-toolbar-grouped{gap:5px;padding:6px}.mc-moment-group-trigger{gap:6px!important;padding:7px!important}.mc-moment-group-trigger b{font-size:11px}.mc-moment-group-trigger small{font-size:8px!important}.mc-moment-group-panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}.mc-moment-group-panel button{min-height:48px!important}}
