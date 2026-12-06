@@ -1,5 +1,5 @@
-const CACHE="maleficent-chat-v30-brand-and-feature-cleanup-20261206";
-const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml","/doodle-studio.js"];
+const CACHE="maleficent-chat-v31-installable-pwa-20261206";
+const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/doodle-studio.js"];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
