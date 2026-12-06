@@ -1464,12 +1464,7 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 #viewRooms.chatting #onlinePanel #onlineUsers .online-user-copy .room-user-rank{
   display:none!important;
 }
-@media(max-width:700px){
-  #viewRooms.chatting #onlinePanel #onlineUsers .online-user-grid>.online-user{
-    height:48px!important;min-height:48px!important;max-height:48px!important;
-    padding:5px 8px!important;gap:8px!important;
-  }
-}
+
 
 /* Quick actions: one full-width action per row on every screen size. */
 #viewRooms.chatting .chat-tools-drawer{
