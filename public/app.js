@@ -2649,7 +2649,7 @@ function avatar(u, cls = "avatar") {
   return `
     <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-mc-profile-ring="${esc(ringId)}" ${ringColor?`style="--mc-avatar-ring-color:${ringColor}"`:""}>
       ${src
-        ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
+        ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
     </div>
   `;
@@ -3983,7 +3983,7 @@ function messageHTML(message) {
       class="msg theirs ${message.userId===state.user?.id?"own-message":""}"
       data-mid="${esc(message.id)}"
     >
-      <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}')" title="Quick profile actions">${avatar(user)}</button>
+      <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}')" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
 
       <div class="msg-body">
 
@@ -5488,12 +5488,16 @@ async function openDM(id) {
     if(String(id)==="system-bot"){
       user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
     }else{
-      const users = await api("/api/users");
-      user = (users.users || []).find(x => String(x.id) === String(id));
-      // User lists may omit offline/hidden accounts; resolve the peer directly as fallback.
+      // Reuse already-loaded peer data when available; otherwise fetch the
+      // peer profile directly instead of downloading the entire user directory.
+      user=(onlinePanelCache||[]).find(x=>String(x.id)===String(id))
+        ||(String(state.dmPeerUser?.id)===String(id)?state.dmPeerUser:null);
       if(!user){
         try{const profile=await api(`/api/users/${encodeURIComponent(id)}/profile`);user=profile.user||profile;}
-        catch{}
+        catch{
+          const users=await api("/api/users");
+          user=(users.users||[]).find(x=>String(x.id)===String(id));
+        }
       }
     }
     if (!user) {
@@ -5512,12 +5516,13 @@ async function openDM(id) {
     // Remember the most recently opened conversation for inbox ordering.
     if(state.user?.id)safeStorage.setItem("mc_dm_last_opened_"+String(state.user.id),String(id));
 
-    const data = await api(`/api/dm/${id}`);
+    const [data,nickData]=await Promise.all([
+      api(`/api/dm/${id}`),
+      api('/api/private-nicknames').catch(()=>({nicknames:{}}))
+    ]);
     const messages = data.messages || [];
     state.dmMessages = messages;
-
-    const nickData=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
-    const privateNickname=nickData[String(user.id)]||'';
+    const privateNickname=(nickData.nicknames||{})[String(user.id)]||'';
     modal(`
       <div class="dm-chat-header">
         <div class="dm-chat-person">
