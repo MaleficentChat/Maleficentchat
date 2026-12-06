@@ -1925,7 +1925,7 @@ document
           )
         );
 
-      const targetView=state.view==="wallFriends"?"viewWall":`view${state.view[0].toUpperCase()}${state.view.slice(1)}`;
+      const targetView=`view${state.view[0].toUpperCase()}${state.view.slice(1)}`;
       const target=mcGetById(targetView);
       let loadingIndicator=null;
       if(target){
@@ -2086,7 +2086,7 @@ async function renderView() {
   const id =
     `view${state.view[0].toUpperCase()}${state.view.slice(1)}`;
 
-  const view = state.view==="wallFriends"?mcGetById("viewWall"):mcGetById(id);
+  const view = mcGetById(id);
 
   if (!view) return;
 
@@ -2107,11 +2107,7 @@ async function renderView() {
       return loadBrandNews();
     case "wall":
       mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="🌘 Shadow Feed");
-      wallShowingFriends=false;wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
-      return loadWall();
-    case "wallFriends":
-      mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="💜 Shadow Friends Wall");
-      wallShowingFriends=true;wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
+      wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
       return loadWall();
 
     case "suggestions":
@@ -2414,7 +2410,7 @@ async function loadSuggestions(){
 
 
 
-let wallShowingSaved=false,wallShowingFriends=false,wallShowingReels=false;
+let wallShowingSaved=false,wallShowingReels=false;
 let mcShadowFeedLoadPromise = null;
 function ensureShadowFeedLoaded(){
   if(typeof window.loadWallImpl==="function")return Promise.resolve();
@@ -2453,13 +2449,11 @@ async function sendReelToCurrentRoom(postId){
   }catch(error){toast(error.message||"Could not send this Reel to the current room.");}
 }
 function updateWallModeButtons(){
-  const saved=mcGetById('wallSavedToggle'),friends=mcGetById('wallFriendsToggle'),reels=mcGetById('wallReelsToggle');
+  const saved=mcGetById('wallSavedToggle'),reels=mcGetById('wallReelsToggle');
   if(saved){saved.textContent=wallShowingSaved?'← Community feed':'🔖 Saved posts';saved.setAttribute('aria-pressed',String(wallShowingSaved));}
-  if(friends){friends.textContent=wallShowingFriends?'✓ Friends activity':'💜 Friends activity';friends.setAttribute('aria-pressed',String(wallShowingFriends));}
   if(reels){reels.textContent=wallShowingReels?'✓ Reels':'🎬 Reels';reels.setAttribute('aria-pressed',String(wallShowingReels));}
 }
-mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingFriends=false;wallShowingReels=false;}updateWallModeButtons();await loadWall();});
-mcGetById('wallFriendsToggle')?.addEventListener('click',async()=>{wallShowingFriends=!wallShowingFriends;if(wallShowingFriends){wallShowingSaved=false;wallShowingReels=false;}updateWallModeButtons();await loadWall();});
+mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingReels=false;}updateWallModeButtons();await loadWall();});
 mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;wallShowingFriends=false;}updateWallModeButtons();await loadWall();});
 mcGetById('newWallReel')?.addEventListener('click',()=>{
   modal('<div class="new-reel-modal"><h2>🎬 Create a Shadow Reel</h2><p class="muted">Share a vertical video with the community. Your Reel will also appear in the Reels tab.</p><textarea id="wallReelCaption" maxlength="1000" placeholder="Write a caption…"></textarea><label class="stack">Choose video<input id="wallReelFile" type="file" accept="video/mp4,video/webm,video/ogg"></label><small class="muted">MP4, WebM or OGG · maximum upload size 15 MB</small><div id="wallReelPreview" class="media-preview"></div><label class="stack">Who can see this Reel?<select id="wallReelAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Reel duration<select id="wallReelExpiry"><option value="0">Keep on Shadow Feed</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><button class="primary" id="wallReelPublish" type="button">Upload & Publish Reel</button></div>');
