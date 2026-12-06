@@ -1,0 +1,39 @@
+name: MC frontend and backend checks
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - maintainability-audit-2026-12-06
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mc-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-checks:
+    name: Existing npm check suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run existing regression and syntax checks
+        run: npm run check
