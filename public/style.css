@@ -14262,3 +14262,68 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   border-radius:12px!important;
   cursor:zoom-in;
 }
+
+
+/* Mobile polish: notification rows, profile close control, and Staff Treasury alignment. */
+@media(max-width:700px){
+  #modal .notification-card{
+    position:relative!important;
+    grid-template-columns:40px minmax(0,1fr) 34px!important;
+    align-items:center!important;
+    gap:8px!important;
+    padding:10px!important;
+    overflow:hidden!important;
+  }
+  #modal .notification-card .notification-avatar-wrap,
+  #modal .notification-card .notification-avatar-wrap img,
+  #modal .notification-card .notification-avatar-wrap .notification-avatar,
+  #modal .notification-card .notification-avatar-wrap .notification-avatar-fallback{
+    width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+    max-width:40px!important;max-height:40px!important;flex:0 0 40px!important;
+    margin:0!important;align-self:center!important;justify-self:center!important;
+  }
+  #modal .notification-card .notification-copy{grid-column:2!important;min-width:0!important;}
+  #modal .notification-card .notification-actions{
+    grid-column:3!important;width:34px!important;min-width:34px!important;max-width:34px!important;
+    align-items:center!important;justify-self:center!important;gap:5px!important;
+  }
+  #modal .notification-card .notification-actions .mini{
+    width:30px!important;min-width:30px!important;max-width:30px!important;
+    height:30px!important;min-height:30px!important;padding:0!important;
+    display:grid!important;place-items:center!important;overflow:hidden!important;
+  }
+  #modal .notification-card .notification-unread-dot{
+    position:absolute!important;top:5px!important;right:5px!important;grid-column:auto!important;
+  }
+}
+.wallet-staff-panel .wallet-collapse-content{width:100%!important;min-width:0!important;}
+.wallet-staff-panel .wallet-staff-form{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:14px!important;width:100%!important;
+  max-width:100%!important;margin:0 auto!important;padding:0!important;
+  box-sizing:border-box!important;
+}
+.wallet-staff-panel .wallet-staff-form>label{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;text-align:left!important;width:100%!important;
+  min-width:0!important;margin:0!important;
+}
+.wallet-staff-panel .wallet-staff-form input,
+.wallet-staff-panel .wallet-staff-form .wallet-recipient-search-wrap,
+.wallet-staff-panel .wallet-staff-form .wallet-currency-toggle{
+  display:flex; width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;
+}
+.wallet-staff-panel .wallet-staff-form input{display:block!important;}
+.wallet-staff-panel .wallet-staff-form .wallet-currency-toggle button{flex:1 1 0!important;min-width:0!important;}
+.wallet-staff-panel .wallet-staff-form .wallet-grant-button{
+  width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:stretch!important;
+}
+.profile-settings-top{position:relative!important;}
+.profile-settings-top .profile-settings-close{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;
+  border:1px solid rgba(226,196,125,.65)!important;border-radius:10px!important;
+  background:linear-gradient(145deg,#24496a,#132d46)!important;color:#fff!important;
+  font-size:23px!important;line-height:1!important;
+}
