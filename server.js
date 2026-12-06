@@ -8,7 +8,7 @@ const net=require("net");
 const webPush=require("web-push");
 const VAPID_PUBLIC_KEY=String(process.env.VAPID_PUBLIC_KEY||"").trim();
 const VAPID_PRIVATE_KEY=String(process.env.VAPID_PRIVATE_KEY||"").trim();
-const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"mailto:admin@maleficentchat.onrender.com").trim();
+const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"mailto:admin@maleficentchat.up.railway.app").trim();
 const webPushConfigured=()=>Boolean(VAPID_PUBLIC_KEY&&VAPID_PRIVATE_KEY&&VAPID_SUBJECT.startsWith("mailto:"));
 if(webPushConfigured())webPush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
 const bcrypt=require("bcryptjs");
@@ -1619,7 +1619,7 @@ app.use((req,res,next)=>{
 });
 
 
-// Render/other reverse proxies must be trusted so secure session
+// Railway/other reverse proxies must be trusted so secure session
 // cookies work correctly over HTTPS.
 app.set("trust proxy", true);
 app.disable("x-powered-by");
