@@ -1828,3 +1828,32 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewManagement .under-construction-admin-card .construction-status-pill{margin-left:auto;order:1}
 #viewManagement .under-construction-admin-card .construction-switch{order:2}
 #viewManagement .developer-storage-compact-card{border:0!important}
+
+/* 2026-12-06 — MC main chat compact feed density. Keep this as one named,
+   intentional layout section so the active spacing rules stay easy to locate. */
+#viewRooms.chatting .messages{
+  padding:10px 12px!important;
+}
+#viewRooms.chatting .msg{
+  margin:0 0 3px!important;
+  padding:4px 4px!important;
+}
+#viewRooms.chatting .msg .msg-top{
+  margin-bottom:2px!important;
+}
+#viewRooms.chatting .msg .msg-text{
+  padding:6px 9px!important;
+}
+#viewRooms.chatting .msg .msg-actions{
+  margin-top:2px!important;
+}
+.mc-moments-strip{
+  padding:8px 10px 7px!important;
+}
+.mc-moments-row{
+  padding:1px 2px 2px!important;
+  gap:11px!important;
+}
+.mc-moment-circle{
+  gap:4px!important;
+}
