@@ -136,3 +136,11 @@ values.
 
 This removes dead duplicate source text only; it does not alter the effective
 cascade or menu stacking behavior.
+
+## Proven duplicate removal: hidden message action menu
+
+In `public/style.css`, the exact top-level rule
+`.message-actions-menu.hidden{display:none!important} ` appeared twice
+(outside conditional contexts). The later copy repeated the same selector,
+property, value and importance without adding any other declarations. The
+later copy was removed; the earlier rule remains and still hides the menu.
