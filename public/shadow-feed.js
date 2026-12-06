@@ -1,7 +1,7 @@
 /* Shadow Feed loader. Downloaded only when the Wall is opened. */
 async function loadWallImpl(){
   try {
-    const endpoint=wallShowingSaved?'/api/wall/saved':(wallShowingFriends?'/api/wall/friends':'/api/wall');
+    const endpoint=wallShowingSaved?'/api/wall/saved':'/api/wall';
     const d=await api(endpoint),feed=mcGetById('wallFeed'); if(!feed)return;
     const emojis=['👍','❤️','😂','😮','🔥','👏'];
     const allWallPosts=d.posts||[];
