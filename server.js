@@ -1672,8 +1672,9 @@ app.get("/uploads/*",async(req,res,next)=>{
   if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
   try{
     let privateMedia=false;
-    // Direct profile-gallery URLs must enforce the same privacy as the profile API.
-    const profilePhotoOwner=(db.users||[]).find(user=>(Array.isArray(user.profilePhotos)?user.profilePhotos:[]).some(photo=>String(photo.url||"")==="/uploads/"+mediaKey));
+    const mediaUrl="/uploads/"+mediaKey;
+    // Profile-photo privacy is evaluated before any bytes are returned.
+    const profilePhotoOwner=(db.users||[]).find(user=>(Array.isArray(user.profilePhotos)?user.profilePhotos:[]).some(photo=>String(photo.url||"")===mediaUrl));
     if(profilePhotoOwner){
       const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
       const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
@@ -1683,14 +1684,16 @@ app.get("/uploads/*",async(req,res,next)=>{
         privateMedia=true;
       }
     }
-    // Tombstones prevent old room-message attachment URLs from exposing retained media.
-    const deletedRoomMedia=await pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",["/uploads/"+mediaKey]);
-    if(deletedRoomMedia.rowCount)return res.sendStatus(404);
-    // Deleted PM attachment URLs must remain inaccessible even when their stored bytes are retained.
-    const deletedPrivateMessageMedia=await pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",["/uploads/"+mediaKey]);
-    if(deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
-    // Private-message attachments must be readable only by an authenticated participant.
-    const privateMessageMedia=await pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",["/uploads/"+mediaKey]);
+    // These independent relationship checks used to run one after another for
+    // every image. Run them concurrently while retaining every access check.
+    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,wallMedia,storedMedia]=await Promise.all([
+      pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
+      pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
+      pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[mediaUrl]),
+      pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",[mediaUrl]),
+      pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey])
+    ]);
+    if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
     let isPrivateMessageMedia=false;
     if(privateMessageMedia.rowCount){
       isPrivateMessageMedia=true;
@@ -1706,13 +1709,12 @@ app.get("/uploads/*",async(req,res,next)=>{
       const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
       if(!isParticipant)return res.sendStatus(404);
     }
-    const wallMedia=await pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",["/uploads/"+mediaKey]);
     if(wallMedia.rowCount){
       const viewer=current(req);
       if(!viewer)return res.sendStatus(401);
       if(!await canViewWallPost(wallMedia.rows[0].id,viewer.id))return res.sendStatus(404);
     }
-    let found=await pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey]);
+    let found=storedMedia;
     if(!found.rowCount){
       const localPath=path.resolve(UP,...mediaKey.split("/"));
       if(localPath!==UP&&!localPath.startsWith(UP+path.sep))return res.sendStatus(404);
@@ -1730,11 +1732,11 @@ app.get("/uploads/*",async(req,res,next)=>{
     const safeInlineMime=/^(image\/(png|jpeg|gif|webp|avif|bmp|tiff|heic|heif)|audio\/(mpeg|mp4|aac|ogg|wav|flac|webm|opus)|video\/(mp4|webm|quicktime|ogg))$/i.test(mime);
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
-    const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\r\n"]/g,"_").replace(/[^\x20-\x7E]/g,"_");
+    const safeName=String(row.original_name||path.basename(mediaKey)).replace(/[\\r\\n"]/g,"_").replace(/[^\\x20-\\x7E]/g,"_");
     res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
-      const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+      const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
       if(!match||!bytes.length)return res.status(416).set("Content-Range","bytes */"+bytes.length).end();
       let start=match[1]?Number(match[1]):Math.max(0,bytes.length-Number(match[2]));
       let end=match[2]?Number(match[2]):bytes.length-1;
