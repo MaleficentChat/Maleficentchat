@@ -2971,7 +2971,7 @@ function setupStickerPicker(gridId,peerId=null){
     remember(mediaUrl?{type:"webp",value:mediaUrl}:{type:"emoji",value:emoji});
    }
    closeModal();if(peerId)loadDMList().catch(()=>{});toast("Sticker sent!");
-  }catch(error){busy=false;grid.querySelectorAll("button").forEach(button=>button.disabled=false);toast(error.message||"Could not send sticker.");}
+  }catch(error){busy=false;grid.querySelectorAll("button").forEach(button=>{if(button.matches("[data-sticker], [data-sticker-media]"))button.disabled=!!button.dataset.stickerPackId&&!shopPacks.find(pack=>pack.id===button.dataset.stickerPackId)?.owned;});toast(error.message||"Could not send sticker.");}
  });
 }
 function openStickerPicker(){
