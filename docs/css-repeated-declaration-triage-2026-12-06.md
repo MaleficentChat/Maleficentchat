@@ -118,3 +118,21 @@ This is a static candidate report for the four largest CSS layers. It is **not**
 - Keep keyframes, responsive overrides, accessibility/reduced-motion rules, and state selectors intact.
 - Next review should inspect each candidate's complete surrounding rule and compare computed styles at representative desktop/mobile states before changing any declaration.
 - No CSS or JavaScript runtime files were modified by this report; no production deployment was triggered.
+
+## Proven duplicate removal: floating message-menu stacking
+
+A follow-up exact-rule scan found the same two top-level declarations repeated
+twice consecutively in `public/mc-outline-corrections.css`:
+
+```css
+.message-actions-menu.is-floating:not(.hidden){z-index:2147483000!important;}
+.message-more-submenu.is-floating:not(.hidden){z-index:2147483001!important;}
+```
+
+The adjacent second pair had identical selectors, declarations, importance,
+and scope, with no intervening rule or conditional context. The second pair
+was removed. The first pair remains active with exactly the same stacking
+values.
+
+This removes dead duplicate source text only; it does not alter the effective
+cascade or menu stacking behavior.
