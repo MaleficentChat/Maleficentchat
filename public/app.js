@@ -8830,6 +8830,24 @@ constructionPoll=setInterval(()=>{if(!document.hidden)checkUnderConstruction();}
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}));}
 
+// Native install prompt for supported browsers; iOS uses Share > Add to Home Screen.
+let mcDeferredInstallPrompt=null;
+function mcSetupPwaInstall(){
+ const button=document.getElementById("installAppButton");if(!button)return;
+ const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+ if(standalone){button.hidden=true;return;}
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+ if(isIOS){button.hidden=false;button.textContent="＋ Add Mal Chat to Home Screen";}
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();mcDeferredInstallPrompt=event;button.hidden=false;button.textContent="⬇ Install Maleficent Chat";});
+ window.addEventListener("appinstalled",()=>{mcDeferredInstallPrompt=null;button.hidden=true;if(typeof toast==="function")toast("Maleficent Chat installed successfully!");});
+ button.addEventListener("click",async()=>{
+  if(mcDeferredInstallPrompt){mcDeferredInstallPrompt.prompt();const choice=await mcDeferredInstallPrompt.userChoice.catch(()=>null);if(choice?.outcome==="accepted")button.hidden=true;mcDeferredInstallPrompt=null;return;}
+  alert(isIOS?"To install Mal Chat on iPhone: tap Share, then choose Add to Home Screen.":"To install Mal Chat: open your browser menu (⋮) and choose Install app or Add to Home screen.");
+ });
+}
+window.addEventListener("DOMContentLoaded",mcSetupPwaInstall,{once:true});
+
+
 function toggleReactionPicker(id){document.getElementById("reactionPicker-"+id)?.classList.toggle("hidden");}
 
 // Restore an existing authenticated session on ordinary refreshes and new visits.
