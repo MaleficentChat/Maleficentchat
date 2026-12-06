@@ -8279,20 +8279,20 @@ async function loadNotifications() {
   if(notificationRefreshPromise)return notificationRefreshPromise;
   notificationRefreshPromise=(async()=>{
   try {
-    const [data,unreadData,dm,staffCounts,friendsData]=await Promise.all([
+    // The main notification response already contains read state. Avoid a
+    // second unread-only query and the retired /api/dm/unread-count endpoint
+    // on every refresh; the DM badge has its own conversations-based updater.
+    const [data,staffCounts,friendsData]=await Promise.all([
       api("/api/notifications"),
-      api("/api/notifications/unread").catch(()=>null),
-      api("/api/dm/unread-count").catch(()=>({count:0})),
       api("/api/staff/unread-count").catch(()=>({reports:0,staffNotifications:0,total:0})),
       api("/api/friends").catch(()=>({incoming:[]}))
     ]);
-    // Fall back to the main notification response if the unread-only endpoint is unavailable.
-    const unread=unreadData?.notifications || (data.notifications||[]).filter(n=>!n.read);
+    const unread=(data.notifications||[]).filter(n=>!n.read);
     const pendingWarnings=unread.filter(n=>String(n.type||"").toLowerCase()==="warning").sort((x,y)=>new Date(x.time||0)-new Date(y.time||0));
     if(!activeWarningNotificationId&&pendingWarnings.length)showPersistentWarning(pendingWarnings[0]);
     const notificationStaffCount=unread.filter(n=>["report","moderation","staff"].includes(n.type)).length;
     const reportCount=Math.max(Number(staffCounts.reports||0),notificationStaffCount);
-    const counts={dm:Number(dm.count||0),report:reportCount,all:unread.length,friends:(friendsData.incoming||[]).length};
+    const counts={report:reportCount,all:unread.length,friends:(friendsData.incoming||[]).length};
     const setBubble=(id,count)=>{
       const el=mcGetById(id);
       if(!el)return;
@@ -8303,9 +8303,7 @@ async function loadNotifications() {
     };
     setBubble("notifDot",counts.all);
     setBubble("topNotifDot",counts.all);
-    setBubble("topDmDot",counts.dm);
     setBubble("topFriendDot",counts.friends);
-    setBubble("dmDot",counts.dm);
     setBubble("reportDot",counts.report);
     setBubble("topReportDot",counts.report);
     if(mcGetById("topNotifDot")) mcGetById("topNotifDot").classList.toggle("green",counts.all>0);
@@ -8327,8 +8325,8 @@ if(!window.__mcNotificationBadgeResumeBound){
 // Notification counters are a background convenience, not a live chat
 // transport. Polling five APIs every 5 seconds was creating needless load.
 // Opening notification views and socket reconnects refresh immediately.
-setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},30000);
-setInterval(()=>{if(state.user&&!document.hidden)refreshTopDMUnreadBadge();},30000);
+setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},60000);
+setInterval(()=>{if(state.user&&!document.hidden)refreshTopDMUnreadBadge();},60000);
 setTimeout(()=>{if(state.user){loadNotifications();refreshTopDMUnreadBadge();}},1200);
 
 async function toggleNotificationDropdown(){
