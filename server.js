@@ -6668,16 +6668,6 @@ app.get('/api/wall/saved',auth,async(req,res)=>{
   const {rows}=await pool.query(sql,[userId,friendIds]);
   res.json({posts:rows});
 });
-app.get('/api/wall/friends',auth,async(req,res)=>{
-  const u=current(req),userId=Number(u.id);
-  const friendIds=acceptedWallFriendIds(userId);
-  if(!friendIds.length)return res.json({posts:[]});
-  await ensureCloseFriendsTable();
-  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$2) AS saved"+wallFeedFrom+
-    "WHERE w.user_id=ANY($1::int[]) AND w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$2))"+wallFeedOrder;
-  const {rows}=await pool.query(sql,[friendIds,userId]);
-  res.json({posts:rows});
-});
 app.post('/api/wall/:id/save',auth,async(req,res)=>{
   const userId=Number(current(req).id),postId=Number(req.params.id);
   if(!Number.isSafeInteger(postId)||postId<1)return res.status(400).json({error:'Invalid post id.'});
