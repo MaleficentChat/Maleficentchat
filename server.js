@@ -4885,11 +4885,12 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const rateWait=privateMessageSendRateWait(u.id);
   if(rateWait>0){if(req.file)await discardUploadedMedia(req.file);res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
   if(req.file&&!/^(image|audio)\//i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Private-message attachments must be image or audio files."});}
-  const stickerEmoji=String(req.body.stickerEmoji||"").trim(),stickerMedia=req.body.stickerMedia||null;
+  const stickerEmoji=String(req.body.stickerEmoji||"").trim(),stickerMedia=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||"").trim(),stickerId=String(req.body.stickerId||"").trim();
+  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:"Invalid sticker pack item."});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});}
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
   let stickerAttachment=null;
-  if(stickerMedia){let parsed;try{parsed=new URL(String(stickerMedia.url||''));}catch{}const mediaType=String(stickerMedia.type||'');if(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)||!['image/gif','image/png','image/webp'].includes(mediaType))return res.status(400).json({error:'Invalid sticker media.'});stickerAttachment={url:parsed.href,type:mediaType,name:String(stickerMedia.name||'Sticker').slice(0,80)};}
-  const m={id:id(),from:u.id,to:v.id,text:cleanText(req.body.text),attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
+  if(stickerMedia){const rawUrl=String(stickerMedia.url||"");const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const mediaType=String(stickerMedia.type||"");if((!localSticker&&(!parsed||parsed.protocol!=="https:"||!["media.giphy.com","fonts.gstatic.com"].includes(parsed.hostname)))||!["image/gif","image/png","image/webp"].includes(mediaType))return res.status(400).json({error:"Invalid sticker media."});stickerAttachment={url:localSticker?rawUrl:parsed.href,type:mediaType,name:String(stickerMedia.name||"Sticker").slice(0,80)};}
+  const m={id:id(),from:u.id,to:v.id,text:cleanText(req.body.text),attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
   if(!m.text&&!m.attachment&&!m.stickerEmoji)return res.status(400).json({error:"Empty message"});
   await pool.query(`INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())`,
     [m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
@@ -6968,10 +6969,10 @@ async function ensureNameStickerSchema(){
 }
 
 const MC_STICKER_PACKS=[
- {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:false,stickers:Array.from({length:12},(_,i)=>"chibi-"+String(i+1).padStart(2,"0"))},
- {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:false,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
- {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:false,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
- {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:false,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
+ {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:Array.from({length:12},(_,i)=>"chibi-"+String(i+1).padStart(2,"0"))},
+ {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:true,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
+ {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:true,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
+ {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:true,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
 ];
 async function ensureStickerReactionShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
@@ -9174,10 +9175,11 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  const requestedEffectId=String(req.body.effectId||"").trim();
  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
- const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null;let attachment=null;
- if(media){let parsed;try{parsed=new URL(String(media.url||''));}catch{}const type=String(media.type||'');if(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
+ const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
+ if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
+ if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
  else if(!emoji||emoji.length>32||! /\p{Extended_Pictographic}/u.test(emoji))return res.status(400).json({error:'Choose a valid sticker.'});
- const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+ const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
  try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);db.messages.push(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
  catch(error){console.error('Sticker send failed:',error);res.status(500).json({error:'Could not send sticker.'});}
 });
