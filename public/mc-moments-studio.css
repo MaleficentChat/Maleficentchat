@@ -89,3 +89,11 @@
 .mc-moment-editor-stage .mc-moment-independent-layer{cursor:grab}
 .mc-moment-editor-stage .mc-moment-independent-layer:active{cursor:grabbing}
 @media(max-width:520px){.mc-moment-audio-trim{grid-template-columns:1fr}}
+
+.mc-moment-crop-panel{position:absolute;z-index:15;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr;gap:8px;padding:12px;border:1px solid rgba(143,184,230,.3);border-radius:16px;background:rgba(8,22,39,.94);backdrop-filter:blur(14px);color:#edf5ff}
+.mc-moment-crop-panel label{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:10px;font-size:11px}
+.mc-moment-crop-panel input{width:100%;accent-color:#76baf2}
+.mc-moment-crop-panel button{justify-self:end}
+.mc-moment-doodle footer label{display:flex;align-items:center;gap:6px;color:#dbe9f8;font-size:11px}
+.mc-moment-doodle footer input{width:90px;accent-color:#75baf2}
+.mc-moment-doodle canvas{touch-action:none;cursor:crosshair}
