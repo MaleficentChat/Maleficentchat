@@ -14,7 +14,7 @@ button,input,textarea,select{accent-color:#b9b9b9}
 .auth-card{position:relative;width:min(460px,94vw);padding:38px 34px 32px;background:linear-gradient(155deg,rgba(40, 40, 40, .97),rgba(22, 22, 22, .98));border:1px solid rgba(185, 185, 185, .28);border-radius:26px;box-shadow:0 30px 100px rgba(0, 0, 0, .55),inset 0 1px rgba(255, 255, 255, .05)}
 .auth-card:before{content:"";position:absolute;top:0;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,#b2b2b2,#c1c1c1,transparent);border-radius:50%}
 .brand-mark{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 16px;border-radius:21px;background:linear-gradient(145deg,#525252,#292929);border:1px solid rgba(201, 201, 201, .38);color:#d6d6d6;font-size:0;box-shadow:0 12px 35px rgba(99, 99, 99, .28)}
-.brand-mark:after{content:"🖤";font-family:Georgia,serif;font-size:42px;line-height:1;color:#d6d6d6;text-shadow:0 3px 16px rgba(189, 189, 189, .25)}
+.brand-mark:after{content:none!important;display:none!important}
 .auth-card h1{font-size:27px;letter-spacing:-.8px;color:#f9f9f9}
 .auth-card p{color:#b5b5b5}
 .auth-tabs{padding:5px;background:#191919;border:1px solid rgba(181, 181, 181, .14);border-radius:14px}
