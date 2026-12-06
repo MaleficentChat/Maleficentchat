@@ -7749,6 +7749,10 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot change an equal or higher rank.'});
   const previousRank=rankSystem.normalize(target.rank);
   target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
+  // Notify every connected client so cached People cards and already-rendered
+  // main-chat messages immediately use the newly assigned global rank.
+  io.emit("user:rank:update",{userId:String(target.id),rank:nr,previousRank});
+  io.emit("presence");
   try{await sendRankChangeBotDM(target,nr);}catch(err){console.error("Rank-change private message failed:",err.message);}
   res.json({user:safeUser(target)});
 });
@@ -7797,6 +7801,9 @@ app.patch(
         previousRank
       }
     );
+    // Keep all connected People panels and chat message badges in sync.
+    io.emit("user:rank:update",{userId:String(v.id),rank:v.rank,previousRank});
+    io.emit("presence");
     try{await sendRankChangeBotDM(v,v.rank);}catch(err){console.error("Rank-change private message failed:",err.message);}
 
     res.json({
