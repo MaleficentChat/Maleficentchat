@@ -1,4 +1,4 @@
-const CACHE="maleficent-chat-v31-installable-pwa-20261206";
+const CACHE="maleficent-chat-v32-pwa-icon-fix-20261206";
 const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/doodle-studio.js"];
 
 self.addEventListener("install",event=>{
