@@ -25,6 +25,13 @@ assert.match(server, /RETURNING media_url,audio_url,overlay_data/, "Expiry clean
 assert.match(server, /filter\(layer=>layer\.type==='image'\)\.map\(layer=>layer\.src\)/, "Expiry and deletion cleanup must include photo overlays");
 
 assert.match(app, /mcMomentOverlayPhotoInput/, "Editor must expose a gallery photo picker");
+assert.match(app, /function openMcMomentComposer\\(existingDraft=null\\)/, "Composer must accept an existing draft when navigating back");
+assert.match(app, /openMcMomentComposer\\(draft\\)/, "Editor Back must reuse the current draft instead of creating a new one");
+assert.match(app, /Your selected media is preserved/, "Composer return must retain and identify the selected media");
+assert.match(app, /transforms=overlay\\.transforms\\|\\|\\{\\}/, "Viewer must read saved overlay transformations");
+assert.match(app, /transform\\.rotation/, "Viewer must restore saved overlay rotation");
+assert.match(app, /transform\\.scale/, "Viewer must restore saved overlay scale");
+assert.match(server, /positions:cleanMap,transforms:cleanTransforms,layers,crop:/, "Backend must persist positions, transforms, independent layers and crop data");
 assert.match(app, /form\.append\('overlayFiles',file\)/, "Photo overlays must be sent with Moment publish requests");
 assert.match(app, /layer\.type==='image'\|\|layer\.type==='sticker'/, "Editor must render photo and sticker layers");
 assert.match(app, /sticker-assets\/starter-/, "Sticker picker must use local WebP assets");
