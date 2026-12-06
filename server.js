@@ -1167,6 +1167,11 @@ async function enforceNetworkAccess(req,res,userOverride=null){
   return false;
 }
 
+// Cache the database token-version check briefly so ordinary page actions do
+// not need an extra Postgres round-trip on every authenticated request. Local
+// password/logout changes update u.authTokenVersion, which invalidates this
+// entry immediately; remote revocations are observed within five seconds.
+const authTokenVersionCache=new Map();
 async function auth(req,res,next){
   const u=current(req);
 
@@ -1188,9 +1193,20 @@ async function auth(req,res,next){
   const matchingToken=tokenClaims&&String(tokenClaims.sub)===String(u.id)?tokenClaims:null;
   const sessionUid=req.session?.userId;
   if(matchingToken||sessionUid){
-    const versionResult=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
-    if(!versionResult.rowCount)return res.status(401).json({error:"Login required"});
-    const storedVersion=Number(versionResult.rows[0].auth_token_version||0);
+    const userKey=String(u.id),now=Date.now(),localVersion=Number(u.authTokenVersion||0);
+    const cached=authTokenVersionCache.get(userKey);
+    let storedVersion;
+    if(cached&&cached.expiresAt>now&&cached.version===localVersion){
+      storedVersion=cached.version;
+    }else{
+      const versionResult=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
+      if(!versionResult.rowCount)return res.status(401).json({error:"Login required"});
+      storedVersion=Number(versionResult.rows[0].auth_token_version||0);
+      authTokenVersionCache.set(userKey,{version:storedVersion,expiresAt:now+5000});
+      if(authTokenVersionCache.size>2000){
+        for(const [key,value] of authTokenVersionCache){if(value.expiresAt<=now)authTokenVersionCache.delete(key);}
+      }
+    }
     const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
     if(presentedVersion!==storedVersion)return res.status(401).json({error:"Your session has expired. Please log in again."});
     u.authTokenVersion=storedVersion;
