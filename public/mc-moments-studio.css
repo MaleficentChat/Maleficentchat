@@ -74,3 +74,50 @@
  .mc-moment-editor-stage{height:44dvh!important;min-height:235px!important}
  .mc-moment-composer{gap:10px!important}
 }
+
+/* MC Moments multi-layer and audio controls */
+.mc-moment-layer-host{position:absolute;inset:0;z-index:6;pointer-events:none}
+.mc-moment-independent-layer{position:absolute;max-width:90%;padding:3px 7px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font-weight:800;line-height:1.2;text-shadow:0 2px 9px rgba(0,0,0,.72);pointer-events:auto;touch-action:none;user-select:none}
+.mc-moment-audio-panel{display:grid;grid-column:1/-1;gap:9px;padding:12px;border:1px solid rgba(220,184,112,.3);border-radius:15px;background:linear-gradient(145deg,rgba(34,53,76,.98),rgba(12,26,44,.98))}
+.mc-moment-audio-panel[hidden]{display:none}
+.mc-moment-audio-panel audio{width:100%;height:38px}
+.mc-moment-audio-trim{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mc-moment-audio-trim label{display:grid;gap:5px;font-size:11px;color:#d8e5f5}
+.mc-moment-audio-trim input{width:100%;accent-color:#79baf0}
+.mc-moment-view-audio{padding:10px 14px}
+.mc-moment-view-audio audio{width:100%;height:38px}
+.mc-moment-editor-stage .mc-moment-independent-layer{cursor:grab}
+.mc-moment-editor-stage .mc-moment-independent-layer:active{cursor:grabbing}
+.mc-moment-crop-panel{position:absolute;z-index:15;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr;gap:8px;padding:12px;border:1px solid rgba(143,184,230,.3);border-radius:16px;background:rgba(8,22,39,.94);backdrop-filter:blur(14px);color:#edf5ff}
+.mc-moment-crop-panel label{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:10px;font-size:11px}
+.mc-moment-crop-panel input{width:100%;accent-color:#76baf2}
+.mc-moment-crop-panel button{justify-self:end}
+.mc-moment-doodle footer label{display:flex;align-items:center;gap:6px;color:#dbe9f8;font-size:11px}
+.mc-moment-doodle footer input{width:90px;accent-color:#75baf2}
+.mc-moment-doodle canvas{touch-action:none;cursor:crosshair}
+@media(max-width:520px){.mc-moment-audio-trim{grid-template-columns:1fr}}
+
+/* MC Moments editor upgrade */
+.mc-moment-layer-host{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.mc-moment-independent-layer{position:absolute;max-width:90%;padding:3px 7px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font-weight:800;line-height:1.2;text-shadow:0 2px 9px rgba(0,0,0,.72);pointer-events:auto;user-select:none;touch-action:none}
+.mc-moment-audio-panel{display:grid;grid-column:1/-1;gap:9px;padding:12px;border:1px solid rgba(220,184,112,.3);border-radius:15px;background:linear-gradient(145deg,rgba(34,53,76,.98),rgba(12,26,44,.98))}
+.mc-moment-audio-panel[hidden]{display:none}
+.mc-moment-audio-panel audio,.mc-moment-view-audio audio{width:100%;height:38px}
+.mc-moment-audio-trim{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mc-moment-audio-trim label{display:grid;gap:5px;font-size:11px;color:#d8e5f5}
+.mc-moment-audio-trim input{width:100%;accent-color:#79baf0}
+.mc-moment-view-audio{padding:10px 14px}
+.mc-moment-crop-panel{position:absolute;z-index:15;left:10px;right:10px;bottom:10px;display:grid;gap:8px;padding:12px;border:1px solid rgba(143,184,230,.3);border-radius:16px;background:rgba(8,22,39,.94);backdrop-filter:blur(14px);color:#edf5ff}
+.mc-moment-crop-panel label{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:10px;font-size:11px}
+.mc-moment-crop-panel input{width:100%;accent-color:#76baf2}
+.mc-moment-doodle footer label{display:flex;align-items:center;gap:6px;color:#dbe9f8;font-size:11px}
+.mc-moment-doodle footer input{width:90px;accent-color:#75baf2}
+.mc-moment-doodle canvas{touch-action:none;cursor:crosshair}
+@media(max-width:520px){.mc-moment-audio-trim{grid-template-columns:1fr}}
+
+/* MC Moments photo overlays and real WebP sticker assets */
+.mc-moment-independent-layer.is-image-layer{width:min(42%,220px);height:auto;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:transparent;border:0;box-shadow:none;padding:0;overflow:visible;touch-action:none;}
+.mc-moment-independent-layer.is-image-layer img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
+.mc-moment-sticker-tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:190px;overflow:auto;padding:10px;background:rgba(8,20,40,.96);border:1px solid rgba(110,160,220,.3);border-radius:14px;}
+.mc-moment-sticker-tray button{display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;border:1px solid rgba(150,190,240,.18);border-radius:10px;background:rgba(255,255,255,.06);padding:6px;}
+.mc-moment-sticker-tray button img{width:100%;height:100%;object-fit:contain;}

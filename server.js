@@ -1819,6 +1819,28 @@ upload.single=(field)=>{const parse=parseSingleUpload(field);return (req,res,nex
     next();
   }catch(storageError){await fs.promises.unlink(req.file.path).catch(()=>{});next(storageError);}
 });};
+const parseFieldsUpload=upload.fields.bind(upload);
+upload.fields=(fields)=>{const parse=parseFieldsUpload(fields);return (req,res,next)=>parse(req,res,async error=>{
+  if(error)return next(error);
+  const files=Object.values(req.files||{}).flat();
+  try{
+    for(const file of files){
+      const uploadHandle=await fs.promises.open(file.path,"r");
+      let uploadBytes;
+      try{
+        const signatureSample=Buffer.alloc(Math.min(65536,Math.max(8,Number(file.size)||65536)));
+        const {bytesRead}=await uploadHandle.read(signatureSample,0,signatureSample.length,0);
+        uploadBytes=signatureSample.subarray(0,bytesRead);
+      }finally{await uploadHandle.close();}
+      const inspected=validateMediaFile({...file,buffer:uploadBytes});
+      if(!inspected.ok){await Promise.all(files.map(discardUploadedMedia));return res.status(415).json({error:inspected.error});}
+      file.mimetype=inspected.mime;
+      await persistUploadedMedia(file,file.filename);
+    }
+    res.once("finish",()=>{if(res.statusCode>=400)Promise.all(files.map(discardUploadedMedia)).catch(cleanupError=>console.warn("Rejected multi-file upload cleanup failed:",cleanupError?.message||cleanupError));});
+    next();
+  }catch(storageError){await Promise.all(files.map(discardUploadedMedia));next(storageError);}
+});};
 
 function visibleRoomOnlineCount(roomId){
   const members=io.sockets.adapter.rooms.get("room:"+String(roomId));
@@ -6505,9 +6527,9 @@ async function canViewWallPost(postId,userId){
 }
 
 async function cleanupExpiredMcMoments(){
-  const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url");
-  for(const row of expired.rows){
-    const key=String(row.media_url||'').replace('/uploads/','');
+  const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url,audio_url,overlay_data");
+  for(const row of expired.rows)for(const url of [row.media_url,row.audio_url,...(Array.isArray(row.overlay_data?.layers)?row.overlay_data.layers.filter(layer=>layer.type==='image').map(layer=>layer.src):[])]){
+    const key=String(url||'').replace(/^\/uploads\//,'');
     if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
   }
 }
@@ -6524,7 +6546,7 @@ app.get('/api/moments',auth,async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
-    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
+    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.audio_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
     const grouped=new Map();
     for(const row of rows){
       const owner=findUser(row.user_id);
@@ -6532,42 +6554,53 @@ app.get('/api/moments',auth,async(req,res)=>{
       if(String(owner.id)!==String(viewer.id)&&owner.hideMode)continue;
       const key=String(owner.id);
       if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
-      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
+      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',audioUrl:row.audio_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
     }
     const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
     res.json({stories});
   }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
 });
-app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
+app.post('/api/moments',auth,upload.fields([{name:'file',maxCount:1},{name:'audioFile',maxCount:1},{name:'overlayFiles',maxCount:8}]),async(req,res)=>{
   const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
-  if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
-  if(!['photo','video','text'].includes(type)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
-  if(type==='photo'&&(!req.file||!String(req.file.mimetype||'').startsWith('image/'))){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo for this Moment.'});}
-  if(type==='video'&&(!req.file||!String(req.file.mimetype||'').startsWith('video/'))){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a video for this Moment.'});}
-  if(type==='text'&&req.file){await discardUploadedMedia(req.file);return res.status(400).json({error:'Text Moments do not need an attachment.'});}
+  const file=req.files?.file?.[0]||null,audioFile=req.files?.audioFile?.[0]||null,overlayFiles=req.files?.overlayFiles||[],uploadedFiles=[file,audioFile,...overlayFiles].filter(Boolean);
+  for(const imageFile of [file,...overlayFiles].filter(Boolean)){if(await checkRestrictedMediaUpload(req,res,user,imageFile)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return;}}
+  if(!['photo','video','text'].includes(type)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
+  if(type==='photo'&&(!file||!String(file.mimetype||'').startsWith('image/'))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a photo for this Moment.'});}
+  if(type==='video'&&(!file||!String(file.mimetype||'').startsWith('video/'))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a video for this Moment.'});}
+  if(type==='text'&&file){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Text Moments do not need a media attachment.'});}
+  if(overlayFiles.length>8||overlayFiles.some(item=>!String(item.mimetype||'').startsWith('image/'))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Photo overlays must be images, with up to 8 photos.'});}
+  if(audioFile&&!String(audioFile.mimetype||'').startsWith('audio/')){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a supported audio file.'});}
   const textContent=cleanText(req.body?.textContent||'').trim().slice(0,1000);
-  if(type==='text'&&!textContent)return res.status(400).json({error:'Write something before sharing your Moment.'});
+  if(type==='text'&&!textContent){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Write something before sharing your Moment.'});}
   const audience=String(req.body?.audience||'friends').toLowerCase();
-  if(!['everyone','friends','selected'].includes(audience)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Moment audience.'});}
+  if(!['everyone','friends','selected'].includes(audience)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Choose a valid Moment audience.'});}
   let selected=[];
   try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{selected=[];}
   if(!Array.isArray(selected))selected=[];
   selected=[...new Set(selected.map(x=>String(x)).filter(x=>/^[0-9]+$/.test(x)))].slice(0,100);
   if(audience==='selected'){
     const valid=selected.filter(id=>areAcceptedFriends(user,findUser(id)));
-    if(!valid.length){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Select at least one accepted friend.'});}
+    if(!valid.length){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Select at least one accepted friend.'});}
     selected=valid;
   }else selected=[];
   let overlay={};
   try{overlay=JSON.parse(String(req.body?.overlayData||'{}'));}catch{overlay={};}
   if(!overlay||typeof overlay!=='object'||Array.isArray(overlay))overlay={};
-  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100)};
-  const mediaUrl=req.file?'/uploads/'+req.file.filename:'';
+  const cleanNumber=(value,min,max,fallback)=>{const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;};
+  const cleanPoint=(point,fallback)=>({x:cleanNumber(point?.x,0,100,fallback.x),y:cleanNumber(point?.y,0,100,fallback.y)});
+  const positions=overlay.positions&&typeof overlay.positions==='object'?overlay.positions:{},transforms=overlay.transforms&&typeof overlay.transforms==='object'?overlay.transforms:{},cleanMap={},cleanTransforms={};
+  for(const key of ['text','sticker','doodle','music']){cleanMap[key]=cleanPoint(positions[key]||{},{x:50,y:key==='text'?43:key==='sticker'?62:key==='music'?82:50});const t=transforms[key]||{};cleanTransforms[key]={scale:cleanNumber(t.scale,.35,4,1),rotation:cleanNumber(t.rotation,-180,180,0)};}
+  const layers=Array.isArray(overlay.layers)?overlay.layers.slice(0,40).map((layer,index)=>{const type=['text','sticker','doodle','image'].includes(String(layer?.type))?String(layer.type):'text';const fileIndex=Number(layer?.fileIndex);const imageFile=type==='image'&&Number.isInteger(fileIndex)&&fileIndex>=0?overlayFiles[fileIndex]:null;const stickerSrc=type==='sticker'&&/^\/sticker-assets\/starter-(0[1-9]|1[0-2])\.webp$/.test(String(layer?.content||''))?String(layer.content):'';return {id:String(layer?.id||'layer-'+index).slice(0,48),type,fileIndex:type==='image'&&Number.isInteger(fileIndex)?fileIndex:null,content:String(layer?.content||'').slice(0,1200),src:imageFile?'/uploads/'+imageFile.filename:stickerSrc,x:cleanNumber(layer?.x,0,100,50),y:cleanNumber(layer?.y,0,100,50),scale:cleanNumber(layer?.scale,.2,5,1),rotation:cleanNumber(layer?.rotation,-180,180,0),opacity:cleanNumber(layer?.opacity,0,1,1),zIndex:cleanNumber(layer?.zIndex,0,100,index+1),color:String(layer?.color||'#ffffff').slice(0,32),fontSize:cleanNumber(layer?.fontSize,8,120,28),fontFamily:String(layer?.fontFamily||'system-ui').slice(0,40),align:['left','center','right'].includes(layer?.align)?layer.align:'center'};}):[];
+  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,80),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100),audioTrim:(()=>{const start=cleanNumber(overlay.audioTrim?.start,0,99,0);return {start,end:Math.max(start+1,cleanNumber(overlay.audioTrim?.end,1,100,100))};})(),positions:cleanMap,transforms:cleanTransforms,layers,crop:overlay.crop&&typeof overlay.crop==='object'?{x:cleanNumber(overlay.crop.x,-50,50,0),y:cleanNumber(overlay.crop.y,-50,50,0),scale:cleanNumber(overlay.crop.scale,.5,4,1),rotation:cleanNumber(overlay.crop.rotation,-180,180,0),aspect:String(overlay.crop.aspect||'free').slice(0,20)}:null};
+  if(layers.some(layer=>layer.type==='image'&&!layer.src)){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'One of the selected photo overlays is missing.'});}
+  const referencedOverlayFiles=new Set(layers.filter(layer=>layer.type==='image').map(layer=>layer.fileIndex).filter(index=>Number.isInteger(index)&&index>=0));
+  if(referencedOverlayFiles.size!==overlayFiles.length||overlayFiles.some((_,index)=>!referencedOverlayFiles.has(index))){await Promise.all(uploadedFiles.map(discardUploadedMedia));return res.status(400).json({error:'Every uploaded photo overlay must be attached to a Moment layer.'});}
+  const mediaUrl=file?'/uploads/'+file.filename:'',audioUrl=audioFile?'/uploads/'+audioFile.filename:'';
   try{
-    const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,text_content,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,text_content,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,textContent,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
+    const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,audio_url,caption,text_content,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,audio_url,caption,text_content,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,audioUrl,caption,textContent,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
     const row=result.rows[0];
-    res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
-  }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
+    res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,audioUrl:row.audio_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
+  }catch(error){await Promise.all(uploadedFiles.map(discardUploadedMedia));console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
 app.post('/api/moments/:id/view',auth,async(req,res)=>{
   const viewer=current(req);
@@ -6593,10 +6626,9 @@ setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC 
 app.delete('/api/moments/:id',auth,async(req,res)=>{
   const viewer=current(req);
   try{
-    const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url",[req.params.id,Number(viewer.id)]);
+    const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url,audio_url,overlay_data",[req.params.id,Number(viewer.id)]);
     if(!result.rowCount)return res.status(404).json({error:'Moment not found.'});
-    const key=String(result.rows[0].media_url||'').replace('/uploads/','');
-    if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]);await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+    for(const url of [result.rows[0].media_url,result.rows[0].audio_url,...(Array.isArray(result.rows[0].overlay_data?.layers)?result.rows[0].overlay_data.layers.filter(layer=>layer.type==='image').map(layer=>layer.src):[])]){const key=String(url||'').replace(/^\/uploads\//,'');if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]);await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}}
     res.json({ok:true});
   }catch(error){res.status(500).json({error:'Could not delete Moment.'});}
 });
