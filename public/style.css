@@ -14237,3 +14237,16 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-moment-group-panel button small{font-size:9px!important}
 .mc-moment-music-trigger{min-height:58px!important;border-color:rgba(224,185,100,.2)!important;background:linear-gradient(145deg,rgba(120,87,34,.2),rgba(255,255,255,.035))!important}
 @media(max-width:520px){.mc-moment-edit-toolbar-grouped{gap:5px;padding:6px}.mc-moment-group-trigger{gap:6px!important;padding:7px!important}.mc-moment-group-trigger b{font-size:11px}.mc-moment-group-trigger small{font-size:8px!important}.mc-moment-group-panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}.mc-moment-group-panel button{min-height:48px!important}}
+
+/* Sticker picker viewport alignment fix — 2026-12-06 */
+#modal:has(.mc-sticker-picker){display:grid!important;place-items:center!important;align-items:center!important;justify-items:center!important;box-sizing:border-box!important;padding:12px!important;overflow:auto!important}
+#modal .modal-card:has(.mc-sticker-picker){width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;margin:0 auto!important;padding:16px!important;overflow:hidden!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important}
+#modal .modal-card:has(.mc-sticker-picker) #modalBody{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#modal .mc-sticker-picker{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#modal .mc-sticker-picker-head,#modal .mc-sticker-tabs,#modal .mc-sticker-content{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#modal .mc-sticker-grid{width:100%!important;max-height:min(55dvh,430px)!important;max-height:min(55vh,430px)!important;box-sizing:border-box!important;overflow-x:hidden!important}
+@media(max-width:600px){
+ #modal:has(.mc-sticker-picker){padding:10px!important}
+ #modal .modal-card:has(.mc-sticker-picker){width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;padding:13px!important;border-radius:16px!important}
+ #modal .mc-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;max-height:calc(100dvh - 230px)!important}
+}
