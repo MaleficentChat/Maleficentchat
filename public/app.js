@@ -6998,19 +6998,148 @@ async function editEmail(){try{const r=await api('/api/me/email');modal(`<h2>Edi
 function changePasswordModal(){modal(`<h2>Change password</h2><input id="oldPassword" type="password" placeholder="Current password"><input id="newPassword" type="password" placeholder="New password (8+ characters)"><button class="primary" id="savePassword">Change password</button>`);mcGetById('savePassword').onclick=async()=>{try{await api('/api/password/change',{method:'POST',body:JSON.stringify({currentPassword:mcGetById('oldPassword').value,newPassword:mcGetById('newPassword').value})});closeModal();toast('Password changed.');}catch(e){toast(e.message)}}}
 
 function uploadAvatar() {
-  const hasAvatar=!!state.user?.avatar;
-  modal(`
-    <h2>Profile photo</h2>
-    <p class="muted">Upload a new photo or remove your current profile picture.</p>
-    ${hasAvatar?`<div class="photo-preview">${avatar(state.user,'big-avatar')}</div>`:''}
-    <input type="file" id="av" accept="image/*">
-    <div class="toolbar">
-      <button class="primary" type="button" onclick="sendUpload('/api/me/avatar','av')">Upload</button>
-      ${hasAvatar?`<button class="mini danger" type="button" onclick="deleteAvatar()">🗑 Delete profile picture</button>`:''}
-      
-    </div>
-  `);
+  modal(
+    '<div class="avatar-crop-editor">' +
+      '<h2>Profile photo</h2>' +
+      '<p class="muted">Drag to reposition and use the zoom bar to adjust your photo.</p>' +
+      '<label class="avatar-crop-choose">Choose photo<input type="file" id="avatarCropFile" accept="image/*"></label>' +
+      '<div id="avatarCropViewport" style="display:none;position:relative;width:240px;height:240px;max-width:100%;margin:14px auto;overflow:hidden;border-radius:14px;background:#07182b;touch-action:none;cursor:grab;">' +
+        '<img id="avatarCropImage" alt="Photo preview" draggable="false" style="position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;">' +
+      '</div>' +
+      '<div id="avatarCropZoomWrap" style="display:none;margin:12px 0;">' +
+        '<label for="avatarCropZoom" style="display:block;margin-bottom:8px;">Zoom</label>' +
+        '<input id="avatarCropZoom" type="range" min="50" max="200" value="100" style="width:100%;">' +
+      '</div>' +
+      '<div class="toolbar"><button class="primary" type="button" id="saveAvatarCrop" disabled>Save photo</button></div>' +
+    '</div>'
+  );
   addProfileEditPanelClose();
+
+  const picker = mcGetById('avatarCropFile');
+  const viewport = mcGetById('avatarCropViewport');
+  const image = mcGetById('avatarCropImage');
+  const zoom = mcGetById('avatarCropZoom');
+  const zoomWrap = mcGetById('avatarCropZoomWrap');
+  const save = mcGetById('saveAvatarCrop');
+  if (!picker || !viewport || !image || !zoom || !save) return;
+
+  const size = 240;
+  let objectUrl = '';
+  let baseWidth = 0;
+  let baseHeight = 0;
+  let imageWidth = 0;
+  let imageHeight = 0;
+  let left = 0;
+  let top = 0;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  const clampPosition = () => {
+    left = Math.min(0, Math.max(size - imageWidth, left));
+    top = Math.min(0, Math.max(size - imageHeight, top));
+  };
+  const paint = () => {
+    image.style.width = imageWidth + 'px';
+    image.style.height = imageHeight + 'px';
+    image.style.left = left + 'px';
+    image.style.top = top + 'px';
+  };
+  const applyZoom = (value, preserveCenter = true) => {
+    const oldWidth = imageWidth || 1;
+    const oldHeight = imageHeight || 1;
+    const centerX = preserveCenter ? (size / 2 - left) / oldWidth : 0.5;
+    const centerY = preserveCenter ? (size / 2 - top) / oldHeight : 0.5;
+    const factor = Number(value) / 100;
+    imageWidth = baseWidth * factor;
+    imageHeight = baseHeight * factor;
+    left = size / 2 - centerX * imageWidth;
+    top = size / 2 - centerY * imageHeight;
+    clampPosition();
+    paint();
+  };
+
+  picker.addEventListener('change', () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      const coverScale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+      baseWidth = image.naturalWidth * coverScale;
+      baseHeight = image.naturalHeight * coverScale;
+      imageWidth = baseWidth;
+      imageHeight = baseHeight;
+      left = (size - imageWidth) / 2;
+      top = (size - imageHeight) / 2;
+      zoom.value = '100';
+      paint();
+      viewport.style.display = 'block';
+      zoomWrap.style.display = 'block';
+      save.disabled = false;
+    };
+    image.onerror = () => toast('Could not open that photo. Please choose another image.');
+    image.src = objectUrl;
+  });
+
+  zoom.addEventListener('input', () => applyZoom(zoom.value, true));
+  viewport.addEventListener('pointerdown', event => {
+    if (!image.src) return;
+    dragging = true;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    viewport.style.cursor = 'grabbing';
+    viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!dragging) return;
+    left += event.clientX - lastX;
+    top += event.clientY - lastY;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    clampPosition();
+    paint();
+  });
+  const stopDragging = () => {
+    dragging = false;
+    viewport.style.cursor = 'grab';
+  };
+  viewport.addEventListener('pointerup', stopDragging);
+  viewport.addEventListener('pointercancel', stopDragging);
+  viewport.addEventListener('lostpointercapture', stopDragging);
+
+  save.addEventListener('click', async () => {
+    if (!picker.files || !picker.files[0] || !image.naturalWidth) {
+      toast('Choose a photo first.');
+      return;
+    }
+    save.disabled = true;
+    save.textContent = 'Saving…';
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Photo editor is unavailable in this browser.');
+      const ratio = canvas.width / size;
+      context.drawImage(image, left * ratio, top * ratio, imageWidth * ratio, imageHeight * ratio);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('Could not prepare this photo.');
+      const form = new FormData();
+      form.append('file', blob, 'profile-photo.jpg');
+      const data = await api('/api/me/avatar', {method:'POST', body:form, uploadProgress:true});
+      state.user = data.user;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      closeModal();
+      updateNav();
+      await loadProfile(state.user);
+      toast('Profile photo saved.');
+    } catch (error) {
+      save.disabled = false;
+      save.textContent = 'Save photo';
+      toast(error.message || 'Could not save profile photo.');
+    }
+  });
 }
 
 async function deleteStaffProfileMedia(user,kind){
