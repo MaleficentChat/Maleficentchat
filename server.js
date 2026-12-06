@@ -3861,9 +3861,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     db.moderationHistory.push({id:id(),time:Date.now(),target:u.id,actor:"SYSTEM",action:"AUTO_MUTE",reason:`Filtered word: ${matchedFilter}`,minutes});
     notify(u.id,"moderation","Auto-mute",`Your message matched the room filter and you were muted for ${minutes} minute${minutes===1?"":"s"}.`);
   }
-  const requestedEffectId=String(req.body.effectId||"").trim();
-  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   const roomRank=roomRole(r.id,u.id);
   const anonymousMode=!!(u.hideMode||u.deadMode); // Ghost and Dead messages are sent as Aurora.
    const m={id:id(),roomId:String(r.id),userId:anonymousMode?null:u.id,username:anonymousMode?"Aurora":u.username,displayName:anonymousMode?"Aurora":u.displayName,rank:anonymousMode?"BOT":u.rank,avatar:anonymousMode?"":(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?"Aurora":undefined,anonymous:anonymousMode,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
@@ -4889,7 +4886,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
   let stickerAttachment=null;
   if(stickerMedia){let parsed;try{parsed=new URL(String(stickerMedia.url||''));}catch{}const mediaType=String(stickerMedia.type||'');if(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)||!['image/gif','image/png','image/webp'].includes(mediaType))return res.status(400).json({error:'Invalid sticker media.'});stickerAttachment={url:parsed.href,type:mediaType,name:String(stickerMedia.name||'Sticker').slice(0,80)};}
-  const m={id:id(),from:u.id,to:v.id,text:cleanText(req.body.text),effectId:requestedEffectId||undefined,attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
+  const m={id:id(),from:u.id,to:v.id,text:cleanText(req.body.text),attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
   if(!m.text&&!m.attachment&&!m.stickerEmoji)return res.status(400).json({error:"Empty message"});
   await pool.query(`INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())`,
     [m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
