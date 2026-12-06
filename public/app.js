@@ -1393,6 +1393,21 @@ async function start() {
     applyUsernameColor();
     loadUsers().catch(()=>{});
   });
+  state.socket.on("user:rank:update",payload=>{
+    const userId=String(payload?.userId||""),nextRank=String(payload?.rank||"");
+    if(!userId||!nextRank)return;
+    state.messages=(state.messages||[]).map(message=>{
+      if(String(message.userId||"")!==userId)return message;
+      return {...message,rank:nextRank};
+    });
+    document.querySelectorAll("[data-mid]").forEach(node=>{
+      const message=(state.messages||[]).find(item=>String(item.id)===String(node.dataset.mid));
+      if(message)node.outerHTML=messageHTML(message);
+    });
+    const cached=(onlinePanelCache||[]).find(user=>String(user.id)===userId);
+    if(cached)cached.rank=nextRank;
+    if(mcGetById("onlinePanel")&&!mcGetById("onlinePanel").classList.contains("hidden"))renderOnline(onlinePanelTab);
+  });
   state.socket.on("presence", () => {
     // Refresh the visible public profile's status and room without closing the profile.
     const profileModal=document.querySelector("#modal .profile-modal");
@@ -3763,7 +3778,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
           </div>
-          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}${user.invisible?"":" · "+(forceOnline||user.online?(user.customStatus||"Available"):(user.customStatus||"Away"))}</small>
+          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}</small>
+          <span class="people-presence-status ${(forceOnline||user.online)?"is-online":"is-offline"}"><i aria-hidden="true"></i>${(forceOnline||user.online)?"Online":"Offline"}${user.customStatus?" · "+esc(user.customStatus):""}</span>
         </div>
         ${user.isAuroraBot||user.isMalBot?'<span class="rank-badge-icon" title="AI Companion">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
