@@ -16,7 +16,6 @@ const session=require("express-session");
 const multer=require("multer");
 const {createWorker}=require("tesseract.js");
 const {Server}=require("socket.io");
-const {registerCallSignaling}=require("./call-signaling");
 const {validateMediaFile}=require("./media-validation");
 const messageEffectsPolicy=require("./message-effects-policy");
 
@@ -74,7 +73,6 @@ app.use((req,res,next)=>{
   });
   next();
 });
-registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:roomId=>db.rooms.find(room=>String(room.id)===String(roomId))||null,roomAccessAllowed:(user,room,token)=>roomRankCanEnter(user,room)&&roomAgeAllowed(user,room)&&verifyRoomJoinToken(token,user.id,room)});
 // Express 4 does not automatically forward rejected async route handlers to
 // error middleware. Wrap route callbacks once so GET/API failures return a
 // useful JSON error instead of hanging or appearing as a generic GET error.
