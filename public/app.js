@@ -2360,9 +2360,13 @@ function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.a
 mcGetById("profileLevelInfo")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-level-info"><h2>🏅 Level info</h2><div class="card"><small class="muted">CURRENT LEVEL</small><h1>Level ${Number(u.level||1).toLocaleString()}</h1><p><b>${Number(u.xp||0).toLocaleString()} XP</b> earned</p></div><p class="muted">Your level and experience progress.</p><button class="primary" type="button" onclick="closeModal();state.view='leaderboard';renderView()">View leaderboard</button></div>`); });
 mcGetById("profileWallet")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-wallet-shortcut"><h2>💰 Wallet</h2><div class="wallet-balance-grid"><div class="card"><span>🪙 Gold</span><strong>${Number(u.gold||0).toLocaleString()}</strong></div><div class="card"><span>💎 Diamonds</span><strong>${Number(u.diamonds||0).toLocaleString()}</strong></div></div><button class="primary" type="button" id="openFullWallet">Open full wallet</button></div>`); mcGetById("openFullWallet")?.addEventListener("click",()=>{closeModal();state.view="wallet";document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="wallet"));renderView();}); });
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
-mcGetById("profileUsernameStudio")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
-mcGetById("profileAnimatedNameStickers")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openAnimatedNameStickers(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
+mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
+ mcGetById("topProfileDropdown")?.classList.add("hidden");
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+ if(mcDeferredInstallPrompt){try{await mcDeferredInstallPrompt.prompt();const choice=await mcDeferredInstallPrompt.userChoice;if(choice?.outcome==="accepted"&&typeof toast==="function")toast("Maleficent Chat is installing.");}catch(error){console.warn("MC install prompt failed",error);}finally{mcDeferredInstallPrompt=null;}return;}
+ alert(isIOS?"To install MC: tap Share, then choose Add to Home Screen.":"To install MC: open the browser menu (⋮) and choose Install app or Add to Home screen.");
+});
 mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); mcGetById("logout")?.click(); });
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
