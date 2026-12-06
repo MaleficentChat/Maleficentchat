@@ -3586,23 +3586,24 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
   onlinePanelTab=tab;
   try{
-    const data=await api("/api/users");
+    // Load independent panel data concurrently. Sequential requests made the
+    // People panel wait for users, room staff, and friends one after another.
+    const roomId=state.currentRoom?String(state.currentRoom):"";
+    const [data,roomStaff,friendsData]=await Promise.all([
+      api("/api/users"),
+      roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
+      api("/api/friends").catch(()=>({users:[]}))
+    ]);
     onlinePanelCache=data.users||[];
     // Room roles are only badges in the user list; global ranks remain the
     // authority for message headers and the rest of the site.
     let roomRoleByUser={};
-    if(state.currentRoom){
-      try{
-        const roomStaff=await api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/staff`);
-        for(const item of (roomStaff.staff||[])){
-          if(item.user?.id) roomRoleByUser[String(item.user.id)]=item.role;
-        }
-      }catch{}
+    for(const item of (roomStaff.staff||[])){
+      if(item.user?.id) roomRoleByUser[String(item.user.id)]=item.role;
     }
     const roomRoleIcon={ROOM_MODERATOR:"🛡️",ROOM_ADMIN:"👑",ROOM_OWNER:"🎩"};
     const roomRoleLabel={ROOM_MODERATOR:"Room Moderator",ROOM_ADMIN:"Room Admin",ROOM_OWNER:"Room Owner"};
     const online=onlinePanelCache.filter(u=>u.online&&!u.invisible);
-    const friendsData=await api("/api/friends").catch(()=>({users:[]}));
     const friendIds=new Set((friendsData.users||[]).map(u=>u.id));
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
     let list=[];
