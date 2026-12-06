@@ -1076,7 +1076,7 @@ html,body,#app,.main{background-color:#071326!important;color:#f3f7ff!important}
   pointer-events:none!important;
 }
 /* Keep the profile tab order: Scrapbook immediately before More. */
-.profile-modal .profile-tabs{display:flex!important;flex-wrap:nowrap!important;align-items:center!important}
+
 .profile-modal .profile-tabs .profile-tab[data-tab="scrapbook"]{order:98!important}
 .profile-modal .profile-tabs .profile-tab[data-tab="more"]{order:99!important}
 /* Centre the avatar frame and the actual image as one fixed circular unit. */
@@ -1183,7 +1183,7 @@ body{background:radial-gradient(ellipse at 72% -15%,rgba(48,104,166,.24),transpa
  --kp-ink:#f3f6fc!important;--kp-muted:#9aabc2!important;--kp-blue:#4d8fd8!important;--kp-blue2:#2e6eae!important;--kp-gold:#e5bd63!important;
 }
 html,body,#app{background-color:#071326!important;color:#f3f6fc!important}
-body{background:radial-gradient(ellipse at 72% -15%,rgba(48,104,166,.24),transparent 48%),linear-gradient(160deg,#071326,#040b18 72%)!important}
+
 .auth-screen{background:radial-gradient(ellipse at 50% 0%,rgba(48,104,166,.28),transparent 48%),linear-gradient(145deg,#071326,#102541 58%,#040b18)!important}
 .auth-card{background:linear-gradient(155deg,rgba(19,43,70,.98),rgba(8,22,40,.99))!important;border-color:rgba(229,189,99,.32)!important}
 .auth-card:before{background:linear-gradient(90deg,transparent,#4d8fd8,#e5bd63,transparent)!important}
@@ -1201,7 +1201,7 @@ body{background:radial-gradient(ellipse at 72% -15%,rgba(48,104,166,.24),transpa
 .nav{color:#a9bad0!important}
 .nav:hover,.nav.active{background:linear-gradient(110deg,rgba(77,143,216,.25),rgba(229,189,99,.09))!important;border-color:rgba(229,189,99,.3)!important;color:#f7dc98!important;box-shadow:inset 3px 0 0 #e5bd63!important}
 .nav-group,.nav-group>summary{border-color:rgba(190,211,235,.14)!important;color:#c4d1e2!important}
-.main{background:transparent!important}
+
 .topbar{background:linear-gradient(105deg,rgba(16,37,63,.98),rgba(9,24,43,.96))!important;border:1px solid rgba(190,211,235,.18)!important;box-shadow:0 8px 28px rgba(0,0,0,.2)!important}
 .topbar:after{content:"KNIGHTPULSE  /  COMMUNITY NETWORK"!important;color:#e5bd63!important}
 .topbar h2{color:#f3f6fc!important}
