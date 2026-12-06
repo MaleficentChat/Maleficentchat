@@ -5529,7 +5529,9 @@ app.post(
       }
     );
 
-    systemAudit({target:target.id,actor:actor.id,actorUsername:actor.username,action,reason:cleanText(req.body.reason)||action,source:"staff",durationMinutes:(action==="MUTE"||action==="KICK")?Math.max(1,Number(req.body.minutes)||10):0});
+    // The staff-action history entry above is the single source for this user's
+    // moderation history. systemAudit() also appends there, which duplicated
+    // every manual WARN/KICK/MUTE/BAN row (the second copy had no expiry).
     save();
     // Warnings are private account-level notices, never public room announcements.
     if(action!=="WARN"){
