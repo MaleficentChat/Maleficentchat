@@ -317,8 +317,7 @@ async function api(url, opt = {}) {
     const target=String(url);
     const cleanTarget=target.split(/[?#]/,1)[0];
     const isRoomMessage=cleanTarget.startsWith("/api/rooms/")&&["/messages","/sticker","/gif","/youtube"].some(suffix=>cleanTarget.endsWith(suffix));
-    const isDirectMessage=cleanTarget.startsWith("/api/dm/")&&cleanTarget.split("/").length===4;
-    const isMessageEndpoint=isRoomMessage||isDirectMessage;
+    const isMessageEndpoint=isRoomMessage;
     if(isMessageEndpoint){
       const effectId=window.MCMessageEffects?.getSelectedEffect?.()||"";
       if(opt.body instanceof FormData){
@@ -3740,6 +3739,35 @@ function imageMediaPreviewHTML(url,alt="Image",className=""){
  const safe=esc(url),label=esc(alt);
  return '<div class="mc-image-preview '+esc(className)+'"><img class="mc-preview-image" src="'+safe+'" alt="'+label+'" loading="lazy" data-mc-image-view="1"></div>';
 }
+function hydrateDMAuthenticatedImages(root=document){
+ const token=safeStorage.getItem("mc_token");
+ const scope=root&&root.querySelectorAll?root:document;
+ scope.querySelectorAll("img[data-mc-dm-auth-src]:not([data-mc-dm-loading])").forEach(async image=>{
+  const source=image.getAttribute("data-mc-dm-auth-src");
+  if(!source)return;
+  image.dataset.mcDmLoading="true";
+  try{
+   const headers={};if(token)headers["x-auth-token"]=token;
+   const response=await fetch(source,{method:"GET",headers,credentials:"same-origin",cache:"no-store"});
+   if(!response.ok)throw new Error("Private image request failed ("+response.status+")");
+   const blob=await response.blob();
+   if(!blob.type.startsWith("image/"))throw new Error("Private attachment is not an image");
+   const objectUrl=URL.createObjectURL(blob);
+   image.src=objectUrl;image.dataset.mcDmObjectUrl=objectUrl;
+  }catch(error){console.warn("Could not load private-message image preview:",error?.message||error);image.classList.add("mc-image-load-failed");}
+ });
+}
+if(!window.__MC_DM_AUTH_IMAGE_OBSERVER){
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+  if(node.nodeType!==1)return;
+  if(node.matches?.("img[data-mc-dm-auth-src]"))hydrateDMAuthenticatedImages(node.parentElement||document);
+  else if(node.querySelector?.("img[data-mc-dm-auth-src]"))hydrateDMAuthenticatedImages(node);
+ })));
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ window.__MC_DM_AUTH_IMAGE_OBSERVER=observer;
+}
+document.addEventListener("DOMContentLoaded",()=>hydrateDMAuthenticatedImages());
+setTimeout(()=>hydrateDMAuthenticatedImages(),0);
 function openMCImageViewer(src,alt="Image"){
  if(!src)return;
  document.querySelector(".mc-image-viewer")?.remove();
@@ -5345,6 +5373,11 @@ function quotedMessagePreviewHTML(message){
   if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return '<span class="mc-quote-media">🖼️ Image</span><img class="mc-quote-thumb" src="'+esc(raw)+'" alt="Image preview" loading="lazy">';
   return text||esc(quotedMessagePlainPreview(message));
 }
+function dmAuthenticatedImagePreviewHTML(url,alt="Image",className=""){
+ const safe=esc(url),label=esc(alt);
+ if(/^\/uploads\//.test(String(url||"")))return '<div class="mc-image-preview '+esc(className)+'"><img class="mc-preview-image" data-mc-dm-auth-src="'+safe+'" alt="'+label+'" loading="lazy" data-mc-image-view="1"></div>';
+ return imageMediaPreviewHTML(url,alt,className);
+}
 function dmMediaPreviewHTML(message){
  const attachment=message.attachment,raw=String(message.text||"").trim();
  if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
@@ -5354,7 +5387,7 @@ function dmMediaPreviewHTML(message){
  if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
  if(attachment?.url){
   const url=esc(attachment.url),type=String(attachment.type||"");
-  if(type.startsWith("image/"))return message.stickerMedia?'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">' : imageMediaPreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
+  if(type.startsWith("image/"))return message.stickerMedia?'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">' : dmAuthenticatedImagePreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
   if(type.startsWith("video/"))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+url+'"></video>';
   if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
   return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
@@ -5364,7 +5397,7 @@ function dmMediaPreviewHTML(message){
  if(/\.gif(?:\?.*)?$/i.test(raw))return '<a class="chat-gif" href="'+esc(raw)+'" target="_blank" rel="noopener"><img src="'+esc(raw)+'" alt="GIF" loading="lazy"></a>';
  if(/\.(mp4|webm|mov)(?:\?.*)?$/i.test(raw))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
  if(/\.(mp3|wav|ogg|m4a|aac)(?:\?.*)?$/i.test(raw))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
- if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return imageMediaPreviewHTML(raw,"Shared image","dm-image-preview");
+ if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return dmAuthenticatedImagePreviewHTML(raw,"Shared image","dm-image-preview");
  return raw&&/^https?:\/\//i.test(raw)?'<a class="dm-media-link" href="'+esc(raw)+'" target="_blank" rel="noopener">'+esc(raw)+'</a>':"";
 }
 function dmTextIsMedia(text){
