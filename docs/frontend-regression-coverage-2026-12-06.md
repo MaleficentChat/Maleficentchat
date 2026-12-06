@@ -22,11 +22,22 @@ The current `npm run check` script is a sequential chain of static assertions, f
 | `scripts/test-sticker-reactions.js` | Sticker catalog, picker, app/server integration and stylesheet invariants |
 | Node `--check` entries | Syntax validation for server, database, signaling and selected browser scripts |
 
+## Browser smoke coverage and its boundary
+
+The added Playwright smoke script checks the public homepage at desktop (1365×900) and mobile (390×844) sizes. It verifies HTTP 200, page title, canonical URL, linked stylesheet loading, uncaught page errors, and horizontal overflow.
+
+**Important limitation:** the workflow currently points `MC_SMOKE_URL` at the live production domain. Therefore, this browser job is a production homepage health check; it does not render the pull-request branch's CSS/HTML/JavaScript. It must not be described as visual or browser regression validation of the PR changes.
+
+The latest audit-branch commit `576b5b38e02517796962b62fb72fef7775b902a0` was checked by GitHub Actions:
+- Existing `npm run check` suite: passed.
+- Public homepage Playwright smoke: passed in both desktop and mobile viewports.
+- A second duplicate run also completed both jobs successfully.
+
+These results confirm the repository test suite passed and the current production homepage smoke passed. They do not prove that the branch's stylesheet edits preserve all rendered states.
+
 ## Gaps relevant to the planned refactor
 
-The inspected package scripts do not currently define a browser automation or visual regression suite. The existing tests are valuable, but they cannot establish that CSS changes preserve the rendered layout, responsive behavior, overlays, modals, or interaction flows.
-
-Before removing CSS overrides or moving UI code, add or run browser-level checks for at least:
+The current checks do not cover authenticated end-to-end or visual regression flows. Before broad CSS consolidation or moving UI code, add or run branch-targeted browser checks for at least:
 
 - Login and direct entry into main chat
 - Room switching and live message delivery
@@ -42,11 +53,13 @@ Before removing CSS overrides or moving UI code, add or run browser-level checks
 ## Execution status
 
 - Test inventory: inspected from repository source.
-- `npm run check`: not executed in this environment; no repository checkout/Node runtime is exposed through the connected GitHub tools.
-- Browser regression: not executed; no connected browser automation session is available in this task.
-- Runtime changes: none.
+- `npm run check`: passed in GitHub Actions on the latest audit-branch commit.
+- Production homepage browser smoke: passed in GitHub Actions at desktop and mobile sizes.
+- Branch-targeted browser regression: not yet run; current workflow smoke target is production, not the PR checkout.
+- Authenticated feature-level regression: not yet run.
+- Runtime changes: limited to the three exact duplicate CSS removals documented in the cascade triage reports.
 - Production: unchanged.
 
 ## Gate
 
-Do not label a CSS/JavaScript refactor as verified until the existing `npm run check` completes and browser smoke/regression checks pass. If a browser suite is added, keep it on the audit branch first and do not make it a production dependency unless it is stable in CI.
+Do not label a CSS/JavaScript refactor as fully verified until branch-targeted browser checks and the relevant authenticated feature-level regression checks pass. Keep the audit branch isolated until that evidence is available; do not make test tooling a production dependency.
