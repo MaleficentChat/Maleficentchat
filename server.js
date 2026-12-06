@@ -6538,7 +6538,7 @@ async function cleanupExpiredMcMoments(){
   const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url,audio_url");
   for(const row of expired.rows){
     for(const url of [row.media_url,row.audio_url]){
-      const key=String(url||'').replace(/^\\/uploads\\//,'');
+      const key=String(url||'').replace(/^\/uploads\//,'');
       if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
     }
   }
@@ -6648,7 +6648,7 @@ app.delete('/api/moments/:id',auth,async(req,res)=>{
     const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url,audio_url",[req.params.id,Number(viewer.id)]);
     if(!result.rowCount)return res.status(404).json({error:'Moment not found.'});
     for(const url of [result.rows[0].media_url,result.rows[0].audio_url]){
-      const key=String(url||'').replace(/^\\/uploads\\//,'');
+      const key=String(url||'').replace(/^\/uploads\//,'');
       if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]);await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
     }
     res.json({ok:true});
