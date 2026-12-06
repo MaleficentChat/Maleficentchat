@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 
 const baseURL = process.env.MC_SMOKE_URL || 'https://www.malchat.dpdns.org';
+const disableJavaScript = process.env.MC_SMOKE_DISABLE_JS === '1';
 const failures = [];
 const record = (message) => {
   failures.push(message);
@@ -14,8 +15,13 @@ const record = (message) => {
       { name: 'desktop', width: 1365, height: 900 },
       { name: 'mobile', width: 390, height: 844 }
     ]) {
-      const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
-      page.on('pageerror', error => record(`${viewport.name}: uncaught page error: ${error.message}`));
+      const page = await browser.newPage({
+        viewport: { width: viewport.width, height: viewport.height },
+        javaScriptEnabled: !disableJavaScript
+      });
+      if (!disableJavaScript) {
+        page.on('pageerror', error => record(`${viewport.name}: uncaught page error: ${error.message}`));
+      }
 
       const response = await page.goto(baseURL, { waitUntil: 'networkidle', timeout: 60000 });
       if (!response || response.status() !== 200) {
@@ -40,7 +46,7 @@ const record = (message) => {
       );
       if (horizontalOverflow) record(`${viewport.name}: document has horizontal overflow`);
 
-      console.log(`PASS: ${viewport.name} homepage, metadata, ${stylesheetResults.length} stylesheets`);
+      console.log(`PASS: ${viewport.name} homepage, metadata, ${stylesheetResults.length} stylesheets${disableJavaScript ? ' (branch static mode; JS disabled)' : ''}`);
       await page.close();
     }
   } finally {
