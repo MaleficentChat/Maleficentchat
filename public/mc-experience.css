@@ -960,7 +960,7 @@ body.kp-rooms-panel-open{overflow:hidden!important}
 }
 html,body,#app,.main{background-color:#0d0d0d!important;color:#f6f6f6!important}
 .top-brand-copy b:after{content:"Maleficent Chat"!important}
-.brand-mark:after,.brand-avatar:after,.rail-logo:after{content:"🖤"!important;font-family:inherit!important;font-size:22px!important}
+.brand-mark:after,.brand-avatar:after,.rail-logo:after{content:none!important;display:none!important}
 
 
 /* Scroll audit 2026-11-11: restore usable scrolling across views and panels. */
