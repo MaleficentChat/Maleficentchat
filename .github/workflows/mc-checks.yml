@@ -37,3 +37,27 @@ jobs:
 
       - name: Run existing regression and syntax checks
         run: npm run check
+
+  browser-smoke:
+    name: Public homepage browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: npm install --no-save --no-audit --no-fund playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test production homepage on desktop and mobile
+        run: node scripts/browser-smoke.js
+        env:
+          MC_SMOKE_URL: https://www.malchat.dpdns.org
