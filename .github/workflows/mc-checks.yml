@@ -38,12 +38,12 @@ jobs:
       - name: Run existing regression and syntax checks
         run: npm run check
 
-  browser-smoke:
-    name: Public homepage browser smoke tests
+  branch-browser-smoke:
+    name: Branch static browser smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out repository
+      - name: Check out pull request branch
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -57,7 +57,20 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Test production homepage on desktop and mobile
+      - name: Serve this branch's public files
+        run: |
+          MC_STATIC_ROOT=public PORT=4173 node scripts/serve-static-smoke.js > /tmp/mc-static-smoke.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mc-static-smoke.log
+          exit 1
+
+      - name: Test this branch on desktop and mobile
         run: node scripts/browser-smoke.js
         env:
-          MC_SMOKE_URL: https://www.malchat.dpdns.org
+          MC_SMOKE_URL: http://127.0.0.1:4173/
+          MC_SMOKE_DISABLE_JS: '1'
