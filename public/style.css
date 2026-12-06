@@ -1,3 +1,21 @@
+/* ==========================================================================
+   MC CSS MAP — BASE / LEGACY APPLICATION STYLES
+   --------------------------------------------------------------------------
+   Role: foundational structure, component defaults, and the original feature
+   styles. This file also contains later feature additions and corrective
+   sections appended over time; it is NOT a pure "base-only" stylesheet.
+
+   Reading rule:
+   - Existing sections near the top establish foundational component styling.
+   - Later dated / named sections are incremental feature additions or fixes.
+   - A later selector may intentionally override an earlier selector.
+   - Do not delete or merge repeated declarations based on text matching alone.
+   - Preserve source order: the cascade and !important usage are behavior.
+
+   For the loaded stylesheet order and cross-file layer roles, see
+   docs/css-architecture-inventory-2026-12-06.md.
+   ========================================================================== */
+
 :root {
   --bg: #0d0d0d;
   --bg-deep: #0a0a0a;
