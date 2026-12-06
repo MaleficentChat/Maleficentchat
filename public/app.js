@@ -2899,15 +2899,65 @@ function setupStickerPicker(gridId,peerId=null){
  sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});
  const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.map(item=>item.type==="webp"?'<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(item.value)+'" data-sticker-type="image/webp" data-sticker-title="Recent sticker"><img src="'+esc(item.value)+'" alt="Sticker" loading="lazy"></button>':'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
  const showCollections=()=>{grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button></div><div id="mcStickerCollectionGrid"></div>';renderStickerTab(mcGetById("mcStickerCollectionGrid"),collectionTab,peerId);};
- const showShop=()=>{
-  const packs=[{name:"Chibi Starter Pack",rarity:"Common",price:25},{name:"Sweet Moments Pack",rarity:"Rare",price:50},{name:"Enchanted Magic Pack",rarity:"Epic",price:150},{name:"Royal Dreams Pack",rarity:"Legendary",price:450}];
-  const draw=()=>{const q=String(grid.querySelector("#mcStickerPackSearch")?.value||"").toLowerCase(),rarity=grid.querySelector("#mcStickerRarity")?.value||"all";grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><input id="mcStickerPackSearch" type="search" placeholder="Search packs…" value="'+esc(q)+'"><label class="mc-sticker-rarity-label" for="mcStickerRarity">Rarity: Common → Legendary</label><select id="mcStickerRarity" aria-label="Filter by rarity"><option value="all">All</option><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select><div class="mc-sticker-pack-list">'+packs.filter(pack=>(rarity==="all"||pack.rarity.toLowerCase()===rarity)&&pack.name.toLowerCase().includes(q)).map(pack=>'<article class="mc-sticker-pack-card"><div class="mc-sticker-pack-art">🎀</div><div class="mc-sticker-pack-info"><b>'+pack.name+'</b><small>'+pack.rarity+'</small><span>12 stickers · '+pack.price+' Diamonds</span><button type="button" class="mc-sticker-preview-button" disabled>Preview pack</button><em>Coming soon</em></div></article>').join("")+'</div></div>';const search=grid.querySelector("#mcStickerPackSearch");search.addEventListener("input",()=>{const value=search.value;draw();const next=grid.querySelector("#mcStickerPackSearch");next.focus();next.setSelectionRange(value.length,value.length);});const select=grid.querySelector("#mcStickerRarity");select.value=rarity;select.addEventListener("change",draw);};
-  draw();
+ let shopPacks=[],shopPreviewPack="",shopQuery="",shopRarity="all";
+ const packEmojis={
+  "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
+  "sweet-rare":["💌","💗","🧸","🍓","🐰","🌷","🫶","😘","🥰","🎀","☁️","💞"],
+  "magic-epic":["🪄","🦄","🔮","🧚","🌙","⭐","🐉","🪻","💫","🦋","🧿","✨"],
+  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
+ };
+ const renderShop=()=>{
+  const filtered=shopPacks.filter(pack=>(shopRarity==="all"||String(pack.rarity).toLowerCase()===shopRarity)&&String(pack.name).toLowerCase().includes(shopQuery.toLowerCase()));
+  grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><input id="mcStickerPackSearch" type="search" placeholder="Search packs…" value="'+esc(shopQuery)+'"><label class="mc-sticker-rarity-label" for="mcStickerRarity">Rarity: Common → Legendary</label><select id="mcStickerRarity" aria-label="Filter by rarity"><option value="all">All</option><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select><div class="mc-sticker-pack-list">'+filtered.map(pack=>{
+   const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
+   const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
+    const stickerId=(pack.stickers||[])[index]||"";
+    const asset=pid==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"";
+    const visual=asset?'<img src="'+asset+'" alt="" loading="lazy">':'<span>'+emoji+'</span>';
+    const mediaAttr=asset?' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="Chibi sticker"':' data-sticker="'+esc(emoji)+'"';
+    return '<button type="button" class="mc-sticker-choice '+(asset?'mc-media-sticker':'mc-emoji-only')+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
+   }).join("")+'</div><small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
+   const action=owned?'<button type="button" class="mc-sticker-preview-button is-owned" disabled>✓ Collected</button>':'<button type="button" class="mc-sticker-buy-button" data-pack-buy="'+esc(pid)+'">💎 Collect · '+Number(pack.price)+' Diamonds</button>';
+   const art=pid==="chibi-common"?"🎀":pid==="sweet-rare"?"💗":pid==="magic-epic"?"🪄":"👑";
+   return '<article class="mc-sticker-pack-card"><div class="mc-sticker-pack-art">'+art+'</div><div class="mc-sticker-pack-info"><b>'+esc(pack.name)+'</b><small>'+esc(pack.rarity)+'</small><span>12 stickers · '+Number(pack.price)+' Diamonds</span><button type="button" class="mc-sticker-preview-button" data-pack-preview="'+esc(pid)+'">'+(shopPreviewPack===pid?'Hide preview':'Preview pack')+'</button>'+action+'</div>'+preview+'</article>';
+  }).join("")+'</div></div>';
+  const search=grid.querySelector("#mcStickerPackSearch");
+  search?.addEventListener("input",()=>{shopQuery=search.value;renderShop();const next=grid.querySelector("#mcStickerPackSearch");next?.focus();next?.setSelectionRange(shopQuery.length,shopQuery.length);});
+  const select=grid.querySelector("#mcStickerRarity");
+  if(select){select.value=shopRarity;select.addEventListener("change",()=>{shopRarity=select.value;renderShop();});}
+ };
+ const showShop=async()=>{
+  grid.innerHTML='<p class="muted mc-sticker-empty">Loading sticker collections…</p>';
+  try{
+   const response=await api("/api/sticker-reactions/shop"),data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Could not load sticker packs.");
+   shopPacks=Array.isArray(data.packs)?data.packs:[];
+   if(state.user)state.user.diamonds=Number(data.diamonds||0);
+   const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
+   renderShop();
+  }catch(error){grid.innerHTML='<p class="muted mc-sticker-empty">'+esc(error.message||"Could not load sticker packs.")+'</p>';}
  };
  const activate=section=>{picker.querySelectorAll("[data-sticker-section]").forEach(btn=>{const active=btn.dataset.stickerSection===section;btn.classList.toggle("active",active);btn.setAttribute("aria-selected",active?"true":"false");});if(section==="recent")showRecent();else if(section==="collections")showCollections();else showShop();};
  activate("recent");
  picker.querySelector(".mc-sticker-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-sticker-section]");if(tab)activate(tab.dataset.stickerSection);});
- grid.addEventListener("click",event=>{const tab=event.target.closest("[data-collection-tab]");if(tab){collectionTab=tab.dataset.collectionTab;showCollections();}});
+ grid.addEventListener("click",async event=>{
+  const tab=event.target.closest("[data-collection-tab]");
+  if(tab){collectionTab=tab.dataset.collectionTab;showCollections();return;}
+  const preview=event.target.closest("[data-pack-preview]");
+  if(preview){shopPreviewPack=shopPreviewPack===preview.dataset.packPreview?"":preview.dataset.packPreview;renderShop();return;}
+  const buy=event.target.closest("[data-pack-buy]");
+  if(buy){
+   buy.disabled=true;
+   try{
+    const response=await api("/api/sticker-reactions/shop/purchase",{method:"POST",body:JSON.stringify({packId:buy.dataset.packBuy})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not collect this pack.");
+    if(state.user)state.user.diamonds=Number(data.diamonds);
+    shopPacks=shopPacks.map(pack=>pack.id===data.packId?{...pack,owned:true}:pack);
+    const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
+    toast("Sticker pack collected! ✨");renderShop();updateNav();
+   }catch(error){toast(error.message||"Could not collect this pack.");buy.disabled=false;}
+  }
+ });
  grid.addEventListener("click",async event=>{
   const choice=event.target.closest("[data-sticker], [data-sticker-media]");if(!choice||busy)return;
   busy=true;grid.querySelectorAll("button").forEach(button=>button.disabled=true);
