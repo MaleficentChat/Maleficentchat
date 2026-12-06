@@ -2959,13 +2959,14 @@ function setupStickerPicker(gridId,peerId=null){
   }
  });
  grid.addEventListener("click",async event=>{
-  const choice=event.target.closest("[data-sticker], [data-sticker-media]");if(!choice||busy)return;
-  busy=true;grid.querySelectorAll("button").forEach(button=>button.disabled=true);
+  const choice=event.target.closest("[data-sticker], [data-sticker-media]");if(!choice||busy||choice.disabled)return;
+  busy=true;grid.querySelectorAll("button").forEach(button=>{if(button.matches("[data-sticker], [data-sticker-media]"))button.disabled=true;});
   try{
-   let result;const mediaUrl=choice.dataset.stickerMedia,emoji=choice.dataset.sticker;
-   const payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"}}:{stickerEmoji:emoji};
+   let result;const mediaUrl=choice.dataset.stickerMedia,emoji=choice.dataset.sticker,packId=choice.dataset.stickerPackId||"",stickerId=choice.dataset.stickerId||"";
+   const packFields=packId?{stickerPackId:packId,stickerId}:{};
+   const payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"},...packFields}:{stickerEmoji:emoji,...packFields};
    if(peerId)result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify(payload)});
-   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?payload:{emoji})});}
+   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?{...payload,emoji:emoji||"✨"}:{emoji,...packFields})});}
    if(result.message){
     if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}
     else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);
