@@ -2236,9 +2236,18 @@ async function renderView() {
       if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
       const ownerEligible=["OWNER","DEVELOPER"].includes(rank);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
-      await loadStaff();
-      if(ownerEligible) await loadOwner();
-      if(ownerEligible) organizeOwnerSpace();
+      // Do not expose the original/static staff markup while the live space is
+      // being fetched and reorganized. This prevents the old layout flashing
+      // before the current rank-specific space is ready.
+      const managementView=mcGetById("viewManagement");
+      managementView?.classList.add("hidden");
+      try{
+        await loadStaff();
+        if(ownerEligible) await loadOwner();
+        if(ownerEligible) organizeOwnerSpace();
+      }finally{
+        managementView?.classList.remove("hidden");
+      }
       return;
     }
   }
