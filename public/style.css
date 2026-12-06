@@ -14773,3 +14773,47 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #viewProfile .profile-settings-head .big-avatar,
   .profile-modal .profile-banner .big-avatar{width:76px!important;height:76px!important;}
 }
+
+
+/* 2026-12-07: prevent the main-chat sticker picker modal from collapsing to its close control. */
+#modal .modal-card:has(.mc-sticker-picker){
+  display:flex!important;
+  flex-direction:column!important;
+  height:auto!important;
+  min-height:min(560px,calc(100dvh - 32px))!important;
+  max-height:calc(100dvh - 24px)!important;
+  overflow:hidden!important;
+  flex:0 0 auto!important;
+}
+#modal .modal-card:has(.mc-sticker-picker)>#modalBody{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+#modal .modal-card:has(.mc-sticker-picker)>.modal-close{
+  flex:0 0 32px!important;
+}
+#modal .mc-sticker-picker{
+  display:flex!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:100%!important;
+}
+#modal .mc-sticker-content{
+  flex:1 1 auto!important;
+  min-height:160px!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+}
+@media(max-width:600px){
+  #modal .modal-card:has(.mc-sticker-picker){
+    min-height:min(62dvh,calc(100dvh - 24px))!important;
+    max-height:calc(100dvh - 16px)!important;
+  }
+  #modal .mc-sticker-content{min-height:180px!important;}
+}
