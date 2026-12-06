@@ -1028,8 +1028,6 @@ mcGetById("authForm").onsubmit = async e => {
     }
 
     await startAuthenticatedAppSafely();
-    await loadMcMoments();
-    if(!window.mcMomentsRefreshTimer)window.mcMomentsRefreshTimer=setInterval(()=>{if(state.user&&!document.hidden)loadMcMoments();},60000);
   } catch (error) {
     mcGetById("authMsg").textContent = error.message;
     if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been banned\s*/i,"").replace(/^[:.\-]\s*/,"")||"Community rules");}
@@ -1681,9 +1679,6 @@ async function bootstrap() {
     state.modeManagement=data.settings?.mode_management||{};
     state.userPermissions=data.userPermissions||{};
     await startAuthenticatedAppSafely();
-    // Load Moments for restored sessions as well as fresh logins.
-    await loadMcMoments();
-    if(!window.mcMomentsRefreshTimer)window.mcMomentsRefreshTimer=setInterval(()=>{if(state.user&&!document.hidden)loadMcMoments();},60000);
   }
 }
 
@@ -9843,24 +9838,6 @@ function showKickLock(until,reason="Community rules"){
   };refresh();
 }
 
-let mcMomentStories=[];
-function loadMcMoments(){
-  const row=mcGetById('mcMomentsRow');
-  if(!state.user){if(row)row.innerHTML='<span class="muted">Sign in to view Moments.</span>';return Promise.resolve();}
-  if(row)row.innerHTML='<span class="muted">Loading Moments…</span>';
-  return api('/api/moments').then(result=>{mcMomentStories=Array.isArray(result.stories)?result.stories:[];renderMcMomentsRow();}).catch(error=>{console.error('MC Moments failed to load:',error);if(row)row.innerHTML='<span class="muted">Moments unavailable · Tap to retry</span>';row?.addEventListener('click',loadMcMoments,{once:true});});
-}
-function renderMcMomentsRow(){
-  const row=mcGetById('mcMomentsRow');if(!row)return;
-  const own=mcMomentStories.find(story=>String(story.user.id)===String(state.user?.id));
-  let html='<button type="button" class="mc-moment-circle mc-moment-add" id="mcMomentAdd"><span class="mc-moment-avatar"><span class="mc-moment-plus">＋</span></span><b>Your Moment</b></button>';
-  const others=mcMomentStories.filter(story=>String(story.user.id)!==String(state.user?.id));
-  if(own)html='<button type="button" class="mc-moment-circle mc-moment-add" id="mcMomentAdd"><span class="mc-moment-avatar has-story">'+avatar(state.user)+'<i class="mc-moment-plus-action">＋</i></span><b>Your Moment</b></button>';
-  others.forEach((story,index)=>{html+='<button type="button" class="mc-moment-circle" data-mc-moment-index="'+index+'"><span class="mc-moment-avatar has-story">'+avatar(story.user)+'</span><b>'+esc(story.user.displayName||story.user.username||'Member')+'</b></button>';});
-  row.innerHTML=html;
-  mcGetById('mcMomentAdd')?.addEventListener('click',event=>{if(event.target.closest('.mc-moment-plus-action')||!own)openMcMomentComposer();else openMcMomentViewer(own,0);});
-  row.querySelectorAll('[data-mc-moment-index]').forEach(button=>button.addEventListener('click',()=>openMcMomentViewer(others[Number(button.dataset.mcMomentIndex)],0)));
-}
 function stopMcMomentCamera(stream){(stream||window.mcMomentActiveStream)?.getTracks?.().forEach(track=>track.stop());window.mcMomentActiveStream=null;}
 function openMcMomentComposer(){
   const draft={type:'photo',file:null,text:'',caption:'',audience:'friends',selected:[],overlay:{text:'',sticker:'',filter:'none',doodle:'',music:''},stream:null,recorder:null,chunks:[],facing:'environment',recording:false};
