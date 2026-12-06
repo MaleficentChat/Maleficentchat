@@ -7928,7 +7928,7 @@ app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staf
     const row=q.rows[0]||{},d=row.data&&typeof row.data==="object"?row.data:cached||{};
     if(!d.conversationUserId)return res.status(400).json({error:"This is not a private-message report."});
     let messages=Array.isArray(d.privateMessages)?d.privateMessages:[];
-    if(!messages.length){const p=await pool.query("SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1) ORDER BY m.created_at ASC LIMIT 200",[Number(d.reportedUserId),Number(d.conversationUserId)]);messages=p.rows;}messages=messages.map(item=>{const data=item?.data&&typeof item.data==="object"?item.data:item||{};const senderId=item?.sender_id??data.from??data.senderId,receiverId=item?.receiver_id??data.to??data.receiverId;const sender=db.users.find(user=>String(user.id)===String(senderId)),receiver=db.users.find(user=>String(user.id)===String(receiverId));return {...data,id:item?.id??data.id,from:senderId,to:receiverId,senderId,receiverId,senderUsername:item?.sender_username||sender?.username||data.fromUsername||data.senderUsername||"Unknown",receiverUsername:item?.receiver_username||receiver?.username||data.toUsername||data.receiverUsername||"Unknown",text:data.text??item?.message??data.message??data.content??"",message:data.message??item?.message??data.text??data.content??"",time:data.time??(item?.created_at?new Date(item.created_at).getTime():Date.now())};});
+    if(!messages.length){const p=await pool.query("SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,s.rank AS sender_rank,r.username AS receiver_username,r.rank AS receiver_rank FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1) ORDER BY m.created_at ASC LIMIT 200",[Number(d.reportedUserId),Number(d.conversationUserId)]);messages=p.rows;}messages=messages.map(item=>{const data=item?.data&&typeof item.data==="object"?item.data:item||{};const senderId=item?.sender_id??data.from??data.senderId,receiverId=item?.receiver_id??data.to??data.receiverId;const sender=db.users.find(user=>String(user.id)===String(senderId)),receiver=db.users.find(user=>String(user.id)===String(receiverId));return {...data,id:item?.id??data.id,from:senderId,to:receiverId,senderId,receiverId,senderUsername:item?.sender_username||sender?.username||data.fromUsername||data.senderUsername||"Unknown",receiverUsername:item?.receiver_username||receiver?.username||data.toUsername||data.receiverUsername||"Unknown",text:data.text??item?.message??data.message??data.content??"",message:data.message??item?.message??data.text??data.content??"",time:data.time??(item?.created_at?new Date(item.created_at).getTime():Date.now())};});
     res.json({messages,report:{id:req.params.id,reason:d.reason||"No reason supplied",reporterUsername:d.reporterUsername||row.reporter_username||"",reportedUserUsername:d.reportedUserUsername||row.reported_username||"",conversationUsername:d.conversationUsername||row.conversation_username||"",reportedUserId:d.reportedUserId,conversationUserId:d.conversationUserId}});
   }catch(e){console.error("Private-message report evidence failed:",e);res.status(500).json({error:"Could not load the reported private-message evidence."});}
 });
@@ -9642,8 +9642,8 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
     const users=[first];let sql='',params=[];
     const canInspectTarget=target=>String(actor.id)===String(target.id)||((rankOrder[rankSystem.normalize(target.rank)]??999)<(rankOrder[rankSystem.normalize(actor.rank)]??-1));
     if(!canInspectTarget(first))return res.status(403).json({error:'You can only inspect your own messages or messages belonging to users strictly below your rank.'});
-    if(username2){const second=await resolveInspectionUser(username2);if(!second)return res.status(404).json({error:'User not found: '+username2});if(!canInspectTarget(second))return res.status(403).json({error:'You cannot inspect messages involving an equal-rank or higher-rank staff member.'});users.push(second);sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE ((m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1))';params=[first.id,second.id];}
-    else{sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,r.username AS receiver_username FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 OR m.receiver_id=$1)';params=[first.id];}
+    if(username2){const second=await resolveInspectionUser(username2);if(!second)return res.status(404).json({error:'User not found: '+username2});if(!canInspectTarget(second))return res.status(403).json({error:'You cannot inspect messages involving an equal-rank or higher-rank staff member.'});users.push(second);sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,s.rank AS sender_rank,r.username AS receiver_username,r.rank AS receiver_rank FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE ((m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1))';params=[first.id,second.id];}
+    else{sql='SELECT m.id,m.sender_id,m.receiver_id,m.message,m.data,m.created_at,s.username AS sender_username,s.rank AS sender_rank,r.username AS receiver_username,r.rank AS receiver_rank FROM private_messages m LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN users r ON r.id=m.receiver_id WHERE (m.sender_id=$1 OR m.receiver_id=$1)';params=[first.id];}
     if(keyword){
       params.push(keyword);
       const keywordParam='$'+params.length;
@@ -9665,20 +9665,33 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
     // Apply the keyword again to normalized row content in JavaScript. This is
     // intentional defense-in-depth: older rows can store their text in JSON data
     // rather than the message column, and SQL-only filtering may miss those rows.
+    const actorRank=rankOrder[rankSystem.normalize(actor.rank)]??-1;
+    const canInspectParticipant=(id,username,rank)=>{
+      if(String(id??'')===String(actor.id))return true;
+      let participantRank=rank;
+      if(!participantRank){
+        const key=String(username??'').replace(/^@/,'').trim().toLowerCase();
+        const found=(db.users||[]).find(u=>String(u.id)===String(id??'')||String(u.username||'').toLowerCase()===key);
+        participantRank=found?.rank;
+      }
+      const participantOrder=rankOrder[rankSystem.normalize(participantRank)];
+      return Number.isFinite(participantOrder)&&participantOrder<actorRank;
+    };
+    const rowParticipantsAllowed=row=>canInspectParticipant(row.sender_id,row.sender_username,row.sender_rank)&&canInspectParticipant(row.receiver_id,row.receiver_username,row.receiver_rank);
     const rowMatchesKeyword=row=>{
       if(!keyword)return true;
       const data=row.data&&typeof row.data==='object'?row.data:{};
       const content=[row.message,row.text,data.text,data.message,data.content].filter(value=>value!==null&&value!==undefined).map(String).join(' ');
       return content.toLocaleLowerCase().includes(keyword.toLocaleLowerCase());
     };
-    const filteredSqlRows=q.rows.filter(rowMatchesKeyword);
+    const filteredSqlRows=q.rows.filter(row=>rowMatchesKeyword(row)&&rowParticipantsAllowed(row));
     const sqlIds=new Set(filteredSqlRows.filter(row=>row.id!==undefined&&row.id!==null).map(row=>String(row.id)));
     const filteredLegacyRows=legacyRows.filter(row=>{
       if(!rowMatchesKeyword(row))return false;
-      const from=row.from??row.senderId??row.sender_id??row.fromUsername??row.senderUsername??row.sender_username;
-      const to=row.to??row.receiverId??row.receiver_id??row.toUsername??row.receiverUsername??row.receiver_username;
+      const from=row.from??row.senderId??row.sender_id??row.fromUsername??row.senderUsername??row.sender_username,to=row.to??row.receiverId??row.receiver_id??row.toUsername??row.receiverUsername??row.receiver_username;
       const fromName=norm(from),toName=norm(to);
       const fromUser=(db.users||[]).find(u=>String(u.id)===String(from)||norm(u.username)===fromName),toUser=(db.users||[]).find(u=>String(u.id)===String(to)||norm(u.username)===toName);
+      if(!canInspectParticipant(fromUser?.id??from,fromUser?.username??from,fromUser?.rank)||!canInspectParticipant(toUser?.id??to,toUser?.username??to,toUser?.rank))return false;
       const fromId=String(fromUser?.id??from),toId=String(toUser?.id??to);
       const matchesFirst=fromId===firstId||toId===firstId||fromName===firstName||toName===firstName;
       const matchesPair=(fromId===firstId&&toId===secondId)||(fromId===secondId&&toId===firstId)||(fromName===firstName&&toName===secondName)||(fromName===secondName&&toName===firstName);
