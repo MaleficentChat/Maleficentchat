@@ -5212,7 +5212,7 @@ function renderUserProfileModal(user,data={}){
     .then(()=>window.renderUserProfileModalImpl(user,data))
     .catch(error=>{toast(error?.message||"Could not open this profile.");});
 }
-function friend(id) {
+async function friend(id) {
   try {
     await api(
       `/api/friends/${id}/request`,
