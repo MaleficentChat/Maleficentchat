@@ -2653,6 +2653,16 @@ function modal(html) {
     modalHistory.length=0;
   }
   body.innerHTML=html;
+  // Keep shortcut dialogs self-contained: remove legacy navigation actions if an
+  // older template or extension injects them into these compact summaries.
+  const shortcutRoot=body.querySelector(".profile-level-info, .profile-wallet-shortcut");
+  if(shortcutRoot){
+    const forbiddenLabels=shortcutRoot.matches(".profile-level-info")?["view leaderboard"]:["open full wallet"];
+    shortcutRoot.querySelectorAll("button,a").forEach(control=>{
+      const label=String(control.textContent||control.getAttribute("aria-label")||control.title||"").trim().toLowerCase();
+      if(forbiddenLabels.some(forbidden=>label===forbidden||label.includes(forbidden)))control.remove();
+    });
+  }
   // Public profiles dismiss from the backdrop; no close button is shown
   // inside the profile itself. Clicks inside the profile remain untouched.
   if(body.querySelector(".profile-modal")&&!overlay.dataset.profileBackdropDismissBound){
