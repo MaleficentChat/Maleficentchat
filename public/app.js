@@ -9878,8 +9878,8 @@ function openMcMomentComposer(existingDraft=null){
   }else{
     const activeMode=document.querySelector('[data-moment-mode="'+draft.type+'"]');
     document.querySelectorAll('[data-moment-mode]').forEach(button=>button.classList.toggle('active',button===activeMode));
-    if(draft.file){placeholder.innerHTML='<b>Your selected media is preserved.</b><small>Choose another item to replace it, or continue editing.</small>';camera.classList.add('hidden');placeholder.classList.remove('hidden');}
-    startCamera();
+    if(draft.file){placeholder.innerHTML='<b>Your selected media is preserved.</b><small>Choose another item to replace it, or continue editing.</small><button type="button" class="primary" id="mcMomentResumeDraft">Continue editing</button>';camera.classList.add('hidden');placeholder.classList.remove('hidden');mcGetById('mcMomentResumeDraft')?.addEventListener('click',goToEditor);}
+    else startCamera();
   }
   document.querySelectorAll('[data-moment-mode]').forEach(button=>button.addEventListener('click',()=>{draft.type=button.dataset.momentMode;document.querySelectorAll('[data-moment-mode]').forEach(x=>x.classList.toggle('active',x===button));if(draft.type==='text'){stopMcMomentCamera(draft.stream);camera.classList.add('hidden');placeholder.classList.add('hidden');mcGetById('mcMomentTextEntry')?.classList.remove('hidden');mcGetById('mcMomentCapture').textContent='Next';mcGetById('mcMomentFlip').classList.add('hidden');}else{mcGetById('mcMomentTextEntry')?.classList.add('hidden');camera.classList.remove('hidden');mcGetById('mcMomentCapture').textContent=draft.type==='video'?'●':' ';mcGetById('mcMomentFlip').classList.remove('hidden');if(!draft.stream)startCamera();}}));
   mcGetById('mcMomentFlip')?.addEventListener('click',()=>{draft.facing=draft.facing==='environment'?'user':'environment';startCamera();});
