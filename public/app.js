@@ -2929,8 +2929,7 @@ function setupStickerPicker(gridId,peerId=null){
  const showShop=async()=>{
   grid.innerHTML='<p class="muted mc-sticker-empty">Loading sticker collections…</p>';
   try{
-   const response=await api("/api/sticker-reactions/shop"),data=await response.json();
-   if(!response.ok)throw new Error(data.error||"Could not load sticker packs.");
+   const data=await api("/api/sticker-reactions/shop");
    shopPacks=Array.isArray(data.packs)?data.packs:[];
    if(state.user)state.user.diamonds=Number(data.diamonds||0);
    const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
@@ -2949,8 +2948,7 @@ function setupStickerPicker(gridId,peerId=null){
   if(buy){
    buy.disabled=true;
    try{
-    const response=await api("/api/sticker-reactions/shop/purchase",{method:"POST",body:JSON.stringify({packId:buy.dataset.packBuy})});
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not collect this pack.");
+    const data=await api("/api/sticker-reactions/shop/purchase",{method:"POST",body:JSON.stringify({packId:buy.dataset.packBuy})});
     if(state.user)state.user.diamonds=Number(data.diamonds);
     shopPacks=shopPacks.map(pack=>pack.id===data.packId?{...pack,owned:true}:pack);
     const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
