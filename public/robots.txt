@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /socket.io/
 
-Sitemap: https://maleficentchat.up.railway.app/sitemap.xml
+Sitemap: https://www.malchat.dpdns.org/sitemap.xml
