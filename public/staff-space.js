@@ -1,5 +1,14 @@
 /* Lazy-loaded staff dashboard. Loaded only when a staff space is opened. */
 window.loadStaffSpace = async function loadStaffSpace() {
+  // Replace the previous rank's content before any network request starts.
+  // This prevents an old staff-space preview flashing while the new one loads.
+  const staffRoot=mcGetById('staff');
+  const ownerRoot=mcGetById('owner');
+  if(staffRoot){
+    staffRoot.setAttribute('aria-busy','true');
+    staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff space…</p></section>';
+  }
+  if(ownerRoot){ownerRoot.innerHTML='';ownerRoot.classList.add('hidden');}
   try {
     const data=await api('/api/staff/dashboard');
     const staffRank=rankSystem.normalize(state.user?.rank);
@@ -256,7 +265,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       catch(err){toast(err.message||"Could not reverse moderation action.");reverse.disabled=false;}
     });
     renderActiveActions();
-  }catch(e){toast(e.message)}
+  }catch(e){toast(e.message)}finally{mcGetById('staff')?.removeAttribute('aria-busy');}
 };
 
 window.loadOwnerSpace = async function loadOwnerSpace() {
