@@ -1,5 +1,5 @@
-const CACHE="maleficent-chat-v29-async-cache-reset-20261129";
-const ASSETS=["/","/style.css","/app.js","/manifest.json","/favicon.svg","/robots.txt","/sitemap.xml","/doodle-studio.js"];
+const CACHE="maleficent-chat-v30-brand-and-feature-cleanup-20261206";
+const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml","/doodle-studio.js"];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
@@ -21,7 +21,7 @@ self.addEventListener("fetch",event=>{
   // messages appear to disappear after a reload even when PostgreSQL had them.
   if(url.origin===self.location.origin && url.pathname.startsWith("/api/")) return;
   const refreshable=event.request.mode==="navigate" ||
-    ["/","/index.html","/app.js","/style.css","/manifest.json","/favicon.svg","/robots.txt","/sitemap.xml","/doodle-studio.js"].includes(url.pathname);
+    ["/","/index.html","/app.js","/style.css","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml","/doodle-studio.js"].includes(url.pathname);
 
   if(refreshable){
     // Network-first for application code and the page shell prevents a
@@ -70,8 +70,8 @@ self.addEventListener("push",event=>{
     const isPrivateMessage=payload.kind==="private-message";
     await self.registration.showNotification(String(payload.title||"Maleficent Chat").slice(0,100),{
       body:String(payload.body||"You have a new notification").slice(0,200),
-      icon:"/favicon.svg",
-      badge:"/favicon.svg",
+      icon:"/mc-brand-icon.webp?v=20261206-2",
+      badge:"/mc-brand-icon.webp?v=20261206-2",
       tag:String(payload.tag||"maleficent-chat-notification").slice(0,100),
       renotify:false,
       data:{url:payload.url||"/",kind:payload.kind||"notification",roomId:payload.roomId||null},
