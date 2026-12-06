@@ -7387,23 +7387,22 @@ function usernameHistory() {
 }
 
 async function deleteAccount() {
-  if (
-    !confirm(
-      "Permanently delete your account?"
-    )
-  ) {
-    return;
-  }
-
-  try {
-    await api("/api/me", {
-      method: "DELETE"
-    });
-
-    location.reload();
-  } catch (error) {
-    toast(error.message);
-  }
+  const button=document.querySelector('button[onclick="deleteAccount()"]');
+  try{
+    const status=await api("/api/me/deletion");
+    if(status.pending){
+      const scheduled=status.request?.scheduled_for?new Date(status.request.scheduled_for).toLocaleString():"in three days";
+      if(!confirm("Your account is scheduled for permanent deletion on "+scheduled+". Cancel this request and keep your account?"))return;
+      await api("/api/me/deletion",{method:"DELETE"});
+      if(button){button.querySelector("b").textContent="Delete account";button.querySelector("small").textContent="No deletion is scheduled. You can request it again anytime.";}
+      toast("Account deletion cancelled. Your account is safe.");
+      return;
+    }
+    if(!confirm("Schedule your account for permanent deletion after 3 days? You can cancel anytime before then. Your account will not be deleted immediately."))return;
+    const result=await api("/api/me",{method:"DELETE"});
+    if(button){button.querySelector("b").textContent="Cancel account deletion";button.querySelector("small").textContent="Scheduled for "+new Date(result.scheduledFor).toLocaleString()+". Tap to cancel.";}
+    toast("Account deletion scheduled for 3 days from now. You can cancel it anytime.");
+  }catch(error){toast(error.message);}
 }
 
 /* ---------------- MODERATION ---------------- */
@@ -7556,7 +7555,12 @@ function renderAuditRow(x) {
   else if(action==="ROOM_PIN"||action==="ROOM_UNPIN")sentence=name(actor)+" has "+(action==="ROOM_PIN"?"pinned":"unpinned")+" room "+name(target);
   else if(action==="ROOM_THEME_UPDATE"){sentence=name(actor)+" has changed the theme of room "+name(target);detail={Theme:pick("theme")};}
   else if(action==="ACCOUNT_PROFILE_MODIFY"){sentence=name(actor)+" has edited profile of "+name(target);detail=pick("fields")?{"Edited fields":pick("fields")}:null;}
-  else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
+  else if(action==="ACCOUNT_DELETION_REQUEST"){
+    sentence=name(target)+" has set their account for deletion";
+    detail={"Permanent deletion":"Scheduled after 3 days","Status":"Pending cancellation window","Scheduled for":pick("scheduledFor")||"3 days after request"};
+  }else if(action==="ACCOUNT_DELETION_CANCEL"){
+    sentence=name(target)+" has cancelled their scheduled account deletion";
+  }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
   else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail=pick("removed")?{"Messages removed":pick("removed")}:null;}
   else if(action==="ROOM_RULES_UPDATE")sentence=name(actor)+" has edited rules of room "+name(target);
   else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
