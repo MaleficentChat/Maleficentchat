@@ -119,6 +119,16 @@
 @media(max-width:420px){#roomsMoreDashboard{grid-template-columns:repeat(2,minmax(0,1fr))!important}#roomsMoreDashboard button:last-child{grid-column:1/-1}}
 </style>
 <style id="mc-cartoon-branding-20261206">.brand-mark{display:flex;justify-content:center;align-items:center}.brand-mark img{display:block;width:104px;height:104px;object-fit:contain;border-radius:22px}.brand-avatar,.rail-logo{overflow:hidden;padding:0!important}.brand-avatar img,.rail-logo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}</style>
+
+<style id="mc-header-roomstaff-fix-20261206">
+  .top-brand{flex:0 0 auto!important;min-width:44px!important}
+  .top-header-actions{flex:1 1 auto!important;min-width:0!important;justify-content:space-between!important}
+  .online-tabs{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;padding:0 10px!important;min-width:0!important}
+  .online-tabs #onlinePanelTitle{display:block!important;flex:1 1 auto!important;order:0!important;min-width:0!important;margin:0!important;padding:0 6px 0 0!important;color:#f4f7ff!important;font-size:14px!important;font-weight:800!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  .online-tabs>button{flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:44px!important;margin:0!important}
+  .mc-online-panel-actions{flex:0 0 auto!important}
+  @media(max-width:760px){.online-tabs{gap:4px!important;padding:0 8px!important}.online-tabs #onlinePanelTitle{font-size:13px!important}.online-tabs>button{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:42px!important}}
+</style>
 </head>
 <body>
 <div id="auth" class="auth-screen">
@@ -168,8 +178,6 @@
 <header class="top-header">
   <div class="top-brand">
     <button class="top-menu" id="mobileMenu" aria-label="Menu">☰</button>
-    <div class="brand-avatar"><img src="/mc-brand-icon.webp?v=20261206-2" alt="MC"></div>
-    <div class="top-brand-copy"><b>Maleficent Chat</b><span>Community</span></div>
   </div>
   <div class="top-header-actions">
     <button class="top-icon" id="topMessages" title="Private messages">✉<i id="topDmDot"></i></button><button class="top-icon top-daily-rewards" id="topDailyRewards" title="Daily Rewards" aria-label="Daily Rewards">🎁</button><div id="topMessagesDropdown" class="notification-dropdown hidden"></div>
@@ -272,12 +280,12 @@
           </div>
           
           <div class="online-tabs" id="onlineTabs">
+            <b id="onlinePanelTitle" class="mc-online-panel-title">Online</b>
             <button type="button" class="active" data-online-tab="users" title="Online and offline users">♟</button>
             <button type="button" data-online-tab="all" title="All users">♙</button>
             <button type="button" data-online-tab="roomstaff" title="Room staff">🏠</button>
             <button type="button" data-online-tab="staff" title="Staff">🛡️</button>
             <button type="button" data-online-tab="friends" title="Friends">💜</button>
-            <b id="onlinePanelTitle" class="mc-online-panel-title-visually-hidden">Online <span class="online-badge" id="roomOnlineBadge"></span></b>
             <div class="mc-online-panel-actions"></div>
           </div>
           <div id="onlineUsers"></div>
