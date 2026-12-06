@@ -7,9 +7,9 @@
   "theme_color": "#07172a",
   "icons": [
     {
-      "src": "/mc-app-icon.svg?v=20261206-1",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/mc-brand-icon.webp?v=20261206-3",
+      "sizes": "128x128",
+      "type": "image/webp",
       "purpose": "any"
     }
   ],
@@ -27,9 +27,9 @@
       "url": "/?source=pwa#rooms",
       "icons": [
         {
-          "src": "/mc-app-icon.svg?v=20261206-1",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/mc-brand-icon.webp?v=20261206-3",
+          "sizes": "128x128",
+          "type": "image/webp"
         }
       ]
     },
@@ -39,9 +39,9 @@
       "url": "/?source=pwa#messages",
       "icons": [
         {
-          "src": "/mc-app-icon.svg?v=20261206-1",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/mc-brand-icon.webp?v=20261206-3",
+          "sizes": "128x128",
+          "type": "image/webp"
         }
       ]
     }
