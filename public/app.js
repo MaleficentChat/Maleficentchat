@@ -7392,6 +7392,7 @@ async function deleteAccount() {
     const status=await api("/api/me/deletion");
     if(status.pending){
       const scheduled=status.request?.scheduled_for?new Date(status.request.scheduled_for).toLocaleString():"in three days";
+      if(button){button.querySelector("b").textContent="Cancel account deletion";button.querySelector("small").textContent="Scheduled for "+scheduled+". Tap to cancel.";}
       if(!confirm("Your account is scheduled for permanent deletion on "+scheduled+". Cancel this request and keep your account?"))return;
       await api("/api/me/deletion",{method:"DELETE"});
       if(button){button.querySelector("b").textContent="Delete account";button.querySelector("small").textContent="No deletion is scheduled. You can request it again anytime.";}
