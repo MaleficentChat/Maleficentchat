@@ -8955,25 +8955,4 @@ function showKickLock(until,reason="Community rules"){
   };refresh();
 }
 
-let mcMomentsToolsLoadPromise = null;
-function ensureMomentsToolsLoaded(){
-  if(typeof window.openMcMomentComposerImpl==="function"&&typeof window.openMcMomentViewerImpl==="function")return Promise.resolve();
-  if(!mcMomentsToolsLoadPromise){
-    mcMomentsToolsLoadPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src="/moments-tools.js?v=lazy-moments-tools-20261206-1";
-      script.onload=()=>typeof window.openMcMomentComposerImpl==="function"&&typeof window.openMcMomentViewerImpl==="function"
-        ?resolve()
-        :reject(new Error("Moments tools did not initialize."));
-      script.onerror=()=>reject(new Error("Moments tools could not be loaded."));
-      document.head.appendChild(script);
-    }).catch(error=>{mcMomentsToolsLoadPromise=null;throw error;});
-  }
-  return mcMomentsToolsLoadPromise;
-}
-function openMcMomentComposer(){
-  return ensureMomentsToolsLoaded().then(()=>window.openMcMomentComposerImpl());
-}
-function openMcMomentViewer(story,index){
-  return ensureMomentsToolsLoaded().then(()=>window.openMcMomentViewerImpl(story,index));
-}
+
