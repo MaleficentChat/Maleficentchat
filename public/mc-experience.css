@@ -1860,3 +1860,9 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 
 /* Lightweight navigation feedback without blocking taps or the page. */
 .mc-view-loading-indicator{position:sticky;top:6px;z-index:8;width:max-content;max-width:calc(100% - 24px);margin:8px auto;padding:7px 13px;border:1px solid rgba(226,190,104,.35);border-radius:999px;background:rgba(10,25,46,.92);color:#e8d39b;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+
+/* Put the install action directly beneath the main login/register submit button. */
+#installAppButton.mc-install-app-button{display:block;width:100%;min-height:46px;margin:12px 0 0;padding:11px 16px!important;border:1px solid rgba(225,190,112,.42)!important;border-radius:12px!important;background:rgba(17,42,70,.82)!important;color:#f1d99d!important;font-size:14px!important;font-weight:750!important;box-shadow:none!important;text-align:center!important;}
+#installAppButton.mc-install-app-button[hidden]{display:none!important;}
+/* Keep button taps feeling immediate; retain the existing visual treatment. */
+#app button,#app .nav,button#installAppButton{transition-duration:.07s!important;}
