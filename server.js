@@ -3308,10 +3308,22 @@ app.post(
   }
 );
 
-app.get('/api/rooms/:id/pinned',auth,(req,res)=>{
+app.get('/api/rooms/:id/pinned',auth,async(req,res)=>{
   const room=db.rooms.find(x=>String(x.id)===String(req.params.id)),actor=current(req); if(!room)return res.status(404).json({error:'Room not found'});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:'Join this room before viewing pinned messages.'});
-  res.json({messages:db.messages.filter(m=>String(m.roomId)===String(room.id)&&m.pinned&&!m.deleted).sort((a,b)=>b.time-a.time)});
+  try{
+    const {rows}=await pool.query(
+      `SELECT data FROM room_messages
+       WHERE room_id=$1 AND data->>'pinned'='true'
+         AND data->>'deleted' IS DISTINCT FROM 'true'
+       ORDER BY created_at DESC,id DESC`,
+      [Number(room.id)]
+    );
+    res.json({messages:rows.map(row=>row.data).filter(Boolean)});
+  }catch(error){
+    console.error("Pinned room messages could not be loaded:",error?.message||error);
+    res.status(500).json({error:"Could not load pinned messages."});
+  }
 });
 
 app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
