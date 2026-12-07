@@ -6097,14 +6097,20 @@ app.get("/api/staff/admin/users",auth,async(req,res)=>{
 app.get("/api/staff/system-center",auth,async(req,res)=>{
   const actor=current(req);
   if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
-  let database={ok:false,latencyMs:null};
+  let database={ok:false,latencyMs:null},messageCount=0;
   const started=Date.now();
-  try{await pool.query("SELECT 1");database={ok:true,latencyMs:Date.now()-started};}
-  catch(e){database={ok:false,latencyMs:Date.now()-started,error:"Database health check failed"};}
+  try{
+    const [healthQuery,countQuery]=await Promise.all([
+      pool.query("SELECT 1"),
+      pool.query("SELECT COUNT(*)::bigint AS count FROM room_messages")
+    ]);
+    database={ok:true,latencyMs:Date.now()-started};
+    messageCount=Number(countQuery.rows[0]?.count||0);
+  }catch(e){database={ok:false,latencyMs:Date.now()-started,error:"Database health check failed"};}
   const users=db.users||[], now=Date.now();
   const recent=filterAuditRowsForRank((db.moderationHistory||[]).slice().reverse(),actor);
   const enabledRules=Object.entries(db.settings?.system_moderation||{}).filter(([,v])=>v?.enabled===true).map(([key,v])=>({key,action:v.action,durationMinutes:v.durationMinutes,reason:v.reason}));
-  res.json({health:{server:"ok",database,uptimeSeconds:Math.floor(process.uptime()),checkedAt:now},stats:{users:users.length,online:users.filter(x=>x.online&&!x.invisible).length,rooms:(db.rooms||[]).length,messages:(db.messages||[]).length,openReports:(db.reports||[]).filter(x=>String(x.status||"OPEN").toUpperCase()==="OPEN").length,activeModerations:users.filter(x=>x.banned||(x.mutedUntil&&x.mutedUntil>now)||(x.kickedUntil&&x.kickedUntil>now)).length},rules:enabledRules,audit:recent});
+  res.json({health:{server:"ok",database,uptimeSeconds:Math.floor(process.uptime()),checkedAt:now},stats:{users:users.length,online:users.filter(x=>x.online&&!x.invisible).length,rooms:(db.rooms||[]).length,messages:messageCount,openReports:(db.reports||[]).filter(x=>String(x.status||"OPEN").toUpperCase()==="OPEN").length,activeModerations:users.filter(x=>x.banned||(x.mutedUntil&&x.mutedUntil>now)||(x.kickedUntil&&x.kickedUntil>now)).length},rules:enabledRules,audit:recent});
 });
 function auditVisibilityKey(row){
   const action=String(row?.action||"").toUpperCase();
@@ -6298,7 +6304,10 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
   const u=current(req);
   if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   try{
-    const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
+    const [stored,messageCountResult]=await Promise.all([
+      pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"),
+      pool.query("SELECT COUNT(*)::bigint AS count FROM room_messages")
+    ]);
     const pgReports=stored.rows.map(row=>{
       const d=row.data&&typeof row.data==="object"?row.data:{};
       return {...d,id:String(row.id),reporter:d.reporter??row.reporter_id,reporterUsername:d.reporterUsername||row.reporter_username||"Unknown",reportedUserId:d.reportedUserId??row.reported_id,reportedUserUsername:d.reportedUserUsername||row.reported_username||"Unknown",conversationUserId:d.conversationUserId??row.conversation_user_id??null,conversationUsername:d.conversationUsername||row.conversation_username||"",reason:d.reason||row.reason||"No reason supplied",time:d.time||new Date(row.created_at).getTime(),kind:d.kind||(row.conversation_user_id?"private_message":d.messageId?"message":"profile"),category:d.category||(row.conversation_user_id?"Private message report":d.messageId?"Message report":"Profile report"),status:d.status||"OPEN"};
@@ -6306,7 +6315,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
     const ids=new Set(pgReports.map(r=>String(r.id)));
     const reports=[...pgReports,...(db.reports||[]).filter(r=>!ids.has(String(r.id)))].sort((a,b)=>Number(b.time||0)-Number(a.time||0));
      const reportsOpen=reports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
-     res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:db.users.length,online:db.users.filter(x=>x.online).length,messages:db.messages.length,reportsOpen}});
+     res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:db.users.length,online:db.users.filter(x=>x.online).length,messages:Number(messageCountResult.rows[0]?.count||0),reportsOpen}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
