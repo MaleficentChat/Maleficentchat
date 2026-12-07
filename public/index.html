@@ -65,7 +65,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="/style.css?v=notifications-news-final-20261206-5">
+<link rel="stylesheet" href="/style.css?v=sticker-picker-mobile-fix-20261207-1">
 
 <link rel="stylesheet" href="/mc-theme.css?v=literal-tool-before-brand-20261120b">
 <link rel="stylesheet" href="/mc-experience.css?v=cleanup-20261206-1">
@@ -166,6 +166,23 @@
 </style>
 
 <style id="mc-pwa-install-ui">.mc-install-app-button{display:block;width:min(100%,280px);min-height:42px;margin:12px auto 0;border:1px solid rgba(106,170,226,.45);border-radius:11px;background:linear-gradient(135deg,#173e62,#234e73);color:#f3f8ff;font-weight:750}.mc-install-app-button[hidden]{display:none!important}</style>
+
+<style id="mc-plus-sticker-picker-mobile-fix">
+#modal:has(.mc-sticker-picker){position:fixed!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:12px!important;box-sizing:border-box!important;overflow:auto!important}
+#modal:has(.mc-sticker-picker)>.modal-card{position:relative!important;inset:auto!important;transform:none!important;width:min(380px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;height:auto!important;margin:auto!important;padding:14px!important;overflow:hidden!important;box-sizing:border-box!important}
+#modal:has(.mc-sticker-picker) #modalBody,#modal:has(.mc-sticker-picker) .mc-sticker-picker{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-width:0!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-tab{min-width:0!important;padding:8px 3px!important;font-size:11px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-content{width:100%!important;max-width:100%!important;min-width:0!important;max-height:min(56dvh,480px)!important;overflow-x:hidden!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;max-width:100%!important;min-width:0!important;gap:7px!important;padding:6px!important;margin:0!important;box-sizing:border-box!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-choice{width:100%!important;height:auto!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;aspect-ratio:1!important;padding:4px!important;box-sizing:border-box!important}
+#modal:has(.mc-sticker-picker) .mc-media-sticker img{width:100%!important;height:100%!important;max-width:58px!important;max-height:58px!important;object-fit:contain!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-collection-tabs{display:flex!important;gap:6px!important;flex-wrap:wrap!important;width:100%!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-collection-tabs button{flex:1 1 0!important;min-width:0!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-pack-preview-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;width:100%!important}
+@media(max-width:360px){#modal:has(.mc-sticker-picker)>.modal-card{padding:11px!important}#modal:has(.mc-sticker-picker) .mc-sticker-tab{font-size:10px!important;padding-inline:2px!important}}
+</style>
+
 </head>
 <body>
 <div id="auth" class="auth-screen">
@@ -523,7 +540,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=notifications-news-final-20261206-5"></script>
+<script src="/app.js?v=sticker-owned-tab-20261207-1"></script>
 <script src="/room-entry-effects.js?v=20261205-1"></script>
 <script src="/message-effects.js?v=20261204-1"></script>
 <link rel="stylesheet" href="/sticker-reactions.css?v=20261205-5">
