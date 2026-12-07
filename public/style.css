@@ -7593,61 +7593,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 
 
-/* Parallel split room access panel */
-.parallel-split-panel{display:grid;gap:14px;max-width:520px;margin:0 auto}
-.parallel-split-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.parallel-split-heading small{font-size:10px;letter-spacing:1.5px;color:var(--muted)}
-.parallel-split-heading h2{margin:3px 0 0;font-size:21px}
-.parallel-private-pill{font-size:10px;font-weight:800;letter-spacing:1px;padding:5px 9px;border:1px solid var(--accent);border-radius:20px;color:var(--accent)}
-.parallel-split-card{display:grid;gap:9px;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--panel,rgba(255, 255, 255, .025))}
-.parallel-split-card h3{margin:0;font-size:15px}
-.parallel-split-card p,.parallel-split-footnote{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.parallel-split-card input:not([type=radio]){width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--input-bg,transparent);color:var(--text);font:inherit;text-transform:uppercase}
-.parallel-split-card>small{font-size:10px;color:var(--muted)}
-.parallel-layout-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.parallel-layout-options>label{display:flex;align-items:flex-start;gap:7px;padding:10px;border:1px solid var(--border);border-radius:9px;cursor:pointer}
-.parallel-layout-options input{margin:3px 0 0;accent-color:var(--accent)}
-.parallel-layout-options span{display:grid;gap:3px;font-size:12px}
-.parallel-layout-options small{font-size:10px;color:var(--muted);line-height:1.35}
-.parallel-split-card button{width:100%;min-height:40px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:#ffffff;font-weight:800}
-.parallel-split-card .secondary-btn{background:transparent;color:var(--text)}
-.parallel-rank-note{padding:10px;border:1px solid var(--border);border-radius:8px}
-@media(max-width:520px){.parallel-layout-options{grid-template-columns:1fr}}
-
-
-/* Parallel Rooms: two complete, isolated room clients in one responsive workspace. */
-.parallel-room-overlay{position:fixed;inset:0;z-index:100000;background:var(--bg,#070707);display:flex;flex-direction:column;min-width:0;min-height:0}
-.parallel-room-toolbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:12px;padding:7px 12px;box-sizing:border-box;border-bottom:1px solid var(--border);background:var(--panel,#131313)}
-.parallel-room-toolbar-title{display:grid;gap:2px;min-width:0}.parallel-room-toolbar-title b{font-size:14px}.parallel-room-toolbar-title small{font-size:10px;color:var(--muted)}
-.parallel-room-tabs{display:flex;gap:6px;margin-left:auto}.parallel-room-tabs button{border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:transparent;color:var(--text);font-size:12px}.parallel-room-tabs button.active{background:var(--accent);border-color:var(--accent);color:#ffffff}
-.parallel-room-close{width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:24px;line-height:1}
-.parallel-room-stage{flex:1;min-height:0;min-width:0;display:grid;overflow:hidden}
-.parallel-room-stage.side-by-side{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.parallel-room-stage.separate-view{display:block;position:relative}
-.parallel-room-pane{min-width:0;min-height:0;overflow:hidden;border-right:1px solid var(--border)}
-.parallel-room-pane iframe{display:block;width:100%;height:100%;border:0;background:var(--bg,#070707)}
-.parallel-room-stage.separate-view .parallel-room-pane{display:none;width:100%;height:100%}
-.parallel-room-stage.separate-view .parallel-room-pane.active{display:block}
-body.parallel-embed{overflow:hidden!important}
-body.parallel-embed #app>.top-header,body.parallel-embed #app>#sidebar{display:none!important}
-body.parallel-embed #app>.main{margin:0!important;padding:0!important;width:100%!important;height:100dvh!important;min-height:0!important}
-body.parallel-embed #viewRooms{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;overflow:hidden!important}
-body.parallel-embed #viewRooms>*:not(#chatWrap){display:none!important}
-body.parallel-embed #viewRooms #chatWrap{display:grid!important;flex:1 1 auto!important;width:100%!important;height:100dvh!important;min-height:0!important;margin:0!important}
-body.parallel-embed #openParallelSplits{display:none!important}
-body.parallel-embed.parallel-embed-error:after{content:"This room could not be opened. Close this view and re-enter the parent room.";position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg);color:var(--text);z-index:100001}
-/* Side-by-Side is a true simultaneous split screen. Only Separate View uses room-switch tabs. */
-.parallel-room-overlay.side-by-side-mode .parallel-room-tabs{display:none!important}
-.parallel-room-overlay.side-by-side-mode .parallel-room-stage.side-by-side{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
-.parallel-room-overlay.side-by-side-mode .parallel-room-stage.side-by-side .parallel-room-pane{display:block!important;width:auto!important;height:100%!important;min-width:0;min-height:0}
-.parallel-room-overlay.separate-view-mode .parallel-room-tabs{display:flex}
-@media(max-width:760px){
-  .parallel-room-toolbar{gap:7px;padding:6px 8px}.parallel-room-toolbar-title small{display:none}.parallel-room-tabs button{padding:7px 9px;font-size:11px}
-  .parallel-room-overlay.side-by-side-mode .parallel-room-stage.side-by-side{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
-  .parallel-room-overlay.side-by-side-mode .parallel-room-stage.side-by-side .parallel-room-pane{display:block!important}
-}
-
-
 /* Cross-promotion cards: keep their full width, trim only vertical height. */
 .bot-join-chat-message .bot-welcome-bubble{min-height:112px!important;padding:12px 16px 14px!important;}
 .bot-join-chat-message .bot-welcome-byline{margin-bottom:5px!important;}
@@ -7660,24 +7605,9 @@ body.parallel-embed.parallel-embed-error:after{content:"This room could not be o
 .room-list-card.secret-society .room-icon-wrap{filter:drop-shadow(0 0 9px rgba(167, 167, 167, .3))}
 .secret-society-label{color:#b9b9b9!important;border-color:rgba(185, 185, 185, .5)!important;letter-spacing:.02em}
 .room-list-card.secret-society .room-subrow{color:#afafaf}
-.dimension-panel .parallel-split-heading{align-items:flex-start}
-.dimension-panel .parallel-split-heading h2{background:linear-gradient(100deg,#c2c2c2,#828282 55%,#cccccc);background-clip:text;-webkit-background-clip:text;color:transparent}
-.dimension-intro{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
-.dimension-panel .parallel-split-card{border-color:rgba(130, 130, 130, .3);background:radial-gradient(ellipse at 100% 0,rgba(96, 96, 96, .13),transparent 58%),var(--panel,rgba(255, 255, 255, .025))}
-.dimension-panel .parallel-split-card button{background:linear-gradient(110deg,#565656,#747474);border-color:rgba(157, 157, 157, .65)}
-.dimension-panel .parallel-private-pill{border-color:#878787;color:#b4b4b4}
-.parallel-room-toolbar{background:radial-gradient(ellipse at 80% 0,rgba(90, 90, 90, .2),transparent 55%),var(--panel,#131313)}
-.parallel-room-toolbar-title b{background:linear-gradient(90deg,#c1c1c1,#cecece);background-clip:text;-webkit-background-clip:text;color:transparent}
-
 /* Single-layout split rooms and linked promotion text */
-.parallel-room-overlay{--parallel-layout:separate}
-.parallel-room-overlay.side-by-side-mode{display:none!important}
 .bot-join-chat-glow{display:inline-block;text-decoration:none!important;cursor:pointer;transition:filter .18s ease,transform .18s ease}
 .bot-join-chat-glow:hover{filter:brightness(1.25);transform:translateY(-1px)}
-
-/* Compact dimension management list */
-.parallel-dimensions-list{display:grid;gap:8px;margin-top:12px}.parallel-dimension-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(150, 150, 150, .2);border-radius:12px;background:rgba(10, 10, 10, .72)}.parallel-dimension-row>div{min-width:0;display:grid;gap:4px}.parallel-dimension-row small{opacity:.72;overflow-wrap:anywhere}.parallel-dimension-row button{flex:0 0 auto}.dimension-management-card{margin-top:12px}
-
 
 /* Cross-site join announcement: preserve the wide card, reduce only its height. */
 .bot-join-chat-message .bot-welcome-bubble{
@@ -8890,19 +8820,8 @@ html{scroll-behavior:smooth;}
   margin:0!important;
 }
 #mainChatMinimizedDock #roomMenu,
-#mainChatMinimizedDock #openParallelSplits{
-  position:relative!important;
-  inset:auto!important;
-  flex:0 0 36px!important;
-  width:36px!important;
-  min-width:36px!important;
-  height:36px!important;
-  min-height:36px!important;
-  margin:0!important;
-}
 #mainChatMinimizedDock{justify-content:flex-start!important}
 #mainChatMinimizedDock #roomMenu{order:0!important}
-#mainChatMinimizedDock #openParallelSplits{order:1!important}
 #mainChatMinimizedDock #mainChatMinimizedSpacer{order:2!important;flex:1 1 auto!important;min-width:8px!important;height:1px!important}
 #mainChatMinimizedDock .dm-minimized-avatar{order:3!important}
 #mainChatMinimizedDock #openOnlinePanel{
@@ -8954,7 +8873,6 @@ html{scroll-behavior:smooth;}
 #viewRooms.chatting .chat-side-room>#roomMenu{flex:0 0 32px!important;order:0!important}
 #viewRooms.chatting .chat-side-room>div{order:1!important}
 #viewRooms.chatting .chat-side-actions{margin-left:auto!important;gap:4px!important}
-#viewRooms.chatting #openParallelSplits{order:0!important}
 #viewRooms.chatting #siteHardRefresh{order:1!important}
 #viewRooms.chatting #closeOnlinePanel{order:2!important}
 
@@ -9670,29 +9588,6 @@ html{scroll-behavior:smooth;}
 #viewRooms.chatting .chat-side-actions .panel-more:active,
 #viewRooms.chatting .panel-head>.panel-more:active,
 #viewRooms.chatting .chat-people-hamburger:active{
-  background:rgba(205,132,91,.2)!important;
-  border-color:rgba(225,151,108,.66)!important;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.28)!important;
-}
-
-
-/* Include the vertical three-dot / split control in the same compact button treatment. */
-#viewRooms.chatting #openParallelSplits{
-  box-sizing:border-box!important;
-  border:1px solid rgba(205,132,91,.34)!important;
-  border-radius:11px!important;
-  background:linear-gradient(145deg,rgba(205,132,91,.105),rgba(255,255,255,.025))!important;
-  color:var(--text,#f4eee9)!important;
-  box-shadow:inset 0 1px 0 rgba(255,220,194,.075),0 2px 7px rgba(0,0,0,.24)!important;
-  -webkit-tap-highlight-color:transparent!important;
-  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease!important;
-}
-#viewRooms.chatting #openParallelSplits:hover{
-  background:linear-gradient(145deg,rgba(205,132,91,.19),rgba(255,255,255,.055))!important;
-  border-color:rgba(225,151,108,.58)!important;
-  box-shadow:inset 0 1px 0 rgba(255,220,194,.1),0 3px 10px rgba(0,0,0,.3)!important;
-}
-#viewRooms.chatting #openParallelSplits:active{
   background:rgba(205,132,91,.2)!important;
   border-color:rgba(225,151,108,.66)!important;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.28)!important;
@@ -11329,28 +11224,6 @@ html{scroll-behavior:smooth;}
 }
 .discover-room-picture img{width:100%;height:100%;object-fit:cover;display:block}
 .room-title-row{align-items:center}
-
-
-/* Alternate Dimensions compact layout and single-open dropdowns */
-.dimension-panel{gap:11px;max-width:520px}
-.dimension-panel .parallel-split-heading{align-items:center}
-.dimension-panel .parallel-split-heading h2{font-size:19px}
-.dimension-panel .dimension-enter-card{gap:9px;padding:13px}
-.dimension-panel .parallel-split-card label,
-.dimension-panel .parallel-dropdown-content label{font-size:12px;font-weight:700;color:var(--text)}
-.dimension-panel .parallel-split-card input,
-.dimension-panel .parallel-dropdown-content input{min-height:42px;text-transform:uppercase}
-.parallel-dimension-dropdown{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--panel,rgba(255,255,255,.025));overflow:hidden}
-.parallel-dimension-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font-size:14px;font-weight:800}
-.parallel-dimension-dropdown>summary::-webkit-details-marker{display:none}
-.parallel-dropdown-chevron{font-size:20px;line-height:1;color:var(--muted);transition:transform .18s ease}
-.parallel-dimension-dropdown[open] .parallel-dropdown-chevron{transform:rotate(180deg)}
-.parallel-dropdown-content{display:grid;gap:9px;padding:0 14px 14px}
-.parallel-dropdown-content>p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.parallel-dropdown-content>small{font-size:10px;color:var(--muted)}
-.parallel-dropdown-content input{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--input-bg,transparent);color:var(--text);font:inherit}
-.parallel-dropdown-content button{width:100%;min-height:40px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:#fff;font-weight:800}
-.dimension-panel .parallel-split-footnote{padding:0 2px}
 
 
 /* Room Control: compact, centred, ungrouped settings with room profile photo actions. */

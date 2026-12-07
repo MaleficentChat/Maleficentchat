@@ -2782,109 +2782,6 @@ async function ensureSystemRooms(){
   }
   await systemRoomsInitialization;
 }
-let parallelSplitColumnsInitialization=null;
-async function ensureParallelSplitColumns(){
-  if(!parallelSplitColumnsInitialization){
-    parallelSplitColumnsInitialization=(async()=>{
-      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_parent_id INT REFERENCES rooms(id) ON DELETE CASCADE`);
-      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_code TEXT`);
-      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_layout TEXT DEFAULT 'separate'`);
-      await pool.query("UPDATE rooms SET split_layout='separate' WHERE split_parent_id IS NOT NULL AND split_layout IS DISTINCT FROM 'separate'");
-      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_name TEXT`);
-      await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS split_portal_enabled BOOLEAN NOT NULL DEFAULT TRUE`);
-      await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS rooms_parallel_split_code_unique_idx ON rooms(split_parent_id,LOWER(split_code)) WHERE split_parent_id IS NOT NULL`);
-    })().catch(error=>{parallelSplitColumnsInitialization=null;throw error;});
-  }
-  await parallelSplitColumnsInitialization;
-}
-function parallelSplitRankAllowed(user){
-  const rank=rankSystem.normalize(user?.rank);
-  return Number.isInteger(rankOrder[rank]) && Number.isInteger(rankOrder["PREMIUM"]) && rankOrder[rank]>=rankOrder["PREMIUM"];
-}
-function parallelSplitRoomShape(row,parent,user){
-  return {id:String(row.id),name:"⧉ "+String(row.split_name||"Alternate Dimension"),icon:"⧉",description:"An independent alternate dimension branching from "+String(parent.name||"the parent room")+".",category:"Dimension",public:false,passwordHash:null,rankRequired:"MEMBER",limit:100,slowMode:0,announcement:"",ownerId:String(row.created_by||user.id),banner:"",inviteToken:row.invite_token||"",creator:user.username||"Member",isDefault:false,minAge:0,maxAge:120,friendsOnly:false,roomTheme:"obsidian",locked:false,roomCode:null,onlineCount:visibleRoomOnlineCount(row.id),splitParentId:String(parent.id),splitLayout:"separate",isParallelSplit:true};
-}
-app.get("/api/splits",auth,async(req,res)=>{
-  try{
-    await ensureParallelSplitColumns();
-    const actor=current(req),rank=rankSystem.normalize(actor.rank);
-    const elevated=["OWNER","DEVELOPER"].includes(rank);
-    const {rows}=await pool.query(`SELECT s.id,s.split_name,s.created_by,s.split_parent_id,p.name AS parent_name,u.username AS creator
-      FROM rooms s LEFT JOIN rooms p ON p.id=s.split_parent_id LEFT JOIN users u ON u.id=s.created_by
-      WHERE s.split_parent_id IS NOT NULL AND ($1::boolean OR s.created_by=$2)
-      ORDER BY s.created_at DESC,s.id DESC`,[elevated,Number(actor.id)]);
-    return res.json({dimensions:rows.map(row=>({id:String(row.id),name:String(row.split_name||"Alternate Dimension"),parentName:String(row.parent_name||"Room"),creator:String(row.creator||"Member"),canDelete:elevated||String(row.created_by)===String(actor.id)}))});
-  }catch(error){console.error("Dimension listing failed:",error);return res.status(500).json({error:"Could not load dimensions."});}
-});
-app.delete("/api/splits/:id",auth,async(req,res)=>{
-  try{
-    await ensureParallelSplitColumns();
-    const actor=current(req),rank=rankSystem.normalize(actor.rank);
-    const found=await pool.query("SELECT id,created_by FROM rooms WHERE id=$1 AND split_parent_id IS NOT NULL LIMIT 1",[Number(req.params.id)]);
-    const dimension=found.rows[0];if(!dimension)return res.status(404).json({error:"Dimension not found."});
-    const elevated=["OWNER","DEVELOPER"].includes(rank);
-    if(!elevated&&String(dimension.created_by)!==String(actor.id))return res.status(403).json({error:"You can only delete dimensions you created."});
-    await pool.query("DELETE FROM rooms WHERE id=$1 AND split_parent_id IS NOT NULL",[Number(dimension.id)]);
-    if(Array.isArray(db.rooms))db.rooms=db.rooms.filter(room=>String(room.id)!==String(dimension.id));
-    return res.json({ok:true});
-  }catch(error){console.error("Dimension deletion failed:",error);return res.status(500).json({error:"Could not delete this dimension."});}
-});
-app.post("/api/rooms/:id/splits/create",auth,async(req,res)=>{
-  try{
-    await ensureParallelSplitColumns();
-    const actor=current(req),parent=db.rooms.find(x=>String(x.id)===String(req.params.id));
-    if(!parent)return res.status(404).json({error:"Parent room not found."});
-    const parentToken=String(req.headers["x-room-join-token"]||"");
-    if(!verifyRoomJoinToken(parentToken,actor.id,parent)||!roomJoinPolicyAllowed(actor,parent,{existingJoinToken:true}))return res.status(403).json({error:"Join the parent room first."});
-    if(!parallelSplitRankAllowed(actor))return res.status(403).json({error:"Creating a split requires PREMIUM rank or above on Maleficent Chat."});
-    const dimensionName=cleanText(req.body?.name||"").trim().slice(0,40);
-    if(dimensionName.length<2)return res.status(400).json({error:"Give your alternate dimension a name (2–40 characters)."});
-    const code=String(req.body?.code||"").trim().toUpperCase();
-    if(!/^[A-Z0-9]{4,24}$/.test(code))return res.status(400).json({error:"Choose a 4–24 character code using letters and numbers only."});
-    const layout="separate";
-    const roomName="parallel-"+String(parent.id)+"-"+crypto.randomBytes(10).toString("hex");
-    const inviteToken=crypto.randomBytes(32).toString("hex");
-    const inserted=await pool.query(`INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,room_limit,slow_mode,invite_token,is_default,min_age,max_age,split_parent_id,split_code,split_layout,split_name)
-      VALUES($1,$2,'⧉',$3,'Dimension',false,'MEMBER',100,0,$4,false,0,120,$5,$6,$7,$8) RETURNING *`,
-      [roomName,Number(actor.id),"Alternate dimension: "+dimensionName,inviteToken,Number(parent.id),code,layout,dimensionName]);
-    const row=inserted.rows[0],room=parallelSplitRoomShape(row,parent,actor);
-    db.rooms=db.rooms||[];
-    db.rooms=db.rooms.filter(x=>String(x.id)!==String(row.id));
-    db.rooms.push(room);
-    const joinToken=makeRoomJoinToken(actor.id,room);
-    return res.json({room,joinToken,layout,code});
-  }catch(error){
-    if(error?.code==="23505")return res.status(409).json({error:"That Split Code is already in use in this room. Choose another."});
-    console.error("Parallel split creation failed:",error);
-    return res.status(500).json({error:"Could not create the split room."});
-  }
-});
-app.post("/api/rooms/:id/splits/join",auth,async(req,res)=>{
-  try{
-    await ensureParallelSplitColumns();
-    const actor=current(req),parent=db.rooms.find(x=>String(x.id)===String(req.params.id));
-    if(!parent)return res.status(404).json({error:"Parent room not found."});
-    const parentToken=String(req.headers["x-room-join-token"]||"");
-    if(!verifyRoomJoinToken(parentToken,actor.id,parent)||!roomJoinPolicyAllowed(actor,parent,{existingJoinToken:true}))return res.status(403).json({error:"Join the parent room first. Split codes do not bypass parent-room access."});
-    const code=String(req.body?.code||"").trim().toUpperCase();
-    if(!/^[A-Z0-9]{4,24}$/.test(code))return res.status(400).json({error:"Enter a valid Split Code."});
-    const found=await pool.query("SELECT * FROM rooms WHERE split_parent_id=$1 AND LOWER(split_code)=LOWER($2) LIMIT 1",[Number(parent.id),code]);
-    const row=found.rows[0];
-    if(!row)return res.status(404).json({error:"No split in this room matches that code."});
-    const room=parallelSplitRoomShape(row,parent,actor);
-    if(!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You cannot access this split room."});
-    if(!roomCapacityAvailable(actor,room))return res.status(403).json({error:"This split room has reached its member limit."});
-    db.rooms=db.rooms||[];
-    db.rooms=db.rooms.filter(x=>String(x.id)!==String(row.id));
-    db.rooms.push(room);
-    const joinToken=makeRoomJoinToken(actor.id,room);
-    return res.json({room,joinToken,layout:"separate",dimensionName:String(row.split_name||"Alternate Dimension")});
-  }catch(error){
-    console.error("Parallel split join failed:",error);
-    return res.status(500).json({error:"Could not join that split."});
-  }
-});
-
 app.get("/api/rooms",auth,async(req,res)=>{
   // Ensure all system rooms exist without changing existing room data.
   await ensureSystemRooms();
@@ -2893,7 +2790,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
   const canSeeRoomPins=["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank));
-   const allRooms=rows.map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
+   const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
   const rooms=allRooms.filter(room=>{
@@ -4163,7 +4060,7 @@ app.delete(
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
         attachment:m.attachment||null,deletedBy:u.username,deletedAt:Date.now()
       };
-      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null,stickerReactions:{},reactions:{}};
+      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null,reactions:{}};
       const saved=await saveStoredRoomMessage(updated);
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       const attachmentUrl=String(deletedSnapshot.attachment?.url||"");
@@ -4205,72 +4102,6 @@ app.post(
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({message:saved});
     }catch(error){console.error("Room message reaction failed:",error);res.status(500).json({error:"Could not save the reaction."});}
-  }
-);
-
-app.post(
-  "/api/messages/:id/sticker-reaction",
-  auth,
-  featureAllowed("react_message"),
-  async(req,res)=>{
-    const u=current(req);
-    const stickerId=String(req.body?.stickerId||"").trim();
-    const starterStickerIds=new Set(Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0")));
-    const packForSticker=(MC_STICKER_PACKS||[]).find(pack=>pack.stickers.includes(stickerId));
-    if(!starterStickerIds.has(stickerId)&&!packForSticker)return res.status(400).json({error:"Unsupported sticker."});
-    try{
-      if(packForSticker){
-        const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),packForSticker.id]);
-        if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});
-      }
-      const m=await getStoredRoomMessage(req.params.id);
-      if(!m)return res.status(404).json({error:"Message not found"});
-      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
-      if(!room)return res.status(404).json({error:"Room not found"});
-      if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(m.deleted)return res.status(400).json({error:"This message has been deleted."});
-      const userId=String(u.id);
-      const stickerReactions=m.stickerReactions&&typeof m.stickerReactions==="object"?Object.fromEntries(Object.entries(m.stickerReactions).map(([key,value])=>[key,Array.isArray(value)?value.map(String):[]])):{};
-      const alreadySelected=Array.isArray(stickerReactions[stickerId])&&stickerReactions[stickerId].includes(userId);
-      for(const key of Object.keys(stickerReactions)){
-        stickerReactions[key]=stickerReactions[key].filter(id=>id!==userId);
-        if(!stickerReactions[key].length)delete stickerReactions[key];
-      }
-      if(!alreadySelected)stickerReactions[stickerId]=[...(stickerReactions[stickerId]||[]),userId];
-      const saved=await saveStoredRoomMessage({...m,stickerReactions});
-      if(!saved)return res.status(404).json({error:"Message could not be saved."});
-      io.to("room:"+saved.roomId).emit("message:update",saved);
-      res.json({message:saved});
-    }catch(error){console.error("Room sticker reaction failed:",error);res.status(500).json({error:"Could not save the sticker reaction."});}
-  }
-);
-
-
-app.get(
-  "/api/messages/:id/sticker-reactions",
-  auth,
-  async(req,res)=>{
-    const u=current(req);
-    try{
-      const m=await getStoredRoomMessage(req.params.id);
-      if(!m)return res.status(404).json({error:"Message not found"});
-      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
-      if(!room)return res.status(404).json({error:"Room not found"});
-      if(!requirePrivateRoomAccess(req,res,room,u))return;
-      const groups=Object.entries(m.stickerReactions||{}).map(([stickerId,ids])=>({
-        stickerId,
-        users:(Array.isArray(ids)?ids:[]).map(id=>db.users.find(person=>String(person.id)===String(id))).filter(Boolean).map(person=>({
-          id:String(person.id),
-          displayName:String(person.displayName||person.name||person.username||"Member"),
-          username:String(person.username||"")
-        }))
-      })).filter(group=>group.users.length);
-      res.set("Cache-Control","no-store");
-      res.json({groups});
-    }catch(error){
-      console.error("Sticker reaction list failed:",error);
-      res.status(500).json({error:"Could not load sticker reactions."});
-    }
   }
 );
 
@@ -7078,18 +6909,18 @@ const MC_STICKER_PACKS=[
  {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:true,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
  {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:true,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
 ];
-async function ensureStickerReactionShopSchema(){
+async function ensureStickerPackShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
  await pool.query("CREATE INDEX IF NOT EXISTS sticker_pack_ownership_user_idx ON sticker_pack_ownership(user_id)");
 }
-app.get("/api/sticker-reactions/shop",auth,async(req,res)=>{
+app.get("/api/sticker-packs/shop",auth,async(req,res)=>{
  const actor=current(req);
  const owned=await pool.query("SELECT pack_id,purchased_at FROM sticker_pack_ownership WHERE user_id=$1",[Number(actor.id)]);
  const ownedMap=new Map(owned.rows.map(row=>[row.pack_id,row.purchased_at]));
  res.set("Cache-Control","no-store");
  res.json({packs:MC_STICKER_PACKS.map(pack=>({...pack,owned:ownedMap.has(pack.id),purchasedAt:ownedMap.get(pack.id)||null})),diamonds:Number(actor.diamonds||0)});
 });
-app.post("/api/sticker-reactions/shop/purchase",auth,async(req,res)=>{
+app.post("/api/sticker-packs/shop/purchase",auth,async(req,res)=>{
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
  if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
@@ -9636,7 +9467,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
   try {
     await initDB();
     await ensureNameStickerSchema();
-    await ensureStickerReactionShopSchema();
+    await ensureStickerPackShopSchema();
     await ensureAccountDeletionSchema();
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
