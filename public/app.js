@@ -4587,7 +4587,6 @@ async function togglePresenceMode(mode){
     closeModal();
     toast((enable?"Enabled ":"Disabled ")+({ghost:"👻 Ghost Mode",dead:"💀 Dead Mode",invisible:"😈 Invisible Mode"}[mode])+".");
     updateNav();
-    await loadUsers().catch(()=>{});
     await renderOnline(onlinePanelTab).catch(()=>{});
   }catch(error){toast(error.message||"Could not update presence mode.");}
 }
@@ -5188,7 +5187,7 @@ async function toggleInvisibleMode(event){
     const result=await api("/api/me/invisible",{method:"POST",body:JSON.stringify({enabled})});
     state.user.invisible=!!result.invisible;
     toast(state.user.invisible?"Invisible mode enabled. Staff can still see you.":"Invisible mode disabled.");
-    await Promise.all([loadUsers().catch(()=>{}),renderOnline(onlinePanelTab).catch(()=>{})]);
+    await renderOnline(onlinePanelTab).catch(()=>{});
   }catch(error){toast(error.message||"Could not change invisible mode.");}
 }
 
