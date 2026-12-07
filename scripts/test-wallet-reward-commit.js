@@ -8,6 +8,6 @@ const route=server.slice(start,end);
 const commit=route.indexOf("await client.query('COMMIT')");
 const updateCache=route.indexOf("target.diamonds=committedBalances.diamonds");
 assert.ok(commit>=0&&updateCache>commit,"recipient in-memory balances must only update after the database transaction commits");
-assert.ok(route.includes("const committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};"),"balances should be staged from the SQL RETURNING result before commit");
+assert.ok(route.includes("committedBalances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};"),"balances should be staged from the SQL RETURNING result before commit");
 assert.ok(!route.slice(0,commit).includes("target.diamonds=")&&!route.slice(0,commit).includes("target.gold="),"do not mutate cached recipient balances before commit");
 console.log("Wallet reward commit-order regression checks passed.");

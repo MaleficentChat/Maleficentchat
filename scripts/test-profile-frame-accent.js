@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const html=fs.readFileSync("public/index.html","utf8");
 const css=fs.readFileSync("public/profile-frame-accent-final.css","utf8");
-const app=fs.readFileSync("public/app.js","utf8");
+const app=fs.readFileSync("public/profile-view.js","utf8");
 const link='<link rel="stylesheet" href="/profile-frame-accent-final.css?v=20261201-1">';
 assert.ok(html.includes(link),"equipped-frame accent stylesheet must be loaded");
 assert.ok(html.indexOf(link)>html.indexOf("rooms-join-panel.css"),"equipped-frame accent stylesheet must load after all legacy style layers");
