@@ -508,174 +508,6 @@ async function refreshCurrentRoomOnly(){
 }
 
 
-function openParallelRoomLayout(parentId,splitId,code,layout,dimensionName,ownerId){
-  const existing=document.getElementById("parallelRoomOverlay");existing?.remove();
-  const side=false;
-  const overlay=document.createElement("section");
-  overlay.id="parallelRoomOverlay";overlay.className="parallel-room-overlay "+(side?"side-by-side-mode":"separate-view-mode");
-  overlay.innerHTML=`
-    <header class="parallel-room-toolbar">
-      <div class="parallel-room-toolbar-title"><b>✧ Alternate Dimensions</b><small>${esc(dimensionName||"Parallel dimension")} · its own members and history</small></div>
-      <nav class="parallel-room-tabs" aria-label="Choose room view">
-        <button type="button" data-parallel-tab="parent" class="${side?"active":""}">Main Room</button>
-        <button type="button" data-parallel-tab="split" class="${side?"":"active"}">✧ Dimension</button>
-      </nav>
-      <button type="button" class="parallel-room-close" aria-label="Close parallel view">×</button>
-    </header>
-    <div class="parallel-room-stage ${side?"side-by-side":"separate-view"}">
-      <div class="parallel-room-pane parent-pane ${side?"active":""}"><iframe title="Main Room" loading="eager" allow="clipboard-read; clipboard-write; autoplay; fullscreen"></iframe></div>
-      <div class="parallel-room-pane split-pane ${side?"":"active"}"><iframe title="Split Room" loading="eager" allow="clipboard-read; clipboard-write; autoplay; fullscreen"></iframe></div>
-    </div>`;
-  document.body.appendChild(overlay);
-  const query=(role)=>{const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("parallelEmbed","1");u.searchParams.set("parallelRole",role);u.searchParams.set("parallelParent",String(parentId));u.searchParams.set("parallelCode",String(code));return u.toString();};
-  overlay.querySelector(".parent-pane iframe").src=query("parent");
-  overlay.querySelector(".split-pane iframe").src=query("split");
-  overlay.querySelector(".parallel-room-close").addEventListener("click",()=>overlay.remove());
-  overlay.querySelectorAll("[data-parallel-tab]").forEach(button=>button.addEventListener("click",()=>{
-    const tab=button.dataset.parallelTab;
-    overlay.querySelectorAll("[data-parallel-tab]").forEach(b=>b.classList.toggle("active",b===button));
-    overlay.querySelector(".parent-pane").classList.toggle("active",tab==="parent");
-    overlay.querySelector(".split-pane").classList.toggle("active",tab==="split");
-  }));
-}
-async function startParallelEmbed(){
-  const params=new URLSearchParams(location.search);
-  if(params.get("parallelEmbed")!=="1")return;
-  document.body.classList.add("parallel-embed");
-  const role=params.get("parallelRole"),parentId=String(params.get("parallelParent")||""),code=String(params.get("parallelCode")||"");
-  let access=null;
-  try{access=JSON.parse(safeStorage.getItem("mc_parallel_parent_access")||"null");}catch{}
-  if(!parentId||!access||String(access.roomId)!==parentId||!access.joinToken){document.body.classList.add("parallel-embed-error");return;}
-  for(let attempt=0;attempt<150;attempt++){if(state.user)break;await new Promise(resolve=>setTimeout(resolve,200));}
-  if(!state.user){document.body.classList.add("parallel-embed-error");return;}
-  window.__mcRoomJoinTokens=window.__mcRoomJoinTokens||{};
-  window.__mcRoomJoinTokens[parentId]=access.joinToken;
-  try{
-    let roomId=parentId,joinToken=access.joinToken;
-    if(role==="split"){
-      const joined=await api("/api/rooms/"+encodeURIComponent(parentId)+"/splits/join",{method:"POST",headers:{"x-room-join-token":access.joinToken},body:JSON.stringify({code})});
-      state.rooms=Array.isArray(state.rooms)?state.rooms:[];
-      state.rooms=state.rooms.filter(r=>String(r.id)!==String(joined.room.id));
-      state.rooms.push(joined.room);
-      roomId=String(joined.room.id);joinToken=joined.joinToken;
-    }else{
-      const list=await api("/api/rooms",{headers:{"x-room-join-token":access.joinToken}});
-      state.rooms=list.rooms||state.rooms||[];
-    }
-    window.__mcRoomJoinTokens[String(roomId)]=joinToken;
-    const opened=await joinRoom(String(roomId));
-    if(!opened)document.body.classList.add("parallel-embed-error");
-  }catch(error){console.error("Parallel room frame failed:",error);document.body.classList.add("parallel-embed-error");}
-}
-
-function openParallelSplits(){
-  if(!state.user||!state.currentRoom){toast("Open a room first.");return;}
-  const rank=rankSystem.normalize(state.user.rank);
-  const threshold="PREMIUM";
-  const canCreate=Number.isInteger(rankOrder[rank])&&rankOrder[rank]>=rankOrder[threshold];
-  const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
-  if(!room){toast("Current room details are unavailable.");return;}
-  modal(`
-    <div class="parallel-split-panel dimension-panel">
-      <div class="parallel-split-heading"><div><small>ALTERNATE CHAT SPACES</small><h2>✧ Alternate Dimensions</h2><p class="dimension-intro">Explore separate chat spaces branching from this room.</p></div><span class="parallel-private-pill">CODE ACCESS</span></div>
-
-      <section class="parallel-split-card dimension-enter-card">
-        <h3>↗ Enter a Dimension</h3>
-        <p>Enter a code shared by a dimension creator. You must have access to the original room first.</p>
-        <label for="parallelJoinCode">Dimension Code</label>
-        <input id="parallelJoinCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Enter dimension code">
-        <button type="button" class="secondary-btn" id="parallelJoinBtn">Enter Dimension</button>
-      </section>
-
-      <details class="parallel-dimension-dropdown">
-        <summary><span>✧ Create a Dimension</span><span class="parallel-dropdown-chevron" aria-hidden="true">⌄</span></summary>
-        <div class="parallel-dropdown-content">
-          <p>Branch away from <strong>${esc(room.name)}</strong> into a separate conversation universe. It will not appear in the room list.</p>
-          ${canCreate?`
-            <label for="parallelCreateCode">Custom Dimension Code</label>
-            <input id="parallelCreateCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="E.g. NIGHTOWL24">
-            <small>4–24 letters or numbers. Codes are unique within this original room.</small>
-            <label for="parallelDimensionName">Dimension Name</label>
-            <input id="parallelDimensionName" maxlength="40" autocomplete="off" placeholder="E.g. The Velvet Nebula">
-            <button type="button" class="primary-btn" id="parallelCreateBtn">Create Dimension</button>
-          `:`<p class="parallel-rank-note">Creating a dimension requires ${threshold} rank or above.</p>`}
-        </div>
-      </details>
-
-      <details class="parallel-dimension-dropdown">
-        <summary><span>✧ Your Dimensions</span><span class="parallel-dropdown-chevron" aria-hidden="true">⌄</span></summary>
-        <div class="parallel-dropdown-content">
-          <p>Your created and accessible dimensions appear here.</p>
-          <div id="parallelDimensionsList" class="parallel-dimensions-list"><small>Loading dimensions…</small></div>
-        </div>
-      </details>
-      <p class="parallel-split-footnote">Every dimension keeps its own chat, member list and identity. The original room remains untouched; a dimension code never grants access to the original room.</p>
-    </div>`);
-  const createButton=document.getElementById("parallelCreateBtn");
-  createButton?.addEventListener("click",createParallelSplit);
-  document.getElementById("parallelJoinBtn")?.addEventListener("click",joinParallelSplit);
-  document.querySelectorAll(".parallel-dimension-dropdown").forEach(details=>{
-    details.addEventListener("toggle",()=>{
-      if(!details.open)return;
-      document.querySelectorAll(".parallel-dimension-dropdown").forEach(other=>{
-        if(other!==details)other.open=false;
-      });
-    });
-  });
-  loadParallelDimensions();
-}
-async function createParallelSplit(){
-  const name=String(document.getElementById("parallelDimensionName")?.value||"").trim();
-  const code=String(document.getElementById("parallelCreateCode")?.value||"").trim().toUpperCase();
-  const layout="separate";
-  if(name.length<2||name.length>40){toast("Give your dimension a name (2–40 characters).");return;}
-  if(!/^[A-Z0-9]{4,24}$/.test(code)){toast("Use 4–24 letters or numbers for your Split Code.");return;}
-  const parentId=String(state.currentRoom||"");
-  const parentAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");
-  if(!parentAccess||String(parentAccess.roomId)!==parentId){toast("Refresh your parent-room access and try again.");return;}
-  safeStorage.setItem("mc_parallel_parent_access",JSON.stringify(parentAccess));
-  const button=document.getElementById("parallelCreateBtn");
-  if(button){button.disabled=true;button.textContent="Creating…";}
-  try{
-    const result=await api("/api/rooms/"+encodeURIComponent(parentId)+"/splits/create",{method:"POST",body:JSON.stringify({name,code,layout})});
-    closeModal();
-    openParallelRoomLayout(parentId,String(result.room.id),code,layout,name,result.room.ownerId,result.room.portalEnabled!==false);
-    toast("Alternate dimension created. Share its code: "+code);
-  }catch(error){toast(error.message||"Could not create the split.");if(button){button.disabled=false;button.textContent="Create Split";}}
-}
-async function loadParallelDimensions(){
-  const target=document.getElementById("parallelDimensionsList");if(!target)return;
-  try{
-    const result=await api("/api/splits");
-    const items=Array.isArray(result.dimensions)?result.dimensions:[];
-    if(!items.length){target.innerHTML="<small>No dimensions to show yet.</small>";return;}
-    target.innerHTML=items.map(d=>'<div class="parallel-dimension-row"><div><b>⧉ '+esc(d.name||"Alternate Dimension")+'</b><small>'+esc(d.parentName||"Unknown room")+' · by '+esc(d.creator||"Member")+'</small></div>'+(d.canDelete?'<button type="button" class="danger-btn" data-delete-dimension="'+esc(d.id)+'">Delete</button>':'')+'</div>').join("");
-    target.querySelectorAll("[data-delete-dimension]").forEach(button=>button.addEventListener("click",async()=>{
-      const id=button.getAttribute("data-delete-dimension");
-      if(!confirm("Delete this dimension and its chat history? This cannot be undone."))return;
-      button.disabled=true;
-      try{await api("/api/splits/"+encodeURIComponent(id),{method:"DELETE"});toast("Dimension deleted.");loadParallelDimensions();}
-      catch(error){toast(error.message||"Could not delete this dimension.");button.disabled=false;}
-    }));
-  }catch(error){target.innerHTML="<small>Could not load dimensions.</small>";}
-}
-async function joinParallelSplit(){
-  const code=String(document.getElementById("parallelJoinCode")?.value||"").trim().toUpperCase();
-  if(!/^[A-Z0-9]{4,24}$/.test(code)){toast("Enter a valid Split Code.");return;}
-  const parentId=String(state.currentRoom||"");
-  const parentAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");
-  if(!parentAccess||String(parentAccess.roomId)!==parentId){toast("Refresh your parent-room access and try again.");return;}
-  safeStorage.setItem("mc_parallel_parent_access",JSON.stringify(parentAccess));
-  const button=document.getElementById("parallelJoinBtn");
-  if(button){button.disabled=true;button.textContent="Joining…";}
-  try{
-    const result=await api("/api/rooms/"+encodeURIComponent(parentId)+"/splits/join",{method:"POST",body:JSON.stringify({code})});
-    closeModal();
-    openParallelRoomLayout(parentId,String(result.room.id),code,String(result.layout||"separate"),result.room?.name,result.room.ownerId,result.room.portalEnabled!==false);
-  }catch(error){toast(error.message||"Could not join that split.");if(button){button.disabled=false;button.textContent="Join Split";}}
-}
-document.getElementById("openParallelSplits")?.addEventListener("click",openParallelSplits);
-
 mcGetById("siteHardRefresh")?.addEventListener("click",refreshCurrentRoomOnly);
 mcGetById("testSiteNotifications")?.addEventListener("click",testSiteNotifications);
 if("Notification" in window && Notification.permission==="granted") registerSiteNotificationWorker();
@@ -713,14 +545,12 @@ function renderMinimizedDMs(){
   }
   if(roomCard&&mainDock.parentNode!==roomCard)roomCard.appendChild(mainDock);
 
-  // Exact bottom-row order: menu, Alternate Dimensions, flexible space,
-  // minimized private-chat avatars, then the People panel toggle.
-  const roomOptions=mcGetById("roomMenu"), dimensions=mcGetById("openParallelSplits");
+  // Keep the room menu, minimized private-chat avatars, and People panel toggle compactly aligned.
+  const roomOptions=mcGetById("roomMenu");
   let spacer=mcGetById("mainChatMinimizedSpacer");
   if(!spacer){spacer=document.createElement("div");spacer.id="mainChatMinimizedSpacer";spacer.setAttribute("aria-hidden","true");}
   const peopleToggle=mcGetById("openOnlinePanel");
   if(roomOptions&&roomOptions.parentNode!==mainDock)mainDock.appendChild(roomOptions);
-  if(dimensions&&dimensions.parentNode!==mainDock)mainDock.appendChild(dimensions);
   if(spacer.parentNode!==mainDock)mainDock.appendChild(spacer);
   if(peopleToggle&&peopleToggle.parentNode!==mainDock)mainDock.appendChild(peopleToggle);
 
@@ -1789,7 +1619,7 @@ function updateNav() {
 function renderSidebarRoomList(){
   const root=mcGetById("roomsNavList");
   if(!root)return;
-  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
+  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]));
   const roomItems=rooms.map(room=>{
     const active=String(state.currentRoom)===String(room.id);
     const locked=room.locked??!!room.passwordHash;
@@ -3387,14 +3217,13 @@ function sortRoomsForNavigation(input){
     return a.index-b.index;
   }).map(item=>item.room);
 }
-function isParallelSplitRoom(room){return !!(room&&(room.splitParentId!=null||String(room.category||"").toLowerCase()==="parallel"||String(room.name||"").trim().startsWith("⧉")));}
 
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
   const normalizedRoomRank=rankSystem.normalize(state.user?.rank);
   const canManagePins=["COOWNER","OWNER","DEVELOPER"].includes(normalizedRoomRank);
-  const allRooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
+  const allRooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]));
   const canViewHiddenRooms=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
   const hiddenRooms=allRooms.filter(room=>room.public===false);
   const hiddenToggle=mcGetById("hiddenRoomsToggle");
@@ -3544,7 +3373,7 @@ window.toggleRoomAccess=toggleRoomAccess;
 function renderRoomQuickNav() {
   const nav = mcGetById('roomQuickNav');
   if (!nav) return;
-  const rooms = sortRoomsForNavigation((Array.isArray(state.rooms) ? state.rooms : []).filter(room=>!isParallelSplitRoom(room)));
+  const rooms = sortRoomsForNavigation((Array.isArray(state.rooms) ? state.rooms : []));
   if (!rooms.length) {
     nav.innerHTML = '<span class="room-quick-empty">Loading rooms…</span>';
     return;
@@ -9234,7 +9063,6 @@ bootstrap();
 })();
 
 
-if(new URLSearchParams(location.search).get("parallelEmbed")==="1")startParallelEmbed();
 
 // Maleficent Chat moderation UI refresh: site-theme panels and in-chat notices.
 let mcMuteCountdownTimer=null;
