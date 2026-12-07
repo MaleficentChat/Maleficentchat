@@ -250,3 +250,68 @@
   #modal .mc-sticker-picker .mc-sticker-tabs{padding-left:8px!important;padding-right:8px!important}
   #modal .mc-sticker-picker .mc-sticker-tabs button{flex:1 0 auto!important;min-width:calc(25% - 5px)!important}
 }
+
+
+/* Compact, consistent horizontal rows in the user Actions drawer. */
+.profile-drawer.quick-action-menu{
+  padding:16px!important;
+  gap:6px!important;
+}
+.profile-drawer.quick-action-menu h2{
+  font-size:16px!important;
+  line-height:1.25!important;
+  margin:0 0 8px!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:46px!important;
+  padding:6px 10px!important;
+  box-sizing:border-box!important;
+  text-align:left!important;
+  font-size:13px!important;
+  line-height:1.25!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>span{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  font-size:19px!important;
+  line-height:1!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>b{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>small{
+  display:block!important;
+  flex:1 1 100%!important;
+  min-width:0!important;
+  margin:0!important;
+  font-size:10px!important;
+  line-height:1.2!important;
+  opacity:.72!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>i{
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+  font-size:15px!important;
+  line-height:1!important;
+}
+.profile-drawer.quick-action-menu .staff-points-action-row{gap:6px!important}
+.profile-drawer.quick-action-menu .staff-points-action-row>.mini{
+  min-width:34px!important;
+  min-height:34px!important;
+  padding:5px!important;
+  font-size:13px!important;
+}
