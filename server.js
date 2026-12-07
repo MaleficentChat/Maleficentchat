@@ -1360,7 +1360,9 @@ function ownerOnly(req,res,next){
 
 function developerOnly(req,res,next){
   const u=current(req);
-  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  const configuredOwner=String(DEFAULT_OWNER||"").trim().toLowerCase();
+  const authenticatedUsername=String(u?.username||"").trim().toLowerCase();
+  if(!u || !configuredOwner || authenticatedUsername!==configuredOwner || rankSystem.normalize(u.rank)!=="DEVELOPER"){
     return res.status(403).json({error:"Permanent Developer account only"});
   }
   next();
