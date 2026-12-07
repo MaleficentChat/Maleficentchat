@@ -3562,10 +3562,13 @@ async function joinRoom(id, options = {}) {
 
     mcGetById("announcement").textContent = room.announcement || "";
     mcGetById("announcement").classList.toggle("hidden", !room.announcement);
-    await loadRoomAnnouncements(id);
-
-   const data =
-  await api(`/api/rooms/${id}/messages?limit=30`);
+    // Announcements and chat history are independent reads after the room
+    // access token is saved. Fetch them together instead of serially waiting
+    // through two network round trips before showing the chat.
+    const [,data]=await Promise.all([
+      loadRoomAnnouncements(id),
+      api(`/api/rooms/${id}/messages?limit=30`)
+    ]);
 
 state.messages = data.messages || [];
 roomHistoryCursor=data.nextCursor||null;
