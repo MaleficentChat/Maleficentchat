@@ -286,7 +286,35 @@ function uploadWithProgress(url,options={}){
   });
 }
 
-async function api(url, opt = {}) {
+// Tiny in-memory cache for frequently repeated, read-only navigation data.
+// Any API mutation invalidates it; Socket.IO remains the real-time update path.
+const mcApiReadCache=new Map();
+const MC_API_READ_CACHE_MS=1000;
+function mcCloneApiValue(value){
+  try{return structuredClone(value);}catch{return JSON.parse(JSON.stringify(value));}
+}
+async function apiRequest(url, opt = {}) {
+  const requestMethod=String(opt.method||"GET").toUpperCase();
+  const requestUrl=String(url);
+  const cacheableRead=requestMethod==="GET"&&(
+    requestUrl==="/api/users"||
+    requestUrl==="/api/friends"||
+    requestUrl==="/api/rooms"||
+    requestUrl==="/api/dm/conversations"||
+    requestUrl==="/api/private-nicknames"||
+    /^\/api\/rooms\/[^/?#]+\/staff$/.test(requestUrl)
+  );
+  const tokenForCache=safeStorage.getItem("mc_token")||"";
+  const roomMatchForCache=requestUrl.match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
+  let roomTokenForCache=roomMatchForCache?(window.__mcRoomJoinTokens?.[String(roomMatchForCache[1])]||""):"";
+  if(roomMatchForCache){try{const savedRoomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(savedRoomAccess?.roomId??"")===String(roomMatchForCache[1])&&savedRoomAccess?.joinToken)roomTokenForCache=savedRoomAccess.joinToken;}catch{}}
+  const cacheKey=cacheableRead?requestUrl+"|"+tokenForCache+"|"+roomTokenForCache:"";
+  if(requestMethod!=="GET")mcApiReadCache.clear();
+  if(cacheableRead){
+    const cached=mcApiReadCache.get(cacheKey);
+    if(cached&&Date.now()-cached.savedAt<MC_API_READ_CACHE_MS)return mcCloneApiValue(cached.value);
+    if(cached)mcApiReadCache.delete(cacheKey);
+  }
   const headers = { ...(opt.headers || {}) };
 
   // GET/HEAD requests have no body, so omit Content-Type rather than sending
@@ -362,7 +390,32 @@ async function api(url, opt = {}) {
     throw err;
   }
 
+  if(cacheableRead){
+    mcApiReadCache.set(cacheKey,{savedAt:Date.now(),value:mcCloneApiValue(body)});
+    if(mcApiReadCache.size>40){
+      const oldest=mcApiReadCache.keys().next().value;
+      if(oldest)mcApiReadCache.delete(oldest);
+    }
+  }
   return body;
+}
+
+// Share identical concurrent GETs across panels, counters and navigation.
+// Each caller receives its own object copy so UI code cannot mutate another
+// caller's response. Mutations continue through apiRequest and invalidate cache.
+const mcApiInFlightReads=new Map();
+function api(url,opt={}){
+  const method=String(opt.method||"GET").toUpperCase();
+  if(method!=="GET")return apiRequest(url,opt);
+  const target=String(url),token=safeStorage.getItem("mc_token")||"";
+  const roomMatch=target.match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
+  const roomToken=roomMatch?(window.__mcRoomJoinTokens?.[String(roomMatch[1])]||""):"";
+  const key=target+"|"+token+"|"+roomToken+"|"+JSON.stringify(opt.headers||{});
+  const pending=mcApiInFlightReads.get(key);
+  if(pending)return pending.then(mcCloneApiValue);
+  const request=apiRequest(url,opt).finally(()=>mcApiInFlightReads.delete(key));
+  mcApiInFlightReads.set(key,request);
+  return request.then(mcCloneApiValue);
 }
 
 let notificationWorkerError="";
@@ -642,24 +695,20 @@ const MC_USERNAME_EFFECTS=[
  {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
-function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
+function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=(root=document)=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||""),nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name",nameNodes=[];if(root?.nodeType===1&&root.matches?.(nameSelector))nameNodes.push(root);if(root?.querySelectorAll)nameNodes.push(...root.querySelectorAll(nameSelector));nameNodes.forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});const targets=[];if(root?.nodeType===1&&root.matches?.(".mc-username-effect-target"))targets.push(root);if(root?.querySelectorAll)targets.push(...root.querySelectorAll(".mc-username-effect-target"));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor(root);};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
   const nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name";
   window.__mcUsernameEffectObserver=new MutationObserver(records=>{
-    let relevant=false;
+    const changedRoots=[];
     for(const record of records){
-      if(record.type==="attributes"){relevant=true;break;}
-      for(const node of record.addedNodes||[]){
-        if(node.nodeType!==1)continue;
-        if(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)){relevant=true;break;}
-      }
-      if(relevant)break;
+      if(record.type==="attributes"){if(record.target?.nodeType===1)changedRoots.push(record.target);continue;}
+      for(const node of record.addedNodes||[]){if(node.nodeType===1&&(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)))changedRoots.push(node);}
     }
-    // Most chat DOM changes are unrelated to usernames. Avoid a full-document
-    // scan for those mutations, and coalesce relevant updates to one frame.
-    if(relevant&&!window.__mcUsernameEffectFrame){
+    // Process only inserted/changed subtrees; scanning every chat message again
+    // made DOM work grow with the entire message history.
+    if(changedRoots.length&&!window.__mcUsernameEffectFrame){
       window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{
         window.__mcUsernameEffectFrame=0;
-        decorate();
+        for(const root of changedRoots)if(root.isConnected)decorate(root);
       });
     }
   });
@@ -918,6 +967,40 @@ function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);acti
 // for missed events, background suspension, and transient connection failures.
 let roomMessageSyncTimer=null;
 let roomMessageSyncInFlight=false;
+let roomHistoryCursor=null;
+let roomHistoryHasMore=false;
+let roomHistoryLoading=false;
+let roomHistoryScrollHandler=null;
+let roomHistoryRequestGeneration=0;
+let roomJoinRequestGeneration=0;
+function setupRoomHistoryPaging(){
+  const list=mcGetById("messages");if(!list)return;
+  if(roomHistoryScrollHandler)list.removeEventListener("scroll",roomHistoryScrollHandler);
+  roomHistoryScrollHandler=()=>{if(list.scrollTop<=48&&roomHistoryHasMore&&!roomHistoryLoading)loadOlderRoomMessages();};
+  list.addEventListener("scroll",roomHistoryScrollHandler,{passive:true});
+}
+async function loadOlderRoomMessages(){
+  const roomId=String(state.currentRoom||""),list=mcGetById("messages");
+  if(!roomId||!list||!roomHistoryHasMore||roomHistoryLoading||!roomHistoryCursor)return;
+  const requestGeneration=roomHistoryRequestGeneration;
+  roomHistoryLoading=true;
+  const oldHeight=list.scrollHeight,oldTop=list.scrollTop;
+  try{
+    const params=new URLSearchParams({limit:"30",before:String(roomHistoryCursor.createdAt),beforeId:String(roomHistoryCursor.id)});
+    const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?"+params.toString());
+    if(requestGeneration!==roomHistoryRequestGeneration||String(state.currentRoom)!==roomId||!Array.isArray(data.messages))return;
+    const older=data.messages;
+    const existing=new Set((state.messages||[]).map(m=>String(m.id)));
+    const fresh=older.filter(m=>!existing.has(String(m.id)));
+    const html=fresh.map(messageHTML).join("");
+    if(html)list.insertAdjacentHTML("afterbegin",html);
+    state.messages=[...fresh,...(state.messages||[])].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+    roomHistoryCursor=data.nextCursor||null;
+    roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
+    requestAnimationFrame(()=>{if(requestGeneration===roomHistoryRequestGeneration&&String(state.currentRoom)===roomId)list.scrollTop=oldTop+(list.scrollHeight-oldHeight);});
+  }catch(error){console.warn("Older room messages could not be loaded:",error?.message||error);}
+  finally{if(requestGeneration===roomHistoryRequestGeneration)roomHistoryLoading=false;}
+}
 let roomMessageSyncSignature="";
 let roomMessageSyncItemSignatures=new Map();
 let activeDMSyncTimer=null;
@@ -1105,11 +1188,13 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
         if(!syncHistory){resolve(true);return;}
         const roomId=String(state.currentRoom);
         try{
-          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages");
+          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit=30");
           if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
           state.messages=Array.isArray(data.messages)?data.messages:[];
+          roomHistoryCursor=data.nextCursor||null;
+          roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
           const list=mcGetById("messages");
-          if(list){list.innerHTML=state.messages.map(messageHTML).join("");list.scrollTop=list.scrollHeight;}
+          if(list){list.innerHTML=state.messages.map(messageHTML).join("");setupRoomHistoryPaging();list.scrollTop=list.scrollHeight;}
         }catch(error){
           console.warn("Room message resync failed:",error?.message||error);
         }
@@ -1264,8 +1349,17 @@ async function start() {
       }catch{renderRoomQuickNav();}
     },450);
     const onlinePanel=mcGetById("onlinePanel");
-    if(onlinePanel && !onlinePanel.classList.contains("hidden")) renderOnline(onlinePanelTab);
-    if(state.view==="users")loadUsers().catch(()=>{});
+    if((onlinePanel&&!onlinePanel.classList.contains("hidden"))||state.view==="users"){
+      // Presence can arrive in bursts as members connect, switch rooms or go
+      // offline. Debounce to one People refresh instead of one full API batch
+      // per socket event. loadUsers delegates to renderOnline, so call once.
+      clearTimeout(window.__mcPeoplePresenceTimer);
+      window.__mcPeoplePresenceTimer=setTimeout(()=>{
+        if((onlinePanel&&!onlinePanel.classList.contains("hidden"))||state.view==="users"){
+          renderOnline(onlinePanelTab).catch(()=>{});
+        }
+      },350);
+    }
   });
 
   state.socket.on("message", message => {
@@ -2190,6 +2284,55 @@ window.visualViewport?.addEventListener("resize",()=>{
   const dm=mcGetById("dmToolsDrawer");if(dm&&!dm.classList.contains("hidden"))positionChatTools(mcGetById("dmToolsToggle"),dm,"grid");
 });
 
+// Keep the mobile room viewport and composer aligned with Android's visible
+// viewport when the on-screen keyboard opens, closes, or pans the page.
+(function setupMobileKeyboardViewport(){
+  const root=document.documentElement;
+  const isMobile=()=>window.matchMedia("(max-width: 768px)").matches;
+  const messages=()=>mcGetById("messages");
+  let keepLatestOnResize=false;
+  let keyboardFocused=false;
+  const sync=()=>{
+    if(!isMobile()) {
+      root.style.removeProperty("--mc-visible-height");
+      root.style.removeProperty("--mc-keyboard-inset");
+      return;
+    }
+    const vv=window.visualViewport;
+    const visibleHeight=vv?.height||window.innerHeight;
+    const visibleTop=vv?.offsetTop||0;
+    const bottomInset=Math.max(0,window.innerHeight-(visibleTop+visibleHeight));
+    root.style.setProperty("--mc-visible-height",Math.round(visibleHeight+visibleTop)+"px");
+    root.style.setProperty("--mc-keyboard-inset",Math.round(bottomInset)+"px");
+    if(keyboardFocused&&keepLatestOnResize){
+      requestAnimationFrame(()=>{
+        const list=messages();
+        if(list)list.scrollTop=list.scrollHeight;
+      });
+    }
+  };
+  document.addEventListener("focusin",event=>{
+    if(!event.target?.matches?.("#message, #composer textarea, #composer input"))return;
+    keyboardFocused=true;
+    const list=messages();
+    keepLatestOnResize=!!list&&(list.scrollHeight-list.scrollTop-list.clientHeight<100);
+    sync();
+  });
+  document.addEventListener("focusout",event=>{
+    if(!event.target?.matches?.("#message, #composer textarea, #composer input"))return;
+    setTimeout(()=>{
+      const active=document.activeElement;
+      keyboardFocused=!!active?.matches?.("#message, #composer textarea, #composer input");
+      if(!keyboardFocused)keepLatestOnResize=false;
+      sync();
+    },0);
+  });
+  window.visualViewport?.addEventListener("resize",sync,{passive:true});
+  window.visualViewport?.addEventListener("scroll",sync,{passive:true});
+  window.addEventListener("resize",sync,{passive:true});
+  sync();
+})();
+
 // Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
 const roomFileInput=mcGetById("file");
 const roomAttachButton=mcGetById("attach");
@@ -2420,7 +2563,7 @@ function openUsernameStudio(targetUser=null){
  else {Object.assign(target,r.user||{});}
  closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
 }
-function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
+function applyUsernameColor(root=document){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||""),selector=".mc-name-color-target",targets=[];if(root?.nodeType===1&&root.matches?.(selector))targets.push(root);if(root?.querySelectorAll)targets.push(...root.querySelectorAll(selector));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 function closeModal() {
@@ -3450,6 +3593,11 @@ async function joinRoom(id, options = {}) {
 
   if (!room) return false;
   id=String(room.id);
+  const joinRequestGeneration=++roomJoinRequestGeneration;
+  // Stop an older-history request from the previous room as soon as a new
+  // room switch begins, not after its permission lookup has finished.
+  roomHistoryRequestGeneration++;
+  roomHistoryLoading=false;
   try {
     let password = "";
 
@@ -3467,6 +3615,7 @@ async function joinRoom(id, options = {}) {
       method: "POST",
       body: JSON.stringify({ password,joinToken:window.__mcRoomJoinTokens?.[id]||"",inviteToken:roomInvite?.roomId===id?roomInvite.inviteToken:"" })
     });
+    if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
 
     safeStorage.setItem('mc_room_join',JSON.stringify({roomId:String(id),joinToken:access.joinToken}));
     window.__mcRoomJoinTokens=window.__mcRoomJoinTokens||{};window.__mcRoomJoinTokens[String(id)]=access.joinToken;
@@ -3483,6 +3632,14 @@ async function joinRoom(id, options = {}) {
     }
 
     const staffInfo=await api(`/api/rooms/${encodeURIComponent(id)}/staff`).catch(()=>({myRole:'USER'}));
+    if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
+    roomHistoryRequestGeneration++;
+    roomHistoryCursor=null;
+    roomHistoryHasMore=false;
+    roomHistoryLoading=false;
+    const previousMessageList=mcGetById("messages");
+    if(previousMessageList&&roomHistoryScrollHandler)previousMessageList.removeEventListener("scroll",roomHistoryScrollHandler);
+    roomHistoryScrollHandler=null;
     state.currentRoom = id;
     const activeRoomTheme=state.rooms.find(r=>String(r.id)===String(id));applyRoomTheme();
     state.currentRoomRole=staffInfo.myRole||'USER';
@@ -3493,6 +3650,7 @@ async function joinRoom(id, options = {}) {
     if(state.socket?.connected){
       const roomSocket=state.socket;
       const socketJoined=await authenticateSocketAndJoinRoom(roomSocket,false).catch(error=>{console.warn("Room socket join failed:",error?.message||error);return false;});
+      if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
       if(!socketJoined)console.warn("Room socket subscription was not confirmed; reconnect recovery will retry.");
     }
 
@@ -3511,17 +3669,25 @@ async function joinRoom(id, options = {}) {
 
     mcGetById("announcement").textContent = room.announcement || "";
     mcGetById("announcement").classList.toggle("hidden", !room.announcement);
-    await loadRoomAnnouncements(id);
-
-   const data =
-  await api(`/api/rooms/${id}/messages`);
+    // Announcements and chat history are independent reads after the room
+    // access token is saved. Fetch them together instead of serially waiting
+    // through two network round trips before showing the chat.
+    const [,data]=await Promise.all([
+      loadRoomAnnouncements(id),
+      api(`/api/rooms/${id}/messages?limit=30`)
+    ]);
+    if(joinRequestGeneration!==roomJoinRequestGeneration||String(state.currentRoom)!==id)return false;
 
 state.messages = data.messages || [];
+roomHistoryCursor=data.nextCursor||null;
+roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
+roomHistoryLoading=false;
 
 mcGetById("messages").innerHTML =
   state.messages
     .map(messageHTML)
     .join("");
+setupRoomHistoryPaging();
 
     mcGetById("messages").scrollTop =
       mcGetById("messages").scrollHeight;
@@ -3542,6 +3708,11 @@ mcGetById("messages").innerHTML =
 
 let onlinePanelTab="users";
 let onlinePanelCache=[];
+let onlinePanelDataPromise=null;
+let onlinePanelDataCache=null;
+let onlinePanelDataFetchedAt=0;
+let onlinePanelDataRoomId="";
+let onlinePanelRenderGeneration=0;
 
 function statusEmoji(status){
   const icons={"Online":"🟢","Available":"🟢","Away":"🕒","Busy":"⛔","Do Not Disturb":"⛔","Working":"⚙️","Happy":"😊","Sad":"😔","Angry":"🔥","Listening to music":"🎧","Birthday":"🎂","Friendly":"💬","Watching video":"▶️","Eating":"🍜","Gaming":"🎮"};
@@ -3558,14 +3729,37 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
   onlinePanelTab=tab;
   try{
-    // Load independent panel data concurrently. Sequential requests made the
-    // People panel wait for users, room staff, and friends one after another.
+    // Reuse a very short-lived shared fetch when presence events or rapid
+    // panel taps request the same People data together. This keeps the panel
+    // fresh while preventing duplicate /users, /friends and /room-staff calls.
     const roomId=state.currentRoom?String(state.currentRoom):"";
-    const [data,roomStaff,friendsData]=await Promise.all([
-      api("/api/users"),
-      roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
-      api("/api/friends").catch(()=>({users:[]}))
-    ]);
+    const renderGeneration=++onlinePanelRenderGeneration;
+    const cacheFresh=onlinePanelDataCache&&onlinePanelDataRoomId===roomId&&Date.now()-onlinePanelDataFetchedAt<2500;
+    let panelData;
+    if(cacheFresh){
+      panelData=onlinePanelDataCache;
+    }else if(onlinePanelDataPromise&&onlinePanelDataRoomId===roomId){
+      panelData=await onlinePanelDataPromise;
+    }else{
+      onlinePanelDataRoomId=roomId;
+      let request;
+      request=Promise.all([
+        api("/api/users"),
+        roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
+        api("/api/friends").catch(()=>({users:[]}))
+      ]).then(([data,roomStaff,friendsData])=>{
+        const result={data,roomStaff,friendsData};
+        if(onlinePanelDataRoomId===roomId&&onlinePanelDataPromise===request){
+          onlinePanelDataCache=result;
+          onlinePanelDataFetchedAt=Date.now();
+        }
+        return result;
+      }).finally(()=>{if(onlinePanelDataPromise===request)onlinePanelDataPromise=null;});
+      onlinePanelDataPromise=request;
+      panelData=await request;
+    }
+    if(renderGeneration!==onlinePanelRenderGeneration||onlinePanelTab!==tab)return;
+    const {data,roomStaff,friendsData}=panelData;
     onlinePanelCache=data.users||[];
     // Room roles are only badges in the user list; global ranks remain the
     // authority for message headers and the rest of the site.
@@ -4469,7 +4663,6 @@ async function togglePresenceMode(mode){
     closeModal();
     toast((enable?"Enabled ":"Disabled ")+({ghost:"👻 Ghost Mode",dead:"💀 Dead Mode",invisible:"😈 Invisible Mode"}[mode])+".");
     updateNav();
-    await loadUsers().catch(()=>{});
     await renderOnline(onlinePanelTab).catch(()=>{});
   }catch(error){toast(error.message||"Could not update presence mode.");}
 }
@@ -5070,7 +5263,7 @@ async function toggleInvisibleMode(event){
     const result=await api("/api/me/invisible",{method:"POST",body:JSON.stringify({enabled})});
     state.user.invisible=!!result.invisible;
     toast(state.user.invisible?"Invisible mode enabled. Staff can still see you.":"Invisible mode disabled.");
-    await Promise.all([loadUsers().catch(()=>{}),renderOnline(onlinePanelTab).catch(()=>{})]);
+    await renderOnline(onlinePanelTab).catch(()=>{});
   }catch(error){toast(error.message||"Could not change invisible mode.");}
 }
 

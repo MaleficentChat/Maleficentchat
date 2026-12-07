@@ -475,14 +475,10 @@ async function loadState(defaultState) {
   // does not occupy the entire default PostgreSQL pool at once.
   const [
     { rows: roomRows },
-    { rows: roomAnnouncementRows },
-    { rows: messageRows },
-    { rows: dmRows }
+    { rows: roomAnnouncementRows }
   ] = await Promise.all([
     pool.query(`SELECT * FROM rooms ORDER BY created_at,id`),
-    pool.query(`SELECT id,room_id,user_id,text,created_at FROM room_announcements ORDER BY created_at DESC,id DESC`),
-    pool.query(`SELECT data FROM room_messages ORDER BY created_at`),
-    pool.query(`SELECT data FROM private_messages ORDER BY created_at`)
+    pool.query(`SELECT id,room_id,user_id,text,created_at FROM room_announcements ORDER BY created_at DESC,id DESC`)
   ]);
   const [
     { rows: giftRows },
@@ -526,9 +522,12 @@ async function loadState(defaultState) {
     banner:r.banner||"", inviteToken:r.invite_token||""
   }));
 
-  state.messages = messageRows.map(r=>r.data).filter(Boolean);
-
-  state.privateMessages = dmRows.map(r=>r.data).filter(Boolean);
+  // Chat history remains durable in PostgreSQL and is fetched by room/conversation
+  // when requested. Do not hydrate the complete history into RAM during startup.
+  // These bounded compatibility caches hold only messages created or touched
+  // during this process; no persisted history is removed.
+  state.messages = [];
+  state.privateMessages = [];
 
   const usersById = new Map(state.users.map(user => [String(user.id), user]));
   for (const gift of giftRows) {

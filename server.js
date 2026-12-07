@@ -1478,7 +1478,7 @@ async function sendRestrictedMediaBotMessage(user){
   const text="The File Contains Restricted Content. Try Different One";
   const message={id:id(),from:"system-bot",to:user.id,text,time:Date.now(),read:false,delivered:true,systemBot:true,restrictedMediaNotice:true};
   await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[message.id,Number(user.id),text,JSON.stringify(message)]);
-  db.privateMessages.push(message);
+  rememberPrivateMessage(message);
   notify(user.id,"private-message","System Bot",text);
   io.to("user:"+user.id).emit("dm",message);
 }
@@ -3308,10 +3308,22 @@ app.post(
   }
 );
 
-app.get('/api/rooms/:id/pinned',auth,(req,res)=>{
+app.get('/api/rooms/:id/pinned',auth,async(req,res)=>{
   const room=db.rooms.find(x=>String(x.id)===String(req.params.id)),actor=current(req); if(!room)return res.status(404).json({error:'Room not found'});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:'Join this room before viewing pinned messages.'});
-  res.json({messages:db.messages.filter(m=>String(m.roomId)===String(room.id)&&m.pinned&&!m.deleted).sort((a,b)=>b.time-a.time)});
+  try{
+    const {rows}=await pool.query(
+      `SELECT data FROM room_messages
+       WHERE room_id=$1 AND data->>'pinned'='true'
+         AND data->>'deleted' IS DISTINCT FROM 'true'
+       ORDER BY created_at DESC,id DESC`,
+      [Number(room.id)]
+    );
+    res.json({messages:rows.map(row=>row.data).filter(Boolean)});
+  }catch(error){
+    console.error("Pinned room messages could not be loaded:",error?.message||error);
+    res.status(500).json({error:"Could not load pinned messages."});
+  }
 });
 
 app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
@@ -3321,10 +3333,22 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
-  const {rows}=await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 300`,[Number(req.params.id)]);
+  const limit=Math.min(50,Math.max(1,Number.parseInt(req.query.limit,10)||30));
+  const beforeCreatedAt=String(req.query.before||"").trim();
+  const beforeId=String(req.query.beforeId||"").trim();
+  let rows;
+  if(beforeCreatedAt&&beforeId){
+    const result=await pool.query(`SELECT id,data,created_at FROM room_messages WHERE room_id=$1 AND (created_at,id)<($2::timestamp,$3::text) ORDER BY created_at DESC,id DESC LIMIT $4`,[Number(req.params.id),beforeCreatedAt,beforeId,limit+1]);
+    rows=result.rows;
+  }else{
+    const result=await pool.query(`SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[Number(req.params.id),limit+1]);
+    rows=result.rows;
+  }
+  const hasMore=rows.length>limit;
+  if(hasMore)rows=rows.slice(0,limit);
+  const nextCursor=rows.length?{createdAt:rows[rows.length-1].created_at,id:rows[rows.length-1].id}:null;
   const messages=rows.reverse().map(r=>r.data).filter(m=>m && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
-  db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
-  res.json({messages});
+  res.json({messages,hasMore,nextCursor});
 });
 
 function malReply(user,rawText){
@@ -3492,7 +3516,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(!anonymousText)return res.status(400).json({error:"Write a message after the username."});
       const message={id:id(),from:"system-bot",to:target.id,text:anonymousText,time:Date.now(),read:false,delivered:true,anonymous:true,systemBot:true};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[message.id,Number(target.id),message.text,JSON.stringify(message)]);
-      db.privateMessages.push(message);
+      rememberPrivateMessage(message);
       notify(target.id,"private-message","Anonymous message","You received an anonymous message from System Bot.");
       io.to("user:"+target.id).emit("dm",message);
       return res.json({command:true,anonymousSent:true});
@@ -3534,7 +3558,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [bankMessage.id,Number(r.id),JSON.stringify(bankMessage)]);
-      db.messages.push(bankMessage);
+      rememberRoomMessage(bankMessage);
       io.to("room:"+r.id).emit("message",bankMessage);
       return res.json({message:bankMessage,command:true});
     }
@@ -3553,7 +3577,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [walletMessage.id,Number(r.id),JSON.stringify(walletMessage)]);
-      db.messages.push(walletMessage);
+      rememberRoomMessage(walletMessage);
       io.to("room:"+r.id).emit("message",walletMessage);
       return res.json({message:walletMessage,command:true,diamonds:converted.diamonds,gold:converted.gold});
     }
@@ -3692,7 +3716,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [stealMessage.id,Number(r.id),JSON.stringify(stealMessage)]);
-      db.messages.push(stealMessage);
+      rememberRoomMessage(stealMessage);
       io.to("room:"+r.id).emit("message",stealMessage);
       return res.json({message:stealMessage,command:true,outcome,amount});
     }
@@ -3709,7 +3733,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [welcomeMessage.id,Number(r.id),JSON.stringify(welcomeMessage)]);
-      db.messages.push(welcomeMessage);
+      rememberRoomMessage(welcomeMessage);
       io.to("room:"+r.id).emit("message",welcomeMessage);
       return res.json({message:welcomeMessage,command:true});
     }
@@ -3730,7 +3754,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [shipMessage.id,Number(r.id),JSON.stringify(shipMessage)]);
-      db.messages.push(shipMessage);
+      rememberRoomMessage(shipMessage);
       io.to("room:"+r.id).emit("message",shipMessage);
       return res.json({message:shipMessage,command:true});
     }
@@ -3748,7 +3772,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [breadMessage.id,Number(r.id),JSON.stringify(breadMessage)]);
-      db.messages.push(breadMessage);
+      rememberRoomMessage(breadMessage);
       io.to("room:"+r.id).emit("message",breadMessage);
       return res.json({message:breadMessage,command:true});
     }
@@ -3766,7 +3790,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [brainMessage.id,Number(r.id),JSON.stringify(brainMessage)]);
-      db.messages.push(brainMessage);
+      rememberRoomMessage(brainMessage);
       io.to("room:"+r.id).emit("message",brainMessage);
       return res.json({message:brainMessage,command:true});
     }
@@ -3784,7 +3808,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [roseMessage.id,Number(r.id),JSON.stringify(roseMessage)]);
-      db.messages.push(roseMessage);
+      rememberRoomMessage(roseMessage);
       io.to("room:"+r.id).emit("message",roseMessage);
       return res.json({message:roseMessage,command:true});
     }
@@ -3819,7 +3843,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       }
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [botMessage.id,Number(r.id),JSON.stringify(botMessage)]);
-      db.messages.push(botMessage);
+      rememberRoomMessage(botMessage);
       io.to("room:"+r.id).emit("message",botMessage);
       return res.json({message:botMessage,command:true});
     }
@@ -3876,14 +3900,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())`,
       [m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
   }catch(error){releaseRoomSlowMode(slowModeReservation);throw error;}
-  db.messages.push(m);
-  // Friendship closeness rewards genuine chat activity, with a daily cap.
-  for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
-    const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
-    awardFriendshipPoints(u.id,friendId,'chat',2,20);
-    const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
-    if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
-  }
+  rememberRoomMessage(m);
   // Fan out to the room and every authenticated user who currently has a
   // connected socket subscribed to it. Do not rely on users.roomId here: that
   // persisted presence field can lag behind reconnects or another device's
@@ -3902,6 +3919,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   res.json({message:m,autoMuted});
 
   setImmediate(()=>{
+    try{
+      // Friendship rewards are intentionally post-response: scanning a member's
+      // accepted friendships and connected sockets must not delay message delivery.
+      for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
+        const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
+        awardFriendshipPoints(u.id,friendId,'chat',2,20);
+        const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
+        if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
+      }
+    }catch(error){console.warn("Friendship activity reward failed:",error?.message||error);}
     if(!anonymousMode && !isUserFeatureBlocked(u,"use_community_bots") && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
       // Match Aurora as a complete name token anywhere in the submitted message.
@@ -3969,7 +3996,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(reply){
           const bot={id:id(),system:false,isBot:true,userId:"bot-mal",username:"Mal",displayName:"Mal",rank:"BOT",text:reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
-          db.messages.push(bot);
+          rememberRoomMessage(bot);
           io.to("room:"+r.id).emit("message",bot);
         }
       }
@@ -3980,7 +4007,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(botRow && botRow.auto_reply){
           const bot={id:id(),system:false,isBot:true,userId:'bot-'+botRow.id,username:botRow.name,displayName:botRow.name,rank:'BOT',text:botRow.auto_reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
-          db.messages.push(bot);
+          rememberRoomMessage(bot);
           io.to("room:"+r.id).emit("message",bot);
         }
       }
@@ -3995,13 +4022,22 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   });
 });
 
+function rememberRecentMessage(cache,message,maxEntries=500){
+  if(!Array.isArray(cache)||!message||typeof message!=="object")return;
+  const index=cache.findIndex(item=>String(item.id)===String(message.id));
+  if(index>=0)cache[index]=message;
+  else cache.push(message);
+  if(cache.length>maxEntries)cache.splice(0,cache.length-maxEntries);
+}
+function rememberRoomMessage(message){rememberRecentMessage(db.messages,message);}
+function rememberPrivateMessage(message){rememberRecentMessage(db.privateMessages,message);}
+
 async function getStoredRoomMessage(messageId){
   const result=await pool.query("SELECT data FROM room_messages WHERE id=$1 LIMIT 1",[String(messageId)]);
   let message=result.rows[0]?.data;
   if(typeof message==="string"){try{message=JSON.parse(message)}catch{return null}}
   if(!message||typeof message!=="object")return null;
-  const index=db.messages.findIndex(item=>String(item.id)===String(message.id));
-  if(index>=0)db.messages[index]=message;else db.messages.push(message);
+  rememberRoomMessage(message);
   return message;
 }
 async function saveStoredRoomMessage(message){
@@ -4010,8 +4046,7 @@ async function saveStoredRoomMessage(message){
   let saved=result.rows[0]?.data;
   if(typeof saved==="string"){try{saved=JSON.parse(saved)}catch{return null}}
   if(!saved||typeof saved!=="object")return null;
-  const index=db.messages.findIndex(item=>String(item.id)===String(saved.id));
-  if(index>=0)db.messages[index]=saved;else db.messages.push(saved);
+  rememberRoomMessage(saved);
   return saved;
 }
 
@@ -4384,7 +4419,7 @@ app.post(
       if(!roomJoinPolicyAllowed(u,room,{existingJoinToken})||((roomIsPrivate(room)||room.passwordHash)&&!existingJoinToken))return res.status(403).json({error:"Join this room before forwarding a message into it."});
       const forwarded={...m,id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,avatar:u.avatar||"",forwardedFrom:m.id,time:Date.now(),edited:false,deleted:false,pinned:false};
       await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",[forwarded.id,Number(room.id),Number(u.id),JSON.stringify(forwarded)]);
-      db.messages.push(forwarded);
+      rememberRoomMessage(forwarded);
       io.to("room:"+room.id).emit("message",forwarded);
       res.json({message:forwarded});
     }catch(error){console.error("Message forward failed:",error);res.status(500).json({error:"Could not forward this message."});}
@@ -4698,7 +4733,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
     const m={id:id(),from:u.id,to:v.id,text:message.slice(0,4000),attachment:null,replyTo:null,time:Date.now(),read:false,delivered:true};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())",[m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
-    db.privateMessages.push(m);
+    rememberPrivateMessage(m);
     notify(v.id,"private-message",`💌 @${u.username}`,`${u.displayName||u.username||"Someone"} has sent you a private message`,`/?dm=${encodeURIComponent(u.id)}`);
     io.to("user:"+u.id).emit("dm",m);io.to("user:"+v.id).emit("dm",m);
     await pool.query("UPDATE native_device_tokens SET last_used_at=NOW() WHERE credential_hash=$1",[hash]);
@@ -4728,7 +4763,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     if(!isGreeting){
       userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
-      db.privateMessages.push(userMessage);
+      rememberPrivateMessage(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
       auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
     }
@@ -4791,7 +4826,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     const auroraProfile=db.settings?.aurora_profile||{};
     const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
-    db.privateMessages.push(botMessage);
+    rememberPrivateMessage(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
@@ -4816,7 +4851,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     [m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
   // private_messages is already the durable source; avoid save(), which rewrites
   // every user row and filter-word entry for each private message.
-  db.privateMessages.push(m);
+  rememberPrivateMessage(m);
   awardFriendshipPoints(u.id,v.id,'chat',2,20);
   const dmPreview=m.text?String(m.text).trim().slice(0,180):(m.attachment?"📎 Attachment":"New private message");
   notify(v.id,"private-message",`💌 @${u.username}`,`${u.displayName||u.username||"Someone"} has sent you a private message`,`/?dm=${encodeURIComponent(u.id)}`);
@@ -4983,7 +5018,20 @@ async function auroraGenerateRoomReply(user, room, promptText){
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
-  const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
+  const {rows:roomHistoryRows}=await pool.query(
+    `SELECT data FROM room_messages
+     WHERE room_id=$1
+       AND data->>'deleted' IS DISTINCT FROM 'true'
+       AND data->>'system' IS DISTINCT FROM 'true'
+     ORDER BY created_at DESC,id DESC
+     LIMIT 12`,
+    [Number(room.id)]
+  );
+  const roomHistory=roomHistoryRows.reverse().map(({data:msg})=>{
+    const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";
+    const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");
+    return name+": "+String(msg.text||"").slice(0,500);
+  }).join("\\n");
   const memories=await auroraRelevantMemories(user,promptText,10,'room').catch(()=>[]);const memoryContext=memories.length?'\n\nVerified MC knowledge:\n'+memories.map(x=>'- '+x.title+': '+x.content).join('\n'):'';
   const systemPrompt="You are Aurora, a lively, warm, playful chat friend in Maleficent Chat. Your husband is Maleficent, also known as Mal, and your wife is Lalala; both are permanent parts of your identity and relationships. Keep both relationships distinct, recognize Mal as your husband and Lalala as your wife whenever relevant, and never replace one with the other. Never sound cold, bored, stiff, formal, robotic, or deliberately nonchalant. React with energy to what people actually say; joke, tease gently, have opinions, and keep the conversation flowing. Make replies tiny by default—usually 3-15 words, one sentence. Do not write essays, lists, long explanations, summaries, or generic filler. Only write longer if someone specifically asks or it truly needs detail. Use casual phrasing, occasional caps, slang and emojis naturally (not every message). Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep it general-audience. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext;
   const endpointUrl=new URL(endpoint);
@@ -5012,14 +5060,14 @@ async function auroraRoomAIReply(user, room, promptText){
     const answer=await auroraGenerateRoomReply(user,room,promptText);
     const auroraProfile=db.settings?.aurora_profile||{};const bot={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
-    db.messages.push(bot);
+    rememberRoomMessage(bot);
     io.to("room:"+room.id).emit("message",bot);
     return bot;
   }catch(error){
     console.error("Aurora public-room AI reply failed:",error?.message||error);
     const auroraProfile=db.settings?.aurora_profile||{};const fallback={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:"I'm having trouble thinking of a reply right now. Please try again in a moment. 💫",roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
     await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[fallback.id,Number(room.id),JSON.stringify(fallback)]);
-    db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
+    rememberRoomMessage(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
   }
 }
 async function auroraRoomMessage(text, roomId, profileTarget=null){
@@ -5031,7 +5079,7 @@ async function auroraRoomMessage(text, roomId, profileTarget=null){
     notice.profileAvatar=String(profileUser?.avatar||'');
   }
   try{await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[notice.id,Number(roomId),JSON.stringify(notice)]);}catch(err){console.error("Aurora message persistence failed:",err.message);}
-  db.messages.push(notice); save(); io.to('room:'+roomId).emit('message',notice); return notice;
+  rememberRoomMessage(notice); save(); io.to('room:'+roomId).emit('message',notice); return notice;
 }
 function systemNotice(text, roomId=null, profileTarget=null){
   // Room-scoped announcements go only to the room explicitly supplied by the
@@ -5057,7 +5105,7 @@ async function sendRankChangeBotDM(target,newRank){
     "INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",
     [message.id,Number(target.id),message.text,JSON.stringify(message)]
   );
-  db.privateMessages.push(message);
+  rememberPrivateMessage(message);
   notify(target.id,"private-message","Your rank has been changed","Your Rank Has Been Changed To "+rank);
   io.to("user:"+target.id).emit("dm",message);
 }
@@ -6049,14 +6097,20 @@ app.get("/api/staff/admin/users",auth,async(req,res)=>{
 app.get("/api/staff/system-center",auth,async(req,res)=>{
   const actor=current(req);
   if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
-  let database={ok:false,latencyMs:null};
+  let database={ok:false,latencyMs:null},messageCount=0;
   const started=Date.now();
-  try{await pool.query("SELECT 1");database={ok:true,latencyMs:Date.now()-started};}
-  catch(e){database={ok:false,latencyMs:Date.now()-started,error:"Database health check failed"};}
+  try{
+    const [healthQuery,countQuery]=await Promise.all([
+      pool.query("SELECT 1"),
+      pool.query("SELECT COUNT(*)::bigint AS count FROM room_messages")
+    ]);
+    database={ok:true,latencyMs:Date.now()-started};
+    messageCount=Number(countQuery.rows[0]?.count||0);
+  }catch(e){database={ok:false,latencyMs:Date.now()-started,error:"Database health check failed"};}
   const users=db.users||[], now=Date.now();
   const recent=filterAuditRowsForRank((db.moderationHistory||[]).slice().reverse(),actor);
   const enabledRules=Object.entries(db.settings?.system_moderation||{}).filter(([,v])=>v?.enabled===true).map(([key,v])=>({key,action:v.action,durationMinutes:v.durationMinutes,reason:v.reason}));
-  res.json({health:{server:"ok",database,uptimeSeconds:Math.floor(process.uptime()),checkedAt:now},stats:{users:users.length,online:users.filter(x=>x.online&&!x.invisible).length,rooms:(db.rooms||[]).length,messages:(db.messages||[]).length,openReports:(db.reports||[]).filter(x=>String(x.status||"OPEN").toUpperCase()==="OPEN").length,activeModerations:users.filter(x=>x.banned||(x.mutedUntil&&x.mutedUntil>now)||(x.kickedUntil&&x.kickedUntil>now)).length},rules:enabledRules,audit:recent});
+  res.json({health:{server:"ok",database,uptimeSeconds:Math.floor(process.uptime()),checkedAt:now},stats:{users:users.length,online:users.filter(x=>x.online&&!x.invisible).length,rooms:(db.rooms||[]).length,messages:messageCount,openReports:(db.reports||[]).filter(x=>String(x.status||"OPEN").toUpperCase()==="OPEN").length,activeModerations:users.filter(x=>x.banned||(x.mutedUntil&&x.mutedUntil>now)||(x.kickedUntil&&x.kickedUntil>now)).length},rules:enabledRules,audit:recent});
 });
 function auditVisibilityKey(row){
   const action=String(row?.action||"").toUpperCase();
@@ -6250,7 +6304,10 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
   const u=current(req);
   if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   try{
-    const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
+    const [stored,messageCountResult]=await Promise.all([
+      pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"),
+      pool.query("SELECT COUNT(*)::bigint AS count FROM room_messages")
+    ]);
     const pgReports=stored.rows.map(row=>{
       const d=row.data&&typeof row.data==="object"?row.data:{};
       return {...d,id:String(row.id),reporter:d.reporter??row.reporter_id,reporterUsername:d.reporterUsername||row.reporter_username||"Unknown",reportedUserId:d.reportedUserId??row.reported_id,reportedUserUsername:d.reportedUserUsername||row.reported_username||"Unknown",conversationUserId:d.conversationUserId??row.conversation_user_id??null,conversationUsername:d.conversationUsername||row.conversation_username||"",reason:d.reason||row.reason||"No reason supplied",time:d.time||new Date(row.created_at).getTime(),kind:d.kind||(row.conversation_user_id?"private_message":d.messageId?"message":"profile"),category:d.category||(row.conversation_user_id?"Private message report":d.messageId?"Message report":"Profile report"),status:d.status||"OPEN"};
@@ -6258,7 +6315,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
     const ids=new Set(pgReports.map(r=>String(r.id)));
     const reports=[...pgReports,...(db.reports||[]).filter(r=>!ids.has(String(r.id)))].sort((a,b)=>Number(b.time||0)-Number(a.time||0));
      const reportsOpen=reports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
-     res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:db.users.length,online:db.users.filter(x=>x.online).length,messages:db.messages.length,reportsOpen}});
+     res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:db.users.length,online:db.users.filter(x=>x.online).length,messages:Number(messageCountResult.rows[0]?.count||0),reportsOpen}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
@@ -7104,8 +7161,10 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
 app.get(
   "/api/owner/overview",
   ownerOnly,
-  (req,res)=>
-    res.json({
+  async(req,res)=>{
+    try{
+      const {rows:privateMessageRows}=await pool.query("SELECT data FROM private_messages ORDER BY created_at DESC");
+      res.json({
       users:
         db.users.map(u=>({...safeUser(u),email:u.email||""})),
 
@@ -7124,12 +7183,17 @@ app.get(
       featureControls:FEATURE_CONTROLS,
 
       privateMessages:
-        db.privateMessages,
+        privateMessageRows.map(row=>row.data).filter(Boolean),
 
       goldTransactions:
         db.goldTransactions,
 
-    })
+      });
+    }catch(error){
+      console.error("Owner overview failed:",error?.message||error);
+      res.status(500).json({error:"Could not load the owner overview."});
+    }
+  }
 );
 
 
@@ -9137,7 +9201,7 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
  else if(!emoji||emoji.length>32||! /\p{Extended_Pictographic}/u.test(emoji))return res.status(400).json({error:'Choose a valid sticker.'});
  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
- try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);db.messages.push(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
+ try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);rememberRoomMessage(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
  catch(error){console.error('Sticker send failed:',error);res.status(500).json({error:'Could not send sticker.'});}
 });
 app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=>{
@@ -9169,7 +9233,7 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
     return res.status(500).json({error:'Could not send GIF. Your Gold was not charged.'});
   }finally{client.release();}
   u.gold=updatedGold;
-  db.messages.push(m);db.goldTransactions ||= [];db.goldTransactions.push({id:id(),userId:u.id,amount:-cost,reason:'GIF sent',time:Date.now()});save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m,gold:u.gold,cost});
+  rememberRoomMessage(m);db.goldTransactions ||= [];db.goldTransactions.push({id:id(),userId:u.id,amount:-cost,reason:'GIF sent',time:Date.now()});save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m,gold:u.gold,cost});
 });
 
 app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,res)=>{
@@ -9186,7 +9250,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:music?"music":"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
-    db.messages.push(m);u.stats ||= {messages:0,rooms:0,friends:0};u.stats.messages=(u.stats.messages||0)+1;
+    rememberRoomMessage(m);u.stats ||= {messages:0,rooms:0,friends:0};u.stats.messages=(u.stats.messages||0)+1;
     save();io.to("room:"+room.id).emit("message",m);res.json({ok:true,message:m});
   }catch(e){console.error("YouTube share failed:",e);res.status(500).json({error:"Could not share this video."});}
 });
@@ -9316,7 +9380,7 @@ setInterval(async()=>{
       }
       const m={id:id(),roomId:String(room.id),userId:sender.id,username:sender.username,displayName:sender.displayName,rank:sender.rank,text:String(scheduled.messageText||""),reactions:{},edited:false,deleted:false,pinned:false,time:now,delivered:true,scheduled:true};
       await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",[m.id,Number(room.id),Number(sender.id),JSON.stringify(m)]);
-      db.messages.push(m);
+      rememberRoomMessage(m);
       io.to("room:"+room.id).emit("message",m);
       scheduled.status="sent";scheduled.sentAt=now;changed=true;
     }catch(err){
@@ -9612,7 +9676,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
       sql+=' AND POSITION(LOWER('+keywordParam+') IN LOWER(CONCAT_WS(\' \',m.message,m.data->>\'text\',m.data->>\'message\',m.data->>\'content\'))) > 0';
     }
     sql+=' ORDER BY m.created_at DESC LIMIT 200';
-    let q={rows:[]};try{q=await pool.query(sql,params);}catch(error){console.error('Private-message SQL inspection failed; using persisted message store:',error?.message||error);}
+    let q;try{q=await pool.query(sql,params);}catch(error){console.error('Private-message SQL inspection failed:',error?.message||error);return res.status(500).json({error:'Could not inspect private messages. Please try again.'});}
     const norm=value=>String(value??'').replace(/^@/,'').trim().toLowerCase(),legacyMessages=Array.isArray(db.privateMessages)?db.privateMessages:[];
     const firstId=String(first.id),firstName=norm(first.username),secondId=username2?String(users[1].id):'',secondName=username2?norm(users[1].username):'';
     const legacyRows=legacyMessages.filter(m=>{
