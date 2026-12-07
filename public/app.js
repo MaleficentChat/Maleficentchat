@@ -2284,6 +2284,55 @@ window.visualViewport?.addEventListener("resize",()=>{
   const dm=mcGetById("dmToolsDrawer");if(dm&&!dm.classList.contains("hidden"))positionChatTools(mcGetById("dmToolsToggle"),dm,"grid");
 });
 
+// Keep the mobile room viewport and composer aligned with Android's visible
+// viewport when the on-screen keyboard opens, closes, or pans the page.
+(function setupMobileKeyboardViewport(){
+  const root=document.documentElement;
+  const isMobile=()=>window.matchMedia("(max-width: 768px)").matches;
+  const messages=()=>mcGetById("messages");
+  let keepLatestOnResize=false;
+  let keyboardFocused=false;
+  const sync=()=>{
+    if(!isMobile()) {
+      root.style.removeProperty("--mc-visible-height");
+      root.style.removeProperty("--mc-keyboard-inset");
+      return;
+    }
+    const vv=window.visualViewport;
+    const visibleHeight=vv?.height||window.innerHeight;
+    const visibleTop=vv?.offsetTop||0;
+    const bottomInset=Math.max(0,window.innerHeight-(visibleTop+visibleHeight));
+    root.style.setProperty("--mc-visible-height",Math.round(visibleHeight+visibleTop)+"px");
+    root.style.setProperty("--mc-keyboard-inset",Math.round(bottomInset)+"px");
+    if(keyboardFocused&&keepLatestOnResize){
+      requestAnimationFrame(()=>{
+        const list=messages();
+        if(list)list.scrollTop=list.scrollHeight;
+      });
+    }
+  };
+  document.addEventListener("focusin",event=>{
+    if(!event.target?.matches?.("#message, #composer textarea, #composer input"))return;
+    keyboardFocused=true;
+    const list=messages();
+    keepLatestOnResize=!!list&&(list.scrollHeight-list.scrollTop-list.clientHeight<100);
+    sync();
+  });
+  document.addEventListener("focusout",event=>{
+    if(!event.target?.matches?.("#message, #composer textarea, #composer input"))return;
+    setTimeout(()=>{
+      const active=document.activeElement;
+      keyboardFocused=!!active?.matches?.("#message, #composer textarea, #composer input");
+      if(!keyboardFocused)keepLatestOnResize=false;
+      sync();
+    },0);
+  });
+  window.visualViewport?.addEventListener("resize",sync,{passive:true});
+  window.visualViewport?.addEventListener("scroll",sync,{passive:true});
+  window.addEventListener("resize",sync,{passive:true});
+  sync();
+})();
+
 // Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
 const roomFileInput=mcGetById("file");
 const roomAttachButton=mcGetById("attach");
