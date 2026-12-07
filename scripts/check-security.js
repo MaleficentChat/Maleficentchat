@@ -147,13 +147,8 @@ assert.ok(
   "a valid signed client token must be resolved before a possibly stale cookie session"
 );
 
-const doodle = fs.readFileSync("public/doodle-studio.js", "utf8");
-assert.match(doodle, /doodleStudioSave["']?\)?\.onclick=saveDoodle/,
-  "Doodle Studio save button must be wired to its save handler");
-assert.match(doodle, /doodleStudioShare["']?\)?\.onclick=shareToChat/,
-  "Doodle Studio send button must be wired to its chat-share handler");
-assert.match(doodle, /status\(["']Saved to your private gallery\.?["']\)[\s\S]*?await loadGallery\(\)/,
-  "saving a doodle must refresh the saved gallery immediately");
+// Doodle Studio is not part of this rollback baseline; do not run static checks
+// against its retired public module path.
 
 const staffNoteReadStart = server.indexOf("app.get('/api/admin/profile-note/:userId'");
 const staffNoteReadEnd = server.indexOf("\n", staffNoteReadStart);
@@ -197,8 +192,7 @@ const roomListStart = server.indexOf('app.get("/api/rooms",auth,async(req,res)=>
 const roomListEnd = server.indexOf("function roomAgeAllowed(", roomListStart);
 assert.ok(roomListStart >= 0 && roomListEnd > roomListStart, "room directory route must exist");
 const roomListRoute = server.slice(roomListStart, roomListEnd);
-assert.doesNotMatch(roomListRoute, /DELETE\s+FROM\s+(?:rooms|room_messages)/i,
-  "loading the room directory must not delete rooms or messages");
+assert.doesNotMatch(roomListRoute, /DELETE\s+FROM\s+(?:rooms|room_messages)/i,  "loading the room directory must not delete rooms or messages");
 assert.doesNotMatch(roomListRoute, /UPDATE\s+room_messages\s+SET\s+room_id/i,
   "loading the room directory must not migrate message history between rooms");
 assert.doesNotMatch(server, /Chill Zone|unwantedRoom/i,
@@ -397,8 +391,7 @@ const slowModeContext = {
   Date,
   Number,
   Math,
-  hasRank: () => false,
-  roomOwnerOrGlobal: () => false,
+  hasRank: () => false,  roomOwnerOrGlobal: () => false,
   roomRoleLevel: () => 0
 };
 vm.runInNewContext(`${server.slice(slowModeStart, slowModeEnd + 2)}\nglobalThis.reserveRoomSlowMode=reserveRoomSlowMode; globalThis.releaseRoomSlowMode=releaseRoomSlowMode;`, slowModeContext);
@@ -597,8 +590,7 @@ assert.ok(database.includes("admin_logs_created_idx")&&database.includes("report
 assert.ok(database.includes("wall_comments_post_created_idx")&&database.includes("wall_post_reactions_post_emoji_idx"),"social-feed comment and reaction queries must have supporting indexes");
 assert.match(mediaValidation, /detectMediaMime[\s\S]*validateMediaFile/,
   "upload validation must inspect actual file signatures");
-assert.doesNotMatch(mediaValidation, /image\/svg\+xml|image\/svg/,
-  "SVG must not be included in accepted uploaded media");
+assert.doesNotMatch(mediaValidation, /image\/svg\+xml|image\/svg/,  "SVG must not be included in accepted uploaded media");
 
 assert.ok(indexHtml.includes('id="onlineUsers"') && !activeClient.includes('$("userSearch").oninput'),
   "the retired Users search binding must not crash startup when the People panel is used");
@@ -797,8 +789,7 @@ assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settin
 assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,"invalid later entries must not leave partial permission changes active");
 const wallStart=server.indexOf("app.patch('/api/owner/feature-permissions/:key'");
 const wallEnd=server.indexOf("\n});",wallStart);
-assert.ok(wallStart>=0&&wallEnd>wallStart,"owner feature-permission route must exist");
-assert.match(server.slice(wallStart,wallEnd),/stagedFeatureGrants=\{\.\.\.\(db\.settings\.feature_grants\|\|\{\}\)\}/,"wall-posting grant changes must be staged");
+assert.ok(wallStart>=0&&wallEnd>wallStart,"owner feature-permission route must exist");assert.match(server.slice(wallStart,wallEnd),/stagedFeatureGrants=\{\.\.\.\(db\.settings\.feature_grants\|\|\{\}\)\}/,"wall-posting grant changes must be staged");
 assert.match(server.slice(wallStart,wallEnd),/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"wall-posting grants update live state only after persistence");
 const ownerSettingsStart=server.indexOf("app.post('/api/settings/save',ownerOnly");
 const ownerSettingsEnd=server.indexOf("\n});",ownerSettingsStart);
@@ -997,8 +988,7 @@ const registrationEnd=server.indexOf('\n  }\n);',registrationStart);
 assert.ok(registrationStart>=0&&registrationEnd>registrationStart,"registration endpoint must exist");
 const registrationRoute=server.slice(registrationStart,registrationEnd);
 assert.ok(registrationRoute.includes("registrationAttemptsByIp.get(registrationIp)"),"registration endpoint must count attempts by client IP");
-assert.ok(registrationRoute.includes("attemptLimit=10")&&registrationRoute.includes("attemptWindow=15*60*1000"),"registration endpoint must enforce ten attempts per 15-minute window");
-assert.ok(registrationRoute.includes("res.status(429)")&&registrationRoute.includes("Retry-After"),"registration throttling must return 429 with Retry-After");
+assert.ok(registrationRoute.includes("attemptLimit=10")&&registrationRoute.includes("attemptWindow=15*60*1000"),"registration endpoint must enforce ten attempts per 15-minute window");assert.ok(registrationRoute.includes("res.status(429)")&&registrationRoute.includes("Retry-After"),"registration throttling must return 429 with Retry-After");
 assert.ok(registrationRoute.includes("registrationAttemptsByIp.size>5000")&&registrationRoute.includes("while(registrationAttemptsByIp.size>5000)"),"registration attempt tracking must have a hard memory bound");
 console.log("Registration attempt throttling regression checks passed.");
 
