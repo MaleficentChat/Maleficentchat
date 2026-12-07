@@ -713,12 +713,14 @@
 @keyframes mcFeatherFloat{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(-35deg)}12%{opacity:.9}30%{transform:translate3d(24px,30vh,0) rotate(65deg)}55%{transform:translate3d(-28px,58vh,0) rotate(165deg)}78%{transform:translate3d(20px,84vh,0) rotate(265deg)}100%{opacity:0;transform:translate3d(-12px,112vh,0) rotate(360deg)}}
 @keyframes mcLeafFall{0%{opacity:0;transform:translate3d(0,-6vh,0) rotate(-18deg) scale(.82)}10%{opacity:.96}24%{transform:translate3d(34px,22vh,0) rotate(105deg) scale(1)}46%{transform:translate3d(-28px,47vh,0) rotate(225deg) scale(.94)}68%{transform:translate3d(38px,73vh,0) rotate(345deg) scale(1.04)}86%{opacity:.9;transform:translate3d(-22px,94vh,0) rotate(465deg) scale(.9)}100%{opacity:0;transform:translate3d(12px,114vh,0) rotate(570deg) scale(.78)}}
 #snowEffectBtn.is-active{border-color:rgba(239,177,75,.8)!important;background:rgba(199,132,42,.17)!important}
-#mcEffectPicker{position:fixed;z-index:30;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(300px,calc(100vw - 28px));padding:10px;border:1px solid rgba(180,195,220,.24);border-radius:14px;background:rgba(16,25,42,.97);box-shadow:0 12px 34px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+#mcEffectPicker{position:fixed;z-index:10020;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:min(360px,calc(100vw - 24px));max-height:min(390px,calc(100dvh - 112px));overflow-y:auto;padding:12px;border:1px solid rgba(120,177,224,.42);border-radius:17px;background:linear-gradient(145deg,rgba(17,43,70,.985),rgba(8,22,39,.99));box-shadow:0 16px 38px rgba(0,0,0,.46),0 0 16px rgba(76,151,215,.12);backdrop-filter:blur(16px)}
 #mcEffectPicker.is-open{display:grid}
-#mcEffectPicker button{min-height:54px;border:1px solid rgba(180,195,220,.16);border-radius:10px;background:rgba(255,255,255,.055);color:inherit;font:inherit;font-size:12px}
-#mcEffectPicker button[aria-pressed=true]{border-color:#d8ad60;background:rgba(216,173,96,.17)}
-#mcEffectPicker button span{display:block;font-size:20px;margin-bottom:3px}
-#mcEffectPicker .mc-effect-price{display:block;font-size:10px;opacity:.72;margin-top:3px}
+#mcEffectPicker button{min-height:72px;padding:8px 4px;border:1px solid rgba(142,183,218,.2);border-radius:12px;background:rgba(255,255,255,.055);color:#edf6ff;font:inherit;font-size:13px;line-height:1.2}
+#mcEffectPicker button[aria-pressed=true]{border-color:#e5bd70;background:rgba(216,173,96,.19);box-shadow:inset 0 0 0 1px rgba(229,189,112,.12)}
+#mcEffectPicker button span{display:block;font-size:26px;line-height:1.25;margin-bottom:5px}
+#mcEffectPicker .mc-effect-price{display:block;font-size:11px;opacity:.78;margin-top:5px}
+#mcEffectPicker button[data-effect="off"]{border-color:rgba(223,179,104,.3);background:rgba(255,255,255,.08);font-weight:650}
+@media(max-width:420px){#mcEffectPicker{width:min(360px,calc(100vw - 24px));gap:7px;padding:10px}#mcEffectPicker button{min-height:68px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#mcSnowEffectLayer .mc-particle{animation:none!important;display:none!important}.mc-particle-butterfly .mc-sprite{animation:none!important}}
 
 .mc-insect-picker{max-height:min(72vh,620px);overflow:auto}
