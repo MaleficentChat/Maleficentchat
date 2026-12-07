@@ -14824,3 +14824,72 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #onlineUsers .people-presence-status i{display:inline-block!important;width:7px!important;height:7px!important;flex:0 0 7px!important;border-radius:50%!important;background:#9299a5!important;box-shadow:0 0 0 2px rgba(146,153,165,.14)!important}
 #onlineUsers .people-presence-status.is-online i{background:#35c879!important;box-shadow:0 0 0 2px rgba(53,200,121,.16)!important}
 #onlineUsers .people-presence-status.is-offline{color:var(--muted)!important}
+
+
+/* Main-chat sticker picker: keep the complete panel inside the viewport on mobile. */
+#modal:has(#modalBody .mc-sticker-picker){
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker)>.modal-card{
+  position:relative!important;
+  inset:auto!important;
+  float:none!important;
+  flex:0 1 440px!important;
+  width:min(440px,100%)!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+  height:auto!important;
+  min-width:0!important;
+  margin:auto!important;
+  padding:12px!important;
+  overflow:hidden!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) #modalBody{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 72px)!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-picker{
+  width:100%!important;
+  max-width:100%!important;
+  max-height:inherit!important;
+  min-width:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-content{
+  width:100%!important;
+  max-width:100%!important;
+  max-height:min(52dvh,460px)!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-picker .mc-sticker-grid{
+  grid-template-columns:repeat(4,minmax(0,75px))!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+@media(max-width:380px){
+  #modal:has(#modalBody .mc-sticker-picker) .mc-sticker-picker .mc-sticker-grid{
+    grid-template-columns:repeat(3,minmax(0,75px))!important;
+  }
+}
