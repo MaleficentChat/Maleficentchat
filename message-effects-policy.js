@@ -5,9 +5,6 @@ const MESSAGE_EFFECTS=Object.freeze({
  stardust:Object.freeze({label:"Stardust",minRank:null}),
  frost:Object.freeze({label:"Frost",minRank:null}),
  "royal-shine":Object.freeze({label:"Royal Shine",minRank:"PREMIUM"}),
- "butterfly-trail":Object.freeze({label:"Butterfly Trail",minRank:"EMERALD"}),
- fireflies:Object.freeze({label:"Fireflies",minRank:"MOD"}),
- "shooting-stars":Object.freeze({label:"Shooting Stars",minRank:"ELITE"})
 });
 function canUseMessageEffect(effectId,rank,rankSystem){
  const effect=MESSAGE_EFFECTS[String(effectId||"")];
