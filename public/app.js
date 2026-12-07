@@ -918,6 +918,37 @@ function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);acti
 // for missed events, background suspension, and transient connection failures.
 let roomMessageSyncTimer=null;
 let roomMessageSyncInFlight=false;
+let roomHistoryCursor=null;
+let roomHistoryHasMore=false;
+let roomHistoryLoading=false;
+let roomHistoryScrollHandler=null;
+function setupRoomHistoryPaging(){
+  const list=mcGetById("messages");if(!list)return;
+  if(roomHistoryScrollHandler)list.removeEventListener("scroll",roomHistoryScrollHandler);
+  roomHistoryScrollHandler=()=>{if(list.scrollTop<=48&&roomHistoryHasMore&&!roomHistoryLoading)loadOlderRoomMessages();};
+  list.addEventListener("scroll",roomHistoryScrollHandler,{passive:true});
+}
+async function loadOlderRoomMessages(){
+  const roomId=String(state.currentRoom||""),list=mcGetById("messages");
+  if(!roomId||!list||!roomHistoryHasMore||roomHistoryLoading||!roomHistoryCursor)return;
+  roomHistoryLoading=true;
+  const oldHeight=list.scrollHeight,oldTop=list.scrollTop;
+  try{
+    const params=new URLSearchParams({limit:"30",before:String(roomHistoryCursor.createdAt),beforeId:String(roomHistoryCursor.id)});
+    const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?"+params.toString());
+    if(String(state.currentRoom)!==roomId||!Array.isArray(data.messages))return;
+    const older=data.messages;
+    const existing=new Set((state.messages||[]).map(m=>String(m.id)));
+    const fresh=older.filter(m=>!existing.has(String(m.id)));
+    const html=fresh.map(messageHTML).join("");
+    if(html)list.insertAdjacentHTML("afterbegin",html);
+    state.messages=[...fresh,...(state.messages||[])].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+    roomHistoryCursor=data.nextCursor||null;
+    roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
+    requestAnimationFrame(()=>{list.scrollTop=oldTop+(list.scrollHeight-oldHeight);});
+  }catch(error){console.warn("Older room messages could not be loaded:",error?.message||error);}
+  finally{roomHistoryLoading=false;}
+}
 let roomMessageSyncSignature="";
 let roomMessageSyncItemSignatures=new Map();
 let activeDMSyncTimer=null;
@@ -1105,11 +1136,13 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
         if(!syncHistory){resolve(true);return;}
         const roomId=String(state.currentRoom);
         try{
-          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages");
+          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit=30");
           if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
           state.messages=Array.isArray(data.messages)?data.messages:[];
+          roomHistoryCursor=data.nextCursor||null;
+          roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
           const list=mcGetById("messages");
-          if(list){list.innerHTML=state.messages.map(messageHTML).join("");list.scrollTop=list.scrollHeight;}
+          if(list){list.innerHTML=state.messages.map(messageHTML).join("");setupRoomHistoryPaging();list.scrollTop=list.scrollHeight;}
         }catch(error){
           console.warn("Room message resync failed:",error?.message||error);
         }
@@ -3514,14 +3547,18 @@ async function joinRoom(id, options = {}) {
     await loadRoomAnnouncements(id);
 
    const data =
-  await api(`/api/rooms/${id}/messages`);
+  await api(`/api/rooms/${id}/messages?limit=30`);
 
 state.messages = data.messages || [];
+roomHistoryCursor=data.nextCursor||null;
+roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
+roomHistoryLoading=false;
 
 mcGetById("messages").innerHTML =
   state.messages
     .map(messageHTML)
     .join("");
+setupRoomHistoryPaging();
 
     mcGetById("messages").scrollTop =
       mcGetById("messages").scrollHeight;
