@@ -1619,7 +1619,7 @@ function updateNav() {
 function renderSidebarRoomList(){
   const root=mcGetById("roomsNavList");
   if(!root)return;
-  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isLegacyDimensionRoom(room)));
+  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]));
   const roomItems=rooms.map(room=>{
     const active=String(state.currentRoom)===String(room.id);
     const locked=room.locked??!!room.passwordHash;
@@ -3217,7 +3217,6 @@ function sortRoomsForNavigation(input){
     return a.index-b.index;
   }).map(item=>item.room);
 }
-function isLegacyDimensionRoom(room){return !!(room&&(room.splitParentId!=null||String(room.category||"").toLowerCase()==="parallel"||String(room.name||"").trim().startsWith("⧉")));}
 
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
