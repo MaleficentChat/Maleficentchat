@@ -674,24 +674,20 @@ const MC_USERNAME_EFFECTS=[
  {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
-function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
+function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=(root=document)=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||""),nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name",nameNodes=[];if(root?.nodeType===1&&root.matches?.(nameSelector))nameNodes.push(root);if(root?.querySelectorAll)nameNodes.push(...root.querySelectorAll(nameSelector));nameNodes.forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});const targets=[];if(root?.nodeType===1&&root.matches?.(".mc-username-effect-target"))targets.push(root);if(root?.querySelectorAll)targets.push(...root.querySelectorAll(".mc-username-effect-target"));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor(root);};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
   const nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name";
   window.__mcUsernameEffectObserver=new MutationObserver(records=>{
-    let relevant=false;
+    const changedRoots=[];
     for(const record of records){
-      if(record.type==="attributes"){relevant=true;break;}
-      for(const node of record.addedNodes||[]){
-        if(node.nodeType!==1)continue;
-        if(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)){relevant=true;break;}
-      }
-      if(relevant)break;
+      if(record.type==="attributes"){if(record.target?.nodeType===1)changedRoots.push(record.target);continue;}
+      for(const node of record.addedNodes||[]){if(node.nodeType===1&&(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)))changedRoots.push(node);}
     }
-    // Most chat DOM changes are unrelated to usernames. Avoid a full-document
-    // scan for those mutations, and coalesce relevant updates to one frame.
-    if(relevant&&!window.__mcUsernameEffectFrame){
+    // Process only inserted/changed subtrees; scanning every chat message again
+    // made DOM work grow with the entire message history.
+    if(changedRoots.length&&!window.__mcUsernameEffectFrame){
       window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{
         window.__mcUsernameEffectFrame=0;
-        decorate();
+        for(const root of changedRoots)if(root.isConnected)decorate(root);
       });
     }
   });
@@ -2496,7 +2492,7 @@ function openUsernameStudio(targetUser=null){
  else {Object.assign(target,r.user||{});}
  closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
 }
-function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
+function applyUsernameColor(root=document){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||""),selector=".mc-name-color-target",targets=[];if(root?.nodeType===1&&root.matches?.(selector))targets.push(root);if(root?.querySelectorAll)targets.push(...root.querySelectorAll(selector));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 function closeModal() {
