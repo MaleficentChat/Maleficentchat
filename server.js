@@ -2673,7 +2673,7 @@ app.get(
       .map(socket=>String(socket.data?.userId||""))
       .filter(Boolean));
     res.json({
-      users:arr.map(u=>({...safeUser({...u,online:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{})}))
+      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{})}))
     });
   }
 );
