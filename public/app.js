@@ -124,7 +124,6 @@ let state = {
   currentRoom: null,
   returnRoomId: null,
   replyTo: null,
-  messageExpiry: 0,
 
   // Private-message quote
  dmReplyTo: null,
@@ -941,7 +940,6 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     merged.set(key,serverMessage?{...liveMessage,...serverMessage}:liveMessage);
   }
   const reconciled=[...merged.values()]
-    .filter(message=>!message.expiresAt||Number(message.expiresAt)>Date.now())
     .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
   const knownIds=new Set((Array.isArray(state.messages)?state.messages:[]).map(message=>String(message.id)));
   for(const message of reconciled){
@@ -953,7 +951,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   const previousMessages=new Map((Array.isArray(state.messages)?state.messages:[]).map(message=>[String(message.id),message]));
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -967,7 +965,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.expiresAt]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){
       existingNodes.delete(messageId);
@@ -1028,10 +1026,10 @@ async function refreshActiveDMMessageList(peerId){
   const changedIds=new Set();
   const signature=requestedPeer+":"+reconciled.map(m=>{
     const messageId=String(m.id);
-    const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data]);
+    const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.data]);
     messageSignatures.set(messageId,itemSignature);
     const previous=previousMessages.get(messageId);
-    const previousSignature=activeDMSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.message,previous.text,previous.edited,previous.deleted,previous.read,previous.reactions,previous.attachment,previous.expiresAt,previous.data]):null);
+    const previousSignature=activeDMSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.message,previous.text,previous.edited,previous.deleted,previous.read,previous.reactions,previous.attachment,previous.data]):null);
     if(previousSignature!==itemSignature)changedIds.add(messageId);
     return itemSignature;
   }).join("|");
@@ -4441,16 +4439,6 @@ function appendMessage(message) {
 
   mcGetById("messages").scrollTop =
     mcGetById("messages").scrollHeight;
-  if(message.expiresAt){
-    const remaining=Number(message.expiresAt)-Date.now();
-    if(remaining<=0){
-      document.querySelector(`[data-mid="${message.id}"]`)?.remove();
-    }else{
-      setTimeout(()=>{
-        document.querySelector(`[data-mid="${message.id}"]`)?.remove();
-      },Math.min(remaining,2147483647));
-    }
-  }
 }
 
 function canUsePresenceMode(mode){
