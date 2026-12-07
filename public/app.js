@@ -972,6 +972,7 @@ let roomHistoryHasMore=false;
 let roomHistoryLoading=false;
 let roomHistoryScrollHandler=null;
 let roomHistoryRequestGeneration=0;
+let roomJoinRequestGeneration=0;
 function setupRoomHistoryPaging(){
   const list=mcGetById("messages");if(!list)return;
   if(roomHistoryScrollHandler)list.removeEventListener("scroll",roomHistoryScrollHandler);
@@ -3543,6 +3544,11 @@ async function joinRoom(id, options = {}) {
 
   if (!room) return false;
   id=String(room.id);
+  const joinRequestGeneration=++roomJoinRequestGeneration;
+  // Stop an older-history request from the previous room as soon as a new
+  // room switch begins, not after its permission lookup has finished.
+  roomHistoryRequestGeneration++;
+  roomHistoryLoading=false;
   try {
     let password = "";
 
@@ -3560,6 +3566,7 @@ async function joinRoom(id, options = {}) {
       method: "POST",
       body: JSON.stringify({ password,joinToken:window.__mcRoomJoinTokens?.[id]||"",inviteToken:roomInvite?.roomId===id?roomInvite.inviteToken:"" })
     });
+    if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
 
     safeStorage.setItem('mc_room_join',JSON.stringify({roomId:String(id),joinToken:access.joinToken}));
     window.__mcRoomJoinTokens=window.__mcRoomJoinTokens||{};window.__mcRoomJoinTokens[String(id)]=access.joinToken;
@@ -3576,6 +3583,7 @@ async function joinRoom(id, options = {}) {
     }
 
     const staffInfo=await api(`/api/rooms/${encodeURIComponent(id)}/staff`).catch(()=>({myRole:'USER'}));
+    if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
     roomHistoryRequestGeneration++;
     roomHistoryCursor=null;
     roomHistoryHasMore=false;
@@ -3593,6 +3601,7 @@ async function joinRoom(id, options = {}) {
     if(state.socket?.connected){
       const roomSocket=state.socket;
       const socketJoined=await authenticateSocketAndJoinRoom(roomSocket,false).catch(error=>{console.warn("Room socket join failed:",error?.message||error);return false;});
+      if(joinRequestGeneration!==roomJoinRequestGeneration)return false;
       if(!socketJoined)console.warn("Room socket subscription was not confirmed; reconnect recovery will retry.");
     }
 
@@ -3618,6 +3627,7 @@ async function joinRoom(id, options = {}) {
       loadRoomAnnouncements(id),
       api(`/api/rooms/${id}/messages?limit=30`)
     ]);
+    if(joinRequestGeneration!==roomJoinRequestGeneration||String(state.currentRoom)!==id)return false;
 
 state.messages = data.messages || [];
 roomHistoryCursor=data.nextCursor||null;
