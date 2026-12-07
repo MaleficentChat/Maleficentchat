@@ -4091,7 +4091,7 @@ app.delete(
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
         attachment:m.attachment||null,deletedBy:u.username,deletedAt:Date.now()
       };
-      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null,stickerReactions:{},reactions:{}};
+      const updated={...m,deleted:true,deletedSnapshot,text:"",attachment:null,youtube:null,stickerEmoji:null,stickerMedia:null,gifUrl:null,type:null,replyTo:null,reactions:{}};
       const saved=await saveStoredRoomMessage(updated);
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       const attachmentUrl=String(deletedSnapshot.attachment?.url||"");
@@ -4133,72 +4133,6 @@ app.post(
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({message:saved});
     }catch(error){console.error("Room message reaction failed:",error);res.status(500).json({error:"Could not save the reaction."});}
-  }
-);
-
-app.post(
-  "/api/messages/:id/sticker-reaction",
-  auth,
-  featureAllowed("react_message"),
-  async(req,res)=>{
-    const u=current(req);
-    const stickerId=String(req.body?.stickerId||"").trim();
-    const starterStickerIds=new Set(Array.from({length:12},(_,i)=>"starter-"+String(i+1).padStart(2,"0")));
-    const packForSticker=(MC_STICKER_PACKS||[]).find(pack=>pack.stickers.includes(stickerId));
-    if(!starterStickerIds.has(stickerId)&&!packForSticker)return res.status(400).json({error:"Unsupported sticker."});
-    try{
-      if(packForSticker){
-        const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),packForSticker.id]);
-        if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});
-      }
-      const m=await getStoredRoomMessage(req.params.id);
-      if(!m)return res.status(404).json({error:"Message not found"});
-      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
-      if(!room)return res.status(404).json({error:"Room not found"});
-      if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(m.deleted)return res.status(400).json({error:"This message has been deleted."});
-      const userId=String(u.id);
-      const stickerReactions=m.stickerReactions&&typeof m.stickerReactions==="object"?Object.fromEntries(Object.entries(m.stickerReactions).map(([key,value])=>[key,Array.isArray(value)?value.map(String):[]])):{};
-      const alreadySelected=Array.isArray(stickerReactions[stickerId])&&stickerReactions[stickerId].includes(userId);
-      for(const key of Object.keys(stickerReactions)){
-        stickerReactions[key]=stickerReactions[key].filter(id=>id!==userId);
-        if(!stickerReactions[key].length)delete stickerReactions[key];
-      }
-      if(!alreadySelected)stickerReactions[stickerId]=[...(stickerReactions[stickerId]||[]),userId];
-      const saved=await saveStoredRoomMessage({...m,stickerReactions});
-      if(!saved)return res.status(404).json({error:"Message could not be saved."});
-      io.to("room:"+saved.roomId).emit("message:update",saved);
-      res.json({message:saved});
-    }catch(error){console.error("Room sticker reaction failed:",error);res.status(500).json({error:"Could not save the sticker reaction."});}
-  }
-);
-
-
-app.get(
-  "/api/messages/:id/sticker-reactions",
-  auth,
-  async(req,res)=>{
-    const u=current(req);
-    try{
-      const m=await getStoredRoomMessage(req.params.id);
-      if(!m)return res.status(404).json({error:"Message not found"});
-      const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
-      if(!room)return res.status(404).json({error:"Room not found"});
-      if(!requirePrivateRoomAccess(req,res,room,u))return;
-      const groups=Object.entries(m.stickerReactions||{}).map(([stickerId,ids])=>({
-        stickerId,
-        users:(Array.isArray(ids)?ids:[]).map(id=>db.users.find(person=>String(person.id)===String(id))).filter(Boolean).map(person=>({
-          id:String(person.id),
-          displayName:String(person.displayName||person.name||person.username||"Member"),
-          username:String(person.username||"")
-        }))
-      })).filter(group=>group.users.length);
-      res.set("Cache-Control","no-store");
-      res.json({groups});
-    }catch(error){
-      console.error("Sticker reaction list failed:",error);
-      res.status(500).json({error:"Could not load sticker reactions."});
-    }
   }
 );
 
@@ -6957,18 +6891,18 @@ const MC_STICKER_PACKS=[
  {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:true,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
  {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:true,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
 ];
-async function ensureStickerReactionShopSchema(){
+async function ensureStickerPackShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
  await pool.query("CREATE INDEX IF NOT EXISTS sticker_pack_ownership_user_idx ON sticker_pack_ownership(user_id)");
 }
-app.get("/api/sticker-reactions/shop",auth,async(req,res)=>{
+app.get("/api/sticker-packs/shop",auth,async(req,res)=>{
  const actor=current(req);
  const owned=await pool.query("SELECT pack_id,purchased_at FROM sticker_pack_ownership WHERE user_id=$1",[Number(actor.id)]);
  const ownedMap=new Map(owned.rows.map(row=>[row.pack_id,row.purchased_at]));
  res.set("Cache-Control","no-store");
  res.json({packs:MC_STICKER_PACKS.map(pack=>({...pack,owned:ownedMap.has(pack.id),purchasedAt:ownedMap.get(pack.id)||null})),diamonds:Number(actor.diamonds||0)});
 });
-app.post("/api/sticker-reactions/shop/purchase",auth,async(req,res)=>{
+app.post("/api/sticker-packs/shop/purchase",auth,async(req,res)=>{
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
  if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
@@ -9521,7 +9455,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
   try {
     await initDB();
     await ensureNameStickerSchema();
-    await ensureStickerReactionShopSchema();
+    await ensureStickerPackShopSchema();
     await ensureAccountDeletionSchema();
     await migrateExistingUploads();
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
