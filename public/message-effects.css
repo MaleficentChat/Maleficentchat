@@ -7,7 +7,7 @@
 .mc-message-effects-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 1px 4px}
 .mc-message-effects-head b{font-size:10px;letter-spacing:.01em}
 .mc-message-effects-head button{width:17px;height:17px;border:0;border-radius:6px;background:rgba(255,255,255,.07);color:#dcecff;font-size:14px;line-height:1;cursor:pointer}
-.mc-message-effects-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.mc-message-effects-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .mc-message-effect-option{position:relative;flex:0 0 auto!important;width:100%;aspect-ratio:1/1;height:auto!important;min-width:0;min-height:0!important;max-height:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 3px;border:1px solid rgba(120,158,191,.18);border-radius:7px;background:rgba(255,255,255,.035);color:#e7f2ff;cursor:pointer}
 .mc-message-effect-option.is-selected{border-color:rgba(240,199,116,.86);background:rgba(183,132,48,.13);box-shadow:inset 0 0 0 1px rgba(240,199,116,.12)}
 .mc-message-effect-option.is-locked{border-style:dashed;opacity:.68}
