@@ -3321,10 +3321,22 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
-  const {rows}=await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 300`,[Number(req.params.id)]);
+  const limit=Math.min(50,Math.max(1,Number.parseInt(req.query.limit,10)||30));
+  const beforeCreatedAt=String(req.query.before||"").trim();
+  const beforeId=String(req.query.beforeId||"").trim();
+  let rows;
+  if(beforeCreatedAt&&beforeId){
+    const result=await pool.query(`SELECT id,data,created_at FROM room_messages WHERE room_id=$1 AND (created_at,id)<($2::timestamp,$3::text) ORDER BY created_at DESC,id DESC LIMIT $4`,[Number(req.params.id),beforeCreatedAt,beforeId,limit+1]);
+    rows=result.rows;
+  }else{
+    const result=await pool.query(`SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[Number(req.params.id),limit+1]);
+    rows=result.rows;
+  }
+  const hasMore=rows.length>limit;
+  if(hasMore)rows=rows.slice(0,limit);
+  const nextCursor=rows.length?{createdAt:rows[rows.length-1].created_at,id:rows[rows.length-1].id}:null;
   const messages=rows.reverse().map(r=>r.data).filter(m=>m && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
-  db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
-  res.json({messages});
+  res.json({messages,hasMore,nextCursor});
 });
 
 function malReply(user,rawText){
