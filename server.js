@@ -4995,7 +4995,20 @@ async function auroraGenerateRoomReply(user, room, promptText){
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
-  const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
+  const {rows:roomHistoryRows}=await pool.query(
+    `SELECT data FROM room_messages
+     WHERE room_id=$1
+       AND data->>'deleted' IS DISTINCT FROM 'true'
+       AND data->>'system' IS DISTINCT FROM 'true'
+     ORDER BY created_at DESC,id DESC
+     LIMIT 12`,
+    [Number(room.id)]
+  );
+  const roomHistory=roomHistoryRows.reverse().map(({data:msg})=>{
+    const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";
+    const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");
+    return name+": "+String(msg.text||"").slice(0,500);
+  }).join("\\n");
   const memories=await auroraRelevantMemories(user,promptText,10,'room').catch(()=>[]);const memoryContext=memories.length?'\n\nVerified MC knowledge:\n'+memories.map(x=>'- '+x.title+': '+x.content).join('\n'):'';
   const systemPrompt="You are Aurora, a lively, warm, playful chat friend in Maleficent Chat. Your husband is Maleficent, also known as Mal, and your wife is Lalala; both are permanent parts of your identity and relationships. Keep both relationships distinct, recognize Mal as your husband and Lalala as your wife whenever relevant, and never replace one with the other. Never sound cold, bored, stiff, formal, robotic, or deliberately nonchalant. React with energy to what people actually say; joke, tease gently, have opinions, and keep the conversation flowing. Make replies tiny by default—usually 3-15 words, one sentence. Do not write essays, lists, long explanations, summaries, or generic filler. Only write longer if someone specifically asks or it truly needs detail. Use casual phrasing, occasional caps, slang and emojis naturally (not every message). Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep it general-audience. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext;
   const endpointUrl=new URL(endpoint);
