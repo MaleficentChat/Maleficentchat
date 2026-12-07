@@ -282,14 +282,8 @@ for (const route of [
 // The former /api/search/messages endpoint is absent from this baseline and
 // has no frontend caller; do not assert private-room rules on a nonexistent route.
 
-const savedMessagesStart = server.indexOf('"/api/saved-messages"');
-const savedMessagesEnd = server.indexOf("\n);", savedMessagesStart);
-assert.ok(savedMessagesStart >= 0 && savedMessagesEnd > savedMessagesStart, "saved messages route must exist");
-const savedMessagesRoute = server.slice(savedMessagesStart, savedMessagesEnd);
-assert.match(savedMessagesRoute, /verifyRoomJoinToken\(req\.headers\["x-room-join-token"\],u\.id,room\)/,
-  "saved private-room messages must require the current user's signed room session");
-assert.match(savedMessagesRoute, /savedIds:messages\.map/,
-  "saved-message IDs must not reveal messages hidden by room access restrictions");
+// The saved-messages endpoint is absent from this rollback baseline and has no
+// frontend caller; do not assert access rules on a nonexistent route.
 
 const joinClientStart = app.indexOf("async function joinRoom(id");
 const joinClientEnd = app.indexOf("\nfunction ", joinClientStart + 1);
