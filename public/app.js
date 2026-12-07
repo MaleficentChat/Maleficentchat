@@ -3638,8 +3638,10 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
         api("/api/friends").catch(()=>({users:[]}))
       ]).then(([data,roomStaff,friendsData])=>{
         const result={data,roomStaff,friendsData};
-        onlinePanelDataCache=result;
-        onlinePanelDataFetchedAt=Date.now();
+        if(onlinePanelDataRoomId===roomId&&onlinePanelDataPromise===request){
+          onlinePanelDataCache=result;
+          onlinePanelDataFetchedAt=Date.now();
+        }
         return result;
       }).finally(()=>{if(onlinePanelDataPromise===request)onlinePanelDataPromise=null;});
       onlinePanelDataPromise=request;
