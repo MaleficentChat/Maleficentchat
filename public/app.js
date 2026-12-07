@@ -2764,7 +2764,7 @@ function setupStickerPicker(gridId,peerId=null){
  sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});
  const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.map(item=>item.type==="webp"?'<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(item.value)+'" data-sticker-type="image/webp" data-sticker-title="Recent sticker"><img src="'+esc(item.value)+'" alt="Sticker" loading="lazy"></button>':'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
  const showCollections=async()=>{
-  if(collectionTab==="packs"&&!shopPacks.length){try{const data=await api("/api/sticker-reactions/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];}catch{}}
+  if(collectionTab==="packs"&&!shopPacks.length){try{const data=await api("/api/sticker-packs/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];}catch{}}
   grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">My Packs</button></div><div id="mcStickerCollectionGrid"></div>';
   const target=mcGetById("mcStickerCollectionGrid");if(!target)return;
   if(collectionTab!=="packs"){renderStickerTab(target,collectionTab,peerId,webpLimit);return;}
@@ -2810,7 +2810,7 @@ function setupStickerPicker(gridId,peerId=null){
  const showShop=async()=>{
   grid.innerHTML='<p class="muted mc-sticker-empty">Loading sticker collections…</p>';
   try{
-   const data=await api("/api/sticker-reactions/shop");
+   const data=await api("/api/sticker-packs/shop");
    shopPacks=Array.isArray(data.packs)?data.packs:[];
    if(state.user)state.user.diamonds=Number(data.diamonds||0);
    const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
@@ -2830,7 +2830,7 @@ function setupStickerPicker(gridId,peerId=null){
   if(buy){
    buy.disabled=true;
    try{
-    const data=await api("/api/sticker-reactions/shop/purchase",{method:"POST",body:JSON.stringify({packId:buy.dataset.packBuy})});
+    const data=await api("/api/sticker-packs/shop/purchase",{method:"POST",body:JSON.stringify({packId:buy.dataset.packBuy})});
     if(state.user)state.user.diamonds=Number(data.diamonds);
     shopPacks=shopPacks.map(pack=>pack.id===data.packId?{...pack,owned:true}:pack);
     const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();
@@ -3963,18 +3963,6 @@ function messageHTML(message) {
     }
   }
 
-  const stickerReactionData = message.stickerReactions && typeof message.stickerReactions === "object" ? message.stickerReactions : {};
-  const stickerReactionEntries = Object.entries(stickerReactionData)
-    .map(([stickerId, users]) => [stickerId, Array.isArray(users) ? users.map(String) : []])
-    .filter(([, users]) => users.length);
-  const visibleStickerReactions = stickerReactionEntries.slice(0, 5);
-  const stickerGlyphs = {"starter-01":"💖","starter-02":"👻","starter-03":"😂","starter-04":"🥺","starter-05":"🦋","starter-06":"✨","starter-07":"😡","starter-08":"🎉","starter-09":"🐱","starter-10":"🌸","starter-11":"💎","starter-12":"🪽"};
-  const reactions = stickerReactionEntries.length ? `
-    <div class="mc-sticker-reactions" data-sticker-reactions-for="${esc(message.id)}">
-      ${visibleStickerReactions.map(([stickerId, users]) => `<button class="mc-sticker-reaction ${users.includes(String(state.user?.id)) ? "is-own" : ""}" data-sticker-id=\"${esc(stickerId)}\" type="button" onclick="handleStickerReactionTap('${esc(message.id)}','${esc(stickerId)}')" aria-label="Sticker reaction, ${users.length} people"><span class="mc-sticker-glyph">${/^starter-\d{2}$/.test(stickerId) ? `<img src="/sticker-assets/${esc(stickerId)}.webp" alt="" loading="lazy">` : (stickerGlyphs[stickerId]||"✨")}</span><span class="mc-sticker-count">${users.length}</span></button>`).join("")}
-      ${stickerReactionEntries.length > 5 ? `<button class="mc-sticker-view-all" type="button" onclick="showStickerReactionList('${esc(message.id)}')">View all +${stickerReactionEntries.length-5}</button>` : ""}
-    </div>` : "";
-
   return `
     <div
       class="msg theirs ${message.userId===state.user?.id?"own-message":""}"
@@ -4078,7 +4066,7 @@ function messageHTML(message) {
         </div>
 
         <div class="reaction">
-          ${reactions}
+          
           <div class="reaction-picker hidden" id="reactionPicker-${esc(message.id)}">${['❤️','😂','😭','😮','🔥','👏','👍','👎','🥰','🎉'].map(e=>`<button type="button" onclick="reactMsg('${esc(message.id)}','${e}').finally(()=>toggleReactionPicker('${esc(message.id)}'))">${e}</button>`).join('')}</div>
         </div>
 
