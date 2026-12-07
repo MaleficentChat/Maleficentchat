@@ -3078,7 +3078,9 @@ async function openGifPicker(dmTarget=null){
       const heading=document.querySelector(".gif-picker h2");
       if(heading)heading.textContent=`GIFs · 🪙 ${state.gifCost} gold each`;
       const gifs=Array.isArray(d.results)?d.results:[];
-      const markup=gifs.map(g=>`<button type="button" class="gif-choice" data-gif-url="${esc(g.url)}" data-gif-preview="${esc(g.preview||g.url)}" data-gif-title="${esc(g.title||"GIF")}"><img src="${esc(g.preview||g.url)}" alt="" loading="lazy"><span>${esc(g.title||"GIF")}</span></button>`).join('');
+      const seenGifUrls=new Set(append?[...results.querySelectorAll("[data-gif-url]")].map(node=>String(node.dataset.gifUrl||"").split("?")[0]):[]);
+      const uniqueGifs=gifs.filter(g=>{const key=String(g?.url||"").split("?")[0];if(!key||seenGifUrls.has(key))return false;seenGifUrls.add(key);return true;});
+      const markup=uniqueGifs.map(g=>`<button type="button" class="gif-choice" data-gif-url="${esc(g.url)}" data-gif-preview="${esc(g.preview||g.url)}" data-gif-title="${esc(g.title||"GIF")}"><img src="${esc(g.preview||g.url)}" alt="" loading="lazy"><span>${esc(g.title||"GIF")}</span></button>`).join('');
       if(append)results.insertAdjacentHTML("beforeend",markup);
       else results.innerHTML=markup||'<p class="muted">No GIFs found. Try another search.</p>';
       nextOffset=Number(d.nextOffset??(offset+gifs.length));
