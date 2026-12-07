@@ -9270,8 +9270,12 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 
-/* Keyboard-aware mobile chat viewport: driven by visualViewport in app.js. */
+/* Keyboard-aware mobile chat viewport: keep every nested chat height in
+   the same visual-viewport coordinate system as the fixed composer. */
 @media(max-width:768px){
   .main{height:var(--mc-visible-height,100dvh)!important;}
+  .main > .view{height:calc(var(--mc-visible-height,100dvh) - 52px)!important;}
+  #viewRooms.chatting > .chat-wrap{height:100%!important;min-height:0;}
+  #viewRooms.chatting .chat-card{height:100%!important;min-height:0;}
   #viewRooms.chatting .composer{bottom:var(--mc-keyboard-inset,0px)!important;}
 }
