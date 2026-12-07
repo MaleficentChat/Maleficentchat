@@ -6,9 +6,7 @@ const EFFECTS=[
 {id:"stardust",name:"Stardust",icon:"✦",minRank:null},
 {id:"frost",name:"Frost",icon:"❄",minRank:null},
 {id:"royal-shine",name:"Royal Shine",icon:"♛",minRank:"PREMIUM"},
-{id:"butterfly-trail",name:"Butterfly Trail",icon:"🦋",minRank:"EMERALD"},
-{id:"fireflies",name:"Fireflies",icon:"✺",minRank:"MOD"},
-{id:"shooting-stars",name:"Shooting Stars",icon:"☄",minRank:"ELITE"}
+
 ];
 const ranks=window.MCRanks||{normalize:value=>String(value||"MEMBER").toUpperCase(),order:{},labels:{}};
 const storagePrefix="mc_message_effect_selected:";
