@@ -3,7 +3,6 @@
 const EFFECTS=[
 {id:"golden-shine",name:"Golden Shine",icon:"✧",minRank:null},
 {id:"emerald-aura",name:"Emerald Aura",icon:"◆",minRank:null},
-{id:"stardust",name:"Stardust",icon:"✦",minRank:null},
 {id:"frost",name:"Frost",icon:"❄",minRank:null},
 {id:"royal-shine",name:"Royal Shine",icon:"♛",minRank:"PREMIUM"},
 ];
