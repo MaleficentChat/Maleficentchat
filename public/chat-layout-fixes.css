@@ -45,7 +45,6 @@
 }
 #mainChatMinimizedDock>*{pointer-events:auto!important}
 #mainChatMinimizedDock #roomMenu,
-#mainChatMinimizedDock #openParallelSplits,
 #mainChatMinimizedDock #openOnlinePanel{
   display:inline-flex!important;
   align-items:center!important;
@@ -75,9 +74,6 @@
 #mainChatMinimizedDock #roomMenu:hover,
 #mainChatMinimizedDock #roomMenu:focus,
 #mainChatMinimizedDock #roomMenu:active,
-#mainChatMinimizedDock #openParallelSplits:hover,
-#mainChatMinimizedDock #openParallelSplits:focus,
-#mainChatMinimizedDock #openParallelSplits:active,
 #mainChatMinimizedDock #openOnlinePanel:hover,
 #mainChatMinimizedDock #openOnlinePanel:focus,
 #mainChatMinimizedDock #openOnlinePanel:active{
@@ -311,7 +307,6 @@
 
 /* Keep the bottom dock's reserved layout while hiding Main Chat actions in an open PM. */
 body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #roomMenu,
-body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openParallelSplits,
 body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnlinePanel{
   visibility:hidden!important;
   pointer-events:none!important;
