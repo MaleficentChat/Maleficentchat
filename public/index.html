@@ -744,7 +744,7 @@
     {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14],currency:"GOLD",price:500},
     {id:"leaves",name:"Falling leaves",icon:"🍂",cls:"leaf",count:18,chars:["leaf"],duration:[9,16],currency:"GOLD",price:500}
   ];
-  try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"butterflies":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
+  try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"snow":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
   function rand(a,b){return a+Math.random()*(b-a)}
   function syncLayer(){
     if(!layer||!messages.isConnected)return;
