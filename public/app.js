@@ -293,7 +293,7 @@ const MC_API_READ_CACHE_MS=1000;
 function mcCloneApiValue(value){
   try{return structuredClone(value);}catch{return JSON.parse(JSON.stringify(value));}
 }
-async function api(url, opt = {}) {
+async function apiRequest(url, opt = {}) {
   const requestMethod=String(opt.method||"GET").toUpperCase();
   const requestUrl=String(url);
   const cacheableRead=requestMethod==="GET"&&(
@@ -395,6 +395,24 @@ async function api(url, opt = {}) {
     }
   }
   return body;
+}
+
+// Share identical concurrent GETs across panels, counters and navigation.
+// Each caller receives its own object copy so UI code cannot mutate another
+// caller's response. Mutations continue through apiRequest and invalidate cache.
+const mcApiInFlightReads=new Map();
+function api(url,opt={}){
+  const method=String(opt.method||"GET").toUpperCase();
+  if(method!=="GET")return apiRequest(url,opt);
+  const target=String(url),token=safeStorage.getItem("mc_token")||"";
+  const roomMatch=target.match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
+  const roomToken=roomMatch?(window.__mcRoomJoinTokens?.[String(roomMatch[1])]||""):"";
+  const key=target+"|"+token+"|"+roomToken+"|"+JSON.stringify(opt.headers||{});
+  const pending=mcApiInFlightReads.get(key);
+  if(pending)return pending.then(mcCloneApiValue);
+  const request=apiRequest(url,opt).finally(()=>mcApiInFlightReads.delete(key));
+  mcApiInFlightReads.set(key,request);
+  return request.then(mcCloneApiValue);
 }
 
 let notificationWorkerError="";
