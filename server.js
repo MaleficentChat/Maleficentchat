@@ -3648,8 +3648,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const converted=await convertDiamonds(u,amount);
       if(!converted)return res.status(400).json({error:"You do not have enough Diamonds."});
       const walletMessage={
-        id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",walletCommand:true,walletCommandTitle:"CONVERSION SUCCESSFUL",
+        id:id(),roomId:String(r.id),userId:null,username:"Bot Bot",displayName:"Bot Bot",rank:"BOT",avatar:db.settings?.bot_bot_profile?.avatar||"",
+        system:false,isBot:true,bot:"Bot Bot",walletCommand:true,walletCommandTitle:"CONVERSION SUCCESSFUL",
         walletCommandDiamonds:amount,walletCommandGold:amount*100,
         text:u.username+" has converted "+amount.toLocaleString()+" "+(amount===1?"Diamond":"Diamonds")+" into "+(amount*100).toLocaleString()+" Gold.",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
