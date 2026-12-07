@@ -353,8 +353,6 @@ audio { max-width:280px; margin-top:7px; }
 .room-empty { min-height:240px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted); text-align:center; }
 .room-empty div { font-size:38px; }
 .room-empty b { color:var(--text); font-size:16px; }
-.search-result-head { display:flex; gap:10px; align-items:center; }
-.search-result-text { margin:12px 0; padding:12px; border-radius:10px; background:rgba(255, 255, 255, .035); white-space:pre-wrap; word-break:break-word; }
 .report-card { display:flex; gap:15px; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--border); }
 .report-main { min-width:0; flex:1; }
 .report-target { margin-top:6px; }
@@ -3066,14 +3064,12 @@ button,input,select,textarea { max-width:100%; }
   .main { margin:0!important; width:100%!important; padding-left:0!important; padding-right:0!important; }
   .view:not(.hidden) { margin:0!important; padding-left:0!important; padding-right:0!important; width:100%!important; max-width:100%!important; }
   .view > .topbar { margin:0!important; width:100%!important; padding:12px 14px!important; }
-  #viewFriends #friends, #viewSearch #searchForm, #viewSearch #searchResults,
+  #viewFriends #friends,
   #viewNews #news, #viewWall .wall-feed, #viewProfile #profile,
   #viewDms #dmList, #viewDms #dmSearchResults {
     width:100%!important; max-width:100%!important; margin-left:0!important; margin-right:0!important;
     padding-left:12px!important; padding-right:12px!important; box-sizing:border-box!important;
   }
-  #viewSearch .searchbar { display:flex; flex-wrap:wrap; gap:6px; }
-  #viewSearch .searchbar > * { min-width:0; flex:1 1 42%; }
   #viewFriends .topbar, #viewNews .topbar, #viewWall .topbar { padding-left:14px!important; padding-right:14px!important; }
   #viewRooms.chatting .online-panel,
   #viewRooms.chatting .online-panel.mobile-open {
@@ -3108,7 +3104,7 @@ button,input,select,textarea { max-width:100%; }
   .top-brand-copy b { font-size:16px!important; }
   .top-header-actions .top-icon { width:28px!important; min-width:28px!important; flex-basis:28px!important; font-size:15px!important; }
   .top-profile { width:30px!important; min-width:30px!important; }
-  #viewFriends #friends, #viewSearch #searchForm, #viewSearch #searchResults,
+  #viewFriends #friends,
   #viewNews #news, #viewWall .wall-feed, #viewProfile #profile { padding-left:8px!important;padding-right:8px!important; }
 }
 
