@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..",p),"utf8");
+const app=read("public/app.js");
+const server=read("server.js");
+const html=read("public/index.html");
+const css=read("public/sticker-picker.css");
+assert.doesNotMatch(app,/stickerReactions|handleStickerReactionTap|showStickerReactionList/,"Message rendering must not include sticker reactions");
+assert.doesNotMatch(server,/\/api\/messages\/:id\/sticker-reactions?/,"Sticker reaction APIs must be removed");
+assert.doesNotMatch(html,/sticker-reactions\.js|sticker-reactions\.css/,"Reaction picker assets must not be loaded");
+assert.match(html,/sticker-picker\.css/,"Normal sticker picker styles must remain loaded");
+assert.match(app,/\/api\/sticker-packs\/shop/,"Normal sticker pack shop must remain available");
+assert.match(server,/\/api\/sticker-packs\/shop/,"Normal sticker pack shop API must remain available");
+assert.match(css,/\.mc-sticker-picker\{/,"Normal sticker composer styling must remain");
+assert.match(css,/\.mc-sticker-grid\{/,"Normal sticker grid styling must remain");
+assert.doesNotMatch(css,/long-press|mc-sticker-reaction|mc-sticker-picker-simple/,"Reaction-only styles must be removed");
+console.log("Sticker reaction removal and ordinary sticker composer preservation passed.");
