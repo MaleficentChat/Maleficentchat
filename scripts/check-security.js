@@ -81,6 +81,7 @@ assert.match(server, /roomDelivery\.emit\("message",m\)/,
 assert.match(server, /io\.to\("user:"\+v\.id\)\.emit\("dm",m\)/,
   "private messages must be pushed to the recipient's authenticated Socket.IO room");
 const activeClient = fs.readFileSync("public/app.js", "utf8");
+const staffSpace = fs.readFileSync("public/staff-space.js", "utf8");
 const accountEditorStart = activeClient.indexOf("function openProfileEditMenu(targetUser=null){");
 const accountEditorEnd = activeClient.indexOf("function openAccountUploadMenu(targetUser=null){", accountEditorStart);
 assert.ok(accountEditorStart >= 0 && accountEditorEnd > accountEditorStart,
@@ -579,7 +580,7 @@ const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPo
 for(const id of developerNetworkHandlerIds){
   const singleQuoteNeedle="mcGetById('"+id+"')?.addEventListener(";
   const doubleQuoteNeedle='mcGetById("'+id+'")?.addEventListener(';
-  const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
+  const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(staffSpace.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
 
