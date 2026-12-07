@@ -368,10 +368,8 @@ const USER_BLOCKABLE_FEATURES = [
   {key:"edit_message",name:"Edit messages",category:"Messaging"},
   {key:"pin_message",name:"Pin messages",category:"Messaging"},
   {key:"schedule_message",name:"Schedule messages",category:"Messaging"},
-  {key:"expire_message",name:"Use expiring messages",category:"Messaging"},
   {key:"room_announcement",name:"Post room announcements",category:"Rooms"},
-  {key:"manage_clubs",name:"Use community clubs",category:"Community"},
-  {key:"manage_bots",name:"Use community bots",category:"AI"}
+  {key:"use_community_bots",name:"Use community bots as Aurora and Mal",category:"AI"}
 ];
 function featureBlockKey(key){
   const aliases={wall_post:"friend_wall_posting",friend_wall_post:"friend_wall_posting",publish_news:"news_posting",create_room:"create_rooms",youtube:"use_youtube",chat_upload:"chat_file_upload"};
@@ -3907,7 +3905,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   res.json({message:m,autoMuted});
 
   setImmediate(()=>{
-    if(!anonymousMode && db.settings?.aurora_controls?.mainChat!==false){
+    if(!anonymousMode && !isUserFeatureBlocked(u,"use_community_bots") && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
       // Match Aurora as a complete name token anywhere in the submitted message.
       // Use the persisted message text so detection matches exactly what was delivered.
@@ -4715,6 +4713,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const u=current(req);
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
+    if(isUserFeatureBlocked(u,"use_community_bots"))return res.status(403).json({error:"Community bots are disabled for your account by staff."});
     if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Aurora is currently unavailable."});
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
