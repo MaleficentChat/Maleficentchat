@@ -6981,7 +6981,6 @@ function openProfileEditMenu(targetUser=null){
   const botLabel=isBotBotTarget?'Bot Bot':'Mal Bot';
   const sections=isManagedBotTarget?[
     {id:'editUpload',icon:'📤',title:'Profile Picture',desc:'Upload or replace the bot avatar',show:true},
-    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:'Clear '+botLabel+'’s current profile photo',show:!!user.avatar},
     {id:'profileMusic',icon:'🎵',title:'Profile Music',desc:'Upload or remove profile music',show:true},
     {id:'editMalBotAbout',icon:'📝',title:'Bio',desc:'Edit '+botLabel+'’s profile bio',show:true}
   ]:[
