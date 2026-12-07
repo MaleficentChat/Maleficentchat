@@ -295,7 +295,7 @@
         <div id="typing" class="typing"></div>
         <form id="composer" class="composer" onsubmit="return false;">
           <button type="button" id="chatToolsToggle" class="chat-tools-toggle" aria-label="Open chat tools" aria-expanded="false">＋</button>
-          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button><button type="button" id="snowEffectBtn" aria-label="Snow Effect" aria-pressed="false"><span class="chat-tool-icon">🦋</span><span><b>Snow Effect</b></span></button></div>
+          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button><button type="button" id="snowEffectBtn" aria-label="Snow Effect" aria-pressed="false"><span class="chat-tool-icon">❄️</span><span><b>Snow Effect</b></span></button></div>
           <input id="message" maxlength="4000" placeholder="Write a message… Use @username to mention">
           <span id="fileName" class="composer-file-name" aria-live="polite"></span>
           <button type="button" id="roomVoiceBtn" class="composer-voice-btn" aria-label="Record voice note" title="Voice note">🎤</button>
@@ -719,14 +719,9 @@
   if(!button||!messages)return;
   var layer=null,picker=null,active="off",resizeObserver=null,selecting=false;
   var effects=[
-    {id:"butterflies",name:"Butterflies",icon:"🦋",cls:"butterfly",count:18,chars:["🦋"],duration:[9,14],currency:"DIAMONDS",price:20},
     {id:"snow",name:"Snowfall",icon:"❄️",cls:"snow",count:22,chars:["❄","❅","❆","✼"],duration:[8,15],currency:"DIAMONDS",price:20},
     {id:"sakura",name:"Sakura petals",icon:"🌸",cls:"sakura",count:17,chars:["🌸"],duration:[9,16],currency:"DIAMONDS",price:20},
-    {id:"sparkles",name:"Magic sparkles",icon:"✨",cls:"sparkle",count:20,chars:["✦","✧","✴","✨"],duration:[2.2,4.8],currency:"GOLD",price:500},
-    {id:"fireflies",name:"Fireflies",icon:"🪲",cls:"firefly",count:13,chars:["•","✧","·"],duration:[5,9],currency:null,price:0},
-    {id:"rose",name:"Rose petals",icon:"🌹",cls:"rose",count:16,chars:["🌹"],duration:[10,17],currency:"GOLD",price:500},
     {id:"bubbles",name:"Bubbles",icon:"🫧",cls:"bubble",count:15,chars:["○","◌","🫧"],duration:[8,14],currency:"GOLD",price:500},
-    {id:"stars",name:"Shooting stars",icon:"✦",cls:"star",count:7,chars:["✦"],duration:[3.5,7],currency:null,price:0},
     {id:"leaves",name:"Falling leaves",icon:"🍂",cls:"leaf",count:18,chars:["leaf"],duration:[9,16],currency:"GOLD",price:500}
   ];
   try{var saved=localStorage.getItem("mc_snow_effect");active=saved==="on"?"butterflies":(effects.some(function(x){return x.id===saved})?saved:"off")}catch(e){}
