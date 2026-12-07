@@ -3631,7 +3631,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       panelData=await onlinePanelDataPromise;
     }else{
       onlinePanelDataRoomId=roomId;
-      onlinePanelDataPromise=Promise.all([
+      let request;
+      request=Promise.all([
         api("/api/users"),
         roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
         api("/api/friends").catch(()=>({users:[]}))
@@ -3640,8 +3641,9 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
         onlinePanelDataCache=result;
         onlinePanelDataFetchedAt=Date.now();
         return result;
-      }).finally(()=>{onlinePanelDataPromise=null;});
-      panelData=await onlinePanelDataPromise;
+      }).finally(()=>{if(onlinePanelDataPromise===request)onlinePanelDataPromise=null;});
+      onlinePanelDataPromise=request;
+      panelData=await request;
     }
     if(renderGeneration!==onlinePanelRenderGeneration||onlinePanelTab!==tab)return;
     const {data,roomStaff,friendsData}=panelData;
