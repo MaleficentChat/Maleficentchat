@@ -241,8 +241,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #modal #modalBody .quick-user-close,
 #modal #modalBody .profile-action-drawer-close,
 #modal #modalBody .profile-edit-panel-close,
-#modal #modalBody .dm-close-button,
-#modal #modalBody .parallel-room-close{
+#modal #modalBody .dm-close-button{
   display:none!important;
 }
 
