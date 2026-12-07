@@ -44,7 +44,7 @@
 .mc-sticker-preview-grid span{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ffffff20;border-radius:12px;background:rgba(50,100,150,.18);font-size:30px}
 .mc-sticker-pack-preview small{opacity:.7}
 
-.mc-sticker-art img,.mc-sticker-glyph img,.mc-sticker-name-art{display:block;width:100%;height:100%;max-width:54px;max-height:54px;object-fit:contain;margin:auto}.mc-sticker-art img{width:100%;height:100%;max-width:none;max-height:none}.mc-sticker-name-art{display:inline-block;vertical-align:middle;width:24px;height:24px;margin-right:5px}
+.mc-sticker-art img,.mc-sticker-name-art{display:block;width:100%;height:100%;max-width:54px;max-height:54px;object-fit:contain;margin:auto}.mc-sticker-art img{width:100%;height:100%;max-width:none;max-height:none}.mc-sticker-name-art{display:inline-block;vertical-align:middle;width:24px;height:24px;margin-right:5px}
 
 /* Sticker panel polish: clearer hierarchy, softer surfaces and precise alignment. */
 .mc-sticker-picker{
@@ -101,51 +101,6 @@
   .mc-sticker-tabs{gap:4px;padding:8px 8px 7px}
   .mc-sticker-tabs button{font-size:10px;padding:7px 3px}
   .mc-sticker-grid{gap:5px;padding:8px}
-}
-
-
-/* Simple long-press reaction picker: sticker grid only. */
-.mc-sticker-picker-simple{
-  width:min(260px,calc(100vw - 24px));
-  max-height:min(250px,calc(100dvh - 24px));
-  border-radius:15px;
-}
-.mc-sticker-picker-simple header{
-  min-height:34px;
-  padding:8px 10px;
-}
-.mc-sticker-picker-simple header b{font-size:12px}
-.mc-sticker-picker-simple .mc-sticker-close{width:25px;height:25px;font-size:19px}
-.mc-sticker-picker-simple .mc-sticker-grid{
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:5px;
-  padding:8px;
-  min-height:0;
-  overflow-y:auto;
-}
-.mc-sticker-picker-simple .mc-sticker-art{
-  display:grid;
-  place-items:center;
-  width:100%;
-  aspect-ratio:1;
-  min-width:0;
-  padding:5px;
-  border-radius:11px;
-  font-size:25px;
-}
-.mc-sticker-picker-simple .mc-sticker-art img{
-  width:100%;
-  height:100%;
-  max-width:44px;
-  max-height:44px;
-  object-fit:contain;
-}
-.mc-sticker-picker-simple footer{
-  justify-content:center;
-  min-height:25px;
-  padding:4px 8px;
-  font-size:10px;
-  color:rgba(230,241,255,.65);
 }
 
 
