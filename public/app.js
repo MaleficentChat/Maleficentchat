@@ -3016,7 +3016,7 @@ function setupStickerPicker(gridId,peerId=null){
    const packFields=packId?{stickerPackId:packId,stickerId}:{};
    const payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"},...packFields}:{stickerEmoji:emoji,...packFields};
    if(peerId)result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify(payload)});
-   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?{...payload,emoji:emoji||"✨"}:{emoji,...packFields})});}
+   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?payload:{emoji,...packFields})});}
    if(result.message){
     if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}
     else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);
@@ -4204,7 +4204,7 @@ function messageHTML(message) {
 }
 
         ${message.type === "gif" && message.gifUrl ? `<a class="chat-gif" href="${esc(message.gifUrl)}" target="_blank" rel="noopener"><img src="${esc(message.gifUrl)}" alt="GIF" loading="lazy"></a>` : ""}
-        ${message.stickerEmoji ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
+        ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
             ? `<div class="msg-text">${formatMentions(message.text)}</div>`
@@ -5500,7 +5500,7 @@ function quotedMessagePreviewHTML(message){
   if(!message)return "Message";
   const text=message.text?esc(String(message.text).slice(0,160)):"";
   const attachment=message.attachment||{},safeUrl=esc(attachment.url||"");
-  if(message.stickerEmoji)return '<span class="mc-quote-sticker mc-animated-sticker" data-motion="'+Number(message.stickerMotion||1)+'"><span>'+esc(message.stickerEmoji)+'</span></span>';
+  if(message.stickerEmoji&&!message.stickerMedia)return '<span class="mc-quote-sticker mc-animated-sticker" data-motion="'+Number(message.stickerMotion||1)+'"><span>'+esc(message.stickerEmoji)+'</span></span>';
   const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
   if(doodle)return '<span class="mc-quote-media">✏️ Doodle</span><img class="mc-quote-thumb" src="'+esc(doodle)+'" alt="Doodle preview" loading="lazy">';
   if(message.youtube?.videoId)return '<span class="mc-quote-media">▶️ '+esc(message.youtube.title||"YouTube video")+'</span><img class="mc-quote-thumb" src="https://i.ytimg.com/vi/'+esc(message.youtube.videoId)+'/mqdefault.jpg" alt="YouTube thumbnail" loading="lazy">';
@@ -5525,7 +5525,7 @@ function dmAuthenticatedImagePreviewHTML(url,alt="Image",className=""){
 }
 function dmMediaPreviewHTML(message){
  const attachment=message.attachment,raw=String(message.text||"").trim();
- if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
+ if(message.stickerEmoji&&!message.stickerMedia)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
  const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
  if(doodle)return imageMediaPreviewHTML(doodle,"Doodle","dm-doodle-preview");
  if(message.youtube?.videoId)return youtubePreviewHTML(message.youtube.videoId,message.youtube.title||"YouTube video");
