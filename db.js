@@ -518,7 +518,7 @@ async function loadState(defaultState) {
     if(!announcementsByRoom.has(key))announcementsByRoom.set(key,[]);
     announcementsByRoom.get(key).push({id:String(item.id),roomId:key,userId:item.user_id?String(item.user_id):null,text:String(item.text||""),time:item.created_at?new Date(item.created_at).getTime():0});
   }
-  state.rooms = roomRows.map(r=>({
+  state.rooms = roomRows.filter(r=>!r.split_parent_id).map(r=>({
     id:String(r.id), name:r.name, icon:r.icon||"💬", description:r.description||"", category:r.category||"Community", isDefault:!!r.is_default,
     minAge:Number(r.min_age??0), maxAge:Number(r.max_age??120),
     public:r.is_public!==false, passwordHash:r.password_hash||null, rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),
