@@ -3218,6 +3218,12 @@ function sortRoomsForNavigation(input){
   }).map(item=>item.room);
 }
 
+// Parallel-room support is intentionally absent from this rollback build.
+// Keep ordinary rooms visible without introducing or enabling that feature.
+function isParallelSplitRoom(_room) {
+  return false;
+}
+
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
