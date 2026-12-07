@@ -3,7 +3,8 @@ const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
-const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
+const hasCallSignaling = fs.existsSync("call-signaling.js");
+const callSignaling = hasCallSignaling ? fs.readFileSync("call-signaling.js", "utf8") : "";
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
@@ -1098,6 +1099,7 @@ assert.ok(privateReportRateLimitRoute.indexOf("pg_advisory_xact_lock")<privateRe
 console.log("Atomic report submission throttling regression checks passed.");
 
 
+if (hasCallSignaling) {
 // One-to-one WebRTC calls must enforce the same private-message entitlement and
 // user feature-block policy at invitation, acceptance, and every signal relay.
 assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
@@ -1110,6 +1112,11 @@ assert.ok(callRespondRoute.includes("privateMessagingAllowed(caller)")&&callResp
 assert.ok(callSignalRoute.includes("privateMessagingAllowed(user)")&&callSignalRoute.includes("privateMessagingAllowed(peer)"),"each WebRTC signal must re-check PM access for both users");
 assert.ok(callRespondRoute.includes("privateMessagesBlocked(caller,user)")&&callSignalRoute.includes("privateMessagesBlocked(user,peer)"),"existing account block checks must remain active");
 console.log("WebRTC private-message entitlement regression checks passed.");
+} else {
+  assert.doesNotMatch(server, /registerCallSignaling|call:invite|call:respond|call:signal/,
+    "rollback baseline without call signaling must not expose call signaling handlers");
+  console.log("No call-signaling module exists in this rollback baseline; call signaling remains absent.");
+}
 
 
 // Web and native private-message sends share a bounded per-account flood limit.
