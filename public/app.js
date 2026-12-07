@@ -1299,8 +1299,17 @@ async function start() {
       }catch{renderRoomQuickNav();}
     },450);
     const onlinePanel=mcGetById("onlinePanel");
-    if(onlinePanel && !onlinePanel.classList.contains("hidden")) renderOnline(onlinePanelTab);
-    if(state.view==="users")loadUsers().catch(()=>{});
+    if((onlinePanel&&!onlinePanel.classList.contains("hidden"))||state.view==="users"){
+      // Presence can arrive in bursts as members connect, switch rooms or go
+      // offline. Debounce to one People refresh instead of one full API batch
+      // per socket event. loadUsers delegates to renderOnline, so call once.
+      clearTimeout(window.__mcPeoplePresenceTimer);
+      window.__mcPeoplePresenceTimer=setTimeout(()=>{
+        if((onlinePanel&&!onlinePanel.classList.contains("hidden"))||state.view==="users"){
+          renderOnline(onlinePanelTab).catch(()=>{});
+        }
+      },350);
+    }
   });
 
   state.socket.on("message", message => {
@@ -3588,6 +3597,11 @@ setupRoomHistoryPaging();
 
 let onlinePanelTab="users";
 let onlinePanelCache=[];
+let onlinePanelDataPromise=null;
+let onlinePanelDataCache=null;
+let onlinePanelDataFetchedAt=0;
+let onlinePanelDataRoomId="";
+let onlinePanelRenderGeneration=0;
 
 function statusEmoji(status){
   const icons={"Online":"🟢","Available":"🟢","Away":"🕒","Busy":"⛔","Do Not Disturb":"⛔","Working":"⚙️","Happy":"😊","Sad":"😔","Angry":"🔥","Listening to music":"🎧","Birthday":"🎂","Friendly":"💬","Watching video":"▶️","Eating":"🍜","Gaming":"🎮"};
@@ -3604,14 +3618,33 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
   onlinePanelTab=tab;
   try{
-    // Load independent panel data concurrently. Sequential requests made the
-    // People panel wait for users, room staff, and friends one after another.
+    // Reuse a very short-lived shared fetch when presence events or rapid
+    // panel taps request the same People data together. This keeps the panel
+    // fresh while preventing duplicate /users, /friends and /room-staff calls.
     const roomId=state.currentRoom?String(state.currentRoom):"";
-    const [data,roomStaff,friendsData]=await Promise.all([
-      api("/api/users"),
-      roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
-      api("/api/friends").catch(()=>({users:[]}))
-    ]);
+    const renderGeneration=++onlinePanelRenderGeneration;
+    const cacheFresh=onlinePanelDataCache&&onlinePanelDataRoomId===roomId&&Date.now()-onlinePanelDataFetchedAt<2500;
+    let panelData;
+    if(cacheFresh){
+      panelData=onlinePanelDataCache;
+    }else if(onlinePanelDataPromise&&onlinePanelDataRoomId===roomId){
+      panelData=await onlinePanelDataPromise;
+    }else{
+      onlinePanelDataRoomId=roomId;
+      onlinePanelDataPromise=Promise.all([
+        api("/api/users"),
+        roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
+        api("/api/friends").catch(()=>({users:[]}))
+      ]).then(([data,roomStaff,friendsData])=>{
+        const result={data,roomStaff,friendsData};
+        onlinePanelDataCache=result;
+        onlinePanelDataFetchedAt=Date.now();
+        return result;
+      }).finally(()=>{onlinePanelDataPromise=null;});
+      panelData=await onlinePanelDataPromise;
+    }
+    if(renderGeneration!==onlinePanelRenderGeneration||onlinePanelTab!==tab)return;
+    const {data,roomStaff,friendsData}=panelData;
     onlinePanelCache=data.users||[];
     // Room roles are only badges in the user list; global ranks remain the
     // authority for message headers and the rest of the site.
