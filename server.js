@@ -5113,15 +5113,10 @@ require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,n
 app.post('/api/chat-effects/activate',auth,async(req,res)=>{
   const actor=current(req),effect=String(req.body?.effect||'').trim().toLowerCase();
   const prices={
-    butterflies:{currency:'DIAMONDS',amount:20,name:'Butterflies'},
     snow:{currency:'DIAMONDS',amount:20,name:'Snowfall'},
     sakura:{currency:'DIAMONDS',amount:20,name:'Sakura petals'},
-    sparkles:{currency:'GOLD',amount:500,name:'Magic sparkles'},
-    rose:{currency:'GOLD',amount:500,name:'Rose petals'},
     bubbles:{currency:'GOLD',amount:500,name:'Bubbles'},
-    leaves:{currency:'GOLD',amount:500,name:'Falling leaves'},
-    fireflies:{currency:null,amount:0,name:'Fireflies'},
-    stars:{currency:null,amount:0,name:'Shooting stars'}
+    leaves:{currency:'GOLD',amount:500,name:'Falling leaves'}
   };
   const price=prices[effect];
   if(!price)return res.status(400).json({error:'Choose a valid chat effect.'});
