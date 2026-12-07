@@ -3901,13 +3901,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       [m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
   }catch(error){releaseRoomSlowMode(slowModeReservation);throw error;}
   db.messages.push(m);
-  // Friendship closeness rewards genuine chat activity, with a daily cap.
-  for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
-    const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
-    awardFriendshipPoints(u.id,friendId,'chat',2,20);
-    const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
-    if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
-  }
   // Fan out to the room and every authenticated user who currently has a
   // connected socket subscribed to it. Do not rely on users.roomId here: that
   // persisted presence field can lag behind reconnects or another device's
@@ -3926,6 +3919,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   res.json({message:m,autoMuted});
 
   setImmediate(()=>{
+    try{
+      // Friendship rewards are intentionally post-response: scanning a member's
+      // accepted friendships and connected sockets must not delay message delivery.
+      for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
+        const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
+        awardFriendshipPoints(u.id,friendId,'chat',2,20);
+        const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
+        if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
+      }
+    }catch(error){console.warn("Friendship activity reward failed:",error?.message||error);}
     if(!anonymousMode && !isUserFeatureBlocked(u,"use_community_bots") && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
       // Match Aurora as a complete name token anywhere in the submitted message.
