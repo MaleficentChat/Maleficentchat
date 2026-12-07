@@ -305,7 +305,10 @@ async function apiRequest(url, opt = {}) {
     /^\/api\/rooms\/[^/?#]+\/staff$/.test(requestUrl)
   );
   const tokenForCache=safeStorage.getItem("mc_token")||"";
-  const cacheKey=cacheableRead?requestUrl+"|"+tokenForCache:"";
+  const roomMatchForCache=requestUrl.match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
+  let roomTokenForCache=roomMatchForCache?(window.__mcRoomJoinTokens?.[String(roomMatchForCache[1])]||""):"";
+  if(roomMatchForCache){try{const savedRoomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(savedRoomAccess?.roomId??"")===String(roomMatchForCache[1])&&savedRoomAccess?.joinToken)roomTokenForCache=savedRoomAccess.joinToken;}catch{}}
+  const cacheKey=cacheableRead?requestUrl+"|"+tokenForCache+"|"+roomTokenForCache:"";
   if(requestMethod!=="GET")mcApiReadCache.clear();
   if(cacheableRead){
     const cached=mcApiReadCache.get(cacheKey);
