@@ -1,0 +1,293 @@
+.mc-sticker-picker{position:fixed;z-index:10050;max-height:min(390px,70vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(115,180,245,.35);border-radius:16px;background:rgba(11,25,46,.97);color:#f3f7ff;box-shadow:0 16px 48px #0009;backdrop-filter:blur(16px)}
+.mc-sticker-picker header,.mc-sticker-picker footer{display:flex;align-items:center;justify-content:space-between;padding:9px 11px}
+.mc-sticker-close,.mc-sticker-picker button{color:inherit;cursor:pointer}
+.mc-sticker-close{border:0;background:transparent;font-size:21px}
+.mc-sticker-tabs{display:flex;gap:4px;padding:0 8px 8px;overflow:auto}
+.mc-sticker-tabs button,.mc-sticker-categories button{border:1px solid #ffffff20;border-radius:9px;background:#ffffff0b;padding:6px 8px;font-size:11px;white-space:nowrap}
+.mc-sticker-tabs button.active,.mc-sticker-categories button.active{background:#24669a;border-color:#72c6ff}
+.mc-sticker-categories{display:flex;gap:5px;padding:0 9px 7px;overflow:auto}
+.mc-sticker-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:8px;overflow-y:auto;min-height:120px}
+.mc-sticker-tile{position:relative;aspect-ratio:1}
+.mc-sticker-art{width:100%;height:100%;border:1px solid #ffffff17;border-radius:11px;background:linear-gradient(145deg,#ffffff12,#ffffff05);font-size:27px}
+.mc-sticker-fav{position:absolute;right:2px;top:1px;border:0;background:transparent;font-size:13px;color:#ff9cce!important}
+.mc-sticker-empty,.mc-sticker-shop-note{grid-column:1/-1;padding:18px 8px;text-align:center;font-size:12px;opacity:.75}
+.mc-sticker-picker footer{border-top:1px solid #ffffff15;justify-content:flex-end}
+.mc-sticker-sound{border:0;background:transparent;font-size:11px;opacity:.85}
+@media(max-width:480px){.mc-sticker-picker{max-height:65vh}.mc-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.mc-sticker-art{font-size:25px}}
+
+.mc-sticker-shop-balance{grid-column:1/-1;padding:7px 10px;border-radius:9px;background:rgba(65,125,190,.14);font-weight:700;font-size:12px}
+.mc-sticker-pack{grid-column:1/-1;padding:10px;border:1px solid rgba(130,180,240,.2);border-radius:11px;background:rgba(20,50,85,.18)}
+.mc-sticker-pack-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mc-sticker-pack p{margin:6px 0 9px;font-size:12px;opacity:.75}
+.mc-sticker-pack button{width:100%;min-height:34px;border:0;border-radius:9px;font-weight:700;background:linear-gradient(100deg,#e9c46a,#9cc9ff);color:#17243a}
+.mc-sticker-pack button:disabled{opacity:.5}
+.mc-sticker-rarity{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.rarity-common{color:#b9c4d2}.rarity-rare{color:#6fc6ff}.rarity-epic{color:#c89bff}.rarity-legendary{color:#f2c66d}
+
+.mc-sticker-shop-featured{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:10px;background:linear-gradient(105deg,rgba(36,107,190,.28),rgba(185,145,65,.16));border:1px solid rgba(115,170,255,.24);font-size:12px}
+.mc-sticker-shop-featured span{font-size:11px;opacity:.72}
+.mc-sticker-shop-tools{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mc-sticker-shop-tools input{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
+.mc-sticker-shop-tools input,.mc-sticker-shop-tools select{height:32px;border:1px solid rgba(130,180,240,.25);border-radius:8px;padding:0 8px;background:rgba(9,24,52,.8);color:inherit;font:inherit;font-size:11px}
+.mc-sticker-shop-tools select{min-width:0;width:100%}
+
+.mc-sticker-pack-actions{display:flex;gap:6px;margin-top:8px}
+.mc-sticker-pack-actions button{flex:1;min-width:0}
+.mc-sticker-pack-actions button:first-child{background:rgba(100,160,220,.18);border:1px solid rgba(130,190,255,.3);color:inherit}
+.mc-sticker-confirm{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(242,198,109,.45);border-radius:10px;background:rgba(21,43,69,.98);font-size:12px}
+.mc-sticker-confirm>span{opacity:.8}
+.mc-sticker-confirm>div{display:flex;gap:6px;margin-top:3px}
+.mc-sticker-confirm button{flex:1;min-height:32px;border:0;border-radius:8px;font-weight:700}
+.mc-sticker-confirm [data-cancel]{background:#ffffff16;color:inherit}
+.mc-sticker-pack-preview{display:flex;flex-direction:column;gap:10px}
+.mc-sticker-preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc-sticker-preview-grid span{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ffffff20;border-radius:12px;background:rgba(50,100,150,.18);font-size:30px}
+.mc-sticker-pack-preview small{opacity:.7}
+
+.mc-sticker-art img,.mc-sticker-glyph img,.mc-sticker-name-art{display:block;width:100%;height:100%;max-width:54px;max-height:54px;object-fit:contain;margin:auto}.mc-sticker-art img{width:100%;height:100%;max-width:none;max-height:none}.mc-sticker-name-art{display:inline-block;vertical-align:middle;width:24px;height:24px;margin-right:5px}
+
+/* Sticker panel polish: clearer hierarchy, softer surfaces and precise alignment. */
+.mc-sticker-picker{
+  transform:translateX(-1px);
+  border:1px solid rgba(125,190,255,.48);
+  border-radius:18px;
+  background:linear-gradient(155deg,rgba(13,32,58,.985),rgba(7,19,39,.985));
+  box-shadow:0 18px 52px rgba(0,0,0,.52),0 0 0 1px rgba(95,165,235,.08),0 0 24px rgba(55,135,220,.13);
+}
+.mc-sticker-picker header{
+  min-height:38px;
+  padding:10px 13px 8px;
+  border-bottom:1px solid rgba(145,195,245,.12);
+  background:linear-gradient(100deg,rgba(70,135,205,.16),rgba(215,180,105,.07));
+}
+.mc-sticker-picker header b{font-size:14px;letter-spacing:.02em;color:#f4f8ff}
+.mc-sticker-close{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.07);line-height:1}
+.mc-sticker-close:hover{background:rgba(255,255,255,.14)}
+.mc-sticker-tabs{gap:5px;padding:9px 9px 8px}
+.mc-sticker-tabs button{
+  flex:1;min-width:0;padding:7px 5px;border-radius:10px;
+  border-color:rgba(150,195,245,.13);background:rgba(255,255,255,.045);
+  color:rgba(235,244,255,.78);font-weight:650;transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.mc-sticker-tabs button.active{
+  color:#fff;background:linear-gradient(135deg,rgba(40,119,190,.68),rgba(49,91,145,.52));
+  border-color:rgba(130,200,255,.62);box-shadow:inset 0 1px rgba(255,255,255,.12),0 2px 10px rgba(35,115,190,.18);
+}
+.mc-sticker-categories{padding:1px 10px 8px;gap:5px}
+.mc-sticker-categories button{border-radius:9px;background:rgba(255,255,255,.045);border-color:rgba(150,195,245,.14)}
+.mc-sticker-grid{gap:7px;padding:9px 10px 11px}
+.mc-sticker-tile{min-width:0}
+.mc-sticker-art{
+  overflow:hidden;border-radius:13px;border-color:rgba(150,205,255,.16);
+  background:linear-gradient(145deg,rgba(105,160,220,.13),rgba(255,255,255,.035));
+  transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.mc-sticker-art:active{transform:scale(.94)}
+.mc-sticker-art:hover{border-color:rgba(130,205,255,.62);background:rgba(65,130,195,.17);box-shadow:0 0 14px rgba(70,155,235,.15)}
+.mc-sticker-fav{z-index:1;width:23px;height:23px;border-radius:8px;background:rgba(8,20,39,.62);line-height:1}
+.mc-sticker-empty,.mc-sticker-shop-note{color:rgba(230,241,255,.72)}
+.mc-sticker-picker footer{padding:7px 11px;border-top-color:rgba(145,195,245,.13);background:rgba(255,255,255,.025)}
+.mc-sticker-sound{padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.055);color:rgba(232,243,255,.8)}
+.mc-sticker-shop-balance{border:1px solid rgba(115,180,255,.18);background:linear-gradient(100deg,rgba(48,113,180,.2),rgba(212,174,93,.09));color:#f6f2df}
+.mc-sticker-shop-featured{border-radius:12px;background:linear-gradient(105deg,rgba(36,107,190,.25),rgba(185,145,65,.12));border-color:rgba(135,185,245,.2)}
+.mc-sticker-pack{border-radius:12px;border-color:rgba(135,185,245,.18);background:linear-gradient(145deg,rgba(35,75,120,.22),rgba(255,255,255,.025))}
+.mc-sticker-pack-top b{font-size:12px;color:#f4f7ff}
+.mc-sticker-pack p{color:rgba(228,239,252,.7)}
+.mc-sticker-pack-actions button{border-radius:9px}
+.mc-sticker-shop-tools input:focus,.mc-sticker-shop-tools select:focus{outline:1px solid rgba(115,190,255,.75);border-color:rgba(115,190,255,.65)}
+.mc-sticker-confirm{border-color:rgba(242,198,109,.5);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+@media(max-width:480px){
+  .mc-sticker-picker{border-radius:16px}
+  .mc-sticker-tabs{gap:4px;padding:8px 8px 7px}
+  .mc-sticker-tabs button{font-size:10px;padding:7px 3px}
+  .mc-sticker-grid{gap:5px;padding:8px}
+}
+
+
+/* Simple long-press reaction picker: sticker grid only. */
+.mc-sticker-picker-simple{
+  width:min(260px,calc(100vw - 24px));
+  max-height:min(250px,calc(100dvh - 24px));
+  border-radius:15px;
+}
+.mc-sticker-picker-simple header{
+  min-height:34px;
+  padding:8px 10px;
+}
+.mc-sticker-picker-simple header b{font-size:12px}
+.mc-sticker-picker-simple .mc-sticker-close{width:25px;height:25px;font-size:19px}
+.mc-sticker-picker-simple .mc-sticker-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+  padding:8px;
+  min-height:0;
+  overflow-y:auto;
+}
+.mc-sticker-picker-simple .mc-sticker-art{
+  display:grid;
+  place-items:center;
+  width:100%;
+  aspect-ratio:1;
+  min-width:0;
+  padding:5px;
+  border-radius:11px;
+  font-size:25px;
+}
+.mc-sticker-picker-simple .mc-sticker-art img{
+  width:100%;
+  height:100%;
+  max-width:44px;
+  max-height:44px;
+  object-fit:contain;
+}
+.mc-sticker-picker-simple footer{
+  justify-content:center;
+  min-height:25px;
+  padding:4px 8px;
+  font-size:10px;
+  color:rgba(230,241,255,.65);
+}
+
+
+/* Mobile sticker picker alignment: keep the entire dialog inside the viewport. */
+#modal:has(.mc-sticker-picker){
+  box-sizing:border-box!important;
+  padding:12px!important;
+  overflow:hidden!important;
+}
+#modal:has(.mc-sticker-picker) .modal-card{
+  width:min(620px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  min-width:0!important;
+  max-height:calc(100dvh - 24px)!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0 auto!important;
+  overflow:hidden!important;
+}
+#modal:has(.mc-sticker-picker) #modalBody{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+#modal .mc-sticker-picker{
+  position:relative!important;
+  inset:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - 24px)!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  transform:none!important;
+  overflow:hidden!important;
+}
+#modal .mc-sticker-picker>*{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#modal .mc-sticker-picker .mc-sticker-picker-head{flex:0 0 auto!important;gap:8px!important}
+#modal .mc-sticker-picker .mc-sticker-tabs{
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  flex:0 0 auto!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scrollbar-width:thin;
+  box-sizing:border-box!important;
+}
+#modal .mc-sticker-picker .mc-sticker-tabs button{flex:1 0 auto!important;min-width:max-content!important}
+#modal .mc-sticker-picker .mc-sticker-balance{flex:0 0 auto!important;max-width:100%!important;box-sizing:border-box!important}
+#modal .mc-sticker-picker .mc-sticker-content{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  box-sizing:border-box!important;
+}
+#modal .mc-sticker-picker .mc-sticker-grid{
+  width:100%!important;
+  min-width:0!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  box-sizing:border-box!important;
+}
+#modal .mc-sticker-picker .mc-sticker-footer{flex:0 0 auto!important;width:100%!important;min-height:48px!important;box-sizing:border-box!important}
+@media(max-width:480px){
+  #modal:has(.mc-sticker-picker){padding:10px!important}
+  #modal:has(.mc-sticker-picker) .modal-card{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important}
+  #modal .mc-sticker-picker{max-height:calc(100dvh - 20px)!important;border-radius:16px!important}
+  #modal .mc-sticker-picker .mc-sticker-picker-head{padding:12px!important}
+  #modal .mc-sticker-picker .mc-sticker-tabs{padding-left:8px!important;padding-right:8px!important}
+  #modal .mc-sticker-picker .mc-sticker-tabs button{flex:1 0 auto!important;min-width:calc(25% - 5px)!important}
+}
+
+/* Compact, consistent horizontal rows in the user Actions drawer. */
+.profile-drawer.quick-action-menu{
+  padding:16px!important;
+  gap:6px!important;
+}
+.profile-drawer.quick-action-menu h2{
+  font-size:16px!important;
+  line-height:1.25!important;
+  margin:0 0 8px!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:46px!important;
+  padding:6px 10px!important;
+  box-sizing:border-box!important;
+  text-align:left!important;
+  font-size:13px!important;
+  line-height:1.25!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>span{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  font-size:19px!important;
+  line-height:1!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>b{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>small{
+  display:block!important;
+  flex:1 1 100%!important;
+  min-width:0!important;
+  margin:0!important;
+  font-size:10px!important;
+  line-height:1.2!important;
+  opacity:.72!important;
+}
+.profile-drawer.quick-action-menu .quick-user-row>i{
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+  font-size:15px!important;
+  line-height:1!important;
+}
+.profile-drawer.quick-action-menu .staff-points-action-row{gap:6px!important}
+.profile-drawer.quick-action-menu .staff-points-action-row>.mini{
+  min-width:34px!important;
+  min-height:34px!important;
+  padding:5px!important;
+  font-size:13px!important;
+}
