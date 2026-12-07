@@ -14893,3 +14893,63 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     grid-template-columns:repeat(3,minmax(0,75px))!important;
   }
 }
+
+
+/* Plus-button sticker picker: true viewport centering and fluid mobile layout. */
+#modal:has(.mc-sticker-picker){
+  position:fixed!important;inset:0!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;
+  padding:12px!important;box-sizing:border-box!important;overflow:auto!important;
+}
+#modal:has(.mc-sticker-picker)>.modal-card{
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:min(380px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;
+  height:auto!important;margin:auto!important;padding:14px!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+#modal:has(.mc-sticker-picker) #modalBody,
+#modal:has(.mc-sticker-picker) .mc-sticker-picker{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;box-sizing:border-box!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-tabs{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;width:100%!important;min-width:0!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-tab{
+  min-width:0!important;padding:8px 3px!important;font-size:11px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-content{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  max-height:min(56dvh,480px)!important;overflow-x:hidden!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  gap:7px!important;padding:6px!important;margin:0!important;
+  box-sizing:border-box!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-choice{
+  width:100%!important;height:auto!important;min-width:0!important;max-width:none!important;
+  min-height:0!important;max-height:none!important;aspect-ratio:1!important;
+  padding:4px!important;box-sizing:border-box!important;
+}
+#modal:has(.mc-sticker-picker) .mc-media-sticker img{
+  width:100%!important;height:100%!important;max-width:58px!important;max-height:58px!important;
+  object-fit:contain!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-collection-tabs{
+  display:flex!important;gap:6px!important;flex-wrap:wrap!important;width:100%!important;
+}
+#modal:has(.mc-sticker-picker) .mc-sticker-collection-tabs button{flex:1 1 0!important;min-width:0!important}
+#modal:has(.mc-sticker-picker) .mc-sticker-pack-preview-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:6px!important;width:100%!important;
+}
+@media(max-width:360px){
+  #modal:has(.mc-sticker-picker)>.modal-card{padding:11px!important}
+  #modal:has(.mc-sticker-picker) .mc-sticker-tab{font-size:10px!important;padding-inline:2px!important}
+}
