@@ -2,7 +2,6 @@
 const MESSAGE_EFFECTS=Object.freeze({
  "golden-shine":Object.freeze({label:"Golden Shine",minRank:null}),
  "emerald-aura":Object.freeze({label:"Emerald Aura",minRank:null}),
- stardust:Object.freeze({label:"Stardust",minRank:null}),
  frost:Object.freeze({label:"Frost",minRank:null}),
  "royal-shine":Object.freeze({label:"Royal Shine",minRank:"PREMIUM"}),
 });
