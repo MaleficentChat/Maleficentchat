@@ -286,7 +286,32 @@ function uploadWithProgress(url,options={}){
   });
 }
 
+// Tiny in-memory cache for frequently repeated, read-only navigation data.
+// Any API mutation invalidates it; Socket.IO remains the real-time update path.
+const mcApiReadCache=new Map();
+const MC_API_READ_CACHE_MS=1000;
+function mcCloneApiValue(value){
+  try{return structuredClone(value);}catch{return JSON.parse(JSON.stringify(value));}
+}
 async function api(url, opt = {}) {
+  const requestMethod=String(opt.method||"GET").toUpperCase();
+  const requestUrl=String(url);
+  const cacheableRead=requestMethod==="GET"&&(
+    requestUrl==="/api/users"||
+    requestUrl==="/api/friends"||
+    requestUrl==="/api/rooms"||
+    requestUrl==="/api/dm/conversations"||
+    requestUrl==="/api/private-nicknames"||
+    /^\/api\/rooms\/[^/?#]+\/staff$/.test(requestUrl)
+  );
+  const tokenForCache=safeStorage.getItem("mc_token")||"";
+  const cacheKey=cacheableRead?requestUrl+"|"+tokenForCache:"";
+  if(requestMethod!=="GET")mcApiReadCache.clear();
+  if(cacheableRead){
+    const cached=mcApiReadCache.get(cacheKey);
+    if(cached&&Date.now()-cached.savedAt<MC_API_READ_CACHE_MS)return mcCloneApiValue(cached.value);
+    if(cached)mcApiReadCache.delete(cacheKey);
+  }
   const headers = { ...(opt.headers || {}) };
 
   // GET/HEAD requests have no body, so omit Content-Type rather than sending
@@ -362,6 +387,13 @@ async function api(url, opt = {}) {
     throw err;
   }
 
+  if(cacheableRead){
+    mcApiReadCache.set(cacheKey,{savedAt:Date.now(),value:mcCloneApiValue(body)});
+    if(mcApiReadCache.size>40){
+      const oldest=mcApiReadCache.keys().next().value;
+      if(oldest)mcApiReadCache.delete(oldest);
+    }
+  }
   return body;
 }
 
