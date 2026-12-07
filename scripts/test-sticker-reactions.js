@@ -20,9 +20,8 @@ for(const id of ids){
  assert.equal(bytes.toString("ascii",0,4),"RIFF",id+" must be a WebP RIFF file");
  assert.equal(bytes.toString("ascii",8,12),"WEBP",id+" must be a WebP file");
 }
-assert.match(picker,/slice\(0,20\)/,"Recent/favorite history must stay capped");
-assert.match(picker,/favorites/,"Picker must retain favorites");
-assert.match(picker,/recent/,"Picker must retain recent stickers");
+assert.match(picker,/mc-sticker-picker-simple/,"Long-press reactions must use the simplified sticker picker");
+assert.doesNotMatch(picker,/favorites|recent/i,"The simplified reaction picker must not restore favorites or recent-history controls");
 assert.match(server,/\/api\/messages\/:id\/sticker-reaction/,"Reaction API route missing");
 assert.match(server,/\/api\/messages\/:id\/sticker-reactions/,"Participant list API route missing");
 assert.match(server,/FOR UPDATE/,"Diamond purchase must lock the wallet row");
