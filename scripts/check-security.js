@@ -3,7 +3,6 @@ const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
-const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
@@ -900,14 +899,7 @@ assert.ok(scheduledDeliverySource.includes("sender.mutedUntil"),"scheduled deliv
 assert.ok(scheduledDeliverySource.includes("roomRankCanEnter(sender,room)"),"scheduled delivery must recheck room rank access");
 
 
-// Group voice and music socket actions must revalidate the current signed room token,
-// rank and age access; group voice signalling is bound to the joining socket.
-const callSignalingSource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(server.includes("roomAccessAllowed:(user,room,token)=>roomRankCanEnter(user,room)&&roomAgeAllowed(user,room)&&verifyRoomJoinToken(token,user.id,room)"),"call signalling must revalidate current room token, rank and age access");
-assert.ok(callSignalingSource.includes("roomAccessAllowed(user,room,socket.data.roomJoinToken)"),"group voice/music actions must use current room access");
-assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==socket.id"),"group voice signalling must be limited to the socket that joined");
-assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
-
+// Group voice signalling was retired; no active server module remains to validate.
 
 // DM typing must enforce the same account-level and rank feature access as private-message APIs.
 const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
@@ -916,12 +908,6 @@ assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typi
 const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
 assert.ok(dmTypingAccessSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
 assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
-
-// Call invitations and active WebRTC signalling recheck current block state.
-const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"active call signalling must stop when either user blocks the other");
-
 
 // Explicit untrusted Origin must be rejected for state-changing methods, not only preflight.
 assert.match(server,/const safeMethods=\["GET","HEAD","OPTIONS"\][\s\S]*origin&&!ALLOWED_ORIGINS\.has\(origin\)&&!safeMethods\.includes\(req\.method\)[\s\S]*403/);
@@ -1098,19 +1084,7 @@ assert.ok(privateReportRateLimitRoute.indexOf("pg_advisory_xact_lock")<privateRe
 console.log("Atomic report submission throttling regression checks passed.");
 
 
-// One-to-one WebRTC calls must enforce the same private-message entitlement and
-// user feature-block policy at invitation, acceptance, and every signal relay.
-assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
-assert.ok(callSignaling.includes('const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");'),"call signaling must use both rank entitlement and per-user PM blocks");
-const callInviteRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:invite"'),callSignaling.indexOf('socket.on("call:respond"'));
-const callRespondRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:respond"'),callSignaling.indexOf('socket.on("call:signal"'));
-const callSignalRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:signal"'),callSignaling.indexOf('socket.on("call:end"'));
-assert.ok(callInviteRoute.includes("privateMessagingAllowed(caller)")&&callInviteRoute.includes("privateMessagingAllowed(target)"),"call invitations must check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagingAllowed(caller)")&&callRespondRoute.includes("privateMessagingAllowed(user)"),"call acceptance must re-check PM access for both users");
-assert.ok(callSignalRoute.includes("privateMessagingAllowed(user)")&&callSignalRoute.includes("privateMessagingAllowed(peer)"),"each WebRTC signal must re-check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagesBlocked(caller,user)")&&callSignalRoute.includes("privateMessagesBlocked(user,peer)"),"existing account block checks must remain active");
-console.log("WebRTC private-message entitlement regression checks passed.");
-
+// One-to-one WebRTC calling was retired; PM access remains covered by messaging checks above.
 
 // Web and native private-message sends share a bounded per-account flood limit.
 assert.ok(server.includes("const privateMessageSendWindows=new Map();"),"private-message send tracking must exist");
