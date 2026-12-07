@@ -9268,3 +9268,10 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .room-title-row{align-items:center}
 
 
+
+
+/* Keyboard-aware mobile chat viewport: driven by visualViewport in app.js. */
+@media(max-width:768px){
+  .main{height:var(--mc-visible-height,100dvh)!important;}
+  #viewRooms.chatting .composer{bottom:var(--mc-keyboard-inset,0px)!important;}
+}
