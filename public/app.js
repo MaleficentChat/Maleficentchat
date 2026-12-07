@@ -922,6 +922,7 @@ let roomHistoryCursor=null;
 let roomHistoryHasMore=false;
 let roomHistoryLoading=false;
 let roomHistoryScrollHandler=null;
+let roomHistoryRequestGeneration=0;
 function setupRoomHistoryPaging(){
   const list=mcGetById("messages");if(!list)return;
   if(roomHistoryScrollHandler)list.removeEventListener("scroll",roomHistoryScrollHandler);
@@ -931,12 +932,13 @@ function setupRoomHistoryPaging(){
 async function loadOlderRoomMessages(){
   const roomId=String(state.currentRoom||""),list=mcGetById("messages");
   if(!roomId||!list||!roomHistoryHasMore||roomHistoryLoading||!roomHistoryCursor)return;
+  const requestGeneration=roomHistoryRequestGeneration;
   roomHistoryLoading=true;
   const oldHeight=list.scrollHeight,oldTop=list.scrollTop;
   try{
     const params=new URLSearchParams({limit:"30",before:String(roomHistoryCursor.createdAt),beforeId:String(roomHistoryCursor.id)});
     const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?"+params.toString());
-    if(String(state.currentRoom)!==roomId||!Array.isArray(data.messages))return;
+    if(requestGeneration!==roomHistoryRequestGeneration||String(state.currentRoom)!==roomId||!Array.isArray(data.messages))return;
     const older=data.messages;
     const existing=new Set((state.messages||[]).map(m=>String(m.id)));
     const fresh=older.filter(m=>!existing.has(String(m.id)));
@@ -945,9 +947,9 @@ async function loadOlderRoomMessages(){
     state.messages=[...fresh,...(state.messages||[])].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
     roomHistoryCursor=data.nextCursor||null;
     roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
-    requestAnimationFrame(()=>{list.scrollTop=oldTop+(list.scrollHeight-oldHeight);});
+    requestAnimationFrame(()=>{if(requestGeneration===roomHistoryRequestGeneration&&String(state.currentRoom)===roomId)list.scrollTop=oldTop+(list.scrollHeight-oldHeight);});
   }catch(error){console.warn("Older room messages could not be loaded:",error?.message||error);}
-  finally{roomHistoryLoading=false;}
+  finally{if(requestGeneration===roomHistoryRequestGeneration)roomHistoryLoading=false;}
 }
 let roomMessageSyncSignature="";
 let roomMessageSyncItemSignatures=new Map();
@@ -3516,6 +3518,13 @@ async function joinRoom(id, options = {}) {
     }
 
     const staffInfo=await api(`/api/rooms/${encodeURIComponent(id)}/staff`).catch(()=>({myRole:'USER'}));
+    roomHistoryRequestGeneration++;
+    roomHistoryCursor=null;
+    roomHistoryHasMore=false;
+    roomHistoryLoading=false;
+    const previousMessageList=mcGetById("messages");
+    if(previousMessageList&&roomHistoryScrollHandler)previousMessageList.removeEventListener("scroll",roomHistoryScrollHandler);
+    roomHistoryScrollHandler=null;
     state.currentRoom = id;
     const activeRoomTheme=state.rooms.find(r=>String(r.id)===String(id));applyRoomTheme();
     state.currentRoomRole=staffInfo.myRole||'USER';
