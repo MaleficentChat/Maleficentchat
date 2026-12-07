@@ -798,7 +798,7 @@ const permanentOwnerProfileEnd=server.indexOf("\n});",permanentOwnerProfileStart
 assert.match(server.slice(permanentOwnerProfileStart,permanentOwnerProfileEnd),/u\.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER/,"the permanent owner username must remain protected");
 const permanentOwnerDeveloperStart=server.indexOf("function developerOnly");
 const permanentOwnerDeveloperEnd=server.indexOf("function cleanText",permanentOwnerDeveloperStart);
-assert.match(server.slice(permanentOwnerDeveloperStart,permanentOwnerDeveloperEnd),/u\.username!==DEFAULT_OWNER/,"developer-only middleware must use configured owner identity");
+assert.match(server.slice(permanentOwnerDeveloperStart,permanentOwnerDeveloperEnd),/!configuredOwner \|\| authenticatedUsername!==configuredOwner/,"developer-only middleware must fail closed unless the authenticated Developer matches the configured owner identity");
 const permanentOwnerAccountStart=server.indexOf("app.patch('/api/staff/user/:id/account'");
 const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'",permanentOwnerAccountStart);
 assert.ok(permanentOwnerAccountStart>=0&&permanentOwnerAccountEnd>permanentOwnerAccountStart,"staff account edit route must exist");
