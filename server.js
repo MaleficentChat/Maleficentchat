@@ -9262,7 +9262,20 @@ const DEFAULT_GIFS=[
   {url:'https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif',preview:'https://media.giphy.com/media/3o6Zt481isNVuQI1l6/200.gif',title:'Thumbs Up'},
   {url:'https://media.giphy.com/media/26gssIytJvy1b1THO/giphy.gif',preview:'https://media.giphy.com/media/26gssIytJvy1b1THO/200.gif',title:'Thinking'},
   {url:'https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/giphy.gif',preview:'https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/200.gif',title:'Loading'},
-  {url:'https://media.giphy.com/media/3o7TKTDn976rzVgky4/giphy.gif',preview:'https://media.giphy.com/media/3o7TKTDn976rzVgky4/200.gif',title:'No'}
+  {url:'https://media.giphy.com/media/3o7TKTDn976rzVgky4/giphy.gif',preview:'https://media.giphy.com/media/3o7TKTDn976rzVgky4/200.gif',title:'No'},
+  {url:'https://media.giphy.com/media/K8GGpdT9gJ2rUI5CEo/giphy.gif',preview:'https://media.giphy.com/media/K8GGpdT9gJ2rUI5CEo/200.gif',title:'Happy Dance'},
+  {url:'https://media.giphy.com/media/r2TuywbwMOW7zPsDN7/giphy.gif',preview:'https://media.giphy.com/media/r2TuywbwMOW7zPsDN7/200.gif',title:'Dance'},
+  {url:'https://media.giphy.com/media/VxX9c01wZg04oTKMEC/giphy.gif',preview:'https://media.giphy.com/media/VxX9c01wZg04oTKMEC/200.gif',title:'Funny Dance'},
+  {url:'https://media.giphy.com/media/SJjZ3uqGREDrZOUo8M/giphy.gif',preview:'https://media.giphy.com/media/SJjZ3uqGREDrZOUo8M/200.gif',title:'Party'},
+  {url:'https://media.giphy.com/media/5boczYrUoISYb72dhp/giphy.gif',preview:'https://media.giphy.com/media/5boczYrUoISYb72dhp/200.gif',title:'Love'},
+  {url:'https://media.giphy.com/media/u9vFMyx1Ix2l17Lc1n/giphy.gif',preview:'https://media.giphy.com/media/u9vFMyx1Ix2l17Lc1n/200.gif',title:'Cute Cat'},
+  {url:'https://media.giphy.com/media/us8FXd0EtOXXa/giphy.gif',preview:'https://media.giphy.com/media/us8FXd0EtOXXa/200.gif',title:'Cat Hug'},
+  {url:'https://media.giphy.com/media/XbxhlS6oumIMmVTkfX/giphy.gif',preview:'https://media.giphy.com/media/XbxhlS6oumIMmVTkfX/200.gif',title:'Cat & Dog'},
+  {url:'https://media.giphy.com/media/d2jibZKKA0k3RUgU/giphy.gif',preview:'https://media.giphy.com/media/d2jibZKKA0k3RUgU/200.gif',title:'Cat Reaction'},
+  {url:'https://media.giphy.com/media/1D1ysSBoLxAJImgZlx/giphy.gif',preview:'https://media.giphy.com/media/1D1ysSBoLxAJImgZlx/200.gif',title:'Confused Cat'},
+  {url:'https://media.giphy.com/media/g4OwCGGrsYlwxJrvf7/giphy.gif',preview:'https://media.giphy.com/media/g4OwCGGrsYlwxJrvf7/200.gif',title:'Cute Pets'},
+  {url:'https://media.giphy.com/media/Uogy0TtK3eBX0wOPci/giphy.gif',preview:'https://media.giphy.com/media/Uogy0TtK3eBX0wOPci/200.gif',title:'Dog Reaction'},
+  {url:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/giphy.gif',preview:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/200.gif',title:'Cats Love'}
 ];
 app.get('/api/gifs/search',auth,async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,80);
@@ -9276,13 +9289,16 @@ app.get('/api/gifs/search',auth,async(req,res)=>{
       const response=await fetch('https://api.giphy.com/v1/gifs/'+endpoint+'?'+params.toString());
       const payload=await response.json();
       if(response.ok){
-        const results=(payload.data||[]).map(x=>({url:x.images?.original?.url,preview:x.images?.fixed_width_small?.url||x.images?.preview_gif?.url,title:x.title||'GIF'})).filter(x=>x.url&&x.preview);
+        const seen=new Set();
+        const results=(payload.data||[]).map(x=>({id:x.id,url:x.images?.original?.url,preview:x.images?.fixed_width_small?.url||x.images?.preview_gif?.url,title:x.title||'GIF'})).filter(x=>{const key=String(x.id||x.url||"").split("?")[0];if(!x.url||!x.preview||!key||seen.has(key))return false;seen.add(key);return true;}).map(({url,preview,title})=>({url,preview,title}));
         const total=Number(payload.pagination?.total_count||0);
         return res.json({results,cost:Number(db.settings.gif_cost??10),hasMore:offset+results.length<total,nextOffset:offset+results.length});
       }
     }catch(e){console.warn("GIF provider search failed:",e?.message||e);}
   }
-  const filtered=q?DEFAULT_GIFS.filter(g=>String(g.title||'').toLowerCase().includes(q.toLowerCase())):DEFAULT_GIFS;
+  const filteredSource=q?DEFAULT_GIFS.filter(g=>String(g.title||'').toLowerCase().includes(q.toLowerCase())):DEFAULT_GIFS;
+  const seenFallback=new Set();
+  const filtered=filteredSource.filter(g=>{const key=String(g.url||"").split("?")[0];if(!key||seenFallback.has(key))return false;seenFallback.add(key);return true;});
   const results=filtered.slice(offset,offset+limit);
   res.json({results,cost:Number(db.settings.gif_cost??10),hasMore:offset+results.length<filtered.length,nextOffset:offset+results.length,notice:process.env.GIPHY_API_KEY?undefined:'Set GIPHY_API_KEY for full GIPHY search.'});
 });
