@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+const app=read("public/app.js"),server=read("server.js"),html=read("public/index.html"),css=read("public/style.css"),picker=read("public/sticker-picker.css");
+assert.doesNotMatch(app,/openParallelSplits|startParallelEmbed|parallelEmbed|createParallelSplit|joinParallelSplit/);
+assert.match(app,/function isLegacyDimensionRoom\(room\)/,"Legacy dimension rows must remain hidden");
+assert.doesNotMatch(server,/ensureParallelSplitColumns|\/api\/splits|\/splits\/(create|join)|sticker-reaction/);
+assert.doesNotMatch(html,/openParallelSplits|sticker-reactions/);
+assert.doesNotMatch(css,/openParallelSplits|parallel-room|parallel-split|parallel-dimension|dimension-panel|parallel-embed/);
+assert.doesNotMatch(picker,/mc-sticker-reaction|mc-sticker-reactions|mc-sticker-glyph|long-press/);
+assert.match(picker,/\.mc-sticker-picker\{/);
+assert.match(picker,/\.mc-sticker-grid\{/);
+assert.match(app,/mc-sticker-picker|sticker-picker/);
+console.log("Alternate Dimensions and long-press sticker reactions removed; ordinary sticker composer preserved.");
