@@ -2007,7 +2007,8 @@ function organizeOwnerSpace(){
   }
   const layout=document.createElement("div");
   layout.className="owner-space-master-layout";
-  layout.style.cssText="display:flex;flex-direction:column;gap:0;margin:8px 0;";
+  layout.setAttribute("aria-hidden","true");
+
   const categoryDefs=[
     ["config","⚙️ Site Configuration",/site settings|developer controls|site refresh|hard refresh|database information|gold|diamonds|xp|daily rewards|gif costs|mute settings|feature grant|mode management|economy|configuration/],
     ["users","👥 User Management",/ip inspection|personalized ip|similar ip|matching ip|ip history|ip lookup|user investigation|user controls|private message inspection|inspect private messages|previous usernames|user history|cleared messages inspection/],
@@ -2019,13 +2020,13 @@ function organizeOwnerSpace(){
     const section=document.createElement("details");
     section.className="owner-space-category owner-space-continuous";
     section.open=true;
-    section.style.cssText="border:0;border-bottom:1px solid var(--border,#39536e);border-radius:0;background:transparent;overflow:visible;";
+
     const summary=document.createElement("summary");
     summary.textContent=label;
-    summary.style.cssText="padding:12px 4px;font-weight:700;cursor:pointer;list-style:none;";
+
     const content=document.createElement("div");
     content.className="owner-space-category-content";
-    content.style.cssText="display:flex;flex-direction:column;gap:0;padding:0 4px 8px;";
+
     section.append(summary,content);
     layout.appendChild(section);
     groups.set(key,{content,matcher});
@@ -2043,13 +2044,7 @@ function organizeOwnerSpace(){
       node.dataset.ownerSpaceSource=source===ownerRoot?"owner":"staff";
       const group=groups.get(classify(node))||groups.get("config");
       if(group?.content)group.content.appendChild(node);
-      node.style.margin="0";
-      node.style.border="0";
-      node.style.borderRadius="0";
-      node.style.background="transparent";
-      node.style.boxShadow="none";
-      node.style.padding="8px 0";
-      node.style.borderBottom="1px solid var(--border,#29435f)";
+
     });
   });
   root.insertBefore(layout,staffRoot);
