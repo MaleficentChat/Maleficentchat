@@ -943,13 +943,30 @@ let activeDMSyncTimer=null;
 let activeDMSyncInFlight=false;
 let activeDMSyncSignature="";
 let activeDMSyncItemSignatures=new Map();
+const CHAT_HISTORY_PAGE_SIZE=50;
+let roomHistoryState={roomId:"",oldestId:"",hasMore:false,loading:false};
+let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false,loadingAll:false};
+function isOnlinePanelActive(){
+  const panel=mcGetById("onlinePanel"),chat=mcGetById("chatWrap");
+  if(!panel||!chat||chat.classList.contains("hidden"))return false;
+  return window.matchMedia("(min-width: 761px)").matches||panel.classList.contains("mobile-open")||!!panel.closest(".dm-panel-layer.is-open");
+}
+function isRoomDirectoryActive(){
+  const chat=mcGetById("chatWrap"),panel=mcGetById("roomsMorePanel");
+  return !chat||chat.classList.contains("hidden")||!!(panel&&!panel.classList.contains("hidden"));
+}
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
-  const data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages");
+  const data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE);
   if(String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
   const list=mcGetById("messages");if(!list)return false;
   const incoming=data.messages;
+  if(roomHistoryState.roomId!==requestedRoom){
+    roomHistoryState={roomId:requestedRoom,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+  }else{
+    if(!roomHistoryState.oldestId)roomHistoryState.oldestId=data.nextCursor||incoming[0]?.id||"";
+  }
   // A history request can finish after a Socket.IO event has appended a newer
   // message. Merge by ID so a slower REST response cannot erase live delivery.
   const merged=new Map(incoming.map(message=>[String(message.id),message]));
@@ -1025,13 +1042,50 @@ function startRoomMessageBackgroundSync(){
   },8000);
 }
 
+async function loadOlderRoomMessages(){
+  const roomId=String(state.currentRoom||"");
+  const cursor=roomHistoryState;
+  const list=mcGetById("messages");
+  if(!roomId||!list||cursor.roomId!==roomId||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
+  cursor.loading=true;
+  const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
+  try{
+    const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
+    if(String(state.currentRoom)!==roomId||mcGetById("messages")!==list)return false;
+    const page=Array.isArray(data.messages)?data.messages:[];
+    const known=new Set((state.messages||[]).map(message=>String(message.id)));
+    const older=page.filter(message=>!known.has(String(message.id)));
+    if(older.length){
+      const merged=new Map(older.concat(state.messages||[]).map(message=>[String(message.id),message]));
+      state.messages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+      list.insertAdjacentHTML("afterbegin",older.map(messageHTML).join(""));
+      requestAnimationFrame(()=>{if(mcGetById("messages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
+    }
+    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
+    cursor.hasMore=!!data.hasMore;
+    return older.length>0;
+  }catch(error){
+    console.warn("Could not load older room messages:",error?.message||error);
+    return false;
+  }finally{cursor.loading=false;}
+}
+mcGetById("messages")?.addEventListener("scroll",()=>{
+  const list=mcGetById("messages");
+  if(list&&list.scrollTop<80)loadOlderRoomMessages().catch(()=>{});
+},{passive:true});
+
 async function refreshActiveDMMessageList(peerId){
   if(!state.user||!peerId||String(state.dmUserId)!==String(peerId))return false;
   const requestedPeer=String(peerId);
-  const data=await api("/api/dm/"+encodeURIComponent(requestedPeer));
+  const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE);
   if(String(state.dmUserId)!==requestedPeer||!Array.isArray(data.messages))return false;
   const list=mcGetById("dmMessages");
   const incoming=data.messages;
+  if(dmHistoryState.peerId!==requestedPeer){
+    dmHistoryState={peerId:requestedPeer,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
+  }else{
+    if(!dmHistoryState.oldestId)dmHistoryState.oldestId=data.nextCursor||incoming[0]?.id||"";
+  }
   // Keep Socket.IO messages that arrived while this history request was in flight.
   const merged=new Map(incoming.map(message=>[String(message.id),message]));
   for(const liveMessage of (Array.isArray(state.dmMessages)?state.dmMessages:[])){
@@ -1055,7 +1109,7 @@ async function refreshActiveDMMessageList(peerId){
   }).join("|");
   state.dmMessages=reconciled;
   if(list){
-    const count=mcGetById("dmSearchCount");if(count)count.textContent=incoming.length+" messages";
+    const count=mcGetById("dmSearchCount");if(count)count.textContent=reconciled.length+" messages";
     if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
     const existingNodes=new Map(Array.from(list.children)
@@ -1095,6 +1149,56 @@ async function refreshActiveDMMessageList(peerId){
   return true;
 }
 
+async function loadOlderDMMessages(peerId=state.dmUserId){
+  const requestedPeer=String(peerId||"");
+  const cursor=dmHistoryState;
+  const list=mcGetById("dmMessages");
+  if(!requestedPeer||!list||String(state.dmUserId)!==requestedPeer||cursor.peerId!==requestedPeer||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
+  cursor.loading=true;
+  const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
+  try{
+    const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
+    if(String(state.dmUserId)!==requestedPeer||mcGetById("dmMessages")!==list)return false;
+    const page=Array.isArray(data.messages)?data.messages:[];
+    const known=new Set((state.dmMessages||[]).map(message=>String(message.id)));
+    const older=page.filter(message=>!known.has(String(message.id)));
+    if(older.length){
+      const merged=new Map(older.concat(state.dmMessages||[]).map(message=>[String(message.id),message]));
+      state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+      const html=older.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser||{})).join("");
+      list.insertAdjacentHTML("afterbegin",html);
+      const query=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
+      if(query)Array.from(list.children).filter(node=>node.dataset?.dmid&&older.some(message=>String(message.id)===String(node.dataset.dmid))).forEach(node=>{node.hidden=!node.textContent.toLowerCase().includes(query);});
+      requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
+    }
+    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
+    cursor.hasMore=!!data.hasMore;
+    const count=mcGetById("dmSearchCount");
+    const activeQuery=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
+    if(count)count.textContent=activeQuery
+      ?list.querySelectorAll(".dm-msg:not([hidden])").length+" matches"
+      :(state.dmMessages||[]).length+" messages";
+    return older.length>0;
+  }catch(error){
+    console.warn("Could not load older private messages:",error?.message||error);
+    return false;
+  }finally{cursor.loading=false;}
+}
+
+async function loadAllDMMessages(peerId=state.dmUserId){
+  const requestedPeer=String(peerId||""),cursor=dmHistoryState;
+  if(!requestedPeer||cursor.peerId!==requestedPeer||cursor.loadingAll)return false;
+  cursor.loadingAll=true;
+  try{
+    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore&&String(mcGetById("dmMessageSearch")?.value||"").trim()){
+      const previousCursor=cursor.oldestId;
+      await loadOlderDMMessages(requestedPeer);
+      if(cursor.oldestId===previousCursor&&cursor.hasMore)break;
+    }
+    return true;
+  }finally{cursor.loadingAll=false;}
+}
+
 // Socket.IO is the instant delivery path. This low-frequency, single-flight
 // recovery catches messages missed during mobile background suspension or a
 // transient socket gap, without reloading the page or touching session state.
@@ -1125,11 +1229,8 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
         if(!syncHistory){resolve(true);return;}
         const roomId=String(state.currentRoom);
         try{
-          const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages");
+          await refreshRoomMessageList(roomId,{force:true});
           if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
-          state.messages=Array.isArray(data.messages)?data.messages:[];
-          const list=mcGetById("messages");
-          if(list){list.innerHTML=state.messages.map(messageHTML).join("");list.scrollTop=list.scrollHeight;}
         }catch(error){
           console.warn("Room message resync failed:",error?.message||error);
         }
@@ -1232,8 +1333,8 @@ async function start() {
     if(d?.typing)state.dmTypingResetTimer=setTimeout(()=>{if(status.isConnected)status.textContent="Quote a message to reply · Attach photos or files";},3500);
   });
 
-  state.socket.on('rooms_updated', async()=>{try{await loadRooms();renderRooms();renderSidebarRoomList();renderRoomQuickNav();}catch{}});
-  state.socket.on("connect",()=>{loadRooms().catch(()=>{});});
+  state.socket.on('rooms_updated', async()=>{try{await loadRooms({renderDirectory:isRoomDirectoryActive()});}catch{}});
+  state.socket.on("connect",()=>{loadRooms({renderDirectory:isRoomDirectoryActive()}).catch(()=>{});});
 
   state.socket.on("username:style:update",payload=>{
     const uid=String(payload?.userId||''),settings=payload?.settings||{};
@@ -1264,7 +1365,7 @@ async function start() {
     });
     const cached=(onlinePanelCache||[]).find(user=>String(user.id)===userId);
     if(cached)cached.rank=nextRank;
-    if(mcGetById("onlinePanel")&&!mcGetById("onlinePanel").classList.contains("hidden"))renderOnline(onlinePanelTab);
+    if(isOnlinePanelActive())renderOnline(onlinePanelTab);
   });
   state.socket.on("presence", () => {
     // Refresh the visible public profile's status and room without closing the profile.
@@ -1289,12 +1390,14 @@ async function start() {
         const data=await api("/api/rooms");
         if(Array.isArray(data.rooms)){
           state.rooms=sanitizeRoomList(data.rooms);
-          renderRooms();
+          if(isRoomDirectoryActive())renderRooms();
+          renderSidebarRoomList();
+          renderRoomQuickNav();
         }else renderRoomQuickNav();
       }catch{renderRoomQuickNav();}
     },450);
     const onlinePanel=mcGetById("onlinePanel");
-    if(onlinePanel && !onlinePanel.classList.contains("hidden")) renderOnline(onlinePanelTab);
+    if(isOnlinePanelActive()) renderOnline(onlinePanelTab);
     if(state.view==="users")loadUsers().catch(()=>{});
   });
 
@@ -1349,11 +1452,14 @@ async function start() {
   state.socket.on("room:clear", () => {
     if (state.currentRoom) {
       state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
+      roomHistoryState={roomId:String(state.currentRoom),oldestId:"",hasMore:false,loading:false};
+      roomMessageSyncSignature="";
+      roomMessageSyncItemSignatures=new Map();
       mcGetById("messages").innerHTML = "";
       toast("Room cleared by staff.");
     }
   });
-  state.socket.on("site:messages-cleared",()=>{state.messages=[];if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+  state.socket.on("site:messages-cleared",()=>{state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
   state.socket.on("typing", data => {
     if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
@@ -1402,13 +1508,18 @@ async function start() {
   state.socket.on("dm-updated", payload => {
     const updated=payload?.message;
     if(!updated?.id)return;
-    state.dmMessages=(state.dmMessages||[]).map(message=>String(message.id)===String(updated.id)?{...message,...updated}:message).filter(message=>!message.deleted);
+    const messageId=String(updated.id);
+    state.dmMessages=(state.dmMessages||[]).map(message=>messageId===String(message.id)?{...message,...updated}:message).filter(message=>!message.deleted);
     const peer=String(state.dmUserId||""),from=String(updated.from??""),to=String(updated.to??"");
     if(peer&&(from===peer||to===peer)){
       const list=mcGetById("dmMessages");
-      if(list&&state.dmPeerUser){
-        list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
-        list.scrollTop=list.scrollHeight;
+      const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
+      if(existing&&state.dmPeerUser){
+        const message=state.dmMessages.find(item=>String(item.id)===messageId);
+        if(message){
+          const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
+          if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
+        }else existing.remove();
       }
     }
     loadDMList().catch(()=>{});
@@ -1452,7 +1563,13 @@ async function start() {
     );
     const list=mcGetById("dmMessages");
     if(list&&state.dmPeerUser){
-      list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
+      for(const message of state.dmMessages){
+        if(String(message.from)!==from||String(message.to)!==to)continue;
+        const existing=Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===String(message.id));
+        if(!existing)continue;
+        const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
+        if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
+      }
     }
   });
 
@@ -1464,7 +1581,7 @@ async function start() {
   mcGetById("viewRooms")?.classList.add("hidden");
   document.querySelectorAll(".nav[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === "rooms"));
 
-  await loadRooms();
+  await loadRooms({renderDirectory:false});
 
   // Resolve the destination from a fresh server room list and join it in the
   // same login flow. Never expose the room directory as a required intermediate step.
@@ -1530,7 +1647,7 @@ async function startAuthenticatedAppSafely(){
     state.view="rooms";
     document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="rooms"));
     try{
-      await loadRooms();
+      await loadRooms({renderDirectory:false});
       const room=roomForMainChat();
       const recovered=await joinRoom(String(room.id),{silent:true});
       if(!recovered)throw new Error("Main Chat join did not complete.");
@@ -1741,6 +1858,8 @@ function openRoomsMorePanel(){
     }
     content.appendChild(actions);
   }
+  // The room directory is populated only when this panel is opened.
+  renderRooms();
   panel.classList.remove("hidden");
   panel.setAttribute("aria-hidden","false");
   mcGetById("closeRoomsMore")?.focus({preventScroll:true});
@@ -3174,7 +3293,7 @@ async function goToMainRoomFromRoomRefresh() {
   }
 }
 
-async function loadRooms() {
+async function loadRooms({renderDirectory=true}={}) {
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -3209,13 +3328,13 @@ async function loadRooms() {
     }
     if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 500));
   }
-  renderRooms();
+  if(renderDirectory)renderRooms();
   renderSidebarRoomList();
   renderRoomQuickNav();
   if (!state.rooms.length && lastError) toast("Rooms could not load: " + lastError.message);
-  requestAnimationFrame(()=>{renderRooms();renderSidebarRoomList();renderRoomQuickNav();});
+  requestAnimationFrame(()=>{if(renderDirectory)renderRooms();renderSidebarRoomList();renderRoomQuickNav();});
   if (!state.rooms.length) {
-    setTimeout(async()=>{try{const retry=await api("/api/rooms");if(Array.isArray(retry.rooms)&&retry.rooms.length){state.rooms=sanitizeRoomList(retry.rooms);state.roomListMode="all";renderRooms();}}catch(e){console.warn("Room list retry failed:",e.message)}},1500);
+    setTimeout(async()=>{try{const retry=await api("/api/rooms");if(Array.isArray(retry.rooms)&&retry.rooms.length){state.rooms=sanitizeRoomList(retry.rooms);state.roomListMode="all";if(renderDirectory)renderRooms();renderSidebarRoomList();renderRoomQuickNav();}}catch(e){console.warn("Room list retry failed:",e.message)}},1500);
   }
 }
 
@@ -3530,6 +3649,10 @@ async function joinRoom(id, options = {}) {
 
     const staffInfo=await api(`/api/rooms/${encodeURIComponent(id)}/staff`).catch(()=>({myRole:'USER'}));
     state.currentRoom = id;
+    state.messages=[];
+    roomHistoryState={roomId:id,oldestId:"",hasMore:false,loading:false};
+    roomMessageSyncSignature="";
+    roomMessageSyncItemSignatures=new Map();
     const activeRoomTheme=state.rooms.find(r=>String(r.id)===String(id));applyRoomTheme();
     state.currentRoomRole=staffInfo.myRole||'USER';
     rememberMyRoom(id);
@@ -3559,9 +3682,12 @@ async function joinRoom(id, options = {}) {
     await loadRoomAnnouncements(id);
 
    const data =
-  await api(`/api/rooms/${id}/messages`);
+  await api(`/api/rooms/${id}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
 
 state.messages = data.messages || [];
+roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+roomMessageSyncSignature="";
+roomMessageSyncItemSignatures=new Map();
 
 mcGetById("messages").innerHTML =
   state.messages
@@ -3571,8 +3697,9 @@ mcGetById("messages").innerHTML =
     mcGetById("messages").scrollTop =
       mcGetById("messages").scrollHeight;
 
-    renderOnline();
-    renderRooms();
+    if(isOnlinePanelActive())renderOnline();
+    // The room directory is hidden while a conversation is open. Its cards are
+    // rendered when the Rooms view is actually opened, not during room entry.
     // Reconcile against the server immediately after the room UI is ready;
     // do not rely solely on a Socket.IO event that may have raced the join.
     // The confirmed Socket.IO room subscription now receives new messages live.
@@ -5525,11 +5652,14 @@ async function openDM(id) {
     if(state.user?.id)safeStorage.setItem("mc_dm_last_opened_"+String(state.user.id),String(id));
 
     const [data,nickData]=await Promise.all([
-      api(`/api/dm/${id}`),
+      api(`/api/dm/${id}?limit=${CHAT_HISTORY_PAGE_SIZE}`),
       api('/api/private-nicknames').catch(()=>({nicknames:{}}))
     ]);
     const messages = data.messages || [];
     state.dmMessages = messages;
+    dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
+    activeDMSyncSignature="";
+    activeDMSyncItemSignatures=new Map();
     const privateNickname=(nickData.nicknames||{})[String(user.id)]||'';
     modal(`
       <div class="dm-chat-header">
@@ -5652,7 +5782,12 @@ async function openDM(id) {
         const updated=result.message||{...message,text:"",attachment:null,deleted:true,deletedAt:Date.now()};
         state.dmMessages=(state.dmMessages||[]).map(item=>String(item.id)===messageId?{...item,...updated}:item);
         const list=mcGetById("dmMessages");
-        if(list&&state.dmPeerUser){list.innerHTML=state.dmMessages.map(item=>dmMessageHTML(item,state.dmMessages,state.dmPeerUser)).join("");list.scrollTop=list.scrollHeight;}
+        const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
+        if(existing&&state.dmPeerUser){
+          const replacement=state.dmMessages.find(item=>String(item.id)===messageId);
+          if(replacement&&!replacement.deleted){const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(replacement,state.dmMessages,state.dmPeerUser);if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);else existing.remove();}
+          else existing.remove();
+        }
         toast("Private message deleted.");
         loadDMList().catch(()=>{});
       }catch(error){toast(error.message||"Could not delete the message.");button.disabled=false;}
@@ -5666,7 +5801,10 @@ async function openDM(id) {
       if(action==='report'){const reason=prompt('Reason for reporting this private conversation:','Inappropriate private message');if(reason===null)return;try{await api('/api/report',{method:'POST',body:JSON.stringify({reportedUserId:user.id,conversationWithId:state.user.id,reason})});toast('Report submitted.');}catch(e){toast(e.message)}}
     }));
     const box = mcGetById("dmMessages");
-    if (box) box.scrollTop = box.scrollHeight;
+    if (box) {
+      box.scrollTop = box.scrollHeight;
+      box.addEventListener("scroll",()=>{if(box.scrollTop<80&&!String(mcGetById("dmMessageSearch")?.value||"").trim())loadOlderDMMessages(id).catch(()=>{});},{passive:true});
+    }
     // The conversation DOM now exists. Fetch again now so a message that arrived
     // while the contact list/modal was loading appears without reopening the DM.
     // The active conversation receives incoming messages directly via Socket.IO.
@@ -5679,7 +5817,8 @@ async function openDM(id) {
         node.hidden=!match;
         if(match) visible++;
       });
-      if(mcGetById("dmSearchCount")) mcGetById("dmSearchCount").textContent=q?(`${visible} match${visible===1?"":"es"}`):(`${messages.length} messages`);
+      if(mcGetById("dmSearchCount")) mcGetById("dmSearchCount").textContent=q?(`${visible} match${visible===1?"":"es"}`):(`${(state.dmMessages||[]).length} messages`);
+      if(q&&dmHistoryState.hasMore)loadAllDMMessages(id).catch(error=>console.warn("Could not load full private-message search history:",error?.message||error));
     });
     document.querySelectorAll("[data-dm-emoji]").forEach(button=>button.addEventListener("click",()=>{
       const input=mcGetById("dmText"); if(!input)return;
