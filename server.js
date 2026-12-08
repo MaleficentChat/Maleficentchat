@@ -3336,7 +3336,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const now=Date.now();
   const messages=rows.reverse().map(r=>r.data).filter(m=>m && (!m.expiresAt||Number(m.expiresAt)>now) && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
-  res.json({messages,hasMore});
+  res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||""});
 });
 
 function malReply(user,rawText){
@@ -4543,7 +4543,8 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
       :await pool.query(`SELECT data FROM private_messages WHERE ${conversation} ORDER BY created_at DESC,id DESC LIMIT $2`,[Number(u.id),limit+1]);
     const rows=query.rows,hasMore=rows.length>limit;
     if(hasMore)rows.pop();
-    return res.json({messages:rows.reverse().map(r=>r.data),hasMore});
+    rows.reverse();
+    return res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
   }
   if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
@@ -4553,7 +4554,8 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
     :await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT $3`,[Number(u.id),Number(v.id),limit+1]);
   const rows=query.rows,hasMore=rows.length>limit;
   if(hasMore)rows.pop();
-  res.json({messages:rows.reverse().map(r=>r.data),hasMore});
+  rows.reverse();
+  res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
 });
 
 app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"),async(req,res)=>{
