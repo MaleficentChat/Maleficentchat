@@ -2359,8 +2359,8 @@ function updateWallModeButtons(){
   if(saved){saved.textContent=wallShowingSaved?'← Community feed':'🔖 Saved posts';saved.setAttribute('aria-pressed',String(wallShowingSaved));}
   if(reels){reels.textContent=wallShowingReels?'✓ Reels':'🎬 Reels';reels.setAttribute('aria-pressed',String(wallShowingReels));}
 }
-mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingReels=false;}updateWallModeButtons();await loadWall();});
-mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;}updateWallModeButtons();await loadWall();});
+mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingReels=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
+mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
 mcGetById('newWallReel')?.addEventListener('click',()=>{
   modal('<div class="new-reel-modal"><h2>🎬 Create a Shadow Reel</h2><p class="muted">Share a vertical video with the community. Your Reel will also appear in the Reels tab.</p><textarea id="wallReelCaption" maxlength="1000" placeholder="Write a caption…"></textarea><label class="stack">Choose video<input id="wallReelFile" type="file" accept="video/mp4,video/webm,video/ogg"></label><small class="muted">MP4, WebM or OGG · maximum upload size 15 MB</small><div id="wallReelPreview" class="media-preview"></div><label class="stack">Who can see this Reel?<select id="wallReelAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Reel duration<select id="wallReelExpiry"><option value="0">Keep on Shadow Feed</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><button class="primary" id="wallReelPublish" type="button">Upload & Publish Reel</button></div>');
   mcGetById('wallReelFile')?.addEventListener('change',()=>{const file=mcGetById('wallReelFile').files?.[0],preview=mcGetById('wallReelPreview');if(!preview)return;if(!file){preview.innerHTML='';return;}if(!file.type.startsWith('video/')){preview.innerHTML='<p class="error">Choose a video file.</p>';return;}const url=URL.createObjectURL(file);preview.innerHTML='<video class="shadow-reel-video" controls playsinline src="'+esc(url)+'"></video>';});
@@ -2368,16 +2368,16 @@ mcGetById('newWallReel')?.addEventListener('click',()=>{
 });
 async function openCloseFriendsManager(){
   try{
-    const data=await api('/api/close-friends');
-    const friends=data.friends||[];
-    modal(`<div class="close-friends-manager"><h2>💚 Close Friends</h2><p class="muted">Choose the accepted friends who can see posts marked “Close Friends only”. You can change this list any time.</p><div class="close-friends-list">${friends.map(friend=>`<label class="close-friend-option"><input type="checkbox" value="${esc(friend.id)}" ${friend.isCloseFriend?'checked':''}><span class="close-friend-avatar">${friend.avatar?`<img src="${esc(friend.avatar)}" alt="">`:'👤'}</span><span><b>${esc(friend.username||'Member')}</b><small>${esc(friend.rank||'Member')}</small></span></label>`).join('')||'<p class="muted">You do not have any accepted friends yet. Accept a friend request first.</p>'}</div><div class="toolbar"><button class="mini" type="button" id="closeFriendsCancel">Cancel</button><button class="primary" type="button" id="closeFriendsSave" ${friends.length?'':'disabled'}>Save Close Friends</button></div></div>`);
+    const initial=await api('/api/close-friends?limit=30&offset=0');
+    const selected=new Set((initial.selectedIds||[]).map(String));
+    let offset=0,loading=false;
+    modal(`<div class="close-friends-manager"><h2>💚 Close Friends</h2><p class="muted">Choose the accepted friends who can see posts marked “Close Friends only”. You can change this list any time.</p><div class="close-friends-list" id="closeFriendsRows"><p class="muted">Loading friends…</p></div><button type="button" class="mini" id="closeFriendsLoadMore" hidden>Load 30 more</button><div class="toolbar"><button class="mini" type="button" id="closeFriendsCancel">Cancel</button><button class="primary" type="button" id="closeFriendsSave">Save Close Friends</button></div></div>`);
+    const rows=mcGetById('closeFriendsRows'),more=mcGetById('closeFriendsLoadMore');
+    const loadFriends=async(reset=false)=>{if(loading)return;loading=true;if(reset){offset=0;rows.innerHTML='<p class="muted">Loading friends…</p>';}try{const data=await api('/api/close-friends?limit=30&offset='+offset);const friends=data.friends||[];if(reset)rows.innerHTML='';rows.insertAdjacentHTML('beforeend',friends.map(friend=>`<label class="close-friend-option"><input type="checkbox" value="${esc(friend.id)}" ${selected.has(String(friend.id))?'checked':''}><span class="close-friend-avatar">${friend.avatar?`<img src="${esc(friend.avatar)}" alt="">`:'👤'}</span><span><b>${esc(friend.username||'Member')}</b><small>${esc(friend.rank||'Member')}</small></span></label>`).join('')||(!offset?'<p class="muted">You do not have any accepted friends yet. Accept a friend request first.</p>':''));offset+=friends.length;more.hidden=!data.hasMore;}catch(error){toast(error.message||'Could not load friends.');}finally{loading=false;}};
+    rows.addEventListener('change',event=>{const input=event.target.closest('input[type="checkbox"]');if(!input)return;if(input.checked)selected.add(String(input.value));else selected.delete(String(input.value));});
+    more.addEventListener('click',()=>loadFriends(false));loadFriends(true);
     mcGetById('closeFriendsCancel')?.addEventListener('click',closeModal);
-    mcGetById('closeFriendsSave')?.addEventListener('click',async()=>{
-      const friendIds=[...document.querySelectorAll('.close-friend-option input:checked')].map(input=>Number(input.value));
-      const button=mcGetById('closeFriendsSave');button.disabled=true;button.textContent='Saving…';
-      try{await api('/api/close-friends',{method:'PUT',body:JSON.stringify({friendIds})});closeModal();toast('Close Friends list updated.');}
-      catch(error){toast(error.message||'Could not save Close Friends.');button.disabled=false;button.textContent='Save Close Friends';}
-    });
+    mcGetById('closeFriendsSave')?.addEventListener('click',async()=>{const button=mcGetById('closeFriendsSave');button.disabled=true;button.textContent='Saving…';try{await api('/api/close-friends',{method:'PUT',body:JSON.stringify({friendIds:[...selected].map(Number)})});closeModal();toast('Close Friends list updated.');}catch(error){toast(error.message||'Could not save Close Friends.');button.disabled=false;button.textContent='Save Close Friends';}});
   }catch(error){toast(error.message||'Could not load your accepted friends.');}
 }
 mcGetById('manageCloseFriends')?.addEventListener('click',openCloseFriendsManager);
@@ -3252,6 +3252,7 @@ function isParallelSplitRoom(_room) {
   return false;
 }
 
+let roomRenderLimit=30,roomRenderSignature='';
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
@@ -3280,6 +3281,8 @@ function renderRooms() {
   const filter=state.roomListMode||"all";
   if(filter==="active")directory=directory.filter(room=>Number(room.onlineCount||0)>0);
   if(filter==="mine")directory=directory.filter(room=>visited.has(String(room.id)));
+  const signature=search+"|"+filter+"|"+(state.showHiddenRoomsOnly?"hidden":"all");
+  if(signature!==roomRenderSignature){roomRenderSignature=signature;roomRenderLimit=30;}
   const renderCard=room=>{
     const locked=room.locked??!!room.passwordHash;
     const count=Number(room.onlineCount||0);
@@ -3311,12 +3314,13 @@ function renderRooms() {
   const pinnedCount=mcGetById("pinnedRoomCount");
   if(pinnedCount)pinnedCount.textContent=pinned.length+" "+(pinned.length===1?"room":"rooms");
   const roomsRoot=mcGetById("rooms");
-  if(roomsRoot)roomsRoot.innerHTML=directory.map(renderCard).join("")||(
+  if(roomsRoot)roomsRoot.innerHTML=directory.slice(0,roomRenderLimit).map(renderCard).join("")||(
     search?'<div class="room-empty"><b>No matching rooms</b><span>Try a different search.</span></div>':
     filter==="mine"?'<div class="room-empty"><b>No rooms in My rooms yet</b><span>Join a room to keep it in this list.</span></div>':
     filter==="active"?'<div class="room-empty"><b>No active rooms right now</b><span>Check All rooms to discover a conversation.</span></div>':
     '<div class="room-empty"><b>No other rooms available</b><span>New community rooms will appear here.</span></div>'
   );
+  if(roomsRoot&&directory.length>roomRenderLimit){roomsRoot.insertAdjacentHTML("beforeend",'<button type="button" class="mini" id="roomsLoadMore">Load 30 more rooms</button>');mcGetById("roomsLoadMore")?.addEventListener("click",()=>{roomRenderLimit+=30;renderRooms();});}
   const allCount=mcGetById("allRoomCount");
   if(allCount)allCount.textContent=directory.length+" "+(directory.length===1?"room":"rooms");
   document.querySelectorAll("[data-room-filter]").forEach(button=>{
