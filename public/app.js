@@ -933,6 +933,18 @@ function clearActionLock(){if(actionLockTimer)clearTimeout(actionLockTimer);acti
 // Socket.IO provides instant delivery; REST reconciliation is the safety net
 // for missed events, background suspension, and transient connection failures.
 let roomMessageSyncTimer=null;
+// Index active-room IDs so live arrivals avoid scanning the whole document.
+let roomMessageIdSet=new Set();
+let roomMessageIdSetRoom="";
+let roomMessageScrollFrame=0;
+function resetRoomMessageIdSet(roomId,messages=state.messages||[]){
+  roomMessageIdSetRoom=String(roomId||"");
+  roomMessageIdSet=new Set((Array.isArray(messages)?messages:[]).map(message=>String(message?.id||"")).filter(Boolean));
+}
+function scheduleRoomMessageScroll(list){
+  if(!list||roomMessageScrollFrame)return;
+  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)list.scrollTop=list.scrollHeight;});
+}
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
 let roomMessageSyncItemSignatures=new Map();
@@ -995,6 +1007,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     .filter(node=>node?.dataset?.mid)
     .map(node=>[String(node.dataset.mid),node]));
   state.messages=reconciled;
+  resetRoomMessageIdSet(requestedRoom,reconciled);
   for(const message of reconciled){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
@@ -1347,9 +1360,10 @@ async function start() {
       if(String(message.userId||"")!==userId)return message;
       return {...message,rank:nextRank};
     });
-    document.querySelectorAll("[data-mid]").forEach(node=>{
-      const message=(state.messages||[]).find(item=>String(item.id)===String(node.dataset.mid));
-      if(message)node.outerHTML=messageHTML(message);
+    const messageById=new Map((state.messages||[]).map(message=>[String(message.id),message]));
+    mcGetById("messages")?.querySelectorAll("[data-mid]").forEach(node=>{
+      const message=messageById.get(String(node.dataset.mid));
+      if(message){const html=messageHTML(message);if(html)node.outerHTML=html;else node.remove();}
     });
     const cached=(onlinePanelCache||[]).find(user=>String(user.id)===userId);
     if(cached)cached.rank=nextRank;
@@ -1392,11 +1406,9 @@ async function start() {
   state.socket.on("message", message => {
     if (String(message.roomId) === String(state.currentRoom)) {
       const messageId=String(message.id||"");
-      const alreadyRendered=messageId&&Array.from(document.querySelectorAll("[data-mid]")).some(node=>String(node.dataset.mid)===messageId);
-      if(!alreadyRendered){
-        appendMessage(message);
-        if (document.hidden && String(message.userId||"")!==String(state.user?.id)) showSiteNotification(message.displayName||message.username||"New message", String(message.text||"New room message").slice(0,180), "rooms");
-      }
+      const alreadyRendered=messageId&&roomMessageIdSetRoom===String(state.currentRoom)&&roomMessageIdSet.has(messageId);
+      appendMessage(message);
+      if(!alreadyRendered&&document.hidden&&String(message.userId||"")!==String(state.user?.id))showSiteNotification(message.displayName||message.username||"New message",String(message.text||"New room message").slice(0,180),"rooms");
     }
   });
 
@@ -1411,19 +1423,21 @@ async function start() {
   state.socket.on("message:update", message => {
     if(message?.deleted){
       state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
-      const element=document.querySelector(`[data-mid="${message.id}"]`);
+      roomMessageIdSet.delete(String(message.id));
+      const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
       if(element)element.remove();
       return;
     }
     const index=(state.messages||[]).findIndex(item=>String(item.id)===String(message.id));
     if(index>=0)state.messages[index]={...state.messages[index],...message};
-    const element=document.querySelector(`[data-mid="${message.id}"]`);
+    const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
     if(element)element.outerHTML=messageHTML(message);
   });
 
   state.socket.on("message:delete", data => {
     state.messages=(state.messages||[]).filter(message=>String(message.id)!==String(data.id));
-    const element=document.querySelector(`[data-mid="${data.id}"]`);
+    roomMessageIdSet.delete(String(data.id));
+    const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(data.id))}"]`);
     if(element)element.remove();
   });
 
@@ -1443,11 +1457,12 @@ async function start() {
       roomHistoryState={roomId:String(state.currentRoom),oldestId:"",hasMore:false,loading:false};
       roomMessageSyncSignature="";
       roomMessageSyncItemSignatures=new Map();
+      resetRoomMessageIdSet(state.currentRoom,[]);
       mcGetById("messages").innerHTML = "";
       toast("Room cleared by staff.");
     }
   });
-  state.socket.on("site:messages-cleared",()=>{state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+  state.socket.on("site:messages-cleared",()=>{state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
   state.socket.on("typing", data => {
     if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
@@ -3691,7 +3706,8 @@ async function joinRoom(id, options = {}) {
   await api(`/api/rooms/${id}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
 
 state.messages = data.messages || [];
-roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+ resetRoomMessageIdSet(id,state.messages);
+ roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
 roomMessageSyncSignature="";
 roomMessageSyncItemSignatures=new Map();
 
@@ -4593,25 +4609,28 @@ function showFireworksWishPopup(message) {
 
 function appendMessage(message) {
   const isWish=isFireworksWishMessage(message);
-  const alreadyKnown=!!document.querySelector(`[data-mid="${message.id}"]`) || state.messages.some(item=>String(item.id)===String(message.id));
-  if(isWish){showFireworksWishPopup(message);if(!alreadyKnown)state.messages.push(message);return;}
+  const messageId=String(message?.id||"");
+  const roomId=String(state.currentRoom||"");
+  if(roomMessageIdSetRoom!==roomId)resetRoomMessageIdSet(roomId,state.messages||[]);
+  const list=mcGetById("messages");
+  const alreadyKnown=!!(messageId&&(roomMessageIdSet.has(messageId)||list?.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)));
+  if(isWish){showFireworksWishPopup(message);if(!alreadyKnown){state.messages.push(message);if(messageId)roomMessageIdSet.add(messageId);}return;}
   if(alreadyKnown)return;
+  state.messages=state.messages||[];
   state.messages.push(message);
-
-  mcGetById("messages").insertAdjacentHTML(
-    "beforeend",
-    messageHTML(message)
-  );
-
-  mcGetById("messages").scrollTop =
-    mcGetById("messages").scrollHeight;
+  if(messageId)roomMessageIdSet.add(messageId);
+  if(!list)return;
+  const html=messageHTML(message);
+  if(html)list.insertAdjacentHTML("beforeend",html);
+  // Batch layout reads/writes when several live messages arrive together.
+  scheduleRoomMessageScroll(list);
   if(message.expiresAt){
     const remaining=Number(message.expiresAt)-Date.now();
     if(remaining<=0){
-      document.querySelector(`[data-mid="${message.id}"]`)?.remove();
+      list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
     }else{
       setTimeout(()=>{
-        document.querySelector(`[data-mid="${message.id}"]`)?.remove();
+        list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
       },Math.min(remaining,2147483647));
     }
   }
