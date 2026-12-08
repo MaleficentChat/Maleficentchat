@@ -279,6 +279,26 @@
     if(!root||!layout||!summary||layout.dataset.mcGroupedNavigation==="true")return;
     layout.dataset.mcGroupedNavigation="true";
     root.classList.add("mc-owner-two-column-space");
+    /* The Developer topbar is hidden by organizeOwnerSpace(). Move its hamburger
+       into a visible toolbar before the legacy layout and summary are hidden. */
+    var toggle=document.getElementById("staffDashboardNavToggle");
+    if(toggle){
+      var toolbar=root.querySelector(":scope > .mc-staff-dashboard-toolbar");
+      if(!toolbar){
+        toolbar=document.createElement("div");
+        toolbar.className="mc-staff-dashboard-toolbar";
+        toolbar.style.cssText="display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 12px;padding:4px 2px;box-sizing:border-box;";
+        var heading=document.createElement("div");
+        heading.textContent="🛡️ Staff Dashboard";
+        heading.style.cssText="font-size:17px;font-weight:750;color:var(--text,#f4f8ff);";
+        toolbar.appendChild(heading);
+        root.insertBefore(toolbar,root.firstChild);
+      }
+      if(toggle.parentNode!==toolbar){
+        toggle.style.cssText="display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;min-width:46px;min-height:46px;border-radius:12px;";
+        toolbar.insertBefore(toggle,toolbar.firstChild);
+      }
+    }
     var items=[];
     Array.from(layout.querySelectorAll(":scope > .owner-space-category")).forEach(function(category){
       var label=String(category.querySelector(":scope > summary")?.textContent||"");
