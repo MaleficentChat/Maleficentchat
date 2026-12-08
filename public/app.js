@@ -1311,8 +1311,8 @@ async function start() {
     if(d?.typing)state.dmTypingResetTimer=setTimeout(()=>{if(status.isConnected)status.textContent="Quote a message to reply · Attach photos or files";},3500);
   });
 
-  state.socket.on('rooms_updated', async()=>{try{await loadRooms();renderRooms();renderSidebarRoomList();renderRoomQuickNav();}catch{}});
-  state.socket.on("connect",()=>{loadRooms().catch(()=>{});});
+  state.socket.on('rooms_updated', async()=>{try{const renderDirectory=!!mcGetById("chatWrap")?.classList.contains("hidden");await loadRooms({renderDirectory});}catch{}});
+  state.socket.on("connect",()=>{const renderDirectory=!!mcGetById("chatWrap")?.classList.contains("hidden");loadRooms({renderDirectory}).catch(()=>{});});
 
   state.socket.on("username:style:update",payload=>{
     const uid=String(payload?.userId||''),settings=payload?.settings||{};
@@ -1368,7 +1368,9 @@ async function start() {
         const data=await api("/api/rooms");
         if(Array.isArray(data.rooms)){
           state.rooms=sanitizeRoomList(data.rooms);
-          renderRooms();
+          if(mcGetById("chatWrap")?.classList.contains("hidden"))renderRooms();
+          renderSidebarRoomList();
+          renderRoomQuickNav();
         }else renderRoomQuickNav();
       }catch{renderRoomQuickNav();}
     },450);
@@ -1536,7 +1538,13 @@ async function start() {
     );
     const list=mcGetById("dmMessages");
     if(list&&state.dmPeerUser){
-      list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
+      for(const message of state.dmMessages){
+        if(String(message.from)!==from||String(message.to)!==to)continue;
+        const existing=Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===String(message.id));
+        if(!existing)continue;
+        const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
+        if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
+      }
     }
   });
 
@@ -1548,7 +1556,7 @@ async function start() {
   mcGetById("viewRooms")?.classList.add("hidden");
   document.querySelectorAll(".nav[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === "rooms"));
 
-  await loadRooms();
+  await loadRooms({renderDirectory:false});
 
   // Resolve the destination from a fresh server room list and join it in the
   // same login flow. Never expose the room directory as a required intermediate step.
@@ -1614,7 +1622,7 @@ async function startAuthenticatedAppSafely(){
     state.view="rooms";
     document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="rooms"));
     try{
-      await loadRooms();
+      await loadRooms({renderDirectory:false});
       const room=roomForMainChat();
       const recovered=await joinRoom(String(room.id),{silent:true});
       if(!recovered)throw new Error("Main Chat join did not complete.");
@@ -3258,7 +3266,7 @@ async function goToMainRoomFromRoomRefresh() {
   }
 }
 
-async function loadRooms() {
+async function loadRooms({renderDirectory=true}={}) {
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -3293,13 +3301,13 @@ async function loadRooms() {
     }
     if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 500));
   }
-  renderRooms();
+  if(renderDirectory)renderRooms();
   renderSidebarRoomList();
   renderRoomQuickNav();
   if (!state.rooms.length && lastError) toast("Rooms could not load: " + lastError.message);
-  requestAnimationFrame(()=>{renderRooms();renderSidebarRoomList();renderRoomQuickNav();});
+  requestAnimationFrame(()=>{if(renderDirectory)renderRooms();renderSidebarRoomList();renderRoomQuickNav();});
   if (!state.rooms.length) {
-    setTimeout(async()=>{try{const retry=await api("/api/rooms");if(Array.isArray(retry.rooms)&&retry.rooms.length){state.rooms=sanitizeRoomList(retry.rooms);state.roomListMode="all";renderRooms();}}catch(e){console.warn("Room list retry failed:",e.message)}},1500);
+    setTimeout(async()=>{try{const retry=await api("/api/rooms");if(Array.isArray(retry.rooms)&&retry.rooms.length){state.rooms=sanitizeRoomList(retry.rooms);state.roomListMode="all";if(renderDirectory)renderRooms();renderSidebarRoomList();renderRoomQuickNav();}}catch(e){console.warn("Room list retry failed:",e.message)}},1500);
   }
 }
 
