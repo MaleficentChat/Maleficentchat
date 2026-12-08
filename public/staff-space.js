@@ -210,6 +210,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       mcGetById('devIpLookupForm')?.addEventListener('submit',e=>{e.preventDefault();lookupDeveloperIp((mcGetById('devIpLookupAddress').value||'').trim());});
     }
 
+    let loadAdminActivityLogs=async()=>{};
     if(canUseAdminPanel){
       const auditTarget=mcGetById('systemAuditRows');
       let auditRowsCache=[],auditVisibleCount=30;
@@ -218,7 +219,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
         if(auditVisibleCount<auditRowsCache.length)auditTarget.insertAdjacentHTML('beforeend','<button class="mini" type="button" id="loadMoreAuditRows">Load 30 more</button>');
         mcGetById('loadMoreAuditRows')?.addEventListener('click',()=>{auditVisibleCount+=30;renderAdminAuditBatch();});
       };
-      const loadAdminActivityLogs=async(query='')=>{
+      loadAdminActivityLogs=async(query='')=>{
         if(!auditTarget)return;
         auditTarget.innerHTML='<p class="muted">Loading admin activity logs…</p>';
         try{const d=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));auditRowsCache=d.audit||[];auditVisibleCount=30;renderAdminAuditBatch();}
