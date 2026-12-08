@@ -1793,6 +1793,13 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 
 
 .profile-drawer-list{display:flex!important;flex-direction:column!important;gap:8px!important}
+/* Preserve action-row styling in secondary profile drawers; the avatar popup has isolated rules. */
+.profile-drawer .quick-user-row{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:68px!important;padding:14px 20px!important;border:0!important;border-top:1px solid rgba(255,255,255,.045)!important;background:transparent!important;color:#ededed!important;text-align:left!important;font-size:16px!important}
+.profile-drawer .quick-user-row>span{width:28px;text-align:center;font-size:21px;color:#989898}
+.profile-drawer .quick-user-row>b{flex:1;font-weight:650}
+.profile-drawer .quick-user-row>i{font-style:normal;color:#a5a5a5;font-size:22px}
+.profile-drawer .quick-user-row:hover{background:rgba(152,152,152,.09)!important}
+
 .profile-drawer-list .mini{width:100%!important;min-height:46px!important;text-align:left!important;border-radius:12px!important;padding:10px 13px!important}
 @media(max-width:768px){
   #modal{align-items:center!important;justify-content:center!important;padding:16px!important;box-sizing:border-box!important}
