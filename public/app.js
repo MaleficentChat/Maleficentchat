@@ -2895,6 +2895,16 @@ function saveRecentGifSearch(query){
   safeStorage.setItem("mc_gif_recent_searches",JSON.stringify(items));
 }
 
+const MC_STICKER_PACK_EMOJIS={
+ "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
+ "sweet-rare":["💌","💗","🧸","🍓","🐰","🌷","🫶","😘","🥰","🎀","☁️","💞"],
+ "magic-epic":["🪄","🦄","🔮","🧚","🌙","⭐","🐉","🪻","💫","🦋","🧿","✨"],
+ "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
+};
+function mcStickerPackEmoji(packId,stickerId){
+ const match=String(stickerId||"").match(/(\\d+)$/),index=match?Number(match[1])-1:-1;
+ return MC_STICKER_PACK_EMOJIS[String(packId||"")]?.[index]||"✨";
+}
 const MC_STICKERS=[
 "🤠","😎","🥳","😂","🤣","😊","😍","🥰","😘","🤗","🤩","😜","😝","🤪","😏","🙃","😇","🥹","😭","😤","😡","🤯","😱","😴","🤔","🫡","🤭","🫣","🤫","🤓","👻","💀","🤖","👽","🎃","😈","👑","🧙","🦄","🐸","🐵","🐶","🐱","🐼","🐻","🐨","🐯","🦁","🐮","🐷","🐰","🦊","🐹","🐭","🐔","🐧","🦋","🐝","🐞","🦖","🐢","🐙","🦀","🐬","🐳","🦈","🦩","🦚","🦜","🦔","🐣","🐥","🐾","🌈","☀️","🌙","⭐","✨","💫","⚡","🔥","💥","🎉","🎊","🎈","🎁","🎀","💎","💍","👗","👠","👜","💅","💄","🧸","🍓","🍒","🍉","🍍","🍕","🍟","🍔","🍩","🍪","🍰","🧁","☕","🥤","🍿","🧋","🌹","🌻","🌷","💐","❤️","🩷","💜","💙","💚","🫶"
 ];
@@ -4134,7 +4144,7 @@ function messageHTML(message) {
     }else if(type.startsWith("video/")){
       attachment='<video class="message-video-attachment mc-compact-video" controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
     }else if(type.startsWith("image/")){
-      attachment=message.stickerMedia?'<img class="mc-sent-sticker" src="'+esc(url)+'" alt="Sticker" loading="lazy">' : imageMediaPreviewHTML(url,"Attachment","main-image-preview");
+      attachment=message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="mc-sent-sticker" src="'+esc(url)+'" alt="Sticker" loading="lazy">'):imageMediaPreviewHTML(url,"Attachment","main-image-preview");
     }else if(type.startsWith("audio/")){
       attachment='<audio class="mc-compact-audio" controls preload="metadata" src="'+esc(url)+'"></audio>';
     }else{
@@ -5514,7 +5524,7 @@ function dmMediaPreviewHTML(message){
  if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
  if(attachment?.url){
   const url=esc(attachment.url),type=String(attachment.type||"");
-  if(type.startsWith("image/"))return message.stickerMedia?'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">' : dmAuthenticatedImagePreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
+  if(type.startsWith("image/"))return message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">'):dmAuthenticatedImagePreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
   if(type.startsWith("video/"))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+url+'"></video>';
   if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
   return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
