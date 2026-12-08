@@ -6435,16 +6435,14 @@ async function openProfileActionDrawer(user,data={}){
     return layer;
   };
   const isSelf=String(user.id)===String(state.user.id);
-  const actorRank=rankSystem.normalize(state.user?.rank),canEditStaffPoints=['OWNER','DEVELOPER'].includes(actorRank),actorIsStaff=(rankOrder[actorRank]??-1)>=(rankOrder.MOD??4);
+  const actorRank=rankSystem.normalize(state.user?.rank),actorIsStaff=(rankOrder[actorRank]??-1)>=(rankOrder.MOD??4);
   if(user.isAuroraBot){
     mountProfileActionDrawer(`<div class="profile-drawer"><h2>🤖 Aurora</h2><button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button><p class="muted">Aurora is an AI companion. Friendship and user moderation actions aren't available for her.</p></div>`);
     mcGetById('auroraDrawerChat')?.addEventListener('click',()=>{closeModal();openDM('system-bot');});
     return;
   }
-  let staffPointInfo=null;
-  if(isSelf||actorIsStaff){try{staffPointInfo=await api('/api/staff-points/'+encodeURIComponent(user.id));}catch{}}
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
@@ -6475,8 +6473,7 @@ async function openProfileActionDrawer(user,data={}){
       });
     });
     mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
-    mcGetById('drawerStaffPoints')?.addEventListener('click',()=>modal(`<div class="profile-drawer"><h2>🏅 Staff Points</h2><div class="profile-info-row"><b>Your points</b><strong>${Number(staffPointInfo?.staffPoints||0).toLocaleString()}</strong></div><p class="muted">Points are earned when your suggestions are accepted or approved.</p></div>`));
-    mcGetById('drawerEditStaffPoints')?.addEventListener('click',()=>openStaffPointsEditor(user,staffPointInfo?.staffPoints||0));return;
+return;
   }
   const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
@@ -6492,7 +6489,6 @@ async function openProfileActionDrawer(user,data={}){
   const canRoomModerate=hierarchyAllowsRoomActions&&(canFeature('room_moderate')||['ROOM_OWNER','ROOM_ADMIN','ROOM_MODERATOR'].includes(roomRole));
   const canModerate=canActOnTarget&&(canFeature('moderate_user')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
   const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
-  const canSeeStaffPoints=!!staffPointInfo,canEditTargetPoints=canEditStaffPoints&&canSeeStaffPoints;
   let friendship={friends:[],incoming:[],outgoing:[]};
   try{const fr=await api('/api/friends');friendship={friends:fr.users||[],incoming:fr.incoming||[],outgoing:fr.outgoing||[]};}catch{}
   const friendIds=new Set(friendship.friends.map(x=>String(x.id)));
@@ -6506,7 +6502,6 @@ async function openProfileActionDrawer(user,data={}){
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
       ${actorIsStaff?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
-      ${canSeeStaffPoints?`<div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditTargetPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div>`:''}
    </div>`);
   mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{
     const options=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
@@ -6543,8 +6538,6 @@ async function openProfileActionDrawer(user,data={}){
   mcGetById('drawerWallet')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();shareWalletModal(user);});
   mcGetById('drawerRoomAction')?.addEventListener('click',()=>roomActionModal(user,{canRoomRank,canRoomModerate}));
   mcGetById('drawerModerateUser')?.addEventListener('click',()=>moderate(id));
-  mcGetById('drawerStaffPoints')?.addEventListener('click',()=>modal(`<div class="profile-drawer"><h2>🏅 Staff Points · @${esc(user.username)}</h2><div class="profile-info-row"><b>Total points</b><strong>${Number(staffPointInfo?.staffPoints||0).toLocaleString()}</strong></div></div>`));
-   mcGetById('drawerEditStaffPoints')?.addEventListener('click',()=>openStaffPointsEditor(user,staffPointInfo?.staffPoints||0));
 }
 
 
@@ -6559,10 +6552,6 @@ if(!window.__mcAccountDrawerOutsideCloseBound){
   },true);
 }
 
-function openStaffPointsEditor(user,currentPoints=0){
-  modal(`<h2>✏️ Edit Staff Points</h2><p class="muted">Set the total staff points for @${esc(user.username||'user')}.</p><label>Points<input id="staffPointsValue" type="number" min="0" max="1000000" step="1" value="${Number(currentPoints)||0}"></label><button class="primary" id="saveStaffPoints">Save points</button>`);
-  mcGetById('saveStaffPoints')?.addEventListener('click',async()=>{const points=Number(mcGetById('staffPointsValue')?.value);if(!Number.isInteger(points)||points<0||points>1000000){toast('Enter a whole number from 0 to 1,000,000.');return;}try{await api('/api/staff-points/'+encodeURIComponent(user.id),{method:'PATCH',body:JSON.stringify({points})});toast('Staff points updated.');closeModal();}catch(e){toast(e.message||'Could not update points.');}});
-}
 function roomActionModal(user,permissions){
   const actions=[];
   if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><span>✨</span><b>Room rank</b><i>›</i></button>');
