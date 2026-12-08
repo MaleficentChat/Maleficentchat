@@ -9443,7 +9443,7 @@ async function ensureSuggestionsTable(){
         description TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Rejected','Feature added','Approved')),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`);
       await pool.query('ALTER TABLE feature_suggestions DROP COLUMN IF EXISTS reviewer_user_id, DROP COLUMN IF EXISTS awarded_user_id, DROP COLUMN IF EXISTS awarded_points');
       await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)-'staffPoints' WHERE profile_data ? 'staffPoints'");
