@@ -6209,7 +6209,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
      const userCountResult=await pool.query("SELECT COUNT(*)::int AS total FROM users");
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
-      const onlineUsers=[...liveUserIds].filter(id=>db.users.some(user=>String(user.id)===id).length;
+      const onlineUsers=liveUserIds.size;
       res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
