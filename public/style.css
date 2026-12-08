@@ -14766,3 +14766,40 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     grid-template-columns:repeat(3,minmax(0,75px))!important;
   }
 }
+
+
+/* Account action drawer: keep the underlying profile fully clear and compact the rows. */
+.profile-action-drawer-layer{
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.profile-action-drawer-layer .profile-drawer{
+  position:relative!important;
+  padding-top:18px!important;
+}
+.profile-action-drawer-layer .profile-action-drawer-close{
+  position:absolute!important;
+  top:12px!important;
+  right:12px!important;
+  left:auto!important;
+  margin:0!important;
+  transform:none!important;
+  z-index:5!important;
+}
+.profile-action-drawer-layer .profile-drawer .quick-user-row{
+  min-height:48px!important;
+  padding:9px 13px!important;
+  gap:9px!important;
+  font-size:14px!important;
+}
+.profile-action-drawer-layer .profile-drawer .quick-user-row span{
+  width:22px!important;
+  font-size:17px!important;
+}
+.profile-action-drawer-layer .profile-drawer .quick-user-row i{
+  font-size:18px!important;
+}
+.profile-action-drawer-layer .profile-drawer .quick-user-row small{
+  font-size:12px!important;
+}
