@@ -6779,7 +6779,7 @@ async function loadProfile(user){
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" onclick="privacyModal()"><span>🔒</span><b>Privacy Control</b><small>Choose which profile details other members can see</small><strong>›</strong></button>
             
-      <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Username history</b><small>${(user.usernameHistory||[]).length} recorded changes</small><strong>›</strong></button>
+      <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name History</b><small>${(user.usernameHistory||[]).length+(user.displayNameHistory||[]).length} recorded changes</small><strong>›</strong></button>
       <button class="settings-row danger-row" onclick="deleteAccount()"><span>⊘</span><b>Delete account</b><small>This action is permanent</small><strong>›</strong></button>
     </div>`;}
   };
