@@ -6511,7 +6511,7 @@ app.get('/api/wall',auth,async(req,res)=>{
   const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
   const where="WHERE w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))";
   const count=await pool.query("SELECT COUNT(*)::int AS total"+wallFeedFrom+where,[userId,friendIds]);
-  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$1) AS saved"+wallFeedFrom+where+wallFeedOrder+" LIMIT $3 OFFSET $4";
+  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$1) AS saved"+wallFeedFrom+where+wallFeedOrder.replace(/ LIMIT 100$/,"")+" LIMIT $3 OFFSET $4";
   const {rows}=await pool.query(sql,[userId,friendIds,limit,offset]);
   res.json({posts:rows,total:Number(count.rows[0]?.total||0),hasMore:offset+rows.length<Number(count.rows[0]?.total||0)});
 });
