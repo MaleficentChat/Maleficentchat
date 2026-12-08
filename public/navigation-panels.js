@@ -308,6 +308,8 @@
       Array.from(source.children).forEach(function(node){
         if(node.classList.contains("mc-owner-space-nav-items"))return;
         var itemText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
+        /* Remove the standalone Filtered Words panel, but keep Filter Management. */
+        if(/\bfiltered\s+words\b/i.test(itemText))return;
         if(key==="site"){
           var siteLabel=/system\s+notification/i.test(itemText)?"🔔 System Notification":/site\s+settings/i.test(itemText)?"⚙️ Site Settings":"";
           if(!siteLabel)return;
