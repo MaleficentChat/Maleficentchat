@@ -1276,10 +1276,6 @@ async function start() {
   state.socket.on("under-construction:status",payload=>{
     if(payload?.enabled&&!isOwnerExempt())showConstructionPanel(payload.until);
     else hideConstructionPanel();
-    const toggle=mcGetById("staffUnderConstructionToggle");
-    if(toggle&&isOwnerExempt()){toggle.checked=!!payload?.enabled;toggle.setAttribute("aria-checked",toggle.checked?"true":"false");}
-    const statusLabel=mcGetById("staffConstructionStatus");
-    if(statusLabel){statusLabel.textContent=payload?.enabled?"ON · Maintenance enabled":"OFF · Site open";statusLabel.classList.toggle("is-on",!!payload?.enabled);}
   });
   state.socket.on("room:theme",data=>{if(!data?.roomId||!data?.theme)return;const room=state.rooms.find(r=>String(r.id)===String(data.roomId));if(room)room.roomTheme=data.theme;});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
@@ -7932,8 +7928,6 @@ async function checkUnderConstruction(){
 
   }catch(error){
     console.warn("Under Construction status check failed:",error?.message||error);
-    const label=mcGetById("staffConstructionStatus");if(label)label.textContent="Status unavailable";
-    const result=mcGetById("staffConstructionResult");if(result)result.textContent="Could not read the saved status: "+(error?.message||"Unknown server error");
   }
 }
 async function loadGuide(){
