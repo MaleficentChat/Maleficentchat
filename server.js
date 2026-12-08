@@ -6477,11 +6477,12 @@ app.delete('/api/moments/:id',auth,async(req,res)=>{
 
 app.get('/api/close-friends',auth,async(req,res)=>{
   await ensureCloseFriendsTable();
-  const u=current(req),accepted=acceptedWallFriendIds(u.id);
-  if(!accepted.length)return res.json({friends:[]});
-  const selected=await closeFriendIds(u.id);
-  const {rows}=await pool.query('SELECT id,username,avatar,rank FROM users WHERE id=ANY($1::bigint[]) ORDER BY username',[accepted]);
-  res.json({friends:rows.map(friend=>({...friend,isCloseFriend:selected.includes(Number(friend.id))}))});
+  const u=current(req),accepted=acceptedWallFriendIds(u.id),selected=await closeFriendIds(u.id);
+  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
+  if(!accepted.length)return res.json({friends:[],selectedIds:selected.map(String),total:0,hasMore:false});
+  const page=accepted.slice(offset,offset+limit);
+  const {rows}=await pool.query('SELECT id,username,avatar,rank FROM users WHERE id=ANY($1::bigint[]) ORDER BY username',[page]);
+  res.json({friends:rows.map(friend=>({...friend,isCloseFriend:selected.includes(Number(friend.id))})),selectedIds:selected.map(String),total:accepted.length,hasMore:offset+rows.length<accepted.length});
 });
 app.put('/api/close-friends',auth,async(req,res)=>{
   await ensureCloseFriendsTable();
@@ -6507,18 +6508,23 @@ function acceptedWallFriendIds(userId){
 app.get('/api/wall',auth,async(req,res)=>{
   const u=current(req),userId=Number(u.id),friendIds=acceptedWallFriendIds(userId);
   await ensureCloseFriendsTable();
-  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$1) AS saved"+wallFeedFrom+
-    "WHERE w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))"+wallFeedOrder;
-  const {rows}=await pool.query(sql,[userId,friendIds]);
-  res.json({posts:rows});
+  const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
+  const where="WHERE w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))";
+  const count=await pool.query("SELECT COUNT(*)::int AS total"+wallFeedFrom+where,[userId,friendIds]);
+  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$1) AS saved"+wallFeedFrom+where+wallFeedOrder+" LIMIT $3 OFFSET $4";
+  const {rows}=await pool.query(sql,[userId,friendIds,limit,offset]);
+  res.json({posts:rows,total:Number(count.rows[0]?.total||0),hasMore:offset+rows.length<Number(count.rows[0]?.total||0)});
 });
 app.get('/api/wall/saved',auth,async(req,res)=>{
   const u=current(req),userId=Number(u.id),friendIds=acceptedWallFriendIds(userId);
   await ensureCloseFriendsTable();
-  const sql=wallFeedFields+"true AS saved FROM wall_post_saves s JOIN wall_posts w ON w.id=s.post_id LEFT JOIN users u ON u.id=w.user_id "+
-    "WHERE s.user_id=$1 AND w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1)))) ORDER BY s.created_at DESC LIMIT 100";
-  const {rows}=await pool.query(sql,[userId,friendIds]);
-  res.json({posts:rows});
+  const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
+  const from=" FROM wall_post_saves s JOIN wall_posts w ON w.id=s.post_id LEFT JOIN users u ON u.id=w.user_id ";
+  const where="WHERE s.user_id=$1 AND w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))";
+  const count=await pool.query("SELECT COUNT(*)::int AS total"+from+where,[userId,friendIds]);
+  const sql=wallFeedFields+"true AS saved"+from+where+" ORDER BY s.created_at DESC LIMIT $3 OFFSET $4";
+  const {rows}=await pool.query(sql,[userId,friendIds,limit,offset]);
+  res.json({posts:rows,total:Number(count.rows[0]?.total||0),hasMore:offset+rows.length<Number(count.rows[0]?.total||0)});
 });
 app.post('/api/wall/:id/save',auth,async(req,res)=>{
   const userId=Number(current(req).id),postId=Number(req.params.id);
