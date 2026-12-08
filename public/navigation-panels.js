@@ -307,6 +307,13 @@
       if(!source)return;
       Array.from(source.children).forEach(function(node){
         if(node.classList.contains("mc-owner-space-nav-items"))return;
+        var itemText=String(node.innerText||node.textContent||"").replace(/\\s+/g," ").trim();
+        if(key==="site"){
+          var siteLabel=/system\\s+notification/i.test(itemText)?"🔔 System Notification":/site\\s+settings/i.test(itemText)?"⚙️ Site Settings":"";
+          if(!siteLabel)return;
+          items.push({group:key,label:siteLabel,node:node});
+          return;
+        }
         items.push({group:key,label:textLabel(node),node:node});
       });
     });
