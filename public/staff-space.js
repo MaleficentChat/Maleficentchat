@@ -538,5 +538,3 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     });
   }catch(error){toast(error.message||'Could not load feature access.');}
 }
-async
-
