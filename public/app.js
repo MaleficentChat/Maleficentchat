@@ -2077,7 +2077,7 @@ function organizeOwnerSpace(){
     if(ipDetails&&userGroup){ipDetails.style.margin="8px 0";ipDetails.style.padding="0";userGroup.prepend(ipDetails);}
     const stats=layout.querySelector(".developer-statistics-card");if(stats){const lines=(stats.querySelector("p")?.innerHTML||"").split("<br>").filter(Boolean);const list=document.createElement("div");list.className="developer-space-stat-lines";lines.forEach(line=>{const row=document.createElement("div");row.innerHTML=line;list.appendChild(row);});stats.replaceWith(list);summary.appendChild(list);}
     layout.querySelector("#developerDatabaseUsageCard")?.remove();
-    root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
+    root.insertBefore(summary,drawer);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
     const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
     /* Keep every categorized section intact so all Developer tools remain accessible. */
     const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
