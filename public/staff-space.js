@@ -417,7 +417,7 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
     });
     const ownerUserSearch=mcGetById('ownerUserSearch'),ownerUserRows=mcGetById('ownerUserRows'),ownerLoadMore=mcGetById('ownerLoadMoreUsers');
     let ownerUserOffset=0,ownerUserQuery='',ownerUserLoading=false,ownerUserRequestId=0;
-    const renderOwnerUserRow=user=>`<div class="user-card owner-user-control-row">${avatar(user)}<div style="flex:1"><b>${esc(user.displayName||user.username)}</b><br>@${esc(user.username)}<br>${rank(user.rank)} · 🪙 ${user.gold||0} · 💎 ${user.diamonds||0} · Lv ${user.level||1}</div>${user.username==="Maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER"?'<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>':'<button class="mini" type="button" onclick="ownerEdit(\\''+esc(user.id)+'\\')">Manage</button>'}</div>`;
+    const renderOwnerUserRow=user=>`<div class="user-card owner-user-control-row" data-owner-user-id="${esc(user.id)}">${avatar(user)}<div style="flex:1"><b>${esc(user.displayName||user.username)}</b><br>@${esc(user.username)}<br>${rank(user.rank)} · 🪙 ${user.gold||0} · 💎 ${user.diamonds||0} · Lv ${user.level||1}</div>${user.username==="Maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER"?'<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>':'<button class="mini" type="button" data-owner-edit-user="${esc(user.id)}">Manage</button>'}</div>`;
     const loadOwnerUsers=async(reset=false)=>{
       if(ownerUserLoading&&!reset)return;ownerUserLoading=true;const requestId=++ownerUserRequestId,query=ownerUserQuery,offset=reset?0:ownerUserOffset;
       if(reset){ownerUserOffset=0;ownerUserRows.innerHTML='<p class="muted">Loading accounts…</p>';}
@@ -430,6 +430,7 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
       }catch(error){if(reset)ownerUserRows.innerHTML='<p class="error">'+esc(error.message||'Could not load accounts.')+'</p>';toast(error.message||'Could not load accounts.');}
       finally{if(requestId===ownerUserRequestId)ownerUserLoading=false;}
     };
+    ownerUserRows?.addEventListener('click',event=>{const button=event.target.closest('[data-owner-edit-user]');if(button)ownerEdit(button.dataset.ownerEditUser);});
     ownerUserSearch?.addEventListener('input',()=>{ownerUserQuery=ownerUserSearch.value.trim();loadOwnerUsers(true);});
     ownerLoadMore?.addEventListener('click',()=>loadOwnerUsers(false));
     loadOwnerUsers(true);
