@@ -699,9 +699,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .msg-actions{position:relative;display:flex;justify-content:flex-end;min-height:24px;margin-top:2px}
 .message-more-btn{width:28px;height:24px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-size:18px;line-height:18px;padding:0;opacity:.72}
 .message-more-btn:hover{background:var(--panel-2);color:var(--text);opacity:1}
-.message-actions-menu{position:absolute;right:0;top:27px;z-index:45;display:flex;flex-wrap:wrap;gap:5px;min-width:150px;max-width:min(360px,90vw);padding:7px;background:var(--panel-2);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow)}
-.message-actions-menu.hidden{display:none!important}
-.message-actions-menu .mini{white-space:nowrap}
 .stefan-card{max-width:720px;margin:10px 6px 12px;padding:10px 12px;background:linear-gradient(135deg,rgba(174, 174, 174, .14),rgba(149, 149, 149, .08));border:1px solid rgba(174, 174, 174, .28);border-radius:14px;box-shadow:0 10px 30px rgba(0, 0, 0, .18)}
 .stefan-card-head{display:flex;align-items:center;justify-content:space-between}
 .stefan-sub{font-size:11px;margin:3px 0 8px}
@@ -1749,48 +1746,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 
 /* Chat-app style message action popover inspired by the supplied reference */
 .msg-actions{position:relative!important;opacity:1!important;min-height:0!important;margin-top:3px!important}
-.message-more-btn{width:30px!important;height:30px!important;border-radius:10px!important;border:1px solid rgba(255, 255, 255, .06)!important;background:rgba(255, 255, 255, .035)!important;color:#a2a2a2!important;font-size:22px!important;line-height:1!important;opacity:.78!important}
-.message-more-btn:hover,.message-more-btn:focus-visible{background:rgba(147, 147, 147, .13)!important;color:#efefef!important;outline:none}
-.message-actions-menu{
-  position:absolute!important;right:0!important;top:calc(100% + 7px)!important;z-index:180!important;
-  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:2px!important;
-  width:min(310px,calc(100vw - 40px))!important;min-width:230px!important;max-width:calc(100vw - 24px)!important;
-  max-height:min(66dvh,520px)!important;overflow-x:hidden!important;overflow-y:auto!important;
-  padding:8px!important;border:1px solid rgba(255, 255, 255, .055)!important;border-radius:20px!important;
-  background:rgba(41, 41, 41, .98)!important;color:#eeeeee!important;
-  box-shadow:0 16px 44px rgba(0, 0, 0, .48)!important;backdrop-filter:blur(18px)!important;
-  -webkit-overflow-scrolling:touch
-}
-
-.message-actions-menu .message-menu-item{
-  display:flex!important;align-items:center!important;gap:13px!important;width:100%!important;min-height:62px!important;
-  padding:10px 11px!important;border:0!important;border-radius:13px!important;background:transparent!important;
-  color:#ececec!important;text-align:left!important;white-space:normal!important;cursor:pointer!important;
-  font:inherit!important;box-sizing:border-box!important
-}
-.message-actions-menu .message-menu-item:hover,.message-actions-menu .message-menu-item:focus-visible{
-  background:rgba(147, 147, 147, .10)!important;outline:none
-}
-.message-actions-menu .message-menu-item .menu-icon{
-  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;
-  border-radius:11px!important;background:rgba(147, 147, 147, .13)!important;color:#9a9a9a!important;font-size:21px!important;font-weight:700!important
-}
-.message-actions-menu .message-menu-item>span:last-child{display:flex!important;flex:1 1 auto!important;min-width:0!important;flex-direction:column!important;gap:2px!important}
-.message-actions-menu .message-menu-item b{font-size:15px!important;line-height:1.2!important;font-weight:750!important;color:inherit!important}
-.message-actions-menu .message-menu-item small{font-size:12px!important;line-height:1.25!important;color:#a8a8a8!important;font-weight:400!important}
-.message-actions-menu .message-menu-item.danger{color:#c7c7c7!important}
-.message-actions-menu .message-menu-item.danger .menu-icon{background:rgba(124, 124, 124, .12)!important;color:#9f9f9f!important}
-@media(max-width:768px){
-  .msg-actions{position:static!important}
-  .message-actions-menu{
-    position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
-    transform:translateX(-50%)!important;width:min(360px,calc(100vw - 34px))!important;min-width:0!important;
-    max-height:min(68dvh,560px)!important;border-radius:22px!important;padding:9px!important;z-index:500!important;
-    box-shadow:0 20px 60px rgba(0, 0, 0, .58)!important
-  }
-  .message-actions-menu .message-menu-item{min-height:58px!important;padding:9px 10px!important}
-}
-
 
 .profile-drawer-list{display:flex!important;flex-direction:column!important;gap:8px!important}
 /* Preserve action-row styling in secondary profile drawers; the avatar popup has isolated rules. */
@@ -3137,24 +3092,6 @@ button,input,select,textarea { max-width:100%; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-actions .mini,
 #modal .modal-card:has(#modalBody .profile-modal) .profile-actions .primary { min-height:30px!important;padding:6px 8px!important;font-size:11px!important; }
 
-/* REAL target: the three-dot menu attached to an individual chat message. */
-.message-actions-menu {
-  width:172px!important; min-width:0!important; max-width:calc(100vw - 32px)!important;
-  display:flex!important; flex-direction:column!important; flex-wrap:nowrap!important;
-  gap:2px!important; padding:4px!important; border-radius:9px!important;
-}
-.message-actions-menu .message-menu-item {
-  width:100%!important; min-height:0!important; height:auto!important;
-  display:flex!important; align-items:center!important; gap:7px!important;
-  padding:5px 6px!important; border-radius:6px!important; text-align:left!important;
-}
-.message-actions-menu .message-menu-item .menu-icon {
-  width:22px!important;height:22px!important;min-width:22px!important;
-  display:grid!important;place-items:center!important;font-size:12px!important;
-}
-.message-actions-menu .message-menu-item b { font-size:11px!important;line-height:1.15!important; }
-.message-actions-menu .message-menu-item small { font-size:9px!important;line-height:1.15!important; }
-.message-actions-menu .message-menu-item>span:last-child { gap:1px!important; }
 
 /* Sidebar controls below Owner Space and other navigation entries: compact rows/icons. */
 .sidebar .nav {
@@ -3475,9 +3412,7 @@ button,input,select,textarea { max-width:100%; }
 .msg.mine .message-rank-floating{margin-left:auto}
 .msg.theirs .message-rank-floating{margin-left:auto}
 .msg-actions{position:static;min-height:0;margin:0;opacity:1;display:block}
-.message-actions-menu{position:absolute;right:8px;bottom:8px;top:auto;z-index:45;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:165px;max-width:min(260px,85vw);padding:7px;background:var(--panel-2);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow)}
 .msg{position:relative}
-.message-actions-menu .message-menu-item{width:100%;text-align:left}
 .reaction-add{display:none!important}
 
 /* Room Theme picker and shared room palettes */
@@ -3547,9 +3482,6 @@ button,input,select,textarea { max-width:100%; }
 #viewRooms.chatting .message-more-button:hover,#viewRooms.chatting .message-more-button:focus-visible{opacity:1;border-color:var(--accent,#bcbcbc)!important;color:var(--text)!important}
 #viewRooms.chatting .msg.mine .msg-actions{order:4!important}
 #viewRooms.chatting .msg.theirs .msg-actions{order:2!important}
-#viewRooms.chatting .message-actions-menu{position:absolute!important;right:0!important;top:calc(100% + 4px)!important;bottom:auto!important;z-index:120!important}
-#viewRooms.chatting .msg.mine .message-actions-menu{right:0!important;left:auto!important}
-#viewRooms.chatting .msg.theirs .message-actions-menu{left:0!important;right:auto!important}
 #viewRooms.chatting .msg .chat-gif{display:block;max-width:min(300px,65vw);overflow:hidden;border-radius:12px}
 #viewRooms.chatting .msg .chat-gif img{display:block;width:auto;max-width:100%;max-height:300px;object-fit:contain}
 @media(max-width:520px){#viewRooms.chatting .msg-actions{min-width:24px!important;flex-basis:24px!important;margin:0 2px!important}#viewRooms.chatting .message-more-button{width:24px!important;min-width:24px!important;height:29px!important;font-size:20px!important}}
@@ -5702,77 +5634,9 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 }
 
 
-/* Midnight Cyber message action menu — compact, nested and touch-friendly. */
-.message-actions-menu{
- display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:4px!important;
- width:min(278px,calc(100vw - 34px))!important;min-width:0!important;max-width:calc(100vw - 34px)!important;padding:8px!important;
- border:1px solid rgba(190, 190, 190, .28)!important;border-radius:17px!important;
- background:linear-gradient(155deg,#1c1c1c 0%,#161616 72%,#151515 100%)!important;
- box-shadow:0 18px 48px rgba(0, 0, 0, .55),0 0 0 1px rgba(173, 173, 173, .08)!important;backdrop-filter:blur(18px);
-}
-.message-actions-menu.hidden,.message-more-submenu.hidden{display:none!important}
-.message-actions-menu .message-menu-item,.message-more-submenu .message-menu-item{
- width:100%!important;min-height:48px!important;display:flex!important;align-items:center!important;gap:11px!important;
- padding:7px 9px!important;border:0!important;border-radius:11px!important;background:transparent!important;
- color:#f3f3f3!important;text-align:left!important;cursor:pointer!important;white-space:normal!important;
-}
-.message-actions-menu .message-menu-item:hover,.message-more-submenu .message-menu-item:hover{background:rgba(173, 173, 173, .13)!important}
-.message-actions-menu .menu-icon,.message-more-submenu .menu-icon{
- width:32px!important;height:32px!important;flex:0 0 32px!important;display:grid!important;place-items:center!important;
- border-radius:10px!important;background:rgba(173, 173, 173, .13)!important;color:#d4d4d4!important;font-size:16px!important;
-}
-.message-actions-menu .message-menu-item>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:1px}
-.message-actions-menu .message-menu-item b,.message-more-submenu .message-menu-item b{font-size:13px!important;font-weight:750!important;line-height:1.25}
-.message-actions-menu .message-menu-item small{font-size:10px!important;line-height:1.25;color:#acacac!important}
-.message-actions-menu .message-menu-item.danger .menu-icon{background:rgba(117, 117, 117, .12)!important;color:#9f9f9f!important}
-.message-actions-menu .message-menu-item.danger b{color:#b2b2b2!important}
-.message-more-wrap{position:relative;width:100%}
-.message-more-trigger .more-chevron{color:#acacac;font-size:20px;margin-left:auto}
-.message-more-submenu{display:flex;flex-direction:column;gap:3px;margin:4px 0 2px 42px;padding:5px;border-left:1px solid rgba(190, 190, 190, .25);border-radius:0 10px 10px 0;background:rgba(173, 173, 173, .055)}
-.message-more-submenu .message-menu-item{min-height:39px!important;padding:5px 7px!important}
-.message-more-submenu .menu-icon{width:27px!important;height:27px!important;flex-basis:27px!important;font-size:14px!important}
-@media(max-width:700px){.message-actions-menu{width:min(270px,calc(100vw - 30px))!important;max-height:min(72dvh,560px);overflow-y:auto;overscroll-behavior:contain}.message-actions-menu .message-menu-item{min-height:46px!important}}
 
 
 /* Final positioning override: message menus sit beside their own bubble,
-   never below the message list or clipped by the mobile viewport. */
-.message-actions-menu.is-floating{
-  z-index:1200!important;
-  display:flex!important;
-  flex-direction:column!important;
-  flex-wrap:nowrap!important;
-  align-items:stretch!important;
-  box-sizing:border-box!important;
-  border:1px solid rgba(190, 190, 190, .3)!important;
-  border-radius:16px!important;
-  background:linear-gradient(155deg,#1c1c1c 0%,#161616 76%,#1c1c1c 100%)!important;
-  box-shadow:0 16px 42px rgba(0, 0, 0, .55),0 0 0 1px rgba(173, 173, 173, .08)!important;
-  -webkit-overflow-scrolling:touch!important;
-}
-.message-actions-menu.is-floating .message-menu-item{
-  min-height:43px!important;
-  padding:6px 8px!important;
-}
-.message-actions-menu.is-floating .message-menu-item small{font-size:10px!important}
-.message-actions-menu.is-floating .message-more-submenu{
-  max-height:180px!important;
-  overflow-y:auto!important;
-}
-@media(max-width:768px){
-  .message-actions-menu.is-floating{
-    bottom:auto!important;
-    transform:none!important;
-    border-radius:15px!important;
-  }
-}
-
-
-/* Screenshot fixes — anchored message menus, balanced room search and profile controls. */
-.message-actions-menu.is-floating{
-  position:fixed!important;
-  display:flex!important;
-  flex-direction:column!important;
-  flex-wrap:nowrap!important;
   align-items:stretch!important;
   box-sizing:border-box!important;
   width:min(250px,calc(100vw - 24px))!important;
@@ -5790,35 +5654,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   background:linear-gradient(155deg,#1c1c1c 0%,#161616 76%,#1c1c1c 100%)!important;
   box-shadow:0 16px 42px rgba(0, 0, 0, .58),0 0 0 1px rgba(173, 173, 173, .08)!important;
 }
-.message-actions-menu.is-floating .message-menu-item{
-  display:flex!important;
-  align-items:center!important;
-  gap:10px!important;
-  width:100%!important;
-  min-height:44px!important;
-  flex:0 0 auto!important;
-  box-sizing:border-box!important;
-}
-.message-actions-menu.is-floating .message-menu-item>span:nth-child(2){
-  display:flex!important;
-  flex:1 1 auto!important;
-  min-width:0!important;
-  flex-direction:column!important;
-  gap:2px!important;
-}
-.message-actions-menu.is-floating .message-more-trigger{gap:10px!important}
-.message-actions-menu.is-floating .message-more-trigger .more-chevron{margin-left:auto!important}
-.message-actions-menu.is-floating .message-more-submenu{
-  position:static!important;
-  display:flex;
-  flex-direction:column;
-  max-height:none!important;
-  overflow:visible!important;
-  margin:5px 0 3px 40px!important;
-  padding:5px!important;
-}
-.message-actions-menu.is-floating .message-more-submenu.hidden{display:none!important}
-.message-actions-menu.is-floating .message-more-submenu .message-menu-item{min-height:39px!important}
 .top-profile .top-avatar{border-radius:50%!important;overflow:hidden!important;display:grid!important}
 .top-profile{border-radius:50%!important;overflow:hidden!important}
 .room-list-actions{align-items:center!important;gap:8px!important}
@@ -5850,7 +5685,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   #viewRooms:not(.chatting) .top-actions #hiddenRoomsToggle{grid-column:1/-1;justify-self:stretch}
   #viewRooms:not(.chatting) .top-actions #refreshRoomsBtn{justify-self:end}
   #viewRooms:not(.chatting) .top-actions #newRoom{justify-self:end}
-  .message-actions-menu.is-floating{width:min(246px,calc(100vw - 20px))!important;max-height:min(72dvh,calc(100dvh - 20px))!important}
+
 }
 
 
@@ -5991,25 +5826,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 }
 
 /* More submenu must remain scrollable inside the floating menu, never below it. */
-.message-actions-menu.is-floating{
-  height:auto!important;
-  max-height:min(58dvh,calc(100dvh - 28px))!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain!important;
-  scrollbar-width:thin;
-  scrollbar-color:rgba(193, 193, 193, .45) transparent;
-}
-.message-actions-menu.is-floating .message-more-submenu{
-  display:flex!important;
-  position:static!important;
-  flex:0 0 auto!important;
-  max-height:none!important;
-  overflow:visible!important;
-  margin:5px 0 5px 36px!important;
-}
-
-.message-actions-menu.is-floating .message-more-wrap{flex:0 0 auto!important}
 
 .top-friends-glyph{display:block!important;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none}
 #topFriends #topFriendDot:not(.count-badge){display:none!important}
@@ -6188,7 +6004,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   font-size:clamp(15px,3.8vw,19px)!important;line-height:1.35!important;color:#f2f2f2!important;
 }
 #viewRooms.chatting .msg:not(.dm-msg) .msg-actions{margin-top:2px!important;min-height:0!important}
-#viewRooms.chatting .msg:not(.dm-msg) .message-actions-menu{z-index:1200!important}
 
 /* Remove the mobile content inset only while a room is open. */
 @media(max-width:700px){
@@ -10162,7 +9977,6 @@ html{scroll-behavior:smooth;}
   #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{gap:8px!important}
 }
 #viewRooms.chatting #messages>.msg:not(.dm-msg) .msg-actions>.message-more-button{display:none!important}
-#viewRooms.chatting .message-actions-menu{
   z-index:2147483000!important;
 }
 #onlineUsers .online-user.is-current-user .my-status-toggle,
@@ -14775,4 +14589,119 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   #modal:has(.quick-user-card) .quick-user-top p{font-size:16px!important;}
   #modal:has(.quick-user-card) .quick-user-row{min-height:68px!important;height:68px!important;padding:14px 18px!important;font-size:16px!important;}
   #modal:has(.quick-user-card) .quick-user-row>b{font-size:16px!important;}
+}
+
+
+/* Canonical main-chat message action menu styles.
+   Position and available height are calculated by positionMessageMenu() in app.js. */
+.message-actions-menu{
+  position:fixed!important;
+  z-index:2147483000!important;
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  box-sizing:border-box!important;
+  width:min(250px,calc(100vw - 24px))!important;
+  min-width:0!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:min(72dvh,calc(100dvh - 20px))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(193,193,193,.45) transparent;
+  gap:4px!important;
+  padding:8px!important;
+  border:1px solid rgba(190,190,190,.3)!important;
+  border-radius:16px!important;
+  background:linear-gradient(155deg,#1c1c1c 0%,#161616 76%,#1c1c1c 100%)!important;
+  color:#f3f3f3!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.58),0 0 0 1px rgba(173,173,173,.08)!important;
+  backdrop-filter:blur(18px);
+}
+.message-actions-menu.hidden,
+.message-more-submenu.hidden{display:none!important}
+.message-actions-menu .message-menu-item,
+.message-more-submenu .message-menu-item{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:44px!important;
+  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  padding:7px 9px!important;
+  border:0!important;
+  border-radius:11px!important;
+  background:transparent!important;
+  color:#f3f3f3!important;
+  text-align:left!important;
+  cursor:pointer!important;
+  white-space:normal!important;
+  font:inherit!important;
+}
+.message-actions-menu .message-menu-item:hover,
+.message-actions-menu .message-menu-item:focus-visible,
+.message-more-submenu .message-menu-item:hover,
+.message-more-submenu .message-menu-item:focus-visible{
+  background:rgba(173,173,173,.13)!important;
+  outline:none!important;
+}
+.message-actions-menu .menu-icon,
+.message-more-submenu .menu-icon{
+  display:grid!important;
+  place-items:center!important;
+  width:32px!important;
+  height:32px!important;
+  flex:0 0 32px!important;
+  border-radius:10px!important;
+  background:rgba(173,173,173,.13)!important;
+  color:#d4d4d4!important;
+  font-size:16px!important;
+}
+.message-actions-menu .message-menu-item>span:nth-child(2){
+  display:flex!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  flex-direction:column!important;
+  gap:2px!important;
+}
+.message-actions-menu .message-menu-item b,
+.message-more-submenu .message-menu-item b{
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.25!important;
+}
+.message-actions-menu .message-menu-item small{
+  color:#acacac!important;
+  font-size:10px!important;
+  line-height:1.25!important;
+}
+.message-actions-menu .message-menu-item.danger .menu-icon{
+  background:rgba(117,117,117,.12)!important;
+  color:#9f9f9f!important;
+}
+.message-actions-menu .message-menu-item.danger b{color:#b2b2b2!important}
+.message-more-wrap{position:relative!important;width:100%!important;flex:0 0 auto!important}
+.message-more-trigger .more-chevron{margin-left:auto!important;color:#acacac!important;font-size:20px!important}
+.message-more-submenu{
+  position:static!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:3px!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin:5px 0 5px 36px!important;
+  padding:5px!important;
+  border-left:1px solid rgba(190,190,190,.25)!important;
+  border-radius:0 10px 10px 0!important;
+  background:rgba(173,173,173,.055)!important;
+}
+.message-more-submenu .message-menu-item{min-height:39px!important;padding:5px 7px!important}
+.message-more-submenu .menu-icon{width:27px!important;height:27px!important;flex-basis:27px!important;font-size:14px!important}
+@media(max-width:700px){
+  .message-actions-menu{width:min(250px,calc(100vw - 20px))!important;max-height:min(72dvh,calc(100dvh - 20px))!important}
+  .message-actions-menu .message-menu-item{min-height:44px!important}
 }
