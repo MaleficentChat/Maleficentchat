@@ -8828,7 +8828,6 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
   const profile=safeUser(v);
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
-  if(String(v.id)===String(u.id)||hasRank(u,'MOD')) profile.staffPoints=Math.max(0,Math.floor(Number(v.staffPoints)||0));
   if(String(v.id)!==String(u.id)){
     const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,...(v.privacy||{})};
     for(const key of ['country','location','website','bio','pronouns','relationship','mood','interests']) if(p[key]===false){if(key==='socials')profile.socials={};else if(key==='interests')profile.interests=[];else profile[key]='';}
@@ -9445,13 +9444,10 @@ async function ensureSuggestionsTable(){
         status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Rejected','Feature added','Approved')),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        reviewer_user_id TEXT,
-        awarded_user_id TEXT,
-        awarded_points INTEGER NOT NULL DEFAULT 0
       )`);
-      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS reviewer_user_id TEXT');
-      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_user_id TEXT');
-      await pool.query('ALTER TABLE feature_suggestions ADD COLUMN IF NOT EXISTS awarded_points INTEGER NOT NULL DEFAULT 0');
+      await pool.query('ALTER TABLE feature_suggestions DROP COLUMN IF EXISTS reviewer_user_id, DROP COLUMN IF EXISTS awarded_user_id, DROP COLUMN IF EXISTS awarded_points');
+      await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)-'staffPoints' WHERE profile_data ? 'staffPoints'");
+      for(const user of db.users||[]) delete user.staffPoints;
     })().catch(error=>{suggestionsTableInitialization=null;throw error;});
   }
   await suggestionsTableInitialization;
@@ -9479,35 +9475,16 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
   const pointsByStatus={Rejected:0,'Feature added':5,Approved:10},newPoints=pointsByStatus[status],client=await pool.connect();
   try{
     await ensureSuggestionsTable();await client.query('BEGIN');
-    const prior=await client.query('SELECT id,user_id,username,category,description,status,reviewer_user_id,awarded_user_id,awarded_points FROM feature_suggestions WHERE id=$1 FOR UPDATE',[req.params.id]);
+    const prior=await client.query('SELECT id,user_id,username,category,description,status FROM feature_suggestions WHERE id=$1 FOR UPDATE',[req.params.id]);
     if(!prior.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Suggestion not found.'});}
-    const previous=prior.rows[0],oldRecipient=previous.awarded_user_id||previous.reviewer_user_id,oldPoints=Math.max(0,Number(previous.awarded_points)||0),recipient=String(previous.user_id);
-    const changed=String(previous.status)!==status||String(oldRecipient||'')!==recipient;
-    if(changed&&oldRecipient&&oldPoints>0)await client.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{staffPoints}',to_jsonb(GREATEST(0,COALESCE(NULLIF(profile_data->>'staffPoints','')::int,0)-$1)),true) WHERE id=$2",[oldPoints,Number(oldRecipient)]);
-    if(changed&&newPoints>0)await client.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{staffPoints}',to_jsonb(GREATEST(0,COALESCE(NULLIF(profile_data->>'staffPoints','')::int,0)+$1)),true) WHERE id=$2",[newPoints,Number(recipient)]);
-    const q=await client.query('UPDATE feature_suggestions SET status=$1,reviewer_user_id=$2,awarded_user_id=$3,awarded_points=$4,updated_at=NOW() WHERE id=$5 RETURNING id,user_id,username,category,description,status,created_at,updated_at',[status,String(actor.id),recipient,newPoints,req.params.id]);
+    const q=await client.query('UPDATE feature_suggestions SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,user_id,username,category,description,status,created_at,updated_at',[status,req.params.id]);
     await client.query('COMMIT');
-    const item=q.rows[0],oldUser=db.users.find(x=>String(x.id)===String(oldRecipient)),recipientUser=db.users.find(x=>String(x.id)===recipient);
-    if(changed&&oldUser&&String(oldRecipient)!==recipient)oldUser.staffPoints=Math.max(0,Number(oldUser.staffPoints)||0)-oldPoints;
-    if(changed&&recipientUser)recipientUser.staffPoints=Math.max(0,Number(recipientUser.staffPoints)||0)+(String(oldRecipient||'')===recipient?newPoints-oldPoints:newPoints);
-    save();await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
-    res.json({ok:true,suggestion:item,staffPoints:Math.max(0,Number(recipientUser?.staffPoints)||0),awardedPoints:newPoints,recipientUserId:recipient});
+    const item=q.rows[0];
+    await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
+    res.json({ok:true,suggestion:item});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('[SUGGESTIONS] update:',e?.message||e);res.status(500).json({error:'Could not update suggestion status.'});}
   finally{client.release();}
 });
-app.get('/api/staff-points/:id',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
-  if(String(actor.id)!==String(target.id)&&!hasRank(actor,'MOD'))return res.status(403).json({error:'Staff points are visible only to the account owner and staff.'});
-  res.json({staffPoints:Math.max(0,Math.floor(Number(target.staffPoints)||0)),canEdit:['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))});
-});
-app.patch('/api/staff-points/:id',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found.'});
-  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Only Owner and Developer can edit staff points.'});
-  const value=Number(req.body.points);if(!Number.isSafeInteger(value)||value<0||value>1000000)return res.status(400).json({error:'Enter a whole number from 0 to 1,000,000.'});
-  try{const q=await pool.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{staffPoints}',to_jsonb($1::int),true) WHERE id=$2 RETURNING id",[value,Number(target.id)]);if(!q.rowCount)return res.status(404).json({error:'User not found.'});target.staffPoints=value;save();res.json({ok:true,staffPoints:value});}
-  catch(e){console.error('[STAFF POINTS] update:',e?.message||e);res.status(500).json({error:'Could not update staff points.'});}
-});
-
 app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
   const actor=current(req);
   const username1=String(req.body.user1||'').trim().replace(/^@/,'').slice(0,80),username2=String(req.body.user2||'').trim().replace(/^@/,'').slice(0,80),keyword=String(req.body.keyword||'').trim().slice(0,120);
