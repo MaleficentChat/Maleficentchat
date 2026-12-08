@@ -2020,7 +2020,6 @@ function organizeOwnerSpace(){
     ["users","👥 User Management",/ip inspection|personalized ip|similar ip|matching ip|ip history|ip lookup|user investigation|user controls|private message inspection|inspect private messages|previous usernames|user history|cleared messages inspection/],
     ["staff","👮 Staff Management",/staff application|premium requests|rank management|rank assignment|staff accounts|grant premium|staff management|staff permissions/],
     ["security","🛡️ Moderation & Security",/filter management|filter words|cleared room|moderation|ip ban|vpn|proxy|risk signals|security|filtered words|link filter/],
-    ["chat","💬 Chat Management",/under construction|refresh site messages|clear room|clear private|message refresh|chat management|room management|message management/]
   ];
   const groups=new Map();
   categoryDefs.forEach(([key,label,matcher],index)=>{
@@ -2089,7 +2088,6 @@ function organizeOwnerSpace(){
     const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
     const settings=layout.querySelector(".owner-settings-dropdown");if(settings){settings.open=true;settings.querySelector("summary")?.remove();}
     const rankGrid=layout.querySelector(".rank-check-grid");if(rankGrid){const ranks=Array.from(rankGrid.querySelectorAll("[data-filter-rank]")).map(box=>box.value);const selector=document.createElement("select");selector.className="developer-rank-start";ranks.forEach(rank=>{const option=document.createElement("option");option.value=rank;option.textContent=rank.replaceAll("_"," ");selector.appendChild(option);});rankGrid.insertAdjacentElement("beforebegin",selector);rankGrid.classList.add("developer-hidden-rank-checkboxes");const sync=()=>{const idx=ranks.indexOf(selector.value);rankGrid.querySelectorAll("[data-filter-rank]").forEach(box=>box.checked=ranks.indexOf(box.value)<=idx);};selector.addEventListener("change",sync);sync();}
-    const construction=layout.querySelector(".under-construction-admin-card");if(construction){construction.querySelector(".under-construction-admin-heading h3")?.remove();construction.querySelectorAll(".construction-switch-row small").forEach(x=>x.remove());const status=construction.querySelector("#staffConstructionStatus"),switchRow=construction.querySelector(".construction-switch-row");if(status&&switchRow)switchRow.appendChild(status);construction.querySelector(".under-construction-admin-heading")?.remove();}
     const logs=layout.querySelector("#adminActivityLogsDropdown");if(logs){logs.remove();logs.classList.add("developer-admin-logs-standalone");const logsView=mcGetById("viewAdminLogs");if(logsView)logsView.appendChild(logs);}/* Keep the full seven-menu Developer Space structure, including currently empty menus. */
   }
 }
@@ -7958,51 +7956,6 @@ async function checkUnderConstruction(){
     const result=mcGetById("staffConstructionResult");if(result)result.textContent="Could not read the saved status: "+(error?.message||"Unknown server error");
   }
 }
-async function toggleUnderConstruction(requestedEnabled){
-  if(constructionWriteInFlight)return;
-  const toggle=mcGetById("staffUnderConstructionToggle");
-  const codeInput=mcGetById("staffConstructionCode");
-  const enabled=Boolean(requestedEnabled);
-  const code=String(codeInput?.value||"");
-  const manualMessage=String(mcGetById("staffConstructionMessage")?.value||"").trim();
-  if(code.length<1 || (enabled&&code.length<4) || code.length>128){
-    if(toggle)toggle.checked=!enabled;
-    if(toggle)toggle.setAttribute("aria-checked",enabled?"false":"true");
-    toast(enabled?"Create a shutdown code with at least 4 characters first.":"Enter the shutdown code before switching maintenance OFF.");
-    codeInput?.focus();
-    return;
-  }
-  constructionWriteInFlight=true;
-  if(toggle)toggle.disabled=true;
-  if(codeInput)codeInput.disabled=true;
-  try{
-    const result=await api("/api/staff/under-construction",{method:"POST",body:JSON.stringify({enabled,code,message:manualMessage})});
-    const active=Boolean(result.enabled);
-    if(toggle){toggle.checked=active;toggle.setAttribute("aria-checked",active?"true":"false");}
-    if(codeInput&&!result.codeConfigured)codeInput.value="";
-    const resultLabel=mcGetById("staffConstructionResult");
-    if(resultLabel)resultLabel.textContent=result.codeConfigured?"Legacy maintenance session secured. The code is ready; switch OFF again to confirm it.":active?"Server saved ON. A shutdown code is now required to turn it OFF. Verifying the persisted setting…":"Server saved OFF after code verification. Verifying the persisted setting…";
-    const statusLabel=mcGetById("staffConstructionStatus");
-    if(statusLabel){
-      statusLabel.textContent=active?"ON · Maintenance enabled":"OFF · Site open";
-      statusLabel.classList.toggle("is-on",active);
-    }
-    toast(result.codeConfigured?"Shutdown code saved. Toggle OFF again to finish.":active?"Under Construction enabled. Save your code securely; it is not displayed again.":"Shutdown code accepted. Under Construction disabled.");
-  }catch(e){
-    if(toggle)toggle.checked=!enabled;
-    if(toggle)toggle.setAttribute("aria-checked",enabled?"false":"true");
-    const resultLabel=mcGetById("staffConstructionResult");
-    if(resultLabel)resultLabel.textContent="Save failed: "+(e.message||"Unknown server error");
-    toast(e.message||"Could not change Under Construction mode.");
-  }finally{
-    constructionWriteInFlight=false;
-    if(toggle)toggle.disabled=false;
-    if(codeInput)codeInput.disabled=false;
-    await checkUnderConstruction();
-  }
-}
-
-
 async function loadGuide(){
   const host=mcGetById("guideContent");if(!host)return;
   host.innerHTML='<div class="card"><p class="muted">Loading your rank guide…</p></div>';
