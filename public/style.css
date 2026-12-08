@@ -1792,30 +1792,10 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 }
 
 
-/* Floating quick profile card opened by tapping a chat avatar */
-.quick-user-card{overflow:hidden!important;border-radius:24px!important;background:#2b2b2b!important;color:#f0f0f0!important;border:1px solid rgba(255, 255, 255, .06)!important;box-shadow:0 22px 65px rgba(0, 0, 0, .48)!important;padding:0!important}
-.quick-user-top{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 18px 18px;background:linear-gradient(160deg,#313131,#262626)}
-.quick-user-level{position:absolute;left:14px;top:14px;padding:6px 10px;border-radius:20px;background:rgba(255, 255, 255, .12);font-weight:800}
-.quick-user-close{position:absolute;right:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0, 0, 0, .18);color:#ffffff;font-size:23px}
-.quick-user-avatar{width:92px;height:92px;border:3px solid #f5f5f5;border-radius:50%;overflow:hidden;margin:12px auto 6px;display:grid;place-items:center}
-.quick-user-avatar img,.quick-user-avatar .avatar-img{width:100%;height:100%;object-fit:cover}
-.quick-user-top h2{margin:0;font-size:23px;font-weight:800}
-.quick-user-top p{margin:4px 0 7px;font-size:15px}
-.quick-user-top small{color:#bdbdbd}
-.quick-user-flag{font-size:28px;margin:2px 0}
-.quick-user-row{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:68px!important;padding:14px 20px!important;border:0!important;border-top:1px solid rgba(255, 255, 255, .045)!important;background:transparent!important;color:#ededed!important;text-align:left!important;font-size:16px!important}
-.quick-user-row span{width:28px;text-align:center;font-size:21px;color:#989898}
-.quick-user-row b{flex:1;font-weight:650}
-.quick-user-row i{font-style:normal;color:#a5a5a5;font-size:22px}
-.quick-user-row:hover{background:rgba(152, 152, 152, .09)!important}
 .profile-drawer-list{display:flex!important;flex-direction:column!important;gap:8px!important}
 .profile-drawer-list .mini{width:100%!important;min-height:46px!important;text-align:left!important;border-radius:12px!important;padding:10px 13px!important}
 @media(max-width:768px){
   #modal{align-items:center!important;justify-content:center!important;padding:16px!important;box-sizing:border-box!important}
-  #modal .modal-card:has(.quick-user-card){width:min(430px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;padding:0!important;border-radius:24px!important;overflow:hidden!important;margin:0 auto!important}
-  .quick-user-top{padding:18px 14px 15px}
-  .quick-user-avatar{width:84px;height:84px}
-  .quick-user-row{min-height:62px!important}
 }
 
 /* Compact, lively room cards: remove tall empty blocks on mobile */
@@ -2323,17 +2303,6 @@ a { color: #adadad; }
 .gravity-room-invite{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 4px;padding:13px;border:1px solid rgba(182, 182, 182, .42);border-radius:13px;background:linear-gradient(110deg,rgba(138, 138, 138, .18),rgba(83, 83, 83, .22));box-shadow:0 8px 24px rgba(0, 0, 0, .2)}
 .gravity-invite-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#242424;font-size:22px}.gravity-invite-copy{display:flex;flex:1;min-width:150px;flex-direction:column;gap:3px}.gravity-invite-copy b{color:#cccccc;font-size:10px;letter-spacing:.1em}.gravity-invite-copy strong{font-size:13px}.gravity-invite-copy small{font-size:10px;color:#a5a5a5}.gravity-room-invite .primary{white-space:nowrap}
 @media(max-width:760px){.games-root{padding:10px}.gravity-card{grid-template-columns:1fr}.gravity-hero{padding:22px 18px}.gravity-preview{height:180px;margin-top:17px}.gravity-setup{padding:20px 18px;border-left:0;border-top:1px solid rgba(255, 255, 255, .06)}.gravity-arena-card{padding:10px}.gravity-arena-head h2{font-size:17px}.gravity-arena-controls{align-items:flex-start;flex-direction:column}.gravity-flip{width:100%;min-height:54px}.gravity-room-invite{gap:9px}.gravity-room-invite .primary{flex:1}}
-
-/* Quick profile opens as a compact corner panel, not a blurred full-screen modal */
-#modal:has(.quick-user-card){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;align-items:flex-end!important;justify-content:flex-end!important;padding:18px!important;pointer-events:none!important}
-#modal:has(.quick-user-card) .modal-card{pointer-events:auto!important;width:min(360px,calc(100vw - 36px))!important;max-width:360px!important;max-height:min(72dvh,620px)!important;margin:0 0 72px auto!important;padding:0!important;overflow:auto!important;border-radius:20px!important;background:transparent!important;border:0!important;box-shadow:none!important}
-#modal:has(.quick-user-card) .modal-close{display:none!important}
-.quick-user-card{width:100%!important;max-height:min(72dvh,620px);overflow:auto!important;border-radius:20px!important;box-shadow:0 18px 48px rgba(0, 0, 0, .42)!important}
-.quick-user-top{padding:18px 16px 14px!important}
-.quick-user-avatar{width:72px!important;height:72px!important;margin:8px auto 5px!important}
-.quick-user-top h2{font-size:20px!important}
-.quick-user-row{min-height:54px!important;padding:11px 16px!important;font-size:15px!important}
-@media(max-width:768px){#modal:has(.quick-user-card){padding:10px!important;align-items:flex-end!important;justify-content:center!important}#modal:has(.quick-user-card) .modal-card{width:min(360px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;max-height:62dvh!important}.quick-user-card{max-height:62dvh!important}}
 
 /* DM gear dropdown and quick-action panel */
 .dm-chat-actions{position:relative;display:flex;align-items:center;gap:7px}
@@ -3323,13 +3292,6 @@ button,input,select,textarea { max-width:100%; }
   #modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
   #modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {width:88px!important;height:88px!important}
 }
-/* Keep the floating quick-user profile card readable and unchanged in overall scale. */
-.quick-user-avatar {width:92px!important;height:92px!important}
-@media(max-width:768px) {
-  .quick-user-avatar {width:84px!important;height:84px!important}
-}
-
-
 /* Restore navigation icon presence while keeping the People rows compact. */
 .sidebar .nav {
   font-size:19px!important;
@@ -6882,72 +6844,6 @@ html[data-theme] .settings-tab.active {
 }
 
 
-/* 2026-11-07: restore the normal public profile size; shrink only the quick user popup */
-#modal:has(.profile-modal) .modal-card{
-  width:min(760px,calc(100vw - 30px))!important;
-  max-width:760px!important;
-  max-height:90dvh!important;
-}
-#modal:has(.profile-modal) .profile-modal{
-  width:100%!important;
-  max-width:100%!important;
-}
-@media(max-width:600px){
-  #modal:has(.profile-modal) .modal-card{
-    width:calc(100vw - 24px)!important;
-    max-width:calc(100vw - 24px)!important;
-    max-height:92dvh!important;
-  }
-}
-/* This is the small popup opened by tapping a chat avatar (View profile / Private / Action). */
-#modal:has(.quick-user-card) .modal-card{
-  width:min(50vw,350px)!important;
-  max-width:min(50vw,350px)!important;
-  max-height:50dvh!important;
-  margin:0 auto calc(40px + env(safe-area-inset-bottom,0px))!important;
-}
-#modal:has(.quick-user-card) .quick-user-card{
-  width:100%!important;
-  max-height:50dvh!important;
-  overflow-y:auto!important;
-  border-radius:16px!important;
-}
-#modal:has(.quick-user-card) .quick-user-top{
-  padding:10px 10px 8px!important;
-}
-#modal:has(.quick-user-card) .quick-user-avatar{
-  width:52px!important;
-  height:52px!important;
-  margin:5px auto 3px!important;
-}
-#modal:has(.quick-user-card) .quick-user-top h2{
-  font-size:16px!important;
-  margin:3px 0!important;
-}
-#modal:has(.quick-user-card) .quick-user-top p,
-#modal:has(.quick-user-card) .quick-user-top small{font-size:11px!important}
-#modal:has(.quick-user-card) .quick-user-level{
-  font-size:11px!important;padding:5px 7px!important;
-}
-#modal:has(.quick-user-card) .quick-user-close{
-  width:30px!important;height:30px!important;font-size:20px!important;
-}
-#modal:has(.quick-user-card) .quick-user-row{
-  min-height:42px!important;
-  padding:7px 10px!important;
-  gap:8px!important;
-  font-size:12px!important;
-}
-@media(max-width:600px){
-  #modal:has(.quick-user-card){padding:8px!important;align-items:flex-end!important}
-  #modal:has(.quick-user-card) .modal-card{
-    width:min(50vw,350px)!important;
-    max-width:min(50vw,350px)!important;
-    max-height:50dvh!important;
-    margin:0 auto calc(40px + env(safe-area-inset-bottom,0px))!important;
-  }
-}
-
 /* Unified account editor: keep avatar images crisp and remove legacy floating upload controls. */
 #modal:has(.profile-modal) .equipped-profile-frame .big-avatar,
 #modal:has(.profile-modal) .equipped-profile-frame .big-avatar img{
@@ -7017,42 +6913,6 @@ html[data-theme] .settings-tab.active {
 #viewProfile .profile-settings-head>.big-avatar [title*="change picture" i],
 #viewProfile .profile-settings-head>.big-avatar [aria-label*="change picture" i]{display:none!important}
 
-/* The avatar popup's three actions were inheriting oversized generic button/icon styles. */
-#modal:has(.quick-user-card) .quick-user-row{
-  display:flex!important;align-items:center!important;
-  min-height:48px!important;height:48px!important;
-  padding:6px 12px!important;gap:10px!important;
-  font-size:14px!important;line-height:1.15!important;
-}
-#modal:has(.quick-user-card) .quick-user-row>span{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:0 0 28px!important;width:28px!important;min-width:28px!important;height:28px!important;
-  font-size:21px!important;line-height:1!important;
-}
-#modal:has(.quick-user-card) .quick-user-row>b{
-  flex:1 1 auto!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;
-}
-#modal:has(.quick-user-card) .quick-user-row>i{
-  flex:0 0 16px!important;width:16px!important;font-size:20px!important;line-height:1!important;
-}
-
-
-/* Hard override: compact only the three glyphs in the Main Chat quick-user action rows. */
-#modal:has(.quick-user-card) .quick-user-row>span,
-#modal:has(.quick-user-card) .quick-user-row>span *{
-  flex:0 0 18px!important;width:18px!important;min-width:18px!important;
-  max-width:18px!important;height:18px!important;min-height:18px!important;max-height:18px!important;
-  font-size:14px!important;line-height:18px!important;
-  transform:none!important;scale:1!important;
-}
-#modal:has(.quick-user-card) .quick-user-row>span svg,
-#modal:has(.quick-user-card) .quick-user-row>span img{
-  width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;
-}
-#modal:has(.quick-user-card) .quick-user-row{
-  min-height:44px!important;height:44px!important;padding:5px 12px!important;gap:8px!important;
-}
-
 /* Keep injected Community links identical to the native sidebar links. */
 .sidebar .nav-group > button.nav{font-size:13px!important;line-height:1.25!important;font-weight:600!important;letter-spacing:0!important;}
 .sidebar .nav-group > button.nav span{font:inherit!important;}
@@ -7085,16 +6945,6 @@ html[data-theme] .settings-tab.active {
   #viewRooms.chatting .composer .send{grid-column:3;grid-row:1;min-width:0!important;width:100%!important;}
   #viewRooms.chatting .composer-file-name{position:absolute!important;left:54px!important;bottom:calc(100% + 3px)!important;max-width:calc(100vw - 128px)!important;padding:3px 7px!important;border-radius:7px!important;background:var(--panel)!important;z-index:42!important;pointer-events:none!important;}
 }
-/* Compact people quick-profile popup, keeping the actions easy to tap. */
-.quick-user-top{padding:12px 12px 11px!important;}
-.quick-user-level{left:10px!important;top:9px!important;padding:4px 7px!important;font-size:11px!important;}
-.quick-user-close{right:8px!important;top:7px!important;width:28px!important;height:28px!important;font-size:19px!important;}
-.quick-user-avatar{width:64px!important;height:64px!important;border-width:2px!important;margin:7px auto 5px!important;}
-.quick-user-top h2{font-size:18px!important;}
-.quick-user-top p{font-size:13px!important;margin:3px 0 5px!important;}
-.quick-user-flag{font-size:21px!important;}
-.quick-user-row{min-height:48px!important;padding:9px 13px!important;gap:9px!important;font-size:14px!important;}
-.quick-user-row span{width:22px!important;font-size:17px!important;}
 /* News feed post typography and Instagram-like spacing. */
 #viewNews .news-card-top{margin-bottom:14px!important;}
 #viewNews .social-author-avatar{width:42px;height:42px;flex-basis:42px;}
@@ -7127,17 +6977,6 @@ html[data-theme] .settings-tab.active {
   #viewRooms.chatting .chat-tools-drawer{width:max-content!important;max-width:calc(100vw - 92px)!important;max-height:min(56dvh,380px)!important;overflow:auto!important;bottom:calc(100% + 8px)!important;z-index:60!important;}
   #viewRooms.chatting .composer .send{position:relative!important;z-index:70!important;visibility:visible!important;opacity:1!important;}
 }
-/* Compact the quick profile card so it does not cover most of the chat on phones. */
-@media(max-width:768px){
-  #modal .modal-card:has(.quick-user-card){width:min(340px,calc(100vw - 32px))!important;max-height:82dvh!important;overflow:auto!important;}
-  .quick-user-top{padding:13px 12px 12px!important;}
-  .quick-user-avatar{width:68px!important;height:68px!important;margin:8px auto 5px!important;}
-  .quick-user-top h2{font-size:19px!important;}
-  .quick-user-row{min-height:48px!important;padding:10px 14px!important;font-size:14px!important;}
-  .quick-user-row span{font-size:18px!important;}
-}
-
-
 /* Profile scrapbook: compact, themeable layouts that stay usable on mobile. */
 .scrapbook{--scrapbook-bg:#141414;--scrapbook-card:#1e1e1e;--scrapbook-ink:#f6f6f6;--scrapbook-muted:#bababa;background:var(--scrapbook-bg);color:var(--scrapbook-ink);border:1px solid rgba(202, 202, 202, .2);border-radius:16px;padding:14px}
 .scrapbook-theme-violet{--scrapbook-bg:#1c1c1c;--scrapbook-card:#2d2d2d}
@@ -7681,17 +7520,14 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 #profile .profile-settings-head .big-avatar,
 #viewProfile .profile-settings-head .big-avatar,
-.profile-banner .big-avatar,
-.quick-user-avatar{
+.profile-banner .big-avatar{
   overflow:hidden!important;
   border-radius:50%!important;
   flex:0 0 auto!important;
 }
 #profile .profile-settings-head .big-avatar img,
 #viewProfile .profile-settings-head .big-avatar img,
-.profile-banner .big-avatar img,
-.quick-user-avatar img,
-.quick-user-avatar .avatar-img{
+.profile-banner .big-avatar img{
   display:block!important;
   width:100%!important;
   height:100%!important;
@@ -7700,13 +7536,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   object-fit:cover!important;
   object-position:center center!important;
 }
-.quick-user-top{
-  background-size:cover!important;
-  background-position:center center!important;
-  background-repeat:no-repeat!important;
-}
-
-
 /* Definitive main-profile cover and avatar alignment fix */
 #profile .profile-settings-head{
   position:relative!important;
@@ -12218,89 +12047,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .owner-filter-rank-option.selected::after{content:'✓';float:right;color:var(--accent-2,#e6c66b)}
 
 
-/* Fix compact avatar popup width: avoid the conflicting 50vw rule that made it too narrow. */
-#modal:has(.quick-user-card){padding:12px!important;align-items:flex-end!important;justify-content:center!important;}
-#modal:has(.quick-user-card) .modal-card{
-  width:min(340px,calc(100vw - 24px))!important;
-  max-width:calc(100vw - 24px)!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-  max-height:min(72dvh,620px)!important;
-  margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;
-  padding:0!important;
-  overflow:hidden!important;
-}
-#modal:has(.quick-user-card) .quick-user-card{
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-  max-height:min(72dvh,620px)!important;
-  overflow-y:auto!important;
-}
-#modal:has(.quick-user-card) .quick-user-row{white-space:normal!important;}
-@media(max-width:600px){
-  #modal:has(.quick-user-card) .modal-card{width:min(340px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;margin:0 auto calc(76px + env(safe-area-inset-bottom,0px))!important;}
-}
-
-/* Compact centered quick profile: centered details, level left and close right. */
-#modal:has(.quick-user-card){
-  align-items:center!important;
-  justify-content:center!important;
-  padding:12px!important;
-}
-#modal:has(.quick-user-card) .modal-card{
-  width:min(270px,calc(100vw - 24px))!important;
-  max-width:calc(100vw - 24px)!important;
-  margin:0!important;
-  max-height:min(65dvh,520px)!important;
-}
-#modal:has(.quick-user-card) .quick-user-card{
-  max-height:min(65dvh,520px)!important;
-}
-#modal:has(.quick-user-card) .quick-user-top{
-  padding:16px 12px 14px!important;
-  align-items:center!important;
-  text-align:center!important;
-}
-#modal:has(.quick-user-card) .quick-user-level{
-  left:10px!important;top:10px!important;padding:4px 7px!important;font-size:12px!important;
-}
-#modal:has(.quick-user-card) .quick-user-close{
-  right:9px!important;top:8px!important;width:27px!important;height:27px!important;font-size:20px!important;
-}
-#modal:has(.quick-user-card) .quick-user-avatar{
-  width:58px!important;height:58px!important;margin:12px auto 5px!important;
-}
-#modal:has(.quick-user-card) .quick-user-top h2{font-size:19px!important;margin:0!important;}
-#modal:has(.quick-user-card) .quick-user-top p{font-size:13px!important;margin:3px 0 5px!important;}
-#modal:has(.quick-user-card) .quick-user-top small{font-size:12px!important;}
-#modal:has(.quick-user-card) .quick-user-flag{font-size:22px!important;margin:1px 0!important;}
-#modal:has(.quick-user-card) .quick-user-row{
-  min-height:46px!important;padding:9px 13px!important;gap:9px!important;font-size:14px!important;
-}
-#modal:has(.quick-user-card) .quick-user-row span{width:22px!important;font-size:17px!important;}
-#modal:has(.quick-user-card) .quick-user-row i{font-size:18px!important;}
-@media(max-width:600px){
-  #modal:has(.quick-user-card) .modal-card{width:min(270px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;}
-}
-
-
-/* Quick-profile correction: center the avatar itself and make the photo fill a clean circular ring. */
-#modal:has(.quick-user-card) .quick-user-top{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;}
-#modal:has(.quick-user-card) .quick-user-avatar{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;margin:12px auto 5px!important;padding:0!important;box-sizing:border-box!important;border:3px solid #f5f5f5!important;border-radius:50%!important;overflow:hidden!important;transform:none!important;left:auto!important;right:auto!important;}
-#modal:has(.quick-user-card) .quick-user-avatar>.avatar{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;overflow:hidden!important;line-height:0!important;box-sizing:border-box!important;}
-#modal:has(.quick-user-card) .quick-user-avatar>.avatar>img{position:static!important;display:block!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important;}
-#modal:has(.quick-user-card) .quick-user-top h2,#modal:has(.quick-user-card) .quick-user-top p,#modal:has(.quick-user-card) .quick-user-top small{width:100%!important;text-align:center!important;align-self:center!important;}
-
-
-/* Quick-profile: shift the avatar and identity block slightly right to compensate for the visual offset. */
-#modal:has(.quick-user-card) .quick-user-avatar,
-#modal:has(.quick-user-card) .quick-user-top h2,
-#modal:has(.quick-user-card) .quick-user-top p,
-#modal:has(.quick-user-card) .quick-user-top small,
-#modal:has(.quick-user-card) .quick-user-flag{position:relative!important;left:18px!important;}
-
 /* Public profile: keep only the glass inline close control. */
 #modal:has(.profile-modal) .modal-card>.modal-close{display:none!important;}
 
@@ -14872,7 +14618,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   scrollbar-width:none!important;
 }
 #modal:has(.quick-user-card) .quick-user-card::-webkit-scrollbar{display:none!important;}
-#modal:has(.quick-user-card) .quick-user-close{display:none!important;}
 #modal:has(.quick-user-card) .quick-user-top{
   position:relative!important;
   display:flex!important;
