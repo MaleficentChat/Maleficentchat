@@ -946,6 +946,11 @@ let activeDMSyncItemSignatures=new Map();
 const CHAT_HISTORY_PAGE_SIZE=50;
 let roomHistoryState={roomId:"",oldestId:"",hasMore:false,loading:false};
 let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false};
+function isOnlinePanelActive(){
+  const panel=mcGetById("onlinePanel"),chat=mcGetById("chatWrap");
+  if(!panel||!chat||chat.classList.contains("hidden"))return false;
+  return window.matchMedia("(min-width: 761px)").matches||panel.classList.contains("mobile-open");
+}
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
@@ -954,10 +959,9 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   const list=mcGetById("messages");if(!list)return false;
   const incoming=data.messages;
   if(roomHistoryState.roomId!==requestedRoom){
-    roomHistoryState={roomId:requestedRoom,oldestId:incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    roomHistoryState={roomId:requestedRoom,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
   }else{
-    roomHistoryState.hasMore=!!data.hasMore;
-    if(!roomHistoryState.oldestId)roomHistoryState.oldestId=incoming[0]?.id||"";
+    if(!roomHistoryState.oldestId)roomHistoryState.oldestId=data.nextCursor||incoming[0]?.id||"";
   }
   // A history request can finish after a Socket.IO event has appended a newer
   // message. Merge by ID so a slower REST response cannot erase live delivery.
@@ -1053,7 +1057,7 @@ async function loadOlderRoomMessages(){
       list.insertAdjacentHTML("afterbegin",older.map(messageHTML).join(""));
       requestAnimationFrame(()=>{if(mcGetById("messages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
     }
-    if(page.length)cursor.oldestId=page[0].id||cursor.oldestId;
+    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
     cursor.hasMore=!!data.hasMore;
     return older.length>0;
   }catch(error){
@@ -1074,10 +1078,9 @@ async function refreshActiveDMMessageList(peerId){
   const list=mcGetById("dmMessages");
   const incoming=data.messages;
   if(dmHistoryState.peerId!==requestedPeer){
-    dmHistoryState={peerId:requestedPeer,oldestId:incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    dmHistoryState={peerId:requestedPeer,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
   }else{
-    dmHistoryState.hasMore=!!data.hasMore;
-    if(!dmHistoryState.oldestId)dmHistoryState.oldestId=incoming[0]?.id||"";
+    if(!dmHistoryState.oldestId)dmHistoryState.oldestId=data.nextCursor||incoming[0]?.id||"";
   }
   // Keep Socket.IO messages that arrived while this history request was in flight.
   const merged=new Map(incoming.map(message=>[String(message.id),message]));
@@ -1164,7 +1167,7 @@ async function loadOlderDMMessages(peerId=state.dmUserId){
       if(query)Array.from(list.children).filter(node=>node.dataset?.dmid&&older.some(message=>String(message.id)===String(node.dataset.dmid))).forEach(node=>{node.hidden=!node.textContent.toLowerCase().includes(query);});
       requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
     }
-    if(page.length)cursor.oldestId=page[0].id||cursor.oldestId;
+    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
     cursor.hasMore=!!data.hasMore;
     const count=mcGetById("dmSearchCount");if(count)count.textContent=(state.dmMessages||[]).length+" messages";
     return older.length>0;
@@ -1340,7 +1343,7 @@ async function start() {
     });
     const cached=(onlinePanelCache||[]).find(user=>String(user.id)===userId);
     if(cached)cached.rank=nextRank;
-    if(mcGetById("onlinePanel")&&!mcGetById("onlinePanel").classList.contains("hidden"))renderOnline(onlinePanelTab);
+    if(isOnlinePanelActive())renderOnline(onlinePanelTab);
   });
   state.socket.on("presence", () => {
     // Refresh the visible public profile's status and room without closing the profile.
@@ -1370,7 +1373,7 @@ async function start() {
       }catch{renderRoomQuickNav();}
     },450);
     const onlinePanel=mcGetById("onlinePanel");
-    if(onlinePanel && !onlinePanel.classList.contains("hidden")) renderOnline(onlinePanelTab);
+    if(isOnlinePanelActive()) renderOnline(onlinePanelTab);
     if(state.view==="users")loadUsers().catch(()=>{});
   });
 
@@ -1478,13 +1481,18 @@ async function start() {
   state.socket.on("dm-updated", payload => {
     const updated=payload?.message;
     if(!updated?.id)return;
-    state.dmMessages=(state.dmMessages||[]).map(message=>String(message.id)===String(updated.id)?{...message,...updated}:message).filter(message=>!message.deleted);
+    const messageId=String(updated.id);
+    state.dmMessages=(state.dmMessages||[]).map(message=>messageId===String(message.id)?{...message,...updated}:message).filter(message=>!message.deleted);
     const peer=String(state.dmUserId||""),from=String(updated.from??""),to=String(updated.to??"");
     if(peer&&(from===peer||to===peer)){
       const list=mcGetById("dmMessages");
-      if(list&&state.dmPeerUser){
-        list.innerHTML=state.dmMessages.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("")||'<p class="muted">No private messages yet.</p>';
-        list.scrollTop=list.scrollHeight;
+      const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
+      if(existing&&state.dmPeerUser){
+        const message=state.dmMessages.find(item=>String(item.id)===messageId);
+        if(message){
+          const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
+          if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
+        }else existing.remove();
       }
     }
     loadDMList().catch(()=>{});
@@ -3642,7 +3650,7 @@ async function joinRoom(id, options = {}) {
   await api(`/api/rooms/${id}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
 
 state.messages = data.messages || [];
-roomHistoryState={roomId:id,oldestId:state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
 roomMessageSyncSignature="";
 roomMessageSyncItemSignatures=new Map();
 
@@ -3654,8 +3662,7 @@ mcGetById("messages").innerHTML =
     mcGetById("messages").scrollTop =
       mcGetById("messages").scrollHeight;
 
-    const onlinePanel=mcGetById("onlinePanel");
-    if(window.matchMedia("(min-width: 761px)").matches||onlinePanel?.classList.contains("mobile-open"))renderOnline();
+    if(isOnlinePanelActive())renderOnline();
     // The room directory is hidden while a conversation is open. Its cards are
     // rendered when the Rooms view is actually opened, not during room entry.
     // Reconcile against the server immediately after the room UI is ready;
@@ -5615,7 +5622,7 @@ async function openDM(id) {
     ]);
     const messages = data.messages || [];
     state.dmMessages = messages;
-    dmHistoryState={peerId:nextPeerId,oldestId:messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
     activeDMSyncSignature="";
     activeDMSyncItemSignatures=new Map();
     const privateNickname=(nickData.nicknames||{})[String(user.id)]||'';
@@ -5740,7 +5747,12 @@ async function openDM(id) {
         const updated=result.message||{...message,text:"",attachment:null,deleted:true,deletedAt:Date.now()};
         state.dmMessages=(state.dmMessages||[]).map(item=>String(item.id)===messageId?{...item,...updated}:item);
         const list=mcGetById("dmMessages");
-        if(list&&state.dmPeerUser){list.innerHTML=state.dmMessages.map(item=>dmMessageHTML(item,state.dmMessages,state.dmPeerUser)).join("");list.scrollTop=list.scrollHeight;}
+        const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
+        if(existing&&state.dmPeerUser){
+          const replacement=state.dmMessages.find(item=>String(item.id)===messageId);
+          if(replacement){const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(replacement,state.dmMessages,state.dmPeerUser);if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);}
+          else existing.remove();
+        }
         toast("Private message deleted.");
         loadDMList().catch(()=>{});
       }catch(error){toast(error.message||"Could not delete the message.");button.disabled=false;}
