@@ -658,29 +658,22 @@ const MC_USERNAME_EFFECTS=[
  {id:"blood-rose",name:"Blood Rose",status:"Epic",preview:"❧ Maleficent ❧",symbol:"❧",color:"#ff7398",bg:"#32151e"}
 ];
 function mcUsernameEffectSaved(){try{return state.user?.settings?.usernameDecorationEffect||safeStorage.getItem("mc_username_effect")||"";}catch{return state.user?.settings?.usernameDecorationEffect||"";}}
-function mcApplyUsernameEffect(effectId){const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";const decorate=()=>{const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name").forEach(el=>{if(el.matches(".mc-name-color-target,.mc-username-effect-target"))return;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"";const uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");});document.querySelectorAll(".mc-username-effect-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName);const saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||"");const chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;});applyUsernameColor();};decorate();if(!window.__mcUsernameEffectObserver&&document.body){
+function mcApplyUsernameEffect(effectId){
+  const id=MC_USERNAME_EFFECTS.some(x=>x.id===effectId)?effectId:"";
   const nameSelector=".instagram-user-name,.online-user-heading b,.profile-name,.message-author,.mc-display-name";
-  window.__mcUsernameEffectObserver=new MutationObserver(records=>{
-    let relevant=false;
-    for(const record of records){
-      if(record.type==="attributes"){relevant=true;break;}
-      for(const node of record.addedNodes||[]){
-        if(node.nodeType!==1)continue;
-        if(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)){relevant=true;break;}
-      }
-      if(relevant)break;
-    }
-    // Most chat DOM changes are unrelated to usernames. Avoid a full-document
-    // scan for those mutations, and coalesce relevant updates to one frame.
-    if(relevant&&!window.__mcUsernameEffectFrame){
-      window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{
-        window.__mcUsernameEffectFrame=0;
-        decorate();
-      });
-    }
-  });
-  window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});
-}try{safeStorage.setItem("mc_username_effect",id);}catch{}}
+  const decorate=(root=document)=>{
+    const ownName=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");
+    const names=[];if(root?.matches?.(nameSelector))names.push(root);root?.querySelectorAll?.(nameSelector).forEach(el=>names.push(el));
+    const targets=[];
+    for(const el of names){if(el.matches(".mc-name-color-target,.mc-username-effect-target"))continue;const card=el.closest("[data-user-id],.online-user,.user-card,.instagram-user-card,.profile-card");const uid=el.dataset.userId||card?.dataset.userId||card?.dataset.id||"",uname=el.dataset.username||card?.dataset.username||card?.dataset.userName||"";if(uid)el.dataset.userId=uid;if(uname)el.dataset.username=uname;el.classList.add("mc-name-color-target","mc-username-effect-target");targets.push(el);}
+    if(root?.matches?.(".mc-username-effect-target"))targets.push(root);root?.querySelectorAll?.(".mc-username-effect-target").forEach(el=>targets.push(el));
+    for(const el of new Set(targets)){const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(ownName&&String(el.dataset.username||"").trim().toLowerCase()===ownName),saved=String(el.dataset.decorationEffect||el.dataset.mcEffect||""),chosen=isOwn?id:saved;if(chosen)el.dataset.mcEffect=chosen;else delete el.dataset.mcEffect;}
+    applyUsernameColor(root);
+  };
+  decorate();
+  if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(records=>{const roots=new Set();for(const record of records){if(record.type==="attributes"){if(record.target?.nodeType===1)roots.add(record.target);continue;}for(const node of record.addedNodes||[])if(node.nodeType===1&&(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)))roots.add(node);}if(roots.size&&!window.__mcUsernameEffectFrame){window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{window.__mcUsernameEffectFrame=0;for(const root of roots)if(root.isConnected)decorate(root);});}});window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}
+  try{safeStorage.setItem("mc_username_effect",id);}catch{}
+}
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
@@ -2591,7 +2584,7 @@ function openUsernameStudio(targetUser=null){
  else {Object.assign(target,r.user||{});}
  closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
 }
-function applyUsernameColor(){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");document.querySelectorAll(".mc-name-color-target").forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
+function applyUsernameColor(root=document){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");const targets=[];if(root?.matches?.(".mc-name-color-target"))targets.push(root);root?.querySelectorAll?.(".mc-name-color-target").forEach(el=>targets.push(el));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 function closeModal() {
