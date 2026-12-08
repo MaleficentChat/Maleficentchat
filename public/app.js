@@ -1166,6 +1166,16 @@ async function start() {
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
+  // Socket.IO is the primary delivery path. Keep HTTP recovery timers stopped
+  // while it is healthy; restart them only during a disconnect/reconnect gap.
+  state.socket.on("connect", () => {
+    if(roomMessageSyncTimer){clearInterval(roomMessageSyncTimer);roomMessageSyncTimer=null;}
+    if(activeDMSyncTimer){clearInterval(activeDMSyncTimer);activeDMSyncTimer=null;}
+  });
+  state.socket.on("disconnect", () => {
+    if(state.currentRoom)startRoomMessageBackgroundSync();
+    if(state.dmUserId)startActiveDMMessageBackgroundSync();
+  });
   state.socket.on("connect", () => {
     loadNotifications();
     // A connect event can fire before or after the login flow joins the age-appropriate chat.
