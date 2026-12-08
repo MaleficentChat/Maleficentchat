@@ -14782,3 +14782,20 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;
   }
 }
+
+/* Sticker pack previews no longer depend on fragile third-party emoji image URLs. */
+.mc-sticker-pack-cover-emoji{
+ display:grid!important;place-items:center!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;font-size:27px!important;line-height:1!important;
+}
+.mc-sticker-pack-preview-grid .mc-sticker-pack-emoji-art,
+.mc-sticker-pack-preview-grid .mc-sticker-pack-fallback{
+ display:grid!important;place-items:center!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;font-size:32px!important;line-height:1!important;
+}
+.mc-sticker-pack-fallback[hidden]{display:none!important;}
+.mc-sent-sticker-fallback{
+ display:inline-grid!important;place-items:center!important;width:76px!important;height:76px!important;
+ font-size:58px!important;line-height:1!important;vertical-align:middle!important;
+ filter:drop-shadow(0 3px 7px rgba(0,0,0,.18));
+}
