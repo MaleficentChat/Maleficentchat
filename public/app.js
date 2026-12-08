@@ -4438,7 +4438,6 @@ function positionMessageMenu(menu,id){
   menu.style.setProperty("width",width+"px","important");
   menu.style.setProperty("min-width","0","important");
   menu.style.setProperty("max-width",availableWidth+"px","important");
-  menu.style.setProperty("max-height",maxHeight+"px","important");
   menu.style.setProperty("overflow-y","auto","important");
   menu.style.setProperty("overscroll-behavior","contain","important");
   menu.style.setProperty("transform","none","important");
@@ -4458,10 +4457,17 @@ function positionMessageMenu(menu,id){
   let left=openLeft?bubbleRect.left-width-gap:bubbleRect.right+gap;
   left=Math.max(safeLeft,Math.min(left,safeRight-width));
 
-  // Keep the entire panel above the composer, even when the available
-  // vertical lane is short; the menu scrolls internally when necessary.
-  const measuredHeight=Math.min(menu.scrollHeight,maxHeight);
-  const top=Math.max(safeTop,Math.min(bubbleRect.top,safeBottom-measuredHeight));
+  // Prefer the normal message-aligned position when the complete menu fits
+  // before the composer. Otherwise move the complete menu upward so its
+  // bottom edge sits just above the composer instead of clipping the More row.
+  const naturalHeight=menu.scrollHeight;
+  const measuredHeight=Math.min(naturalHeight,maxHeight);
+  const normalTop=Math.max(safeTop,bubbleRect.top);
+  const fitsBelow=normalTop+naturalHeight<=safeBottom;
+  const top=fitsBelow
+    ?normalTop
+    :Math.max(safeTop,safeBottom-measuredHeight);
+  menu.style.setProperty("max-height",maxHeight+"px","important");
 
   menu.style.setProperty("left",left+"px","important");
   menu.style.setProperty("top",top+"px","important");
