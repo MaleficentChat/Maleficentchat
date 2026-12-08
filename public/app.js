@@ -8658,20 +8658,49 @@ document.addEventListener("click", async event => {
     actions.push(["pinned","📌 Pinned messages"],["youtube","▶️ YouTube"],["invite","🔐 Room code"]);
     if(["ghost","dead","invisible"].some(mode=>canUsePresenceMode(mode)))actions.push(["presence-settings","⚙️ Presence mode settings"]);
 
-    const panel = document.getElementById("modal");
-    const body = document.getElementById("modalBody");
-    if (!panel || !body) throw new Error("The menu dialog elements are missing.");
     const roomMenuActionsHTML=actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("");
-    const roomMenuHTML='<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+roomMenuActionsHTML+'</div></div>';
-    if(!openDMOverlayLayer(roomMenuHTML,"dm-room-menu-overlay")){
-      body.innerHTML = '<div class="room-menu-panel"><h2>'+esc(roomName)+' · Room options</h2><div class="room-menu-actions">'+roomMenuActionsHTML+'</div></div>';
-      panel.classList.remove("hidden");
-      panel.setAttribute("aria-hidden","false");
-    }
-    const actionRoot=mcGetById("modal")?.querySelector(".dm-panel-layer.is-open")||body;
-    actionRoot.querySelectorAll("[data-room-menu-action]").forEach(button => {
+    // Use the same right-side navigation drawer as People/navigation panels.
+    // The joined chat remains mounted and visible behind this lightweight overlay.
+    document.querySelector(".mc-room-options-overlay")?.remove();
+    const overlay=document.createElement("div");
+    overlay.className="mc-nav-panel-overlay mc-room-options-overlay";
+    overlay.setAttribute("role","presentation");
+    const drawer=document.createElement("section");
+    drawer.className="mc-nav-panel mc-room-options-drawer";
+    drawer.setAttribute("role","dialog");
+    drawer.setAttribute("aria-modal","true");
+    drawer.setAttribute("aria-label",roomName+" · Room options");
+    const head=document.createElement("header");
+    head.className="mc-nav-panel-head";
+    const title=document.createElement("div");
+    title.className="mc-nav-panel-title";
+    title.textContent=roomName+" · Room options";
+    const close=document.createElement("button");
+    close.type="button";
+    close.className="mc-nav-panel-close";
+    close.setAttribute("aria-label","Close room options");
+    close.textContent="×";
+    head.append(title,close);
+    const drawerBody=document.createElement("div");
+    drawerBody.className="mc-nav-panel-body";
+    drawerBody.innerHTML='<div class="room-menu-panel"><div class="room-menu-actions">'+roomMenuActionsHTML+'</div></div>';
+    drawer.append(head,drawerBody);
+    overlay.appendChild(drawer);
+    document.body.appendChild(overlay);
+    const closeRoomOptionsPanel=()=>{
+      overlay.remove();
+      document.removeEventListener("keydown",onRoomOptionsKeydown);
+    };
+    const onRoomOptionsKeydown=event=>{
+      if(event.key==="Escape"&&overlay.isConnected)closeRoomOptionsPanel();
+    };
+    close.addEventListener("click",closeRoomOptionsPanel);
+    overlay.addEventListener("click",event=>{if(event.target===overlay)closeRoomOptionsPanel();});
+    document.addEventListener("keydown",onRoomOptionsKeydown);
+    drawerBody.querySelectorAll("[data-room-menu-action]").forEach(button => {
       button.addEventListener("click", () => {
         const action = button.dataset.roomMenuAction;
+        closeRoomOptionsPanel();
         try {
           if (action==="clear") withRoomOptionsContext(targetRoomId,clearRoom);
           else if (action==="edit") editRoomById(targetRoomId);
@@ -8688,6 +8717,7 @@ document.addEventListener("click", async event => {
         }
       });
     });
+    close.focus({preventScroll:true});
   } catch (error) {
     console.error("Room menu failed to open:", error);
     toast("Room options could not open: "+(error?.message || "unknown error"));
