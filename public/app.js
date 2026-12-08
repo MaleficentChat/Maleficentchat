@@ -949,7 +949,11 @@ let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false,loadingAll
 function isOnlinePanelActive(){
   const panel=mcGetById("onlinePanel"),chat=mcGetById("chatWrap");
   if(!panel||!chat||chat.classList.contains("hidden"))return false;
-  return window.matchMedia("(min-width: 761px)").matches||panel.classList.contains("mobile-open");
+  return window.matchMedia("(min-width: 761px)").matches||panel.classList.contains("mobile-open")||!!panel.closest(".dm-panel-layer.is-open");
+}
+function isRoomDirectoryActive(){
+  const chat=mcGetById("chatWrap"),panel=mcGetById("roomsMorePanel");
+  return !chat||chat.classList.contains("hidden")||!!(panel&&!panel.classList.contains("hidden"));
 }
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
@@ -1329,8 +1333,8 @@ async function start() {
     if(d?.typing)state.dmTypingResetTimer=setTimeout(()=>{if(status.isConnected)status.textContent="Quote a message to reply · Attach photos or files";},3500);
   });
 
-  state.socket.on('rooms_updated', async()=>{try{const renderDirectory=!!mcGetById("chatWrap")?.classList.contains("hidden");await loadRooms({renderDirectory});}catch{}});
-  state.socket.on("connect",()=>{const renderDirectory=!!mcGetById("chatWrap")?.classList.contains("hidden");loadRooms({renderDirectory}).catch(()=>{});});
+  state.socket.on('rooms_updated', async()=>{try{await loadRooms({renderDirectory:isRoomDirectoryActive()});}catch{}});
+  state.socket.on("connect",()=>{loadRooms({renderDirectory:isRoomDirectoryActive()}).catch(()=>{});});
 
   state.socket.on("username:style:update",payload=>{
     const uid=String(payload?.userId||''),settings=payload?.settings||{};
@@ -1386,7 +1390,7 @@ async function start() {
         const data=await api("/api/rooms");
         if(Array.isArray(data.rooms)){
           state.rooms=sanitizeRoomList(data.rooms);
-          if(mcGetById("chatWrap")?.classList.contains("hidden"))renderRooms();
+          if(isRoomDirectoryActive())renderRooms();
           renderSidebarRoomList();
           renderRoomQuickNav();
         }else renderRoomQuickNav();
@@ -1854,6 +1858,8 @@ function openRoomsMorePanel(){
     }
     content.appendChild(actions);
   }
+  // The room directory is populated only when this panel is opened.
+  renderRooms();
   panel.classList.remove("hidden");
   panel.setAttribute("aria-hidden","false");
   mcGetById("closeRoomsMore")?.focus({preventScroll:true});
