@@ -744,7 +744,8 @@ function safeUser(u){
     badgesStats:u.badgesStats||{},
     friendsCount:db.friends.filter(f=>f.status==="ACCEPTED"&&(f.a===u.id||f.b===u.id)).length,
     interests:u.interests||[],
-    usernameHistory:u.usernameHistory||[],
+    usernameHistory:Array.isArray(u.usernameHistory)?u.usernameHistory:[],
+    displayNameHistory:Array.isArray(u.displayNameHistory)?u.displayNameHistory.map(item=>({from:String(item.from||""),to:String(item.to||item.value||item.displayName||""),value:String(item.value||item.to||item.displayName||""),time:Number(item.time||item.changedAt||0)})):[],
     privacy:{lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,...(u.privacy||{})}
   };
 }
