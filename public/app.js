@@ -945,7 +945,7 @@ let activeDMSyncSignature="";
 let activeDMSyncItemSignatures=new Map();
 const CHAT_HISTORY_PAGE_SIZE=50;
 let roomHistoryState={roomId:"",oldestId:"",hasMore:false,loading:false};
-let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false};
+let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false,loadingAll:false};
 function isOnlinePanelActive(){
   const panel=mcGetById("onlinePanel"),chat=mcGetById("chatWrap");
   if(!panel||!chat||chat.classList.contains("hidden"))return false;
@@ -1078,7 +1078,7 @@ async function refreshActiveDMMessageList(peerId){
   const list=mcGetById("dmMessages");
   const incoming=data.messages;
   if(dmHistoryState.peerId!==requestedPeer){
-    dmHistoryState={peerId:requestedPeer,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    dmHistoryState={peerId:requestedPeer,oldestId:data.nextCursor||incoming[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
   }else{
     if(!dmHistoryState.oldestId)dmHistoryState.oldestId=data.nextCursor||incoming[0]?.id||"";
   }
@@ -1169,12 +1169,30 @@ async function loadOlderDMMessages(peerId=state.dmUserId){
     }
     if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
     cursor.hasMore=!!data.hasMore;
-    const count=mcGetById("dmSearchCount");if(count)count.textContent=(state.dmMessages||[]).length+" messages";
+    const count=mcGetById("dmSearchCount");
+    const activeQuery=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
+    if(count)count.textContent=activeQuery
+      ?list.querySelectorAll(".dm-msg:not([hidden])").length+" matches"
+      :(state.dmMessages||[]).length+" messages";
     return older.length>0;
   }catch(error){
     console.warn("Could not load older private messages:",error?.message||error);
     return false;
   }finally{cursor.loading=false;}
+}
+
+async function loadAllDMMessages(peerId=state.dmUserId){
+  const requestedPeer=String(peerId||""),cursor=dmHistoryState;
+  if(!requestedPeer||cursor.peerId!==requestedPeer||cursor.loadingAll)return false;
+  cursor.loadingAll=true;
+  try{
+    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore){
+      const previousCursor=cursor.oldestId;
+      await loadOlderDMMessages(requestedPeer);
+      if(cursor.oldestId===previousCursor&&cursor.hasMore)break;
+    }
+    return true;
+  }finally{cursor.loadingAll=false;}
 }
 
 // Socket.IO is the instant delivery path. This low-frequency, single-flight
@@ -5630,7 +5648,7 @@ async function openDM(id) {
     ]);
     const messages = data.messages || [];
     state.dmMessages = messages;
-    dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
     activeDMSyncSignature="";
     activeDMSyncItemSignatures=new Map();
     const privateNickname=(nickData.nicknames||{})[String(user.id)]||'';
@@ -5776,7 +5794,7 @@ async function openDM(id) {
     const box = mcGetById("dmMessages");
     if (box) {
       box.scrollTop = box.scrollHeight;
-      box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});},{passive:true});
+      box.addEventListener("scroll",()=>{if(box.scrollTop<80&&!String(mcGetById("dmMessageSearch")?.value||"").trim())loadOlderDMMessages(id).catch(()=>{});},{passive:true});
     }
     // The conversation DOM now exists. Fetch again now so a message that arrived
     // while the contact list/modal was loading appears without reopening the DM.
@@ -5791,6 +5809,7 @@ async function openDM(id) {
         if(match) visible++;
       });
       if(mcGetById("dmSearchCount")) mcGetById("dmSearchCount").textContent=q?(`${visible} match${visible===1?"":"es"}`):(`${(state.dmMessages||[]).length} messages`);
+      if(q&&dmHistoryState.hasMore)loadAllDMMessages(id).catch(error=>console.warn("Could not load full private-message search history:",error?.message||error));
     });
     document.querySelectorAll("[data-dm-emoji]").forEach(button=>button.addEventListener("click",()=>{
       const input=mcGetById("dmText"); if(!input)return;
