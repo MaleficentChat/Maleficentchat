@@ -1,0 +1,33 @@
+/* Room Options uses the same left-side slide-over geometry as the mobile navigation sidebar. */
+.mc-room-options-overlay{
+  justify-content:flex-start!important;
+}
+.mc-room-options-overlay .mc-room-options-drawer{
+  width:min(320px,35vw)!important;
+  max-width:100%!important;
+  height:100%!important;
+  margin:0!important;
+  border-left:0!important;
+  border-right:1px solid var(--border,rgba(255,255,255,.12))!important;
+  box-shadow:20px 0 50px rgba(0,0,0,.32)!important;
+  animation:mcRoomOptionsSlideIn .2s ease-out!important;
+}
+.mc-room-options-overlay .mc-room-options-drawer .mc-nav-panel-body{
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@keyframes mcRoomOptionsSlideIn{
+  from{transform:translateX(-22px);opacity:.7}
+  to{transform:translateX(0);opacity:1}
+}
+@media(max-width:800px){
+  .mc-room-options-overlay{inset:var(--header-h,52px) 0 0 0!important}
+  .mc-room-options-overlay .mc-room-options-drawer{
+    width:min(75vw,520px)!important;
+    max-width:75vw!important;
+    border-right:1px solid var(--border,rgba(255,255,255,.12))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){.mc-room-options-overlay .mc-room-options-drawer{animation:none!important}}
