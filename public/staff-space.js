@@ -212,13 +212,17 @@ window.loadStaffSpace = async function loadStaffSpace() {
 
     if(canUseAdminPanel){
       const auditTarget=mcGetById('systemAuditRows');
+      let auditRowsCache=[],auditVisibleCount=30;
+      const renderAdminAuditBatch=()=>{
+        auditTarget.innerHTML=auditRowsCache.slice(0,auditVisibleCount).map(renderAuditRow).join('')||'<p class="muted">No audit events are visible for your rank or search.</p>';
+        if(auditVisibleCount<auditRowsCache.length)auditTarget.insertAdjacentHTML('beforeend','<button class="mini" type="button" id="loadMoreAuditRows">Load 30 more</button>');
+        mcGetById('loadMoreAuditRows')?.addEventListener('click',()=>{auditVisibleCount+=30;renderAdminAuditBatch();});
+      };
       const loadAdminActivityLogs=async(query='')=>{
         if(!auditTarget)return;
         auditTarget.innerHTML='<p class="muted">Loading admin activity logs…</p>';
-        try{
-          const d=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));
-          auditTarget.innerHTML=(d.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events are visible for your rank or search.</p>';
-        }catch(error){auditTarget.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
+        try{const d=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));auditRowsCache=d.audit||[];auditVisibleCount=30;renderAdminAuditBatch();}
+        catch(error){auditTarget.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
       };
       const logsDropdown=mcGetById('adminActivityLogsDropdown');
       if(logsDropdown&&!logsDropdown.dataset.auditLoaded){
@@ -226,7 +230,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       }
     }
     mcGetById('refreshSystemCenter')?.addEventListener('click',()=>loadStaff());
-    mcGetById('showAllAuditRows')?.addEventListener('click',async()=>{try{const d=await api('/api/staff/system-center/audit');const target=mcGetById('systemAuditRows');target.innerHTML=(d.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No audit events recorded.</p>';if(mcGetById('systemAuditSearch'))mcGetById('systemAuditSearch').value='';}catch(err){toast(err.message);}});
+    mcGetById('showAllAuditRows')?.addEventListener('click',()=>{if(mcGetById('systemAuditSearch'))mcGetById('systemAuditSearch').value='';loadAdminActivityLogs('');});
     mcGetById('staffAdminSearchForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const target=mcGetById('staffAdminUsers');target.innerHTML='<p class="muted">Searching…</p>';
       try{const d=await api('/api/staff/admin/users?q='+encodeURIComponent((mcGetById('staffAdminSearch').value||'').trim()));
@@ -235,7 +239,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       target.querySelectorAll('.system-admin-apply').forEach(btn=>btn.onclick=async()=>{const row=btn.closest('[data-admin-user]'),action=row.querySelector('.system-admin-action').value,needsDuration=['MUTE','KICK'].includes(action),minutes=Number(row.querySelector('.system-admin-duration').value),reason=row.querySelector('.system-admin-reason').value.trim();if(!reason){toast('Enter a reason.');return;}if(needsDuration&&(!Number.isFinite(minutes)||minutes<1||minutes>10080)){toast('Duration must be 1–10080 minutes for mute/kick.');return;}btn.disabled=true;try{await api('/api/moderation/'+action,{method:'POST',body:JSON.stringify({userId:row.dataset.adminUser,minutes:needsDuration?minutes:0,reason})});toast(action+' applied.');await loadStaff();}catch(err){toast(err.message);btn.disabled=false;}});
       }catch(err){target.innerHTML='<p class="muted">'+esc(err.message)+'</p>';}
     });
-    mcGetById('systemAuditSearchForm')?.addEventListener('submit',async e=>{e.preventDefault();const target=mcGetById('systemAuditRows');target.innerHTML='<p class="muted">Loading…</p>';try{const d=await api('/api/staff/system-center/audit?q='+encodeURIComponent((mcGetById('systemAuditSearch').value||'').trim()));target.innerHTML=(d.audit||[]).map(renderAuditRow).join('')||'<p class="muted">No matches.</p>';}catch(err){target.innerHTML='<p class="muted">'+esc(err.message)+'</p>';}});
+    mcGetById('systemAuditSearchForm')?.addEventListener('submit',e=>{e.preventDefault();loadAdminActivityLogs((mcGetById('systemAuditSearch').value||'').trim());});
     const renderActiveActions=()=>{
       const filter=mcGetById("staffActionFilter")?.value||"";
       const rows=(data.activeActions||[]).filter(x=>!filter||(filter==="BANNED"&&x.banned)||(filter==="MUTED"&&x.mutedUntil)||(filter==="KICKED"&&x.kickedUntil));
@@ -311,43 +315,10 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
           <div class="owner-user-controls-content">
             <div class="owner-user-search">
               <input id="ownerUserSearch" type="search" placeholder="🔎 Search users by username, display name, or rank…" autocomplete="off" aria-label="Search user controls">
-              <span id="ownerUserSearchCount" class="muted">${(data.users||[]).length} users</span>
+              <span id="ownerUserSearchCount" class="muted">Loading accounts…</span>
             </div>
-        ${
-          (data.users || [])
-            .map(user => `
-              <div class="user-card owner-user-control-row" data-user-search="${esc([user.username,user.displayName,user.rank,user.id].filter(Boolean).join(" ").toLowerCase())}">
-
-                ${avatar(user)}
-
-                <div style="flex:1">
-
-                  <b>
-                    ${esc(user.displayName)}
-                  </b>
-
-                  @${esc(user.username)}
-
-                  <br>
-
-                  ${rank(user.rank)}
-
-                  · 🪙 ${user.gold || 0}
-
-                  · 💎 ${user.diamonds || 0}
-
-                  · Lv ${user.level || 1}
-
-                </div>
-
-                ${user.username === "Maleficent" || rankSystem.normalize(user.rank) === "DEVELOPER"
-                  ? '<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>'
-                  : '<button class="mini" type="button" onclick="ownerEdit(\''+esc(user.id)+'\')">Manage</button>'}
-
-              </div>
-            `)
-            .join("")
-        }
+            <div id="ownerUserRows"><p class="muted">Loading accounts…</p></div>
+            <button class="mini" type="button" id="ownerLoadMoreUsers" hidden>Load 30 more</button>
           </div>
         </details>
       </div>
@@ -443,7 +414,23 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
       catch(error){mcGetById("ownerAuditSaveStatus").textContent="Save failed: "+(error.message||"Unknown error");toast(error.message||"Could not save audit settings.");}
       finally{btn.disabled=false;}
     });
-    if(mcGetById('ownerUserSearch')) mcGetById('ownerUserSearch').oninput=()=>{const q=mcGetById('ownerUserSearch').value.trim().toLowerCase();const rows=[...document.querySelectorAll('.owner-user-control-row')];let showing=0;rows.forEach(row=>{const match=(row.dataset.userSearch||'').includes(q);row.style.display=match?'':'none';if(match)showing++});if(mcGetById('ownerUserSearchCount'))mcGetById('ownerUserSearchCount').textContent=q?(`${showing} of ${rows.length} users`):(`${rows.length} users`)};
+    const ownerUserSearch=mcGetById('ownerUserSearch'),ownerUserRows=mcGetById('ownerUserRows'),ownerLoadMore=mcGetById('ownerLoadMoreUsers');
+    let ownerUserOffset=0,ownerUserQuery='',ownerUserLoading=false;
+    const renderOwnerUserRow=user=>`<div class="user-card owner-user-control-row">${avatar(user)}<div style="flex:1"><b>${esc(user.displayName||user.username)}</b><br>@${esc(user.username)}<br>${rank(user.rank)} · 🪙 ${user.gold||0} · 💎 ${user.diamonds||0} · Lv ${user.level||1}</div>${user.username==="Maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER"?'<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>':'<button class="mini" type="button" onclick="ownerEdit(\\''+esc(user.id)+'\\')">Manage</button>'}</div>`;
+    const loadOwnerUsers=async(reset=false)=>{
+      if(ownerUserLoading)return;ownerUserLoading=true;
+      if(reset){ownerUserOffset=0;ownerUserRows.innerHTML='<p class="muted">Loading accounts…</p>';}
+      try{const d=await api('/api/owner/users?limit=30&offset='+ownerUserOffset+'&q='+encodeURIComponent(ownerUserQuery));
+        if(reset)ownerUserRows.innerHTML='';
+        ownerUserRows.insertAdjacentHTML('beforeend',(d.users||[]).map(renderOwnerUserRow).join(''));
+        ownerUserOffset+=(d.users||[]).length;ownerLoadMore.hidden=!d.hasMore;
+        mcGetById('ownerUserSearchCount').textContent=(Number(d.total||0)).toLocaleString()+(ownerUserQuery?' matching users':' users');
+      }catch(error){if(reset)ownerUserRows.innerHTML='<p class="error">'+esc(error.message||'Could not load accounts.')+'</p>';toast(error.message||'Could not load accounts.');}
+      finally{ownerUserLoading=false;}
+    };
+    ownerUserSearch?.addEventListener('input',()=>{ownerUserQuery=ownerUserSearch.value.trim();loadOwnerUsers(true);});
+    ownerLoadMore?.addEventListener('click',()=>loadOwnerUsers(false));
+    loadOwnerUsers(true);
     if(mcGetById('addBulkFilter')) mcGetById('addBulkFilter').onclick=async()=>{try{await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:mcGetById('bulkFilterWords').value})});mcGetById('bulkFilterWords').value='';toast('Filter entries saved.');await loadOwner();}catch(e){toast(e.message)}};
     const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await loadOwner();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
     if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
