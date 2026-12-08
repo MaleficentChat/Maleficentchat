@@ -7026,14 +7026,19 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
   res.json({ok:true,rules:rules.map((r,i)=>({...r,number:i+1}))});
 });
 
+app.get("/api/owner/users",ownerOnly,(req,res)=>{
+  const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
+  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30));
+  const offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
+  const matches=db.users.filter(user=>!q||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(q)));
+  const users=matches.slice(offset,offset+limit).map(user=>({...safeUser(user),email:user.email||""}));
+  res.json({users,total:matches.length,hasMore:offset+users.length<matches.length});
+});
 app.get(
   "/api/owner/overview",
   ownerOnly,
   (req,res)=>
     res.json({
-      users:
-        db.users.map(u=>({...safeUser(u),email:u.email||""})),
-
       rooms:
         db.rooms.map(
           r=>({
