@@ -1988,6 +1988,11 @@ function organizeOwnerSpace(){
   if(!["OWNER","DEVELOPER"].includes(rank))return;
   const root=mcGetById("viewManagement"),staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
   if(!root||!staffRoot||!ownerRoot)return;
+  // Remove the legacy Overview entry wherever the staff/owner navigation renders it.
+  root.querySelectorAll("button,a,[role=button]").forEach(control=>{
+    const label=String(control.innerText||control.textContent||"").replace(/\\s+/g," ").trim();
+    if(/^(?:[\\p{Emoji}\\p{Extended_Pictographic}\\s]*|←\\s*)overview$/iu.test(label))control.remove();
+  });
   const oldLayout=root.querySelector(".owner-space-master-layout");
   if(oldLayout){
     oldLayout.querySelectorAll(".owner-space-category-content").forEach(container=>{
