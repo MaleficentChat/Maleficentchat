@@ -3323,11 +3323,20 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
-  const {rows}=await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 300`,[Number(req.params.id)]);
+  const roomId=Number(req.params.id);
+  const requestedLimit=Number.parseInt(req.query.limit,10);
+  const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
+  const before=String(req.query.before||"").slice(0,128);
+  const query=before
+    ?await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 AND (created_at,id)<(SELECT created_at,id FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1) ORDER BY created_at DESC,id DESC LIMIT $3`,[roomId,before,limit+1])
+    :await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[roomId,limit+1]);
+  const rows=query.rows;
+  const hasMore=rows.length>limit;
+  if(hasMore)rows.pop();
   const now=Date.now();
   const messages=rows.reverse().map(r=>r.data).filter(m=>m && (!m.expiresAt||Number(m.expiresAt)>now) && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
-  res.json({messages});
+  res.json({messages,hasMore});
 });
 
 function malReply(user,rawText){
@@ -4522,17 +4531,29 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
+  const requestedLimit=Number.parseInt(req.query.limit,10);
+  const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
+  const before=String(req.query.before||"").slice(0,128);
   if(String(req.params.id)==="system-bot"){
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(db.settings?.aurora_controls?.privateMessages===false)return res.json({skipped:true,disabled:true});
-    const {rows}=await pool.query("SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at ASC,id ASC LIMIT 300",[Number(u.id)]);
-    return res.json({messages:rows.map(r=>r.data)});
+    const conversation="((sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot'))";
+    const query=before
+      ?await pool.query(`SELECT data FROM private_messages WHERE ${conversation} AND (created_at,id)<(SELECT created_at,id FROM private_messages WHERE ${conversation} AND data->>'id'=$2 LIMIT 1) ORDER BY created_at DESC,id DESC LIMIT $3`,[Number(u.id),before,limit+1])
+      :await pool.query(`SELECT data FROM private_messages WHERE ${conversation} ORDER BY created_at DESC,id DESC LIMIT $2`,[Number(u.id),limit+1]);
+    const rows=query.rows,hasMore=rows.length>limit;
+    if(hasMore)rows.pop();
+    return res.json({messages:rows.reverse().map(r=>r.data),hasMore});
   }
   if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
-  const {rows}=await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT 300`,[Number(u.id),Number(v.id)]);
-  res.json({messages:rows.reverse().map(r=>r.data)});
+  const query=before
+    ?await pool.query(`SELECT data FROM private_messages WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND (created_at,id)<(SELECT created_at,id FROM private_messages WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND data->>'id'=$3 LIMIT 1) ORDER BY created_at DESC,id DESC LIMIT $4`,[Number(u.id),Number(v.id),before,limit+1])
+    :await pool.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC,id DESC LIMIT $3`,[Number(u.id),Number(v.id),limit+1]);
+  const rows=query.rows,hasMore=rows.length>limit;
+  if(hasMore)rows.pop();
+  res.json({messages:rows.reverse().map(r=>r.data),hasMore});
 });
 
 app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"),async(req,res)=>{
