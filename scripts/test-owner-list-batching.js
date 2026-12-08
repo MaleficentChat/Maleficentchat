@@ -1,0 +1,15 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const staff = fs.readFileSync('public/staff-space.js', 'utf8');
+const server = fs.readFileSync('server.js', 'utf8');
+assert.match(staff, /auditVisibleCount=30/);
+assert.match(staff, /Load 30 more/);
+assert.match(staff, /ownerLoadMoreUsers/);
+assert.match(staff, /\/api\/owner\/users\?limit=30/);
+assert.match(server, /app\.get\("\/api\/owner\/users",ownerOnly/);
+assert.match(server, /hasMore:offset\+users\.length<matches\.length/);
+const overviewStart = server.indexOf('"/api/owner/overview"');
+const overviewEnd = server.indexOf('const COMMAND_SETTING_DEFS', overviewStart);
+assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
+assert.doesNotMatch(server.slice(overviewStart, overviewEnd), /db\.users\.map\(u=>\(\{\.\.\.safeUser/);
+console.log('Owner account and Admin Logs batching checks passed.');
