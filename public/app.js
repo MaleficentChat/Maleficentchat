@@ -3706,7 +3706,8 @@ async function joinRoom(id, options = {}) {
   await api(`/api/rooms/${id}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
 
 state.messages = data.messages || [];
-roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+ resetRoomMessageIdSet(id,state.messages);
+ roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
 roomMessageSyncSignature="";
 roomMessageSyncItemSignatures=new Map();
 
@@ -4626,10 +4627,10 @@ function appendMessage(message) {
   if(message.expiresAt){
     const remaining=Number(message.expiresAt)-Date.now();
     if(remaining<=0){
-      document.querySelector(`[data-mid="${message.id}"]`)?.remove();
+      list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
     }else{
       setTimeout(()=>{
-        document.querySelector(`[data-mid="${message.id}"]`)?.remove();
+        list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
       },Math.min(remaining,2147483647));
     }
   }
