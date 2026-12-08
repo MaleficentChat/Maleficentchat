@@ -7059,13 +7059,40 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
   res.json({ok:true,rules:rules.map((r,i)=>({...r,number:i+1}))});
 });
 
-app.get("/api/owner/users",ownerOnly,(req,res)=>{
-  const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
+app.get("/api/owner/users",ownerOnly,async(req,res)=>{
+  const q=String(req.query.q||"").trim().slice(0,100);
   const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30));
   const offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
-  const matches=db.users.filter(user=>!q||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(q)));
-  const users=matches.slice(offset,offset+limit).map(user=>({...safeUser(user),email:user.email||""}));
-  res.json({users,total:matches.length,hasMore:offset+users.length<matches.length});
+  try{
+    // PostgreSQL is the source of truth for accounts; db.users can be stale
+    // after account writes or when the legacy in-memory cache has not hydrated.
+    const filter="($1='' OR u.username ILIKE '%'||$1||'%' OR COALESCE(u.profile_data->>'displayName','') ILIKE '%'||$1||'%' OR COALESCE(u.rank,'') ILIKE '%'||$1||'%' OR u.id::text ILIKE '%'||$1||'%')";
+    const [countResult,userResult]=await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS total FROM users u WHERE "+filter,[q]),
+      pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[q,limit,offset])
+    ]);
+    const users=userResult.rows.map(row=>{
+      const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
+      const user={
+        ...profile,
+        id:String(row.id),username:row.username,rank:row.rank,
+        displayName:profile.displayName||row.username,
+        gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),
+        avatar:row.avatar||"",birthDate:row.birth_date||"",
+        gender:row.gender||"",bio:row.bio||"",email:row.email||"",
+        vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
+        createdAt:row.created_at||profile.createdAt||null,
+        online:!!io.sockets.adapter.rooms.get("user:"+String(row.id))?.size
+      };
+      return {...safeUser(user),email:user.email};
+    });
+    const total=Number(countResult.rows[0]?.total||0);
+    res.set("Cache-Control","no-store");
+    res.json({users,total,hasMore:offset+users.length<total});
+  }catch(error){
+    console.error("Owner user controls account query failed:",error);
+    res.status(500).json({error:"Could not load accounts from the database."});
+  }
 });
 app.get(
   "/api/owner/overview",
