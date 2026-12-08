@@ -186,6 +186,7 @@
   var css=document.createElement("style");
   css.id="mc-developer-space-navigation-layout";
   css.textContent=`
+    #viewManagement.mc-owner-two-column-space.hidden{display:none!important}
     #viewManagement.mc-owner-two-column-space{
       display:grid!important;
       grid-template-columns:minmax(0,40fr) minmax(0,60fr)!important;
@@ -208,6 +209,7 @@
       background:var(--card-bg,rgba(255,255,255,.035))!important;
       box-sizing:border-box;
     }
+    #viewManagement.mc-owner-two-column-space>.developer-space-summary[hidden]{display:none!important}
     #viewManagement.mc-owner-two-column-space>.developer-space-summary{
       grid-area:overview;
       display:flex!important;
