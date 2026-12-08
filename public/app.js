@@ -7905,12 +7905,12 @@ async function loadOwner(){
 
 async function ownerEdit(id) {
   try {
-    const data =
-      await api("/api/owner/overview");
-
+    // The Owner Users list is PostgreSQL-backed; do not look up the selected
+    // account in /api/owner/overview, whose legacy in-memory user cache may be stale.
+    const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(String(id)));
     const user = (data.users || []).find(u => String(u.id) === String(id));
     if (!user) {
-      toast("This account could not be found. Refresh Owner Space and try again.");
+      toast("This account could not be found in the account database. Refresh Owner Space and try again.");
       return;
     }
 
@@ -7930,7 +7930,7 @@ async function ownerEdit(id) {
       <h2>Manage @${esc(user.username)}</h2>
       <p class="muted">${user.username==="Maleficent" ? "Permanent Developer account. Its identity and rank are protected." : "Manage this account’s rank, Gold, Diamonds, XP and level."}</p>
 
-      <p class="muted">Birth date: ${esc(user.birth_date||'—')} · Gender: ${esc(user.gender||'—')}</p>
+      <p class="muted">Birth date: ${esc(user.birthDate||user.birth_date||'—')} · Gender: ${esc(user.gender||'—')}</p>
       <select id="orank">
 
         ${
