@@ -1653,7 +1653,7 @@ function renderSidebarRoomList(){
     if(!canPin&&!canEdit&&!canDelete)return;
     const card=document.createElement("div");card.className="rooms-nav-card";
     item.parentNode.insertBefore(card,item);card.appendChild(item);
-    const gear=document.createElement("button");gear.type="button";gear.className="rooms-nav-gear";gear.textContent="⚙️";gear.title="Room options";gear.setAttribute("aria-label","Room options");gear.dataset.roomGear=roomId;gear.setAttribute("aria-expanded",String(String(window.__mcRoomActionOpen||"")===roomId));card.appendChild(gear);
+    const gear=document.createElement("button");gear.type="button";gear.className="rooms-nav-gear";gear.textContent="⋯";gear.title="More room options";gear.setAttribute("aria-label","More room options");gear.dataset.roomGear=roomId;gear.setAttribute("aria-expanded",String(String(window.__mcRoomActionOpen||"")===roomId));card.appendChild(gear);
     if(String(window.__mcRoomActionOpen||"")===roomId){
       const bar=document.createElement("div");bar.className="rooms-nav-actions";
       const add=(icon,action,title)=>{const b=document.createElement("button");b.type="button";b.className="room-action-icon"+(action==="delete"?" danger":"");b.textContent=icon;b.title=title;b.setAttribute("aria-label",title);b.dataset.roomAction=action;b.dataset.roomId=roomId;bar.appendChild(b);};
@@ -3263,7 +3263,7 @@ function renderRooms() {
             <span class="room-card-bottom"><span class="room-presence"><i></i>${count} members online</span><span class="room-join-label">Join <b>→</b></span></span>
           </span>
         </button>
-        <button class="room-card-gear" type="button" title="Quick room actions" aria-label="Show pin, delete and edit actions for ${esc(room.name)}" aria-expanded="false" onclick="event.stopPropagation();openRoomCardOptions('${esc(room.id)}',this)">⚙️</button>
+        <button class="room-card-gear" type="button" title="Quick room actions" aria-label="Show pin, delete and edit actions for ${esc(room.name)}" aria-expanded="false" onclick="event.stopPropagation();openRoomCardOptions('${esc(room.id)}',this)">⋯</button>
         <div class="room-card-actions hidden" data-room-card-actions>
           ${canRoomCardPin(room)?'<button type="button" class="room-card-action" title="'+(room.pinned?'Unpin room':'Pin room')+'" aria-label="'+(room.pinned?'Unpin room':'Pin room')+'" onclick="event.stopPropagation();toggleRoomPinById(\''+esc(room.id)+'\')">'+(room.pinned?'📌':'📍')+'</button>':''}
           ${canFeature("delete_room")?'<button type="button" class="room-card-action" title="Delete room" aria-label="Delete room" onclick="event.stopPropagation();deleteRoomById(\''+esc(room.id)+'\')">🗑️</button>':''}
