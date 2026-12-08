@@ -96,9 +96,6 @@ const ROOM_THEMES = [
 ];
 
 
-// Declare maintenance polling state before bootstrap can start the app.
-let constructionTimer=null,constructionPoll=null,constructionWriteInFlight=false;
-
 // Some embedded login browsers deny access to the localStorage property itself.
 // Keep an in-memory fallback so storage restrictions never prevent login requests.
 const memoryStorage = new Map();
@@ -1245,7 +1242,6 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
 /* ---------------- START ---------------- */
 
 async function start() {
-  checkUnderConstruction();
   mcGetById("auth").classList.add("hidden");
   mcGetById("app").classList.remove("hidden");
 
@@ -1273,10 +1269,6 @@ async function start() {
   state.socket.io.opts.reconnectionDelay = 500;
   state.socket.io.opts.reconnectionDelayMax = 5000;
   // Socket.IO handles all live room and private-message delivery.
-  state.socket.on("under-construction:status",payload=>{
-    if(payload?.enabled&&!isOwnerExempt())showConstructionPanel(payload.until);
-    else hideConstructionPanel();
-  });
   state.socket.on("room:theme",data=>{if(!data?.roomId||!data?.theme)return;const room=state.rooms.find(r=>String(r.id)===String(data.roomId));if(room)room.roomTheme=data.theme;});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
@@ -7651,7 +7643,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=lazy-staff-space-20261206-2";
+      script.src="/staff-space.js?v=owner-users-fix-20261208-1";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
@@ -7868,68 +7860,6 @@ async function clearUserActionHistory(userId){
 /* ---------------- OWNER ---------------- */
 
 
-function isOwnerExempt(){
-  // The server is authoritative for permission checks. Do not hard-code the owner username here:
-  // OWNER_USERNAME may be configured differently in Render, which otherwise disables the UI toggle.
-  const r=rankSystem.normalize(state.user?.rank);
-  return r==="DEVELOPER"||r==="OWNER";
-}
-function hideConstructionPanel(){
-  if(constructionTimer)clearTimeout(constructionTimer);
-  constructionTimer=null;
-  document.getElementById("underConstructionOverlay")?.remove();
-}
-function showConstructionPanel(until,message=""){
-  if(isOwnerExempt()){hideConstructionPanel();return;}
-  let panel=document.getElementById("underConstructionOverlay");
-  if(!panel){
-    panel=document.createElement("div");
-    panel.id="underConstructionOverlay";
-    panel.className="under-construction-overlay";
-    document.body.appendChild(panel);
-    panel.innerHTML='<div class="under-construction-card"><div class="under-construction-icon">🚧</div><h1>THE SITE IS UNDER CONSTRUCTION</h1><p>We’ll be back when the work is complete.</p><div id="constructionManualMessage" class="construction-manual-message hidden" role="status"></div><form id="constructionShutdownForm" class="construction-owner-login"><h2>Reopen Maleficent Chat</h2><label for="constructionShutdownCode">Shutdown code</label><input id="constructionShutdownCode" name="code" type="password" autocomplete="current-password" required minlength="4" maxlength="128" placeholder="Enter your shutdown code"><button type="submit" id="constructionShutdownSubmit">Turn OFF maintenance</button><p id="constructionLoginMessage" role="status" aria-live="polite">Enter the code saved when maintenance was enabled.</p></form></div>';
-    const form=panel.querySelector("#constructionShutdownForm");
-    form?.addEventListener("submit",async event=>{
-      event.preventDefault();
-      const button=panel.querySelector("#constructionShutdownSubmit");
-      const message=panel.querySelector("#constructionLoginMessage");
-      const code=String(panel.querySelector("#constructionShutdownCode")?.value||"");
-      if(button)button.disabled=true;
-      if(message)message.textContent="Verifying shutdown code…";
-      try{
-        const result=await api("/api/under-construction/disable",{method:"POST",body:JSON.stringify({code})});
-        if(result.enabled===false){
-          if(message)message.textContent="Maintenance disabled. Reopening the site…";
-          hideConstructionPanel();
-          window.location.reload();
-        }
-      }catch(error){
-        if(message)message.textContent=error?.message||"Could not disable maintenance.";
-      }finally{
-        if(button)button.disabled=false;
-      }
-    });
-  }
-  const manualMessage=panel.querySelector("#constructionManualMessage");
-  const cleanMessage=String(message||"").trim();
-  if(manualMessage){manualMessage.textContent=cleanMessage;manualMessage.classList.toggle("hidden",!cleanMessage);}
-  if(constructionTimer){clearTimeout(constructionTimer);constructionTimer=null;}
-  panel.classList.remove("hidden");
-}
-async function checkUnderConstruction(){
-  try{
-    const status=await api("/api/under-construction/status");
-    // A status poll can finish after a switch write began; never let it overwrite
-    // the more recent state while the save is still in progress.
-    if(constructionWriteInFlight)return;
-    const configured=Boolean(status.configuredEnabled??status.enabled);
-    if(status.enabled&&!status.exempt)showConstructionPanel(status.until,status.message||"");
-    else hideConstructionPanel();
-
-  }catch(error){
-    console.warn("Under Construction status check failed:",error?.message||error);
-  }
-}
 async function loadGuide(){
   const host=mcGetById("guideContent");if(!host)return;
   host.innerHTML='<div class="card"><p class="muted">Loading your rank guide…</p></div>';
@@ -9009,11 +8939,6 @@ async function loadSettings(){
 }
 
 
-
-// Check maintenance mode before login as well as after authentication, so visitors see the construction panel.
-checkUnderConstruction();
-if(constructionPoll)clearInterval(constructionPoll);
-constructionPoll=setInterval(()=>{if(!document.hidden)checkUnderConstruction();},60000);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}));}
 
