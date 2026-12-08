@@ -1912,3 +1912,41 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .profile-modal.kp-public-profile .profile-action-drawer-layer .quick-user-row i{
   font-size:18px!important;
 }
+
+
+/* Staff drawer submenu: mirror the main chat's individual .nav controls. */
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content{
+  display:flex!important;flex-direction:column!important;gap:7px!important;padding:4px 0 10px!important;
+}
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content>*{
+  display:block!important;width:100%!important;box-sizing:border-box!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;color:inherit!important;box-shadow:none!important;
+}
+/* Actual actionable controls are the buttons; never render options as plain text rows. */
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content button,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content a,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content [role=button]{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:9px!important;width:100%!important;min-width:0!important;min-height:42px!important;height:auto!important;
+  box-sizing:border-box!important;margin:0!important;padding:10px 12px!important;
+  border:1px solid rgba(119,166,207,.24)!important;border-radius:10px!important;
+  background:rgba(30,65,99,.58)!important;color:#edf5ff!important;
+  font-size:13px!important;font-weight:650!important;line-height:1.25!important;
+  text-align:left!important;text-decoration:none!important;white-space:normal!important;
+  box-shadow:none!important;cursor:pointer!important;
+}
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content button:hover,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content a:hover,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content [role=button]:hover{
+  background:rgba(47,100,145,.82)!important;border-color:rgba(133,197,224,.55)!important;
+  color:#fff!important;
+}
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content button *,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content a *{
+  color:inherit!important;
+}
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content .primary,
+#viewManagement .owner-space-navigation-drawer .owner-space-category-content .danger{
+  color:#edf5ff!important;
+}
