@@ -482,7 +482,7 @@ const FEATURE_GRANT_DEFAULTS={
   games_access:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
   premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
   view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],edit_site_rules:["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"],edit_room_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  leaderboard_access:GRANT_RANKS,staff_application_submit:GRANT_RANKS,staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],audit_log_settings:["OWNER"],under_construction_control:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  leaderboard_access:GRANT_RANKS,staff_application_submit:GRANT_RANKS,staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],audit_log_settings:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_account_locks:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_vpn_proxy_rules:["OWNER"],manage_multi_account_rules:["OWNER"],manage_spam_flood_rules:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],view_system_diagnostics:["OWNER"],manage_site_themes:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_permissions:["OWNER"],manage_room_themes:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
 };
 
@@ -1213,142 +1213,11 @@ async function auth(req,res,next){
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules",moderationLock:"BAN"});
   if(u.kickedUntil&&Number(u.kickedUntil)>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:Number(u.kickedUntil),moderationLock:"KICK"});
 
-  const construction=db.settings?.under_construction||{};
-  if(rankSystem.normalize(u.rank)!=="DEVELOPER" &&
-     rankSystem.normalize(u.rank)!=="OWNER" &&
-     construction.enabled===true){
-    return res.status(503).json({error:"The site is under construction.",underConstruction:true});
-  }
-
   u.online=true;
   u.lastSeen=Date.now();
 
   next();
 }
-
-async function persistUnderConstructionSetting(setting){
-  // Persist independently of the legacy whole-state snapshot so Render restarts
-  // and concurrent requests cannot silently lose the maintenance switch.
-  await pool.query(
-    "INSERT INTO settings(key,value) VALUES('under_construction',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",
-    [JSON.stringify(setting)]
-  );
-  db.settings ||= {};
-  db.settings.under_construction=setting;
-  await flushSave();
-}
-app.get("/api/under-construction/status",async(req,res)=>{
-  try{
-    const stored=await pool.query("SELECT value FROM settings WHERE key='under_construction' LIMIT 1");
-    if(stored.rows[0]?.value&&typeof stored.rows[0].value==="object"){
-      db.settings ||= {};
-      db.settings.under_construction=stored.rows[0].value;
-    }
-    const setting=db.settings?.under_construction||{};
-    // Maintenance stays enabled until the owner/developer explicitly switches it off.
-    const enabled=setting.enabled===true;
-    const u=current(req),rankName=rankSystem.normalize(u?.rank);
-    const exempt=rankName==="DEVELOPER"||rankName==="OWNER";
-    const canManage=!!u&&(rankName==="DEVELOPER"||rankName==="OWNER");
-    res.json({enabled:enabled&&!exempt,configuredEnabled:enabled,until:0,exempt,canManage,message:String(setting.message||"")});
-  }catch(error){
-    console.error("Under-construction status read failed:",error);
-    res.status(500).json({error:"Could not read under-construction status from the database."});
-  }
-});
-const maintenanceDisableAttempts=new Map();
-app.post("/api/under-construction/disable",express.json(),async(req,res)=>{
-  try{
-    const ip=clientIp(req)||"unknown",now=Date.now();
-    const attemptState=maintenanceDisableAttempts.get(ip)||{failures:0,blockedUntil:0,lastAttempt:0};
-    if(now-Number(attemptState.lastAttempt||0)>15*60*1000){attemptState.failures=0;attemptState.blockedUntil=0;}
-    attemptState.lastAttempt=now;
-    if(attemptState.blockedUntil>now){
-      res.set("Retry-After",String(Math.ceil((attemptState.blockedUntil-now)/1000)));
-      return res.status(429).json({error:"Too many incorrect shutdown codes. Please wait before trying again."});
-    }
-    if(attemptState.blockedUntil)attemptState.blockedUntil=0;
-    const suppliedCode=String(req.body?.code||"");
-    if(suppliedCode.length<1||suppliedCode.length>128){
-      return res.status(400).json({error:"Enter the shutdown code to reopen the site."});
-    }
-    const stored=await pool.query("SELECT value FROM settings WHERE key='under_construction' LIMIT 1");
-    const existing=stored.rows[0]?.value||db.settings?.under_construction||{};
-    if(existing.enabled!==true)return res.json({enabled:false,alreadyDisabled:true});
-    if(!existing.codeSalt||!existing.codeHash){
-      return res.status(409).json({error:"This maintenance session has no saved shutdown code. An Owner or Developer must sign in to secure it first."});
-    }
-    const expected=Buffer.from(String(existing.codeHash),"hex");
-    const actual=crypto.scryptSync(suppliedCode,String(existing.codeSalt),64);
-    if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){
-      attemptState.failures+=1;
-      if(attemptState.failures>=5){attemptState.blockedUntil=Date.now()+15*60*1000;attemptState.failures=0;}
-      maintenanceDisableAttempts.set(ip,attemptState);
-      if(maintenanceDisableAttempts.size>10000){
-        for(const [key,state] of maintenanceDisableAttempts){if(now-Number(state.lastAttempt||0)>15*60*1000&&Number(state.blockedUntil||0)<=now)maintenanceDisableAttempts.delete(key);}
-      }
-      return res.status(attemptState.blockedUntil>0?429:403).json({error:attemptState.blockedUntil>0?"Too many incorrect shutdown codes. Please wait before trying again.":"Incorrect shutdown code. The site is still under construction."});
-    }
-    maintenanceDisableAttempts.delete(ip);
-    const setting={enabled:false,until:0,updatedBy:"Shutdown code",updatedAt:Date.now()};
-    await persistUnderConstructionSetting(setting);
-    io.emit("under-construction:status",{enabled:false,until:0});
-    return res.json({enabled:false});
-  }catch(error){
-    console.error("Public maintenance shutdown failed:",error);
-    return res.status(500).json({error:"Could not disable maintenance mode. Check the server logs."});
-  }
-});
-
-app.post("/api/staff/under-construction",express.json(),auth,ownerOnly,async(req,res)=>{
-  try{
-    const enabled=req.body?.enabled===true;
-    const suppliedCode=String(req.body?.code||"");
-    const suppliedMessage=String(req.body?.message||"").trim().slice(0,1000);
-    const existing=db.settings?.under_construction||{};
-    const now=Date.now();
-    let setting;
-    if(enabled){
-      if(suppliedCode.length<4||suppliedCode.length>128){
-        return res.status(400).json({error:"Create a shutdown code of 4–128 characters before enabling maintenance mode."});
-      }
-      const codeSalt=crypto.randomBytes(16).toString("hex");
-      const codeHash=crypto.scryptSync(suppliedCode,codeSalt,64).toString("hex");
-      setting={enabled:true,until:0,codeSalt,codeHash,message:suppliedMessage,updatedBy:current(req)?.username||"Owner",updatedAt:now};
-    }else{
-      if(existing.enabled===true&&(!existing.codeSalt||!existing.codeHash)){
-        if(suppliedCode.length<4||suppliedCode.length>128){
-          return res.status(400).json({error:"This maintenance session predates shutdown codes. Enter a new code of 4–128 characters to secure it, then switch OFF again using that code."});
-        }
-        const codeSalt=crypto.randomBytes(16).toString("hex");
-        const codeHash=crypto.scryptSync(suppliedCode,codeSalt,64).toString("hex");
-        setting={...existing,enabled:true,until:0,codeSalt,codeHash,updatedBy:current(req)?.username||"Owner",updatedAt:now};
-        await persistUnderConstructionSetting(setting);
-        return res.json({enabled:true,codeConfigured:true,until:0});
-      }
-      if(!existing.codeSalt||!existing.codeHash){
-        return res.status(400).json({error:"No shutdown code is saved for this maintenance session. Enter a new code to secure it first."});
-      }
-      if(suppliedCode.length<1||suppliedCode.length>128){
-        return res.status(400).json({error:"Enter the shutdown code you created when enabling maintenance mode."});
-      }
-      const expected=Buffer.from(String(existing.codeHash),"hex");
-      const actual=crypto.scryptSync(suppliedCode,String(existing.codeSalt),64);
-      if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){
-        return res.status(403).json({error:"Incorrect shutdown code. The site is still under construction."});
-      }
-      setting={enabled:false,until:0,updatedBy:current(req)?.username||"Owner",updatedAt:now};
-    }
-    await persistUnderConstructionSetting(setting);
-    const payload={enabled:setting.enabled,until:0};
-    io.emit("under-construction:status",payload);
-    log(current(req),enabled?"UNDER_CONSTRUCTION_ENABLED":"UNDER_CONSTRUCTION_DISABLED","site",{persistent:true,codeProtected:true});
-    return res.json(payload);
-  }catch(error){
-    console.error("Under-construction update failed:",error);
-    return res.status(500).json({error:"Could not save under-construction setting. Check the Render logs and database connection."});
-  }
-});
 
 function staff(r){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
@@ -4648,8 +4517,6 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
-    const construction=db.settings?.under_construction||{};
-    if(construction.enabled===true&&!["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))return res.status(503).json({error:"The site is under construction."});
     if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const rateWait=privateMessageSendRateWait(u.id);
@@ -7071,7 +6938,21 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
       pool.query("SELECT COUNT(*)::int AS total FROM users u WHERE "+filter,[q]),
       pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[q,limit,offset])
     ]);
-    const users=userResult.rows.map(row=>{
+    let total=Number(countResult.rows[0]?.total||0);
+    let sourceRows=userResult.rows;
+    if(total===0&&Array.isArray(db.users)&&db.users.length){
+      const needle=q.toLowerCase();
+      const cached=db.users.filter(user=>!needle||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(needle)));
+      if(cached.length){
+        total=cached.length;
+        sourceRows=cached.slice(offset,offset+limit).map(user=>({
+          id:user.id,username:user.username,rank:user.rank,gold:user.gold,diamonds:user.diamonds,xp:user.xp,
+          avatar:user.avatar,birth_date:user.birthDate,gender:user.gender,bio:user.bio,email:user.email,
+          vip_expires_at:user.vipExpiresAt,is_premium:user.isPremium,created_at:user.createdAt,profile_data:user
+        }));
+      }
+    }
+    const users=sourceRows.map(row=>{
       const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
       const user={
         ...profile,
@@ -7086,7 +6967,6 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
       };
       return {...safeUser(user),email:user.email};
     });
-    const total=Number(countResult.rows[0]?.total||0);
     res.set("Cache-Control","no-store");
     res.json({users,total,hasMore:offset+users.length<total});
   }catch(error){
@@ -8190,11 +8070,6 @@ io.on(
         socket.disconnect(true);
         return next(new Error("Account restriction active"));
       }
-      const construction=db.settings?.under_construction||{};
-      if(construction.enabled===true&&activeUser&&![ "DEVELOPER","OWNER" ].includes(rankSystem.normalize(activeUser.rank))){
-        socket.disconnect(true);
-        return next(new Error("Site is under construction"));
-      }
       const checkedAt=Number(socket.data.authVersionCheckedAt||0),now=Date.now();
       if(now-checkedAt<5000)return next();
       pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(userId)]).then(result=>{
@@ -8246,8 +8121,6 @@ io.on(
         if(u.kickedUntil&&Number(u.kickedUntil)>Date.now()){ack({ok:false,error:"You have been kicked",reason:u.kickReason||"Community rules"});return socket.disconnect(true);}
         const networkDecision=await networkAccessDecision(socket.request,u);
         if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason||"Network access is restricted."});return socket.disconnect(true);}
-        const construction=db.settings?.under_construction||{};
-        if(construction.enabled===true&&![ "DEVELOPER","OWNER" ].includes(rankSystem.normalize(u.rank))){ack({ok:false,error:"The site is under construction."});return socket.disconnect(true);}
 
         const previousUserId=String(socket.data.userId||"");
         if(previousUserId&&previousUserId!==userId){
