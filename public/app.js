@@ -2391,8 +2391,26 @@ if (mcGetById("topProfile")) mcGetById("topProfile").onclick = () => {
 };
 document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
 function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); state.view="profile"; document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="profile")); renderView(); }
-mcGetById("profileLevelInfo")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-level-info"><h2>🏅 Level info</h2><div class="card"><small class="muted">CURRENT LEVEL</small><h1>Level ${Number(u.level||1).toLocaleString()}</h1><p><b>${Number(u.xp||0).toLocaleString()} XP</b> earned</p></div><p class="muted">Your level and experience progress.</p></div>`); });
-mcGetById("profileWallet")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); const u=state.user||{}; modal(`<div class="profile-wallet-shortcut"><h2>💰 Wallet</h2><div class="wallet-balance-grid"><div class="card"><span>🪙 Gold</span><strong>${Number(u.gold||0).toLocaleString()}</strong></div><div class="card"><span>💎 Diamonds</span><strong>${Number(u.diamonds||0).toLocaleString()}</strong></div></div></div>`);  });
+function toggleProfileShortcutDropdown(kind){
+ const level=mcGetById("profileLevelInfo"),wallet=mcGetById("profileWallet");
+ const levelContent=mcGetById("profileLevelContent"),walletContent=mcGetById("profileWalletContent");
+ if(!level||!wallet||!levelContent||!walletContent)return;
+ const target=kind==="level"?levelContent:walletContent;
+ const opening=target.classList.contains("hidden");
+ [levelContent,walletContent].forEach(panel=>panel.classList.add("hidden"));
+ [level,wallet].forEach(button=>button.setAttribute("aria-expanded","false"));
+ if(!opening)return;
+ const u=state.user||{};
+ if(kind==="level"){
+  levelContent.innerHTML='<div class="profile-shortcut-details"><b>Level '+Number(u.level||1).toLocaleString()+'</b><span>'+Number(u.xp||0).toLocaleString()+' XP earned</span></div>';
+  levelContent.classList.remove("hidden");level.setAttribute("aria-expanded","true");
+ }else{
+  walletContent.innerHTML='<div class="profile-shortcut-balances"><div><span>🪙 Gold</span><b>'+Number(u.gold||0).toLocaleString()+'</b></div><div><span>💎 Diamonds</span><b>'+Number(u.diamonds||0).toLocaleString()+'</b></div></div>';
+  walletContent.classList.remove("hidden");wallet.setAttribute("aria-expanded","true");
+ }
+}
+mcGetById("profileLevelInfo")?.addEventListener("click",()=>toggleProfileShortcutDropdown("level"));
+mcGetById("profileWallet")?.addEventListener("click",()=>toggleProfileShortcutDropdown("wallet"));
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
 mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
