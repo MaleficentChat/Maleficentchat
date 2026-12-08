@@ -1,8 +1,14 @@
 /* Shadow Feed loader. Downloaded only when the Wall is opened. */
-async function loadWallImpl(){
+let wallPostOffset=0,wallLoadedPosts=[],wallPostLoadingMore=false;
+window.resetShadowFeedBatch=()=>{wallPostOffset=0;wallLoadedPosts=[];};
+async function loadWallImpl(append=false){
   try {
-    const endpoint=wallShowingSaved?'/api/wall/saved':'/api/wall';
+    if(!append)window.resetShadowFeedBatch();
+    const endpoint=(wallShowingSaved?'/api/wall/saved':'/api/wall')+'?limit=10&offset='+(append?wallPostOffset:0);
     const d=await api(endpoint),feed=mcGetById('wallFeed'); if(!feed)return;
+    wallLoadedPosts=append?wallLoadedPosts.concat(d.posts||[]):(d.posts||[]);
+    wallPostOffset=wallLoadedPosts.length;
+    d.posts=wallLoadedPosts;
     const emojis=['👍','❤️','😂','😮','🔥','👏'];
     const allWallPosts=d.posts||[];
     const isVideoPost=p=>/\.(mp4|webm|ogg)(\?|$)/i.test(String(p.media_url||""));
@@ -42,6 +48,8 @@ async function loadWallImpl(){
         <div class="wall-comments hidden" id="wallComments-${esc(p.id)}"></div>
       </article>`;
     }).join('')||'<p class="muted">No wall posts yet.</p>';
+    if(d.hasMore)feed.insertAdjacentHTML('beforeend','<button type="button" class="mini" id="shadowFeedLoadMore">Load 10 more posts</button>');
+    mcGetById('shadowFeedLoadMore')?.addEventListener('click',async()=>{if(wallPostLoadingMore)return;wallPostLoadingMore=true;try{await loadWallImpl(true);}finally{wallPostLoadingMore=false;}});
     mcGetById('shadowYourStory')?.addEventListener('click',()=> mcGetById('newWallPost')?.click());
     feed.querySelectorAll('[data-shadow-story]').forEach(b=>b.addEventListener('click',()=>{const card=feed.querySelector('[data-wall-id="'+CSS.escape(b.dataset.shadowStory)+'"]');card?.scrollIntoView({behavior:'smooth',block:'start'});card?.classList.add('shadow-story-highlight');setTimeout(()=>card?.classList.remove('shadow-story-highlight'),1200);}));
     document.querySelectorAll('[data-wall-more]').forEach(b=>b.onclick=()=> mcGetById('wallOptions-'+b.dataset.wallMore)?.classList.toggle('hidden'));
