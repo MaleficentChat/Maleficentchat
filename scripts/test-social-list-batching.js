@@ -1,0 +1,16 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const app=fs.readFileSync('public/app.js','utf8');
+const wall=fs.readFileSync('public/shadow-feed.js','utf8');
+const server=fs.readFileSync('server.js','utf8');
+assert.match(wall,/limit=10&offset=/);
+assert.match(wall,/loadWallImpl\(true\)/);
+assert.match(app,/roomRenderLimit=30/);
+assert.match(app,/Load 30 more rooms/);
+assert.match(app,/closeFriendsLoadMore/);
+assert.match(app,/\[\.\.\.selected\]\.map\(Number\)/);
+assert.match(server,/app\.get\('\/api\/wall',auth/);
+assert.match(server,/LIMIT \$3 OFFSET \$4/);
+assert.match(server,/selectedIds:selected\.map\(String\)/);
+assert.match(server,/hasMore:offset\+rows\.length<accepted\.length/);
+console.log('Shadow Feed, Rooms, and Close Friends batching checks passed.');
