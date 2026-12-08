@@ -6569,12 +6569,17 @@ async function openProfileActionDrawer(user,data={}){
     profile.querySelector('.profile-action-drawer-layer')?.remove();
     const layer=document.createElement('div');
     layer.className='profile-action-drawer-layer';
+    layer.style.background='transparent';
+    layer.style.backdropFilter='none';
+    layer.style.webkitBackdropFilter='none';
     layer.innerHTML=markup;
     const drawer=layer.querySelector('.profile-drawer');
     if(drawer){
+      drawer.style.position='relative';
       const close=document.createElement('button');
       close.type='button';close.className='profile-action-drawer-close';
       close.setAttribute('aria-label','Close user actions');close.textContent='×';
+      close.style.cssText='position:absolute;top:12px;right:12px;z-index:5;margin:0;transform:none;';
       close.addEventListener('click',()=>layer.remove());
       drawer.prepend(close);
     }
