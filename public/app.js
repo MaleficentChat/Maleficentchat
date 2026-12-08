@@ -2902,7 +2902,7 @@ const MC_STICKER_PACK_EMOJIS={
  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
 };
 function mcStickerPackEmoji(packId,stickerId){
- const match=String(stickerId||"").match(/(\\d+)$/),index=match?Number(match[1])-1:-1;
+ const match=String(stickerId||"").match(/(\d+)$/),index=match?Number(match[1])-1:-1;
  return MC_STICKER_PACK_EMOJIS[String(packId||"")]?.[index]||"✨";
 }
 const MC_STICKERS=[
