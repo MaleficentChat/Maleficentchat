@@ -2672,7 +2672,7 @@ function modal(html) {
       if(event.target===overlay&&overlay.querySelector("#modalBody .profile-modal"))closeModal();
     });
   }
-  if(!body.querySelector(".profile-modal")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")&&!body.querySelector(".mc-profile-border-shop")) addProfileEditPanelClose();
+  if(!body.querySelector(".profile-modal")&&!body.querySelector(".quick-user-card")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")&&!body.querySelector(".mc-profile-border-shop")) addProfileEditPanelClose();
   overlay.classList.remove("hidden");
   overlay.setAttribute("aria-hidden","false");
 }
