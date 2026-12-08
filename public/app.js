@@ -1999,12 +1999,6 @@ async function renderView() {
     case "leaderboard":
       return loadLeaderboard();
 
-    case "saved":
-      return loadSavedMessages();
-
-    case "search":
-      return loadSearchRooms();
-
     case "profile": {
       // Always refresh the account record before rendering My Profile. The quick
       // profile uses a fresh API record, while the old self-profile could retain
@@ -4061,7 +4055,6 @@ function messageHTML(message) {
               <button class="message-menu-item message-more-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
               <div class="message-more-submenu hidden" id="message-more-${esc(message.id)}" role="menu" aria-label="More message options">
                 ${String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
-                ${canFeature("save_message") ? `<button class="message-menu-item" role="menuitem" onclick="saveMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">♧</span><span><b>Save</b></span></button>` : ""}
                 ${message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
                 ${canFeature("pin_message") ? `<button class="message-menu-item" role="menuitem" onclick="pinMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">⌖</span><span><b>${message.pinned ? "Unpin" : "Pin"}</b></span></button>` : ""}
               </div>
@@ -5015,23 +5008,6 @@ async function pinMsg(id) {
   }
 }
 
-async function saveMsg(id) {
-  try {
-    const data =
-      await api(
-        `/api/messages/${id}/save`,
-        {
-          method: "POST"
-        }
-      );
-
-    toast(data.saved ? "Message saved" : "Removed from saved");
-    if(state.view==='saved') await loadSavedMessages();
-  } catch (error) {
-    toast(error.message);
-  }
-}
-
 async function reportMsg(id) {
   const reason =
     prompt(
@@ -5851,64 +5827,6 @@ async function jumpToDMMessage(id) {
 }
 
 /* ---------------- SAVED / SEARCH ---------------- */
-
-function messageResultHTML(message,opts={}){
-  const room=state.rooms.find(r=>r.id===message.roomId);
-  const text=message.deletedSnapshot?.text ?? message.text ?? '';
-  return `<article class="card search-result" data-result-id="${esc(message.id)}">
-    <div class="search-result-head">
-      ${avatar(message)}
-      <div><b>${esc(message.displayName||message.username||'Unknown')}</b> <span class="muted">@${esc(message.username||'')}</span><div class="muted">${esc(room?.name||message.roomId||'Unknown room')} · ${fmt(message.time)}</div></div>
-    </div>
-    <div class="search-result-text">${esc(text||'(no text)')}</div>
-    ${message.attachment?.url?`<div class="muted">📎 ${esc(message.attachment.name||message.attachment.type||'Attachment')}</div>`:''}
-    <div class="toolbar">${!opts.saved?`<button class="mini" onclick="openResultMessage('${esc(message.id)}','${esc(message.roomId||'')}')">Open message</button>`:''}${opts.saved?`<button class="mini danger" onclick="saveMsg('${esc(message.id)}')">Remove saved</button>`:''}</div>
-  </article>`;
-}
-
-async function loadSavedMessages(){
-  try{
-    const data=await api('/api/saved-messages');
-    const messages=data.messages||[];
-    mcGetById('saved').innerHTML=messages.length?messages.map(m=>messageResultHTML(m,{saved:true})).join(''):`<div class="room-empty"><div>🔖</div><b>No saved messages yet</b><span>Use the 🔖 button on any message to save it here.</span></div>`;
-  }catch(e){toast(e.message)}
-}
-
-async function loadSearchRooms(){
-  try{
-    const data=await api('/api/rooms');
-    const rooms=data.rooms||[];
-    const sel=mcGetById('sr');
-    const old=sel.value;
-    sel.innerHTML='<option value="">All rooms</option>'+rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
-    sel.value=old;
-  }catch(e){toast(e.message)}
-}
-
-mcGetById('searchForm').onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    const q=encodeURIComponent(mcGetById('sq').value.trim());
-    const author=encodeURIComponent(mcGetById('sa').value.trim());
-    const roomId=encodeURIComponent(mcGetById('sr').value);
-    const data=await api(`/api/search/messages?q=${q}&author=${author}&roomId=${roomId}`);
-    const messages=data.messages||[];
-    mcGetById('searchResults').innerHTML=messages.length?messages.map(m=>messageResultHTML(m)).join(''):`<div class="room-empty"><div>🔎</div><b>No matching messages</b><span>Try a different keyword, author or room.</span></div>`;
-  }catch(e){toast(e.message)}
-};
-
-async function openResultMessage(id,roomId){
-  try{
-    if(roomId){
-      await joinRoom(roomId);
-      const el=document.querySelector(`[data-mid="${CSS.escape(String(id))}"]`);
-      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('quote-highlight');setTimeout(()=>el.classList.remove('quote-highlight'),1400);}
-    }else{
-      toast('Room information is unavailable for this message.');
-    }
-  }catch(e){toast(e.message)}
-}
-
 
 /* ---------------- NEWS ---------------- */
 
