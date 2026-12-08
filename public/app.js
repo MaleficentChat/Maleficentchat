@@ -2005,6 +2005,56 @@ function organizeOwnerSpace(){
   root.insertBefore(layout,staffRoot);
   staffRoot.classList.add("hidden");
   ownerRoot.classList.add("hidden");
+
+  // Staff navigation uses the same left rail width and interaction model as the main chat.
+  // The dashboard remains in place; this is a floating drawer, never a second column.
+  const previousDrawer=root.querySelector(".owner-space-navigation-drawer");
+  const previousToggle=root.querySelector(".owner-space-navigation-toggle");
+  previousDrawer?.remove();
+  previousToggle?.remove();
+  const drawer=document.createElement("aside");
+  drawer.className="owner-space-navigation-drawer";
+  drawer.setAttribute("aria-label","Staff dashboard navigation");
+  drawer.appendChild(layout);
+  const toggle=document.createElement("button");
+  toggle.type="button";
+  toggle.className="owner-space-navigation-toggle";
+  toggle.setAttribute("aria-label","Open staff dashboard navigation");
+  toggle.setAttribute("aria-expanded","false");
+  toggle.innerHTML='<span aria-hidden="true">☰</span>';
+  root.append(drawer,toggle);
+  const chatSidebar=mcGetById("sidebar");
+  if(chatSidebar){
+    const wasOpen=chatSidebar.classList.contains("open");
+    chatSidebar.classList.add("open");
+    const measuredWidth=getComputedStyle(chatSidebar).width;
+    if(!wasOpen)chatSidebar.classList.remove("open");
+    if(measuredWidth&&measuredWidth!=="0px")drawer.style.setProperty("--owner-nav-width",measuredWidth);
+  }
+  const closeOwnerNavigation=()=>{
+    drawer.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded","false");
+    toggle.setAttribute("aria-label","Open staff dashboard navigation");
+  };
+  toggle.addEventListener("click",()=>{
+    const opening=!drawer.classList.contains("is-open");
+    drawer.classList.toggle("is-open",opening);
+    toggle.setAttribute("aria-expanded",String(opening));
+    toggle.setAttribute("aria-label",opening?"Close staff dashboard navigation":"Open staff dashboard navigation");
+  });
+  drawer.addEventListener("click",event=>{
+    if(event.target.closest("button,[role=button],a.owner-space-action")){
+      // Let the selected control's own handler run; hiding the drawer does not
+      // remove its content or interrupt the event.
+      closeOwnerNavigation();
+    }
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape")closeOwnerNavigation();
+  });
+  drawer.querySelectorAll("details.owner-space-category").forEach(section=>{section.open=true;});
+
+  ownerRoot.classList.add("hidden");
   if(rank==="DEVELOPER"){
     const topbar=root.querySelector(".management-space-topbar");topbar?.classList.add("developer-space-topbar-hidden");
     const back=topbar?.querySelector(".management-space-back"),hardRefresh=layout.querySelector("#hardRefreshSiteButton"),siteRenew=layout.querySelector("#siteRenewButton"),clearMessages=layout.querySelector("#ownerClearAllMessages");
@@ -2027,7 +2077,7 @@ function organizeOwnerSpace(){
     if(ipDetails&&userGroup){ipDetails.style.margin="8px 0";ipDetails.style.padding="0";userGroup.prepend(ipDetails);}
     const stats=layout.querySelector(".developer-statistics-card");if(stats){const lines=(stats.querySelector("p")?.innerHTML||"").split("<br>").filter(Boolean);const list=document.createElement("div");list.className="developer-space-stat-lines";lines.forEach(line=>{const row=document.createElement("div");row.innerHTML=line;list.appendChild(row);});stats.replaceWith(list);summary.appendChild(list);}
     layout.querySelector("#developerDatabaseUsageCard")?.remove();
-    root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
+    root.insertBefore(summary,drawer);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
     const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
     /* Keep every categorized section intact so all Developer tools remain accessible. */
     const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
