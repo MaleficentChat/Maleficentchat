@@ -14766,3 +14766,10 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     grid-template-columns:repeat(3,minmax(0,75px))!important;
   }
 }
+
+
+/* Inline Level and Wallet details; preserve the existing Your Space panel anchor and width. */
+.profile-quick-dropdown{max-height:70vh;overflow-y:auto;overscroll-behavior:contain}
+.profile-shortcut-content{margin:0 4px 8px 30px;padding:9px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:rgba(255,255,255,.045)}
+.profile-shortcut-details{display:flex;flex-direction:column;gap:4px}.profile-shortcut-details b,.profile-shortcut-balances b{color:var(--text,#f0f0f0);font-size:14px}.profile-shortcut-details span,.profile-shortcut-balances span{color:var(--muted,#aaa);font-size:12px}
+.profile-shortcut-balances{display:grid;grid-template-columns:1fr 1fr;gap:8px}.profile-shortcut-balances>div{display:flex;flex-direction:column;gap:4px;min-width:0}.profile-quick-chevron{margin-left:auto;color:var(--muted,#aaa);font-size:13px;transition:transform .16s ease}.profile-quick-item[aria-expanded="true"] .profile-quick-chevron{transform:rotate(180deg)}
