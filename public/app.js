@@ -287,6 +287,9 @@ function uploadWithProgress(url,options={}){
   });
 }
 
+// Share identical overlapping read requests without caching completed responses.
+const mcInflightGetRequests = new Map();
+
 async function api(url, opt = {}) {
   const headers = { ...(opt.headers || {}) };
 
@@ -337,11 +340,26 @@ async function api(url, opt = {}) {
   }
   const {uploadProgress=false,...cleanOpt}=opt;
   const requestOptions={...cleanOpt,cache:"no-store",headers,credentials:"same-origin"};
-  const res=uploadProgress && opt.body instanceof FormData
-    ? await uploadWithProgress(url,requestOptions)
-    : await fetch(url,requestOptions);
-
-  const body = await res.json().catch(() => ({}));
+  const requestMethod=String(requestOptions.method||"GET").toUpperCase();
+  const runRequest=async()=>{
+    const response=uploadProgress && opt.body instanceof FormData
+      ? await uploadWithProgress(url,requestOptions)
+      : await fetch(url,requestOptions);
+    const responseBody=await response.json().catch(()=>({}));
+    return {res:response,body:responseBody};
+  };
+  let responseData;
+  if(requestMethod==="GET"){
+    const requestKey=String(url)+"|"+JSON.stringify(Object.entries(headers).sort(([a],[b])=>a.localeCompare(b)));
+    let pending=mcInflightGetRequests.get(requestKey);
+    if(!pending){
+      pending=runRequest();
+      mcInflightGetRequests.set(requestKey,pending);
+    }
+    try{responseData=await pending;}
+    finally{if(mcInflightGetRequests.get(requestKey)===pending)mcInflightGetRequests.delete(requestKey);}
+  }else responseData=await runRequest();
+  const {res,body}=responseData;
 
   if (!res.ok) {
     const err = Error(body.error || "Request failed");
@@ -363,7 +381,7 @@ async function api(url, opt = {}) {
     throw err;
   }
 
-  return body;
+  return requestMethod==="GET" ? JSON.parse(JSON.stringify(body)) : body;
 }
 
 let notificationWorkerError="";
