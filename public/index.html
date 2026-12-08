@@ -222,7 +222,7 @@
     <button class="top-icon" id="topFriends" title="Friends & requests" aria-label="Friends & requests"><svg class="top-friends-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 2 19.5V21M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-1.5a4.5 4.5 0 0 0-3.4-4.36M16.5 3.2a4 4 0 0 1 0 7.6"/></svg><i id="topFriendDot"></i></button><div id="topFriendsDropdown" class="notification-dropdown hidden"></div>
     <button class="top-icon" id="topNotifications" title="Notifications">🔔<i id="topNotifDot"></i></button><div id="notificationDropdown" class="notification-dropdown hidden"></div>
     <button class="top-icon staff-only hidden" id="topFlag" title="Reports">⚑<i id="topReportDot"></i></button><div id="reportDropdown" class="notification-dropdown hidden"></div>
-    <button class="top-profile" id="topProfile" title="Profile and chat options"></button><div id="topProfileDropdown" class="notification-dropdown profile-quick-dropdown hidden"><div class="notification-dropdown-head"><div><b>👤 Your space</b><small class="notification-unread-summary">Account shortcuts</small></div></div><button type="button" class="profile-quick-item" id="profileLevelInfo">🏅 Level info <small>Level & XP</small></button><button type="button" class="profile-quick-item" id="profileWallet">💰 Wallet <small>Gold & Diamonds</small></button><button type="button" class="profile-quick-item" id="profileEdit">✏️ Edit profile</button><button type="button" class="profile-quick-item" id="profileInstallMC">⬇ Install MC</button><button type="button" class="profile-quick-item danger" id="profileLogout">↪ Logout</button></div>
+    <button class="top-profile" id="topProfile" title="Profile and chat options"></button><div id="topProfileDropdown" class="notification-dropdown profile-quick-dropdown hidden"><div class="notification-dropdown-head"><div><b>👤 Your space</b><small class="notification-unread-summary">Account shortcuts</small></div></div><button type="button" class="profile-quick-item" id="profileLevelInfo" aria-expanded="false" aria-controls="profileLevelContent">🏅 Level info <small>Level & XP</small><span class="profile-quick-chevron" aria-hidden="true">⌄</span></button><div id="profileLevelContent" class="profile-shortcut-content hidden"></div><button type="button" class="profile-quick-item" id="profileWallet" aria-expanded="false" aria-controls="profileWalletContent">💰 Wallet <small>Gold & Diamonds</small><span class="profile-quick-chevron" aria-hidden="true">⌄</span></button><div id="profileWalletContent" class="profile-shortcut-content hidden"></div><button type="button" class="profile-quick-item" id="profileEdit">✏️ Edit profile</button><button type="button" class="profile-quick-item" id="profileInstallMC">⬇ Install MC</button><button type="button" class="profile-quick-item danger" id="profileLogout">↪ Logout</button></div>
   </div>
 </header>
 <aside class="sidebar" id="sidebar">
@@ -519,7 +519,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=sticker-batches-20261208-1"></script>
+<script src="/app.js?v=level-wallet-inline-20261208-1"></script>
 <link rel="stylesheet" href="/sticker-picker.css?v=20261207-1">
 <script src="/message-effects.js?v=20261208-1"></script>
 <script src="/navigation-panels.js?v=20261119-2"></script>
