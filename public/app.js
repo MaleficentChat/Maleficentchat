@@ -1186,7 +1186,7 @@ async function loadAllDMMessages(peerId=state.dmUserId){
   if(!requestedPeer||cursor.peerId!==requestedPeer||cursor.loadingAll)return false;
   cursor.loadingAll=true;
   try{
-    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore){
+    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore&&String(mcGetById("dmMessageSearch")?.value||"").trim()){
       const previousCursor=cursor.oldestId;
       await loadOlderDMMessages(requestedPeer);
       if(cursor.oldestId===previousCursor&&cursor.hasMore)break;
@@ -1448,11 +1448,14 @@ async function start() {
   state.socket.on("room:clear", () => {
     if (state.currentRoom) {
       state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
+      roomHistoryState={roomId:String(state.currentRoom),oldestId:"",hasMore:false,loading:false};
+      roomMessageSyncSignature="";
+      roomMessageSyncItemSignatures=new Map();
       mcGetById("messages").innerHTML = "";
       toast("Room cleared by staff.");
     }
   });
-  state.socket.on("site:messages-cleared",()=>{state.messages=[];if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+  state.socket.on("site:messages-cleared",()=>{state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
   state.socket.on("typing", data => {
     if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
