@@ -9472,12 +9472,11 @@ app.post('/api/suggestions',auth,async(req,res)=>{
 app.patch('/api/suggestions/:id',auth,async(req,res)=>{
   const actor=current(req);if(!isSuggestionsDeveloper(actor))return res.status(403).json({error:'Only the Developer account can review suggestions.'});
   const status=String(req.body.status||'').trim();if(!['Rejected','Feature added','Approved'].includes(status))return res.status(400).json({error:'Invalid suggestion status.'});
-  const pointsByStatus={Rejected:0,'Feature added':5,Approved:10},newPoints=pointsByStatus[status],client=await pool.connect();
+  const client=await pool.connect();
   try{
     await ensureSuggestionsTable();await client.query('BEGIN');
-    const prior=await client.query('SELECT id,user_id,username,category,description,status FROM feature_suggestions WHERE id=$1 FOR UPDATE',[req.params.id]);
-    if(!prior.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Suggestion not found.'});}
     const q=await client.query('UPDATE feature_suggestions SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,user_id,username,category,description,status,created_at,updated_at',[status,req.params.id]);
+    if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Suggestion not found.'});}
     await client.query('COMMIT');
     const item=q.rows[0];
     await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
