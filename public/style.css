@@ -14839,3 +14839,188 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
     transform:none!important;
   }
 }
+
+/* Reference-matched chat quick profile: larger banner card, generous rows, no close control or button chrome. */
+#modal:has(.quick-user-card){
+  align-items:center!important;
+  justify-content:center!important;
+  padding:16px!important;
+}
+#modal:has(.quick-user-card)>.modal-card,
+#modal:has(.quick-user-card) .modal-card{
+  width:min(420px,calc(100vw - 32px))!important;
+  max-width:420px!important;
+  min-width:0!important;
+  max-height:min(76dvh,640px)!important;
+  margin:0 auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:24px!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.34)!important;
+}
+#modal:has(.quick-user-card) .quick-user-card{
+  width:100%!important;
+  max-width:100%!important;
+  max-height:min(76dvh,640px)!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  border-radius:24px!important;
+  box-sizing:border-box!important;
+  background:var(--panel,#10213a)!important;
+  color:var(--text,#eef5ff)!important;
+  scrollbar-width:none!important;
+}
+#modal:has(.quick-user-card) .quick-user-card::-webkit-scrollbar{display:none!important;}
+#modal:has(.quick-user-card) .quick-user-close{display:none!important;}
+#modal:has(.quick-user-card) .quick-user-top{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-height:245px!important;
+  padding:30px 18px 18px!important;
+  text-align:center!important;
+  background-size:cover!important;
+  background-position:center!important;
+}
+#modal:has(.quick-user-card) .quick-user-level{
+  position:absolute!important;
+  left:16px!important;
+  top:16px!important;
+  padding:6px 10px!important;
+  border-radius:999px!important;
+  font-size:15px!important;
+  line-height:1.2!important;
+  z-index:2!important;
+}
+#modal:has(.quick-user-card) .quick-user-avatar{
+  position:relative!important;
+  left:auto!important;
+  right:auto!important;
+  flex:0 0 100px!important;
+  width:100px!important;
+  min-width:100px!important;
+  height:100px!important;
+  min-height:100px!important;
+  margin:0 auto 8px!important;
+  border:3px solid rgba(255,255,255,.92)!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+}
+#modal:has(.quick-user-card) .quick-user-avatar>.avatar,
+#modal:has(.quick-user-card) .quick-user-avatar>.avatar>img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+#modal:has(.quick-user-card) .quick-user-top h2{
+  position:static!important;
+  width:100%!important;
+  margin:0!important;
+  color:#fff!important;
+  font-size:23px!important;
+  line-height:1.2!important;
+  font-weight:800!important;
+  text-align:center!important;
+}
+#modal:has(.quick-user-card) .quick-user-top p{
+  position:static!important;
+  width:100%!important;
+  margin:5px 0 7px!important;
+  color:rgba(255,255,255,.88)!important;
+  font-size:17px!important;
+  line-height:1.2!important;
+  text-align:center!important;
+}
+#modal:has(.quick-user-card) .quick-user-top small{
+  position:static!important;
+  width:100%!important;
+  color:rgba(255,255,255,.78)!important;
+  font-size:13px!important;
+  text-align:center!important;
+}
+#modal:has(.quick-user-card) .quick-user-flag{
+  position:static!important;
+  margin:2px 0!important;
+  font-size:22px!important;
+}
+#modal:has(.quick-user-card) .quick-user-row,
+#modal:has(.quick-user-card) .quick-user-row:hover,
+#modal:has(.quick-user-card) .quick-user-row:active,
+#modal:has(.quick-user-card) .quick-user-row:focus,
+#modal:has(.quick-user-card) .quick-user-row:focus-visible{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  display:flex!important;
+  align-items:center!important;
+  width:100%!important;
+  min-height:74px!important;
+  height:74px!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:16px 22px!important;
+  gap:14px!important;
+  border:0!important;
+  border-top:1px solid rgba(255,255,255,.055)!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  color:inherit!important;
+  font-size:17px!important;
+  line-height:1.25!important;
+  text-align:left!important;
+  transform:none!important;
+  filter:none!important;
+  transition:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+#modal:has(.quick-user-card) .quick-user-row>span{
+  display:inline-flex!important;
+  flex:0 0 28px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:28px!important;
+  min-width:28px!important;
+  height:28px!important;
+  font-size:22px!important;
+  line-height:1!important;
+}
+#modal:has(.quick-user-card) .quick-user-row>b{
+  flex:1 1 auto!important;
+  font-size:17px!important;
+  font-weight:650!important;
+}
+#modal:has(.quick-user-card) .quick-user-row>i{
+  display:none!important;
+}
+@media(max-width:600px){
+  #modal:has(.quick-user-card){padding:12px!important;}
+  #modal:has(.quick-user-card) .modal-card{
+    width:min(420px,calc(100vw - 24px))!important;
+    max-width:420px!important;
+    max-height:min(76dvh,640px)!important;
+  }
+  #modal:has(.quick-user-card) .quick-user-top{min-height:225px!important;padding:26px 14px 16px!important;}
+  #modal:has(.quick-user-card) .quick-user-avatar{
+    flex-basis:92px!important;width:92px!important;min-width:92px!important;
+    height:92px!important;min-height:92px!important;
+  }
+  #modal:has(.quick-user-card) .quick-user-top h2{font-size:21px!important;}
+  #modal:has(.quick-user-card) .quick-user-top p{font-size:16px!important;}
+  #modal:has(.quick-user-card) .quick-user-row{min-height:68px!important;height:68px!important;padding:14px 18px!important;font-size:16px!important;}
+  #modal:has(.quick-user-card) .quick-user-row>b{font-size:16px!important;}
+}
