@@ -2323,7 +2323,7 @@ function ensureShadowFeedLoaded(){
   if(!mcShadowFeedLoadPromise){
     mcShadowFeedLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/shadow-feed.js?v=lazy-shadow-feed-20261206-1";
+      script.src="/shadow-feed.js?v=shadow-feed-batches-20261208-1";
       script.onload=()=>typeof window.loadWallImpl==="function"
         ?resolve()
         :reject(new Error("Shadow Feed did not initialize."));
