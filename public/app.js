@@ -7929,27 +7929,7 @@ async function checkUnderConstruction(){
     const configured=Boolean(status.configuredEnabled??status.enabled);
     if(status.enabled&&!status.exempt)showConstructionPanel(status.until,status.message||"");
     else hideConstructionPanel();
-    const toggle=mcGetById("staffUnderConstructionToggle");
-    if(toggle&&isOwnerExempt()){
-      toggle.checked=configured;
-      toggle.setAttribute("aria-checked",configured?"true":"false");
-    }
-    const label=mcGetById("staffConstructionStatus");
-    if(label){
-      label.textContent=configured?"ON · Maintenance enabled":"OFF · Site open";
-      label.classList.toggle("is-on",configured);
-    }
-    const codeInput=mcGetById("staffConstructionCode");
-    const codeLabel=mcGetById("staffConstructionCodeLabel");
-    const codeHelp=mcGetById("staffConstructionCodeHelp");
-    if(codeInput){
-      codeInput.placeholder=configured?"Enter the code to switch OFF":"Create a code to switch ON";
-      codeInput.autocomplete=configured?"current-password":"new-password";
-    }
-    if(codeLabel)codeLabel.firstChild.textContent=configured?"Code required to turn OFF":"Create shutdown code";
-    if(codeHelp)codeHelp.textContent=configured?"Enter the exact code used when you enabled maintenance mode.":"Use 4–128 characters. You will need this exact code to turn maintenance mode OFF.";
-    const result=mcGetById("staffConstructionResult");
-    if(result)result.textContent="Server status verified: "+(configured?"ON · regular users are blocked; shutdown code required":"OFF · site is open")+" · "+new Date().toLocaleTimeString();
+
   }catch(error){
     console.warn("Under Construction status check failed:",error?.message||error);
     const label=mcGetById("staffConstructionStatus");if(label)label.textContent="Status unavailable";
