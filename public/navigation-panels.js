@@ -307,9 +307,9 @@
       if(!source)return;
       Array.from(source.children).forEach(function(node){
         if(node.classList.contains("mc-owner-space-nav-items"))return;
-        var itemText=String(node.innerText||node.textContent||"").replace(/\\s+/g," ").trim();
+        var itemText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
         if(key==="site"){
-          var siteLabel=/system\\s+notification/i.test(itemText)?"🔔 System Notification":/site\\s+settings/i.test(itemText)?"⚙️ Site Settings":"";
+          var siteLabel=/system\s+notification/i.test(itemText)?"🔔 System Notification":/site\s+settings/i.test(itemText)?"⚙️ Site Settings":"";
           if(!siteLabel)return;
           items.push({group:key,label:siteLabel,node:node});
           return;
@@ -319,11 +319,11 @@
     });
     var actionWrap=summary.querySelector(".developer-space-actions");
     if(actionWrap)Array.from(actionWrap.children).forEach(function(node){
+      var actionLabel=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
+      if(/back\s+to\s+main\s+chat/i.test(actionLabel))return;
       if(node.tagName==="BUTTON")items.push({group:"quick",label:textLabel(node),action:node});
       else items.push({group:"quick",label:textLabel(node),node:node});
     });
-    var stats=summary.querySelector(".developer-space-stat-lines");
-    if(stats)items.push({group:"quick",label:"📊 Statistics",node:stats});
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(!content){content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";back.addEventListener("click",function(){content.hidden=true;document.getElementById("staffDashboardNavToggle")?.click();});content.appendChild(back);root.appendChild(content);}
     layout.hidden=true;summary.hidden=true;
