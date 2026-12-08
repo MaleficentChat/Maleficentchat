@@ -13,6 +13,8 @@ assert.match(app,/mcGetById\("messages"\)\?\.addEventListener\("scroll"/,"room h
 assert.match(app,/async function loadAllDMMessages\(/,"private-message search must be able to search older history");
 assert.match(app,/loadAllDMMessages\(id\)/,"searching a private conversation should include older pages");
 assert.match(app,/function isOnlinePanelActive\(/,"People panel visibility should be checked before loading its data");
+assert.match(app,/function isRoomDirectoryActive\(/,"room directory visibility should be checked before refreshing its data");
+assert.match(app,/The room directory is populated only when this panel is opened\.\s*renderRooms\(\)/,"All Rooms must render its cards when opened");
 assert.ok((app.match(/if\(isOnlinePanelActive\(\)\)renderOnline/g)||[]).length>=2,"inactive mobile People panel should not refresh in the background");
 assert.match(app,/async function loadRooms\(\{renderDirectory=true\}=\{\}\)/,"room directory rendering should be deferrable");
 assert.match(app,/await loadRooms\(\{renderDirectory:false\}\)/,"startup should defer the inactive room directory");
