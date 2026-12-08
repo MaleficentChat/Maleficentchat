@@ -14799,3 +14799,43 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
  font-size:58px!important;line-height:1!important;vertical-align:middle!important;
  filter:drop-shadow(0 3px 7px rgba(0,0,0,.18));
 }
+
+/* Minimal symbol-only mobile chat controls: remove button chrome, keep hit areas and actions. */
+@media(max-width:900px){
+  #viewRooms.chatting #composer #chatToolsToggle,
+  #viewRooms.chatting #mainChatMinimizedDock #roomMenu,
+  #viewRooms.chatting #mainChatMinimizedDock #openOnlinePanel,
+  #viewRooms.chatting .chat-people-hamburger{
+    appearance:none!important;
+    -webkit-appearance:none!important;
+    border:0!important;
+    outline:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    background-image:none!important;
+    box-shadow:none!important;
+    color:var(--text,#eaf2ff)!important;
+    -webkit-tap-highlight-color:transparent!important;
+    text-shadow:none!important;
+  }
+  #viewRooms.chatting #composer #chatToolsToggle:hover,
+  #viewRooms.chatting #composer #chatToolsToggle:active,
+  #viewRooms.chatting #composer #chatToolsToggle:focus-visible,
+  #viewRooms.chatting #mainChatMinimizedDock #roomMenu:hover,
+  #viewRooms.chatting #mainChatMinimizedDock #roomMenu:active,
+  #viewRooms.chatting #mainChatMinimizedDock #roomMenu:focus-visible,
+  #viewRooms.chatting #mainChatMinimizedDock #openOnlinePanel:hover,
+  #viewRooms.chatting #mainChatMinimizedDock #openOnlinePanel:active,
+  #viewRooms.chatting #mainChatMinimizedDock #openOnlinePanel:focus-visible,
+  #viewRooms.chatting .chat-people-hamburger:hover,
+  #viewRooms.chatting .chat-people-hamburger:active,
+  #viewRooms.chatting .chat-people-hamburger:focus-visible{
+    border:0!important;
+    outline:0!important;
+    background:transparent!important;
+    background-image:none!important;
+    box-shadow:none!important;
+    filter:none!important;
+    transform:none!important;
+  }
+}
