@@ -2033,6 +2033,8 @@ function organizeOwnerSpace(){
   };
   [staffRoot,ownerRoot].forEach(source=>{
     Array.from(source.children).forEach(node=>{
+      const ownLabel=String(node.innerText||node.textContent||"").trim().replace(/\s+/g," ").toLowerCase();
+      if(node.matches("button,a,[role=button]")&&ownLabel==="overview"){node.remove();return;}
       node.dataset.ownerSpaceSource=source===ownerRoot?"owner":"staff";
       const group=groups.get(classify(node))||groups.get("config");
       if(group?.content)group.content.appendChild(node);
