@@ -5785,7 +5785,7 @@ async function openDM(id) {
         const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
         if(existing&&state.dmPeerUser){
           const replacement=state.dmMessages.find(item=>String(item.id)===messageId);
-          if(replacement){const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(replacement,state.dmMessages,state.dmPeerUser);if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);}
+          if(replacement&&!replacement.deleted){const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(replacement,state.dmMessages,state.dmPeerUser);if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);else existing.remove();}
           else existing.remove();
         }
         toast("Private message deleted.");
