@@ -391,7 +391,7 @@ function isUserFeatureBlocked(u,key){
 
 const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
 const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
-const FEATURE_GRANT_DEFAULTS={
+const FEATURE_GRANT_CATALOG={
   send_messages:GRANT_RANKS,
   doodle_studio:GRANT_RANKS,
   private_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
@@ -458,7 +458,7 @@ view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,modera
 };const MEMBER_RESTRICTED_FEATURE_KEYS=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","fireworks_wish","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 const REQUESTED_FEATURE_GRANTS={
   ...REQUESTED_FEATURE_GRANTS_EXPLICIT,
-  ...Object.fromEntries(Object.entries(FEATURE_GRANT_DEFAULTS)
+  ...Object.fromEntries(Object.entries(FEATURE_GRANT_CATALOG)
     .filter(([key])=>!Object.prototype.hasOwnProperty.call(REQUESTED_FEATURE_GRANTS_EXPLICIT,key))
     .map(([key,ranks])=>[key,[...ranks]]))
 };
@@ -6791,7 +6791,7 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
     for(const [k,v] of Object.entries(b.featureGrants)){
-      if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>FEATURE_GRANT_RANKS.includes(x)))];
+      if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>FEATURE_GRANT_RANKS.includes(x)))];
     }
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
@@ -6811,7 +6811,7 @@ function featureGrantAllowed(u,key){
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
-app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
+app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
 app.get('/api/owner/user/:id/feature-grants',ownerOnly,async(req,res)=>{
   const target=findUser(req.params.id);if(!target)return res.status(404).json({error:"User not found."});
   const {rows}=await pool.query(`SELECT g.feature_name,g.granted,g.granted_by,u.username AS granted_by_username FROM feature_grants g LEFT JOIN users u ON u.id=g.granted_by WHERE g.user_id=$1`,[Number(target.id)]);
@@ -6842,7 +6842,7 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   // Validate and stage the complete update before changing live permission state.
   const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){
-    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key))return res.status(400).json({error:"Unknown feature: "+key});
+    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key))return res.status(400).json({error:"Unknown feature: "+key});
     if(Array.isArray(value)){
       const selected=value.map(x=>String(x).toUpperCase());
       if(selected.some(rank=>!FEATURE_GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
