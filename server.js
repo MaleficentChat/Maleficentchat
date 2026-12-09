@@ -429,8 +429,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "room_rank_assign",
   "room_moderate",
   "room_delete_messages",
-  "room_manage_staff",
-  "manage_room_staff",
+    "manage_room_staff",
   "room_edit_own",
   "room_announcement",
   "chat_aurora_announcements",
@@ -477,8 +476,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "news_react",
   "news_report",
   "manage_push_notifications",
-  "moderate_user",
-  "staff_rank_assignment",
+    "staff_rank_assignment",
   "staff_application_review",
   "view_user_history",
   "view_username_history",
@@ -540,8 +538,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "advanced_search",
   "manage_avatar",
   "delete_accounts",
-  "edit_other_messages",
-  "bypass_room_lock",
+    "bypass_room_lock",
   "view_system_center",
   "manage_community_features",
   "moderate_news_comments",
@@ -571,23 +568,19 @@ function ensureFeatureGrants(){
     save();
   }
   db.settings.feature_grants ||= {};
-  if(Array.isArray(db.settings.feature_grants.reports_management)){
-    const legacy=canonicalRankGrantList(db.settings.feature_grants.reports_management);
-    const current=canonicalRankGrantList(db.settings.feature_grants.manage_reports);
-    db.settings.feature_grants.manage_reports=[...new Set([...current,...legacy])];
-    delete db.settings.feature_grants.reports_management;
-  }
-  if(Array.isArray(db.settings.feature_grants.staff_dashboard_access)){
-    const legacy=canonicalRankGrantList(db.settings.feature_grants.staff_dashboard_access);
-    const current=canonicalRankGrantList(db.settings.feature_grants.view_staff_dashboard);
-    db.settings.feature_grants.view_staff_dashboard=[...new Set([...current,...legacy])];
-    delete db.settings.feature_grants.staff_dashboard_access;
+  for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
+    if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
+    const legacy=canonicalRankGrantList(db.settings.feature_grants[legacyKey]);
+    const current=canonicalRankGrantList(db.settings.feature_grants[canonicalKey]);
+    db.settings.feature_grants[canonicalKey]=[...new Set([...current,...legacy])];
+    delete db.settings.feature_grants[legacyKey];
   }
   delete db.settings.user_feature_blocks;
   delete db.settings.feature_grants.gift_sending;
   delete db.settings.feature_grants.gift_receiving;
   delete db.settings.feature_grants.gift_share;
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
+    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)){delete db.settings.feature_grants[key];continue;}
     if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
   }
   // Command labels are customizable; command access is controlled only by central rank grants.
