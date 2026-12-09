@@ -90,8 +90,8 @@ assert.match(server, /Private-message report evidence failed/,
   "staff private-message evidence endpoint must handle lookup errors");
 assert.match(server, /const isAgeRoom=\/\^\(teen chat\|adult chat\)\$\/i\.test\(String\(r\.name\|\|""\)\.trim\(\)\)/,
   "Teen Chat and Adult Chat must remain the only age-room join-grant exemptions");
-assert.match(server, /if\(!isAgeRoom&&!isStaffAccount&&!featureGrantAllowed\(u,"join_rooms"\)\)/,
-  "custom rooms must continue to enforce the room-join grant");
+assert.match(server, /if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,
+  "every room join must enforce the configured room-join grant regardless of rank or room type");
 const systemNoticeMatch = server.match(/function systemNotice\(text, roomId=null(?:, profileTarget=null)?\)\{/);
 const systemNoticeStart = systemNoticeMatch ? systemNoticeMatch.index : -1;
 const systemNoticeEnd = server.indexOf("\n}", systemNoticeStart);
