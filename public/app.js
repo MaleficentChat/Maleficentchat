@@ -1217,7 +1217,7 @@ function startActiveDMMessageBackgroundSync(){
   },8000);
 }
 
-async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=true) {
+async function performSocketRoomAuthentication(socket=state.socket, syncHistory=true) {
   if(!socket || !socket.connected || !state.user) return false;
   return new Promise(resolve=>{
     socket.emit("auth",{token:safeStorage.getItem("mc_token")||""},async ack=>{
@@ -1241,6 +1241,22 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
       });
     });
   });
+}
+
+/* Share overlapping socket auth/join work for the same socket and room. */
+const mcSocketRoomAuthPromises=new WeakMap();
+function authenticateSocketAndJoinRoom(socket=state.socket,syncHistory=true){
+  if(!socket)return Promise.resolve(false);
+  const roomId=String(state.currentRoom||"");
+  let byRoom=mcSocketRoomAuthPromises.get(socket);
+  if(!byRoom){byRoom=new Map();mcSocketRoomAuthPromises.set(socket,byRoom);}
+  const existing=byRoom.get(roomId);
+  if(existing)return existing;
+  const pending=performSocketRoomAuthentication(socket,syncHistory).finally(()=>{
+    if(byRoom.get(roomId)===pending)byRoom.delete(roomId);
+  });
+  byRoom.set(roomId,pending);
+  return pending;
 }
 
 /* ---------------- START ---------------- */
@@ -1587,8 +1603,10 @@ async function start() {
   let lastJoinError="";
   for(let attempt=0;attempt<6&&!joined;attempt++){
     try{
-      const latest=await api("/api/rooms");
-      if(Array.isArray(latest.rooms))state.rooms=sanitizeRoomList(latest.rooms);
+      if(!state.rooms.length||attempt>0){
+        const latest=await api("/api/rooms");
+        if(Array.isArray(latest.rooms)&&latest.rooms.length)state.rooms=sanitizeRoomList(latest.rooms);
+      }
       state.roomListMode="all";
       renderRooms();
       const requestedRoom=attempt===0&&state.returnRoomId?state.rooms.find(room=>String(room.id)===String(state.returnRoomId)):null;
@@ -1611,7 +1629,7 @@ async function start() {
     console.error("Automatic age-room entry failed after retries:",lastJoinError);
     toast("We couldn't open your age-appropriate room automatically. Please contact staff. "+lastJoinError);
   }
-  await loadNotifications();
+  loadNotifications().catch(error=>console.warn("Initial notification refresh failed:",error?.message||error));
   if(bootParams.get("staffSpace")==="1"){
     state.view="management";
     document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="management"));
