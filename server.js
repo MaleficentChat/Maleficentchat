@@ -1320,7 +1320,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   // Some Android/browser upload paths label real photos as
   // application/octet-stream. Detect them by extension as well as MIME.
   if(!mime.startsWith("image/")&&!imageExtensions.has(ext))return false;
-  if(!user||hasRank(user,"SUPER_ADMIN"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -1661,7 +1661,7 @@ function visibleRoomOnlineCount(roomId){
 }
 function reserveRoomSlowMode(user,room){
   const seconds=Math.max(0,Number(room?.slowMode??room?.slow_mode??0));
-  if(!Number.isFinite(seconds)||seconds<=0||hasRank(user,"MOD")||roomOwnerOrGlobal(user,room)||roomRoleLevel(room.id,user.id)>0)return {ok:true};
+  if(!Number.isFinite(seconds)||seconds<=0||featureGrantAllowed(user,"bypass_slow_mode")||roomOwnerOrGlobal(user,room)||roomRoleLevel(room.id,user.id)>0)return {ok:true};
   const key=String(room.id)+":"+String(user.id),now=Date.now(),last=roomMessageLastSent.get(key)||0;
   if(now-last<seconds*1000)return {ok:false,retryAfterSeconds:Math.max(1,Math.ceil((seconds*1000-(now-last))/1000))};
   const reservation={ok:true,key,now,previous:last||null};
@@ -2427,10 +2427,7 @@ app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
   const actorRank=rankSystem.normalize(actor?.rank);
   if(!featureGrantAllowed(actor,"delete_accounts"))return res.status(403).json({error:"Account deletion permission has not been granted."});
-  if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
-    return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
-  }
-  const target=findUser(req.params.id);
+    const target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:"User not found."});
   if(!canAccessStaffTarget(actor,target)){
     return res.status(403).json({error:"You may only delete accounts ranked below you. The permanent owner and Developer are protected."});
@@ -5684,7 +5681,7 @@ app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a
 
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
-  if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"Your rank or IP-inspection feature grant does not allow this access."});
+  if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"IP inspection has not been granted to your rank."});
   const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
   const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
@@ -5816,16 +5813,13 @@ function auditVisibilityKey(row){
   return "staff_actions";
 }
 function filterAuditRowsForRank(rows,user){
+  // The audit_log_access rank grant is the only rank-based access gate.
+  // Per-category visibility toggles may hide categories, but cannot impose a second rank ladder.
   const settings=db.settings?.audit_log_visibility||{};
-  const rankNames=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  const viewerRank=rankSystem.normalize(user?.rank), viewerLevel=rankNames.indexOf(viewerRank);
   return (rows||[]).filter(row=>{
     const key=auditVisibilityKey(row);
     if(!key)return false;
-    const rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
-    if(rule.enabled===false)return false;
-    const minimum=rankNames.indexOf(rankSystem.normalize(rule.minimumRank||"ADMIN"));
-    return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
+    return settings[key]?.enabled!==false;
   });
 }
 app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
@@ -5839,7 +5833,7 @@ app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
 });
 app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   const actor=current(req);
-  if(!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Admin rank and audit-log access permission are required."});
+  if(!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Audit-log access has not been granted to your rank."});
   const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
   try{
     const auditRows=await pool.query("SELECT l.id,l.action_type,l.performed_by,l.target_user_id,l.details,l.created_at,performer.username AS performer_username,target.username AS target_username FROM admin_logs l LEFT JOIN users performer ON performer.id=l.performed_by LEFT JOIN users target ON target.id=l.target_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 5000");
