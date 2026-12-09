@@ -5976,6 +5976,7 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
   if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
   req.reportManagementOnly=reportsOnly;
+  req.canManageReports=featureGrantAllowed(u,"manage_reports");
   next();
 },async(req,res)=>{
 
@@ -5993,7 +5994,7 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen}});
+      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports:req.canManageReports?reports:[],history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
