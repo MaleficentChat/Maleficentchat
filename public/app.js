@@ -3963,10 +3963,12 @@ async function performRoomJoin(id, options = {}) {
     if(cachedHistory.messages.length){
       state.messages=cachedHistory.messages;
       resetRoomMessageIdSet(id,state.messages);
+      const renderedOldestId=String(state.messages[0]?.id||"");
+      const olderPageIsCached=!!(cachedHistory.meta?.oldestId&&String(cachedHistory.meta.oldestId)!==renderedOldestId);
       roomHistoryState={
         roomId:id,
-        oldestId:cachedHistory.meta?.oldestId||state.messages[0]?.id||"",
-        hasMore:cachedHistory.meta?.hasMore!==undefined?!!cachedHistory.meta.hasMore:false,
+        oldestId:renderedOldestId,
+        hasMore:!!cachedHistory.meta?.hasMore||olderPageIsCached,
         loading:false
       };
       roomMessageSyncSignature="";
