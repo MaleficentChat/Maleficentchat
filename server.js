@@ -5434,9 +5434,9 @@ app.get(
 );
 
 app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
-  const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
+  const actor=current(req);
   if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"Your rank has not been granted IP inspection access."});
-  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
+  const canInspectTarget=target=>canAccessStaffTarget(actor,target);
   const term=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);
   try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30)});}
   catch(error){console.error("[IP_INSPECTION] SQL account search unavailable; using persisted users:",error?.message||error);}
