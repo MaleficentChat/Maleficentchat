@@ -6194,7 +6194,7 @@ async function loadNews() {
         <header class="news-card-top">${authorButton}<button class="social-more" data-news-more="${esc(n.id)}" aria-label="Post options">•••</button></header>
         <div class="news-post-content"><div class="news-body">${esc(n.body||'')}</div></div>
         ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy" data-mc-image-view tabindex="0" role="button" aria-label="Expand news photo">`:''}
-        <div class="news-actions news-actions-clean"><button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button><button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
+        <div class="news-actions news-actions-clean">${canFeature('news_react')?`<button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button>`:""}<button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
         <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:""}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:""}${canFeature('news_report')?`<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button>`:""}</div>
       </article>`;
     }).join("")||`<div class="news-empty-state"><span>✦</span><b>Nothing new just yet</b><p>Community announcements will appear here.</p></div>`;
@@ -6401,6 +6401,7 @@ async function openNewsComments(id){
     const n=(await api("/api/news")).news.find(x=>x.id===id);
     if(!n) return;
     const data=await api(`/api/news/${encodeURIComponent(id)}/comments`);
+    const canComment=canFeature('news_comment'),canReact=canFeature('news_react');
     const render=comments=>{
       const all=comments||[];
       const children=pid=>all.filter(c=>String(c.parentId||'')===String(pid));
@@ -6409,7 +6410,7 @@ async function openNewsComments(id){
         return '<div class="news-comment-thread '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(c.id)+'"><div class="news-comment">'+
           '<button type="button" class="news-comment-profile-link" data-news-comment-user="'+esc(c.userId||'')+'">'+avatar({displayName:c.displayName,username:c.username,avatar:c.avatar})+'</button>'+
           '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button><span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
-          '<div class="news-comment-actions"><button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button><button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button></div></div>'+
+          '<div class="news-comment-actions">'+(canReact?'<button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button>':'')+(canComment?'<button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button>':'')+'</div>'+
           ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
       };
       const roots=all.filter(c=>!c.parentId);
@@ -6417,11 +6418,11 @@ async function openNewsComments(id){
     };
     const host=mcGetById("newsCommentsPanel");
     if(!host)throw new Error("News comments panel is unavailable.");
-    host.innerHTML=`<div class="news-comments-panel-head"><div><h2>Comments</h2><p class="muted">Join the conversation</p></div><div class="news-comments-panel-actions"><span class="news-count">💬 ${(data.comments||[]).length}</span><button type="button" class="news-comments-panel-close" id="closeNewsComments" aria-label="Close comments">×</button></div></div><div class="news-comments-panel-content"><div class="news-comments-list" id="commentsList">${render(data.comments)}</div><form id="commentForm" class="news-comment-form"><input id="commentText" maxlength="1000" placeholder="Write a comment…" required><button class="primary" aria-label="Send comment" title="Send">➤</button></form></div>`;
+    host.innerHTML=`<div class="news-comments-panel-head"><div><h2>Comments</h2><p class="muted">Join the conversation</p></div><div class="news-comments-panel-actions"><span class="news-count">💬 ${(data.comments||[]).length}</span><button type="button" class="news-comments-panel-close" id="closeNewsComments" aria-label="Close comments">×</button></div></div><div class="news-comments-panel-content"><div class="news-comments-list" id="commentsList">${render(data.comments)}</div>${canComment?`<form id="commentForm" class="news-comment-form"><input id="commentText" maxlength="1000" placeholder="Write a comment…" required><button class="primary" aria-label="Send comment" title="Send">➤</button></form>`:""}</div>`;
     host.classList.remove("hidden");
     host.onclick=event=>{const profileLink=event.target.closest("[data-news-comment-user]");if(profileLink){const userId=profileLink.dataset.newsCommentUser;if(userId){event.preventDefault();openUser(userId);return;}}const likeButton=event.target.closest("[data-comment-like]");if(likeButton){api("/api/news/"+encodeURIComponent(id)+"/comments/"+encodeURIComponent(likeButton.dataset.commentLike)+"/like",{method:"POST",body:JSON.stringify({})}).then(()=>openNewsComments(id)).catch(e=>toast(e.message));return;}const replyButton=event.target.closest("[data-comment-reply]");if(replyButton){const form=mcGetById("commentForm"),input=mcGetById("commentText");if(form&&input){form.dataset.replyTo=replyButton.dataset.commentReply;const c=(data.comments||[]).find(x=>String(x.id)===String(replyButton.dataset.commentReply));input.placeholder="Reply to "+(c?.displayName||c?.username||"comment")+"…";input.focus();}}};
     mcGetById("closeNewsComments")?.addEventListener("click",()=>{host.classList.add("hidden");host.innerHTML="";});
-    mcGetById("commentForm").onsubmit=async e=>{
+    const commentForm=mcGetById("commentForm");if(commentForm)commentForm.onsubmit=async e=>{
       e.preventDefault();
       const input=mcGetById("commentText"),text=input?.value.trim(); if(!text)return;
       const submit=e.submitter||mcGetById("commentForm").querySelector("button");if(submit){submit.disabled=true;submit.textContent="…";}
