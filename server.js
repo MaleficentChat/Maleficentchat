@@ -3925,7 +3925,7 @@ app.post(
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
       if(!room)return res.status(404).json({error:"Room not found"});
       if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(!hasRank(u,"MOD"))return res.status(403).json({error:"Moderator required"});
+      // featureAllowed("pin_message") is the authoritative rank and individual-grant check.
       const saved=await saveStoredRoomMessage({...m,pinned:!m.pinned});
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       io.to("room:"+saved.roomId).emit("message:update",saved);
