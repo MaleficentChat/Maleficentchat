@@ -40,6 +40,8 @@ assert.match(render, /key:\s*OWNER_PASSWORD/,
 assert.doesNotMatch(database, /Mal@123/,
   "the public default owner password must not be seeded");
 assert.match(server, /pin_rooms:\["COOWNER","OWNER"\]/, "room pinning must have an owner-configurable default feature grant");
+assert.match(server, /view_cleared_room_messages:\["GUARDIAN","COOWNER","OWNER"\]/, "cleared-room evidence must have a Guardian-and-above default feature grant");
+assert.match(server, /function requireClearedRoomEvidenceAccess\(req,res,next\)\{[\s\S]*?featureGrantAllowed\(viewer,"view_cleared_room_messages"\)/, "cleared-room evidence access must use the unified feature-grant check");
 assert.match(server, /app\.put\("\/api\/rooms\/:id\/pin",auth,[\s\S]*?featureGrantAllowed\(actor,"pin_rooms"\)/, "room pinning must use the unified rank and individual feature-grant check");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
