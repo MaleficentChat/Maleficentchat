@@ -803,7 +803,7 @@ const staffDeleteStart=server.indexOf('app.delete("/api/staff/users/:id"');
 assert.ok(staffDeleteStart>=0,"staff account deletion route must exist");
 const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteStart+1200);
 assert.ok(staffDeleteRoute.includes('featureGrantAllowed(actor,"delete_accounts")'),"staff account deletion must enforce delete_accounts");
-assert.ok(staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must retain rank and protected-target checks");
+assert.ok(!staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must rely on the configured rank grant while retaining protected-target hierarchy");
 assert.ok(!server.includes("feature-blocks")&&!server.includes("/api/owner/user/:id/feature-grants"),"individual-account feature permission routes must be removed");
 assert.ok(!server.includes("userFeatureGrant")&&!server.includes("isUserFeatureBlocked")&&!server.includes("userFeatureGrants")&&server.includes("delete db.settings.user_feature_blocks"),"server authorization must not contain account-specific feature overrides and must retire old blocks");
 assert.ok(!database.includes("CREATE TABLE IF NOT EXISTS feature_grants")&&!database.includes("SELECT user_id,feature_name,granted"),"database must not create or load individual-account feature grants");
