@@ -2530,6 +2530,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocking users has not been granted to your rank."});
     const v=findUser(req.params.id);
 
     u.blocked??=[];
@@ -2554,6 +2555,7 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocking users has not been granted to your rank."});
 
     u.blocked=
       (u.blocked||[])
@@ -2570,7 +2572,8 @@ app.delete(
 );
 
 app.get('/api/users/blocked',auth,(req,res)=>{
-  const u=current(req); const ids=new Set(u.blocked||[]);
+  const u=current(req);
+  if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocked-user management has not been granted to your rank."}); const ids=new Set(u.blocked||[]);
   res.json({users:db.users.filter(x=>ids.has(x.id)).map(safeUser)});
 });
 
@@ -4152,6 +4155,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend requests have not been granted to your rank."});
     const v=findUser(req.params.id);
 
     if(
@@ -4206,6 +4210,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend requests have not been granted to your rank."});
 
     const f=db.friends.find(
       f=>
@@ -4250,6 +4255,9 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
+    const relation=db.friends.find(f=>(f.a===u.id&&f.b===req.params.id)||(f.b===u.id&&f.a===req.params.id));
+    if(relation?.status==="PENDING"&&!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend-request management has not been granted to your rank."});
+    if(relation?.status==="ACCEPTED"&&!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
 
     db.friends=
       db.friends.filter(
@@ -4279,6 +4287,7 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"manage_friends")&&!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend access has not been granted to your rank."});
 
     const ids=
       db.friends
@@ -8376,16 +8385,20 @@ app.post('/api/users/:id/like',auth,featureAllowed('profile_like'),(req,res)=>{
 });
 
 app.get('/api/friends/:id/nickname',auth,(req,res)=>{
-  const u=current(req), v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
+  const v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
   u.nicknames ||= {}; v.nicknames ||= {}; res.json({nickname:u.nicknames[v.id]||'',nicknameFromOther:v.nicknames[u.id]||''});
 });
 app.put('/api/friends/:id/nickname',auth,(req,res)=>{
-  const u=current(req), v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
+  const v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
   const f=db.friends.find(x=>x.status==='ACCEPTED'&&((x.a===u.id&&x.b===v.id)||(x.a===v.id&&x.b===u.id)));
   if(!f) return res.status(403).json({error:'You must be friends to use personalized nicknames.'});
   u.nicknames ||= {}; const n=cleanText(req.body.nickname||'').slice(0,40); if(n)u.nicknames[v.id]=n;else delete u.nicknames[v.id]; save(); res.json({nickname:n});
 });
-app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);u.nicknames ||= {};delete u.nicknames[req.params.id];save();res.json({ok:true});});
+app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});u.nicknames ||= {};delete u.nicknames[req.params.id];save();res.json({ok:true});});
 
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
