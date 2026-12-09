@@ -1,11 +1,17 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const app=fs.readFileSync("public/app.js","utf8");
-assert.ok(app.includes('const merged=useIncremental\n    ?new Map(previousMessages)\n    :new Map(incoming.map(message=>[String(message.id),message]));'),"incremental room sync must merge changes into the already-loaded message set");
+const server=fs.readFileSync("server.js","utf8");
+const db=fs.readFileSync("db.js","utf8");
+assert.ok(app.includes("const merged=useIncremental")&&app.includes("?new Map(previousMessages)")&&app.includes(":new Map(incoming.map(message=>[String(message.id),message]))"),"incremental room sync must merge changes into the already-loaded message set");
 assert.ok(app.includes('merged.set(key,{...(merged.get(key)||{}),...changedMessage});'),"updated room messages must replace cached copies by ID");
 assert.ok(app.includes('if(changedMessage.deleted||changedMessage.expiresAt&&Number(changedMessage.expiresAt)<=Date.now())merged.delete(key);'),"deleted and expired room messages must be removed from the local cache");
 assert.ok(app.includes('const cachedMeta=await mcReadRoomMeta(requestedRoom);'),"routine sync must read only the room cursor metadata, not scan every cached message");
 assert.ok(app.includes('mcPersistRoomMessage(message).catch(()=>{});'),"live room arrivals must be persisted locally");
 assert.ok(app.includes('mcReadCachedOlderRoomMessages(roomId,cursor.oldestId,CHAT_HISTORY_PAGE_SIZE)'),"older pages should be served from the local cache before requesting the server");
 assert.ok(app.includes('?{...liveMessage,...serverMessage,read:!!(serverMessage.read||liveMessage.read),deleted:!!(serverMessage.deleted||liveMessage.deleted)}'),"DM history must override stale cache while preserving read/deleted flags");
+assert.ok(server.includes("(updated_at,id)>($2::timestamptz,$3::text)"),"room recovery must query only rows newer than the saved update cursor");
+assert.ok(server.includes("updated_at::text AS updated_at_text"),"incremental responses must return a stable update cursor");
+assert.ok(db.includes("ALTER TABLE room_messages ADD COLUMN IF NOT EXISTS updated_at"),"existing databases must receive the message update timestamp");
+assert.ok(db.includes("room_messages_touch_updated_at"),"message edits and reactions must advance the update timestamp");
 console.log("Incremental room sync, persistent history and DM reconciliation checks passed.");
