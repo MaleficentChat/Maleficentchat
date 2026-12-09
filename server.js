@@ -1738,17 +1738,6 @@ function visibleRoomOnlineCount(roomId){
   }
   return visibleUsers.size;
 }
-function roomCapacityAvailable(user,room){
-  if(!user||!room)return false;
-  if(roomOwnerOrGlobal(user,room)||roomRoleLevel(roomRole(room.id,user.id))>0)return true;
-  const limit=Number(room.limit??room.room_limit??100);
-  if(!Number.isInteger(limit)||limit<1)return false;
-  const members=new Set();
-  for(const member of db.users||[])if(member.online&&String(member.roomId||"")===String(room.id)&&member.id!=null)members.add(String(member.id));
-  for(const socket of io.sockets.sockets.values())if(String(socket.data?.roomId||"")===String(room.id)&&socket.data?.userId!=null)members.add(String(socket.data.userId));
-  if(members.has(String(user.id)))return true;
-  return members.size<limit;
-}
 function reserveRoomSlowMode(user,room){
   const seconds=Math.max(0,Number(room?.slowMode??room?.slow_mode??0));
   if(!Number.isFinite(seconds)||seconds<=0||hasRank(user,"MOD")||roomOwnerOrGlobal(user,room)||roomRoleLevel(room.id,user.id)>0)return {ok:true};
@@ -2708,7 +2697,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
   const canSeeRoomPins=["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank));
-   const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
+   const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
   const rooms=allRooms.filter(room=>{
@@ -2788,12 +2777,11 @@ async function createRoomHandler(req,res){
   }
   const name=cleanText(req.body.name).trim().slice(0,50);
   const rankRequired=rankSystem.normalize(req.body.rankRequired||"MEMBER");
-  const limit=Number(req.body.limit??100),slowMode=Number(req.body.slowMode??0);
+  const slowMode=Number(req.body.slowMode??0);
   // Room age restrictions have been retired. Every room is open to all ages.
   const minAge=0,maxAge=120;
   if(!name)return rejectRoomCreation(400,"Room name is required.");
   if(!ranks.includes(rankRequired))return rejectRoomCreation(400,"Choose a valid minimum rank for this room.");
-  if(!Number.isInteger(limit)||limit<2||limit>500)return rejectRoomCreation(400,"Member limit must be between 2 and 500.");
   if(!Number.isInteger(slowMode)||slowMode<0||slowMode>3600)return rejectRoomCreation(400,"Slow mode must be between 0 and 3600 seconds.");
   if(req.body.public!==undefined&&typeof req.body.public!=="boolean"&&!["true","false"].includes(String(req.body.public)))return rejectRoomCreation(400,"Room visibility must be public or private.");
   if(req.body.friendsOnly!==undefined&&typeof req.body.friendsOnly!=="boolean"&&!["true","false"].includes(String(req.body.friendsOnly)))return rejectRoomCreation(400,"Friends-only access must be true or false.");
@@ -2804,8 +2792,8 @@ async function createRoomHandler(req,res){
   const password=roomPassword?await bcrypt.hash(roomPassword,10):null;
   try{
     const roomCode=!roomIsPublic?generateRoomCode():null;
-    const q=await pool.query(`INSERT INTO rooms(name,created_by,icon,description,category,is_public,password_hash,rank_required,room_limit,slow_mode,banner,invite_token,is_default,min_age,max_age,room_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,$13,$14,$15) RETURNING *, (SELECT username FROM users WHERE id=created_by) AS creator`,[name,Number(u.id),req.body.icon||"💬",cleanText(req.body.description).slice(0,300),cleanText(req.body.category).slice(0,40)||"Community",roomIsPublic,password,rankRequired,limit,slowMode,(req.file?"/uploads/"+req.file.filename:(req.body.banner||"")),crypto.randomBytes(12).toString("hex"),minAge,maxAge,roomCode]);
-    const r=q.rows[0]; const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:String(r.created_by),banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||u.username,isDefault:false,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:roomFriendsOnly,roomCode:r.room_code?formatRoomCode(r.room_code):null};
+    const q=await pool.query(`INSERT INTO rooms(name,created_by,icon,description,category,is_public,password_hash,rank_required,slow_mode,banner,invite_token,is_default,min_age,max_age,room_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,false,$12,$13,$14) RETURNING *, (SELECT username FROM users WHERE id=created_by) AS creator`,[name,Number(u.id),req.body.icon||"💬",cleanText(req.body.description).slice(0,300),cleanText(req.body.category).slice(0,40)||"Community",roomIsPublic,password,rankRequired,slowMode,(req.file?"/uploads/"+req.file.filename:(req.body.banner||"")),crypto.randomBytes(12).toString("hex"),minAge,maxAge,roomCode]);
+    const r=q.rows[0]; const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:String(r.created_by),banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||u.username,isDefault:false,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:roomFriendsOnly,roomCode:r.room_code?formatRoomCode(r.room_code):null};
     db.settings ||= {};db.settings.room_access ||= {};db.settings.room_access[String(room.id)]={friendsOnly:room.friendsOnly};
     db.rooms.push(room); db.settings ||= {}; db.settings.room_staff ||= {}; db.settings.room_staff[String(room.id)] ||= {}; db.settings.room_staff[String(room.id)][String(u.id)]="ROOM_OWNER"; save(); log(u,"ROOM_CREATE",room.name); io.emit('rooms_updated'); res.status(201).json({room:{...room,passwordHash:undefined,inviteToken:undefined}});
   }catch(e){if(req.file)await discardUploadedMedia(req.file);if(e.code==='23505')return res.status(409).json({error:'A room with that name already exists.'});console.error(e);res.status(500).json({error:'Could not create room.'});}
@@ -2829,28 +2817,28 @@ app.post("/api/rooms/code/resolve",auth,(req,res)=>{
   if(!room)return res.status(404).json({error:"No private room matches that code."});
   const inviteToken=makeRoomInviteToken(room);
   if(!roomJoinPolicyAllowed(actor,room,{inviteToken}))return res.status(403).json({error:"This room exists, but your account does not meet its access requirements."});
-  if(!roomCapacityAvailable(actor,room))return res.status(403).json({error:"This room has reached its member limit."});
+  
   // A numeric room code is exchanged server-side for a user-bound join token.
   // The code itself is never reused as a session credential or exposed in the room list.
   const joinToken=makeRoomJoinToken(actor.id,room);
-  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),limit:Number(room.limit||room.room_limit||100),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:0,maxAge:120,friendsOnly:roomFriendsOnly(room),roomTheme:String(db.settings?.room_themes?.[String(room.id)]||"obsidian"),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)},joinToken});
+  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:0,maxAge:120,friendsOnly:roomFriendsOnly(room),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)},joinToken});
 });
 app.post("/api/rooms/invites/resolve",auth,(req,res)=>{
   const actor=current(req),roomId=String(req.body?.roomId||""),inviteToken=String(req.body?.inviteToken||"");
   const room=db.rooms.find(item=>String(item.id)===roomId&&roomIsPrivate(item));
   if(!room||!verifyRoomInviteToken(inviteToken,room))return res.status(404).json({error:"That room invitation is invalid or expired."});
   if(!roomJoinPolicyAllowed(actor,room,{inviteToken}))return res.status(403).json({error:"Your account does not meet this room's access requirements."});
-  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),limit:Number(room.limit||room.room_limit||100),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:Number(room.minAge??room.min_age??0),maxAge:Number(room.maxAge??room.max_age??120),friendsOnly:roomFriendsOnly(room),roomTheme:String(room.roomTheme||"obsidian"),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)}});
+  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:Number(room.minAge??room.min_age??0),maxAge:Number(room.maxAge??room.max_age??120),friendsOnly:roomFriendsOnly(room),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)}});
 });
 
 function roomStaffStore(){ db.settings ||= {}; db.settings.room_staff ||= {}; db.settings.room_mutes ||= {}; db.settings.room_blocks ||= {}; db.settings.room_kicks ||= {}; return db.settings; }
 function roomRole(roomId,userId){return roomStaffStore().room_staff[String(roomId)]?.[String(userId)]||"USER";}
 function roomRoleLevel(role){return ({USER:0,ROOM_MODERATOR:1,ROOM_ADMIN:2,ROOM_OWNER:3})[String(role||"USER").toUpperCase()]||0;}
 const ROOM_ROLE_PERMISSION_DEFAULTS={
-  ROOM_MODERATOR:{mute:true,kick:false,block:false,delete_messages:true,clear_room:false,edit_rules:false,manage_staff:false,assign_ranks:false,edit_room:false},
-  ROOM_ADMIN:{mute:true,kick:true,block:true,delete_messages:true,clear_room:true,edit_rules:false,manage_staff:false,assign_ranks:false,edit_room:true}
+  ROOM_MODERATOR:{mute:true,kick:false,block:false,delete_messages:true,clear_room:false,manage_staff:false,assign_ranks:false,edit_room:false},
+  ROOM_ADMIN:{mute:true,kick:true,block:true,delete_messages:true,clear_room:true,manage_staff:false,assign_ranks:false,edit_room:true}
 };
-const ROOM_ROLE_PERMISSION_KEYS=["mute","kick","block","delete_messages","clear_room","edit_rules","manage_staff","assign_ranks"];
+const ROOM_ROLE_PERMISSION_KEYS=["mute","kick","block","delete_messages","clear_room","manage_staff","assign_ranks"];
 function roomRoleCan(roomId,userId,permission){
   const role=roomRole(roomId,userId);
   if(role==="ROOM_OWNER")return true;
@@ -2982,7 +2970,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
   const canEditThisRoom=roomOwnerOrGlobal(u,r)||roomRoleCan(r.id,u.id,"edit_room")||featureGrantAllowed(u,"edit_rooms")||featureGrantAllowed(u,"edit_room");
   if(!canEditThisRoom)return res.status(403).json({error:"Room editing is available to this room's owner, room admins, and globally authorized staff."});
   const roomBefore={...r};
-  const fields={}; for(const k of ["name","icon","description","category","rankRequired","limit","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
+  const fields={}; for(const k of ["name","icon","description","category","rankRequired","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
   if(req.body.ageCriteria!==undefined){
     const criteria=String(req.body.ageCriteria||"").toLowerCase();
     const ageRanges={teen:[0,19],adult:[20,120],global:[0,120]};
@@ -2994,7 +2982,6 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     fields.rankRequired=rankSystem.normalize(fields.rankRequired||"MEMBER");
     if(!ranks.includes(fields.rankRequired))return res.status(400).json({error:"Choose a valid current rank for this room."});
   }
-  if(fields.limit!==undefined){fields.limit=Number(fields.limit);if(!Number.isInteger(fields.limit)||fields.limit<2||fields.limit>500)return res.status(400).json({error:"Member limit must be between 2 and 500."});}
   if(fields.slowMode!==undefined){fields.slowMode=Number(fields.slowMode);if(!Number.isInteger(fields.slowMode)||fields.slowMode<0||fields.slowMode>3600)return res.status(400).json({error:"Slow mode must be between 0 and 3600 seconds."});}
   if(fields.public!==undefined&&typeof fields.public!=="boolean")return res.status(400).json({error:"Room visibility must be public or private."});
   if(req.body.friendsOnly!==undefined&&typeof req.body.friendsOnly!=="boolean")return res.status(400).json({error:"Friends-only access must be true or false."});
@@ -3004,9 +2991,9 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     r.friendsOnly=req.body.friendsOnly===true;save();
   }
   if(req.body.password!==undefined){const roomPassword=String(req.body.password||"");if(Buffer.byteLength(roomPassword,"utf8")>72)return res.status(400).json({error:"Room passwords must be no more than 72 bytes."});fields.passwordHash=roomPassword?await bcrypt.hash(roomPassword,10):null;}
-  const sets=[],vals=[]; const map={name:"name",icon:"icon",description:"description",category:"category",rankRequired:"rank_required",limit:"room_limit",slowMode:"slow_mode",banner:"banner",public:"is_public",passwordHash:"password_hash",minAge:"min_age",maxAge:"max_age"};
+  const sets=[],vals=[]; const map={name:"name",icon:"icon",description:"description",category:"category",rankRequired:"rank_required",slowMode:"slow_mode",banner:"banner",public:"is_public",passwordHash:"password_hash",minAge:"min_age",maxAge:"max_age"};
   for(const [k,v] of Object.entries(fields)){sets.push(`${map[k]}=$${vals.length+1}`);vals.push(k==="rankRequired"?String(v).toUpperCase():v);}
-  if(sets.length){vals.push(Number(r.id));const q=await pool.query(`UPDATE rooms SET ${sets.join(",")} WHERE id=$${vals.length} RETURNING *`,vals);if(!q.rowCount)return res.status(404).json({error:"Room was not found while saving changes."});const x=q.rows[0];Object.assign(r,{name:x.name,icon:x.icon,description:x.description,category:x.category,rankRequired:x.rank_required,limit:x.room_limit,slowMode:x.slow_mode,banner:x.banner,public:x.is_public,passwordHash:x.password_hash,minAge:Number(x.min_age??0),maxAge:Number(x.max_age??120)});}
+  if(sets.length){vals.push(Number(r.id));const q=await pool.query(`UPDATE rooms SET ${sets.join(",")} WHERE id=$${vals.length} RETURNING *`,vals);if(!q.rowCount)return res.status(404).json({error:"Room was not found while saving changes."});const x=q.rows[0];Object.assign(r,{name:x.name,icon:x.icon,description:x.description,category:x.category,rankRequired:x.rank_required,slowMode:x.slow_mode,banner:x.banner,public:x.is_public,passwordHash:x.password_hash,minAge:Number(x.min_age??0),maxAge:Number(x.max_age??120)});}
   save();
   // Revalidate signed access after privacy, password, rank, or friend rules change.
   evictRoomSocketsWithoutAccess(r);
@@ -3119,9 +3106,9 @@ app.post(
     // Global staff may inspect and enter any room; room-local blocks and kicks
     // apply to members, not to the site's staff accounts.
     const blocked=isStaffAccount?null:roomState.room_blocks[roomKey]?.[uid];
-    if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room rules").slice(0,240)});
+    if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room moderation").slice(0,240)});
     const kicked=isStaffAccount?null:roomState.room_kicks[roomKey]?.[uid];
-    if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room rules").slice(0,240)});
+    if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
     if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
@@ -3149,7 +3136,7 @@ app.post(
     if(!isStaffAccount&&!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken})){
       return res.status(403).json({error:"This room is private or your current account does not meet its access rules."});
     }
-    if(!isStaffAccount&&!existingJoinToken&&!roomCapacityAvailable(u,r))return res.status(403).json({error:"This room has reached its member limit."});
+    
 
     if(!isStaffAccount&&r.passwordHash){
       const attemptKey=String(u.id)+":"+String(r.id);
@@ -3333,12 +3320,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r))return res.status(403).json({error:"Join this room before sending messages."});
   const roomSettings=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
   const roomBlock=roomSettings.room_blocks[roomKey]?.[uid];
-  if(roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room rules").slice(0,240)});
+  if(roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room moderation").slice(0,240)});
   const roomKick=roomSettings.room_kicks[roomKey]?.[uid];
-  if(roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room rules").slice(0,240)});
+  if(roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room moderation").slice(0,240)});
   if(roomKick&&Number(roomKick.until)<=Date.now())delete roomSettings.room_kicks[roomKey][uid];
   const roomMute=roomSettings.room_mutes[roomKey]?.[uid];
-  if(roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room rules").slice(0,240)});
+  if(roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room moderation").slice(0,240)});
   if(roomMute&&Number(roomMute.until)<=Date.now())delete roomSettings.room_mutes[roomKey][uid];
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
@@ -8071,7 +8058,7 @@ io.on(
       // policy aligned so it cannot immediately evict a valid staff room join.
       const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
       if(!isStaffAccount&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
-      if(!isStaffAccount&&!roomCapacityAvailable(u,r)){ack({ok:false,error:"This room has reached its member limit."});socket.emit("room-error",{roomId:String(roomId),error:"This room has reached its member limit."});return;}
+      
       if(u.banned===true){ack({ok:false,error:"This account cannot join rooms."});return;}
       if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
       for(const room of socket.rooms){

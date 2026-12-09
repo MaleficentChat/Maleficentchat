@@ -97,7 +97,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
       is_public BOOLEAN DEFAULT true,
       password_hash TEXT,
       rank_required TEXT DEFAULT 'MEMBER',
-      room_limit INT DEFAULT 100,
       slow_mode INT DEFAULT 0,
       announcement TEXT DEFAULT '',
       banner TEXT DEFAULT '',
@@ -111,7 +110,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT true;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS password_hash TEXT;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS rank_required TEXT DEFAULT 'MEMBER';
-    ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_limit INT DEFAULT 100;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS slow_mode INT DEFAULT 0;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS announcement TEXT DEFAULT '';
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS banner TEXT DEFAULT '';
@@ -532,7 +530,7 @@ async function loadState(defaultState) {
     id:String(r.id), name:r.name, icon:r.icon||"💬", description:r.description||"", category:r.category||"Community", isDefault:!!r.is_default,
     minAge:Number(r.min_age??0), maxAge:Number(r.max_age??120),
     public:r.is_public!==false, passwordHash:r.password_hash||null, rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),
-    limit:Number(r.room_limit||100), slowMode:Number(r.slow_mode||0), announcement:r.announcement||"", announcements:announcementsByRoom.get(String(r.id))||[], ownerId:r.created_by?String(r.created_by):null,
+    slowMode:Number(r.slow_mode||0), announcement:r.announcement||"", announcements:announcementsByRoom.get(String(r.id))||[], ownerId:r.created_by?String(r.created_by):null,
     banner:r.banner||"", inviteToken:r.invite_token||""
   }));
 
