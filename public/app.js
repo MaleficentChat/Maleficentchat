@@ -2878,7 +2878,7 @@ function canFeature(key){
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
   const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const roomOwnedFeature={
-    edit_room:["ROOM_OWNER","ROOM_ADMIN"].includes(roomRole),
+    edit_room:["ROOM_OWNER","ROOM_ADMIN"].includes(roomRole)&&hasRoomRankGrant("room_edit_own"),
     edit_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
     delete_room:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
     delete_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
