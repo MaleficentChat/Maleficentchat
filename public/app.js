@@ -4296,16 +4296,16 @@ function messageHTML(message) {
         }
         <div class="msg-actions">
           <div class="message-actions-menu hidden" id="message-menu-${esc(message.id)}" role="menu" aria-label="Message actions">
-            <button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>
+            ${rankSystem.normalize(state.user?.rank)!=="MEMBER" ? `<button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>` : ""}
             <button class="message-menu-item" role="menuitem" onclick="hideMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">◉</span><span><b>Hide</b><small>Hide from my screen</small></span></button>
-            ${canFeature("delete_message") || (String(message.userId) === String(state.user?.id) && canFeature("delete_own_messages"))
+            ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && (canFeature("delete_message") || (String(message.userId) === String(state.user?.id) && canFeature("delete_own_messages")))
               ? `<button class="message-menu-item danger" role="menuitem" onclick="deleteMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">×</span><span><b>Delete</b><small>Remove this message</small></span></button>`
               : canFeature("report_message") ? `<button class="message-menu-item" role="menuitem" onclick="reportMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">!</span><span><b>Report</b><small>Report this content</small></span></button>` : ""}
             <div class="message-more-wrap">
               <button class="message-menu-item message-more-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
               <div class="message-more-submenu hidden" id="message-more-${esc(message.id)}" role="menu" aria-label="More message options">
-                ${String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
-                ${message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
+                ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
+                ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
                 ${canFeature("pin_message") ? `<button class="message-menu-item" role="menuitem" onclick="pinMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">⌖</span><span><b>${message.pinned ? "Unpin" : "Pin"}</b></span></button>` : ""}
               </div>
             </div>
@@ -6659,7 +6659,7 @@ async function openProfileActionDrawer(user,data={}){
   let staffPointInfo=null;
   if(isSelf||actorIsStaff){try{staffPointInfo=await api('/api/staff-points/'+encodeURIComponent(user.id));}catch{}}
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button><div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditStaffPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
