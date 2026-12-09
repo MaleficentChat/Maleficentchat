@@ -88,6 +88,11 @@ assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-use
 assert.match(server,/if\(!featureGrantAllowed\(u,"block_users"\)\)/,"block and unblock endpoints must enforce the central block grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"friend_requests"\)\)/,"friend request endpoints must enforce the central request grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"manage_friends"\)/,"friend-management endpoints must enforce the central management grant");
+assert.match(server,/api\/daily\/status[\s\S]{0,180}featureGrantAllowed\(current\(req\),"daily_rewards"\)/,"daily reward status must enforce the central daily-rewards grant");
+assert.match(server,/api\/daily\/claim[\s\S]{0,180}featureGrantAllowed\(u,"daily_rewards"\)/,"daily reward claims must enforce the central daily-rewards grant");
+assert.match(server,/api\/wallet[\s\S]{0,180}featureGrantAllowed\(u,"gold_wallet"\)/,"wallet access must enforce the central wallet grant");
+assert.match(server,/api\/gold\/history[\s\S]{0,180}featureGrantAllowed\(u,"gold_transaction_history"\)/,"gold history must enforce the central history grant");
+assert.match(server,/api\/gifs\/search[\s\S]{0,180}featureGrantAllowed\(current\(req\),"gif_search"\)/,"GIF search must enforce the central GIF-search grant");
 assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
 assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
