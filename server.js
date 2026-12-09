@@ -436,6 +436,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "room_moderate",
   "room_delete_messages",
     "manage_room_staff",
+  "bypass_room_restrictions",
   "room_edit_own",
   "room_announcement",
   "chat_aurora_announcements",
@@ -911,16 +912,16 @@ function verifyRoomInviteToken(token,room){
     return data.room===String(room.id)&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+7*86400+60;
   }catch{return false;}
 }
-function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false}={}){
+function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false,bypassRestrictions=false}={}){
   if(!user||!room||user.banned===true||Number(user.kickedUntil)>Date.now())return false;
   const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(room.name||"").trim());
   const state=roomStaffStore(),roomKey=String(room.id),userKey=String(user.id);
-  if(state.room_blocks[roomKey]?.[userKey])return false;
+  if(!bypassRestrictions&&state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
-  if(roomKick&&Number(roomKick.until)>Date.now())return false;
+  if(!bypassRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return false;
   if(!featureGrantAllowed(user,"join_rooms"))return false;
-  if(!roomRankCanEnter(user,room))return false;
-  if(!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
+  if(!bypassRestrictions&&!roomRankCanEnter(user,room))return false;
+  if(!bypassRestrictions&&!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
   if(roomOwnerOrGlobal(user,room)||roomRole(room.id,user.id)!=="USER")return true;
   return existingJoinToken||verifyRoomInviteToken(inviteToken,room);
@@ -950,7 +951,7 @@ function verifyRoomJoinToken(token,userId,room){
     const accessMatches=data.access===currentAccess||(!roomIsPrivate(room)&&data.access===legacyAccess);
     if(data.sub!==String(userId)||data.room!==String(room.id)||data.exp<Math.floor(Date.now()/1000)||!accessMatches)return false;
     const user=db.users.find(x=>String(x.id)===String(userId));
-    return roomJoinPolicyAllowed(user,room,{existingJoinToken:true});
+    return roomJoinPolicyAllowed(user,room,{existingJoinToken:true,bypassRestrictions:featureGrantAllowed(user,"bypass_room_restrictions")});
   }catch{return false;}
 }
 function tokenClaimsFromRequest(req){
@@ -2615,9 +2616,8 @@ app.get("/api/rooms",auth,async(req,res)=>{
 });
 
 function roomAgeAllowed(user,room){
-  const staff=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
-  // Staff may enter any room; the age-appropriate shortcut still routes them to Teen Chat.
-  if(staff)return true;
+  // Room-age exceptions are explicitly granted, never inferred from global rank.
+  if(featureGrantAllowed(user,"bypass_room_restrictions"))return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
@@ -3000,15 +3000,15 @@ app.post(
       });
     }
     if(!roomAgeAllowed(u,r)){
-      return res.status(403).json({error:"This chat is restricted to the age group assigned to your account. Staff accounts must use Teen Chat."});
+      return res.status(403).json({error:"This chat is restricted to the age group assigned to your account."});
     }
-    const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
+    const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
     const roomState=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
     // Global staff may inspect and enter any room; room-local blocks and kicks
     // apply to members, not to the site's staff accounts.
-    const blocked=isStaffAccount?null:roomState.room_blocks[roomKey]?.[uid];
+    const blocked=bypassRoomRestrictions?null:roomState.room_blocks[roomKey]?.[uid];
     if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room moderation").slice(0,240)});
-    const kicked=isStaffAccount?null:roomState.room_kicks[roomKey]?.[uid];
+    const kicked=bypassRoomRestrictions?null:roomState.room_kicks[roomKey]?.[uid];
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
@@ -3026,20 +3026,20 @@ app.post(
  
     const userRank=rankSystem.normalize(u.rank);
     const requiredRank=rankSystem.normalize(r.rankRequired||"MEMBER");
-    if(!isAgeRoom && !isStaffAccount && !roomRankCanEnter(u,r)){
+    if(!isAgeRoom && !bypassRoomRestrictions && !roomRankCanEnter(u,r)){
       return res.status(403).json({error:`This room requires ${requiredRank.replaceAll("_"," ")} rank or higher.`});
     }
-    if(!isAgeRoom && !isStaffAccount && roomFriendsOnly(r)&&!areAcceptedFriends(u,db.users.find(x=>String(x.id)===String(r.ownerId||r.created_by)))){
+    if(!isAgeRoom && !bypassRoomRestrictions && roomFriendsOnly(r)&&!areAcceptedFriends(u,db.users.find(x=>String(x.id)===String(r.ownerId||r.created_by)))){
       return res.status(403).json({error:"This room is for the room owner's accepted friends only."});
     }
 
     const existingJoinToken=verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r)||verifyRoomJoinToken(req.body?.joinToken,u.id,r);
-    if(!isStaffAccount&&!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken})){
+    if(!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken,bypassRestrictions:bypassRoomRestrictions})){
       return res.status(403).json({error:"This room is private or your current account does not meet its access rules."});
     }
     
 
-    if(!isStaffAccount&&r.passwordHash){
+    if(r.passwordHash&&!featureGrantAllowed(u,"bypass_room_lock")){
       const attemptKey=String(u.id)+":"+String(r.id);
       const now=Date.now();
       const state=roomPasswordAttemptWindows.get(attemptKey)||{failures:[],blockedUntil:0};
@@ -7706,11 +7706,10 @@ io.on(
       const networkDecision=await networkAccessDecision(socket.request,u);
       if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason});socket.emit("room-error",{error:networkDecision.reason});socket.disconnect(true);return;}
       if(!verifyRoomJoinToken(joinRequest?.joinToken,u.id,r)){ack({ok:false,error:"Join this room through the room access flow first."});socket.emit("room-error",{error:"Join this room through the room access flow first."});return;}
-      // Staff are exempt from age, rank, and room-capacity restrictions. The HTTP
-      // join route already grants this access; keep the Socket.IO subscription
-      // policy aligned so it cannot immediately evict a valid staff room join.
-      const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
-      if(!isStaffAccount&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
+      // Socket.IO must enforce the same configured room restrictions as HTTP.
+      const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
+      if(!roomAgeAllowed(u,r)){ack({ok:false,error:"This room is restricted to the age group assigned to your account."});socket.emit("room-error",{error:"This room is restricted to the age group assigned to your account."});return;}
+      if(!bypassRoomRestrictions&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
       
       if(u.banned===true){ack({ok:false,error:"This account cannot join rooms."});return;}
       if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
