@@ -3321,7 +3321,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&!hasFeature(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
-  if(req.file&&/^audio\\//i.test(String(req.file.mimetype||""))&&!hasFeature(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
+  if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!hasFeature(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
   if(req.file&&isUserFeatureBlocked(u,"chat_file_upload"))return res.status(403).json({error:"Sending image/audio attachments has been disabled for your account by staff."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
   const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
