@@ -5557,6 +5557,7 @@ function renderUserProfileModal(user,data={}){
     .catch(error=>{toast(error?.message||"Could not open this profile.");});
 }
 async function friend(id) {
+  if(!canFeature("friend_requests")){toast("Friend requests are not available for your rank.");return;}
   try {
     await api(
       `/api/friends/${id}/request`,
@@ -5572,6 +5573,7 @@ async function friend(id) {
 }
 
 async function block(id) {
+  if(!canFeature("block_users")){toast("Blocking users is not available for your rank.");return;}
   try {
     await api(
       `/api/users/${id}/block`,
@@ -6665,7 +6667,8 @@ async function openProfileActionDrawer(user,data={}){
   const friendIds=new Set(friendship.friends.map(x=>String(x.id)));
   const incomingIds=new Set(friendship.incoming.map(x=>String(x.id)));
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
-  const friendAction=friendIds.has(id)?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':incomingIds.has(id)?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':outgoingIds.has(id)?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>';
+  const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
+  const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
      ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
@@ -6725,8 +6728,9 @@ async function roomRankModal(user){
   mcGetById('saveRoomRank').onclick=async()=>{try{const role=mcGetById('roomRankChoice').value;await api(`/api/rooms/${encodeURIComponent(room.id)}/staff/${encodeURIComponent(user.id)}`,{method:'PUT',body:JSON.stringify({role})});closeModal();toast('Room rank updated.');await loadRooms();}catch(e){toast(e.message)}};
 }
 async function showBlockedUsers(){
+  if(!canFeature("block_users")){toast("Blocked-user management is not available for your rank.");return;}
   try{const r=await api('/api/users/blocked'); modal(`<h2>🚫 Blocked users</h2><div class="stack">${(r.users||[]).map(u=>`<div class="card blocked-user-row">${avatar(u)}<div><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></div><button class="mini" onclick="unblockFromList('${esc(u.id)}')">Unblock</button></div>`).join('')||'<p class="muted">You have not blocked anyone.</p>'}</div>`);}catch(e){toast(e.message)}}
-async function unblockFromList(id){try{await api(`/api/users/${id}/block`,{method:'DELETE'});showBlockedUsers();toast('User unblocked.')}catch(e){toast(e.message)}}
+async function unblockFromList(id){if(!canFeature("block_users")){toast("Blocking users is not available for your rank.");return;}try{await api(`/api/users/${id}/block`,{method:'DELETE'});showBlockedUsers();toast('User unblocked.')}catch(e){toast(e.message)}}
 
 function countryFlagFor(country){
   const key=String(country||'').trim().toLowerCase();
