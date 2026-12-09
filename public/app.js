@@ -2860,13 +2860,6 @@ function avatar(u, cls = "avatar") {
   `;
 }
 
-function can(requiredRank) {
-  if (!state.user) return false;
-  const userRank=rankSystem.normalize(state.user.rank);
-  const neededRank=rankSystem.normalize(requiredRank);
-  return (rankOrder[userRank] ?? -1) >= (rankOrder[neededRank] ?? 999);
-}
-
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
   const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
