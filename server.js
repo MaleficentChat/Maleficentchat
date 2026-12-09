@@ -3232,10 +3232,8 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
     const messages=rows.map(row=>{
       const m=row.data;
       if(!m||typeof m!=="object")return null;
-      const expired=!!(m.expiresAt&&Number(m.expiresAt)<=Date.now());
-      // Send only a minimal tombstone for removed content. Never expose the
-      // deleted text/snapshot or expired attachment payload during recovery.
-      if(m.deleted||expired)return {id:String(m.id),roomId:String(room.id),deleted:!!m.deleted,expiresAt:m.expiresAt||null,time:Number(m.time||0),updatedAt:row.updated_at_text};
+      // Deleted messages are returned as minimal tombstones during cache recovery.
+      if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true,time:Number(m.time||0),updatedAt:row.updated_at_text};
       return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
@@ -3265,7 +3263,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
     const m=row.data;
     if(!m||typeof m!=="object")return null;
     return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
-  }).filter(m=>m&&(!m.expiresAt||Number(m.expiresAt)>now)&&!m.deleted);
+  }).filter(m=>m&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
 });
@@ -3295,7 +3293,7 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
   if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
   const {rows}=await pool.query("SELECT data FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1",[Number(req.params.id),String(req.params.messageId)]);
   const message=rows[0]?.data;
-  if(!message||message.deleted||message.expiresAt&&Number(message.expiresAt)<=Date.now())return res.status(404).json({error:"Original message is no longer available."});
+  if(!message||message.deleted)return res.status(404).json({error:"Original message is no longer available."});
   res.json({message:{...message,avatar:message.avatar||(db.users.find(user=>String(user.id)===String(message.userId))?.avatar||""),roomRank:roomRole(room.id,message.userId)}});
 });
 
@@ -3816,7 +3814,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     effectId:requestedEffectId||undefined,
     attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:reelAttachment,
     replyTo:req.body.replyTo||null,forwardedFrom:req.body.forwardedFrom||null,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
-  const expiresIn=Number(req.body.expiresIn||0); if(expiresIn>0)m.expiresAt=Date.now()+Math.min(expiresIn,7*86400000);
 
   // The database insert is the delivery guarantee. Update the in-memory index and
   // broadcast immediately, then acknowledge the sender before optional work.
@@ -8310,7 +8307,7 @@ app.get('/api/features',(req,res)=>{
 
 app.get('/api/settings',auth,(req,res)=>{
   ensureUserSchema(current(req));
-  res.json({settings:current(req).settings,status:current(req).status,statusText:current(req).statusText});
+  res.json({settings:current(req).settings,status:current(req).status});
 });
 
 app.put('/api/settings',auth,(req,res)=>{
@@ -8323,8 +8320,7 @@ app.put('/api/settings',auth,(req,res)=>{
   for(const k of allowed) if(req.body[k]!==undefined) u.settings[k]=req.body[k];
   if(req.body.theme!==undefined){ u.theme=String(req.body.theme); u.settings.theme=u.theme; }
   if(req.body.status && ['online','offline','away','busy','invisible'].includes(req.body.status)) u.status=req.body.status;
-  if(req.body.statusText!==undefined) u.statusText=cleanText(req.body.statusText).slice(0,120);
-  save(); io.emit('presence'); res.json({ok:true,settings:u.settings,status:u.status,statusText:u.statusText});
+  save(); io.emit('presence'); res.json({ok:true,settings:u.settings,status:u.status});
 });
 
 
