@@ -288,8 +288,40 @@ function uploadWithProgress(url,options={}){
 const mcInflightGetRequests = new Map();
 const mcPanelReadCache = new Map();
 const mcPanelReadTtl = 45000;
+const mcPanelPersistentTtl = 10 * 60 * 1000;
+const mcPanelPersistentStorageKey = "mc_panel_cache_v1";
 function mcPanelCacheKey(url,headers){return String(url)+"|"+JSON.stringify(Object.entries(headers).sort(([a],[b])=>a.localeCompare(b)));}
-function mcInvalidatePanelReadCache(){mcPanelReadCache.clear();}
+function mcPanelHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function mcPanelPersistentKey(url,token){return mcPanelHash(String(token||"guest"))+"|"+String(url);}
+function mcPanelCanPersist(url){
+  // Persist only low-sensitivity reference content. Never persist DMs, wallet,
+  // notifications, account settings, sessions, staff dashboards or moderation data.
+  return /^\/api\/(?:community-rules|shop|name-stickers|leaderboard)(?:[/?#]|$)/.test(String(url));
+}
+function mcReadPersistentPanelCache(key){
+  try{
+    const store=JSON.parse(localStorage.getItem(mcPanelPersistentStorageKey)||"{}");
+    const entry=store[key];
+    if(!entry||Date.now()-entry.at>mcPanelPersistentTtl){if(entry){delete store[key];localStorage.setItem(mcPanelPersistentStorageKey,JSON.stringify(store));}return null;}
+    return entry;
+  }catch{return null;}
+}
+function mcWritePersistentPanelCache(key,body){
+  try{
+    const store=JSON.parse(localStorage.getItem(mcPanelPersistentStorageKey)||"{}");
+    store[key]={at:Date.now(),body};
+    const entries=Object.entries(store).sort((a,b)=>b[1].at-a[1].at).slice(0,12);
+    const compact=Object.fromEntries(entries);
+    let serialized=JSON.stringify(compact);
+    // Keep browser storage bounded; large responses remain memory-cached only.
+    if(serialized.length>900000)return;
+    localStorage.setItem(mcPanelPersistentStorageKey,serialized);
+  }catch{}
+}
+function mcInvalidatePanelReadCache(){
+  mcPanelReadCache.clear();
+  try{localStorage.removeItem(mcPanelPersistentStorageKey);}catch{}
+}
 
 async function api(url, opt = {}) {
   const headers = { ...(opt.headers || {}) };
@@ -356,6 +388,12 @@ async function api(url, opt = {}) {
     const panelRead=/^\/api\/(?:dm\/conversations|private-nicknames|friends|notifications|staff\/dashboard|staff\/unread-count|community-rules|shop|name-stickers|leaderboard|wallet|settings|security\/sessions)(?:[/?#]|$)/.test(String(url));
     const cached=panelRead?mcPanelReadCache.get(requestKey):null;
     if(cached&&Date.now()-cached.at<mcPanelReadTtl){return JSON.parse(JSON.stringify(cached.body));}
+    const persistentAllowed=panelRead&&mcPanelCanPersist(url);
+    const persistentKey=persistentAllowed?mcPanelPersistentKey(url,token):"";
+    if(persistentAllowed){
+      const saved=mcReadPersistentPanelCache(persistentKey);
+      if(saved){mcPanelReadCache.set(requestKey,{at:Date.now(),body:saved.body});return JSON.parse(JSON.stringify(saved.body));}
+    }
     let pending=mcInflightGetRequests.get(requestKey);
     if(!pending){
       pending=runRequest();
@@ -363,7 +401,10 @@ async function api(url, opt = {}) {
     }
     try{responseData=await pending;}
     finally{if(mcInflightGetRequests.get(requestKey)===pending)mcInflightGetRequests.delete(requestKey);}
-    if(panelRead&&responseData.res.ok)mcPanelReadCache.set(requestKey,{at:Date.now(),body:responseData.body});
+    if(panelRead&&responseData.res.ok){
+      mcPanelReadCache.set(requestKey,{at:Date.now(),body:responseData.body});
+      if(persistentAllowed)mcWritePersistentPanelCache(persistentKey,responseData.body);
+    }
   }else responseData=await runRequest();
   const {res,body}=responseData;
 
