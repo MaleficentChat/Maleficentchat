@@ -6952,11 +6952,8 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
   if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-  const actorRank=rankSystem.normalize(actor.rank);
-  const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
-  const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'GUARDIAN':'MOD'));
-  if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot change an equal or higher rank.'});
+  // Rank-assignment access is controlled by the central staff_rank_assignment grant.
+  // The protected Developer account check above remains a system invariant.
   const previousRank=rankSystem.normalize(target.rank);
   target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
   // Notify every connected client so cached People cards and already-rendered
@@ -6969,7 +6966,7 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
 
 app.patch(
   "/api/owner/user/:id/rank",
-  ownerOnly,
+  auth,
   async(req,res)=>{
     const v=findUser(
       req.params.id
