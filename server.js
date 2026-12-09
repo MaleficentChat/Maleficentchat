@@ -187,7 +187,7 @@ function load(){
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
-      clear_history_allowed_ranks:["OWNER","ADMIN"], feature_grants:{}
+      feature_grants:{}
     }
   };
 }
@@ -3205,18 +3205,14 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
 
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
-  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
-  if(req.body.replyTo&&(!hasFeature(u,"reply_messages")||!hasFeature(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
+  if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!hasFeature(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message Effects are not available for your rank."});
   if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(req.file&&!hasFeature(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
   if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!hasFeature(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
-  if(req.file&&isUserFeatureBlocked(u,"chat_file_upload"))return res.status(403).json({error:"Sending image/audio attachments has been disabled for your account by staff."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
   const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
@@ -4494,7 +4490,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
-  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
+  if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!hasFeature(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
@@ -6264,13 +6260,11 @@ app.get('/api/history',auth,async(req,res)=>{
   const u=current(req), {rows}=await pool.query(
     `SELECT * FROM history WHERE user_id=$1 AND (is_cleared=false OR $2=true) ORDER BY created_at DESC LIMIT 500`,
     [Number(u.id),(String(u.rank).toUpperCase()==='DEVELOPER'||u.username===DEFAULT_OWNER)]);
-  const direct=(u.username===DEFAULT_OWNER||String(u.rank).toUpperCase()==='DEVELOPER')?null:userFeatureGrant(u,'can_clear_history');
-  res.json({history:rows,clearAllowed:direct!==null?direct:(String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER || (db.settings.clear_history_allowed_ranks||[]).map(String).map(x=>x.toUpperCase()).includes(String(u.rank).toUpperCase()))});
+  res.json({history:rows,clearAllowed:featureGrantAllowed(u,"clear_history_button")});
 });
 app.post('/api/history/clear',auth,async(req,res)=>{
-  const u=current(req), allowed=db.settings.clear_history_allowed_ranks||["OWNER","ADMIN"];
-  const direct=(u.username===DEFAULT_OWNER||String(u.rank).toUpperCase()==='DEVELOPER')?null:userFeatureGrant(u,'can_clear_history');
-  if(direct===false||!(direct===true||String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER || allowed.map(String).map(x=>x.toUpperCase()).includes(String(u.rank).toUpperCase()))) return res.status(403).json({error:"You cannot clear history."});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"clear_history_button"))return res.status(403).json({error:"You cannot clear history."});
   if(String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER) await pool.query(`UPDATE history SET is_cleared=true`);
   else await pool.query(`UPDATE history SET is_cleared=true WHERE user_id=$1`,[Number(u.id)]);
   res.json({ok:true});
@@ -6846,7 +6840,6 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.goldPerMinute!==undefined) db.settings.goldPerMinute=Math.max(0,Number(req.body.goldPerMinute));
   if(req.body.linkFilter!==undefined) db.settings.linkFilter=!!req.body.linkFilter;
   if(req.body.filterMuteMinRank!==undefined && ranks.includes(String(req.body.filterMuteMinRank))) db.settings.filterMuteMinRank=String(req.body.filterMuteMinRank);
-  if(req.body.clear_history_allowed_ranks!==undefined) db.settings.clear_history_allowed_ranks=normalizeAllowedRanks(req.body.clear_history_allowed_ranks,["OWNER","ADMIN"]);
   if(req.body.filterMuteDurationMinutes!==undefined){db.settings.filterMuteDurationMinutes=Math.min(10080,Math.max(1,Number(req.body.filterMuteDurationMinutes)||5));db.settings.filter_mute_duration=db.settings.filterMuteDurationMinutes;}
   await pool.query(`INSERT INTO settings(key,value) VALUES
     ('gold_per_message',$1::jsonb),('xp_per_message',$2::jsonb),('daily_xp_limit',$3::jsonb),('filter_affected_ranks',$4::jsonb),('filter_mute_duration',$5::jsonb)
@@ -8969,7 +8962,6 @@ app.get('/api/me/account',auth,async(req,res)=>{
       linkFilter: false,
       filterMuteMinRank: "MEMBER",
       filterMuteDurationMinutes: 5,
-          clear_history_allowed_ranks: ["OWNER", "ADMIN"],
       ...(db.settings || {})
     };
 
