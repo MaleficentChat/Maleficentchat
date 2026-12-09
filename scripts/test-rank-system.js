@@ -68,7 +68,7 @@ for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
 assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
-assert.match(html,/id="attach" data-mc-feature="chat_file_upload"/);
+assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);
 assert.match(html,/id="chatGifBtn" data-mc-feature="gif_sending"/);
 assert.match(html,/id="doodleBtn" data-mc-feature="doodle_studio"/);
 assert.match(html,/id="youtubeComposerBtn" data-mc-feature="use_youtube"/);
