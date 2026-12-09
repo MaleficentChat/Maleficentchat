@@ -2427,7 +2427,7 @@ async function renderView() {
     case "adminLogs": {
       const host=mcGetById("viewAdminLogs");
       if(!host)return;
-      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${canFeature("audit_log_settings")?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
       const target=mcGetById("systemAuditRows");
       const loadAudit=async(query="")=>{
         if(!target)return;
@@ -2438,7 +2438,7 @@ async function renderView() {
       loadAudit();
       mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
       mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
-      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only Owner and Developer can clear audit logs.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
+      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!canFeature("audit_log_settings")){toast("Audit log management has not been granted to your rank.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
       return;
     }
 
