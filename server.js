@@ -347,7 +347,8 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
   delete_room:"delete_rooms",
   manage_filters:"manage_filter_words",
   publish_news:"news_posting",
-  staff_dashboard_access:"view_staff_dashboard"
+  staff_dashboard_access:"view_staff_dashboard",
+  reports_management:"manage_reports"
 });
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
@@ -387,7 +388,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "invisible_mode",
   "manage_filter_words",
   "premium_granting",
-  "reports_management",
   "moderate_users",
   "bypass_filter_words",
   "bypass_mute",
@@ -571,6 +571,12 @@ function ensureFeatureGrants(){
     save();
   }
   db.settings.feature_grants ||= {};
+  if(Array.isArray(db.settings.feature_grants.reports_management)){
+    const legacy=canonicalRankGrantList(db.settings.feature_grants.reports_management);
+    const current=canonicalRankGrantList(db.settings.feature_grants.manage_reports);
+    db.settings.feature_grants.manage_reports=[...new Set([...current,...legacy])];
+    delete db.settings.feature_grants.reports_management;
+  }
   if(Array.isArray(db.settings.feature_grants.staff_dashboard_access)){
     const legacy=canonicalRankGrantList(db.settings.feature_grants.staff_dashboard_access);
     const current=canonicalRankGrantList(db.settings.feature_grants.view_staff_dashboard);
