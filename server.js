@@ -367,6 +367,19 @@ const USER_BLOCKABLE_FEATURES = [
   {key:"edit_message",name:"Edit messages",category:"Messaging"},
   {key:"pin_message",name:"Pin messages",category:"Messaging"},
   {key:"room_announcement",name:"Post room announcements",category:"Rooms"}];
+const FEATURE_GRANT_ALIASES=Object.freeze({
+  moderate_user:"moderate_users",
+  create_room:"create_rooms",
+  edit_room:"edit_rooms",
+  delete_room:"delete_rooms",
+  manage_filters:"manage_filter_words",
+  publish_news:"news_posting"
+});
+function canonicalFeatureGrantKey(key){
+  const normalized=String(key||"").trim().toLowerCase();
+  return FEATURE_GRANT_ALIASES[normalized]||normalized;
+}
+
 function featureBlockKey(key){
   const aliases={publish_news:"news_posting",create_room:"create_rooms",youtube:"use_youtube",chat_upload:"chat_file_upload"};
   return aliases[String(key||"").toLowerCase()]||String(key||"").toLowerCase();
@@ -605,8 +618,7 @@ function hasFeature(u,key){
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
   ensureFeatureGrants();
-  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
-  const grantKey=aliases[String(key||"").toLowerCase()]||key;
+  const grantKey=canonicalFeatureGrantKey(key);
   const rankGrants=db.settings?.feature_grants?.[grantKey];
   if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
   return hasRank(u,featureRank(key));
@@ -624,7 +636,7 @@ function featureAllowed(key){
     if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
     const individual=userFeatureGrant(u,key);
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
-    const alias={create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting"}[String(key||"").toLowerCase()]||key;
+    const alias=canonicalFeatureGrantKey(key);
     const grants=db.settings.feature_grants?.[alias];
     if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
@@ -6941,8 +6953,7 @@ function featureGrantAllowed(u,key){
   if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
-  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
-  const grantKey=aliases[String(key||"").toLowerCase()]||key;
+  const grantKey=canonicalFeatureGrantKey(key);
   const configured=db.settings?.feature_grants?.[grantKey]||[];
   return canonicalRankGrantList(configured).includes(rankName);
 }
