@@ -96,7 +96,6 @@ dmReplyText: null,
   view: "home",
 
   featureGrants: {},
-  modeManagement: {},
   roomListMode: "all",
   showHiddenRoomsOnly: false,
 };
@@ -1935,7 +1934,6 @@ async function bootstrap() {
     state.user=data.user;
 
     state.featureGrants=data.settings?.feature_grants||{};
-    state.modeManagement=data.settings?.mode_management||{};
     applyFeatureVisibility();
     await startAuthenticatedAppSafely();
   }
@@ -4818,12 +4816,8 @@ function appendMessage(message) {
 }
 
 function canUsePresenceMode(mode){
-  const rank=rankSystem.normalize(state.user?.rank);
-  if(rank==="DEVELOPER"||state.user?.username==="Maleficent")return true;
-  const fallback={ghost:["OWNER"],dead:["GUARDIAN","COOWNER","OWNER"],invisible:["ELITE","GUARDIAN","COOWNER","OWNER"]};
-  const configured=state.modeManagement?.[mode];
-  const allowed=Array.isArray(configured)?configured:fallback[mode]||[];
-  return allowed.map(x=>rankSystem.normalize(x)).includes(rank);
+  const featureKey={ghost:"ghost_mode",dead:"dead_mode",invisible:"invisible_mode"}[mode];
+  return !!featureKey&&canFeature(featureKey);
 }
 
 async function togglePresenceMode(mode){
