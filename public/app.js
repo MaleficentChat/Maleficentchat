@@ -3840,7 +3840,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else list.sort((a,b)=>(Number(b.online)-Number(a.online))||((rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1))||a.username.localeCompare(b.username));
 
     const renderUserCard=(user,forceOnline=false)=>`
-      <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}')">
+      <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||user.customStatus|| ((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):statusEmoji((forceOnline||user.online)?(user.customStatus||'Online'):'Away')) + '</span>'}
         <div class="online-user-copy">
           <div class="online-user-heading">
@@ -4216,7 +4216,7 @@ function messageHTML(message) {
       class="msg theirs ${message.userId===state.user?.id?"own-message":""}"
       data-mid="${esc(message.id)}"
     >
-      <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}')" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
+      <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}',this)" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
 
       <div class="msg-body">
 
@@ -5323,7 +5323,7 @@ function userCard(user) {
   const onlineNow = !!(user.online || user.isOnline || user.status === "online");
   return `
     <article class="user-card instagram-user-card horizontal-user-card" role="button" tabindex="0"
-      onclick="openQuickUserCard('${esc(user.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQuickUserCard('${esc(user.id)}')}"
+      onclick="openQuickUserCard('${esc(user.id)}',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQuickUserCard('${esc(user.id)}',this)}"
       aria-label="Open actions for ${esc(displayName)}">
       <span class="instagram-avatar-ring">${avatar(user)}</span>
       <span class="horizontal-user-details">
@@ -5337,39 +5337,39 @@ function userCard(user) {
   `;
 }
 
-async function openQuickUserCard(id){
-  // Render immediately from chat data so the card still opens if an older
-  // deployed server does not yet expose the profile endpoint.
-  const message=(state.messages||[]).find(m=>String(m.userId)===String(id));
-  const localUser=message?{
-    id:message.userId,username:message.username,displayName:message.displayName,
-    rank:message.rank,avatar:message.avatar||"",level:message.level||1,
-    age:message.age,gender:message.gender,countryFlag:message.countryFlag||message.flag||""
-  }:null;
-  let user=localUser, data={likedByMe:false,profileLikes:0};
-  try{
-    const response=await api(`/api/users/${encodeURIComponent(id)}/profile`);
-    if(response.user){user={...localUser,...response.user};data=response;}
-  }catch(error){
-    if(!user){toast(error.message);return;}
-  }
-  if(!user){toast("User details are not available in this chat.");return;}
-  const isSelf=String(user.id)===String(state.user.id);
-  const countryFlag=user.countryFlag||user.flag||"";
-  const quickBannerStyle=user.banner?`style="background-image:linear-gradient(180deg,rgba(0, 0, 0, .10),rgba(13, 13, 13, .78)),url('${esc(user.banner)}')!important;background-size:cover!important;background-position:center!important"`:'style="background-image:linear-gradient(160deg,#313131,#262626)"';
-  modal(`<div class="quick-user-card">
-    <div class="quick-user-top" ${quickBannerStyle}><span class="quick-user-level">⭐ ${Number(user.level||1)}</span><button class="quick-user-close" onclick="closeModal()" aria-label="Close">×</button>
-    <div class="quick-user-avatar">${avatar(user)}</div><h2>${esc(user.displayName||user.username)}</h2>
-    <p>${esc(user.age?user.age+" years":(user.dateOfBirth?"Member":""))}${user.gender?" · "+esc(user.gender):""}</p>${countryFlag?`<div class="quick-user-flag">${esc(countryFlag)}</div>`:""}
-    <small>@${esc(user.username)}</small></div>
-    <button class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>
-    ${user.isAuroraBot?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>':user.isBotBot?'<button class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>':!isSelf?`<button class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>`:`<button class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>`}
-  </div>`);
-  mcGetById('quickViewProfile')?.addEventListener('click',()=>{openUser(user.id)});
-  mcGetById('quickPrivate')?.addEventListener('click',()=>{closeModal();openDM(user.id)});
-  mcGetById('quickAction')?.addEventListener('click',()=>{openProfileActionDrawer(user,data)});
+function closeQuickUserPopover(){
+ const p=document.getElementById("mcQuickUserPopover");if(!p)return;
+ document.removeEventListener("pointerdown",p._outside,true);document.removeEventListener("keydown",p._key,true);
+ window.removeEventListener("resize",p._dismiss);document.removeEventListener("scroll",p._dismiss,true);p.remove();
 }
-
+async function openQuickUserCard(id,trigger){
+ closeQuickUserPopover();
+ const message=(state.messages||[]).find(m=>String(m.userId)===String(id));
+ const local=message?{id:message.userId,username:message.username,displayName:message.displayName,rank:message.rank,avatar:message.avatar||"",level:message.level||1,age:message.age,gender:message.gender,countryFlag:message.countryFlag||message.flag||""}:null;
+ let user=local,data={likedByMe:false,profileLikes:0};
+ try{const response=await api("/api/users/"+encodeURIComponent(id)+"/profile");if(response.user){user={...local,...response.user};data=response;}}catch(error){if(!user){toast(error.message);return;}}
+ if(!user){toast("User details are not available in this chat.");return;}
+ const self=String(user.id)===String(state.user.id),flag=user.countryFlag||user.flag||"";
+ const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";
+ const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
+ const age=esc(user.age?user.age+" years":(user.dateOfBirth?"Member":"")),gender=user.gender?" · "+esc(user.gender):"",flagHtml=flag?'<div class="quick-user-flag">'+esc(flag)+'</div>':"";
+ let rows="";
+ if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
+ else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
+ else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
+ else rows='<button type="button" class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>';
+ card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
+ document.body.appendChild(card);
+ const place=()=>{const r=trigger&&trigger.getBoundingClientRect?trigger.getBoundingClientRect():null,w=card.offsetWidth||300,h=card.offsetHeight||240,m=12;let x=r?r.left+(r.width-w)/2:(innerWidth-w)/2;x=Math.max(m,Math.min(innerWidth-w-m,x));let y=r?r.bottom+8:Math.max(m,(innerHeight-h)/2);if(r&&y+h>innerHeight-m)y=r.top-h-8;y=Math.max(m,Math.min(innerHeight-h-m,y));card.style.left=Math.round(x)+"px";card.style.top=Math.round(y)+"px";};
+ place();card._dismiss=closeQuickUserPopover;
+ card._outside=e=>{if(!card.contains(e.target)&&e.target!==trigger)closeQuickUserPopover();};
+ card._key=e=>{if(e.key==="Escape")closeQuickUserPopover();};
+ document.addEventListener("pointerdown",card._outside,true);document.addEventListener("keydown",card._key,true);
+ window.addEventListener("resize",card._dismiss,{once:true});document.addEventListener("scroll",card._dismiss,true);
+ card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
+ card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
+ card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
+}
 async function openUser(id) {
   try {
     const data = await api(`/api/users/${encodeURIComponent(id)}/profile`);
