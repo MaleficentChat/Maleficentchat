@@ -580,6 +580,7 @@ function ensureFeatureGrants(){
     if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
   }
   // Command-name permissions are configured separately; feature access is rank-grant only.
+  delete db.settings.command_ranks;
   db.settings.command_management ||= {};
   for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
 }
