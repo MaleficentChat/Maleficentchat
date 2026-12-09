@@ -94,6 +94,9 @@ assert.match(server,/api\/wallet[\s\S]{0,180}featureGrantAllowed\(u,"gold_wallet
 assert.match(server,/api\/gold\/history[\s\S]{0,180}featureGrantAllowed\(u,"gold_transaction_history"\)/,"gold history must enforce the central history grant");
 assert.match(server,/api\/gifs\/search[\s\S]{0,180}featureGrantAllowed\(current\(req\),"gif_search"\)/,"GIF search must enforce the central GIF-search grant");
 assert.match(server,/api\/shop\/premium\/request[\s\S]{0,180}featureGrantAllowed\(u,"premium_requests"\)/,"Premium request submission must enforce the central Premium-request grant");
+assert.match(server,/api\/me\/avatar[\s\S]{0,180}featureGrantAllowed\(current\(req\),"manage_avatar"\)/,"avatar uploads must enforce the central avatar-management grant");
+assert.match(server,/api\/me\/avatar[\s\S]{0,700}featureGrantAllowed\(u,"manage_avatar"\)/,"avatar removal must enforce the central avatar-management grant");
+assert.match(server,/api\/me\/banner[\s\S]{0,220}featureGrantAllowed\(u,"profile_backgrounds"\)/,"profile background removal must enforce the central background grant");
 assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
 assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
