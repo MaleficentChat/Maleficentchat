@@ -2573,7 +2573,8 @@ app.delete(
 
 app.get('/api/users/blocked',auth,(req,res)=>{
   const u=current(req);
-  if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocked-user management has not been granted to your rank."}); const ids=new Set(u.blocked||[]);
+  if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocked-user management has not been granted to your rank."});
+  const ids=new Set(u.blocked||[]);
   res.json({users:db.users.filter(x=>ids.has(x.id)).map(safeUser)});
 });
 
