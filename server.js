@@ -681,10 +681,8 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/rooms\/[^/]+\/youtube$/.test(route))feature='use_youtube';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/announcements$/.test(route))feature='room_announcement';
   else if(method==='POST'&&/^\/rooms(?:\/create)?$/.test(route))feature='create_rooms';
-  else if(method==='POST'&&/^\/wall(?:\/post)?$/.test(route))feature='friend_wall_posting';
   else if(method==='POST'&&route==='/news')feature='news_posting';
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
-  else if(method==='POST'&&/^\/wall\/[^/]+\/(?:like|reaction|comments)$/.test(route))feature=route.endsWith('/comments')?'friend_wall_posting':'profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
   if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
   if(feature&&rankSystem.normalize(u.rank)==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(feature)&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
