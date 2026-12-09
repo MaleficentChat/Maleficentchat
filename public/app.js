@@ -2458,11 +2458,6 @@ async function renderView() {
       return loadNews();
     case "brandNews":
       return loadBrandNews();
-    case "wall":
-      mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="🌘 Shadow Feed");
-      wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
-      return loadWall();
-
     case "suggestions":
       return loadSuggestions();
     case "games":
@@ -2785,92 +2780,6 @@ async function loadSuggestions(){
 }
 
 
-
-let wallShowingSaved=false,wallShowingReels=false;
-let mcShadowFeedLoadPromise = null;
-function ensureShadowFeedLoaded(){
-  if(typeof window.loadWallImpl==="function")return Promise.resolve();
-  if(!mcShadowFeedLoadPromise){
-    mcShadowFeedLoadPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src="/shadow-feed.js?v=shadow-feed-batches-20261208-1";
-      script.onload=()=>typeof window.loadWallImpl==="function"
-        ?resolve()
-        :reject(new Error("Shadow Feed did not initialize."));
-      script.onerror=()=>reject(new Error("Shadow Feed could not be loaded."));
-      document.head.appendChild(script);
-    }).catch(error=>{mcShadowFeedLoadPromise=null;throw error;});
-  }
-  return mcShadowFeedLoadPromise;
-}
-async function loadWall(){
-  try{
-    await ensureShadowFeedLoaded();
-    return await window.loadWallImpl();
-  }catch(error){
-    toast(error?.message||"Could not load Shadow Feed.");
-  }
-}
-
-async function sendReelToCurrentRoom(postId){
-  try{
-    const roomId=String(state.currentRoom||"");
-    const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
-    if(!roomId||!room){toast("Open the room where you want to send this Reel first.");return;}
-    const roomName=String(room.name||"this room");
-    const form=new FormData();form.append("reelId",String(postId));form.append("text","🎬 Shadow Reel");
-    const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:form});
-    if(result.message&&String(result.message.roomId||roomId)===String(state.currentRoom))appendMessage(result.message);
-    toast("Reel sent to "+roomName+"! 🎬");
-  }catch(error){toast(error.message||"Could not send this Reel to the current room.");}
-}
-function updateWallModeButtons(){
-  const saved=mcGetById('wallSavedToggle'),reels=mcGetById('wallReelsToggle');
-  if(saved){saved.textContent=wallShowingSaved?'← Community feed':'🔖 Saved posts';saved.setAttribute('aria-pressed',String(wallShowingSaved));}
-  if(reels){reels.textContent=wallShowingReels?'✓ Reels':'🎬 Reels';reels.setAttribute('aria-pressed',String(wallShowingReels));}
-}
-mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingReels=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
-mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
-mcGetById('newWallReel')?.addEventListener('click',()=>{
-  modal('<div class="new-reel-modal"><h2>🎬 Create a Shadow Reel</h2><p class="muted">Share a vertical video with the community. Your Reel will also appear in the Reels tab.</p><textarea id="wallReelCaption" maxlength="1000" placeholder="Write a caption…"></textarea><label class="stack">Choose video<input id="wallReelFile" type="file" accept="video/mp4,video/webm,video/ogg"></label><small class="muted">MP4, WebM or OGG · maximum upload size 15 MB</small><div id="wallReelPreview" class="media-preview"></div><label class="stack">Who can see this Reel?<select id="wallReelAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Reel duration<select id="wallReelExpiry"><option value="0">Keep on Shadow Feed</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><button class="primary" id="wallReelPublish" type="button">Upload & Publish Reel</button></div>');
-  mcGetById('wallReelFile')?.addEventListener('change',()=>{const file=mcGetById('wallReelFile').files?.[0],preview=mcGetById('wallReelPreview');if(!preview)return;if(!file){preview.innerHTML='';return;}if(!file.type.startsWith('video/')){preview.innerHTML='<p class="error">Choose a video file.</p>';return;}const url=URL.createObjectURL(file);preview.innerHTML='<video class="shadow-reel-video" controls playsinline src="'+esc(url)+'"></video>';});
-  mcGetById('wallReelPublish')?.addEventListener('click',async buttonEvent=>{const button=mcGetById('wallReelPublish'),file=mcGetById('wallReelFile')?.files?.[0];if(!file){toast('Choose a video before publishing.');return;}if(!file.type.startsWith('video/')){toast('Choose a supported video file.');return;}if(file.size>15*1024*1024){toast('Reels must be 15 MB or smaller.');return;}button.disabled=true;button.textContent='Uploading…';try{const form=new FormData();form.append('content',mcGetById('wallReelCaption')?.value||'');form.append('expiresInHours',mcGetById('wallReelExpiry')?.value||'0');form.append('audience',mcGetById('wallReelAudience')?.value||'friends');form.append('file',file);const data=await api('/api/wall/post',{method:'POST',body:form,uploadProgress:true});closeModal();wallShowingReels=true;wallShowingSaved=false;updateWallModeButtons();await loadWall();toast('Your Reel is live on Shadow Feed! 🎬');}catch(error){toast(error.message||'Could not publish Reel.');button.disabled=false;button.textContent='Upload & Publish Reel';}});
-});
-async function openCloseFriendsManager(){
-  try{
-    const initial=await api('/api/close-friends?limit=30&offset=0');
-    const selected=new Set((initial.selectedIds||[]).map(String));
-    let offset=0,loading=false,firstPage=initial;
-    modal(`<div class="close-friends-manager"><h2>💚 Close Friends</h2><p class="muted">Choose the accepted friends who can see posts marked “Close Friends only”. You can change this list any time.</p><div class="close-friends-list" id="closeFriendsRows"><p class="muted">Loading friends…</p></div><button type="button" class="mini" id="closeFriendsLoadMore" hidden>Load 30 more</button><div class="toolbar"><button class="mini" type="button" id="closeFriendsCancel">Cancel</button><button class="primary" type="button" id="closeFriendsSave">Save Close Friends</button></div></div>`);
-    const rows=mcGetById('closeFriendsRows'),more=mcGetById('closeFriendsLoadMore');
-    const loadFriends=async(reset=false)=>{if(loading)return;loading=true;if(reset){offset=0;rows.innerHTML='<p class="muted">Loading friends…</p>';}try{const data=firstPage&&offset===0?firstPage:await api('/api/close-friends?limit=30&offset='+offset);firstPage=null;const friends=data.friends||[];if(reset)rows.innerHTML='';rows.insertAdjacentHTML('beforeend',friends.map(friend=>`<label class="close-friend-option"><input type="checkbox" value="${esc(friend.id)}" ${selected.has(String(friend.id))?'checked':''}><span class="close-friend-avatar">${friend.avatar?`<img src="${esc(friend.avatar)}" alt="">`:'👤'}</span><span><b>${esc(friend.username||'Member')}</b><small>${esc(friend.rank||'Member')}</small></span></label>`).join('')||(!offset?'<p class="muted">You do not have any accepted friends yet. Accept a friend request first.</p>':''));offset+=friends.length;more.hidden=!data.hasMore;}catch(error){toast(error.message||'Could not load friends.');}finally{loading=false;}};
-    rows.addEventListener('change',event=>{const input=event.target.closest('input[type="checkbox"]');if(!input)return;if(input.checked)selected.add(String(input.value));else selected.delete(String(input.value));});
-    more.addEventListener('click',()=>loadFriends(false));loadFriends(true);
-    mcGetById('closeFriendsCancel')?.addEventListener('click',closeModal);
-    mcGetById('closeFriendsSave')?.addEventListener('click',async()=>{const button=mcGetById('closeFriendsSave');button.disabled=true;button.textContent='Saving…';try{await api('/api/close-friends',{method:'PUT',body:JSON.stringify({friendIds:[...selected].map(Number)})});closeModal();toast('Close Friends list updated.');}catch(error){toast(error.message||'Could not save Close Friends.');button.disabled=false;button.textContent='Save Close Friends';}});
-  }catch(error){toast(error.message||'Could not load your accepted friends.');}
-}
-mcGetById('manageCloseFriends')?.addEventListener('click',openCloseFriendsManager);
-
-function openShadowAddMenu(){
-  const modalRoot=mcGetById("modal");
-  modal(`<div class="shadow-add-picker"><div class="shadow-add-header"><span class="shadow-add-icon">＋</span><div><h2>Add to Shadow</h2><p class="muted">Create something to share with your friends.</p></div></div><div class="shadow-add-options"><button type="button" class="shadow-add-choice" id="shadowAddPost"><span class="shadow-add-choice-icon">✍️</span><span><b>New Post</b><small>Text, photos or video</small></span><span class="shadow-add-arrow">›</span></button><button type="button" class="shadow-add-choice" id="shadowAddReel"><span class="shadow-add-choice-icon">🎬</span><span><b>New Reel</b><small>Share a short video</small></span><span class="shadow-add-arrow">›</span></button></div></div>`);
-  mcGetById("shadowAddPost")?.addEventListener("click",()=>openShadowPostComposer());
-  mcGetById("shadowAddReel")?.addEventListener("click",()=>openShadowReelComposer());
-}
-if(mcGetById("newWallAdd"))mcGetById("newWallAdd").addEventListener("click",openShadowAddMenu);
-function openShadowPostComposer(){
-  modal(`<div class="shadow-composer"><h2>✍️ New Shadow Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="What's on your mind?"></textarea><label class="stack">Audience<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option></select></label><label class="shadow-upload-control">＋ Add photo or video<input id="wallPostFile" type="file" accept="image/*,video/*"></label><div id="wallPreview" class="media-preview"></div><div class="shadow-composer-actions"><button type="button" class="mini" onclick="closeModal()">Cancel</button><button type="button" class="primary" id="wallPostSend">Publish Post</button></div></div>`);
-  mcGetById("wallPostFile")?.addEventListener("change",()=>{const f=mcGetById("wallPostFile").files?.[0],box=mcGetById("wallPreview");if(!f||!box){if(box)box.innerHTML="";return;}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith("video/")?`<video controls src="${u}"></video>`:`<img src="${u}" alt="Preview">`;});
-  mcGetById("wallPostSend")?.addEventListener("click",async button=>{const b=mcGetById("wallPostSend"),text=mcGetById("wallPostText")?.value.trim()||"",file=mcGetById("wallPostFile")?.files?.[0];if(!text&&!file){toast("Write something or add a photo/video first.");return;}b.disabled=true;b.textContent="Publishing…";try{const fd=new FormData();fd.append("content",text);fd.append("expiresInHours",mcGetById("wallPostExpiry")?.value||"0");fd.append("audience",mcGetById("wallPostAudience")?.value||"friends");if(file)fd.append("file",file);await api("/api/wall/post",{method:"POST",body:fd,uploadProgress:true});closeModal();await loadWall();toast("Post published.");}catch(error){toast(error.message||"Could not publish post.");b.disabled=false;b.textContent="Publish Post";}});
-}
-function openShadowReelComposer(){mcGetById("newWallReel")?.click();}
-
-if(mcGetById('newWallPost'))mcGetById('newWallPost').onclick=async()=>{
-  modal(`<h2>New Shadow Feed Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="Share something with the community…"></textarea><label class="stack">Who can see this post?<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">Disappear after 1 hour</option><option value="6">Disappear after 6 hours</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><input id="wallPostFile" type="file" accept="image/*,video/*"><div id="wallPreview" class="media-preview"></div><button class="primary" id="wallPostSend">Upload & Publish</button>`);
-  mcGetById('wallPostFile')?.addEventListener('change',()=>{const f=mcGetById('wallPostFile').files?.[0],box=mcGetById('wallPreview');if(!f){box.innerHTML='';return}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith('video/')?`<video controls src="${u}"></video>`:`<img src="${u}">`;});
-  mcGetById('wallPostSend').onclick=async()=>{try{const fd=new FormData();fd.append('content',mcGetById('wallPostText').value);fd.append('expiresInHours',mcGetById('wallPostExpiry')?.value||'0');fd.append('audience',mcGetById('wallPostAudience')?.value||'friends');const f=mcGetById('wallPostFile').files?.[0];if(f)fd.append('file',f);await api('/api/wall/post',{method:'POST',body:fd,uploadProgress:true});closeModal();loadWall()}catch(e){toast(e.message)}};
-};
 
 async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   const root=mcGetById(rootId);if(!root)return;
@@ -4687,18 +4596,6 @@ function hideMsg(id){
   document.querySelector(`.msg[data-mid="${CSS.escape(String(id))}"]`)?.remove();
   toast("Message hidden from your screen.");
 }
-async function copyMsg(id){
-  const message=(state.messages||[]).find(m=>String(m.id)===String(id));
-  if(!message?.text){toast("This message has no text to copy.");return}
-  try{
-    await navigator.clipboard.writeText(message.text);
-    toast("Message copied.");
-  }catch{
-    const area=document.createElement("textarea");area.value=message.text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();
-    try{document.execCommand("copy");toast("Message copied.")}catch{toast("Could not copy this message.")}finally{area.remove()}
-  }
-}
-
 function restoreMessageMorePanel(submenu){
   if(!submenu?.__messageMoreParent)return;
   const parent=submenu.__messageMoreParent,next=submenu.__messageMoreNext;
@@ -6952,102 +6849,6 @@ async function openDailyRewardsPanel(){
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
-function mcAccountInsectSelection(userId,raw){
-  let selected=Array.isArray(raw)?raw:[];
-  try{const versionKey='mc_account_insects_version_'+String(userId);if(localStorage.getItem(versionKey)!=='2'){selected=selected.map(kind=>kind==='butterfly'?'moth':kind);localStorage.setItem('mc_account_insects_'+String(userId),JSON.stringify(selected));localStorage.setItem(versionKey,'2');}}catch{}
-  return selected;
-}
-
-function setAccountButterflies(profile,enabled,selectedKinds){
-  document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
-  const activeTab=document.querySelector('#modal .profile-tab.active')?.dataset.tab;
-  if(!profile||!enabled||activeTab!=='info'||!profile.closest('.profile-modal'))return;
-  const allInsects=[
-    {kind:'moth',sprite:'🦋',size:[27,38],duration:[9,13]},
-    {kind:'butterfly',sprite:'🦋',size:[25,35],duration:[9,14]},
-    {kind:'dragonfly',sprite:'🪰',size:[22,29],duration:[7,10]},
-    {kind:'firefly',sprite:'✨',size:[9,15],duration:[8,12]},
-    {kind:'bee',sprite:'🐝',size:[20,27],duration:[6,9]},
-    {kind:'cricket',sprite:'🦗',size:[18,24],duration:[7,10]},
-    {kind:'spider',sprite:'🕷️',size:[20,27],duration:[8,12]},
-    {kind:'mosquito',sprite:'🦟',size:[17,22],duration:[6,9]}
-  ];
-  const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
-  const insects=allInsects.filter(item=>chosen.has(item.kind));
-  if(!insects.length)return;
-  const bounds={height:profile.clientHeight,width:profile.clientWidth};
-  const layer=document.createElement('div');
-  layer.className='mc-account-butterfly-layer';
-  layer.setAttribute('aria-hidden','true');
-  const positions=[[0,0],[2,0],[1,1],[0,2],[2,2],[1,0],[0,1],[2,1],[1,2]];
-  const groups=[];
-  insects.forEach((item,speciesIndex)=>{
-    const group=document.createElement('div');
-    group.className='mc-account-insect-species';
-    group.style.display=speciesIndex===0?'block':'none';
-    const count=3+Math.floor(Math.random()*6);
-    const slots=positions.slice().sort(()=>Math.random()-.5).slice(0,count);
-    slots.forEach(([col,row])=>{
-      const particle=document.createElement('span'),sprite=document.createElement('span');
-      particle.className='mc-account-insect mc-insect-'+item.kind;
-      sprite.className='mc-account-insect-sprite';
-      if(item.kind==='moth'){
-        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g class="mc-butterfly-wing mc-butterfly-wing-left"><path d="M31 30 C23 8 4 5 5 22 C6 35 19 40 31 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M29 34 C15 30 10 42 18 49 C25 53 30 43 31 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><g class="mc-butterfly-wing mc-butterfly-wing-right"><path d="M33 30 C41 8 60 5 59 22 C58 35 45 40 33 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M35 34 C49 30 54 42 46 49 C39 53 34 43 33 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><path d="M32 22 Q27 12 23 15 M32 22 Q37 12 41 15" fill="none" stroke="#fff0fa" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="32" cy="34" rx="2.5" ry="13" fill="#34264f"/><circle cx="32" cy="21" r="3" fill="#34264f"/></svg>';
-      }else if(item.kind==='dragonfly'){
-        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
-      }else sprite.textContent=item.sprite;
-      particle.appendChild(sprite);
-      const startX=(col+.5+(Math.random()-.5)*.28)/3*100;
-      particle.style.left=startX+'%';
-      particle.style.top=((row+.5+(Math.random()-.5)*.28)/3*100)+'%';
-      particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
-      const leftTravel=Math.min(bounds.width*(.16+Math.random()*.28),Math.max(24,bounds.width*(startX/100-.025)));
-      particle.style.setProperty('--drift',(-leftTravel)+'px');
-      particle.style.setProperty('--rise-distance',Math.max(150,bounds.height*(.48+Math.random()*.38))+'px');
-      particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
-      particle.style.animationDelay=(Math.random()*1.6)+'s';
-      particle.style.setProperty('--tilt',(Math.random()*18-9)+'deg');
-      particle.style.setProperty('--thread',(18+Math.random()*30)+'px');
-      group.appendChild(particle);
-    });
-    layer.appendChild(group);
-    groups.push(group);
-  });
-  let active=0;
-  layer._speciesTimer=setInterval(()=>{
-    // Profile overlays can be closed while this rotation timer is active.
-    // Release the timer as soon as its layer is detached instead of retaining
-    // the old profile DOM and insect groups indefinitely.
-    if(!layer.isConnected){
-      clearInterval(layer._speciesTimer);
-      layer._speciesTimer=null;
-      return;
-    }
-    if(document.hidden)return;
-    groups[active].style.display='none';
-    active=(active+1)%groups.length;
-    groups[active].style.display='block';
-  },9000);
-  layer.dataset.insectCount=String(groups.reduce((sum,group)=>sum+group.childElementCount,0));
-  profile.appendChild(layer);
-}
-
-document.addEventListener('click',event=>{
-  const tab=event.target.closest('#modal .profile-tab');
-  if(!tab)return;
-  const profile=document.querySelector('#modal .profile-modal');
-  const content=profile?.querySelector('#profileTabContent');
-  if(!content)return;
-  if(tab.dataset.tab!=='info'){
-    content.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
-    return;
-  }
-  let enabled=profile.dataset.accountInsectsEnabled==='true',selected=[];
-  try{const saved=JSON.parse(profile.dataset.accountInsects||'[]');if(Array.isArray(saved))selected=saved;}catch{}
-  if(profile.dataset.sfIsSelf==='true'&&profile.dataset.accountInsectsSaved!=='true'){try{const userId=profile.getAttribute('data-sf-user-id')||'';enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'null'));}catch{}}
-  setAccountButterflies(content,enabled,selected);
-});
-
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
     const profile=document.querySelector('#modal .profile-modal');
@@ -7076,38 +6877,10 @@ async function openProfileActionDrawer(user,data={}){
     return;
   }
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2>${canFeature("insect_garden") ? '<button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button>' : ""}<button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
-    const profileCard=document.querySelector('#modal .profile-modal');
-    const butterflyKey='mc_account_butterflies_'+String(state.user.id);
-    const insectSelectionKey='mc_account_insects_'+String(state.user.id);
-    const insectOptions=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
-    let butterfliesOn=false,selectedInsects=insectOptions.map(item=>item[0]);
-    try{
-      butterfliesOn=localStorage.getItem(butterflyKey)==='on';
-      const saved=JSON.parse(localStorage.getItem(insectSelectionKey)||'null');
-      if(Array.isArray(saved))selectedInsects=mcAccountInsectSelection(state.user.id,saved).filter(kind=>insectOptions.some(item=>item[0]===kind));
-    }catch{}
-    if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
-    const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
-      const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
-      const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
-      if(!drawer)return;
-      const getChecks=()=>Array.from(drawer.querySelectorAll('.mc-insect-choice input'));
-      mcGetById('mcInsectSelectAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=true));
-      mcGetById('mcInsectClearAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=false));
-      mcGetById('mcInsectSave')?.addEventListener('click',()=>{
-        selectedInsects=getChecks().filter(input=>input.checked).map(input=>input.value);
-        butterfliesOn=selectedInsects.length>0;
-        try{localStorage.setItem(insectSelectionKey,JSON.stringify(selectedInsects));localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
-        if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
-        const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-        drawer.remove();
-        toast(butterfliesOn?'Insect selection saved!':'Insect Garden turned off');
-      });
-    });
-    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
-return;
+    mountProfileActionDrawer('<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>');
+    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});
+    mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
+    return;
   }
   const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
@@ -7135,35 +6908,8 @@ return;
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
-      ${actorIsStaff&&canFeature('insect_garden')?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
+      
    </div>`);
-  mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
-    const options=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
-    const saved=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];
-    let selected=options.map(item=>item[0]).filter(kind=>saved.includes(kind));
-    const enabled=!!user.accountInsects?.enabled;
-    const choices=options.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selected.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
-    const layer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🦋 Insect Garden · '+esc(user.username||'user')+'</h2><p class="muted">Choose the account effects to apply to this member. Changes are saved to their account.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcTargetInsectAll">Select all</button><button class="mini" type="button" id="mcTargetInsectNone">Clear all</button><button class="primary" type="button" id="mcTargetInsectSave">Apply</button></div></div>');
-    if(!layer)return;
-    const checks=()=>Array.from(layer.querySelectorAll('.mc-insect-choice input'));
-    mcGetById('mcTargetInsectAll')?.addEventListener('click',()=>checks().forEach(input=>input.checked=true));
-    mcGetById('mcTargetInsectNone')?.addEventListener('click',()=>checks().forEach(input=>input.checked=false));
-    mcGetById('mcTargetInsectSave')?.addEventListener('click',async()=>{
-      selected=checks().filter(input=>input.checked).map(input=>input.value);
-      const nextEnabled=selected.length>0;
-      const button=mcGetById('mcTargetInsectSave');if(button){button.disabled=true;button.textContent='Applying…';}
-      try{
-        const result=await api('/api/users/'+encodeURIComponent(id)+'/account-insects',{method:'PATCH',body:JSON.stringify({enabled:nextEnabled,selected})});
-        user.accountInsects=result.accountInsects||{enabled:nextEnabled,selected};
-        const profile=document.querySelector('#modal .profile-modal');
-        if(profile){profile.dataset.accountInsectsEnabled=String(nextEnabled);profile.dataset.accountInsects=JSON.stringify(selected);}
-        const content=document.querySelector('#modal .profile-modal #profileTabContent');
-        if(content)setAccountButterflies(content,nextEnabled,selected);
-        layer.remove();
-        toast(nextEnabled?'Insect Garden applied to account':'Account insect effects cleared');
-      }catch(error){if(button){button.disabled=false;button.textContent='Apply';}toast(error.message||'Could not apply account effects.');}
-    });
-  });
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeModal();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeModal();}catch(e){toast(e.message)}});
   mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
@@ -7204,7 +6950,6 @@ async function roomModerationModal(user){
     <button class="primary" id="submitRoomMod">Apply action</button>`);
   mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeModal();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
-async function editCurrentRoomRules(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/rules");const rules=prompt("Room rules for "+room.name,d.rules||"");if(rules===null)return;await api("/api/rooms/"+encodeURIComponent(room.id)+"/rules",{method:"PUT",body:JSON.stringify({rules})});toast("Room rules saved.");}catch(e){toast(e.message);}}
 async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
