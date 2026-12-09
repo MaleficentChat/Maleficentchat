@@ -396,6 +396,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "bypass_filter_words",
   "bypass_mute",
   "share_gold",
+  "share_diamonds",
   "delete_message",
   "view_ips",
   "view_emails",
@@ -8434,7 +8435,8 @@ app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);if(
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
-  if(currency==='GOLD'&&!featureGrantAllowed(u,'share_gold'))return res.status(403).json({error:'Gold sharing permission required.'});
+  const sharePermission=currency==='DIAMONDS'?'share_diamonds':'share_gold';
+  if(!featureGrantAllowed(u,sharePermission))return res.status(403).json({error:(currency==='DIAMONDS'?'Diamond':'Gold')+' sharing permission required.'});
   const dailyLimit=currency==='DIAMONDS'?100:10000,column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
