@@ -464,12 +464,12 @@ function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
-    if(!featureGrantAllowed(u,key)) return res.status(403).json({error:isUserFeatureBlocked(u,key)?"This feature has been disabled for your account by staff.":"This feature has not been granted to your account or rank."});
+    if(!featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
 }
 
-// Enforce per-account feature blocks on feature-using API actions, not just by hiding UI controls.
+// Enforce configured rank grants on feature-using API actions, not just by hiding UI controls.
 app.use('/api',(req,res,next)=>{
   const u=current(req);
   if(!u)return next();
@@ -484,7 +484,6 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&route==='/news')feature='news_posting';
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
-  if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
   if(feature&&!featureGrantAllowed(u,feature))return res.status(403).json({error:'Your rank has not been granted this feature.'});
   next();
 });
@@ -5644,7 +5643,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
 
 app.get("/api/staff/admin/users",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
+  if(!featureGrantAllowed(actor,"view_staff_dashboard")) return res.status(403).json({error:"Staff dashboard access has not been granted to your rank."});
   const term=String(req.query.q||"").trim().replace(/^@/,"").toLowerCase().slice(0,80);
   const users=(db.users||[]).filter(u=>!u.hideMode&&(!term||[u.username,u.displayName,u.rank,String(u.id)].some(v=>String(v||"").toLowerCase().includes(term)))).slice(0,50).map(u=>({id:String(u.id),username:u.username,displayName:u.displayName||u.username,rank:u.rank,online:!!u.online&&!u.invisible,banned:!!u.banned,mutedUntil:u.mutedUntil||null,kickedUntil:u.kickedUntil||null}));
   res.json({users});
