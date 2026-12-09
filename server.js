@@ -6781,8 +6781,11 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
 
 function featureGrantAllowed(u,key){
   if(!u)return false;
+  const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  // Unknown or missing ranks must never inherit the MEMBER grant list.
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   ensureFeatureGrants();
-  const rankName=rankSystem.normalize(u.rank);
+  const rankName=rankSystem.normalize(rawRank);
   const grantKey=canonicalFeatureGrantKey(key);
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
