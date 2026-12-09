@@ -4688,7 +4688,7 @@ function auroraMemoryVisibleTo(user,scope){const required=rankSystem.normalize(s
 async function auroraRelevantMemories(user,queryText,limit=10,sourceType='room'){await ensureAuroraMemoryTable();const terms=[...new Set(String(queryText||'').toLowerCase().match(/[a-z0-9]{3,}/g)||[])].slice(0,12);if(!terms.length)return [];const q=await pool.query("SELECT title,content,category,visibility_rank,owner_user_id,updated_at FROM aurora_memories WHERE status='active' AND (owner_user_id IS NULL OR owner_user_id=$1) ORDER BY updated_at DESC LIMIT 300",[Number(user?.id)||0]);return q.rows.filter(row=>row.owner_user_id==null?auroraMemoryVisibleTo(user,row.visibility_rank):sourceType==='aurora_pm'&&String(row.owner_user_id)===String(user?.id)).map(row=>{const hay=(row.title+' '+row.content+' '+row.category).toLowerCase();return {...row,score:terms.reduce((n,t)=>n+(hay.includes(t)?(t.length>5?2:1):0),0)};}).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||new Date(b.updated_at)-new Date(a.updated_at)).slice(0,limit);}
 async function auroraHandleMemoryCommand(user,messageText){
   const text=String(messageText||"").trim();
-  const isStaff=['OWNER','DEVELOPER'].includes(rankSystem.normalize(user?.rank));
+  const isStaff=featureGrantAllowed(user,'manage_owner_space');
   const command=text.replace(/^(?:@?aurora[,!:\s-]*)?/i,"").trim();
   const show=command.match(/^(?:what do you remember|show(?: me)? (?:your )?memories|list memories)(?: about\s+(.+))?[?.!]*$/i);
   if(show){
@@ -4699,7 +4699,7 @@ async function auroraHandleMemoryCommand(user,messageText){
   }
   const remember=command.match(/^(?:remember(?: that)?|teach(?: yourself)?|save memory)\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(remember){
-    if(!isStaff)return "Only Owner or Developer can add permanent shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
+    if(!isStaff)return "You don't have permission to add shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
     const title=cleanText(remember[1]).trim().slice(0,120),content=cleanText(remember[2]).trim().slice(0,1200);
     if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
     await ensureAuroraMemoryTable();
@@ -4710,7 +4710,7 @@ async function auroraHandleMemoryCommand(user,messageText){
   }
   const update=command.match(/^update(?: memory)?\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(update){
-    if(!isStaff)return "Only Owner or Developer can directly rewrite saved memories. Teach me a correction with: remember: Title — corrected details";
+    if(!isStaff)return "You don't have permission to directly rewrite shared saved memories. Teach me a correction with: remember: Title — corrected details";
     const title=cleanText(update[1]).trim().slice(0,120),content=cleanText(update[2]).trim().slice(0,1200);
     if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
     await ensureAuroraMemoryTable();
