@@ -1033,6 +1033,7 @@ async function syncRoomMessageChanges(roomId){
   const data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages/changes?since="+encodeURIComponent(String(since))+"&limit=500");
   if(String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
   const list=mcGetById("messages");
+  const nearBottom=list?list.scrollHeight-list.scrollTop-list.clientHeight<180:false;
   for(const message of data.messages){
     const id=String(message.id);
     const index=(state.messages||[]).findIndex(item=>String(item.id)===id);
@@ -1051,6 +1052,7 @@ async function syncRoomMessageChanges(roomId){
   state.messages=(state.messages||[]).sort((a,b)=>Number(a.time||0)-Number(b.time||0));
   roomMessageSyncCursor=Number(data.nextSince||Date.now());
   roomMessageSyncCursorRoom=requestedRoom;
+  if(nearBottom&&list)list.scrollTop=list.scrollHeight;
   persistRoomMessageCache(requestedRoom);
   return true;
 }
@@ -1316,6 +1318,7 @@ async function start() {
     const connectedSocket=state.socket;
     authenticateSocketAndJoinRoom(connectedSocket,true).then(ok=>{
       if(!ok||connectedSocket!==state.socket||!connectedSocket.connected)return;
+      if(state.currentRoom)syncRoomMessageChanges(String(state.currentRoom)).catch(error=>console.warn("Room-message reconnect recovery failed:",error?.message||error));
       if(state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Private-message reconnect recovery failed:",error?.message||error));
       loadDMList().catch(error=>console.warn("Post-reconnect inbox sync failed:",error?.message||error));
       refreshTopDMUnreadBadge();
@@ -1325,6 +1328,7 @@ async function start() {
   // If it is already connected here, perform the same authentication/join recovery explicitly.
   if(state.socket.connected){
     authenticateSocketAndJoinRoom(state.socket,true).then(ok=>{
+      if(ok&&state.currentRoom)syncRoomMessageChanges(String(state.currentRoom)).catch(error=>console.warn("Initial room-message recovery failed:",error?.message||error));
       if(ok&&state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Initial private-message recovery failed:",error?.message||error));
     }).catch(error=>console.warn("Initial socket recovery failed:",error?.message||error));
   }
@@ -1443,6 +1447,7 @@ async function start() {
   state.socket.on("message:update", message => {
     if(message?.deleted){
       state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
+      persistRoomMessageCache();
       const element=document.querySelector(`[data-mid="${message.id}"]`);
       if(element)element.remove();
       return;
