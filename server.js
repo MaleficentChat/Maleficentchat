@@ -578,7 +578,7 @@ function ensureFeatureGrants(){
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
   }
-  // Command and presence-mode policies are separate from feature access.
+  // Command-name permissions are configured separately; feature access is rank-grant only.
   db.settings.command_management ||= {};
   for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
     if(!db.settings.command_management[key])db.settings.command_management[key]={name:key,ranks:[...ranks]};
@@ -2499,7 +2499,7 @@ app.get(
 
 
 app.post("/api/me/hide-mode",auth,(req,res)=>{
-  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
+  const u=current(req),enable=!!req.body?.enabled;
   if(enable&&!featureGrantAllowed(u,"ghost_mode"))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
   u.hideMode=enable;
   if(u.hideMode){u.deadMode=false;u.invisible=false;}
@@ -2507,7 +2507,7 @@ app.post("/api/me/hide-mode",auth,(req,res)=>{
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode});
 });
 app.post("/api/me/dead-mode",auth,(req,res)=>{
-  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
+  const u=current(req),enable=!!req.body?.enabled;
   if(enable&&!featureGrantAllowed(u,"dead_mode"))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
   if(enable && !u.deadMode)u.deadModePreviousInvisible=!!u.invisible;
   u.deadMode=enable;
@@ -2517,7 +2517,7 @@ app.post("/api/me/dead-mode",auth,(req,res)=>{
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode,invisible:!!u.invisible});
 });
 app.post("/api/me/invisible",auth,(req,res)=>{
-  const u=current(req),rank=String(current(req)?.rank||"").toUpperCase();
+  const u=current(req);
   if(!!req.body?.enabled&&!featureGrantAllowed(u,"invisible_mode"))return res.status(403).json({error:"Your rank cannot use Invisible Mode."});
   u.invisible=!!req.body?.enabled;
   if(u.invisible){u.hideMode=false;u.deadMode=false;delete u.deadModePreviousInvisible;}
