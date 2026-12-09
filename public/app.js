@@ -96,11 +96,9 @@ dmReplyText: null,
   view: "home",
 
   featureGrants: {},
-  userFeatureBlocks: {},
   modeManagement: {},
   roomListMode: "all",
   showHiddenRoomsOnly: false,
-  userPermissions: {}
 };
 
 
@@ -961,15 +959,11 @@ mcGetById("authForm").onsubmit = async e => {
     state.user = result.user;
 
     state.featureGrants = {};
-    state.userFeatureBlocks = {};
-    state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
 
       state.featureGrants = boot.settings?.feature_grants || {};
-      state.userFeatureBlocks = boot.settings?.user_feature_blocks || {};
-      state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
@@ -1941,9 +1935,7 @@ async function bootstrap() {
     state.user=data.user;
 
     state.featureGrants=data.settings?.feature_grants||{};
-    state.userFeatureBlocks=data.settings?.user_feature_blocks||{};
     state.modeManagement=data.settings?.mode_management||{};
-    state.userPermissions=data.userPermissions||{};
     applyFeatureVisibility();
     await startAuthenticatedAppSafely();
   }
@@ -2406,9 +2398,7 @@ async function renderView() {
         if (fresh?.user) {
           state.user = {...(state.user||{}), ...fresh.user};
 
-          state.userPermissions = fresh.userPermissions || state.userPermissions || {};
           state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
-          state.userFeatureBlocks = fresh.settings?.user_feature_blocks || state.userFeatureBlocks || {};
           applyFeatureVisibility();
         }
       } catch (error) {
@@ -2884,32 +2874,23 @@ function canAccessStaffTarget(user){
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
 function canFeature(key){
-  if(!state.user) return false;
-  const blockAliases={publish_news:'news_posting',create_room:'create_rooms',youtube:'use_youtube',chat_upload:'chat_file_upload'};
-  const blockKey=blockAliases[String(key||'').toLowerCase()]||String(key||'').toLowerCase();
-  if(state.userFeatureBlocks?.[blockKey])return false;
-  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
-  const hasRoomRankGrant=key=>Array.isArray(state.featureGrants?.[key])&&state.featureGrants[key].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
+  if(!state.user)return false;
+  const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
+  const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const roomOwnedFeature={
-    edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
-    edit_rooms:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
-    delete_room:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
-    delete_rooms:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
-    clear_room:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_clear_own'),
-    delete_message:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_delete_messages')
+    edit_room:["ROOM_OWNER","ROOM_ADMIN"].includes(roomRole),
+    edit_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    delete_room:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    delete_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    clear_room:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_clear_own"),
+    delete_message:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_delete_messages")
   };
   if(roomOwnedFeature[key])return true;
-  if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
-  if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
-  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages',moderate_user:'can_mute',moderate_users:'can_mute',reports_management:'can_manage_reports',manage_ranks:'can_manage_ranks',manage_clubs:'can_manage_clubs',manage_settings:'can_manage_settings',clear_history_button:'can_clear_history'};
-  const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
-  const grantAliases={publish_news:'news_posting',create_room:'create_rooms',edit_room:'edit_rooms',delete_room:'delete_rooms',manage_filters:'manage_filter_words',moderate_user:'moderate_users'};
-  const grantKey=grantAliases[String(key||'').toLowerCase()]||key;
+  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users"};
+  const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
-  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
-  return false;
+  return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
 }
-
 /* ---------------- AUTH ---------------- */
 
 function setAuthMode(login) {
@@ -2988,9 +2969,7 @@ mcGetById("authForm").onsubmit = async e => {
       state.user = boot.user || result.user;
 
       state.featureGrants = boot.settings?.feature_grants || {};
-      state.userFeatureBlocks = boot.settings?.user_feature_blocks || {};
-      state.userPermissions = boot.userPermissions || {};
-    } catch (bootstrapError) {
+          } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
     applyFeatureVisibility();
@@ -6574,31 +6553,6 @@ async function loadLeaderboard() {
 
 async function staffProfileNoteModal(user){try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note');const note=d.note||'';modal('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="5" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');mcGetById('saveStaffProfileNote').onclick=async()=>{const value=mcGetById('staffProfileNote').value.trim();if(!value){toast('Write a note before saving.');return;}try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeModal();toast('Staff note added.');}catch(e){toast(e.message)}};}catch(e){toast(e.message)}}
 
-async function staffFeatureBlockModal(user){
-  try{
-    const data=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks');
-    const features=data.features||[],blocked=data.blocked||{};
-    const categories=[...new Set(features.map(f=>f.category||'Other'))];
-    const featureRows=categories.map(category=>{
-      const rows=features.filter(f=>(f.category||'Other')===category);
-      return '<section class="feature-block-category"><h3>'+esc(category)+'</h3>'+rows.map(f=>'<label class="feature-block-row"><span><b>'+esc(f.name)+'</b><small>'+(blocked[f.key]?'Blocked for this user':'Available to this user')+'</small></span><input class="feature-block-toggle" type="checkbox" data-feature="'+esc(f.key)+'" '+(blocked[f.key]?'checked':'')+'><i></i></label>').join('')+'</section>';
-    }).join('');
-    modal('<div class="staff-feature-block-modal"><h2>🚫 Feature Block</h2><p class="muted">Choose which site features @'+esc(user.username)+' can use. Turning a feature off blocks its supported server actions for this account; other users are not affected.</p><div class="feature-block-list">'+featureRows+'</div><div class="toolbar"><button class="primary" id="saveFeatureBlocks">Save changes</button><button class="mini" type="button" onclick="closeModal()">Cancel</button></div></div>');
-    mcGetById('saveFeatureBlocks').onclick=async()=>{
-      const next={};
-      document.querySelectorAll('.feature-block-toggle').forEach(el=>{if(el.checked)next[el.dataset.feature]=true;});
-      const btn=mcGetById('saveFeatureBlocks');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-      try{
-        await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks',{method:'PUT',body:JSON.stringify({blocked:next})});
-        closeModal();toast('Feature blocks saved for @'+user.username+'.');
-      }catch(e){if(btn){btn.disabled=false;btn.textContent='Save changes';}toast(e.message);}
-    };
-    document.querySelectorAll('.feature-block-toggle').forEach(el=>el.addEventListener('change',()=>{
-      const label=el.closest('.feature-block-row')?.querySelector('small');
-      if(label)label.textContent=el.checked?'Blocked for this user':'Available to this user';
-    }));
-  }catch(e){toast(e.message);}
-}
 
 function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
