@@ -139,10 +139,23 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
       room_id INT REFERENCES rooms(id) ON DELETE CASCADE,
       user_id INT REFERENCES users(id) ON DELETE SET NULL,
       data JSONB NOT NULL,
-      created_at TIMESTAMP DEFAULT NOW()
+      created_at TIMESTAMP DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE room_messages ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
     CREATE INDEX IF NOT EXISTS room_messages_room_created_idx ON room_messages(room_id, created_at);
-CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messages(room_id,created_at DESC,id DESC);
+    CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messages(room_id,created_at DESC,id DESC);
+    CREATE INDEX IF NOT EXISTS room_messages_room_updated_idx ON room_messages(room_id,updated_at,id);
+    CREATE OR REPLACE FUNCTION mc_touch_room_message_updated_at() RETURNS trigger AS $
+    BEGIN
+      NEW.updated_at = NOW();
+      RETURN NEW;
+    END;
+    $ LANGUAGE plpgsql;
+    DROP TRIGGER IF EXISTS room_messages_touch_updated_at ON room_messages;
+    CREATE TRIGGER room_messages_touch_updated_at
+      BEFORE UPDATE ON room_messages
+      FOR EACH ROW EXECUTE FUNCTION mc_touch_room_message_updated_at();
 
     -- Immutable-by-default evidence snapshots created before a room is cleared.
     -- No cascading foreign keys: evidence remains available if a room/account is later removed.
