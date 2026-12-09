@@ -386,6 +386,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "chat_file_upload",
   "clear_history_button",
   "view_online_users",
+  "view_invisible_users",
   "invisible_mode",
   "manage_filter_words",
   "premium_granting",
@@ -1165,10 +1166,6 @@ async function auth(req,res,next){
   u.lastSeen=Date.now();
 
   next();
-}
-
-function staff(r){
-  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
 }
 
 function ownerOnly(req,res,next){
@@ -2454,7 +2451,7 @@ app.get(
     ).toLowerCase();
 
     const viewer=current(req);
-    const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&canAccessStaffTarget(viewer,target);
+    const viewerCanSeeInvisible=(target)=>!!viewer&&featureGrantAllowed(viewer,"view_invisible_users")&&canAccessStaffTarget(viewer,target);
     let arr=db.users
       .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
@@ -4028,7 +4025,7 @@ function notifyStaff(
 ){
   db.users
     .filter(
-      u=>staff(u.rank)
+      u=>featureGrantAllowed(u,"staff_notifications")
     )
     .forEach(
       u=>notify(
