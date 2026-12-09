@@ -2425,7 +2425,6 @@ async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
   if(state.view==="management"&&!canFeature("staff_dashboard_access")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
   if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
-  if(state.view==="wall"&&!canFeature("shadow_feed_access")){state.view="rooms";toast("Shadow Feed is not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
     mcGetById("sidebar")?.classList.remove("open");
