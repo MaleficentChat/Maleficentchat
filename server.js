@@ -549,7 +549,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "bypass_media_filter",
   "bypass_slow_mode",
   "manage_profile_borders",
-  "manage_name_stickers"
+  "manage_name_stickers",
+  "delete_staff_applications"
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=13;
@@ -5913,7 +5914,7 @@ app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_applica
 });
 app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   const actor=current(req);
-  if(rankSystem.normalize(actor.rank)!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
+  if(!featureGrantAllowed(actor,"delete_staff_applications"))return res.status(403).json({error:"Deleting staff applications has not been granted to your rank."});
   try{
     await ensureStaffApplicationsTable();
     const q=await pool.query('DELETE FROM staff_applications WHERE id=$1 RETURNING username',[req.params.id]);
@@ -5938,9 +5939,9 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
       const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
       const actorRankNow=rankSystem.normalize(actor.rank);
-      if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
+      
 
-      if(!ownerPower&&!featureGrantAllowed(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
+      if(!featureGrantAllowed(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
       const assignableRanks=Array.isArray(db.settings?.staff_application_grant_ranks)?db.settings.staff_application_grant_ranks:["MOD"];
       const coownerPower=actorRankNow==="COOWNER";
       const elitePower=actorRankNow==="ELITE";
