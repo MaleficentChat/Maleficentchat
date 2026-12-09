@@ -1979,6 +1979,7 @@ async function bootstrap() {
     state.featureGrants=data.settings?.feature_grants||{};
     state.modeManagement=data.settings?.mode_management||{};
     state.userPermissions=data.userPermissions||{};
+    applyFeatureVisibility();
     await startAuthenticatedAppSafely();
   }
 }
