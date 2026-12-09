@@ -6849,8 +6849,8 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
       staged[key]=[...new Set(selected)];
       continue;
     }
-    const threshold=String(value||"").toUpperCase(),idx=GRANT_RANKS.indexOf(threshold);
-    if(idx>=0) staged[key]=GRANT_RANKS.slice(idx);
+    const threshold=String(value||"").toUpperCase(),idx=FEATURE_GRANT_RANKS.indexOf(threshold);
+    if(idx>=0) staged[key]=FEATURE_GRANT_RANKS.slice(idx);
     else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
     else return res.status(400).json({error:"Invalid rank for feature "+key});
   }
