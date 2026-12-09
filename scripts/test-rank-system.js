@@ -51,6 +51,24 @@ assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false
 assert.match(server,/if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant for every rank");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+key\)/,"command guide visibility must use central command grants");
+for(const [route,grant] of [
+  ['app.post(\\n  "/api/users/:id/block"',"block_users"],
+  ['app.delete(\\n  "/api/users/:id/block"',"block_users"],
+  ["app.get('/api/users/blocked'","block_users"],
+  ['"/api/friends/:id/request"',"friend_requests"],
+  ['"/api/friends/:id/accept"',"friend_requests"],
+  ['"/api/friends"',"manage_friends"]
+]){
+  const index=server.indexOf(route);
+  assert.ok(index>=0,route+" route must exist");
+  assert.ok(server.slice(index,index+700).includes('featureGrantAllowed(u,"'+grant+'")')||server.slice(index,index+700).includes('featureGrantAllowed(u,"friend_requests")'),
+    route+" must enforce its configured "+grant+" grant");
+}
+assert.match(server,/relation\?\.status==="PENDING"&&!featureGrantAllowed\(u,"friend_requests"\)/,"pending friend request removal must require friend_requests");
+assert.match(server,/relation\?\.status==="ACCEPTED"&&!featureGrantAllowed\(u,"manage_friends"\)/,"accepted friend removal must require manage_friends");
+assert.match(client,/if\(!canFeature\("block_users"\)\)/,"block actions must respect block_users in the client");
+assert.match(client,/const canRequestFriends=canFeature\("friend_requests"\),canManageFriends=canFeature\("manage_friends"\)/,"profile friend actions must respect friend grants");
+assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
 assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
