@@ -912,7 +912,7 @@ function verifyRoomInviteToken(token,room){
     return data.room===String(room.id)&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+7*86400+60;
   }catch{return false;}
 }
-function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false,bypassRestrictions=false}={}){
+function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false,bypassRestrictions=featureGrantAllowed(user,"bypass_room_restrictions")}={}){
   if(!user||!room||user.banned===true||Number(user.kickedUntil)>Date.now())return false;
   const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(room.name||"").trim());
   const state=roomStaffStore(),roomKey=String(room.id),userKey=String(user.id);
@@ -3004,8 +3004,7 @@ app.post(
     }
     const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
     const roomState=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
-    // Global staff may inspect and enter any room; room-local blocks and kicks
-    // apply to members, not to the site's staff accounts.
+    // Only accounts with the explicit bypass grant may ignore room-local blocks and kicks.
     const blocked=bypassRoomRestrictions?null:roomState.room_blocks[roomKey]?.[uid];
     if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room moderation").slice(0,240)});
     const kicked=bypassRoomRestrictions?null:roomState.room_kicks[roomKey]?.[uid];
