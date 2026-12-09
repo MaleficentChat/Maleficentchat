@@ -7347,7 +7347,7 @@ app.post("/api/news",auth,upload.single("file"),featureAllowed("publish_news"),a
   }
 );
 
-app.post('/api/news/:id/like',auth,(req,res)=>{
+app.post('/api/news/:id/like',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
   n.likes=Array.isArray(n.likes)?n.likes.map(String):[];
@@ -7362,7 +7362,7 @@ app.get('/api/news/:id/likes',auth,(req,res)=>{
   const users=(db.users||[]).filter(u=>ids.has(String(u.id))).map(u=>({id:u.id,username:u.username,displayName:u.displayName,avatar:u.avatar,rank:u.rank}));
   res.json({users});
 });
-app.post('/api/news/:id/reaction',auth,(req,res)=>{
+app.post('/api/news/:id/reaction',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),emoji=String(req.body?.emoji||'👍'),allowed=['👍','👎','💗','😆'];
   if(!allowed.includes(emoji))return res.status(400).json({error:'Unsupported reaction.'});
   const n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
@@ -7445,7 +7445,7 @@ app.get('/api/news/:id/comments',auth,(req,res)=>{
   res.json({comments:n.comments});
 });
 
-app.post('/api/news/:id/comments',auth,(req,res)=>{
+app.post('/api/news/:id/comments',auth,featureAllowed('news_comment'),(req,res)=>{
   const u=current(req);
   const n=(db.news||[]).find(x=>x.id===req.params.id);
   if(!n) return res.status(404).json({error:'News item not found'});
@@ -7461,7 +7461,7 @@ app.post('/api/news/:id/comments',auth,(req,res)=>{
   res.json({comment});
 });
 
-app.post('/api/news/:newsId/comments/:commentId/like',auth,(req,res)=>{
+app.post('/api/news/:newsId/comments/:commentId/like',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>x.id===req.params.newsId);
   if(!n)return res.status(404).json({error:'News item not found'});
   const c=(n.comments||[]).find(x=>x.id===req.params.commentId);
