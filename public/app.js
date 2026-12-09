@@ -94,7 +94,7 @@ dmReplyText: null,
 
   socket: null,
   view: "home",
-  featurePermissions: {},
+
   featureGrants: {},
   modeManagement: {},
   roomListMode: "all",
@@ -958,13 +958,13 @@ mcGetById("authForm").onsubmit = async e => {
     // bootstrap request fails. Keep the authenticated user and open the app;
     // bootstrap can be retried on the next refresh.
     state.user = result.user;
-    state.featurePermissions = {};
+
     state.featureGrants = {};
     state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
-      state.featurePermissions = boot.featurePermissions || {};
+
       state.featureGrants = boot.settings?.feature_grants || {};
       state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
@@ -1936,7 +1936,7 @@ async function bootstrap() {
   }
   if(data.user){
     state.user=data.user;
-    state.featurePermissions=data.featurePermissions||{};
+
     state.featureGrants=data.settings?.feature_grants||{};
     state.modeManagement=data.settings?.mode_management||{};
     state.userPermissions=data.userPermissions||{};
@@ -2401,7 +2401,7 @@ async function renderView() {
         const fresh = await api("/api/bootstrap");
         if (fresh?.user) {
           state.user = {...(state.user||{}), ...fresh.user};
-          state.featurePermissions = fresh.featurePermissions || state.featurePermissions || {};
+
           state.userPermissions = fresh.userPermissions || state.userPermissions || {};
           state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
           applyFeatureVisibility();
@@ -2899,8 +2899,7 @@ function canFeature(key){
   const grantKey=grantAliases[String(key||'').toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
-  const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
-  return required ? can(required) : false;
+  return false;
 }
 
 /* ---------------- AUTH ---------------- */
@@ -2972,13 +2971,13 @@ mcGetById("authForm").onsubmit = async e => {
     // bootstrap request fails. Keep the authenticated user and open the app;
     // bootstrap can be retried on the next refresh.
     state.user = result.user;
-    state.featurePermissions = {};
+
     state.featureGrants = {};
     state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
-      state.featurePermissions = boot.featurePermissions || {};
+
       state.featureGrants = boot.settings?.feature_grants || {};
       state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
