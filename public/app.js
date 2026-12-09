@@ -2901,7 +2901,7 @@ function canFeature(key){
   if(roomOwnedFeature[key])return true;
   if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
   if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
-  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
+  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages',moderate_user:'can_mute',moderate_users:'can_mute',reports_management:'can_manage_reports',manage_ranks:'can_manage_ranks',manage_clubs:'can_manage_clubs',manage_settings:'can_manage_settings',clear_history_button:'can_clear_history'};
   const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
   const grantAliases={publish_news:'news_posting',create_room:'create_rooms',edit_room:'edit_rooms',delete_room:'delete_rooms',manage_filters:'manage_filter_words',moderate_user:'moderate_users'};
   const grantKey=grantAliases[String(key||'').toLowerCase()]||key;
