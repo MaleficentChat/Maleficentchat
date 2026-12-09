@@ -31,7 +31,8 @@ function updateTriggers(){ensureScope();const selected=getSelectedEffect(),effec
 function closePopups(except=null){document.querySelectorAll("[data-mc-message-effects-popup]").forEach(popup=>{if(popup!==except)popup.hidden=true;});document.querySelectorAll("[data-mc-message-effects-trigger]").forEach(button=>{const open=!!except&&button.parentElement?.querySelector("[data-mc-message-effects-popup]")===except;button.setAttribute("aria-expanded",open?"true":"false");});}
 function syncComposerForms(){
  ensureScope();
- if(currentRank()==="MEMBER"){document.querySelectorAll(".mc-message-effects-anchor").forEach(anchor=>anchor.remove());return;}
+ let featureAllowed=true;try{featureAllowed=typeof canFeature!=="function"||canFeature("message_effects");}catch(_){featureAllowed=false;}
+ if(!featureAllowed){document.querySelectorAll(".mc-message-effects-anchor").forEach(anchor=>anchor.remove());return;}
  [document.getElementById("composer")].filter(Boolean).forEach(form=>{
   form.classList.add("mc-message-effects-host");
   const input=form.querySelector("#message, #dmText");if(!input)return;

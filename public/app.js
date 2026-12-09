@@ -1706,6 +1706,7 @@ function updateNav() {
   document.querySelectorAll(".coowner-only").forEach(el=>{
     if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
   });
+  applyRankFeatureVisibility();
 }
 
 function renderSidebarRoomList(){
@@ -2091,6 +2092,10 @@ function organizeOwnerSpace(){
 }
 
 async function renderView() {
+  if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
+  if(state.view==="management"&&!canFeature("staff_dashboard_access")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
+  if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
+  if(state.view==="wall"&&!canFeature("shadow_feed")){state.view="rooms";toast("Shadow Feed is not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
     mcGetById("sidebar")?.classList.remove("open");
@@ -2766,6 +2771,36 @@ function canFeature(key){
   return required ? can(required) : false;
 }
 
+function applyRankFeatureVisibility(){
+  if(!state.user)return;
+  const controls=[
+    ['#topMessages','private_messages'],
+    ['[data-view="staffApplications"]','staff_application_submit'],
+    ['#managementSpaceNav','staff_dashboard_access'],
+    ['#adminLogsNav','audit_log_access'],
+    ['[data-view="wall"]','shadow_feed'],
+    ['#wallReelsToggle','reels'],
+    ['#newWallReel','reels'],
+    ['#attach','chat_file_upload'],
+    ['#fireworksWishBtn','fireworks_wish'],
+    ['#youtubeComposerBtn','use_youtube'],
+    ['#reelComposerBtn','reels'],
+    ['#stickerPickerBtn','emojis_stickers'],
+    ['#snowEffectBtn','snow_effect'],
+    ['#roomVoiceBtn','voice_notes'],
+    ['[data-mc-message-effects-trigger]','message_effects'],
+    ['[data-mc-message-effects-popup]','message_effects'],
+    ['#drawerAccountButterflies','insect_garden']
+  ];
+  for(const [selector,feature] of controls){
+    document.querySelectorAll(selector).forEach(el=>el.classList.toggle('hidden',!canFeature(feature)));
+  }
+  document.querySelectorAll('#chatToolsDrawer button').forEach(el=>{
+    if(el.classList.contains('hidden'))el.setAttribute('aria-hidden','true');
+    else el.removeAttribute('aria-hidden');
+  });
+}
+
 /* ---------------- AUTH ---------------- */
 
 function setAuthMode(login) {
@@ -3044,6 +3079,7 @@ function setupStickerPicker(gridId,peerId=null){
  });
 }
 function openStickerPicker(){
+  if(!canFeature("emojis_stickers")){toast("Stickers are not available for your rank.");return;}
  if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
  modal(stickerPickerMarkup("mcStickerGrid"));setupStickerPicker("mcStickerGrid");
 }
@@ -3147,6 +3183,7 @@ document.addEventListener("click",event=>{
 },true);
 
 function openFireworksWish(){
+  if(!canFeature("fireworks_wish")){toast("Fireworks Wish is not available for your rank.");return;}
   const roomId=String(state.currentRoom||"");
   if(!roomId){toast("Join a room before using Fireworks.");return;}
   modal(`<div class="fireworks-wish-panel" style="max-width:420px;margin:0 auto;padding:4px">
@@ -4029,6 +4066,7 @@ function playYouTubeMessage(button) {
   wrapper.replaceChildren(frame);
 }
 async function translateMessageText(messageId,scope){
+  if(!canFeature("translate_messages")){toast("Translation is not available for your rank.");return;}
   const isDM=scope==="dm", safeId=String(messageId);
   const allMessages=Array.from(document.querySelectorAll(isDM?".msg.dm-msg":".msg"));
   const messageEl=allMessages.find(el=>String(isDM?el.dataset.dmid:el.dataset.mid)===safeId);
@@ -4296,16 +4334,16 @@ function messageHTML(message) {
         }
         <div class="msg-actions">
           <div class="message-actions-menu hidden" id="message-menu-${esc(message.id)}" role="menu" aria-label="Message actions">
-            ${rankSystem.normalize(state.user?.rank)!=="MEMBER" ? `<button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>` : ""}
+            ${canFeature("quote_messages") && canFeature("reply_messages") ? `<button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>` : ""}
             <button class="message-menu-item" role="menuitem" onclick="hideMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">◉</span><span><b>Hide</b><small>Hide from my screen</small></span></button>
-            ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && (canFeature("delete_message") || (String(message.userId) === String(state.user?.id) && canFeature("delete_own_messages")))
+            ${canFeature("delete_message") || (String(message.userId) === String(state.user?.id) && canFeature("delete_own_messages"))
               ? `<button class="message-menu-item danger" role="menuitem" onclick="deleteMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">×</span><span><b>Delete</b><small>Remove this message</small></span></button>`
               : canFeature("report_message") ? `<button class="message-menu-item" role="menuitem" onclick="reportMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">!</span><span><b>Report</b><small>Report this content</small></span></button>` : ""}
             <div class="message-more-wrap">
-              <button class="message-menu-item message-more-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
+              <button class="message-menu-item message-more-trigger ${((String(message.userId)===String(state.user.id)&&canFeature("edit_message"))||(canFeature("translate_messages")&&!!message.text)||canFeature("pin_message"))?"":"hidden"}" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
               <div class="message-more-submenu hidden" id="message-more-${esc(message.id)}" role="menu" aria-label="More message options">
-                ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
-                ${rankSystem.normalize(state.user?.rank)!=="MEMBER" && message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
+                ${String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
+                ${canFeature("translate_messages") && message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
                 ${canFeature("pin_message") ? `<button class="message-menu-item" role="menuitem" onclick="pinMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">⌖</span><span><b>${message.pinned ? "Unpin" : "Pin"}</b></span></button>` : ""}
               </div>
             </div>
@@ -5035,6 +5073,7 @@ mcGetById("message").oninput = () => {
 
 
 function replyMsg(id) {
+  if(!canFeature("quote_messages")||!canFeature("reply_messages")){toast("Replying is not available for your rank.");return;}
   if (!state.user) {
     toast("Please login first.");
     return;
@@ -5599,7 +5638,7 @@ function dmTextIsMedia(text){
 
 function dmMessageHTML(message, messages, user) {
   if(message?.deleted)return "";
-  const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted
+  const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted&&canFeature("delete_own_messages")
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
   const quoted = message.replyTo
@@ -5659,7 +5698,7 @@ function dmMessageHTML(message, messages, user) {
         ${!message.deleted ? dmMediaPreviewHTML(message) : ""}
 
         <div class="msg-actions dm-message-actions">
-          <button type="button" class="mini dm-action-icon" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
+          <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
           ${deleteAction}
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
@@ -5671,9 +5710,11 @@ function dmMessageHTML(message, messages, user) {
 
 
 function openDMStickerPicker(peerId){
+ if(!canFeature("emojis_stickers")){toast("Stickers are not available for your rank.");return;}
  modal(stickerPickerMarkup("dmStickerGrid",true));setupStickerPicker("dmStickerGrid",peerId);
 }
 function openRoomVoiceRecorder(roomId){
+  if(!canFeature("voice_notes")){toast("Voice notes are not available for your rank.");return;}
   if(!roomId){toast("Join a room before recording a voice note.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
   modal('<div class="dm-voice-modal"><h2>🎤 Voice note · Main Chat</h2><div id="roomVoiceStatus">Ready to record</div><div id="roomVoiceTimer" class="dm-voice-timer">00:00</div><div id="roomVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="roomVoiceRecord">● Record</button><button type="button" class="mini" id="roomVoiceStop" disabled>■ Stop</button></div><div id="roomVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="roomVoiceActions"><button type="button" class="mini danger" id="roomVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="roomVoiceSend">📤 Send voice note</button></div></div>');
@@ -5687,6 +5728,7 @@ function openRoomVoiceRecorder(roomId){
 }
 
 function openDMVoiceRecorder(peerId){
+ if(!canFeature("voice_notes")){toast("Voice notes are not available for your rank.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
   modal('<div class="dm-voice-modal"><h2>🎤 Voice message</h2><div id="dmVoiceStatus">Ready to record</div><div id="dmVoiceTimer" class="dm-voice-timer">00:00</div><div id="dmVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="dmVoiceRecord">● Record</button><button type="button" class="mini" id="dmVoiceStop" disabled>■ Stop</button></div><div id="dmVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="dmVoiceActions"><button type="button" class="mini danger" id="dmVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="dmVoiceSend">📤 Send voice note</button></div></div>');
   const status=mcGetById('dmVoiceStatus'),timer=mcGetById('dmVoiceTimer'),wave=mcGetById('dmVoiceWave'),record=mcGetById('dmVoiceRecord'),stop=mcGetById('dmVoiceStop'),preview=mcGetById('dmVoicePreview'),actions=mcGetById('dmVoiceActions');let stream=null,recorder=null,chunks=[],started=0,interval=null,blob=null,url=null;
@@ -5699,6 +5741,7 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
+  if(!canFeature("private_messages")){toast("Private messages are not available for your rank.");return;}
   try {
     let user;
     if(String(id)==="system-bot"){
@@ -6010,6 +6053,7 @@ async function reportDMMsg(messageId,senderId){
 }
 
 function replyDMMsg(messageId, userId) {
+  if(!canFeature("reply_messages")){toast("Replying is not available for your rank.");return;}
   const message = state.dmMessages?.find(
     m => String(m.id) === String(messageId)
   );
@@ -6671,8 +6715,9 @@ async function openProfileActionDrawer(user,data={}){
       if(Array.isArray(saved))selectedInsects=mcAccountInsectSelection(state.user.id,saved).filter(kind=>insectOptions.some(item=>item[0]===kind));
     }catch{}
     if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
+    const ownGardenButton=mcGetById('drawerAccountButterflies');if(ownGardenButton)ownGardenButton.classList.toggle('hidden',!canFeature('insect_garden'));
     const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
+    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
       const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
       const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
       if(!drawer)return;
@@ -6715,12 +6760,12 @@ async function openProfileActionDrawer(user,data={}){
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const friendAction=friendIds.has(id)?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':incomingIds.has(id)?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':outgoingIds.has(id)?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>';
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
-     <button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>${friendAction}
+     ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':""}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
-      ${actorIsStaff?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
+      ${actorIsStaff&&canFeature('insect_garden')?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
       ${canSeeStaffPoints?`<div class="staff-points-action-row" style="display:flex;gap:8px;align-items:center"><button class="quick-user-row" id="drawerStaffPoints" style="flex:1"><span>🏅</span><b>Staff Points</b><i>›</i></button>${canEditTargetPoints?'<button class="mini" id="drawerEditStaffPoints" type="button" aria-label="Edit staff points" title="Edit staff points">✏️</button>':''}</div>`:''}
    </div>`);
   mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{
@@ -6930,10 +6975,10 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     
-    {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
-    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user))},
-    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user))},
+    {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:canFeature('profile_frames')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
+    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:canFeature('username_studio')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:canFeature('animated_name_stickers')&&(self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user)))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
@@ -8655,6 +8700,7 @@ function extractYoutubeVideoId(value){
   }catch{return "";}
 }
 function openYoutubePanel(dmTarget=null){
+  if(!canFeature("use_youtube")){toast("YouTube sharing is not available for your rank.");return;}
   const roomId=dmTarget?null:state.currentRoom;
   modal(`<div class="youtube-panel"><h2>▶️ YouTube</h2><p class="muted">Search for a video or paste a YouTube video, Shorts or live link.</p><div class="toolbar"><input id="ytQuery" placeholder="Search or paste YouTube URL…" autocomplete="off"><button class="primary" id="ytSearch" type="button">Search</button></div><div id="ytResults" class="youtube-results"><p class="muted">Choose a video to preview it before sharing.</p></div><div id="ytSelected" class="youtube-selected" aria-live="polite"></div></div>`);
   const query=mcGetById("ytQuery"),searchButton=mcGetById("ytSearch"),results=mcGetById("ytResults"),selected=mcGetById("ytSelected");
