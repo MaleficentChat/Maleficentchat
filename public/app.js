@@ -4901,8 +4901,7 @@ function openPresenceModes(){
   });
 }
 function canUsePartyMode(){
-  const rank=rankSystem.normalize(state.user?.rank);
-  return ["SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rank)||state.user?.username==="Maleficent";
+  return canFeature("party_mode");
 }
 let partySparkleCanvas=null,partySparkleCtx=null,partySparkleRAF=0,partySparkles=[],partySoundEnabled=true;
 let partySparkleLastFrame=0;
