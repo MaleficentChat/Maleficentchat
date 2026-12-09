@@ -2059,6 +2059,13 @@ function updateNav() {
       )
     );
 
+  // Feature Granting is available to every Owner-rank account and Developer.
+  // It is independent of the protected-owner username check used by legacy tools.
+  const canManageFeatureGrants = ["OWNER", "DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
+  document.querySelectorAll(".owner-developer-only").forEach(el =>
+    el.classList.toggle("hidden", !canManageFeatureGrants)
+  );
+
   document
     .querySelectorAll(".admin-only")
     .forEach(el =>
@@ -8626,6 +8633,17 @@ async function ownerFeatureGrants(){
     toast(error?.message||"Could not load feature access settings.");
   }
 }
+
+mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (!["OWNER", "DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))) {
+    toast("Owner or Developer access required.");
+    return;
+  }
+  mcGetById("sidebar")?.classList.remove("open");
+  await ownerFeatureGrants();
+});
 
 async function toggleFriendsDropdown(refresh=false){
   const box=mcGetById("topFriendsDropdown");if(!box)return;
