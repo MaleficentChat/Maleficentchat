@@ -2714,7 +2714,7 @@ async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   };draw();
 }async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
-  if(!targetUser||!targetId||!(can("SUPER_ADMIN")||can("DEVELOPER"))||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
+   if(!targetUser||!targetId||!canFeature("manage_name_stickers")||!canAccessStaffTarget(targetUser)){toast("No permission to manage this sticker.");return;}
   modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');
   loadNameStickerShop("mcNameStickerShop",targetUser);
 }
@@ -3771,8 +3771,8 @@ function roomInviteFromHash(){
   }catch{return null;}
 }
 function postRoomAnnouncementForRoom(roomId){
-  const announcementRank=rankSystem.normalize(state.user?.rank);
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
+   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
+
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
   api(`/api/rooms/${encodeURIComponent(roomId)}/announcements`,{method:"POST",body:JSON.stringify({text:text.trim()})})
@@ -3780,8 +3780,8 @@ function postRoomAnnouncementForRoom(roomId){
     .catch(error=>toast(error.message||"Could not post an announcement."));
 }
 function postRoomAnnouncement(){
-  const announcementRank=rankSystem.normalize(state.user?.rank);
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
+   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
+
   if(!state.currentRoom){toast("Join a room before posting an announcement.");return;}
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
