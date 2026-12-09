@@ -545,7 +545,11 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_community_features",
   "moderate_news_comments",
   "view_user_wallet",
-  "manage_profile_photos"
+  "manage_profile_photos",
+  "bypass_media_filter",
+  "bypass_slow_mode",
+  "manage_profile_borders",
+  "manage_name_stickers"
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=13;
@@ -6037,7 +6041,7 @@ app.post(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"ELITE")){
+     if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
       return res.status(403).json({error:"Elite rank or higher required"});
     }
 
@@ -6073,7 +6077,7 @@ app.delete(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"COMMISSOR")){
+     if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
       return res.status(403).json({error:"Elite rank or higher required"});
     }
 
@@ -6288,13 +6292,13 @@ const PROFILE_BORDER_CATALOG=[
 app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_profile_borders")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Profile border management has not been granted to your rank or target access is restricted."});
  res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profile_data?.profileBorderId||target.profileBorderId||'default',frameEquipped:target.profile_data?.profileFrameId||target.profileFrameId||'default'});
 });
 app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default'),effectSlot=req.body?.effectSlot==='frame'?'frame':'ring';
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_profile_borders")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Profile border management has not been granted to your rank or target access is restricted."});
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:'Invalid border.'});
  try{
   await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify(effectSlot==='frame'?{profileFrameId:borderId}:{profileBorderId:borderId}),Number(target.id)]);
@@ -6306,7 +6310,7 @@ app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
 app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_name_stickers")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Name sticker management has not been granted to your rank or target access is restricted."});
  const q=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(target.id)]);
  const equipped=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(target.id)]);
  res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:q.rows.map(x=>x.sticker_id),equipped:equipped.rows[0]?.equipped_name_sticker||''});
@@ -6314,7 +6318,7 @@ app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
 app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),stickerId=String(req.body?.stickerId||'');
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_name_stickers")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Name sticker management has not been granted to your rank or target access is restricted."});
  if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
  try{
   // Staff override: may equip any catalog sticker for an eligible lower-ranked account.
