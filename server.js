@@ -607,11 +607,16 @@ function ensureFeatureGrants(){
       const saved=canonicalRankGrantList(db.settings.feature_grants[key]);
       const matchesLegacy=(saved.length===allRanks.length&&allRanks.every(rank=>saved.includes(rank)))||
         (saved.length===allNonMemberRanks.length&&allNonMemberRanks.every(rank=>saved.includes(rank)));
-      if(matchesLegacy)db.settings.feature_grants[key]=[...allowed];
+      if(matchesLegacy){db.settings.feature_grants[key]=[...allowed];memberRestrictionsChanged=true;}
     }
     const oldAudit=canonicalRankGrantList(db.settings.feature_grants.audit_log_access);
-    const oldAuditDefault=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
-    if(oldAudit.length===oldAuditDefault.length&&oldAuditDefault.every(rank=>oldAudit.includes(rank)))db.settings.feature_grants.audit_log_access=[...RANK_TIERS.admin];
+    const oldAuditDefaults=[
+      ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+      ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"]
+    ];
+    if(oldAuditDefaults.some(expected=>oldAudit.length===expected.length&&expected.every(rank=>oldAudit.includes(rank)))){
+      db.settings.feature_grants.audit_log_access=[...RANK_TIERS.admin];memberRestrictionsChanged=true;
+    }
     for(const [key,allowedRanks] of Object.entries(REQUESTED_FEATURE_GRANTS_EXPLICIT)){
       if(!allowedRanks.includes("GUARDIAN"))continue;
       const saved=db.settings.feature_grants[key];
