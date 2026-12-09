@@ -2685,7 +2685,7 @@ async function loadSuggestions(){
     };
     list.querySelectorAll('[data-suggestion-status]').forEach(button=>button.onclick=async()=>{
       button.disabled=true;
-      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast('Suggestion status updated and user notified.');await loadSuggestions();}
+      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast(canFeature('suggestions_notify_submitter')?'Suggestion status updated and user notified.':'Suggestion status updated.');await loadSuggestions();}
       catch(err){toast(err.message||'Could not update suggestion.');}
       finally{button.disabled=false;}
     });
