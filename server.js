@@ -345,9 +345,8 @@ function featurePermissionKey(key){
   return aliases[key]|| (String(key).startsWith("can_")?key:null);
 }
 function userFeatureGrant(u,key){
-  const permission=featurePermissionKey(key);if(!permission||!u)return null;
-  const entry=db.userFeatureGrants?.[String(u.id)]?.[permission];
-  return entry?!!entry.granted:null;
+  // Individual-account feature permissions are retired; rank grants are authoritative.
+  return null;
 }
 
 // Per-account feature blocks configured from the staff profile panel.
@@ -385,13 +384,12 @@ function featureBlockKey(key){
   return aliases[String(key||"").toLowerCase()]||String(key||"").toLowerCase();
 }
 function isUserFeatureBlocked(u,key){
-  if(!u)return false;
-  const blocks=db.settings?.user_feature_blocks?.[String(u.id)];
-  return !!blocks?.[featureBlockKey(key)];
+  // Individual-account feature blocks are retired; rank grants are authoritative.
+  return false;
 }
 
 
-const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
 const FEATURE_GRANT_DEFAULTS={
   send_messages:GRANT_RANKS,
   doodle_studio:GRANT_RANKS,
@@ -446,7 +444,7 @@ const FEATURE_GRANT_DEFAULTS={
   inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
 };
 
-const FEATURE_GRANT_POLICY_VERSION=11;
+const FEATURE_GRANT_POLICY_VERSION=12;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
 const REQUESTED_FEATURE_GRANTS_EXPLICIT={
 send_messages:RANK_TIERS.all,private_messages:RANK_TIERS.vip,gif_sending:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,chat_attachments:RANK_TIERS.vip,chat_image_upload:RANK_TIERS.vip,chat_video_upload:RANK_TIERS.vip,chat_audio_upload:RANK_TIERS.vip,use_youtube:RANK_TIERS.vip,
@@ -491,73 +489,25 @@ function inheritPremiumTierToEmerald(values){
   return ranks;
 }
 function ensureFeatureGrants(){
-  db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
-  for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=inheritPremiumTierToEmerald(v);
-  for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
-  // One-time rank catalog migration: Verified inherits existing VIP grants.
-  // Custom grant lists are retained; only the missing tier inheritance is added.
-  if(Number(db.settings.rank_catalog_migration_version||0)<1){
-    for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
-    db.settings.rank_catalog_migration_version=1;
-    pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
+  // Feature access is configured only in the central rank-grant screen.
+  // Missing feature entries remain ungranted; never seed rank defaults.
+  db.settings ||= {};
+  db.settings.feature_grants ||= {};
+  delete db.settings.feature_grants.gift_sending;
+  delete db.settings.feature_grants.gift_receiving;
+  delete db.settings.feature_grants.gift_share;
+  for(const [key,values] of Object.entries(db.settings.feature_grants)){
+    if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
   }
-  // One-time Emerald inheritance repair for already-persisted grants. This is
-  // additive: no saved rank is removed, and Emerald is added only where Premium
-  // already had access. It never adds staff-only ranks or resets custom arrays.
-  if(Number(db.settings.rank_catalog_migration_version||0)<2){
-    let changed=false;
-    for(const [key,values] of Object.entries(db.settings.feature_grants)){
-      if(!Array.isArray(values))continue;
-      const canonical=canonicalRankGrantList(values);
-      if(canonical.includes("PREMIUM")&&!canonical.includes("EMERALD")){
-        canonical.splice(canonical.indexOf("PREMIUM")+1,0,"EMERALD");
-        db.settings.feature_grants[key]=canonical;
-        changed=true;
-      }
-    }
-    db.settings.rank_catalog_migration_version=2;
-    if(changed)pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Emerald grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
+  // Command and presence-mode policies are separate from feature access.
+  db.settings.command_management ||= {};
+  for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
+    if(!db.settings.command_management[key])db.settings.command_management[key]={name:key,ranks:[...ranks]};
+    else if(!Array.isArray(db.settings.command_management[key].ranks))db.settings.command_management[key].ranks=[...ranks];
   }
-  if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    // Policy version updates must not overwrite owner-customized feature grants,
-    // command ranks, or mode permissions. Missing entries are initialized above
-    // (feature grants) or below (command/mode management) from safe defaults.
-    db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
-    db.settings.command_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
-      if(!db.settings.command_management[key]){
-        db.settings.command_management[key]={name:key,ranks:[...ranks]};
-      }else if(!Array.isArray(db.settings.command_management[key].ranks)){
-        db.settings.command_management[key].ranks=[...ranks];
-      }
-    }
-    db.settings.mode_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
-      if(!Array.isArray(db.settings.mode_management[key])) db.settings.mode_management[key]=[...ranks];
-    }
-    // Guardian is the Instructor tier. Add it only to features explicitly
-    // configured for Guardian, preserving every owner-customized grant.
-    let guardianGrantsChanged=false;
-    // Rank access is controlled by the owner's saved grants. Do not silently
-    // strip MEMBER from customized lists during policy migrations.
-    // Preserve every saved rank list exactly as configured by the owner.
-    // New defaults apply only when a feature has no saved grant list.
-    for(const [key,allowedRanks] of Object.entries(REQUESTED_FEATURE_GRANTS_EXPLICIT)){
-      if(!allowedRanks.includes("GUARDIAN"))continue;
-      const saved=db.settings.feature_grants[key];
-      if(Array.isArray(saved)&&!canonicalRankGrantList(saved).includes("GUARDIAN")){
-        db.settings.feature_grants[key]=[...canonicalRankGrantList(saved),"GUARDIAN"];
-        guardianGrantsChanged=true;
-      }
-    }
-    Promise.all([
-      pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)]),
-      ...(guardianGrantsChanged?[pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)])]:[])
-    ]).catch(e=>console.error("Feature grant policy migration failed:",e));
+  db.settings.mode_management ||= {};
+  for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
+    if(!Array.isArray(db.settings.mode_management[key]))db.settings.mode_management[key]=[...ranks];
   }
 }
 function featureAllowed(key){
@@ -585,7 +535,7 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
   if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
-  if(feature&&!featureGrantAllowed(u,feature))return res.status(403).json({error:'Your rank or individual feature grant does not allow this action.'});
+  if(feature&&!featureGrantAllowed(u,feature))return res.status(403).json({error:'Your rank has not been granted this feature.'});
   next();
 });
 
@@ -6840,7 +6790,7 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
     for(const [k,v] of Object.entries(b.featureGrants)){
-      if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];
+      if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];
     }
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
@@ -6854,14 +6804,11 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
 function normalizeFeatureRanks(v,fallback){if(!Array.isArray(v))return [...fallback];const aliases={USER:'MEMBER',STAFF:'MOD',TRUSTED:'PREMIUM'};const allowed=new Set([...GRANT_RANKS,'DEVELOPER']);return [...new Set(v.map(x=>aliases[String(x||'').toUpperCase()]||String(x||'').toUpperCase()).filter(x=>allowed.has(x)))];}
 function featureGrantAllowed(u,key){
   if(!u)return false;
-  if(isUserFeatureBlocked(u,key))return false;
-  const rankName=rankSystem.normalize(u.rank);
-  if(rankName==='DEVELOPER'||(u.username===DEFAULT_OWNER&&rankName==='OWNER'))return true;
-  const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
+  const rankName=rankSystem.normalize(u.rank);
   const grantKey=canonicalFeatureGrantKey(key);
-  const configured=db.settings?.feature_grants?.[grantKey]||[];
-  return canonicalRankGrantList(configured).includes(rankName);
+  const configured=db.settings?.feature_grants?.[grantKey];
+  return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
 app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
 app.get('/api/owner/user/:id/feature-grants',ownerOnly,async(req,res)=>{
@@ -7403,7 +7350,7 @@ app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
   if(isUserFeatureBlocked(u,"publish_news"))return res.status(403).json({error:"Brand News publishing is blocked for your account."});
-  if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank or individual feature grant does not allow Brand News publishing."});
+  if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank has not been granted Brand News publishing."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   const categories=["Product update","Community","Events","Service notice","Behind the scenes"];
   const category=String(req.body.category||"").trim();
@@ -8707,7 +8654,7 @@ function roomAnnouncementForViewer(announcement){
 function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:isUserFeatureBlocked(u,"room_announcement")?"Room announcements are disabled for your account by staff.":"Room announcements have not been granted to your account or rank."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:isUserFeatureBlocked(u,"room_announcement")?"Room announcements have not been granted to your rank.":"Room announcements have not been granted to your rank."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
