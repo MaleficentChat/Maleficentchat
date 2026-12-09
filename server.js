@@ -661,7 +661,7 @@ function featureAllowed(key){
     if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return res.status(403).json({error:"This feature is not available to the Member rank."});
     const individual=userFeatureGrant(u,key);
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
-    const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
+    const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting"}[key]||key;
     const grants=db.settings.feature_grants?.[alias];
     if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
@@ -7004,7 +7004,6 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.goldPerMinute!==undefined) db.settings.goldPerMinute=Math.max(0,Number(req.body.goldPerMinute));
   if(req.body.linkFilter!==undefined) db.settings.linkFilter=!!req.body.linkFilter;
   if(req.body.filterMuteMinRank!==undefined && ranks.includes(String(req.body.filterMuteMinRank))) db.settings.filterMuteMinRank=String(req.body.filterMuteMinRank);
-  if(req.body.wall_allowed_ranks!==undefined) db.settings.wall_allowed_ranks=normalizeAllowedRanks(req.body.wall_allowed_ranks,["OWNER","ADMIN"]);
   if(req.body.clear_history_allowed_ranks!==undefined) db.settings.clear_history_allowed_ranks=normalizeAllowedRanks(req.body.clear_history_allowed_ranks,["OWNER","ADMIN"]);
   if(req.body.filterMuteDurationMinutes!==undefined){db.settings.filterMuteDurationMinutes=Math.min(10080,Math.max(1,Number(req.body.filterMuteDurationMinutes)||5));db.settings.filter_mute_duration=db.settings.filterMuteDurationMinutes;}
   await pool.query(`INSERT INTO settings(key,value) VALUES
@@ -7111,7 +7110,7 @@ app.get('/api/owner/feature-permissions',ownerOnly,(req,res)=>{
   ensureFeaturePermissions();
   const controls=FEATURE_CONTROLS.map(f=>({...f,implemented:true}));
   save();
-  res.json({controls,permissions:db.featurePermissions,ranks,featureGrants:db.settings?.feature_grants||{wall_post:['OWNER','ADMIN']}});
+  res.json({controls,permissions:db.featurePermissions,ranks,featureGrants:db.settings?.feature_grants||{}});
 });
 
 app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
@@ -9149,8 +9148,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
       linkFilter: false,
       filterMuteMinRank: "MEMBER",
       filterMuteDurationMinutes: 5,
-      wall_allowed_ranks: ["OWNER", "ADMIN"],
-      clear_history_allowed_ranks: ["OWNER", "ADMIN"],
+          clear_history_allowed_ranks: ["OWNER", "ADMIN"],
       ...(db.settings || {})
     };
 
