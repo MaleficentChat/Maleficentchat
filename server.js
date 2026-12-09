@@ -4970,7 +4970,7 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
 
 app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,'COOWNER'))return res.status(403).json({error:'Co-owner rank or higher required to send system notifications.'});
+  // featureAllowed('system_notifications') is the authoritative rank and individual-grant check.
   const title=String(req.body?.title||'').trim().slice(0,100);
   const message=String(req.body?.message||'').trim().slice(0,2000);
   const targetRank=String(req.body?.targetRank||'ALL').trim().toUpperCase();
