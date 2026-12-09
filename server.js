@@ -346,7 +346,8 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
   edit_room:"edit_rooms",
   delete_room:"delete_rooms",
   manage_filters:"manage_filter_words",
-  publish_news:"news_posting"
+  publish_news:"news_posting",
+  staff_dashboard_access:"view_staff_dashboard"
 });
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
@@ -478,7 +479,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_push_notifications",
   "moderate_user",
   "staff_rank_assignment",
-  "staff_dashboard_access",
   "staff_application_review",
   "view_user_history",
   "view_username_history",
@@ -571,6 +571,12 @@ function ensureFeatureGrants(){
     save();
   }
   db.settings.feature_grants ||= {};
+  if(Array.isArray(db.settings.feature_grants.staff_dashboard_access)){
+    const legacy=canonicalRankGrantList(db.settings.feature_grants.staff_dashboard_access);
+    const current=canonicalRankGrantList(db.settings.feature_grants.view_staff_dashboard);
+    db.settings.feature_grants.view_staff_dashboard=[...new Set([...current,...legacy])];
+    delete db.settings.feature_grants.staff_dashboard_access;
+  }
   delete db.settings.user_feature_blocks;
   delete db.settings.feature_grants.gift_sending;
   delete db.settings.feature_grants.gift_receiving;
