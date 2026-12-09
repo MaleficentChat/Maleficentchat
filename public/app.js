@@ -6095,7 +6095,6 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
-  if(!canFeature("private_messages")){toast("Private messages are not available for your rank.");return;}
   if(!canFeature("private_messages"))return;
   try {
     let user;
