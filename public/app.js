@@ -2437,6 +2437,7 @@ async function renderView() {
           state.user = {...(state.user||{}), ...fresh.user};
           state.featurePermissions = fresh.featurePermissions || state.featurePermissions || {};
           state.userPermissions = fresh.userPermissions || state.userPermissions || {};
+          state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
           applyFeatureVisibility();
         }
       } catch (error) {
@@ -3103,6 +3104,7 @@ mcGetById("authForm").onsubmit = async e => {
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
+    applyFeatureVisibility();
 
     await startAuthenticatedAppSafely();
   } catch (error) {
