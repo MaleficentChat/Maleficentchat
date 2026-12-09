@@ -5798,6 +5798,7 @@ function dmMessageHTML(message, messages, user) {
 
         <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
+          ${message.text && !message.deleted && canFeature("translate_messages") ? `<button type="button" class="mini dm-action-icon" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;dm&quot;)" title="Translate to English" aria-label="Translate to English">文</button>` : ""}
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
           ${deleteAction}
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
