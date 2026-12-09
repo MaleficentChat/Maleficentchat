@@ -5151,7 +5151,7 @@ app.post(
     if(!Object.prototype.hasOwnProperty.call(moderationPermissions,action))return res.status(400).json({error:"Unknown moderation action."});
     const permission=moderationPermissions[action];
     const explicit=permission?userFeatureGrant(actor,permission):null;
-    if(explicit===false || (explicit!==true&&!hasFeature(actor,"moderate_user"))){
+    if(explicit===false || (explicit!==true&&!featureGrantAllowed(actor,"moderate_user"))){
       return res.status(403).json({
         error:"Moderator required"
       });
@@ -5320,7 +5320,7 @@ app.post(
 
 app.get("/api/users/:id/action-history",auth,(req,res)=>{
   const u=current(req);
-  if(!hasFeature(u,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(u,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You can only view staff history for users ranked below you."});
@@ -5332,7 +5332,7 @@ app.get("/api/users/:id/action-history",auth,(req,res)=>{
 
 app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
   const actor=current(req);
-  if(!hasFeature(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
@@ -5346,7 +5346,7 @@ app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
 
 app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   const actor=current(req);
-  if(!hasFeature(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
@@ -5474,7 +5474,7 @@ app.get(
 
     if(
       String(u.id)!==String(req.params.id)&&
-      !hasFeature(u,"view_user_history")
+      !featureGrantAllowed(u,"view_user_history")
     ){
       return res.status(403).json({
         error:"User history access is not granted to your rank."
@@ -6168,7 +6168,7 @@ function normalizeAllowedRanks(v, fallback){
   return out.length?out:fallback;
 }
 
-function filterWordsManager(req,res,next){const u=current(req);if(!u||!hasFeature(u,"manage_filter_words"))return res.status(403).json({error:"Your rank does not have Filter Words management access."});next();}
+function filterWordsManager(req,res,next){const u=current(req);if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Your rank does not have Filter Words management access."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
   const {rows}=await pool.query(`SELECT id,word,created_at,added_by FROM filter_words ORDER BY word`);
   res.json({words:rows,total:rows.length});
@@ -7190,7 +7190,7 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
   if(!target)return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'staff_rank_assignment'))return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
+  if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
   if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
   const actorRank=rankSystem.normalize(actor.rank);
