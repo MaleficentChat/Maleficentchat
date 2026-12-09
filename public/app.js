@@ -859,9 +859,9 @@ function applyFeatureVisibility(){
   const labelRules=[
     ["staff_application_submit",/staff application/i],["staff_dashboard_access",/staff dashboard/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
-    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],["reels_access",/^reels?$/i],
+    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
     ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
-    ["private_messages",/private messages/i],["shadow_feed_access",/shadow feed/i],
+    ["private_messages",/private messages/i],
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
     ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
@@ -2879,7 +2879,7 @@ function canAccessStaffTarget(user){
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
-const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube" ,"emojis_stickers","profile_frames","username_studio","animated_name_stickers" ,"message_effects","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
+const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube" ,"emojis_stickers","profile_frames","username_studio","animated_name_stickers" ,"message_effects","fireworks_wish","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 function canFeature(key){
   if(!state.user) return false;
   // News publishing is always available to Admin and every higher staff rank.
@@ -5087,19 +5087,6 @@ function openDoodleComposer(dmTarget=null){
 mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
 
 
-async function openReelSharePicker(dmTarget=null){
-  try{
-    const data=await api("/api/wall");
-    const videos=(data.posts||[]).filter(p=>/\.(mp4|webm|ogg)(\?|$)/i.test(String(p.media_url||"")));
-    if(!videos.length){toast("No published Reels yet. Upload a video post in Shadow Feed first.");return;}
-    const currentRoom=(state.rooms||[]).find(r=>String(r.id)===String(state.currentRoom||""));
-    const targetLabel=dmTarget?(state.dmPeerUser?.displayName||"private chat"):(currentRoom?.name||"current room");
-    modal('<div class="reel-picker"><h2>🎬 Share a Reel to '+esc(targetLabel)+'</h2><p class="muted">Choose a video from Shadow Feed. Choose a video to send to the selected conversation or room.</p><div class="reel-picker-list">'+videos.map(p=>'<button type="button" class="reel-picker-item" data-share-reel="'+esc(p.id)+'"><video muted playsinline preload="metadata" src="'+esc(p.media_url)+'"></video><span><b>@'+esc(p.username||"Member")+'</b><small>'+esc(p.content||"Shadow Reel")+'</small></span><strong>Send ↗</strong></button>').join('')+'</div></div>');
-    document.querySelectorAll('[data-share-reel]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;const postId=button.dataset.shareReel,post=videos.find(v=>String(v.id)===String(postId));closeModal();if(dmTarget){try{const fd=new FormData();fd.append('text',String(post?.media_url||''));const sent=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:fd});if(sent.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}toast('Reel link sent privately.');}catch(error){toast(error.message||'Could not send Reel.');}}else await sendReelToCurrentRoom(postId);}));
-  }catch(error){toast(error.message||"Could not load Reels.");}
-}
-mcGetById('reelComposerBtn')?.addEventListener('click',openReelSharePicker);
-
 const composer=mcGetById("composer");
 if(composer && !composer.dataset.submitBound){
   composer.dataset.submitBound="true";
@@ -5975,7 +5962,7 @@ async function openDM(id) {
       });
     });
     mcGetById('dmToolsToggle')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const drawer=mcGetById('dmToolsDrawer'),button=mcGetById('dmToolsToggle');if(!drawer||!button)return;const opening=drawer.classList.contains('hidden');if(opening){drawer.classList.remove('hidden');drawer.classList.add('open');button.setAttribute('aria-expanded','true');positionChatTools(button,drawer,'grid');}else closeQuickActions(drawer,button);});
-    mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}if(kind==='reels'){openReelSharePicker(id);return;}});
+    mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}});
     const dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
     dmSettingsBtn?.addEventListener('click',()=>{dmSettings?.classList.toggle('hidden');dmSettingsBtn.setAttribute('aria-expanded',String(!dmSettings?.classList.contains('hidden')));});
     mcGetById('dmChatCloseBtn')?.addEventListener('click',closeModal);
