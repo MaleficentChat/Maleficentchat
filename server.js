@@ -5931,20 +5931,10 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       const application=appResult.rows[0],target=findUser(application.user_id);
       if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Applicant account not found.'});}
       if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
-      const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
-      const actorRankNow=rankSystem.normalize(actor.rank);
-      
-
+      // Central rank grants are the sole authority for staff-rank assignment.
+      // Keep the protected Developer-account check above and the valid target-rank
+      // allowlist, but do not apply a second actor-rank ceiling or legacy per-rank list.
       if(!featureGrantAllowed(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
-      const assignableRanks=Array.isArray(db.settings?.staff_application_grant_ranks)?db.settings.staff_application_grant_ranks:["MOD"];
-      const coownerPower=actorRankNow==="COOWNER";
-      const elitePower=actorRankNow==="ELITE";
-      if(!ownerPower&&!coownerPower&&!elitePower&&!assignableRanks.some(rank=>rankSystem.normalize(rank)===requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
-      const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-      const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
-      const grantCeiling=elitePower?"COOWNER":(coownerPower?"GUARDIAN":"MOD");
-      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Guardian':'Mod'))+' or below only.'});}
-      if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
       await client.query("UPDATE staff_applications SET status='APPROVED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1",[req.params.id,Number(actor.id)]);
       await client.query('COMMIT');
