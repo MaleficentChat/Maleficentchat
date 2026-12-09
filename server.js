@@ -375,6 +375,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "edit_rooms",
   "delete_rooms",
   "pin_rooms",
+  "party_mode",
   "view_cleared_room_messages",
   "join_rooms",
   "delete_own_room",
