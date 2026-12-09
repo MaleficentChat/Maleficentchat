@@ -5900,7 +5900,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
     const personalizedMatches=viewerRank==="GUARDIAN"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
     return res.json({
       accessProfile:viewerRank,
-      accessFields:viewerRank==="INSTRUCTOR"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],
+      accessFields:viewerRank==="GUARDIAN"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],
       vpnAccounts:fullAccess?vpnAccounts:[],
       sameIpAccounts:personalizedMatches,
       records:personalizedRecords,
@@ -6090,7 +6090,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       if(!ownerPower&&!coownerPower&&!elitePower&&!assignableRanks.some(rank=>rankSystem.normalize(rank)===requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
       const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
       const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
-      const grantCeiling=elitePower?"COOWNER":(coownerPower?"ELITE":"MOD");
+      const grantCeiling=elitePower?"COOWNER":(coownerPower?"GUARDIAN":"MOD");
       if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Elite':'Mod'))+' or below only.'});}
       if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
@@ -6223,7 +6223,7 @@ app.delete(
     const u=current(req);
 
     if(!hasRank(u,"COMMISSOR")){
-      return res.status(403).json({error:"Commissor rank or higher required"});
+      return res.status(403).json({error:"Elite rank or higher required"});
     }
 
     db.bannedWords=
@@ -7506,7 +7506,7 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
   const actorRank=rankSystem.normalize(actor.rank);
   const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
-  const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'ELITE':'MOD'));
+  const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'GUARDIAN':'MOD'));
   if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot change an equal or higher rank.'});
   const previousRank=rankSystem.normalize(target.rank);
