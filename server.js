@@ -31,6 +31,7 @@ function getFirebaseAdmin(){
     firebaseAdminApp=admin.apps.length?admin.app():admin.initializeApp({credential:admin.credential.cert(serviceAccount)});
     return firebaseAdminApp;
   }catch(error){console.error("Firebase Admin initialization failed:",error?.message||error);return null;}
+}
 async function sendNativePushToUser(userId,payload){
   const app=getFirebaseAdmin();if(!app)return;
   try{
@@ -47,9 +48,13 @@ async function sendNativePushToUser(userId,payload){
       const item=response.responses[i];
       if(!item.success && /registration-token-not-registered|invalid-registration-token/i.test(String(item.error?.code||""))){
         invalidTokens.push(result.rows[i].fcm_token);
+      }
+    }
     if(invalidTokens.length){
       await pool.query("DELETE FROM native_device_tokens WHERE fcm_token=ANY($1::text[])",[invalidTokens]);
+    }
   }catch(error){console.error("Native FCM delivery failed:",error?.message||error);}
+}
 
 
 const app=express(), server=http.createServer(app), io=new Server(server);
@@ -77,12 +82,14 @@ for (const method of ["get","post","put","patch","delete","options","head","all"
     // Preserve Express application-setting getter calls such as app.get("env").
     if (typeof path !== "string" || (!path.startsWith("/") && path !== "*")) {
       return original(path, ...handlers);
+    }
     const wrap = handler => Array.isArray(handler) ? handler.map(wrap) :
       (typeof handler === "function" && handler.length < 4
         ? function(req, res, next) { try { Promise.resolve(handler.call(this, req, res, next)).catch(next); } catch (err) { next(err); } }
         : handler);
     return original(path, ...handlers.map(wrap));
   };
+}
 const PORT=process.env.PORT||3000;
 const UP=path.resolve(process.env.UPLOAD_DIR || path.join(process.env.PERSISTENT_DATA_DIR || path.join(__dirname,"uploads"),"uploads"));
 fs.mkdirSync(UP,{recursive:true});
@@ -99,6 +106,7 @@ async function storeMediaBuffer(mediaKey,buffer,mimeType,originalName){
     [key,String(mimeType||"application/octet-stream").slice(0,160),String(originalName||path.basename(key)).slice(0,255),bytes.length,bytes]
   );
   return key;
+}
 async function persistUploadedMedia(file,mediaKey){
   if(!file)return "";
   const key=String(mediaKey||file.filename||"").replace(/\\/g,"/").replace(/^\/+/, "");
@@ -106,6 +114,7 @@ async function persistUploadedMedia(file,mediaKey){
   await storeMediaBuffer(key,bytes,file.mimetype,file.originalname);
   file.mediaKey=key;
   return key;
+}
 async function migrateExistingUploads(){
   let migrated=0,failed=0;
   const batchSize=500;
@@ -127,6 +136,7 @@ async function migrateExistingUploads(){
       // Keep the previous per-file lookup as a resilience fallback if the
       // batched query is unavailable for any reason.
       console.warn("[MEDIA MIGRATION] Batch lookup failed; using individual lookups:",error?.message||error);
+    }
 
     for(const file of files){
       const {full,key}=file;
@@ -136,6 +146,7 @@ async function migrateExistingUploads(){
         }else{
           const found=await pool.query("SELECT 1 FROM stored_media WHERE media_key=$1",[key]);
           if(found.rowCount)continue;
+        }
         const bytes=await fs.promises.readFile(full);
         const ext=path.extname(key).toLowerCase();
         await storeMediaBuffer(key,bytes,types[ext]||"application/octet-stream",path.basename(key));
@@ -143,6 +154,9 @@ async function migrateExistingUploads(){
       }catch(error){
         failed++;
         console.warn("[MEDIA MIGRATION] Could not copy",key,error?.message||error);
+      }
+    }
+  }
 
   async function walk(dir){
     let entries=[];
@@ -155,10 +169,13 @@ async function migrateExistingUploads(){
       const key=path.relative(UP,full).split(path.sep).join("/");
       batch.push({full,key});
       if(batch.length>=batchSize)await processBatch();
+    }
+  }
 
   await walk(UP);
   await processBatch();
   console.log("[MEDIA MIGRATION] Existing uploads copied to PostgreSQL:",{migrated,failed});
+}
 
 const DEFAULT_OWNER=process.env.OWNER_USERNAME||"";
 const OWNER_DISPLAY=process.env.OWNER_DISPLAY_NAME||"Maleficent";
@@ -171,7 +188,9 @@ function load(){
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
       feature_grants:{}
+    }
   };
+}
 
 
 let db=load();
@@ -190,22 +209,28 @@ function privateMessageSendRateWait(userId){
     privateMessageSendWindows.delete(key);
     privateMessageSendWindows.set(key,recent);
     return Math.max(1,Math.ceil((windowMs-(now-recent[0]))/1000));
+  }
   recent.push(now);
   privateMessageSendWindows.delete(key);
   privateMessageSendWindows.set(key,recent);
   if(privateMessageSendWindows.size>maxKeys){
     for(const [entry,times] of privateMessageSendWindows){
       if(!times.length||now-times[times.length-1]>=windowMs)privateMessageSendWindows.delete(entry);
+    }
     while(privateMessageSendWindows.size>maxKeys){
       const oldest=privateMessageSendWindows.keys().next().value;
       if(oldest===undefined)break;
       privateMessageSendWindows.delete(oldest);
+    }
+  }
   return 0;
+}
 function systemAudit(entry){
   db.moderationHistory ||= [];
   db.moderationHistory.push({id:id(),target:String(entry.target||""),actor:String(entry.actor||"SYSTEM"),actorUsername:String(entry.actorUsername||"System Moderation"),action:String(entry.action||"EVENT"),reason:String(entry.reason||""),time:Date.now(),source:String(entry.source||"system"),durationMinutes:Number(entry.durationMinutes)||0});
   // Keep the complete audit trail; older evidence is not silently discarded.
   save();
+}
 function applySystemRule(target, rule, reason, source){
   if(!target||!rule||rule.enabled!==true) return false;
   const action=String(rule.action||"WARN").toUpperCase();
@@ -220,6 +245,7 @@ function applySystemRule(target, rule, reason, source){
   else return false;
   systemAudit({target:target.id,actor:"SYSTEM",action,reason:why,source,durationMinutes:action==="BAN"||action==="WARN"?0:minutes});
   return true;
+}
 
 let saveTimer=null;
 let saveInFlight=Promise.resolve();
@@ -235,10 +261,12 @@ function scheduleSave(delay=150){
     saveTimer=null;
     void runScheduledSave();
   },delay);
+}
 function save(){
   saveDirty=true;
   if(saveRunning) return;
   scheduleSave();
+}
 async function runScheduledSave(){
   if(saveRunning||!saveDirty) return saveInFlight;
   saveRunning=true;
@@ -252,7 +280,9 @@ async function runScheduledSave(){
     // At most one follow-up snapshot is queued, even if many updates arrive
     // while the current snapshot is running.
     if(saveDirty) scheduleSave(500);
+  }
   return saveInFlight;
+}
 async function flushSave(){
   if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
   saveDirty=true;
@@ -260,6 +290,7 @@ async function flushSave(){
     if(saveRunning){
       await saveInFlight;
       continue;
+    }
     saveRunning=true;
     saveDirty=false;
     const task=saveInFlight.then(()=>persistState(db)).catch(err=>console.error("PostgreSQL persistence error:",err));
@@ -268,11 +299,15 @@ async function flushSave(){
       await task;
     }finally{
       saveRunning=false;
+    }
+  }
   if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
   return saveInFlight;
+}
 
 function id(){
   return crypto.randomUUID();
+}
 
 const rankSystem=require("./public/rank-system.js");
 const ranks=rankSystem.definitions.map(r=>r.key);
@@ -288,6 +323,7 @@ function hasRank(u,r){
   const userRank=rankSystem.normalize(u.rank);
   const requiredRank=rankSystem.normalize(r);
   return Number.isInteger(rankOrder[userRank])&&Number.isInteger(rankOrder[requiredRank])&&rankOrder[userRank]>=rankOrder[requiredRank];
+}
 
 // Staff may inspect or manage staff-only records only for accounts strictly below their rank.
 function canAccessStaffTarget(actor,target){
@@ -302,6 +338,7 @@ function canAccessStaffTarget(actor,target){
   const actorRank=rankSystem.normalize(actor.rank), targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
+}
 
 const FEATURE_GRANT_ALIASES=Object.freeze({
   moderate_user:"moderate_users",
@@ -314,6 +351,7 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
   return FEATURE_GRANT_ALIASES[normalized]||normalized;
+}
 
 
 
@@ -526,11 +564,13 @@ function modeRankAllowed(mode,rank){
   const configured=db.settings?.mode_management?.[mode];
   const allowed=Array.isArray(configured)?configured:REQUESTED_MODE_RANKS[mode]||[];
   return allowed.map(x=>rankSystem.normalize(x)).includes(normalized);
+}
 
 
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
+}
 function ensureFeatureGrants(){
   // Feature access is configured only in the central rank-grant screen.
   // Missing feature entries remain ungranted; never seed rank defaults.
@@ -539,6 +579,7 @@ function ensureFeatureGrants(){
     db.settings.feature_grants={};
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     save();
+  }
   db.settings.feature_grants ||= {};
   delete db.settings.user_feature_blocks;
   delete db.settings.feature_grants.gift_sending;
@@ -546,14 +587,18 @@ function ensureFeatureGrants(){
   delete db.settings.feature_grants.gift_share;
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
+  }
   // Command and presence-mode policies are separate from feature access.
   db.settings.command_management ||= {};
   for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
     if(!db.settings.command_management[key])db.settings.command_management[key]={name:key,ranks:[...ranks]};
     else if(!Array.isArray(db.settings.command_management[key].ranks))db.settings.command_management[key].ranks=[...ranks];
+  }
   db.settings.mode_management ||= {};
   for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
     if(!Array.isArray(db.settings.mode_management[key]))db.settings.mode_management[key]=[...ranks];
+  }
+}
 function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
@@ -561,6 +606,7 @@ function featureAllowed(key){
     if(!featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
+}
 
 // Enforce configured rank grants on feature-using API actions, not just by hiding UI controls.
 app.use('/api',(req,res,next)=>{
@@ -592,6 +638,7 @@ async function convertDiamonds(u,amount){
       const goldLimitReached=!!current.rowCount&&Number(current.rows[0].diamonds||0)>=amount&&Number(current.rows[0].gold||0)>2147483647-goldAmount;
       await client.query('ROLLBACK');
       return goldLimitReached?{error:'GOLD_LIMIT'}:null;
+    }
     balances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     await client.query(`INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'CONVERT',$4)`,[id(),Number(u.id),amount,'Converted to '+goldAmount+' Gold']);
     await client.query('COMMIT');
@@ -599,6 +646,7 @@ async function convertDiamonds(u,amount){
   u.diamonds=balances.diamonds;u.gold=balances.gold;db.goldTransactions ||= [];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:'DIAMOND_CONVERSION',delta:goldAmount,diamonds:-amount});save();
   io.to('user:'+u.id).emit('wallet:update',{userId:u.id,diamonds:u.diamonds,gold:u.gold});io.to('user:'+u.id).emit('gold:update',{gold:u.gold});
   return balances;
+}
 
 function safeUser(u){
   if(!u)return null;
@@ -664,6 +712,7 @@ function safeUser(u){
     displayNameHistory:Array.isArray(u.displayNameHistory)?u.displayNameHistory.map(item=>({from:String(item.from||""),to:String(item.to||item.value||item.displayName||""),value:String(item.value||item.to||item.displayName||""),time:Number(item.time||item.changedAt||0)})):[],
     privacy:{lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,...(u.privacy||{})}
   };
+}
 
 // Central audit adapter for existing feature endpoints.
 function log(actor, action, target, details = {}) {
@@ -690,6 +739,7 @@ function log(actor, action, target, details = {}) {
     console.error('Durable staff audit write failed:',error);
     return null;
   });
+}
 
 function addActivity(type, message, userId, details = {}) {
   db.activityTimeline ||= {};
@@ -704,6 +754,7 @@ function addActivity(type, message, userId, details = {}) {
   });
   if (entries.length > 100) entries.splice(0, entries.length - 100);
   save();
+}
 
 function notificationPreferenceKey(type){
   if(type==="private-message" || type==="message") return "messages";
@@ -713,6 +764,7 @@ function notificationPreferenceKey(type){
   if(["report","moderation","staff"].includes(type)) return "staff";
   if(["gold","level"].includes(type)) return "gamification";
   return "other";
+}
 async function notify(userId,type,title,text,url="/"){
   const target=findUser(userId), key=notificationPreferenceKey(type), prefs=target?.settings?.notificationPrefs||{};
   // Moderation warnings are mandatory and cannot be hidden by notification preferences.
@@ -727,6 +779,7 @@ async function notify(userId,type,title,text,url="/"){
     await sendWebPushToUser(userId,{title:String(title||type||"Maleficent Chat"),body:String(text||"You have a new notification").slice(0,180),url:String(url||"/"),tag:"mc-alert-"+String(type||"notification"),kind:type==="private-message"?"private-message":"site-notification"});
     return notificationId;
   }catch(err){console.error("Notification insert failed:",err);}
+}
 
 
 async function sendWebPushToUser(userId,payload){
@@ -746,11 +799,14 @@ async function sendWebPushToUser(userId,payload){
         report.errors.push(reason);
         console.error("Web Push delivery failed:",reason);
         if(error?.statusCode===404||error?.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]).catch(()=>{});
+      }
     }));
   }catch(error){
     report.errors.push(String(error?.message||error).slice(0,220));
     console.error("Web Push lookup failed:",error?.message||error);
+  }
   return report;
+}
 async function sendWebPushToPublicRoom(room,message,senderId){
   if(!webPushConfigured()||!room||room.is_public===false)return;
   try{
@@ -759,6 +815,7 @@ async function sendWebPushToPublicRoom(room,message,senderId){
     const body="@"+String(message.username||message.displayName||"Someone")+": "+String(message.text||"Sent a message").slice(0,145);
     await Promise.all(result.rows.filter(row=>{const user=db.users.find(u=>String(u.id)===String(row.user_id));return user?.settings?.notificationPrefs?.messages!==false;}).map(row=>sendWebPushToUser(row.user_id,{title,body,url:"/",tag:"mc-room-"+String(room.id),kind:"room-message",roomId:String(room.id)})));
   }catch(error){console.error("Room Web Push fanout failed:",error?.message||error);}
+}
 
 function findUser(x){
   const key=String(x??"").trim();
@@ -767,13 +824,16 @@ function findUser(x){
     String(u.id)===key||
     String(u.username||"").toLowerCase()===key.toLowerCase()
   );
+}
 
 function getSessionSecret() {
   const configured = process.env.SESSION_SECRET;
   if (configured) {
     if (configured.length < 32) {
       throw new Error("SESSION_SECRET must contain at least 32 characters.");
+    }
     return configured;
+  }
 
   // Render instances may have ephemeral local filesystems and may run more
   // than one instance. A secret generated into a local file can therefore differ
@@ -791,6 +851,7 @@ function getSessionSecret() {
       .createHmac("sha256", process.env.DATABASE_URL)
       .update("MaleficentChat/session-secret/v1")
       .digest("hex");
+  }
 
   // Last-resort production fallback for deployments without DATABASE_URL:
   // persist a cryptographically random secret on a mounted data disk.
@@ -803,6 +864,7 @@ function getSessionSecret() {
       const stored = fs.readFileSync(secretFile, "utf8").trim();
       if (stored.length < 32) {
         throw new Error("Stored session secret is invalid; configure SESSION_SECRET in the hosting environment.");
+      }
       return stored;
     };
 
@@ -810,6 +872,7 @@ function getSessionSecret() {
       return readStoredSecret();
     } catch (err) {
       if (err.code !== "ENOENT") throw err;
+    }
 
     const generated = crypto.randomBytes(48).toString("hex");
     try {
@@ -819,8 +882,11 @@ function getSessionSecret() {
       // If another startup created it first, use that stable secret.
       if (err.code === "EEXIST") return readStoredSecret();
       throw new Error("Could not persist SESSION_SECRET. Configure SESSION_SECRET in the hosting environment or attach a persistent disk. " + err.message);
+    }
+  }
 
   return crypto.randomBytes(32).toString("hex");
+}
 const SESSION_SECRET = getSessionSecret();
 const TOKEN_SECRET = SESSION_SECRET;
 function makeToken(userId){const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64url");const user=findUser(userId);const h=b64({alg:"HS256",typ:"JWT"}),p=b64({sub:String(userId),ver:Number(user?.authTokenVersion)||0,exp:Math.floor(Date.now()/1000)+7*86400});const sig=crypto.createHmac("sha256",TOKEN_SECRET).update(h+"."+p).digest("base64url");return h+"."+p+"."+sig;}
@@ -832,16 +898,20 @@ function roomRankCanEnter(user,room){
   const userLevel=rankOrder[userRank],requiredLevel=rankOrder[requiredRank];
   // Unknown or stale rank values must never accidentally grant access.
   return Number.isInteger(userLevel)&&Number.isInteger(requiredLevel)&&userLevel>=requiredLevel;
+}
 function roomIsPrivate(room){return room?.public===false||room?.is_public===false;}
 function secureRoomTokenMatches(candidate,stored){
   const a=Buffer.from(String(candidate||"")),b=Buffer.from(String(stored||""));
   return a.length>0&&a.length===b.length&&crypto.timingSafeEqual(a,b);
+}
 function roomInviteSignature(payload,room){
   const key=String(TOKEN_SECRET)+":"+String(room?.inviteToken||room?.invite_token||"");
   return crypto.createHmac("sha256",key).update(payload).digest("base64url");
+}
 function makeRoomInviteToken(room){
   const payload=Buffer.from(JSON.stringify({room:String(room.id),exp:Math.floor(Date.now()/1000)+7*86400})).toString("base64url");
   return payload+"."+roomInviteSignature(payload,room);
+}
 function verifyRoomInviteToken(token,room){
   try{
     const [payload,signature]=String(token||"").split(".");
@@ -852,6 +922,7 @@ function verifyRoomInviteToken(token,room){
     const now=Math.floor(Date.now()/1000);
     return data.room===String(room.id)&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+7*86400+60;
   }catch{return false;}
+}
 function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false}={}){
   if(!user||!room||user.banned===true||Number(user.kickedUntil)>Date.now())return false;
   const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(room.name||"").trim());
@@ -865,17 +936,21 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(!roomIsPrivate(room))return true;
   if(roomOwnerOrGlobal(user,room)||roomRole(room.id,user.id)!=="USER")return true;
   return existingJoinToken||verifyRoomInviteToken(inviteToken,room);
+}
 function roomAccessFingerprint(room){
   return crypto.createHash("sha256").update(JSON.stringify([
     String(room.passwordHash||room.password_hash||"public"),
     roomIsPrivate(room),
     String(room.inviteToken||room.invite_token||"")
   ])).digest("hex");
+}
 function legacyRoomAccessFingerprint(room){
   return crypto.createHash("sha256").update(String(room.passwordHash||room.password_hash||"public")).digest("hex");
+}
 function makeRoomJoinToken(userId,room){
   const payload=Buffer.from(JSON.stringify({sub:String(userId),room:String(room.id),access:roomAccessFingerprint(room),exp:Math.floor(Date.now()/1000)+7*86400})).toString("base64url");
   const signature=crypto.createHmac("sha256",TOKEN_SECRET).update(payload).digest("base64url");return payload+"."+signature;
+}
 function verifyRoomJoinToken(token,userId,room){
   try{
     const [payload,signature]=String(token||"").split(".");
@@ -889,6 +964,7 @@ function verifyRoomJoinToken(token,userId,room){
     const user=db.users.find(x=>String(x.id)===String(userId));
     return roomJoinPolicyAllowed(user,room,{existingJoinToken:true});
   }catch{return false;}
+}
 function tokenClaimsFromRequest(req){
   const authorization=String(req.headers.authorization||"");
   const cookieToken=String(req.headers.cookie||"").split(";").map(part=>part.trim()).find(part=>part.startsWith("mc_auth="));
@@ -897,6 +973,7 @@ function tokenClaimsFromRequest(req){
   const candidates=[req.headers["x-auth-token"],authorization.startsWith("Bearer ")?authorization.slice(7):"",cookieValue];
   for(const raw of candidates){const claims=verifyToken(raw);if(claims)return claims;}
   return null;
+}
 function current(req){
   // Prefer the app header token before falling back to the cookie session: req.headers["x-auth-token"].
   // Older signed tokens without a version are treated as version zero.
@@ -904,9 +981,11 @@ function current(req){
   if(tokenPayload){
     const tokenUser=db.users.find(u=>String(u.id)===String(tokenPayload.sub));
     if(tokenUser&&Number(tokenPayload.ver||0)===Number(tokenUser.authTokenVersion||0))return tokenUser;
+  }
   // Keep cookie-session authentication as a final fallback for existing clients.
   const sessionUid=req.session?.userId;
   return sessionUid?db.users.find(u=>String(u.id)===String(sessionUid))||null:null;
+}
 
 function clientIp(req){
   const normalize=value=>String(value||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"");
@@ -922,9 +1001,11 @@ function clientIp(req){
   // Without a verified edge header, fall back to the actual socket peer.
   // Private-network callers cannot establish identity by supplying headers.
   return valid(req.socket?.remoteAddress)||"unknown";
+}
 function loginThrottleKeys(req,username){
   const ip=String(clientIp(req)||"unknown");
   return {network:"network:"+ip,identity:"identity:"+ip+":"+String(username||"").trim().toLowerCase()};
+}
 function loginThrottleWait(req,username){
   const now=Date.now(),keys=loginThrottleKeys(req,username),limits=[[keys.identity,10],[keys.network,100]];
   let wait=0;
@@ -932,14 +1013,19 @@ function loginThrottleWait(req,username){
     const recent=(loginAttemptWindows.get(key)||[]).filter(time=>now-time<15*60*1000);
     loginAttemptWindows.set(key,recent);
     if(recent.length>=limit)wait=Math.max(wait,15*60*1000-(now-recent[0]));
+  }
   return Math.max(0,wait);
+}
 function recordLoginFailure(req,username){
   const now=Date.now(),keys=loginThrottleKeys(req,username);
   for(const key of [keys.identity,keys.network]){
     const recent=(loginAttemptWindows.get(key)||[]).filter(time=>now-time<15*60*1000);
     recent.push(now);loginAttemptWindows.set(key,recent);
+  }
   if(loginAttemptWindows.size>10000){
     for(const [key,times] of loginAttemptWindows){if(!times.length||now-times[times.length-1]>15*60*1000)loginAttemptWindows.delete(key);}
+  }
+}
 function clearLoginIdentityFailures(req,username){loginAttemptWindows.delete(loginThrottleKeys(req,username).identity);}
 
 // Find a previously banned account with a repeatedly observed exact public-IP + user-agent pair.
@@ -958,12 +1044,14 @@ async function findBannedAccountLink(req,excludeUserId=null){
     GROUP BY u.id,u.username HAVING COUNT(*)>=2
     ORDER BY COUNT(*) DESC LIMIT 1`,[normalized,ua,excludeUserId?Number(excludeUserId):null]);
   return q.rows[0]||null;
+}
 
 async function recordUserIp(req,user,eventType){
   const ip=clientIp(req);
   if(!ip || ip==="unknown") return;
   try { await pool.query("INSERT INTO user_ip_history(user_id,ip_address,event_type,user_agent) VALUES($1,$2,$3,$4)",[Number(user.id),ip,String(eventType||"login"),String(req.headers["user-agent"]||"").slice(0,500)]); }
   catch(err){ console.error("IP history recording failed:",err.message); }
+}
 
 
 const DEFAULT_NETWORK_SECURITY={
@@ -978,16 +1066,19 @@ async function getDeveloperNetworkSecurity(){
     db.settings.developer_network_security=value&&typeof value==="object"?value:{...DEFAULT_NETWORK_SECURITY};
   }catch{db.settings ||= {};db.settings.developer_network_security={...DEFAULT_NETWORK_SECURITY};}
   return {...DEFAULT_NETWORK_SECURITY,...db.settings.developer_network_security};
+}
 async function saveDeveloperNetworkSecurity(value,actor){
   const clean={...DEFAULT_NETWORK_SECURITY,...value,updatedAt:Date.now(),updatedBy:String(actor?.username||"Maleficent")};
   await pool.query("INSERT INTO settings(key,value) VALUES('developer_network_security',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(clean)]);
   db.settings ||= {};db.settings.developer_network_security=clean;
   await flushSave();
   return clean;
+}
 function ipv4Integer(ip){
   const parts=String(ip||"").split(".");
   if(parts.length!==4||parts.some(part=>!/^\d{1,3}$/.test(part)||Number(part)>255))return null;
   return parts.reduce((acc,part)=>((acc<<8)|Number(part))>>>0,0);
+}
 
 function networkRuleIsValid(pattern){
   const p=String(pattern||"").trim();
@@ -996,9 +1087,11 @@ function networkRuleIsValid(pattern){
   if(/^\d{1,3}(?:\.\d{1,3}){2}\.\*$/.test(p))return p.split(".").slice(0,3).every(x=>Number(x)<=255);
   if(p.includes("/")){const [ip,bits]=p.split("/");return ipv4Integer(ip)!==null&&/^\d+$/.test(bits)&&Number(bits)>=0&&Number(bits)<=32;}
   return false;
+}
 function normalizedList(value,max=80){
   const list=Array.isArray(value)?value:String(value||"").split(/[\n,;]/);
   return [...new Set(list.map(x=>String(x||"").trim().toUpperCase()).filter(Boolean))].slice(0,max);
+}
 async function networkAccessDecision(req,userOverride=null){
   const actor=userOverride||current(req);
   if(rankSystem.normalize(actor?.rank)==="DEVELOPER")return {allowed:true,ip:clientIp(req)};
@@ -1009,25 +1102,32 @@ async function networkAccessDecision(req,userOverride=null){
   let network=null;
   if(config.blockVpn||config.allowedCountries?.length||config.blockedCountries?.length||config.blockedVpnCountries?.length||config.blockedRegions?.length){
     if(ip&&ip!=="unknown")network=await lookupIpNetworkDetails(ip);
+  }
   const country=String(network?.countryCode||network?.country||"").trim().toUpperCase();
   const region=String(network?.region||"").trim().toUpperCase();
   if(config.allowedCountries?.length&&network?.lookupStatus==="Success"&&!config.allowedCountries.some(v=>country===v||String(network?.country||"").toUpperCase()===v)){
     return {allowed:false,reason:"Access is restricted to the countries allowed by the Developer.",ip,network};
+  }
   if(config.blockedCountries?.length&&config.blockedCountries.some(v=>country===v||String(network?.country||"").toUpperCase()===v)){
     return {allowed:false,reason:"Access from this country is blocked by the Developer.",ip,network};
+  }
   if(config.blockedRegions?.length&&config.blockedRegions.some(v=>region===v||String(network?.region||"").toUpperCase()===v)){
     return {allowed:false,reason:"Access from this region is blocked by the Developer.",ip,network};
+  }
   if(config.blockVpn&&!network?.vpnDetected&&network){
     const networkName=[network.networkProvider,network.organization,network.asn,network.hostname,network.networkType].join(" ").toLowerCase();
     if(/\b(vpn|proxy|tor exit|nordvpn|expressvpn|surfshark|proton vpn|mullvad|private internet access|cyberghost|torguard|windscribe|datacenter|data center|hosting|vps|dedicated server|cloud server)\b/i.test(networkName))network={...network,vpnDetected:true,vpnSignals:["Possible VPN / proxy / hosting network"]};
+  }
   if(config.blockedVpnCountries?.length&&network?.vpnDetected&&config.blockedVpnCountries.some(v=>country===v||String(network?.country||"").toUpperCase()===v))return {allowed:false,reason:"VPN / proxy access from this country is blocked by the Developer.",ip,network};
   if(config.blockVpn&&network?.vpnDetected)return {allowed:false,reason:"VPN, proxy, Tor, or hosting-network access is blocked by the Developer.",ip,network};
   return {allowed:true,ip,network};
+}
 async function enforceNetworkAccess(req,res,userOverride=null){
   const decision=await networkAccessDecision(req,userOverride);
   if(decision.allowed)return true;
   res.status(403).json({error:decision.reason,networkBlocked:true});
   return false;
+}
 
 // Cache the database token-version check briefly so ordinary page actions do
 // not need an extra Postgres round-trip on every authenticated request. Local
@@ -1041,6 +1141,7 @@ async function auth(req,res,next){
     return res.status(401).json({
       error:"Login required"
     });
+  }
   // Expire only timed User-tier purchases (legacy VIP or Verified). Permanent
   // VIPs without an expiry and Premium/staff/leadership ranks are untouched.
   const timedRank=rankSystem.normalize(u.rank);
@@ -1049,6 +1150,7 @@ async function auth(req,res,next){
     u.rank='MEMBER';u.vipExpiresAt=null;u.vip_expires_at=null;
     await pool.query("UPDATE users SET rank='member',vip_expires_at=NULL WHERE id=$1",[Number(u.id)]);
     save();
+  }
   const tokenClaims=tokenClaimsFromRequest(req);
   const matchingToken=tokenClaims&&String(tokenClaims.sub)===String(u.id)?tokenClaims:null;
   const sessionUid=req.session?.userId;
@@ -1065,9 +1167,12 @@ async function auth(req,res,next){
       authTokenVersionCache.set(userKey,{version:storedVersion,expiresAt:now+5000});
       if(authTokenVersionCache.size>2000){
         for(const [key,value] of authTokenVersionCache){if(value.expiresAt<=now)authTokenVersionCache.delete(key);}
+      }
+    }
     const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
     if(presentedVersion!==storedVersion)return res.status(401).json({error:"Your session has expired. Please log in again."});
     u.authTokenVersion=storedVersion;
+  }
   if(!(await enforceNetworkAccess(req,res,u)))return;
   // Enforce account-wide moderation before any authenticated API route, including private messages.
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules",moderationLock:"BAN"});
@@ -1077,24 +1182,31 @@ async function auth(req,res,next){
   u.lastSeen=Date.now();
 
   next();
+}
 
 function staff(r){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
+}
 
 function ownerOnly(req,res,next){
   const u=current(req);
   if(!u || !(["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))){
     return res.status(403).json({error:"Owner/Developer only"});
+  }
   next();
+}
 
 function developerOnly(req,res,next){
   const u=current(req);
   if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
     return res.status(403).json({error:"Permanent Developer account only"});
+  }
   next();
+}
 
 function cleanText(s){
   return String(s??"").slice(0,4000);
+}
 
 function restrictedNameMatch(value){
   const candidate=String(value??"").trim().toLowerCase();
@@ -1104,7 +1216,9 @@ function restrictedNameMatch(value){
     if(!/^u\s*:\s*/i.test(entry))continue;
     const word=entry.replace(/^u\s*:\s*/i,"").trim().toLowerCase();
     if(word&&candidate.includes(word))return word;
+  }
   return null;
+}
 function reportOnlyFilteredWord(text){
   const low=cleanText(text).toLowerCase();
   for(const raw of db.bannedWords||[]){
@@ -1112,7 +1226,10 @@ function reportOnlyFilteredWord(text){
     if(/^r\s*:\s*/i.test(entry)){
       const word=entry.replace(/^r\s*:\s*/i,"").trim();
       if(word&&low.includes(word.toLowerCase())) return word;
+    }
+  }
   return null;
+}
 function filteredWord(text){
   const t=cleanText(text);
   const low=t.toLowerCase();
@@ -1120,23 +1237,29 @@ function filteredWord(text){
     const entry=String(raw||"").trim();
     if(!entry||/^(?:r|u|p)\s*:\s*/i.test(entry)) continue;
     if(low.includes(entry.toLowerCase())) return entry;
+  }
   if(db.settings.linkFilter && /https?:\/\/|www\./i.test(t)) return "link";
   return null;
+}
 
 function filtered(text){
   return !!filteredWord(text);
+}
 
 let restrictedMediaOcrWorkerPromise=null;
 function normalizeRestrictedOcrText(value){
   return String(value||"").normalize("NFKC").toLowerCase()
     .replace(/[^\p{L}\p{N}\s]+/gu," ")
     .replace(/\s+/g," ").trim();
+}
 async function recognizeRestrictedMediaText(imageInput){
   if(!restrictedMediaOcrWorkerPromise){
     restrictedMediaOcrWorkerPromise=createWorker("eng").catch(err=>{restrictedMediaOcrWorkerPromise=null;throw err;});
+  }
   const worker=await restrictedMediaOcrWorkerPromise;
   const result=await worker.recognize(imageInput);
   return normalizeRestrictedOcrText(result?.data?.text||"");
+}
 async function restrictedMediaPhrases(){
   // The current Filter Management screen stores words in PostgreSQL's
   // filter_words table. Read that source directly so a restart or stale
@@ -1147,12 +1270,14 @@ async function restrictedMediaPhrases(){
     storedWords=rows.map(row=>row.word);
   }catch(err){
     console.error("Could not load PostgreSQL media filter words:",err?.message||err);
+  }
   const allWords=[...(db.bannedWords||[]),...storedWords];
   return [...new Set(allWords
     .map(raw=>String(raw||"").trim())
     .filter(raw=>/^p\s*:\s*/i.test(raw))
     .map(raw=>normalizeRestrictedOcrText(raw.replace(/^p\s*:\s*/i,"")))
     .filter(Boolean))];
+}
 function restrictedMediaMatches(ocrText,phrases){
   const normalized=normalizeRestrictedOcrText(ocrText);
   if(!normalized)return false;
@@ -1165,8 +1290,10 @@ function restrictedMediaMatches(ocrText,phrases){
       for(let j=1;j<=b.length;j++){
         const value=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
         next[j]=value;rowMin=Math.min(rowMin,value);
+      }
       if(rowMin>1)return 2;
       prev=next;
+    }
     return prev[b.length];
   };
   return phrases.some(raw=>{
@@ -1179,8 +1306,10 @@ function restrictedMediaMatches(ocrText,phrases){
     if(!wanted.length||wanted.some(word=>word.length<5))return false;
     for(let start=0;start<=ocrWords.length-wanted.length;start++){
       if(wanted.every((word,index)=>distance(word,ocrWords[start+index])<=1))return true;
+    }
     return false;
   });
+}
 async function sendRestrictedMediaBotMessage(user){
   const text="The File Contains Restricted Content. Try Different One";
   const message={id:id(),from:"system-bot",to:user.id,text,time:Date.now(),read:false,delivered:true,systemBot:true,restrictedMediaNotice:true};
@@ -1188,6 +1317,7 @@ async function sendRestrictedMediaBotMessage(user){
   db.privateMessages.push(message);
   notify(user.id,"private-message","System Bot",text);
   io.to("user:"+user.id).emit("dm",message);
+}
 async function checkRestrictedMediaUpload(req,res,user,file){
   if(!file)return false;
   const mime=String(file.mimetype||"").toLowerCase();
@@ -1215,6 +1345,8 @@ async function checkRestrictedMediaUpload(req,res,user,file){
     await pool.query("DELETE FROM stored_media WHERE media_key=$1",[String(file.filename||"")]).catch(()=>{});
     res.status(503).json({error:"Image content could not be checked safely. Please try again later."});
     return true;
+  }
+}
 async function checkRestrictedMediaBuffer(res,user,buffer){
   if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
   const phrases=await restrictedMediaPhrases();
@@ -1231,6 +1363,8 @@ async function checkRestrictedMediaBuffer(res,user,buffer){
     console.error("Restricted media OCR failed:",err?.message||err);
     res.status(503).json({error:"Image content could not be checked safely. Please try again later."});
     return true;
+  }
+}
 
 
 
@@ -1245,6 +1379,7 @@ function awardXp(u,n=5){
   if(u.xpDailyDay!==day){
     u.xpDailyDay=day;
     u.xpToday=0;
+  }
 
   const add=Math.min(
     n,
@@ -1273,11 +1408,14 @@ function awardXp(u,n=5){
        "Level up",
       "You reached level "+u.level+"."
     );
+  }
+}
 
 async function ensureDeveloper(){
   // The first successful registration creates the Developer account.
   // Never recreate a deleted account during server startup.
   return null;
+}
 
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
@@ -1301,15 +1439,18 @@ app.use((req,res,next)=>{
   const safeMethods=["GET","HEAD","OPTIONS"];
   if(origin&&!ALLOWED_ORIGINS.has(origin)&&!safeMethods.includes(req.method)){
     return res.status(403).json({error:"Origin is not allowed for this request."});
+  }
   if(origin && ALLOWED_ORIGINS.has(origin)){
     res.setHeader("Access-Control-Allow-Origin",origin);
     res.setHeader("Vary","Origin");
     res.setHeader("Access-Control-Allow-Credentials","true");
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization, X-Auth-Token, X-Room-Join-Token");
     res.setHeader("Access-Control-Allow-Methods","GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  }
   if(req.method==="OPTIONS"){
     if(origin && !ALLOWED_ORIGINS.has(origin)) return res.status(403).json({error:"Origin is not allowed."});
     return res.sendStatus(204);
+  }
   next();
 });
 
@@ -1325,6 +1466,7 @@ app.use((req,res,next)=>{
   const host=String(req.headers.host||"").toLowerCase().split(":")[0];
   if(host==="www.maleficentchat.onrender.com"){
     return res.redirect(301,"https://maleficentchat.up.railway.app"+req.originalUrl);
+  }
   next();
 });
 
@@ -1341,6 +1483,7 @@ app.use(session({
     // Automatically match the current HTTP/HTTPS connection.
     secure: "auto",
     maxAge: 30 * 24 * 3600 * 1000
+  }
 }));
 
 // Audit middleware must run after JSON parsing and session authentication are available.
@@ -1361,6 +1504,8 @@ app.get("/uploads/*",async(req,res,next)=>{
       if(privacy.photos===false||controls.photosTab===false){
         if(!viewer||!isOwner)return res.sendStatus(404);
         privateMedia=true;
+      }
+    }
     // These independent relationship checks used to run one after another for
     // every image. Run them concurrently while retaining every access check.
     const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all([
@@ -1381,8 +1526,10 @@ app.get("/uploads/*",async(req,res,next)=>{
         const version=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(viewer.id)]);
         const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
         if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
+      }
       const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
       if(!isParticipant)return res.sendStatus(404);
+    }
     let found=storedMedia;
     if(!found.rowCount){
       const localPath=path.resolve(UP,...mediaKey.split("/"));
@@ -1394,6 +1541,7 @@ app.get("/uploads/*",async(req,res,next)=>{
         await storeMediaBuffer(mediaKey,bytes,types[ext]||"application/octet-stream",path.basename(mediaKey));
         found=await pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey]);
       }catch(error){if(error.code==="ENOENT")return next();throw error;}
+    }
     if(!found.rowCount)return next();
     const row=found.rows[0],bytes=row.content;
     const mime=String(row.mime_type||"application/octet-stream");
@@ -1412,6 +1560,7 @@ app.get("/uploads/*",async(req,res,next)=>{
       end=Math.min(end,bytes.length-1);
       const part=bytes.subarray(start,end+1);
       return res.status(206).set({"Content-Length":String(part.length),"Content-Range":'bytes '+start+'-'+end+'/'+bytes.length}).send(part);
+    }
     return res.set("Content-Length",String(bytes.length)).send(bytes);
   }catch(error){next(error);}
 });
@@ -1430,12 +1579,14 @@ const staticAssetOptions = {
     if (path.extname(filePath).toLowerCase() === ".html") {
       res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       return;
+    }
     // Query-versioned assets are immutable until the HTML changes its version.
     // Cache them for a year so repeat visits on mobile avoid downloading large JS/CSS.
     const versioned = /[?&](?:v|version)=/i.test(String(res.req?.originalUrl||""));
     res.setHeader("Cache-Control", versioned
       ? "public, max-age=31536000, immutable"
       : "public, max-age=86400, stale-while-revalidate=604800");
+  }
 };
 
 app.use("/uploads", express.static(UP, staticAssetOptions));
@@ -1461,6 +1612,7 @@ const upload=multer({
 
   limits:{
     fileSize:15*1024*1024
+  }
 });
 
 async function discardUploadedMedia(file){
@@ -1468,6 +1620,7 @@ async function discardUploadedMedia(file){
   const key=String(file.filename||"");
   if(key)await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(error=>console.warn("Rejected upload cleanup failed:",error?.message||error));
   if(file.path)await fs.promises.unlink(file.path).catch(()=>{});
+}
 
 // Persist every ordinary file upload immediately after Multer writes it.
 const parseSingleUpload=upload.single.bind(upload);
@@ -1509,7 +1662,9 @@ function visibleRoomOnlineCount(roomId){
     // do not suppress it because a persisted online flag is stale.
     if(!user||user.invisible||user.hideMode)continue;
     visibleUsers.add(userId);
+  }
   return visibleUsers.size;
+}
 function reserveRoomSlowMode(user,room){
   const seconds=Math.max(0,Number(room?.slowMode??room?.slow_mode??0));
   if(!Number.isFinite(seconds)||seconds<=0||featureGrantAllowed(user,"bypass_slow_mode"))return {ok:true};
@@ -1519,9 +1674,11 @@ function reserveRoomSlowMode(user,room){
   roomMessageLastSent.set(key,now);
   if(roomMessageLastSent.size>10000){for(const [item,time] of roomMessageLastSent)if(now-time>3600000)roomMessageLastSent.delete(item);}
   return reservation;
+}
 function releaseRoomSlowMode(reservation){
   if(!reservation?.key||roomMessageLastSent.get(reservation.key)!==reservation.now)return;
   if(reservation.previous)roomMessageLastSent.set(reservation.key,reservation.previous);else roomMessageLastSent.delete(reservation.key);
+}
 app.get(
   "/api/bootstrap",
   (req,res)=>
@@ -1558,6 +1715,7 @@ function clientBootstrapSettings(actor){
     mode_management:settings.mode_management||{},
     linkFilter:!!settings.linkFilter
   };
+}
 
 app.post("/api/auth/register",(req,res)=>res.redirect(307,"/api/register"));
 app.post("/api/auth/login",(req,res)=>res.redirect(307,"/api/login"));
@@ -1586,6 +1744,7 @@ app.post(
 
     if(restrictedNameMatch(username)||restrictedNameMatch(displayName)){
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
+    }
 
     if(
       !/^[A-Za-z0-9_]{3,24}$/.test(
@@ -1596,6 +1755,7 @@ app.post(
         error:
           "Username must be 3-24 letters, numbers or underscores."
       });
+    }
 
     const registrationIp=clientIp(req)||"unknown";
     const attemptWindow=15*60*1000,attemptLimit=10,attemptNow=Date.now();
@@ -1603,15 +1763,19 @@ app.post(
     if(recentAttempts.length>=attemptLimit){
       res.set("Retry-After",String(Math.ceil((attemptWindow-(attemptNow-recentAttempts[0]))/1000)));
       return res.status(429).json({error:"Too many registration attempts from this network. Please wait and try again."});
+    }
     recentAttempts.push(attemptNow);
     registrationAttemptsByIp.set(registrationIp,recentAttempts);
     if(registrationAttemptsByIp.size>5000){
       for(const [key,times] of registrationAttemptsByIp){
         if(!times.length||attemptNow-times[times.length-1]>=attemptWindow)registrationAttemptsByIp.delete(key);
+      }
       while(registrationAttemptsByIp.size>5000){
         const oldestKey=registrationAttemptsByIp.keys().next().value;
         if(oldestKey===undefined)break;
         registrationAttemptsByIp.delete(oldestKey);
+      }
+    }
     if(!(await enforceNetworkAccess(req,res,null)))return;
     try{const p=await evaluateDeveloperNetworkPolicy(registrationIp);if(p.blocked)return res.status(403).json({error:"Registration blocked by Developer network security.",reason:p.reason});}catch(e){console.error("Developer network policy check failed:",e?.message||e);}
     const ipHash=crypto.createHmac("sha256",TOKEN_SECRET).update(registrationIp||"unknown").digest("hex");
@@ -1621,6 +1785,7 @@ app.post(
     if(!deviceFingerprint){
       const sameIp=await pool.query(`SELECT id FROM device_fingerprints WHERE ip_hash=$1 LIMIT 1`,[ipHash]);
       if(sameIp.rowCount)return res.status(409).json({error:"Only one account allowed per device"});
+    }
     // Stop account creation when this exact public IP + browser signature is repeatedly tied to a banned account.
     try{
       const bannedLink=await findBannedAccountLink(req,null);
@@ -1645,6 +1810,7 @@ app.post(
         error:
           "Display name, email, date of birth, gender and password are required. Password must be 8+ characters."
       });
+    }
 
     {const dobDate=new Date(normalizedDob+"T00:00:00Z");if(Number.isNaN(dobDate.getTime()) || dobDate>new Date()) return res.status(400).json({error:"Please enter a valid date of birth."});}
 
@@ -1655,6 +1821,7 @@ app.post(
       return res.status(409).json({
         error:"Username already exists."
       });
+    }
 
     const registrationPasswordHash=await bcrypt.hash(password,10);
     const u={
@@ -1688,6 +1855,7 @@ app.post(
       privacy:{
         lastSeen:true,
         online:true
+      }
     };
 
     const registrationClient=await pool.connect();
@@ -1723,6 +1891,7 @@ app.post(
     if(registrationSessionReady){
       req.session.userId=u.id;
       req.session.authTokenVersion=0;
+    }
     await recordUserIp(req,u,"register");
 
     save();
@@ -1742,8 +1911,10 @@ app.post(
         // Registration can still complete through the signed-token auth path if
         // PostgreSQL's optional session store is temporarily unavailable.
         console.error("Registration session persistence failed; returning signed-token fallback:",err);
+      }
       return res.json(registrationResponse);
     });
+  }
 );
 
 app.post(
@@ -1755,6 +1926,7 @@ app.post(
     if(throttleWait>0){res.set("Retry-After",String(Math.ceil(throttleWait/1000)));return res.status(429).json({error:"Too many failed login attempts. Please wait before trying again."});}
     if(!loginUsername||!passwordInput){
       return res.status(400).json({error:"Enter both your username and password."});
+    }
     const u=findUser(loginUsername);
     let passwordValid=!!(u?.password && passwordInput===String(u.password));
 
@@ -1767,6 +1939,8 @@ app.post(
       }catch(error){
         console.error("Login password-hash verification failed:",error?.message||error);
         passwordValid=false;
+      }
+    }
     // OWNER_PASSWORD is a Render environment-secret fallback for the existing
     // permanent Developer account only. Never allow it to authenticate members
     // or other staff accounts.
@@ -1783,6 +1957,7 @@ app.post(
     if(!u||!passwordValid){
       recordLoginFailure(req,loginUsername);
       return res.status(401).json({error:"Invalid username or password."});
+    }
     clearLoginIdentityFailures(req,loginUsername);
     // On the first successful environment-password login, persist a normal
     // bcrypt hash and revoke older sessions so the account uses the new secret.
@@ -1798,6 +1973,8 @@ app.post(
       }catch(error){
         console.error("OWNER_PASSWORD login migration failed:",error?.message||error);
         return res.status(503).json({error:"Developer password setup failed. Please retry."});
+      }
+    }
     // Upgrade legacy plaintext credentials after successful verification.
     if(u.password&&!String(u.password).startsWith("$2")){
       try{
@@ -1807,6 +1984,8 @@ app.post(
       }catch(error){
         console.error("Legacy password migration failed:",error?.message||error);
         return res.status(503).json({error:"Account security upgrade failed. Please try again."});
+      }
+    }
     const authVersionRow=await pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(u.id)]);
     u.authTokenVersion=Number(authVersionRow.rows[0]?.auth_token_version||0);
 
@@ -1824,14 +2003,17 @@ app.post(
         io.to("user:"+u.id).emit("ban-lock",{reason:u.banReason});
         save();
         return res.status(403).json({error:"You have been banned",reason:u.banReason,moderationLock:"BAN"});
+      }
     }catch(e){console.error("[BANNED_ACCOUNT_LINK] Login check failed:",e?.message||e);return res.status(503).json({error:"Account-link security check is temporarily unavailable. Please try again."});}
 
     if(["VERIFIED","VIP"].includes(rankSystem.normalize(u.rank)) && u.vipExpiresAt && Number(u.vipExpiresAt)<Date.now()){
       u.rank="MEMBER"; u.vipExpiresAt=null; u.vip_expires_at=null;
       await pool.query(`UPDATE users SET rank='user',vip_expires_at=NULL WHERE id=$1`,[Number(u.id)]);
+    }
     if(!(await enforceNetworkAccess(req,res,u)))return;
     if(u.banned===true){
       return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
+    }
     try{const p=await evaluateDeveloperNetworkPolicy(clientIp(req));if(p.blocked)return res.status(403).json({error:"Access blocked by Developer network security.",reason:p.reason});}catch(e){console.error("Developer network policy check failed:",e?.message||e);}
 
     u.online=true;
@@ -1847,6 +2029,7 @@ app.post(
     if(loginSessionReady){
       req.session.userId=u.id;
       req.session.authTokenVersion=u.authTokenVersion;
+    }
     await recordUserIp(req,u,"login");
 
     save();
@@ -1883,8 +2066,10 @@ app.post(
       if(err){
         console.error("Login session persistence failed; returning signed-token fallback:",err);
         return res.json(loginResponse);
+      }
       return res.json(loginResponse);
     });
+  }
 );
 
 app.post(
@@ -1916,6 +2101,7 @@ app.post(
     res.json({
       ok:true
     });
+  }
 );
 
 app.get(
@@ -1924,6 +2110,7 @@ app.get(
   (req,res)=>{
     const u=current(req);
     res.json({user:{...safeUser(u),invisible:!!u.invisible,hideMode:!!u.hideMode,deadMode:!!u.deadMode}});
+  }
 );
 
 app.patch(
@@ -1935,6 +2122,7 @@ app.patch(
     if((req.body.username&&req.body.username!==u.username&&restrictedNameMatch(req.body.username))||
        (req.body.displayName!==undefined&&restrictedNameMatch(req.body.displayName))){
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
+    }
 
     const allowed=[
       "displayName",
@@ -1954,6 +2142,8 @@ app.patch(
         u[k]=String(
           req.body[k]
         ).slice(0,500);
+      }
+    }
 
     if(
       req.body.username&&
@@ -1969,6 +2159,7 @@ app.patch(
           error:
             "Invalid or unavailable username."
         });
+      }
 
       u.usernameHistory??=[];
 
@@ -1976,6 +2167,7 @@ app.patch(
       u.usernameHistory.push({from:previousUsername,to:String(req.body.username),username:previousUsername,time:Date.now()});
       u.username=String(req.body.username);
       systemNotice(`@${previousUsername} has changed name to @${u.username}.`);
+    }
 
     u.lastSeen=Date.now();
 
@@ -1990,6 +2182,7 @@ app.patch(
     res.json({
       user:safeUser(u)
     });
+  }
 );
 
 app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
@@ -2001,6 +2194,7 @@ app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
   if(!allowedExtensions.has(extension)||(!mime.startsWith("audio/")&&!["application/ogg","application/octet-stream","video/webm"].includes(mime))){
     await discardUploadedMedia(req.file);
     return res.status(400).json({error:"Unsupported audio file. Upload MP3, M4A, AAC, OGG, WAV, WebM, OPUS or FLAC."});
+  }
   const title=path.basename(String(req.file.originalname||"Profile music"),extension).replace(/[_-]+/g," ").trim().slice(0,100)||"Profile music";
   user.profileMusicTitle=title;
   user.profileMusicUrl="/uploads/"+req.file.filename;
@@ -2024,6 +2218,7 @@ app.post(
       return res.status(400).json({
         error:"No file"
       });
+    }
 
     if(await checkRestrictedMediaUpload(req,res,current(req),req.file))return;
     if(!String(req.file.mimetype||"").startsWith("image/")){await discardUploadedMedia(req.file);return res.status(415).json({error:"Profile avatars must be image files."});}
@@ -2037,6 +2232,7 @@ app.post(
         current(req)
       )
     });
+  }
 );
 
 app.delete('/api/me/avatar',auth,(req,res)=>{
@@ -2063,6 +2259,7 @@ app.post(
       return res.status(400).json({
         error:"No file"
       });
+    }
 
     if(await checkRestrictedMediaUpload(req,res,current(req),req.file))return;
     if(!String(req.file.mimetype||"").startsWith("image/")){await discardUploadedMedia(req.file);return res.status(415).json({error:"Profile banners must be image files."});}
@@ -2076,6 +2273,7 @@ app.post(
         current(req)
       )
     });
+  }
 );
 
 async function permanentlyDeleteAccountRecord(userId){
@@ -2093,6 +2291,7 @@ async function permanentlyDeleteAccountRecord(userId){
     if(!deleted.rowCount){
       await client.query("ROLLBACK");
       return false;
+    }
     await client.query("COMMIT");
     return true;
   }catch(error){
@@ -2100,6 +2299,8 @@ async function permanentlyDeleteAccountRecord(userId){
     throw error;
   }finally{
     client.release();
+  }
+}
 function removeDeletedAccountFromMemory(user){
   const id=String(user.id);
   db.users=(db.users||[]).filter(x=>String(x.id)!==id);
@@ -2107,6 +2308,7 @@ function removeDeletedAccountFromMemory(user){
   db.privateMessages=(db.privateMessages||[]).filter(m=>String(m.from)!==id&&String(m.to)!==id);
   if(Array.isArray(db.friendRequests))db.friendRequests=db.friendRequests.filter(x=>String(x.from)!==id&&String(x.to)!==id&&String(x.userId)!==id);
   if(Array.isArray(db.notifications))db.notifications=db.notifications.filter(x=>String(x.userId)!==id&&String(x.fromUserId)!==id&&String(x.actorId)!==id);
+}
 
 async function ensureAccountDeletionSchema(){
   await pool.query(`
@@ -2118,6 +2320,7 @@ async function ensureAccountDeletionSchema(){
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS account_deletion_due_idx ON account_deletion_requests(status,scheduled_for)");
+}
 
 async function processScheduledAccountDeletions(){
   const client=await pool.connect();
@@ -2133,6 +2336,7 @@ async function processScheduledAccountDeletions(){
         "UPDATE account_deletion_requests SET status='processing' WHERE user_id=ANY($1::bigint[])",
         [due.map(row=>String(row.user_id))]
       );
+    }
     await client.query("COMMIT");
   }catch(error){
     try{await client.query("ROLLBACK");}catch{}
@@ -2144,9 +2348,11 @@ async function processScheduledAccountDeletions(){
     if(!user){
       await pool.query("DELETE FROM account_deletion_requests WHERE user_id=$1",[request.user_id]).catch(()=>{});
       continue;
+    }
     if(user.username===DEFAULT_OWNER||rankSystem.normalize(user.rank)==="OWNER"||rankSystem.normalize(user.rank)==="DEVELOPER"){
       await pool.query("DELETE FROM account_deletion_requests WHERE user_id=$1",[request.user_id]);
       continue;
+    }
     try{
       await log("System","ACCOUNT_DELETE",user.username,{
         userId:String(user.id),
@@ -2159,9 +2365,13 @@ async function processScheduledAccountDeletions(){
         removeDeletedAccountFromMemory(user);
         await flushSave();
         io.emit("presence");
+      }
     }catch(error){
       console.error("Scheduled account deletion failed:",error);
       await pool.query("UPDATE account_deletion_requests SET status='pending' WHERE user_id=$1",[request.user_id]).catch(()=>{});
+    }
+  }
+}
 
 app.get("/api/me/deletion",auth,async(req,res)=>{
   const u=current(req);
@@ -2180,6 +2390,7 @@ app.delete(
     if(!u)return res.status(401).json({error:"Login required"});
     if(u.username===DEFAULT_OWNER||rankSystem.normalize(u.rank)==="OWNER"||rankSystem.normalize(u.rank)==="DEVELOPER"){
       return res.status(400).json({error:"The permanent Owner/Developer account cannot be deleted."});
+    }
     try{
       const result=await pool.query(
         "INSERT INTO account_deletion_requests(user_id,requested_at,scheduled_for,status) VALUES($1,NOW(),NOW()+INTERVAL '3 days','pending') ON CONFLICT(user_id) DO UPDATE SET requested_at=NOW(),scheduled_for=NOW()+INTERVAL '3 days',status='pending' RETURNING requested_at,scheduled_for",
@@ -2195,6 +2406,8 @@ app.delete(
     }catch(error){
       console.error("Account deletion scheduling failed:",error);
       return res.status(500).json({error:"Your account deletion could not be scheduled. No account data was deleted."});
+    }
+  }
 );
 
 app.delete("/api/me/deletion",auth,async(req,res)=>{
@@ -2213,6 +2426,7 @@ app.delete("/api/me/deletion",auth,async(req,res)=>{
   }catch(error){
     console.error("Account deletion cancellation failed:",error);
     return res.status(500).json({error:"Could not cancel the scheduled account deletion."});
+  }
 });
 
 app.delete("/api/staff/users/:id",auth,async(req,res)=>{
@@ -2223,9 +2437,11 @@ app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   if(!target)return res.status(404).json({error:"User not found."});
   if(!canAccessStaffTarget(actor,target)){
     return res.status(403).json({error:"You may only delete accounts ranked below you. The permanent owner and Developer are protected."});
+  }
   const confirmUsername=String(req.body?.confirmUsername||"").trim();
   if(confirmUsername!==String(target.username||"")){
     return res.status(400).json({error:"Confirmation username does not match."});
+  }
   const targetId=String(target.id);
   const targetUsername=String(target.username||"");
   const targetRank=String(target.rank||"MEMBER");
@@ -2240,6 +2456,7 @@ app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   }catch(error){
     console.error("Staff account deletion failed:",error);
     res.status(500).json({error:"The account could not be permanently deleted. No account-list changes were made."});
+  }
 });
 
 app.get(
@@ -2292,6 +2509,7 @@ app.get(
     res.json({
       users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{})}))
     });
+  }
 );
 
 
@@ -2338,12 +2556,14 @@ app.post(
       !u.blocked.includes(v.id)
     ){
       u.blocked.push(v.id);
+    }
 
     save();
 
     res.json({
       ok:true
     });
+  }
 );
 
 app.delete(
@@ -2363,6 +2583,7 @@ app.delete(
     res.json({
       ok:true
     });
+  }
 );
 
 app.get('/api/users/blocked',auth,(req,res)=>{
@@ -2384,7 +2605,9 @@ async function ensureSystemRooms(){
       );
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
+  }
   await systemRoomsInitialization;
+}
 app.get("/api/rooms",auth,async(req,res)=>{
   // Ensure all system rooms exist without changing existing room data.
   await ensureSystemRooms();
@@ -2422,8 +2645,10 @@ function roomAgeAllowed(user,room){
   if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
   if(age<0||age>120)return false;
   return age>=minAge&&age<=maxAge;
+}
 function roomFriendsOnly(room){
   return !!(db.settings?.room_access?.[String(room.id)]?.friendsOnly ?? room.friendsOnly);
+}
 function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
   const a=String(userA??''),b=String(userB??'');
   if(!a||!b||a===b)return 0;
@@ -2440,12 +2665,14 @@ function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
   if(cooldownMs)friendship['last_'+kind+'_at']=now;
   save();
   return awarded;
+}
 
 function areAcceptedFriends(userA,userB){
   const a=String(userA?.id??""),b=String(userB?.id??"");
   if(!a||!b||a===b)return a===b;
   return (db.friends||[]).some(f=>String(f.status||"").toUpperCase()==="ACCEPTED"&&
     ((String(f.a)===a&&String(f.b)===b)||(String(f.a)===b&&String(f.b)===a)));
+}
 
 function formatRoomCode(value){const digits=String(value||"").replace(/\D/g,"");return digits.length===10?digits.slice(0,5)+" "+digits.slice(5):"";}
 function generateRoomCode(){return String(crypto.randomInt(0,10000000000)).padStart(10,"0");}
@@ -2458,9 +2685,12 @@ async function createRoomHandler(req,res){
     if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(String(req.file.mimetype||""))){
       await discardUploadedMedia(req.file);
       return res.status(415).json({error:"Room profile pictures must be PNG, JPG, GIF, WebP or AVIF images."});
+    }
+  }
   // Room creation is controlled by the same owner-configured grant for every rank.
   if(!featureGrantAllowed(u,"create_rooms")) {
     return rejectRoomCreation(403,"Your rank or individual feature grant does not allow room creation.");
+  }
   const name=cleanText(req.body.name).trim().slice(0,50);
   const rankRequired=rankSystem.normalize(req.body.rankRequired||"MEMBER");
   const slowMode=Number(req.body.slowMode??0);
@@ -2483,6 +2713,7 @@ async function createRoomHandler(req,res){
     db.settings ||= {};db.settings.room_access ||= {};db.settings.room_access[String(room.id)]={friendsOnly:room.friendsOnly};
     db.rooms.push(room); db.settings ||= {}; db.settings.room_staff ||= {}; db.settings.room_staff[String(room.id)] ||= {}; db.settings.room_staff[String(room.id)][String(u.id)]="ROOM_OWNER"; save(); log(u,"ROOM_CREATE",room.name); io.emit('rooms_updated'); res.status(201).json({room:{...room,passwordHash:undefined,inviteToken:undefined}});
   }catch(e){if(req.file)await discardUploadedMedia(req.file);if(e.code==='23505')return res.status(409).json({error:'A room with that name already exists.'});console.error(e);res.status(500).json({error:'Could not create room.'});}
+}
 app.post("/api/rooms",auth,upload.single("roomPicture"),createRoomHandler);
 app.post("/api/rooms/create",auth,upload.single("roomPicture"),createRoomHandler);
 app.post("/api/rooms/:id/invites",auth,(req,res)=>{
@@ -2530,11 +2761,13 @@ function roomRoleCan(roomId,userId,permission){
   if(!ROOM_ROLE_PERMISSION_DEFAULTS[role])return false;
   const configured=db.settings?.room_role_permissions?.[role];
   return typeof configured?.[permission]==="boolean"?configured[permission]:!!ROOM_ROLE_PERMISSION_DEFAULTS[role][permission];
+}
 function roomOwnerOrGlobal(u,room){return roomRole(room.id,u.id)==="ROOM_OWNER"||["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(u.rank))||String(room.ownerId||room.owner_id||room.createdBy||room.created_by||"")===String(u.id);}
 function requirePrivateRoomAccess(req,res,room,actor=current(req)){
   if(!roomIsPrivate(room)||verifyRoomJoinToken(req.headers["x-room-join-token"],actor?.id,room))return true;
   res.status(403).json({error:"Join this private room before viewing its details."});
   return false;
+}
 function evictRoomSocketsWithoutAccess(room){
   let changed=false;
   for(const socket of io.sockets.sockets.values()){
@@ -2547,13 +2780,16 @@ function evictRoomSocketsWithoutAccess(room){
     if(user&&String(user.roomId||"")===String(room.id))user.roomId=null;
     socket.emit("room-error",{roomId:String(room.id),error:"Room access changed. Join the room again if you still have access."});
     changed=true;
+  }
   if(changed){save();io.emit("presence");}
   return changed;
+}
 app.get("/api/owner/room-role-permissions",ownerOnly,(req,res)=>{
   db.settings ||= {};db.settings.room_role_permissions ||= {};
   const permissions={};
   for(const role of Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS)){
     permissions[role]={...ROOM_ROLE_PERMISSION_DEFAULTS[role],...(db.settings.room_role_permissions[role]||{})};
+  }
   res.json({roles:Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS),keys:ROOM_ROLE_PERMISSION_KEYS,permissions});
 });
 app.put("/api/owner/room-role-permissions",ownerOnly,async(req,res)=>{
@@ -2567,6 +2803,8 @@ app.put("/api/owner/room-role-permissions",ownerOnly,async(req,res)=>{
     for(const key of ROOM_ROLE_PERMISSION_KEYS){
       if(typeof supplied[key]!=="boolean")return res.status(400).json({error:"Invalid permission "+role+"."+key});
       clean[role][key]=supplied[key];
+    }
+  }
   db.settings ||= {};db.settings.room_role_permissions=clean;
   try{
     await pool.query("INSERT INTO settings(key,value) VALUES('room_role_permissions',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(clean)]);
@@ -2592,6 +2830,7 @@ function recordRoomModeration(roomId,entry){
   const settings=roomStaffStore();settings.room_moderation_logs ||= {};const key=String(roomId);
   settings.room_moderation_logs[key] ||= [];settings.room_moderation_logs[key].push({...entry,time:Date.now()});
   if(settings.room_moderation_logs[key].length>500)settings.room_moderation_logs[key].splice(0,settings.room_moderation_logs[key].length-500);
+}
 app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.params.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
@@ -2635,8 +2874,10 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
       if(String(sock.data?.userId||sock.userId||sock.user?.id||"")!==targetId||String(sock.data?.roomId||"")!==key)continue;
       sock.leave("room:"+room.id);sock.data.roomId=null;sock.data.roomJoinToken=null;
       sock.emit("room:kicked",{roomId:key,reason,blocked:action==="BLOCK",until:action==="KICK"?settings.room_kicks[key][targetId].until:null});
+    }
     if(String(target.roomId||"")===key)target.roomId=null;
     io.emit("presence");
+  }
   res.json({ok:true,action,reason});
 });
 app.put("/api/rooms/:id",auth,async(req,res)=>{
@@ -2651,10 +2892,12 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     const ageRanges={teen:[0,19],adult:[20,120],global:[0,120]};
     if(!Object.prototype.hasOwnProperty.call(ageRanges,criteria))return res.status(400).json({error:"Choose Teen, Adult, or Global age criteria."});
     fields.minAge=ageRanges[criteria][0];fields.maxAge=ageRanges[criteria][1];
+  }
   if(fields.name!==undefined){fields.name=cleanText(fields.name).trim().slice(0,50);if(!fields.name)return res.status(400).json({error:"Room name is required."});}
   if(fields.rankRequired!==undefined){
     fields.rankRequired=rankSystem.normalize(fields.rankRequired||"MEMBER");
     if(!ranks.includes(fields.rankRequired))return res.status(400).json({error:"Choose a valid current rank for this room."});
+  }
   if(fields.slowMode!==undefined){fields.slowMode=Number(fields.slowMode);if(!Number.isInteger(fields.slowMode)||fields.slowMode<0||fields.slowMode>3600)return res.status(400).json({error:"Slow mode must be between 0 and 3600 seconds."});}
   if(fields.public!==undefined&&typeof fields.public!=="boolean")return res.status(400).json({error:"Room visibility must be public or private."});
   if(req.body.friendsOnly!==undefined&&typeof req.body.friendsOnly!=="boolean")return res.status(400).json({error:"Friends-only access must be true or false."});
@@ -2662,6 +2905,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     db.settings ||= {};db.settings.room_access ||= {};
     db.settings.room_access[String(r.id)]={...(db.settings.room_access[String(r.id)]||{}),friendsOnly:req.body.friendsOnly===true};
     r.friendsOnly=req.body.friendsOnly===true;save();
+  }
   if(req.body.password!==undefined){const roomPassword=String(req.body.password||"");if(Buffer.byteLength(roomPassword,"utf8")>72)return res.status(400).json({error:"Room passwords must be no more than 72 bytes."});fields.passwordHash=roomPassword?await bcrypt.hash(roomPassword,10):null;}
   const sets=[],vals=[]; const map={name:"name",icon:"icon",description:"description",category:"category",rankRequired:"rank_required",slowMode:"slow_mode",banner:"banner",public:"is_public",passwordHash:"password_hash",minAge:"min_age",maxAge:"max_age"};
   for(const [k,v] of Object.entries(fields)){sets.push(`${map[k]}=$${vals.length+1}`);vals.push(k==="rankRequired"?String(v).toUpperCase():v);}
@@ -2693,6 +2937,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
     await discardUploadedMedia(req.file);
     console.error("Room photo upload failed:",error);
     return res.status(500).json({error:"Could not save the room photo."});
+  }
 });
 app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
@@ -2709,6 +2954,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   }catch(error){
     console.error("Room photo removal failed:",error);
     return res.status(500).json({error:"Could not remove the room photo."});
+  }
 });
 
 app.put("/api/rooms/:id/pin",auth,(req,res)=>{
@@ -2735,6 +2981,7 @@ app.delete("/api/rooms/:id",auth,async(req,res)=>{
       const archivedMessages=stored.rows.map(row=>({...(row.data&&typeof row.data==="object"?row.data:{text:String(row.data||"")}),_evidenceMessageId:String(row.id),_evidenceCreatedAt:row.created_at}));
       const archived=await client.query("INSERT INTO room_clear_evidence(room_id,room_name,cleared_by,cleared_by_username,message_count,messages,cleared_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW()) RETURNING id",[Number(r.id),String(r.name||"Deleted room"),Number(u.id)||null,String(u.username||"Unknown")+" (room deletion)",archivedMessages.length,JSON.stringify(archivedMessages)]);
       evidenceId=String(archived.rows[0].id);
+    }
     await client.query("DELETE FROM rooms WHERE id=$1",[Number(r.id)]);
     await client.query("COMMIT");
   }catch(error){
@@ -2747,6 +2994,7 @@ app.delete("/api/rooms/:id",auth,async(req,res)=>{
     socket.leave("room:"+r.id);socket.data.roomId=null;socket.data.roomJoinToken=null;
     const user=findUser(socket.data?.userId);if(user&&String(user.roomId||"")===String(r.id))user.roomId=null;
     socket.emit("room-error",{roomId:String(r.id),error:"This room was deleted. Its saved message history is available in staff evidence."});
+  }
   db.rooms=db.rooms.filter(x=>String(x.id)!==String(req.params.id)); db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id));
   save();io.emit("presence");log(u,"ROOM_DELETE",r.name,{roomId:String(r.id),evidenceId}); io.emit("rooms_updated"); res.json({ok:true,evidenceId});
 });
@@ -2765,8 +3013,10 @@ app.post(
       return res.status(404).json({
         error:"Room not found"
       });
+    }
     if(!roomAgeAllowed(u,r)){
       return res.status(403).json({error:"This chat is restricted to the age group assigned to your account. Staff accounts must use Teen Chat."});
+    }
     const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
     const roomState=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
     // Global staff may inspect and enter any room; room-local blocks and kicks
@@ -2779,23 +3029,29 @@ app.post(
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
     if(!isAgeRoom&&!isStaffAccount&&!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
+    }
 
     if(u.banned===true){
       return res.status(403).json({error:"You have been banned"});
+    }
     if(u.kickedUntil && u.kickedUntil>Date.now()){
       return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
+    }
 
  
     const userRank=rankSystem.normalize(u.rank);
     const requiredRank=rankSystem.normalize(r.rankRequired||"MEMBER");
     if(!isAgeRoom && !isStaffAccount && !roomRankCanEnter(u,r)){
       return res.status(403).json({error:`This room requires ${requiredRank.replaceAll("_"," ")} rank or higher.`});
+    }
     if(!isAgeRoom && !isStaffAccount && roomFriendsOnly(r)&&!areAcceptedFriends(u,db.users.find(x=>String(x.id)===String(r.ownerId||r.created_by)))){
       return res.status(403).json({error:"This room is for the room owner's accepted friends only."});
+    }
 
     const existingJoinToken=verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r)||verifyRoomJoinToken(req.body?.joinToken,u.id,r);
     if(!isStaffAccount&&!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken})){
       return res.status(403).json({error:"This room is private or your current account does not meet its access rules."});
+    }
     
 
     if(!isStaffAccount&&r.passwordHash){
@@ -2805,9 +3061,11 @@ app.post(
       if(state.blockedUntil>now){
         res.set("Retry-After",String(Math.ceil((state.blockedUntil-now)/1000)));
         return res.status(429).json({error:"Too many incorrect room-password attempts. Try again later."});
+      }
       if(state.blockedUntil&&state.blockedUntil<=now){
         state.blockedUntil=0;
         state.failures=[];
+      }
       const roomPasswordValid=await bcrypt.compare(String(req.body.password||""),String(r.passwordHash));
       if(!roomPasswordValid){
         state.failures=state.failures.filter(time=>now-time<15*60*1000);
@@ -2818,12 +3076,17 @@ app.post(
           for(const [key,value] of roomPasswordAttemptWindows){
             const lastFailure=value.failures[value.failures.length-1]||0;
             if(value.blockedUntil<=now&&now-lastFailure>=15*60*1000)roomPasswordAttemptWindows.delete(key);
+          }
           while(roomPasswordAttemptWindows.size>10000){
             const oldestKey=roomPasswordAttemptWindows.keys().next().value;
             if(oldestKey===undefined)break;
             roomPasswordAttemptWindows.delete(oldestKey);
+          }
+        }
         return res.status(403).json({error:"Wrong room password."});
+      }
       roomPasswordAttemptWindows.delete(attemptKey);
+    }
 
     // Track the selected room as soon as the authenticated HTTP join succeeds.
     // The profile's live-room field must not depend on the Socket.IO subscription
@@ -2841,7 +3104,9 @@ app.post(
         ...r,
         passwordHash:undefined,
         inviteToken:undefined
+      }
     });
+  }
 );
 
 app.get('/api/rooms/:id/pinned',auth,(req,res)=>{
@@ -2897,6 +3162,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       syncCursorId:hasMore?String(last.data?.id||""): ""
     });
     return;
+  }
 
   // First visit / cache miss: fetch only the newest page. The sync cursor is
   // sampled before the page query so messages arriving during the query are
@@ -2923,14 +3189,18 @@ function malReply(user,rawText){
   if(!query)return "Hey @"+(user.displayName||user.username)+"! Try @Mal time, @Mal help, or ask me a question.";
   if(/^(time|what time is it|current time|clock)$/.test(query)){
     return "🕒 Current India time: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"}).format(new Date())+".";
+  }
   if(/^(date|today|what is the date)$/.test(query)){
     return "📅 Today is "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"full"}).format(new Date())+".";
+  }
   if(/^(help|commands|guide)$/.test(query)){
     return "✨ Mal commands: @Mal time · @Mal date · @Mal help. You can also ask me a general question.";
+  }
   if(/^(hi|hello|hey|hii|heyy)[!. ]*$/.test(query))return "Hey @"+(user.displayName||user.username)+"! ✨ What can I help with?";
   if(/^(who are you|what are you)$/.test(query))return "I'm Mal, the chat assistant for Maleficent Chat. ✨";
   if(/^(thanks|thank you|ty)[!. ]*$/.test(query))return "You're welcome! 💜";
   return "✨ I'm here, @"+(user.displayName||user.username)+". Try @Mal time, @Mal date, or @Mal help.";
+}
 
 app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
@@ -2976,6 +3246,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const allowedImageExt=[".png",".jpg",".jpeg",".gif",".webp",".avif"];
     const allowedType=mime.startsWith("image/")||mime.startsWith("audio/")||allowedAudioExt.includes(ext)||allowedImageExt.includes(ext);
     if(!allowedType){await discardUploadedMedia(req.file);return res.status(400).json({error:"Only image and audio files are allowed in chat."});}
+  }
   let text=cleanText(req.body.text);
   if(!text&&!req.file)return res.status(400).json({error:"Message is empty."});
   // Network-level burst guard: protect the message endpoint without treating shared IPs as proof of ban evasion.
@@ -2984,6 +3255,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const recent=(systemNetworkWindows.get(networkKey)||[]).filter(t=>now-t<60000);recent.push(now);systemNetworkWindows.set(networkKey,recent);
     if(recent.length>80){systemAudit({target:u.id,actor:"SYSTEM",action:"NETWORK_RATE_LIMIT",reason:"More than 80 chat message requests in one minute from the same network address.",source:"network_protection"});return res.status(429).json({error:"Network protection: too many message requests. Please wait a moment."});}
     if(systemNetworkWindows.size>5000){for(const [k,v] of systemNetworkWindows)if(!v.length||now-v[v.length-1]>120000)systemNetworkWindows.delete(k);}
+  }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
   if(!req.file && rankSystem.normalize(u.rank)!=="DEVELOPER"){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
@@ -3003,7 +3275,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(String(configured.action).toUpperCase()==="MUTE") return res.status(429).json({error:"AutoGuard muted you for "+(configured.durationMinutes||5)+" minutes."});
         if(String(configured.action).toUpperCase()==="KICK") return res.status(429).json({error:"AutoGuard temporarily kicked you."});
         if(String(configured.action).toUpperCase()==="BAN") return res.status(403).json({error:"AutoGuard blocked this account."});
+      }
       return res.status(429).json({error:"Please slow down and avoid repeating messages."});
+    }
+  }
 
   // Slash commands execute on the server so permission checks cannot be bypassed in the browser.
   const commandMatch=!req.file&&text.match(/^\/([a-z0-9]+)(?:\s+([\s\S]*))?$/i);
@@ -3038,18 +3313,21 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(rank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(rank))continue;
         const item=descriptions[key];if(!item)continue;
         visible.push({name:String(config.name||key),usage:"/"+String(config.name||key)+(item.usage||("/"+key)).slice(("/"+key).length),description:item.description});
+      }
       const clearRanks=Array.isArray(commandSettings.clear?.ranks)?commandSettings.clear.ranks:(REQUESTED_COMMAND_RANKS.clear||RANK_TIERS.admin);
       const clearAllowed=rank==="DEVELOPER"||clearRanks.map(x=>String(x||"").toUpperCase()).includes(rank);
       const modes=["invisible","dead","ghost"].filter(mode=>modeRankAllowed(mode,rank));
       if(modes.length)visible.push({...descriptions.mode,description:"Open available modes: "+modes.join(", ")+".",name:"mode"});
       visible.push(descriptions.guide);
       return res.json({command:true,guide:true,rank,commands:visible.filter(item=>item.name!=="clear"||clearAllowed)});
+    }
     const commandSettings=db.settings?.command_management||{};
     const commandKey=commandDefs.find(key=>String(commandSettings[key]?.name||key).toLowerCase()===typedCommand)||typedCommand;
     if(commandDefs.includes(commandKey)){
       const config=commandSettings[commandKey],allowedRanks=(commandKey==="bank"||commandKey==="convert")?RANK_TIERS.all:(Array.isArray(config?.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[commandKey]||RANK_TIERS.all));
       const actorRank=rankSystem.normalize(u.rank);
       if(actorRank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
+    }
     const canonicalCommand=commandKey;
 
     if(canonicalCommand==="anonymous"){
@@ -3066,6 +3344,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       notify(target.id,"private-message","Anonymous message","You received an anonymous message from System Bot.");
       io.to("user:"+target.id).emit("dm",message);
       return res.json({command:true,anonymousSent:true});
+    }
     if(canonicalCommand==="abrakadabra"){
       if(args)return res.status(400).json({error:"Use /Abrakadabra without an amount."});
       const walletClient=await pool.connect();
@@ -3092,6 +3371,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+"/1,000,000 Gold.";
       const notice=await auroraRoomMessage(response,r.id);
       return res.json({message:notice,command:true,gold:after,delta:outcome});
+    }
     if(canonicalCommand==="bank"){
       if(args)return res.status(400).json({error:"Use /bank without a username or extra text."});
       const bankMessage={
@@ -3105,6 +3385,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(bankMessage);
       io.to("room:"+r.id).emit("message",bankMessage);
       return res.json({message:bankMessage,command:true});
+    }
     if(canonicalCommand==="convert"){
       if(!/^\d+$/.test(args))return res.status(400).json({error:"Use /convert X with a whole number of Diamonds."});
       const amount=Number(args);
@@ -3123,6 +3404,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(walletMessage);
       io.to("room:"+r.id).emit("message",walletMessage);
       return res.json({message:walletMessage,command:true,diamonds:converted.diamonds,gold:converted.gold});
+    }
     if(canonicalCommand==="steal"){
       if(!args)return res.status(400).json({error:"Use /steal username."});
       const requested=args.replace(/^@/,"").trim().split(/\s+/)[0];
@@ -3144,6 +3426,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(!balances.has(String(u.id))||!balances.has(String(target.id))){
           await client.query("ROLLBACK");
           return res.status(404).json({error:"A wallet account could not be found."});
+        }
         targetBalance=balances.get(String(target.id));
         thiefBalance=balances.get(String(u.id));
         const mode=Math.random();
@@ -3168,6 +3451,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);
             await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
             textLine="🔄 @"+target.username+" took "+amount.toLocaleString()+" Gold from you.";
+          }
         }else{
           const requestedAmount=Math.min(targetBalance,Math.max(1,Math.floor(Math.random()*Math.min(101,targetBalance)+1)));
           amount=Math.min(requestedAmount,Math.max(0,MAX_GOLD-thiefBalance));
@@ -3179,6 +3463,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);
             await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
             textLine="💰 You stole "+amount.toLocaleString()+" Gold from @"+target.username+".";
+          }
+        }
         if(amount>0){
           let senderId,recipientId,transactionType,note,ledgerEntries=[];
           if(outcome==="bail"){
@@ -3202,6 +3488,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               {userId:Number(u.id),delta:amount,balance:thiefBalance,type:"STEAL_GAIN"}
             ];
             legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
+          }
           await client.query(
             "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,$5,$6)",
             [id(),senderId,recipientId,amount,transactionType,note]
@@ -3211,6 +3498,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,$3,$4,$5,$6)",
               [entry.userId,Number(u.id),entry.type,entry.delta,entry.balance,note]
             );
+          }
+        }
         await client.query(
           "INSERT INTO admin_logs(action_type,performed_by,target_user_id,details,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",
           ["GOLD_STEAL",Number(u.id),Number(target.id),JSON.stringify({outcome,amount,targetId:target.id})]
@@ -3220,12 +3509,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             "INSERT INTO settings(key,value) VALUES('legacy_state',jsonb_build_object('goldTransactions',$1::jsonb)) ON CONFLICT(key) DO UPDATE SET value=jsonb_set(COALESCE(settings.value,'{}'::jsonb),'{goldTransactions}',$1::jsonb,true)",
             [JSON.stringify([...(db.goldTransactions||[]),...legacyTransactions])]
           );
+        }
         await client.query("COMMIT");
       }catch(error){
         await client.query("ROLLBACK").catch(()=>{});
         throw error;
       }finally{
         client.release();
+      }
 
       // Refresh cached balances only after the two-account transaction commits.
       u.gold=thiefBalance;target.gold=targetBalance;
@@ -3236,6 +3527,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       }else if(outcome==="reverse"||outcome==="success"){
         io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
         io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+      }
       // Durable wallet and staff-audit rows were written inside the transaction.
       // Avoid the whole-state persistence helper: it snapshots every cached user and could overwrite a newer wallet update.
       db.moderationHistory ||= [];
@@ -3251,6 +3543,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(stealMessage);
       io.to("room:"+r.id).emit("message",stealMessage);
       return res.json({message:stealMessage,command:true,outcome,amount});
+    }
     if(canonicalCommand==="welcome"){
       if(!args)return res.status(400).json({error:"Use /welcome username."});
       const requested=args.replace(/^@/,"").trim();
@@ -3267,6 +3560,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(welcomeMessage);
       io.to("room:"+r.id).emit("message",welcomeMessage);
       return res.json({message:welcomeMessage,command:true});
+    }
     if(canonicalCommand==="ship"){
       if(!args)return res.status(400).json({error:"Use /ship username."});
       const requested=args.replace(/^@/,"").trim().split(/\s+/)[0];
@@ -3287,12 +3581,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(shipMessage);
       io.to("room:"+r.id).emit("message",shipMessage);
       return res.json({message:shipMessage,command:true});
+    }
     if(canonicalCommand==="bread"){
       let target=u;
       if(args){
         const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
         target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
         if(!target)return res.status(404).json({error:"That username was not found."});
+      }
       const breadMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",breadCommand:true,breadTargetUsername:String(target.username||"User"),
@@ -3303,12 +3599,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(breadMessage);
       io.to("room:"+r.id).emit("message",breadMessage);
       return res.json({message:breadMessage,command:true});
+    }
     if(canonicalCommand==="brain"){
       let target=u;
       if(args){
         const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
         target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
         if(!target)return res.status(404).json({error:"That username was not found."});
+      }
       const brainMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",brainCommand:true,brainTargetUsername:String(target.username||"User"),
@@ -3319,12 +3617,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(brainMessage);
       io.to("room:"+r.id).emit("message",brainMessage);
       return res.json({message:brainMessage,command:true});
+    }
     if(canonicalCommand==="rose"){
       let target=u;
       if(args){
         const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
         target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
         if(!target)return res.status(404).json({error:"That username was not found."});
+      }
       const roseMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",roseCommand:true,roseTargetUsername:String(target.username||"User"),
@@ -3335,6 +3635,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(roseMessage);
       io.to("room:"+r.id).emit("message",roseMessage);
       return res.json({message:roseMessage,command:true});
+    }
     if(canonicalCommand==="roast" || canonicalCommand==="aura"){
       if(!args)return res.status(400).json({error:"Use /"+commandKey+" username."});
       const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
@@ -3363,13 +3664,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         const aura=auras[Math.floor(Math.random()*auras.length)];
         const score=Math.floor(Math.random()*101);
         botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+      }
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [botMessage.id,Number(r.id),JSON.stringify(botMessage)]);
       db.messages.push(botMessage);
       io.to("room:"+r.id).emit("message",botMessage);
       return res.json({message:botMessage,command:true});
+    }
     if(commandKey!=="clear")return res.status(400).json({error:"Unknown command. Available commands: /clear, /Abrakadabra, /welcome, /ship, /roast, /aura, /rose, /bread, and /brain."});
 
+  }
   if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !featureGrantAllowed(u,"bypass_room_lock"))return res.status(403).json({error:"Your rank has not been granted access to locked rooms."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
@@ -3389,6 +3693,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Automated filtered-word alerts are stored as staff Reports; do not create a separate notification entry.
       save();
     }catch(e){console.error("Report-only filter persistence failed:",e?.message||e);}
+  }
   const matchedFilter=filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
@@ -3399,6 +3704,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     text=text.replace(re,stars); u.mutedUntil=Date.now()+minutes*60000; u.muteReason="Automatic filtered-word protection"; autoMuted=true;
     db.moderationHistory.push({id:id(),time:Date.now(),target:u.id,actor:"SYSTEM",action:"AUTO_MUTE",reason:`Filtered word: ${matchedFilter}`,minutes});
     notify(u.id,"moderation","Auto-mute",`Your message matched the room filter and you were muted for ${minutes} minute${minutes===1?"":"s"}.`);
+  }
   const roomRank=roomRole(r.id,u.id);
   const anonymousMode=!!(u.hideMode||u.deadMode); // Ghost and Dead messages are sent as Aurora.
    const m={id:id(),roomId:String(r.id),userId:anonymousMode?null:u.id,username:anonymousMode?"Aurora":u.username,displayName:anonymousMode?"Aurora":u.displayName,rank:anonymousMode?"BOT":u.rank,avatar:anonymousMode?"":(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?"Aurora":undefined,anonymous:anonymousMode,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
@@ -3425,6 +3731,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     awardFriendshipPoints(u.id,friendId,'chat',2,20);
     const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
     if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
+  }
   // Fan out to the room and every authenticated user who currently has a
   // connected socket subscribed to it. Do not rely on users.roomId here: that
   // persisted presence field can lag behind reconnects or another device's
@@ -3434,8 +3741,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   for(const connectedSocket of io.sockets.sockets.values()){
     if(connectedSocket.rooms.has("room:"+r.id) && connectedSocket.data?.userId!=null){
       activeRoomUsers.add(String(connectedSocket.data.userId));
+    }
+  }
   for(const memberId of activeRoomUsers){
     roomDelivery=roomDelivery.to("user:"+memberId);
+  }
   roomDelivery.emit("message",m);
   res.json({message:m,autoMuted});
 
@@ -3454,12 +3764,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
           }catch(error){
             console.warn("Aurora quote lookup failed; continuing with mention detection:",error?.message||error);
+          }
+        }
         if(auroraMention||quotedAurora){
           let auroraPrompt=String(m.text??text??"").trim();
           if(quotedAurora)auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
           if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+        }
       };
       runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
+    }
   });
   setImmediate(async()=>{
     try{
@@ -3502,6 +3816,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
           db.messages.push(bot);
           io.to("room:"+r.id).emit("message",bot);
+        }
+      }
       const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\\s+([\\s\\S]*))?/i);
       if(botMention && !/^Aurora$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
@@ -3511,6 +3827,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
           db.messages.push(bot);
           io.to("room:"+r.id).emit("message",bot);
+        }
+      }
       // Keep message activity in memory without triggering a full-site save per message.
       db.activityTimeline ||= {};
       const activityEntries=db.activityTimeline[String(u.id)] ||= [];
@@ -3518,6 +3836,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(activityEntries.length>100)activityEntries.splice(0,activityEntries.length-100);
     }catch(error){
       console.error("Post-send chat side effect failed:",error?.message||error);
+    }
   });
 });
 
@@ -3529,6 +3848,7 @@ async function getStoredRoomMessage(messageId){
   const index=db.messages.findIndex(item=>String(item.id)===String(message.id));
   if(index>=0)db.messages[index]=message;else db.messages.push(message);
   return message;
+}
 async function saveStoredRoomMessage(message){
   const result=await pool.query("UPDATE room_messages SET data=$2::jsonb WHERE id=$1 RETURNING data",[String(message.id),JSON.stringify(message)]);
   if(!result.rowCount)return null;
@@ -3538,6 +3858,7 @@ async function saveStoredRoomMessage(message){
   const index=db.messages.findIndex(item=>String(item.id)===String(saved.id));
   if(index>=0)db.messages[index]=saved;else db.messages.push(saved);
   return saved;
+}
 
 app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)=>{
   const u=current(req);
@@ -3588,10 +3909,13 @@ app.delete(
         const fileName=attachmentUrl.slice("/uploads/".length),filePath=path.resolve(UP,fileName);
         if(fileName&&path.basename(fileName)===fileName&&path.dirname(filePath)===UP){
           await fs.promises.unlink(filePath).catch(error=>{if(error.code!=="ENOENT")console.warn("Deleted room-message attachment could not be removed:",error.message);});
+        }
+      }
       await log(u,"MESSAGE_DELETE",m.username||m.id,{...deletedSnapshot,room:room.name||m.roomId,reason:"MESSAGE_DELETE"});
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({ok:true});
     }catch(error){console.error("Room message deletion failed:",error);res.status(500).json({error:"Could not save the message deletion."});}
+  }
 );
 
 app.post(
@@ -3619,6 +3943,7 @@ app.post(
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({message:saved});
     }catch(error){console.error("Room message reaction failed:",error);res.status(500).json({error:"Could not save the reaction."});}
+  }
 );
 
 app.post(
@@ -3639,6 +3964,7 @@ app.post(
       io.to("room:"+saved.roomId).emit("message:update",saved);
       res.json({message:saved});
     }catch(error){console.error("Room message pin failed:",error);res.status(500).json({error:"Could not save the pin change."});}
+  }
 );
 
 app.post(
@@ -3691,6 +4017,7 @@ app.post(
     }catch(e){
       console.error("Message report persistence failed:",e);
       return res.status(500).json({error:"Could not save this report. Please try again."});
+    }
 
     db.reports.push(report);
 
@@ -3705,6 +4032,7 @@ app.post(
     res.json({
       report
     });
+  }
 );
 
 function notifyStaff(
@@ -3724,6 +4052,7 @@ function notifyStaff(
         text
       )
     );
+}
 
 app.post(
   "/api/rooms/:id/clear",
@@ -3738,6 +4067,7 @@ app.post(
       return res.status(403).json({
         error:`The /clear command requires ${commandSettings().clear.replace(/_/g," ")} or higher.`
       });
+    }
 
     // Save an evidence snapshot in the same transaction before deleting visible room history.
     // A failed archive insert aborts the clear, so messages cannot be lost without evidence.
@@ -3760,6 +4090,7 @@ app.post(
           [Number(room.id),String(room.name||"Unknown room"),Number(u.id)||null,String(u.username||"Unknown"),evidenceMessages.length,JSON.stringify(evidenceMessages)]
         );
         evidenceId=String(archived.rows[0].id);
+      }
       const removed=await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
       removedCount=Number(removed.rowCount||0);
       await client.query("COMMIT");
@@ -3774,6 +4105,7 @@ app.post(
     await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,evidenceId});
     io.to("room:"+room.id).emit("room:clear");
     res.json({ok:true,removed:removedCount,evidenceId});
+  }
 );
 
 // Cleared-room evidence is restricted server-side to Instructor and higher ranks.
@@ -3781,6 +4113,7 @@ function requireClearedRoomEvidenceAccess(req,res,next){
   const viewer=current(req);
   if(!featureGrantAllowed(viewer,"view_cleared_room_messages"))return res.status(403).json({error:"Cleared room message inspection has not been granted to your rank."});
   next();
+}
 app.get("/api/staff/cleared-room-evidence",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().toLowerCase();
@@ -3834,6 +4167,7 @@ app.post(
       io.to("room:"+room.id).emit("message",forwarded);
       res.json({message:forwarded});
     }catch(error){console.error("Message forward failed:",error);res.status(500).json({error:"Could not forward this message."});}
+  }
 );
 
 app.post(
@@ -3850,6 +4184,7 @@ app.post(
       return res.status(400).json({
         error:"Invalid user"
       });
+    }
 
     if(
       !db.friends.some(
@@ -3871,6 +4206,7 @@ app.post(
         by:u.id,
         time:Date.now()
       });
+    }
 
     save();
 
@@ -3885,6 +4221,7 @@ app.post(
     res.json({
       ok:true
     });
+  }
 );
 
 app.post(
@@ -3912,6 +4249,7 @@ app.post(
       return res.status(404).json({
         error:"Request not found"
       });
+    }
 
     f.status="ACCEPTED";
 
@@ -3927,6 +4265,7 @@ app.post(
     res.json({
       ok:true
     });
+  }
 );
 
 app.delete(
@@ -3955,6 +4294,7 @@ app.delete(
     res.json({
       ok:true
     });
+  }
 );
 
 app.get(
@@ -3997,12 +4337,14 @@ app.get(
       incoming:incoming.filter(user=>visibleToViewer(findUser(user.id))),
       outgoing:outgoing.filter(user=>visibleToViewer(findUser(user.id)))
     });
+  }
 );
 
 function privateMessagesBlocked(userA,userB){
   const a=String(userA?.id??""),b=String(userB?.id??"");
   if(!a||!b)return true;
   return (userA.blocked||[]).some(id=>String(id)===b)||(userB.blocked||[]).some(id=>String(id)===a);
+}
 app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
@@ -4038,6 +4380,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
     if(hasMore)rows.pop();
     rows.reverse();
     return res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
+  }
   if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
@@ -4099,6 +4442,7 @@ app.post("/api/translate",auth,featureAllowed("translate_messages"),async(req,re
    const data=await response.json(),translated=String(data?.responseData?.translatedText||"").trim();
    if(!translated||Number(data?.responseStatus)>=400)throw new Error("MyMemory returned no translation");
    return {translated,detectedLanguage:String(data?.responseData?.detectedLanguage||"").slice(0,24),provider:"MyMemory"};
+  }
  ];
  let lastError=null;
  for(const translate of providers){try{return res.json({...await translate(),targetLanguage:"en"});}catch(error){lastError=error;console.warn("Message translation provider failed:",error?.message||error);}}
@@ -4172,6 +4516,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
+    }
     let userMessage=null;
     if(!isGreeting){
       userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
@@ -4179,6 +4524,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
       auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
+    }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
     const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
     const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
@@ -4198,6 +4544,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
           if(quotedQuery.rows[0]){
             const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
             historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
+          }
+        }
         const chatMessages=historyRows.map(m=>{
           const role=String(m.from)==="system-bot"?"assistant":"user";
           let content=String(m.text||"").trim();
@@ -4207,6 +4555,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
               const quoteAuthor=String(quoted.from)==="system-bot"?"Aurora":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
               const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
               content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\n"+content;
+            }
+          }
           return {role,content};
         }).filter(m=>m.content);
         if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting."});
@@ -4223,18 +4573,21 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         }else{
           headers.Authorization="Bearer "+key;
           payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:130};
+        }
         const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
         if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
         const result=await response.json();
         replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
         if(!replyText)throw new Error("Empty AI response");
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
+    }
     const auroraProfile=db.settings?.aurora_profile||{};
     const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
     db.privateMessages.push(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
+  }
   if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
@@ -4285,6 +4638,8 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
       const fileName=attachmentUrl.slice("/uploads/".length),filePath=path.resolve(UP,fileName);
       if(fileName&&path.basename(fileName)===fileName&&path.dirname(filePath)===UP){
         await fs.promises.unlink(filePath).catch(error=>{if(error.code!=="ENOENT")console.warn("Deleted private-message attachment could not be removed:",error.message);});
+      }
+    }
     const index=(db.privateMessages||[]).findIndex(item=>String(item.id)===messageId);
     if(index>=0)db.privateMessages[index]=message;
     const payload={message};
@@ -4295,6 +4650,7 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
   }catch(error){
     console.error("Private message deletion failed:",error.message);
     res.status(500).json({error:"Could not delete that message. Please try again."});
+  }
 });
 
 app.post(
@@ -4308,6 +4664,7 @@ app.post(
       await pool.query("UPDATE private_messages SET data=jsonb_set(COALESCE(data,'{}'::jsonb),'{read}','true'::jsonb,true) WHERE sender_id IS NULL AND receiver_id=$1",[Number(u.id)]);
       db.privateMessages.filter(m=>(m.anonymous===true||m.from==null)&&String(m.to??m.receiverId)===String(u.id)).forEach(m=>m.read=true);
       return res.json({ok:true});
+    }
     const sender=findUser(senderId);
     if(!sender) return res.status(404).json({error:"User not found"});
     if(senderId===String(u.id)) return res.status(400).json({error:"Cannot mark your own messages as received."});
@@ -4334,6 +4691,8 @@ app.post(
     } catch(err) {
       console.error("Could not persist private-message read receipts:",err.message);
       res.status(500).json({error:"Could not save read receipts. Please try again."});
+    }
+  }
 );
 
 let auroraMemoryInitialization=null;
@@ -4352,6 +4711,7 @@ async function auroraHandleMemoryCommand(user,messageText){
     const rows=await auroraRelevantMemories(user,query||"Maleficent Chat site features ranks settings",12);
     if(!rows.length)return "I don't have any matching saved site knowledge yet. Teach me with: remember: Title — details";
     return "Here's what I can access:\n"+rows.slice(0,10).map(row=>"• "+row.title+": "+row.content).join("\n");
+  }
   const remember=command.match(/^(?:remember(?: that)?|teach(?: yourself)?|save memory)\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(remember){
     if(!isStaff)return "Only Owner or Developer can add permanent shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
@@ -4362,6 +4722,7 @@ async function auroraHandleMemoryCommand(user,messageText){
     await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[scope,title,fp]);
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'site_knowledge',$3,'user_taught',$4,0.9,$5) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=GREATEST(aurora_memories.confidence,EXCLUDED.confidence)",[title,content,scope,fp,Number(user.id)||null]);
     return "Got it — I've saved that site knowledge for future chats. 💾";
+  }
   const update=command.match(/^update(?: memory)?\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(update){
     if(!isStaff)return "Only Owner or Developer can directly rewrite saved memories. Teach me a correction with: remember: Title — corrected details";
@@ -4375,6 +4736,7 @@ async function auroraHandleMemoryCommand(user,messageText){
     await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2)",[target.visibility_rank,title]);
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'site_knowledge',$3,'owner_command',$4,1,$5)",[title,content,target.visibility_rank,fp,Number(user.id)||null]);
     return "Updated. I'll use the corrected information from now on. ✨";
+  }
   const forget=command.match(/^(?:forget|delete)(?: memory)?\s*[:,-]\s*(.{4,120})$/i);
   if(forget){
     const title=cleanText(forget[1]).trim().slice(0,120);
@@ -4384,7 +4746,9 @@ async function auroraHandleMemoryCommand(user,messageText){
     if(!target)return "I couldn't find a memory you're allowed to remove. Ask Owner or Developer to remove shared knowledge.";
     await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1",[target.id]);
     return "Okay — that saved memory is no longer used. 🗑️";
+  }
   return null;
+}
 
 async function auroraCallMemoryAI(systemPrompt,userPrompt){const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||'').trim();if(!key)return '';const endpoint=String(process.env.AI_COMPANION_API_URL||'https://generativelanguage.googleapis.com/v1beta').trim(),model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-flash-lite').trim(),url=new URL(endpoint);let headers={'Content-Type':'application/json'},payload,requestUrl=endpoint;const gemini=url.hostname==='generativelanguage.googleapis.com'&&!url.pathname.includes('/openai');if(gemini){const version=url.pathname.includes('/v1beta')?'/v1beta':(url.pathname.includes('/v1')?'/v1':'/v1beta');url.pathname=version+'/models/'+encodeURIComponent(model)+':generateContent';url.search='';url.hash='';requestUrl=url.toString();headers['x-goog-api-key']=key;payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:'user',parts:[{text:String(userPrompt||'').slice(0,3500)}]}],generationConfig:{temperature:0,maxOutputTokens:500,responseMimeType:'application/json'}};}else{headers.Authorization='Bearer '+key;payload={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:String(userPrompt||'').slice(0,3500)}],temperature:0,max_tokens:500,response_format:{type:'json_object'}};}const response=await fetch(requestUrl,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error('AI provider HTTP '+response.status);const result=await response.json();return String(gemini?(result.candidates&&result.candidates[0]&&result.candidates[0].content&&result.candidates[0].content.parts||[]).map(x=>x.text||'').join(''):(result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content||'')).trim();}
 async function auroraLearnFromMessage(message,user,room=null,sourceType='room'){try{const raw=String(message&&message.text||'').trim();if(raw.length<12||message.deleted||message.anonymous||message.system||message.isBot||message.attachment)return;if(!/(maleficent chat|\bmc\b|site|website|room|feature|rank|permission|aurora|announcement|bug|error|fix|setting|moderation|staff|developer|owner|premium|emerald|verified|vip|remember|learn|keep in mind)/i.test(raw))return;if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(raw))return;const requestedScope=rankSystem.normalize(user?.rank||'MEMBER'),isPersonal=sourceType==='aurora_pm',scope=isPersonal?'PERSONAL':(room?auroraMemoryScopeForRoom(room):(Number.isInteger(rankOrder[requestedScope])?requestedScope:'OWNER')),ownerUserId=isPersonal?Number(user?.id)||null:null;const prompt='Source: '+sourceType+'; visibility: '+scope+'; message: '+raw.slice(0,1400)+'\nExtract only explicit durable MC facts: confirmed features, rules, rank permissions, approved decisions, troubleshooting fixes, configuration. Never store personal details, secrets, private interpersonal content, speculation, unapproved suggestions, temporary chatter, or raw transcripts. Return JSON {"facts":[{"title":"...","content":"standalone fact","category":"feature|policy|rank|decision|troubleshooting|configuration","confidence":0.0}]}; empty array if none.';const output=await auroraCallMemoryAI('You are a conservative site-knowledge curator. JSON only; never infer personal data.',prompt);if(!output)return;let data;try{data=JSON.parse(output.replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim());}catch{return;}await ensureAuroraMemoryTable();for(const fact of (Array.isArray(data.facts)?data.facts:[]).slice(0,4)){const title=String(fact.title||'').trim().slice(0,120),content=String(fact.content||'').trim().slice(0,900),confidence=Number(fact.confidence)||0;if(title.length<4||content.length<20||confidence<0.72||/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))continue;const category=['feature','policy','rank','decision','troubleshooting','configuration'].includes(fact.category)?fact.category:'site_knowledge',fp=auroraMemoryFingerprint(title,content);await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND owner_user_id IS NOT DISTINCT FROM $2 AND LOWER(title)=LOWER($3) AND fingerprint<>$4",[scope,ownerUserId,title,fp]);await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,source_room_id,source_message_id,fingerprint,confidence,created_by,owner_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=GREATEST(aurora_memories.confidence,EXCLUDED.confidence)",[title,content,category,scope,sourceType,room?Number(room.id):null,String(message.id||'').slice(0,160),fp,Math.min(1,confidence),Number(user.id)||null,ownerUserId]);}}catch(e){console.warn('Aurora memory learning skipped:',e.message||e);}}
@@ -4400,6 +4764,7 @@ async function auroraRecordVerifiedFeatureConfiguration(actor,sourceType='site_c
     await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[rank,title,fingerprint]);
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'configuration',$3,$4,$5,1,$6) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=1",[title,content,rank,sourceType,fingerprint,Number(actor?.id)||null]);
   }catch(error){console.warn('Aurora verified configuration sync skipped:',error.message||error);}
+}
 async function auroraGenerateRoomReply(user, room, promptText){
   const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
   const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
@@ -4419,12 +4784,14 @@ async function auroraGenerateRoomReply(user, room, promptText){
   }else{
     headers.Authorization="Bearer "+key;
     payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.95,max_tokens:110};
+  }
   const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
   if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
   const result=await response.json();
   const answer=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(part=>part.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,4000);
   if(!answer)throw new Error("Empty AI response");
   return answer;
+}
 async function auroraRoomAIReply(user, room, promptText){
   const userKey=String(user.id),now=Date.now(),last=Number(auroraRoomCooldowns.get(userKey)||0);
   if(now-last<5000)return null;
@@ -4441,6 +4808,8 @@ async function auroraRoomAIReply(user, room, promptText){
     const auroraProfile=db.settings?.aurora_profile||{};const fallback={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:"I'm having trouble thinking of a reply right now. Please try again in a moment. 💫",roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
     await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[fallback.id,Number(room.id),JSON.stringify(fallback)]);
     db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
+  }
+}
 async function auroraRoomMessage(text, roomId, profileTarget=null){
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:String(roomId),time:Date.now(),reactions:{},pinned:false,deleted:false};
   if(profileTarget?.userId!=null){
@@ -4448,8 +4817,10 @@ async function auroraRoomMessage(text, roomId, profileTarget=null){
     notice.profileDisplayName=String(profileTarget.displayName||profileTarget.username||'Member');
     const profileUser=findUser(profileTarget.userId);
     notice.profileAvatar=String(profileUser?.avatar||'');
+  }
   try{await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[notice.id,Number(roomId),JSON.stringify(notice)]);}catch(err){console.error("Aurora message persistence failed:",err.message);}
   db.messages.push(notice); save(); io.to('room:'+roomId).emit('message',notice); return notice;
+}
 function systemNotice(text, roomId=null, profileTarget=null){
   // Room-scoped announcements go only to the room explicitly supplied by the
   // caller. Site-wide account notices must never fall back to a retired room
@@ -4457,8 +4828,10 @@ function systemNotice(text, roomId=null, profileTarget=null){
   if(roomId){
     auroraRoomMessage(text,roomId,profileTarget).catch(err=>console.error("Aurora notice failed:",err.message));
     return;
+  }
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:null,time:Date.now(),reactions:{},pinned:false,deleted:false};
   io.emit('system-message',notice);
+}
 
 async function sendRankChangeBotDM(target,newRank){
   if(!target?.id)return;
@@ -4475,6 +4848,7 @@ async function sendRankChangeBotDM(target,newRank){
   db.privateMessages.push(message);
   notify(target.id,"private-message","Your rank has been changed","Your Rank Has Been Changed To "+rank);
   io.to("user:"+target.id).emit("dm",message);
+}
 
 const DAILY_DIAMOND_REWARDS=[2,3,4,5,6,8,15];
 app.get('/api/daily/status',auth,async(req,res)=>{
@@ -4539,6 +4913,7 @@ app.post('/api/chat-effects/activate',auth,async(req,res)=>{
       await client.query('ROLLBACK');
       if(!check.rowCount)return res.status(404).json({error:'Wallet account not found.'});
       return res.status(400).json({error:'You need '+price.amount.toLocaleString()+' '+(price.currency==='DIAMONDS'?'Diamonds':'Gold')+' to activate '+price.name+'.'});
+    }
     balances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
     const note='Activated chat effect: '+price.name;
     await client.query(
@@ -4550,6 +4925,7 @@ app.post('/api/chat-effects/activate',auth,async(req,res)=>{
         "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'CHAT_EFFECT',$2,$3,$4)",
         [Number(actor.id),-price.amount,balances.gold,note]
       );
+    }
     await client.query('COMMIT');
   }catch(error){
     await client.query('ROLLBACK').catch(()=>{});
@@ -4663,6 +5039,7 @@ app.post('/api/staff/system-notifications',auth,featureAllowed('system_notificat
     for(const userId of inserted){
       io.to('user:'+userId).emit('notification');
       await sendWebPushToUser(userId,{title:String(title||'Maleficent Chat announcement'),body:String(message||'You have a new announcement').slice(0,180),url:'/',tag:'mc-system-announcement',kind:'system-announcement'});
+    }
     try{await pool.query("INSERT INTO admin_audit_logs(actor_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5)",[Number(actor.id),'system_notification_sent','notification_audience',targetRank,JSON.stringify({title,recipientCount:inserted.length,targetRank,targetRange})]);}catch{}
     res.json({ok:true,sent:inserted.length,targetRank,targetRange,title});
   }catch(err){console.error('System notification send failed:',err);res.status(500).json({error:'Could not send the system notification. Please try again.'});}
@@ -4726,6 +5103,7 @@ app.post(
       return res.status(403).json({
         error:"Moderator required"
       });
+    }
 
     const target=findUser(
       req.body.userId
@@ -4735,10 +5113,12 @@ app.post(
       return res.status(404).json({
         error:"User not found"
       });
+    }
     if(!canAccessStaffTarget(actor,target)){
       return res.status(403).json({
         error:"You cannot moderate yourself or an equal/higher-ranked staff account."
       });
+    }
 
     let until=null;
 
@@ -4747,18 +5127,22 @@ app.post(
       const allowedDurations=action==="MUTE"?[1,2,5,10,15]:[2,5,15,30,60,180,300,1440];
       if(!allowedDurations.includes(minutes))return res.status(400).json({error:"Choose one of the allowed moderation durations."});
       until=Date.now()+minutes*60000;
+    }
 
     if(action==="BAN"){
       until=null;
+    }
 
     if(action==="MUTE"){
       target.mutedUntil=until;
       target.muteReason=cleanText(req.body.reason)||"MUTE";
       target.online=false;
+    }
     if(action==="KICK"){
       target.kickedUntil=until;
       target.kickReason=cleanText(req.body.reason)||"KICK";
       target.online=false;
+    }
     let autoBannedAccounts=[];
     if(action==="BAN"){
       target.banned=true;
@@ -4791,17 +5175,24 @@ app.post(
             systemAudit({target:linkedUser.id,actor:"SYSTEM",action:"BAN",reason:linkedUser.banReason,source:"linked-account-auto-ban",durationMinutes:0});
             notify(linkedUser.id,"moderation","Account automatically banned",linkedUser.banReason);
             io.to("user:"+linkedUser.id).emit("ban-lock",{reason:linkedUser.banReason});
+          }
+        }
       }catch(error){console.error("[LINKED_ACCOUNT_BAN] Automatic linked-account check failed:",error?.message||error);}
+    }
 
     if(action==="UNMUTE"||action==="REVOKE_MUTE"){
       target.mutedUntil=null; target.muteReason="";
+    }
     if(action==="REVOKE_KICK"){
       target.kickedUntil=null; target.kickReason="";
+    }
     if(action==="REVOKE_BAN"){
       target.banned=false; target.banReason="";
+    }
 
     if(action==="WARN"){
       target.warnings=(target.warnings||0)+1;
+    }
 
     // Force every active session/socket out immediately; clients receive the full-screen lock panel first.
     if(action==="BAN"||action==="KICK"){
@@ -4814,6 +5205,8 @@ app.post(
         // Drop room memberships and disconnect live transport after delivering the lock event.
         for(const joined of [...sock.rooms])if(joined!==sock.id)sock.leave(joined);
         setTimeout(()=>{try{sock.disconnect(true);}catch{}},150);
+      }
+    }
 
     db.moderationHistory.push({
       id:id(),
@@ -4834,6 +5227,7 @@ app.post(
       target.username,
       {
         reason:req.body.reason
+      }
     );
 
     // The staff-action history entry above is the single source for this user's
@@ -4844,6 +5238,7 @@ app.post(
     if(action!=="WARN"){
       const actionText={MUTE:'muted',KICK:'kicked',BAN:'banned',UNMUTE:'unmuted',REVOKE_MUTE:'unmuted',REVOKE_BAN:'unbanned',REVOKE_KICK:'unkicked'}[action]||action.toLowerCase();
       // Moderation outcomes are delivered privately to the affected account.
+    }
 
     const moderationReason=cleanText(req.body.reason)||"Community rules";
     if(action==="WARN"){
@@ -4860,6 +5255,7 @@ app.post(
     }else if(action==="BAN"){
       notify(target.id,"moderation","You have been banned",target.banReason);
       io.to("user:"+target.id).emit("ban-lock",{reason:target.banReason});
+    }
 
     io.emit("presence");
 
@@ -4867,6 +5263,7 @@ app.post(
       user:safeUser(target),
       autoBannedAccounts
     });
+  }
 );
 
 app.get("/api/users/:id/action-history",auth,(req,res)=>{
@@ -4940,6 +5337,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
       const re=/\/uploads\/([^?#\s"'<>]+)/g;let match;
       while((match=re.exec(value))){try{mediaKeys.add(decodeURIComponent(match[1]));}catch{mediaKeys.add(match[1]);}}
       return;
+    }
     if(Array.isArray(value)){value.forEach(collectUploads);return;}
     if(typeof value==="object")Object.values(value).forEach(collectUploads);
   };
@@ -4964,6 +5362,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
       const mediaDelete=await client.query("DELETE FROM stored_media WHERE media_key=ANY($1::text[]) RETURNING media_key",[Array.from(mediaKeys)]);
       counts.media=Number(mediaDelete.rowCount||0);
       for(const row of mediaDelete.rows)mediaKeys.add(row.media_key);
+    }
     await client.query("COMMIT");
   }catch(error){
     try{await client.query("ROLLBACK");}catch{}
@@ -4975,6 +5374,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
     const full=path.resolve(UP,key);
     if(!full.startsWith(UP+path.sep))continue;
     try{await fs.promises.unlink(full);}catch(error){if(error.code!=="ENOENT")console.warn("Site renew upload cleanup failed:",error?.message||error);}
+  }
   db.messages=[];
   db.privateMessages=[];
   db.reports=[];
@@ -5027,6 +5427,7 @@ app.get(
       return res.status(403).json({
         error:"User history access is not granted to your rank."
       });
+    }
 
     res.json({
       history:
@@ -5037,6 +5438,7 @@ app.get(
               req.params.id
           )
     });
+  }
 );
 
 app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
@@ -5085,6 +5487,8 @@ async function lookupIpNetworkDetails(ip){
       if(value.country||value.region||value.city||value.networkProvider||value.asn){
         ipGeoCache.set(ip,{value,expiresAt:now+6*60*60*1000});
         return value;
+      }
+    }
   }catch{}
   // Fallback provider in case the primary service is unavailable or rate-limited.
   try{
@@ -5116,15 +5520,20 @@ async function lookupIpNetworkDetails(ip){
         if(value.country||value.region||value.city||value.networkProvider||value.asn){
           ipGeoCache.set(ip,{value,expiresAt:now+6*60*60*1000});
           return value;
+        }
+      }
+    }
   }catch{}
   ipGeoCache.set(ip,{value:unavailable,expiresAt:now+5*60*1000});
   return unavailable;
+}
 app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
   try{
     const actor=current(req), target=findUser(req.params.id);
     if(!target)return res.status(404).json({error:'User not found'});
     if(!featureGrantAllowed(actor,'inspect_similar_ips')||!canAccessStaffTarget(actor,target)){
       return res.status(403).json({error:'Staff permission required to view these insights.'});
+    }
     const targetIps=await pool.query('SELECT DISTINCT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1',[Number(target.id)]);
     const ips=targetIps.rows.map(r=>r.ip_address).filter(Boolean);
     let matches=[];
@@ -5138,6 +5547,7 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
         const historic=findUser(String(row.id));
         return {id:String(row.id),username:row.username,registeredAt:row.created_at,firstSeen:row.first_seen,lastSeen:row.last_seen,sharedIpEvents:row.shared_ip_events,usernameHistory:(historic?.usernameHistory||[]).map(item=>({from:item.from||item.username||'',to:item.to||'',time:item.time||item.changedAt||null,changedBy:item.changedBy||''})),displayNameHistory:(historic?.displayNameHistory||[]).map(item=>({from:item.from||'',to:item.to||item.value||'',time:item.time||item.changedAt||null}))};
       });
+    }
     res.json({
       user:{id:String(target.id),username:target.username,registeredAt:target.createdAt||null,usernameHistory:(target.usernameHistory||[]).map(item=>({from:item.from||item.username||'',to:item.to||'',time:item.time||item.changedAt||null,changedBy:item.changedBy||''})),displayNameHistory:(target.displayNameHistory||[]).map(item=>({from:item.from||'',to:item.to||item.value||'',time:item.time||item.changedAt||null}))},
       matches
@@ -5145,6 +5555,7 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
   }catch(err){
     console.error('[IP_INSIGHTS] failed:',err?.stack||err?.message||err);
     res.status(500).json({error:'Could not load account insights.'});
+  }
 });
 
 
@@ -5183,6 +5594,8 @@ app.get("/api/developer/network-security",auth,developerOnly,async(req,res)=>{
         score=Math.min(100,score);
         risk={score,level:score>=70?"High":score>=40?"Elevated":score>=20?"Moderate":"Low",reasons};
         deviceSignals=[{label:"Registered device records",value:Number(device.rows[0]?.registrations||0)},{label:"Distinct stored IP hashes",value:Number(device.rows[0]?.ip_hashes||0)},{label:"Accounts sharing recent IPs",value:sharedAccounts},{label:"Accounts correlated by registration device/IP record",value:Number(deviceIpMatches.rows[0]?.accounts||0)}];
+      }
+    }
     res.json({config,account,timeline,deviceSignals,risk,disclaimer:"Risk is a local heuristic, not a third-party global blacklist. IP geolocation and VPN flags can be inaccurate; shared IPs do not prove shared ownership."});
   }catch(error){console.error("[DEV_NETWORK_SECURITY] read failed:",error?.stack||error);res.status(500).json({error:"Could not load Developer network security data."});}
 });
@@ -5242,6 +5655,7 @@ function developerNetworkAccess(req,res){
  db.settings ||= {}; db.settings.developer_network_security ||= {ipRules:[],blockVpn:false,allowedCountries:[],blockedCountries:[],blockedRegions:[]};
  const cfg=db.settings.developer_network_security;cfg.ipRules||=[];cfg.allowedCountries||=[];cfg.blockedCountries||=[];cfg.blockedRegions||=[];
  return {actor,cfg};
+}
 function networkIpNorm(ip){return String(ip||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"").replace(/\/\d{1,3}$/,"");}
 function networkIpv4Number(ip){return ipv4Integer(networkIpNorm(ip));}
 function networkRuleMatches(ip,pattern){
@@ -5249,6 +5663,7 @@ function networkRuleMatches(ip,pattern){
  if(rule.includes("*")){const p=rule.split(".");if(p.length!==4)return false;const v=value.split(".");return v.length===4&&p.every((x,i)=>x==="*"?(Number(v[i])<=255&&/^\d{1,3}$/.test(v[i])):x===v[i]);}
  if(rule.includes("/")){const parts=rule.split("/"),n=networkIpv4Number(value),b=networkIpv4Number(parts[0]),bits=Number(parts[1]);if(n===null||b===null||!Number.isInteger(bits)||bits<0||bits>32)return false;const mask=bits===0?0:(0xffffffff<<(32-bits))>>>0;return (n&mask)===(b&mask);}
  return value===rule;
+}
 function networkPolicyList(v){return String(v||"").split(/[,;\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,100);}
 async function evaluateDeveloperNetworkPolicy(ip){
  const c=db.settings?.developer_network_security||{};const rule=(c.ipRules||[]).find(r=>r.enabled!==false&&networkRuleMatches(ip,r.pattern));if(rule)return {blocked:true,reason:rule.reason||"IP / range ban"};
@@ -5256,6 +5671,7 @@ async function evaluateDeveloperNetworkPolicy(ip){
  const n=await lookupIpNetworkDetails(networkIpNorm(ip)),country=String(n.country||"").toLowerCase(),region=String(n.region||"").toLowerCase(),code=String(n.countryCode||n.country_code||"").toLowerCase();
  if(country||code){if((c.allowedCountries||[]).length&&!(c.allowedCountries||[]).some(x=>x===country||x===code||country.includes(x)||x.includes(country)))return {blocked:true,reason:"Country is not on the developer allowlist"};if((c.blockedCountries||[]).some(x=>x===country||x===code||country.includes(x)||x.includes(country)))return {blocked:true,reason:"Access from this country is blocked"};if((c.blockedRegions||[]).some(x=>region.includes(x)||x.includes(region)))return {blocked:true,reason:"Access from this region is blocked"};}
  if(c.blockVpn&&n.vpnDetected)return {blocked:true,reason:"VPN / proxy / hosting network is blocked"};return {blocked:false,network:n};
+}
 
 app.post("/api/developer/network-security/rules",auth,(req,res)=>{
  const a=developerNetworkAccess(req,res);if(!a)return;const pattern=String(req.body?.pattern||"").trim().slice(0,64);
@@ -5283,6 +5699,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
     if(search){
       params.push("%"+search+"%");
       where="WHERE u.username ILIKE $1 OR COALESCE(u.email,'') ILIKE $1 OR COALESCE(h.ip_address::text,'') ILIKE $1";
+    }
     params.push(limit);
     const limitPlaceholder="$"+params.length;
     stage="query-ip-history";
@@ -5311,6 +5728,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
         ORDER BY u.username,h.recorded_at DESC`,[matchedIps,sourceUserIds]);
       const seen=new Set();
       sameIpAccounts=matches.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.id))?.hideMode&&canInspectTarget({id:row.id,rank:db.users.find(u=>String(u.id)===String(row.id))?.rank})).filter(row=>{const key=String(row.id)+'|'+row.ip_address;if(seen.has(key))return false;seen.add(key);return true;});
+    }
     const lookups=await Promise.all(uniqueIps.slice(0,60).map(async ip=>[ip,await lookupIpNetworkDetails(ip)]));
     const geo=Object.fromEntries(lookups);
     const records=permittedRows.map(row=>{
@@ -5323,6 +5741,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
         const signalText=[network.networkProvider,network.organization,network.asn,network.hostname,network.networkType].join(" ").toLowerCase();
         const vpnTerms=/\b(vpn|proxy|tor exit|nordvpn|expressvpn|surfshark|proton vpn|mullvad|private internet access|cyberghost|torguard|windscribe|datacamp|hosting|vps|dedicated server|cloud server|datacenter|data center)\b/i;
         if(vpnTerms.test(signalText)){network={...network,vpnDetected:true,vpnSignals:["Possible VPN / proxy / hosting network"],vpnDetectionMethod:"network-name heuristic"};}
+      }
       return {...row,network,...(fullAccess?{login_status:(db.users.find(u=>String(u.id)===String(row.user_id))?.online?"Online":"Offline")}: {})};
     });
     const vpnAccountsMap=new Map();
@@ -5331,6 +5750,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
       const key=String(row.user_id||row.username);
       const existing=vpnAccountsMap.get(key);
       if(!existing||new Date(row.recorded_at||0)>new Date(existing.recorded_at||0))vpnAccountsMap.set(key,row);
+    }
     const vpnAccounts=[...vpnAccountsMap.values()].map(row=>({
       username:row.username,rank:db.users.find(u=>String(u.id)===String(row.user_id))?.rank||"MEMBER",
       event_type:row.event_type,recorded_at:row.recorded_at,
@@ -5352,6 +5772,7 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   }catch(err){
     console.error("[IP_INSPECTION] request failed at "+stage+":",err?.stack||err?.message||err);
     if(!res.headersSent)return res.status(500).json({error:"IP Inspection failed during "+stage+". Check server logs for [IP_INSPECTION]."});
+  }
 });
 
 
@@ -5396,6 +5817,7 @@ function auditVisibilityKey(row){
   if(/ACCOUNT|USER_/.test(action))return "account_changes";
   if(/STAFF/.test(source+" "+action))return "staff_actions";
   return "staff_actions";
+}
 function filterAuditRowsForRank(rows,user){
   // The audit_log_access rank grant is the only rank-based access gate.
   // Per-category visibility toggles may hide categories, but cannot impose a second rank ladder.
@@ -5405,6 +5827,7 @@ function filterAuditRowsForRank(rows,user){
     if(!key)return false;
     return settings[key]?.enabled!==false;
   });
+}
 app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
   if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
   try{
@@ -5429,6 +5852,7 @@ app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
           const snapshot=stored?.deletedSnapshot||details.deletedSnapshot||details;
           details={...details,text:details.text||snapshot.text||stored?.text||"",attachment:details.attachment||snapshot.attachment||stored?.attachment||null};
         }catch(error){console.error("Deleted-message audit evidence lookup failed:",error?.message||error);}
+      }
       return {id:String(row.id),time:row.created_at?new Date(row.created_at).getTime():Date.now(),actor:row.performer_username||"SYSTEM",actorUsername:row.performer_username||"SYSTEM",action:row.action_type||"ACTION",target:row.target_username||details.target||String(row.target_user_id||""),reason:details.reason||details.message||"",source:details.source||"staff",meta:details};
     }));
     const visibleRows=filterAuditRowsForRank(rows,actor);
@@ -5454,7 +5878,9 @@ async function ensureStaffApplicationsTable(){
       reviewed_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`).catch(error=>{staffApplicationsTableInitialization=null;throw error;});
+  }
   await staffApplicationsTableInitialization;
+}
 app.get('/api/staff-applications/mine',auth,featureAllowed('staff_application_submit'),async(req,res)=>{
   try{
     await ensureStaffApplicationsTable();
@@ -5608,6 +6034,7 @@ app.get(
     const u=current(req);
     if(!featureGrantAllowed(u,"manage_filter_words")) return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
     res.json({words:db.bannedWords||[]});
+  }
 );
 
 app.post(
@@ -5628,6 +6055,7 @@ app.post(
       !db.bannedWords.includes(w)
     ){
       db.bannedWords.push(w);
+    }
 
     save();
 
@@ -5640,6 +6068,7 @@ app.post(
     res.json({
       words:db.bannedWords
     });
+  }
 );
 
 app.delete(
@@ -5660,6 +6089,7 @@ app.delete(
     res.json({
       words:db.bannedWords
     });
+  }
 );
 
 
@@ -5668,12 +6098,14 @@ function coownerOrAbove(req,res,next){
   const u=current(req);
   if(!u||!featureGrantAllowed(u,"manage_community_features"))return res.status(403).json({error:"Community management has not been granted to your rank."});
   next();
+}
 
 function normalizeAllowedRanks(v, fallback){
   const list=Array.isArray(v)?v:[];
   const allowed=["OWNER","ADMIN","STAFF","TRUSTED","PREMIUM","VIP","USER","MEMBER","MOD","SUPER_ADMIN","ELITE","COOWNER"];
   const out=[...new Set(list.map(x=>rankSystem.normalize(x)).filter(x=>allowed.includes(x)))];
   return out.length?out:fallback;
+}
 
 function filterWordsManager(req,res,next){const u=current(req);if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Your rank does not have Filter Words management access."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
@@ -5728,6 +6160,8 @@ async function cleanupExpiredMcMoments(){
   for(const row of expired.rows){
     const key=String(row.media_url||'').replace('/uploads/','');
     if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+  }
+}
 function canViewMcMoment(viewer,owner,moment){
   if(String(viewer.id)===String(owner.id))return true;
   if(privateMessagesBlocked(viewer,owner))return false;
@@ -5736,6 +6170,7 @@ function canViewMcMoment(viewer,owner,moment){
   if(audience==='friends')return areAcceptedFriends(viewer,owner);
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
+}
 app.get('/api/moments',auth,async(req,res)=>{
   const viewer=current(req);
   try{
@@ -5749,6 +6184,7 @@ app.get('/api/moments',auth,async(req,res)=>{
       const key=String(owner.id);
       if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
       grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
+    }
     const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
     res.json({stories});
   }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
@@ -5998,6 +6434,7 @@ async function ensureNameStickerSchema(){
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS equipped_name_sticker TEXT");
   await pool.query('CREATE TABLE IF NOT EXISTS name_sticker_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,sticker_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,sticker_id))');
   await pool.query("CREATE INDEX IF NOT EXISTS name_sticker_ownership_user_idx ON name_sticker_ownership(user_id)");
+}
 
 const MC_STICKER_PACKS=[
  {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:Array.from({length:12},(_,i)=>"chibi-"+String(i+1).padStart(2,"0"))},
@@ -6008,6 +6445,7 @@ const MC_STICKER_PACKS=[
 async function ensureStickerPackShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
  await pool.query("CREATE INDEX IF NOT EXISTS sticker_pack_ownership_user_idx ON sticker_pack_ownership(user_id)");
+}
 app.get("/api/sticker-packs/shop",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
  const actor=current(req);
  const owned=await pool.query("SELECT pack_id,purchased_at FROM sticker_pack_ownership WHERE user_id=$1",[Number(actor.id)]);
@@ -6198,6 +6636,7 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
     const text=String(input[i]?.text||'').trim().slice(0,2000);
     if(!text)continue;
     rules.push({id:String(input[i]?.id||id()),text,updatedAt:Date.now(),updatedBy:current(req).username});
+  }
   db.settings ||= {};db.settings.community_rules=rules;
   await flushSave();
   log(current(req),'COMMUNITY_RULES_UPDATE','Community Rules',{count:rules.length});
@@ -6228,6 +6667,8 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
           avatar:user.avatar,birth_date:user.birthDate,gender:user.gender,bio:user.bio,email:user.email,
           vip_expires_at:user.vipExpiresAt,is_premium:user.isPremium,created_at:user.createdAt,profile_data:user
         }));
+      }
+    }
     const users=sourceRows.map(row=>{
       const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
       const user={
@@ -6248,6 +6689,7 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
   }catch(error){
     console.error("Owner user controls account query failed:",error);
     res.status(500).json({error:"Could not load accounts from the database."});
+  }
 });
 app.get(
   "/api/owner/overview",
@@ -6282,11 +6724,13 @@ function commandSettings(){
   const saved=db.settings?.command_ranks||{},allowed=new Set(ranks),settings={};
   for(const command of COMMAND_SETTING_DEFS){const candidate=String(saved[command.key]||command.defaultRank).toUpperCase();settings[command.key]=allowed.has(candidate)?candidate:command.defaultRank;}
   return settings;
+}
 function commandAllowed(u,key){
   if(!u)return false;
   if(rankSystem.normalize(u.rank)==="DEVELOPER")return true;
   const minimum=commandSettings()[key];
   return !!minimum&&hasRank(u,minimum);
+}
 app.get("/api/owner/command-settings",ownerOnly,(req,res)=>res.json({settings:commandSettings(),commands:COMMAND_SETTING_DEFS}));
 app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
   const incoming=req.body?.settings;
@@ -6310,11 +6754,14 @@ function normalizeGuideContent(value){
       title:cleanText(item?.title||"").trim().slice(0,100),
       content:String(item?.content||"").trim().slice(0,12000)
     })).filter(item=>item.title&&item.content);
+  }
   return out;
+}
 function guideContentStore(){
   db.settings ||= {};
   db.settings.guide_content=normalizeGuideContent(db.settings.guide_content);
   return db.settings.guide_content;
+}
 app.get("/api/guide",auth,(req,res)=>{
   const u=current(req);if(!u)return res.status(401).json({error:"Please log in."});
   const rank=rankSystem.normalize(u.rank);
@@ -6357,10 +6804,12 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
     const seen=new Set();
     for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
     db.settings.command_management=commands;
+  }
   if(req.body.modeManagement!==undefined){
     const incoming=req.body.modeManagement,valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid mode settings."});
     const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
+  }
 
   if(req.body.auditLogVisibility!==undefined){
     const incoming=req.body.auditLogVisibility;
@@ -6374,8 +6823,10 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
       const minimumRank=rankSystem.normalize(rule?.minimumRank||"ADMIN");
       if(!rule||typeof rule!=="object"||!allowedRanks.includes(minimumRank))return res.status(400).json({error:"Invalid audit visibility rule for "+key+"."});
       next[key]={enabled:rule.enabled!==false,minimumRank};
+    }
     db.settings.audit_log_visibility=next;
     await pool.query("INSERT INTO settings(key,value) VALUES('audit_log_visibility',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
+  }
 
   if(req.body.goldPerMessage!==undefined){db.settings.gold_per_message=Math.max(0,Number(req.body.goldPerMessage)||0);db.settings.goldPerMessage=db.settings.gold_per_message;}
   if(req.body.xpPerMessage!==undefined){db.settings.xp_per_message=Math.max(0,Number(req.body.xpPerMessage)||0);db.settings.xpPerMessage=db.settings.xp_per_message;}
@@ -6408,14 +6859,17 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
   const settingEntries=Object.entries(vals);
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
+  }
   if(b.featureGrants) {
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
     for(const [k,v] of Object.entries(b.featureGrants)){
       if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>FEATURE_GRANT_RANKS.includes(x)))];
+    }
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
     auroraRecordVerifiedFeatureConfiguration(current(req),'feature_grant_change').catch(()=>{});
+  }
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
   db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
   res.json({ok:true,settings:db.settings});
@@ -6428,6 +6882,7 @@ function featureGrantAllowed(u,key){
   const grantKey=canonicalFeatureGrantKey(key);
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
+}
 app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
 app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   ensureFeatureGrants();
@@ -6442,10 +6897,12 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
       if(selected.some(rank=>!FEATURE_GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
       staged[key]=[...new Set(selected)];
       continue;
+    }
     const threshold=String(value||"").toUpperCase(),idx=FEATURE_GRANT_RANKS.indexOf(threshold);
     if(idx>=0) staged[key]=FEATURE_GRANT_RANKS.slice(idx);
     else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
     else return res.status(400).json({error:"Invalid rank for feature "+key});
+  }
   try{
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(staged)]);
     db.settings.feature_grants=staged;
@@ -6486,6 +6943,7 @@ function accountModificationAccess(req,res,next){
   if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent Developer account is protected.'});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You may only modify accounts ranked below you. The permanent owner and Developer are protected.'});
   req.profileActor=actor;req.profileTarget=target;next();
+}
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
   const {profileActor:actor,profileTarget:target}=req;
   const body=req.body||{};
@@ -6499,15 +6957,18 @@ app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req
   if(body.birthDate!==undefined){
     birthDateUpdate=String(body.birthDate||'').trim();
     if(birthDateUpdate){const parsed=new Date(birthDateUpdate+'T00:00:00Z');if(Number.isNaN(parsed.getTime())||parsed>new Date())return res.status(400).json({error:'Enter a valid date of birth.'});}
+  }
   let emailUpdate;
   if(body.email!==undefined){
     if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email editing has not been granted to your account.'});
     emailUpdate=String(body.email||'').trim().toLowerCase();
     if(emailUpdate&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailUpdate))return res.status(400).json({error:'Enter a valid email address.'});
     if(emailUpdate){const duplicate=await pool.query('SELECT id FROM users WHERE LOWER(email)=LOWER($1) AND id<>$2 LIMIT 1',[emailUpdate,Number(target.id)]);if(duplicate.rowCount)return res.status(409).json({error:'Email is already registered.'});}
+  }
   Object.assign(target,updates);
   if(birthDateUpdate!==undefined){
     target.birthDate=birthDateUpdate;target.dateOfBirth=birthDateUpdate;
+  }
   if(emailUpdate!==undefined){target.email=emailUpdate;await pool.query('UPDATE users SET email=$1 WHERE id=$2',[emailUpdate||null,Number(target.id)]);}
   save();log(actor,'ACCOUNT_PROFILE_MODIFY',target.username,{fields:Object.keys(body).filter(k=>k!=='email')});
   res.json({ok:true,user:safeUser(target)});
@@ -6551,6 +7012,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
     const previousUsername=target.username;
     target.usernameHistory ||= []; target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username}); target.username=nu;
     systemNotice(`@${previousUsername} has changed name to @${nu}.`);
+  }
   if(req.body.email!==undefined){if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email edit permission has not been granted.'});target.email=String(req.body.email||'').trim().slice(0,160);pool.query('UPDATE users SET email=$1 WHERE id=$2',[target.email,Number(target.id)]).catch(e=>console.error('Staff email update failed',e));}
   save();
   if(req.body.username!==undefined){const nameChange=target.usernameHistory?.slice(-1)[0];log(actor,'USERNAME_CHANGE',target.username,{previousUsername:nameChange?.from||'',newUsername:target.username});}
@@ -6626,6 +7088,7 @@ app.patch(
       return res.status(400).json({
         error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid"
       });
+    }
 
     if(
       v.username===DEFAULT_OWNER
@@ -6634,6 +7097,7 @@ app.patch(
         error:
           "Developer rank cannot be changed."
       });
+    }
 
     const previousRank=rankSystem.normalize(v.rank);
     v.rank=requestedRank;
@@ -6647,6 +7111,7 @@ app.patch(
       {
         rank:v.rank,
         previousRank
+      }
     );
     // Keep all connected People panels and chat message badges in sync.
     io.emit("user:rank:update",{userId:String(v.id),rank:v.rank,previousRank});
@@ -6656,6 +7121,7 @@ app.patch(
     res.json({
       user:safeUser(v)
     });
+  }
 );
 
 app.patch(
@@ -6670,6 +7136,7 @@ app.patch(
       return res.status(404).json({
         error:"User not found"
       });
+    }
     if(String(v.rank).toUpperCase()==="DEVELOPER"||v.username===DEFAULT_OWNER) return res.status(403).json({error:"Permanent owner account is protected."});
 
     const amount=
@@ -6679,6 +7146,7 @@ app.patch(
       return res.status(400).json({
         error:"Invalid amount"
       });
+    }
 
     const nextGold=Math.max(0,Math.floor(amount));
     if(!Number.isSafeInteger(nextGold)||nextGold>2147483647)return res.status(400).json({error:"Gold must be between 0 and 2,147,483,647."});
@@ -6715,11 +7183,13 @@ app.patch(
       {
         before,
         after:v.gold
+      }
     );
 
     res.json({
       user:safeUser(v)
     });
+  }
 );
 
 app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
@@ -6752,6 +7222,7 @@ app.delete(
 
     if(!v || v.username===DEFAULT_OWNER || String(v.rank).toUpperCase()==="DEVELOPER"){
       return res.status(400).json({error:"Cannot delete permanent owner"});
+    }
 
     try{
       const deleted=await permanentlyDeleteAccountRecord(v.id);
@@ -6764,6 +7235,8 @@ app.delete(
     }catch(error){
       console.error("Owner account deletion failed:",error);
       res.status(500).json({error:"The account could not be permanently deleted. No account-list changes were made."});
+    }
+  }
 );
 
 app.get("/api/owner/dms",ownerOnly,async(req,res)=>{
@@ -6793,6 +7266,7 @@ app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req
   }catch(error){
     console.error("Private-message unread count failed:",error?.message||error);
     res.status(500).json({error:"Could not load unread private-message count."});
+  }
 });
 
 app.post('/api/reports',auth,async(req,res)=>{
@@ -6812,6 +7286,7 @@ app.post('/api/reports',auth,async(req,res)=>{
       await client.query("ROLLBACK");
       res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
       return res.status(429).json({error:"Report limit reached. Try again later."});
+    }
     await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
     await client.query("COMMIT");
     db.reports ||= [];db.reports.push(data);
@@ -6841,10 +7316,12 @@ app.post("/api/report",auth,async(req,res)=>{
       await client.query("ROLLBACK");
       res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
       return res.status(429).json({error:"Report limit reached. Try again later."});
+    }
     const q=await client.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
     if(!q.rows.length){
       await client.query("ROLLBACK");
       return res.status(400).json({error:"There are no private messages in this conversation to report."});
+    }
     await client.query(`INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW())`,
       [reportId,Number(reporter.id),Number(reported.id),Number(convo.id),reason,JSON.stringify({...data,privateMessages:q.rows.map(x=>x.data)})]);
     await client.query("COMMIT");
@@ -6962,6 +7439,7 @@ app.post("/api/news",auth,upload.single("file"),featureAllowed("publish_news"),a
     res.json({
       news:n
     });
+  }
 );
 
 app.post('/api/news/:id/like',auth,(req,res)=>{
@@ -7016,6 +7494,7 @@ app.delete(
     log(u,"NEWS_DELETE",removed.id,{contentType:"news",newsId:String(removed.id),title:removed.title||"",body:removed.body||"",author:removed.author||"",time:removed.time||null,comments:Array.isArray(removed.comments)?removed.comments:[],attachment:removed.attachment||null,reason:"NEWS_DELETE"});
     io.emit("news");
     res.json({ok:true,news:removed});
+  }
 );
 
 app.get('/api/news/:id/comments',auth,(req,res)=>{
@@ -7113,6 +7592,7 @@ app.get("/api/gold/history",auth,async(req,res)=>{
   }catch(error){
     console.error("Gold history lookup failed:",error);
     res.status(500).json({error:"Could not load Gold history. Please try again."});
+  }
 });
 
 app.post(
@@ -7125,6 +7605,7 @@ app.post(
     const amount=Number(req.body.amount);
     if(!v||String(v.id)===String(u.id)||!Number.isSafeInteger(amount)||amount<1||amount>1000000){
       return res.status(400).json({error:"Choose another user and a valid whole gold amount."});
+    }
     const client=await pool.connect();
     let fromGold,toGold;
     try{
@@ -7139,6 +7620,7 @@ app.post(
       if(!debit.rowCount){
         await client.query("ROLLBACK");
         return res.status(400).json({error:"You do not have enough gold for this transfer."});
+      }
       const credit=await client.query(
         "UPDATE users SET gold=COALESCE(gold,0)+$1 WHERE id=$2 AND COALESCE(gold,0)<=2147483647-$1 RETURNING gold",
         [amount,Number(v.id)]
@@ -7146,6 +7628,7 @@ app.post(
       if(!credit.rowCount){
         await client.query("ROLLBACK");
         return res.status(404).json({error:"Recipient account no longer exists or their Gold balance is at its limit."});
+      }
       fromGold=Number(debit.rows[0].gold);
       toGold=Number(credit.rows[0].gold);
       await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,'TRANSFER','Gold gift')",[id(),Number(u.id),Number(v.id),amount]);
@@ -7164,6 +7647,7 @@ app.post(
     io.to("user:"+v.id).emit("gold:update",{gold:v.gold});
     notify(v.id,"gold","Gold received",`@${u.username} gifted you ${amount} gold.`);
     res.json({ok:true,from:safeUser(u),to:safeUser(v),amount});
+  }
 );
 
 // Passive gold collection: online users receive configured gold every minute.
@@ -7177,6 +7661,7 @@ setInterval(()=>{
     db.goldTransactions.push({id:id(),time:Date.now(),actor:"SYSTEM",userId:u.id,type:"ONLINE_TIME",delta:amount});
     changed=true;
     io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+  }
   if(changed) save();
 },60000);
 
@@ -7193,6 +7678,7 @@ io.on(
       if(activeUser?.banned===true||(activeUser?.kickedUntil&&Number(activeUser.kickedUntil)>Date.now())){
         socket.disconnect(true);
         return next(new Error("Account restriction active"));
+      }
       const checkedAt=Number(socket.data.authVersionCheckedAt||0),now=Date.now();
       if(now-checkedAt<5000)return next();
       pool.query("SELECT auth_token_version FROM users WHERE id=$1",[Number(userId)]).then(result=>{
@@ -7200,6 +7686,7 @@ io.on(
         if(!result.rowCount||currentVersion!==Number(socket.data.authTokenVersion||0)){
           socket.disconnect(true);
           return next(new Error("Session expired"));
+        }
         socket.data.authVersionCheckedAt=now;
         next();
       }).catch(error=>{
@@ -7224,6 +7711,8 @@ io.on(
           if(entry.startsWith("mc_auth=")){
             try{cookieToken=decodeURIComponent(entry.slice("mc_auth=".length));}catch{}
             break;
+          }
+        }
         const claims=[suppliedToken,cookieToken]
           .filter(Boolean)
           .map(token=>verifyToken(token))
@@ -7246,10 +7735,12 @@ io.on(
         if(previousUserId&&previousUserId!==userId){
           for(const channel of socket.rooms){
             if(channel!==socket.id&&(channel.startsWith("user:")||channel.startsWith("room:")))socket.leave(channel);
+          }
           socket.data.roomId=null;
           socket.data.roomJoinToken=null;
           const previousUser=findUser(previousUserId);
           if(previousUser&&!io.sockets.adapter.rooms.get("user:"+previousUserId)?.size){previousUser.online=false;previousUser.roomId=null;previousUser.lastSeen=Date.now();}
+        }
 
         socket.data.userId=u.id;
         socket.data.authTokenVersion=storedVersion;
@@ -7260,6 +7751,7 @@ io.on(
         save();
         io.emit("presence");
         ack({ok:true,userId:String(u.id)});
+      }
     );
 
     socket.on("join-room", async (joinRequest, acknowledge)=>{
@@ -7281,6 +7773,7 @@ io.on(
       if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
       for(const room of socket.rooms){
         if(room.startsWith("room:") && room!=="room:"+roomId) socket.leave(room);
+      }
       const previousRoomId = socket.data.roomId || null;
       socket.join("room:"+roomId);
       socket.data.roomId=roomId;
@@ -7306,6 +7799,7 @@ io.on(
           profileAvatar:String(u.avatar||""),
           time:Date.now()
         });
+      }
       // Confirm only after socket.join has completed.
       ack({ok:true,roomId:String(roomId)});
     });
@@ -7318,6 +7812,7 @@ io.on(
         const otherRoomSocket=[...io.sockets.sockets.values()].find(other=>other.id!==socket.id&&String(other.data?.userId||"")===String(user.id)&&other.data?.roomId);
         user.roomId=otherRoomSocket?String(otherRoomSocket.data.roomId):null;
         save();
+      }
       io.emit("presence");
     });
 
@@ -7350,7 +7845,9 @@ io.on(
           if(io.sockets.adapter.rooms.get("user:"+u.id)?.size)return;
           u.online=false;u.lastSeen=Date.now();u.roomId=null;save();io.emit("presence");
         },0);
+      }
     );
+  }
 );
 
 setInterval(
@@ -7372,6 +7869,7 @@ setInterval(
         u.online=false;
         u.roomId=null;
         changed=true;
+      }
 
       if(
         u.mutedUntil&&
@@ -7380,10 +7878,13 @@ setInterval(
         u.mutedUntil=null;
         u.muteReason="";
         changed=true;
+      }
+    }
 
     if(changed){
       save();
       io.emit("presence");
+    }
   },
   30000
 );
@@ -7436,6 +7937,7 @@ function ensureUserSchema(u){
   u.badgesStats ||= {goldSent:0,goldReceived:0,likes:u.profileLikes||0};
   u.stats ||= {messages:0,rooms:0,friends:0};
   u.gameStats ||= {played:0,wins:0,losses:0,draws:0};
+}
 
 for(const u of db.users) ensureUserSchema(u);
 db.polls ||= [];
@@ -7514,7 +8016,10 @@ function featureCatalog(){
     for(let n=a;n<=b;n++){
       const name=FEATURE_NAMES[n] || pool[(n-a)%Math.max(pool.length,1)] || `${category} control`;
       out.push({id:n,name,category,implemented:true});
+    }
+  }
   return out;
+}
 
 app.use((req,res,next)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -7542,6 +8047,7 @@ app.put('/api/settings',auth,(req,res)=>{
   if(req.body.usernameDecorationEffect!==undefined){
     const validDecorationEffects=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"];
     if(!validDecorationEffects.includes(String(req.body.usernameDecorationEffect))) return res.status(400).json({error:'Invalid username decoration effect.'});
+  }
   const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs','usernameColor','usernameColorGradient','usernameColorEffect','usernameColorIntensity','usernameColorSpeed','usernameDecorationEffect','chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor'];
   for(const k of allowed) if(req.body[k]!==undefined) u.settings[k]=req.body[k];
   if(req.body.theme!==undefined){ u.theme=String(req.body.theme); u.settings.theme=u.theme; }
@@ -7565,9 +8071,11 @@ app.put('/api/profile',auth,(req,res)=>{
     u.username=nu;
     u.usernameHistory ||= [];
     u.usernameHistory.push({from:oldUsername,to:nu,time:Date.now()});
+  }
   if(req.body.privacy && typeof req.body.privacy==='object'){
     u.privacy={...(u.privacy||{lastSeen:true,online:true})};
     for(const key of ['lastSeen','online','country','location','website','bio','pronouns','relationship','mood','interests','photos','friends','showGuestbook','showGifts']) if(req.body.privacy[key]!==undefined)u.privacy[key]=!!req.body.privacy[key];
+  }
   const next={displayName:req.body.displayName,gender:req.body.gender,birthDate:req.body.birthDate??req.body.dateOfBirth??req.body.birthday,bio:req.body.bio,pronouns:req.body.pronouns,relationship:req.body.relationship,mood:req.body.mood,country:req.body.country,location:req.body.location,website:req.body.website,interests:req.body.interests,profileColor:req.body.profileColor,profileAccentColor:req.body.profileAccentColor,theme:req.body.theme,badge:req.body.badge,banner:req.body.banner};
   for(const [k,v] of Object.entries(next)) if(v!==undefined){
     if(k==='displayName') u[k]=String(v).trim().slice(0,40);
@@ -7583,8 +8091,10 @@ app.put('/api/profile',auth,(req,res)=>{
       const date=String(v||'').trim();
       if(date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00'))||new Date(date+'T00:00:00')>new Date()))return res.status(400).json({error:'Enter a valid birthday that is not in the future.'});
       u.birthDate=date;u.dateOfBirth=date;u.birthday=date;
+    }
     else if(k==='socials') { const s=v&&typeof v==='object'?v:{}; u.socials={instagram:cleanText(s.instagram||'').slice(0,180),discord:cleanText(s.discord||'').slice(0,180),tiktok:cleanText(s.tiktok||'').slice(0,180),youtube:cleanText(s.youtube||'').slice(0,180)}; }
     else u[k]=cleanText(v).slice(0,500);
+  }
   if(oldDisplay!==u.displayName) u.displayNameHistory.push({from:oldDisplay||'',to:u.displayName||'',value:u.displayName,time:Date.now()});
   save();
   if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed name to @${u.username}.`);
@@ -7625,11 +8135,13 @@ app.post('/api/users/me/profile-photos',auth,upload.single('file'),async(req,res
   if(!allowed.has(ext)||!['image/jpeg','image/png','image/webp','image/gif'].includes(mime)){
     await discardUploadedMedia(req.file);
     return res.status(400).json({error:'Upload a JPG, PNG, WEBP or GIF image.'});
+  }
   if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
   user.profilePhotos=Array.isArray(user.profilePhotos)?user.profilePhotos:[];
   if(user.profilePhotos.length>=10){
     await discardUploadedMedia(req.file);
     return res.status(400).json({error:'Your profile already has 10 photos. Remove one before adding another.'});
+  }
   user.profilePhotos.push({id:crypto.randomBytes(10).toString('hex'),url:'/uploads/'+req.file.filename,createdAt:Date.now()});
   save();
   res.status(201).json({ok:true,photos:user.profilePhotos.map(p=>({id:String(p.id),url:String(p.url)}))});
@@ -7652,6 +8164,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
     target.profilePhotos.splice(index,0,removed);
     console.error('Profile photo removal persistence failed:',error?.message||error);
     return res.status(500).json({error:'Could not remove this profile photo. Please try again.'});
+  }
   const photoUrl=String(removed.url||'');
   const filename=photoUrl.startsWith('/uploads/')?photoUrl.slice('/uploads/'.length):'';
   if(filename&&filename===path.basename(filename)){
@@ -7679,10 +8192,13 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
         if(path.dirname(localPath)===UP)await fs.promises.unlink(localPath).catch(error=>{
           if(error.code!=='ENOENT')console.warn('Profile photo local cleanup failed:',error?.message||error);
         });
+      }
     }catch(error){
       // A failed reference audit is fail-safe: the profile change remains,
       // but media bytes are retained rather than risking a shared-file loss.
       console.warn('Profile photo orphan cleanup skipped:',error?.message||error);
+    }
+  }
   res.json({ok:true,photos:target.profilePhotos.map(p=>({id:String(p.id),url:String(p.url)}))});
 });
 
@@ -7694,6 +8210,7 @@ app.get('/api/gifts/catalog',auth,async(req,res)=>{
       const starter=[['Rose','🌹',100],['Chocolate','🍫',250],['Crystal Heart','💜',500],['Crown','👑',1500],['Dragon','🐉',3000]];
       for(const [name,image,price] of starter) await pool.query('INSERT INTO gifts(name,image,price,is_predefined) VALUES($1,$2,$3,true) ON CONFLICT DO NOTHING',[name,image,price]);
       ({rows}=await pool.query('SELECT id,name,image,price FROM gifts ORDER BY price,id'));
+    }
     res.json({gifts:rows.map(g=>({id:String(g.id),name:g.name,icon:g.image||'🎁',price:Number(g.price||0)}))});
   }catch(e){res.status(500).json({error:'Could not load gifts.'});}
 });
@@ -7790,6 +8307,7 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
     const avatar=String(body.avatar||'').trim().slice(0,1000);
     if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}
     profile.avatar=avatar;
+  }
   if(has('profileMusicTitle'))profile.profileMusicTitle=clean(body.profileMusicTitle).slice(0,120);
   if(has('profileMusicUrl'))profile.profileMusicUrl=String(body.profileMusicUrl||'').trim().slice(0,1000);
   if(has('website'))profile.website=String(body.website||'').trim().slice(0,500);
@@ -7819,6 +8337,7 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
     db.settings.aurora_profile.profilePrivacyControls=controls;save();
     log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED','Aurora',{controls});
     return res.json({ok:true,controls});
+  }
   if(!target)return res.status(404).json({error:'User not found.'});
   const allowedKeys=['accountTab','aboutTab','friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
   const incoming=req.body?.controls;
@@ -7837,16 +8356,19 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     const v={id:"bot-bot",username:"Bot",displayName:p.displayName||"Bot",rank:"BOT",avatar:p.avatar||"",bio:p.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",isBotBot:true,settings:{},profileMusicTitle:p.profileMusicTitle||"",profileMusicUrl:p.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:p.createdAt||Date.now()};
     const profile=safeUser(v);profile.isBotBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
+  }
   if(String(req.params.id)==="mal-bot"){
     const malBotProfile=db.settings?.mal_bot_profile||{};
     const v={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",isMalBot:true,settings:{},nameSticker:malBotProfile.nameSticker||"",profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:malBotProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isMalBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
+  }
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
     const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
+  }
   const v=findUser(req.params.id);
   if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
@@ -7870,6 +8392,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     if(privacyControls.wallet===false){profile.gold=null;profile.diamonds=null;}
     if(privacyControls.song===false){profile.profileMusicTitle='';profile.profileMusicUrl='';}
     if(privacyControls.profileCustomization===false){profile.profileBorderId='default';profile.profileFrameId='default';profile.equippedCosmetics=[];profile.profileColor='';profile.profileAccentColor='';profile.settings.usernameColor='';profile.settings.usernameColorEffect='none';profile.settings.usernameDecorationEffect='';}
+  }
   // Resolve room presence from both the persisted account field and live
   // Socket.IO subscriptions. The socket is the source of truth when a mobile
   // reconnect/tab transition has left users.roomId temporarily stale or empty.
@@ -7884,10 +8407,13 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     if(liveSockets.length){
       const persistedSocket=liveSockets.find(socket=>String(socket.data.roomId)===activeRoomId);
       activeRoomId=String((persistedSocket||liveSockets[liveSockets.length-1]).data.roomId);
+    }
     const room=activeRoomId?db.rooms.find(item=>String(item.id)===activeRoomId):null;
     if(room){
       const isPrivate=room.public===false;
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
+    }
+  }
   res.json({user:profile,email:(featureGrantAllowed(u,'view_emails')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
@@ -7999,6 +8525,7 @@ async function walletTransferHandler(req,res){
   notify(v.id,'wallet',label+' received',`@${u.username} sent you ${amount.toLocaleString()} ${label}.${note?' Note: '+note:''}`);
   log(u,'WALLET_TRANSFER',v.username,{currency,amount,note});
   res.json({ok:true,from:safeUser(u),to:safeUser(v),currency,amount});
+}
 app.post('/api/users/:id/wallet/share',auth,walletTransferHandler);
 app.post('/api/users/:id/gold/share',auth,(req,res)=>{req.body={...(req.body||{}),currency:'GOLD'};return walletTransferHandler(req,res);});
 
@@ -8048,7 +8575,9 @@ app.get('/api/gifs/search',auth,async(req,res)=>{
         const results=(payload.data||[]).map(x=>({id:x.id,url:x.images?.original?.url,preview:x.images?.fixed_width_small?.url||x.images?.preview_gif?.url,title:x.title||'GIF'})).filter(x=>{const key=String(x.id||x.url||"").split("?")[0];if(!x.url||!x.preview||!key||seen.has(key))return false;seen.add(key);return true;}).map(({url,preview,title})=>({url,preview,title}));
         const total=Number(payload.pagination?.total_count||0);
         return res.json({results,cost:Number(db.settings.gif_cost??10),hasMore:offset+results.length<total,nextOffset:offset+results.length});
+      }
     }catch(e){console.warn("GIF provider search failed:",e?.message||e);}
+  }
   const filteredSource=q?DEFAULT_GIFS.filter(g=>String(g.title||'').toLowerCase().includes(q.toLowerCase())):DEFAULT_GIFS;
   const seenFallback=new Set();
   const filtered=filteredSource.filter(g=>{const key=String(g.url||"").split("?")[0];if(!key||seenFallback.has(key))return false;seenFallback.add(key);return true;});
@@ -8124,6 +8653,7 @@ app.get('/api/youtube/search',auth,async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,100); if(!q)return res.json({results:[]});
   if(process.env.YOUTUBE_API_KEY){
     try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(process.env.YOUTUBE_API_KEY));const d=await r.json();return res.json({results:(d.items||[]).map(x=>({id:x.id.videoId,title:x.snippet.title,channel:x.snippet.channelTitle,thumbnail:x.snippet.thumbnails?.medium?.url||`https://i.ytimg.com/vi/${x.id.videoId}/mqdefault.jpg`}))});}catch{}
+  }
   try{
     const html=await (await fetch('https://www.youtube.com/results?search_query='+encodeURIComponent(q),{headers:{'user-agent':'Mozilla/5.0'}})).text();
     const seen=new Set(), results=[];
@@ -8144,11 +8674,13 @@ function roomAnnouncementForViewer(announcement){
     text:String(announcement.text||""),
     time:Number(announcement.time)||0
   };
+}
 function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
   if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank."});
   next();
+}
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id)); if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
@@ -8224,6 +8756,7 @@ app.put('/api/me/email',auth,async(req,res)=>{
     if(e.code==="23505")return res.status(409).json({error:"That email address is already in use."});
     console.error("Email update failed:",e);
     res.status(500).json({error:"Could not update email."});
+  }
 });
 const PASSWORD_CHANGE_WINDOW_MS=15*60*1000;
 const PASSWORD_CHANGE_MAX_FAILURES=5;
@@ -8236,10 +8769,12 @@ app.post('/api/password/change',auth,async(req,res)=>{
   if(!attempt||now-attempt.startedAt>=PASSWORD_CHANGE_WINDOW_MS){
     attempt={count:0,startedAt:now};
     passwordChangeAttempts.delete(attemptKey);
+  }
   if(attempt.count>=PASSWORD_CHANGE_MAX_FAILURES){
     const retryAfter=Math.max(1,Math.ceil((PASSWORD_CHANGE_WINDOW_MS-(now-attempt.startedAt))/1000));
     res.set("Retry-After",String(retryAfter));
     return res.status(429).json({error:"Too many password-change attempts. Please wait before trying again."});
+  }
   if(newPassword.length<8)return res.status(400).json({error:"New password must be at least 8 characters."});
   if(Buffer.byteLength(newPassword,"utf8")>72)return res.status(400).json({error:"New password must be 72 bytes or fewer."});
   let valid=false;
@@ -8254,8 +8789,10 @@ app.post('/api/password/change',auth,async(req,res)=>{
     if(passwordChangeAttempts.size>=PASSWORD_CHANGE_MAX_KEYS){
       const oldestKey=passwordChangeAttempts.keys().next().value;
       if(oldestKey!==undefined)passwordChangeAttempts.delete(oldestKey);
+    }
     passwordChangeAttempts.set(attemptKey,attempt);
     return res.status(401).json({error:"Current password is incorrect."});
+  }
   try{
     const hash=await bcrypt.hash(newPassword,10);
     const changed=await pool.query("UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version",[hash,Number(u.id)]);
@@ -8314,6 +8851,7 @@ app.post('/api/security/logout-all',auth,async(req,res)=>{
   }catch(error){
     console.error("Logout-all failed:",error?.message||error);
     return res.status(500).json({error:"Could not close all sessions."});
+  }
 });
 
 app.get('/api/me/account',auth,async(req,res)=>{
@@ -8351,6 +8889,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
     for (const row of equippedNameStickers) {
       const user = usersById.get(String(row.id));
       if (user) user.equippedNameSticker = row.equipped_name_sticker;
+    }
 
     await ensureDeveloper();
 
@@ -8380,6 +8919,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
       db.messages = db.messages.filter(message =>
         !(message?.joinChatPanel && promoUrls.has(message?.joinChatUrl))
       );
+    }
 
     
 // Master repair APIs: privacy-aware admin controls and persistent records.
@@ -8404,7 +8944,9 @@ async function ensureSuggestionsTable(){
       await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)-'staffPoints' WHERE profile_data ? 'staffPoints'");
       for(const user of db.users||[]) delete user.staffPoints;
     })().catch(error=>{suggestionsTableInitialization=null;throw error;});
+  }
   await suggestionsTableInitialization;
+}
 function isSuggestionsDeveloper(u){return String(u?.rank||'').toUpperCase()==='DEVELOPER';}
 app.get('/api/suggestions',auth,async(req,res)=>{
   try{
@@ -8453,6 +8995,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
       params.push(keyword);
       const keywordParam='$'+params.length;
       sql+=' AND POSITION(LOWER('+keywordParam+') IN LOWER(CONCAT_WS(\' \',m.message,m.data->>\'text\',m.data->>\'message\',m.data->>\'content\'))) > 0';
+    }
     sql+=' ORDER BY m.created_at DESC LIMIT 200';
     let q={rows:[]};try{q=await pool.query(sql,params);}catch(error){console.error('Private-message SQL inspection failed; using persisted message store:',error?.message||error);}
     const norm=value=>String(value??'').replace(/^@/,'').trim().toLowerCase(),legacyMessages=Array.isArray(db.privateMessages)?db.privateMessages:[];
@@ -8477,6 +9020,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
         const key=String(username??'').replace(/^@/,'').trim().toLowerCase();
         const found=(db.users||[]).find(u=>String(u.id)===String(id??'')||String(u.username||'').toLowerCase()===key);
         participantRank=found?.rank;
+      }
       const participantOrder=rankOrder[rankSystem.normalize(participantRank)];
       return Number.isFinite(participantOrder)&&participantOrder<actorRank;
     };
@@ -8530,4 +9074,5 @@ server.listen(PORT, "0.0.0.0", () => {
   } catch (err) {
     console.error("Maleficent Chat startup failed:", err);
     process.exit(1);
+  }
 })();
