@@ -4479,71 +4479,51 @@ app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"
 });
 
 app.post("/api/translate",auth,featureAllowed("translate_messages"),async(req,res)=>{
-  const text=String(req.body?.text||"").trim().slice(0,4000);
-  if(!text)return res.status(400).json({error:"There is no text to translate."});
-  const providers=[
-    async()=>{
-      const apiKey=String(process.env.AI_COMPANION_API_KEY||process.env.GEMINI_API_KEY||"").trim();
-      if(!apiKey)throw new Error("Gemini translation key is not configured");
-      const baseUrl=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,"");
-      const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
-      const endpoint=baseUrl+"/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
-      const response=await fetch(endpoint,{
-        method:"POST",
-        headers:{"content-type":"application/json"},
-        body:JSON.stringify({
-          systemInstruction:{parts:[{text:'You are a translation engine. Detect the source language and translate the user text into natural English. If it is already English, keep it unchanged. Return JSON with exactly these keys: "translated" and "detectedLanguage".'}]},
-          contents:[{role:"user",parts:[{text}]}],
-          generationConfig:{
-            temperature:0,
-            responseMimeType:"application/json",
-            responseSchema:{
-              type:"OBJECT",
-              properties:{translated:{type:"STRING"},detectedLanguage:{type:"STRING"}},
-              required:["translated","detectedLanguage"]
-            }
-          }
-        }),
-        signal:AbortSignal.timeout(15000)
-      });
-      if(!response.ok){
-        const detail=await response.text().catch(()=> "");
-        throw new Error("Gemini translation returned "+response.status+(detail?" · "+detail.slice(0,180):""));
-      }
-      const data=await response.json();
-      const raw=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
-      if(!raw)throw new Error("Gemini returned an empty translation");
-      const parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,""));
-      const translated=String(parsed.translated||"").trim();
-      if(!translated)throw new Error("Gemini returned an empty translation");
-      return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"Gemini"};
-    },
-    async()=>{
-      const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q="+encodeURIComponent(text);
-      const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
-      if(!response.ok)throw new Error("Google Translate returned "+response.status);
-      const data=await response.json();
-      const translated=Array.isArray(data?.[0])?data[0].map(part=>String(part?.[0]||"")).join(""):"";
-      if(!translated)throw new Error("Google Translate returned an empty result");
-      return {translated,detectedLanguage:String(data?.[2]||"").slice(0,24),provider:"Google"};
-    },
-    async()=>{
-      const endpoint="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=autodetect%7Cen";
-      const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
-      if(!response.ok)throw new Error("MyMemory returned "+response.status);
-      const data=await response.json();
-      const translated=String(data?.responseData?.translatedText||"").trim();
-      if(!translated||Number(data?.responseStatus)>=400)throw new Error("MyMemory returned no translation");
-      return {translated,detectedLanguage:String(data?.responseData?.detectedLanguage||"").slice(0,24),provider:"MyMemory"};
-    }
-  ];
-  let lastError=null;
-  for(const translate of providers){
-    try{return res.json({...await translate(),targetLanguage:"en"});}
-    catch(error){lastError=error;console.warn("Message translation provider failed:",error?.message||error);}
+ const text=String(req.body?.text||"").trim().slice(0,4000);
+ if(!text)return res.status(400).json({error:"There is no text to translate."});
+ const providers=[
+  async()=>{
+   const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&dj=1&q="+encodeURIComponent(text);
+   const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Google Translate returned "+response.status);
+   const data=await response.json();
+   const translated=Array.isArray(data?.sentences)?data.sentences.map(part=>String(part?.trans||"")).join("").trim():Array.isArray(data?.[0])?data[0].map(part=>String(part?.[0]||"")).join("").trim():"";
+   if(!translated)throw new Error("Google Translate returned an empty result");
+   return {translated,detectedLanguage:String(data?.src||data?.[2]||"").slice(0,24),provider:"Google"};
+  },
+  async()=>{
+   const apiKey=String(process.env.AI_COMPANION_API_KEY||process.env.GEMINI_API_KEY||"").trim();
+   if(!apiKey)throw new Error("Gemini translation key is not configured");
+   let baseUrl=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,"");
+   baseUrl=baseUrl.replace(/\/openai$/i,"");
+   const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim().replace(/^models\//i,"");
+   const endpoint=baseUrl+"/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+   const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+    systemInstruction:{parts:[{text:"Translate the user's text into natural English. Detect its source language. If it is already English, return it unchanged. Return only a JSON object with keys translated and detectedLanguage."}]},
+    contents:[{role:"user",parts:[{text}]}],
+    generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{translated:{type:"STRING"},detectedLanguage:{type:"STRING"}},required:["translated","detectedLanguage"]}}
+   }),signal:AbortSignal.timeout(15000)});
+   if(!response.ok){const detail=await response.text().catch(()=> "");throw new Error("Gemini translation returned "+response.status+(detail?" · "+detail.slice(0,180):""));}
+   const data=await response.json(),raw=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
+   if(!raw)throw new Error("Gemini returned an empty translation");
+   const parsed=JSON.parse(raw.replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,""));
+   const translated=String(parsed.translated||"").trim();
+   if(!translated)throw new Error("Gemini returned an empty translation");
+   return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"Gemini"};
+  },
+  async()=>{
+   const endpoint="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=autodetect%7Cen";
+   const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw new Error("MyMemory returned "+response.status);
+   const data=await response.json(),translated=String(data?.responseData?.translatedText||"").trim();
+   if(!translated||Number(data?.responseStatus)>=400)throw new Error("MyMemory returned no translation");
+   return {translated,detectedLanguage:String(data?.responseData?.detectedLanguage||"").slice(0,24),provider:"MyMemory"};
   }
-  console.error("All message translation providers failed:",lastError?.message||lastError);
-  return res.status(502).json({error:"Translation services are temporarily unavailable. Please try again shortly."});
+ ];
+ let lastError=null;
+ for(const translate of providers){try{return res.json({...await translate(),targetLanguage:"en"});}catch(error){lastError=error;console.warn("Message translation provider failed:",error?.message||error);}}
+ console.error("All message translation providers failed:",lastError?.message||lastError);
+ return res.status(502).json({error:"Translation services are temporarily unavailable. Please try again shortly."});
 });
 
 
