@@ -447,7 +447,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       chat_file_upload:'Upload chat files',gif_sending:'Send GIFs',clear_history_button:'Clear personal history',view_online_users:'View online users',view_invisible_users:'View invisible users in People',
       manage_filter_words:'Manage filtered words',premium_granting:'Grant Premium',manage_reports:'Manage reports',moderate_users:'Moderate users',
       bypass_filter_words:'Bypass filtered words',bypass_mute:'Bypass mute',change_password:'Change another user password',edit_email:'Edit another user email',
-      manage_xp_level:'Manage XP and levels',invisible_mode:'Invisible mode',share_gold:'Share gold',delete_message:'Delete chat messages',view_ips:'View IP inspection',
+      manage_xp_level:'Manage XP and levels',invisible_mode:'Invisible mode',share_gold:'Share gold',share_diamonds:'Share Diamonds',delete_message:'Delete chat messages',view_ips:'View IP inspection',
       view_emails:'View account emails',manage_ranks:'Manage ranks',manage_settings:'Manage site settings',report_message:'Report messages',
       moderate_users:'Moderate users',clear_room:'Clear room messages',edit_message:'Edit own messages',pin_message:'Pin messages',save_message:'Save messages',
       react_message:'React to messages',use_youtube:'Share YouTube videos and YouTube Music',
@@ -519,7 +519,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     };
     const categoryFor={
       send_messages:'Chat & media',emojis_stickers:'Chat & media',chat_file_upload:'Chat & media',gif_sending:'Chat & media',private_messages:'Chat & media',edit_message:'Chat & media',pin_message:'Chat & media',save_message:'Chat & media',react_message:'Chat & media',use_youtube:'Chat & media',
-      create_rooms:'Rooms',edit_rooms:'Rooms',delete_rooms:'Rooms',join_rooms:'Rooms',delete_own_room:'Rooms',clear_room:'Rooms',room_announcement:'Rooms',view_pinned:'Rooms',profile_like:'Social & community',share_gold:'Gold & rewards',
+      create_rooms:'Rooms',edit_rooms:'Rooms',delete_rooms:'Rooms',join_rooms:'Rooms',delete_own_room:'Rooms',clear_room:'Rooms',room_announcement:'Rooms',view_pinned:'Rooms',profile_like:'Social & community',share_gold:'Gold & rewards',share_diamonds:'Gold & rewards',
       news_posting:'News & content',manage_news:'News & content',delete_news:'News & content',
       change_avatar:'Accounts & profiles',change_bio:'Accounts & profiles',account_modifications:'Accounts & profiles',change_password:'Accounts & profiles',edit_email:'Accounts & profiles',profile_note:'Accounts & profiles',view_emails:'Accounts & profiles',
       view_online_users:'Staff & moderation',view_invisible_users:'Staff & moderation',party_mode:'Chat & media',wallet_reward:'Gold & rewards',manage_filter_words:'Staff & moderation',manage_filters:'Staff & moderation',premium_granting:'Staff & moderation',manage_reports:'Staff & moderation',moderate_users:'Staff & moderation',moderate_users:'Staff & moderation',bypass_filter_words:'Staff & moderation',bypass_mute:'Staff & moderation',delete_message:'Staff & moderation',view_ips:'Staff & moderation',manage_staff_accounts:'Staff & moderation',staff_rank_assignment:'Staff & moderation',invisible_mode:'Staff & moderation',
