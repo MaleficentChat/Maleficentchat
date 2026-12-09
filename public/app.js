@@ -2962,8 +2962,6 @@ mcGetById("authForm").onsubmit = async e => {
     state.user = result.user;
 
     state.featureGrants = {};
-    state.userFeatureBlocks = {};
-    state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
