@@ -3396,6 +3396,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const u=current(req);
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&isUserFeatureBlocked(u,"chat_file_upload"))return res.status(403).json({error:"Sending image/audio attachments has been disabled for your account by staff."});
@@ -4875,7 +4876,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   res.json({message:m});
 });
 
-app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages"),async(req,res)=>{
+app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages"),featureAllowed("delete_own_messages"),async(req,res)=>{
   const u=current(req),messageId=String(req.params.messageId||"");
   if(!messageId||messageId.length>160)return res.status(400).json({error:"Invalid message id."});
   try{
