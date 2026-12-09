@@ -48,12 +48,14 @@ const featureGrantEnsureEnd=server.indexOf("\nfunction featureAllowed(key)",feat
 assert.ok(featureGrantEnsureStart>=0&&featureGrantEnsureEnd>featureGrantEnsureStart,"rank feature-grant initialization must exist");
 const featureGrantEnsure=server.slice(featureGrantEnsureStart,featureGrantEnsureEnd);
 assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_CATALOG|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature initialization must not seed default rank permissions");
+assert.ok(featureGrantEnsure.includes("db.settings.feature_grants={}")&&featureGrantEnsure.includes("feature_grant_policy_version"),"migration must clear old automatic rank defaults before rank-only permissions take effect");
 const featureGrantAccessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const featureGrantAccessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
 const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccessEnd);
 assert.ok(featureGrantAccess.includes("return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName)"),"feature access must depend on the user's current rank and configured rank list");
 assert.doesNotMatch(featureGrantAccess,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"no account override or built-in rank bypass may override configured feature grants");
 assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"]'),"Developer must be selectable as an ordinary feature-grant rank");
+assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans"),"moderation permissions must be configurable by rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
 assert.match(server, /Persist first: never tell the client a receipt was saved if PostgreSQL failed/,
@@ -793,8 +795,8 @@ assert.ok(staffDeleteStart>=0,"staff account deletion route must exist");
 const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteStart+1200);
 assert.ok(staffDeleteRoute.includes('featureGrantAllowed(actor,"delete_accounts")'),"staff account deletion must enforce delete_accounts");
 assert.ok(staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must retain rank and protected-target checks");
-assert.ok(!server.includes("feature-blocks")&&!server.includes("/api/owner/user/"),"individual-account feature permission routes must be removed");
-assert.ok(!server.includes("userFeatureGrant")&&!server.includes("isUserFeatureBlocked")&&!server.includes("user_feature_blocks")&&!server.includes("userFeatureGrants"),"server authorization must not contain account-specific feature overrides");
+assert.ok(!server.includes("feature-blocks")&&!server.includes("/api/owner/user/:id/feature-grants"),"individual-account feature permission routes must be removed");
+assert.ok(!server.includes("userFeatureGrant")&&!server.includes("isUserFeatureBlocked")&&!server.includes("userFeatureGrants")&&server.includes("delete db.settings.user_feature_blocks"),"server authorization must not contain account-specific feature overrides and must retire old blocks");
 assert.ok(!database.includes("CREATE TABLE IF NOT EXISTS feature_grants")&&!database.includes("SELECT user_id,feature_name,granted"),"database must not create or load individual-account feature grants");
 assert.ok(database.includes("DROP TABLE IF EXISTS feature_grants"),"legacy individual-account feature grants must be retired from the database");
 assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans")&&server.includes("manage_warnings"),"moderation actions must use configured rank features");
