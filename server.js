@@ -3186,7 +3186,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!featureGrantAllowed(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
   if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!featureGrantAllowed(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
@@ -3205,7 +3204,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
   if(u.mutedUntil&&u.mutedUntil>Date.now())return res.status(403).json({error:"You are muted until "+new Date(u.mutedUntil).toLocaleString()});
-  if(req.file && rankSystem.normalize(u.rank)!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
+  if(req.file && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
   if(rankSystem.normalize(u.rank)!=="DEVELOPER" && req.file){
     const mime=String(req.file.mimetype||"").toLowerCase();
     const ext=path.extname(String(req.file.originalname||"")).toLowerCase();
@@ -4480,7 +4479,6 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
     if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
     if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
@@ -4561,7 +4559,6 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
   if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
@@ -8622,7 +8619,6 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
  const requestedEffectId=String(req.body.effectId||"").trim();
  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
- if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
@@ -8640,7 +8636,6 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
@@ -8673,7 +8668,6 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
