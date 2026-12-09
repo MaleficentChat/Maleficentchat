@@ -3231,6 +3231,10 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
     const messages=rows.map(row=>{
       const m=row.data;
       if(!m||typeof m!=="object")return null;
+      const expired=!!(m.expiresAt&&Number(m.expiresAt)<=Date.now());
+      // Send only a minimal tombstone for removed content. Never expose the
+      // deleted text/snapshot or expired attachment payload during recovery.
+      if(m.deleted||expired)return {id:String(m.id),roomId:String(room.id),deleted:!!m.deleted,expiresAt:m.expiresAt||null,time:Number(m.time||0),updatedAt:row.updated_at_text};
       return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
