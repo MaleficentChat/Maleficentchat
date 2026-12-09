@@ -8642,8 +8642,7 @@ function canEditRoomFromMenu(room){
     canFeature("edit_room");
 }
 async function toggleRoomPinById(roomId){
-  const rank=rankSystem.normalize(state.user?.rank);
-  if(!["COOWNER","OWNER","DEVELOPER"].includes(rank)){toast("Only Co-owner, Owner, or Developer can pin rooms.");return;}
+  if(!canFeature("pin_rooms")){toast("Room pinning has not been granted to your rank.");return;}
   const room=(state.rooms||[]).find(r=>String(r.id)===String(roomId));
   if(!room){toast("Room not found. Refresh the room list and try again.");return;}
   try{const result=await api("/api/rooms/"+encodeURIComponent(room.id)+"/pin",{method:"PUT",body:JSON.stringify({pinned:!room.pinned})});room.pinned=!!result.pinned;await loadRooms();renderRooms();toast(room.pinned?"Room pinned at the top of your staff room list.":"Room unpinned.");}
