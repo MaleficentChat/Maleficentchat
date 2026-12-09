@@ -2881,13 +2881,14 @@ function canAccessStaffTarget(user){
 function canFeature(key){
   if(!state.user) return false;
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
+  const hasRoomRankGrant=key=>Array.isArray(state.featureGrants?.[key])&&state.featureGrants[key].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const roomOwnedFeature={
     edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
-    edit_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    clear_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_clear_own)&&state.featureGrants.room_clear_own.length>0,
-    delete_message:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_delete_messages)&&state.featureGrants.room_delete_messages.length>0
+    edit_rooms:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
+    delete_room:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
+    delete_rooms:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_edit_own'),
+    clear_room:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_clear_own'),
+    delete_message:roomRole==='ROOM_OWNER'&&hasRoomRankGrant('room_delete_messages')
   };
   if(roomOwnedFeature[key])return true;
   if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
