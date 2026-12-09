@@ -3079,6 +3079,7 @@ function setupStickerPicker(gridId,peerId=null){
  });
 }
 function openStickerPicker(){
+  if(!canFeature("emojis_stickers")){toast("Stickers are not available for your rank.");return;}
  if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
  modal(stickerPickerMarkup("mcStickerGrid"));setupStickerPicker("mcStickerGrid");
 }
@@ -3182,6 +3183,7 @@ document.addEventListener("click",event=>{
 },true);
 
 function openFireworksWish(){
+  if(!canFeature("fireworks_wish")){toast("Fireworks Wish is not available for your rank.");return;}
   const roomId=String(state.currentRoom||"");
   if(!roomId){toast("Join a room before using Fireworks.");return;}
   modal(`<div class="fireworks-wish-panel" style="max-width:420px;margin:0 auto;padding:4px">
@@ -5071,6 +5073,7 @@ mcGetById("message").oninput = () => {
 
 
 function replyMsg(id) {
+  if(!canFeature("quote_messages")||!canFeature("reply_messages")){toast("Replying is not available for your rank.");return;}
   if (!state.user) {
     toast("Please login first.");
     return;
@@ -5695,7 +5698,7 @@ function dmMessageHTML(message, messages, user) {
         ${!message.deleted ? dmMediaPreviewHTML(message) : ""}
 
         <div class="msg-actions dm-message-actions">
-          <button type="button" class="mini dm-action-icon" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
+          <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
           ${deleteAction}
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
@@ -5710,6 +5713,7 @@ function openDMStickerPicker(peerId){
  modal(stickerPickerMarkup("dmStickerGrid",true));setupStickerPicker("dmStickerGrid",peerId);
 }
 function openRoomVoiceRecorder(roomId){
+  if(!canFeature("voice_notes")){toast("Voice notes are not available for your rank.");return;}
   if(!roomId){toast("Join a room before recording a voice note.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
   modal('<div class="dm-voice-modal"><h2>🎤 Voice note · Main Chat</h2><div id="roomVoiceStatus">Ready to record</div><div id="roomVoiceTimer" class="dm-voice-timer">00:00</div><div id="roomVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="roomVoiceRecord">● Record</button><button type="button" class="mini" id="roomVoiceStop" disabled>■ Stop</button></div><div id="roomVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="roomVoiceActions"><button type="button" class="mini danger" id="roomVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="roomVoiceSend">📤 Send voice note</button></div></div>');
@@ -6047,6 +6051,7 @@ async function reportDMMsg(messageId,senderId){
 }
 
 function replyDMMsg(messageId, userId) {
+  if(!canFeature("reply_messages")){toast("Replying is not available for your rank.");return;}
   const message = state.dmMessages?.find(
     m => String(m.id) === String(messageId)
   );
@@ -8693,6 +8698,7 @@ function extractYoutubeVideoId(value){
   }catch{return "";}
 }
 function openYoutubePanel(dmTarget=null){
+  if(!canFeature("use_youtube")){toast("YouTube sharing is not available for your rank.");return;}
   const roomId=dmTarget?null:state.currentRoom;
   modal(`<div class="youtube-panel"><h2>▶️ YouTube</h2><p class="muted">Search for a video or paste a YouTube video, Shorts or live link.</p><div class="toolbar"><input id="ytQuery" placeholder="Search or paste YouTube URL…" autocomplete="off"><button class="primary" id="ytSearch" type="button">Search</button></div><div id="ytResults" class="youtube-results"><p class="muted">Choose a video to preview it before sharing.</p></div><div id="ytSelected" class="youtube-selected" aria-live="polite"></div></div>`);
   const query=mcGetById("ytQuery"),searchButton=mcGetById("ytSearch"),results=mcGetById("ytResults"),selected=mcGetById("ytSelected");
