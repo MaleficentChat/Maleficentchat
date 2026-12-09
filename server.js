@@ -1346,7 +1346,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   }
 }
 async function checkRestrictedMediaBuffer(res,user,buffer){
-  if(!user||hasRank(user,"SUPER_ADMIN"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -2820,7 +2820,7 @@ app.get("/api/rooms/:id/staff",auth,(req,res)=>{
 app.get("/api/rooms/:id/moderation-log",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  if(!roomOwnerOrGlobal(actor,room)&&roomRoleLevel(roomRole(room.id,actor.id))<1&&!featureGrantAllowed(actor,"room_moderate"))return res.status(403).json({error:"Room moderation access has not been granted to your rank."});
+  if(!featureGrantAllowed(actor,"room_moderate"))return res.status(403).json({error:"Room moderation access has not been granted to your rank."});
   const logs=(db.settings?.room_moderation_logs?.[String(room.id)]||[]).slice(-100).reverse();
   res.json({roomId:String(room.id),roomName:room.name,logs});
 });
@@ -2881,7 +2881,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
 app.put("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id)); if(!r)return res.status(404).json({error:"Room not found"});
   if(r.isDefault || /^main room$/i.test(String(r.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEditThisRoom=(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))||roomRoleCan(r.id,u.id,"edit_room")||featureGrantAllowed(u,"edit_rooms");
+  const canEditThisRoom=(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))||featureGrantAllowed(u,"edit_rooms");
   if(!canEditThisRoom)return res.status(403).json({error:"Room editing is available to this room's owner, room admins, and globally authorized staff."});
   const roomBefore={...r};
   const fields={}; for(const k of ["name","icon","description","category","rankRequired","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
@@ -2921,7 +2921,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room){if(req.file)await discardUploadedMedia(req.file);return res.status(404).json({error:"Room not found"});}
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim())){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"The permanent Main Room cannot be modified."});}
-  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"You do not have permission to change this room photo."});}
   if(!req.file)return res.status(400).json({error:"Choose a room photo to upload."});
   try{
