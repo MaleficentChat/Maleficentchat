@@ -8688,7 +8688,7 @@ app.get('/api/me/email',auth,(req,res)=>{
   const u=current(req);
   res.json({email:u.email||""});
 });
-app.put('/api/me/email',auth,async(req,res)=>{
+app.put('/api/me/email',auth,featureAllowed('change_own_email'),async(req,res)=>{
   const u=current(req),email=String(req.body.email||"").trim().toLowerCase();
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"Enter a valid email address."});
   try{
@@ -8708,7 +8708,7 @@ const PASSWORD_CHANGE_WINDOW_MS=15*60*1000;
 const PASSWORD_CHANGE_MAX_FAILURES=5;
 const PASSWORD_CHANGE_MAX_KEYS=10000;
 const passwordChangeAttempts=new Map();
-app.post('/api/password/change',auth,async(req,res)=>{
+app.post('/api/password/change',auth,featureAllowed('change_own_password'),async(req,res)=>{
   const u=current(req),currentPassword=String(req.body.currentPassword||""),newPassword=String(req.body.newPassword||"");
   const attemptKey=String(u.id)+":"+clientIp(req),now=Date.now();
   let attempt=passwordChangeAttempts.get(attemptKey);
