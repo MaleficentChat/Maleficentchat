@@ -2079,7 +2079,6 @@ function updateNav() {
   document.querySelectorAll(".coowner-only").forEach(el=>{
     if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
   });
-  applyRankFeatureVisibility();
 }
 
 function renderSidebarRoomList(){
@@ -3068,38 +3067,6 @@ function canFeature(key){
   if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
   return required ? can(required) : false;
-}
-
-function applyRankFeatureVisibility(){
-  if(!state.user)return;
-  const controls=[
-    ['#topMessages','private_messages'],
-    ['[data-view="staffApplications"]','staff_application_submit'],
-    ['#managementSpaceNav','staff_dashboard_access'],
-    ['#adminLogsNav','audit_log_access'],
-    ['[data-view="wall"]','shadow_feed_access'],
-    ['#attach','media_access'],
-    ['#fireworksWishBtn','fireworks_wish'],
-    ['#youtubeComposerBtn','use_youtube'],
-    ['#reelComposerBtn','reels_access'],
-    ['#stickerPickerBtn','emojis_stickers'],
-    ['#snowEffectBtn','snow_effect'],
-    ['#roomVoiceBtn','voice_note'],
-    ['#wallReelsToggle','reels_access'],
-    ['[data-mc-message-effects-trigger]','message_effects'],
-    ['[data-mc-message-effects-popup]','message_effects'],
-    ['#drawerAccountButterflies','insect_garden']
-  ];
-  for(const [selector,feature] of controls){
-    document.querySelectorAll(selector).forEach(el=>{
-      const allowed=canFeature(feature)&&(feature!=="media_access"||canFeature("chat_file_upload"));
-      el.classList.toggle('hidden',!allowed);
-    });
-  }
-  document.querySelectorAll('#chatToolsDrawer button').forEach(el=>{
-    if(el.classList.contains('hidden'))el.setAttribute('aria-hidden','true');
-    else el.removeAttribute('aria-hidden');
-  });
 }
 
 /* ---------------- AUTH ---------------- */
