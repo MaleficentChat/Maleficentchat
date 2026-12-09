@@ -6781,7 +6781,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
 
 function featureGrantAllowed(u,key){
   if(!u)return false;
-  const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   // Unknown or missing ranks must never inherit the MEMBER grant list.
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   ensureFeatureGrants();
