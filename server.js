@@ -538,7 +538,14 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "saved_messages",
   "advanced_search",
   "manage_avatar",
-  "delete_accounts"
+  "delete_accounts",
+  "edit_other_messages",
+  "bypass_room_lock",
+  "view_system_center",
+  "manage_community_features",
+  "moderate_news_comments",
+  "view_user_wallet",
+  "manage_profile_photos"
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=13;
@@ -2812,7 +2819,7 @@ app.get("/api/rooms/:id/staff",auth,(req,res)=>{
 app.get("/api/rooms/:id/moderation-log",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  if(!roomOwnerOrGlobal(actor,room)&&roomRoleLevel(roomRole(room.id,actor.id))<1&&!hasRank(actor,"MOD"))return res.status(403).json({error:"Room staff access required."});
+  if(!roomOwnerOrGlobal(actor,room)&&roomRoleLevel(roomRole(room.id,actor.id))<1&&!featureGrantAllowed(actor,"room_moderate"))return res.status(403).json({error:"Room moderation access has not been granted to your rank."});
   const logs=(db.settings?.room_moderation_logs?.[String(room.id)]||[]).slice(-100).reverse();
   res.json({roomId:String(room.id),roomName:room.name,logs});
 });
@@ -3664,7 +3671,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(commandKey!=="clear")return res.status(400).json({error:"Unknown command. Available commands: /clear, /Abrakadabra, /welcome, /ship, /roast, /aura, /rose, /bread, and /brain."});
 
   }
-  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && rankSystem.normalize(u.rank)!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
+  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !featureGrantAllowed(u,"bypass_room_lock"))return res.status(403).json({error:"Your rank has not been granted access to locked rooms."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
   const reportOnlyMatch=reportOnlyFilteredWord(text);
@@ -3859,7 +3866,7 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
     const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"No permission"});
+      if(!featureGrantAllowed(u,"edit_message"))return res.status(403).json({error:"Message editing has not been granted to your rank."});
     const text=cleanText(req.body.text).slice(0,5000);
     if(!text.trim()&&!m.attachment)return res.status(400).json({error:"Message text cannot be empty."});
     const updated={...m,text,edited:true,editedAt:Date.now()};
@@ -3885,7 +3892,7 @@ app.delete(
       const roomStaffCanDelete=roomDeleteEnabled&&roomRoleCan(room.id,u.id,"delete_messages");
       const ownMessage=String(m.userId)===String(u.id);
       if(ownMessage&&!featureGrantAllowed(u,"delete_own_messages"))return res.status(403).json({error:"Your rank has not been granted permission to delete its own messages."});
-      if(!ownMessage&&!hasRank(u,"MOD")&&!roomStaffCanDelete)return res.status(403).json({error:"No permission"});
+      if(!ownMessage&&!featureGrantAllowed(u,"delete_message")&&!roomStaffCanDelete)return res.status(403).json({error:"Message deletion has not been granted to your rank."});
       const deletedSnapshot={
         id:m.id,roomId:m.roomId,userId:m.userId,username:m.username,
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
@@ -5776,7 +5783,7 @@ app.get("/api/staff/admin/users",auth,async(req,res)=>{
 });
 app.get("/api/staff/system-center",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
+  if(!featureGrantAllowed(actor,"view_system_center")) return res.status(403).json({error:"System Center access has not been granted to your rank."});
   let database={ok:false,latencyMs:null};
   const started=Date.now();
   try{await pool.query("SELECT 1");database={ok:true,latencyMs:Date.now()-started};}
@@ -6025,7 +6032,7 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasRank(u,"ELITE")) return res.status(403).json({error:"Elite rank or higher required"});
+    if(!featureGrantAllowed(u,"manage_filter_words")) return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
     res.json({words:db.bannedWords||[]});
   }
 );
@@ -6093,7 +6100,7 @@ app.delete(
 // PostgreSQL-backed structured community features.
 function coownerOrAbove(req,res,next){
   const u=current(req);
-  if(!u||!hasRank(u,"COOWNER"))return res.status(403).json({error:"Coowner rank or higher is required."});
+  if(!u||!featureGrantAllowed(u,"manage_community_features"))return res.status(403).json({error:"Community management has not been granted to your rank."});
   next();
 }
 
@@ -7346,7 +7353,7 @@ app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staf
 
 app.get("/api/staff/unread-count",auth,async(req,res)=>{
   const u=current(req);
-  if(!staff(u.rank)) return res.status(403).json({reports:0,staffNotifications:0,total:0});
+  if(!featureGrantAllowed(u,"staff_notifications")) return res.status(403).json({reports:0,staffNotifications:0,total:0});
   const reports=db.reports.filter(r=>r.status==="OPEN").length;
   const nq=await pool.query(`SELECT COUNT(*)::int AS count FROM notifications WHERE user_id=$1 AND is_read=false AND type IN ('report','moderation','staff')`,[Number(u.id)]);
   const staffNotifications=Number(nq.rows[0]?.count||0);
@@ -7534,7 +7541,7 @@ app.delete('/api/news/:newsId/comments/:commentId',auth,(req,res)=>{
   const i=(n.comments||[]).findIndex(c=>c.id===req.params.commentId);
   if(i<0) return res.status(404).json({error:'Comment not found'});
   const c=n.comments[i];
-  if(c.userId!==u.id && !hasRank(u,'MOD')) return res.status(403).json({error:'No permission'});
+  if(c.userId!==u.id && !featureGrantAllowed(u,'moderate_news_comments')) return res.status(403).json({error:'News comment moderation has not been granted to your rank.'});
   n.comments.splice(i,1);
   save();
   io.emit('news');
@@ -8104,7 +8111,7 @@ app.put('/api/profile',auth,(req,res)=>{
 app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
-  if(!hasRank(actor,'MOD')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You can only view the wallet of a lower-rank member.'});
+  if(!featureGrantAllowed(actor,'view_user_wallet')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Viewing this member wallet has not been granted to your rank.'});
   try{
     const account=await pool.query('SELECT diamonds,gold FROM users WHERE id=$1',[Number(target.id)]);
     if(!account.rowCount)return res.status(404).json({error:'Wallet account not found.'});
@@ -8146,7 +8153,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
   const self=String(actor.id)===String(target.id);
-  const staffCanRemove=hasRank(actor,'MOD')&&canAccessStaffTarget(actor,target);
+  const staffCanRemove=featureGrantAllowed(actor,'manage_profile_photos')&&canAccessStaffTarget(actor,target);
   if(!self&&!staffCanRemove)return res.status(403).json({error:'You cannot remove photos from this profile.'});
   target.profilePhotos=Array.isArray(target.profilePhotos)?target.profilePhotos:[];
   const index=target.profilePhotos.findIndex(p=>String(p.id)===String(req.params.photoId));
@@ -8410,7 +8417,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  res.json({user:profile,email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
+  res.json({user:profile,email:(featureGrantAllowed(u,'view_emails')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
