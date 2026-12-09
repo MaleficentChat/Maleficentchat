@@ -84,7 +84,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     CREATE TABLE IF NOT EXISTS profile_guestbook(id BIGSERIAL PRIMARY KEY,target_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,author_id INT REFERENCES users(id) ON DELETE SET NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','HIDDEN')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE INDEX IF NOT EXISTS profile_guestbook_target_status_time_idx ON profile_guestbook(target_user_id,status,created_at DESC);
     CREATE INDEX IF NOT EXISTS profile_guestbook_author_time_idx ON profile_guestbook(author_id,created_at DESC);
-    CREATE TABLE IF NOT EXISTS feature_grants(id SERIAL PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,feature_name VARCHAR(100),granted BOOLEAN DEFAULT false,granted_by INT REFERENCES users(id) ON DELETE SET NULL,UNIQUE(user_id,feature_name));
 
     CREATE TABLE IF NOT EXISTS rooms(
       id SERIAL PRIMARY KEY,
@@ -460,7 +459,6 @@ async function loadState(defaultState) {
     { rows: giftRows },
     { rows: reportRows },
     { rows: auditRows },
-    { rows: userGrantRows }
   ] = await Promise.all([
     pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`),
     pool.query(`SELECT data FROM reports ORDER BY created_at`),
@@ -473,7 +471,6 @@ async function loadState(defaultState) {
       ORDER BY l.created_at DESC,l.id DESC
       LIMIT 5000
     `),
-    pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`)
   ]);
   const [
     { rows: gifts },
@@ -553,12 +550,6 @@ async function loadState(defaultState) {
   state.settings.filterMuteDurationMinutes=Number(state.settings.filter_mute_duration??state.settings.filterMuteDurationMinutes??5);
   state.settings.filter_affected_ranks=state.settings.filter_affected_ranks||state.settings.filterAffectedRanks||["MEMBER","VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"];
 
-  state.userFeatureGrants={};
-  for(const row of userGrantRows){
-    const userId=String(row.user_id);state.userFeatureGrants[userId] ||= {};
-    state.userFeatureGrants[userId][row.feature_name]={granted:!!row.granted,grantedBy:row.granted_by?String(row.granted_by):null};
-  }
-
   state.gifts = gifts.map(g => ({id:String(g.id),name:g.name,icon:g.image||"🎁",image:g.image||"",cost:Number(g.price||0),price:Number(g.price||0),creator:"SYSTEM",custom:false}));
   state.bannedWords = filters.map(x=>x.word);
 
@@ -570,7 +561,7 @@ function cryptoToken(){ return require("crypto").randomBytes(12).toString("hex")
 async function persistState(state) {
   // Snapshot the state before any database awaits. Chat histories live in their
   // own tables, so routine saves only persist settings, users and filter words.
-  const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports","userFeatureGrants"]);
+  const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports"]);
   const copy = Object.fromEntries(Object.entries(state).filter(([key]) => !excluded.has(key)));
   const legacyArchive=state.settings?.legacy_state;
   // A stale nested legacy_state snapshot is an unused backup, not live settings.
