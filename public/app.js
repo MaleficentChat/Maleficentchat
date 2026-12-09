@@ -8157,6 +8157,7 @@ mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
 });
 
 async function toggleFriendsDropdown(refresh=false){
+  if(!canFeature("manage_friends")&&!canFeature("friend_requests")){toast("Friend access is not available for your rank.");return;}
   const box=mcGetById("topFriendsDropdown");if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
   mcGetById("topMessagesDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
@@ -8166,9 +8167,10 @@ async function toggleFriendsDropdown(refresh=false){
     const incoming=d.incoming||[],outgoing=d.outgoing||[];
     const activeTab=box.dataset.activeTab==="outgoing"?"outgoing":"incoming";
     const searchOpen=box.dataset.searchOpen==="true";
+    const canManageRequests=canFeature("friend_requests");
     const person=(u,kind)=>`<article class="friend-request-card" data-friend-hub-row data-search="${esc([u.displayName,u.username,u.rank].join(" ").toLowerCase())}">
       <div class="friend-request-person">${avatar(u)}<div class="friend-request-identity"><b>${esc(u.displayName||u.username)}</b><span>@${esc(u.username)}</span><div class="friend-request-meta"><span class="friend-request-rank">${rank(u.rank)}</span><span class="friend-request-presence"><i class="${u.online?"is-online":""}"></i>${u.online?"Online":"Offline"}</span></div></div></div>
-      <div class="friend-request-actions">${kind==="incoming"?`<button class="mini primary" data-friend-accept="${esc(u.id)}">Accept</button><button class="mini danger" data-friend-decline="${esc(u.id)}">Decline</button>`:`<span class="friend-request-pending">⌛ Pending</span><button class="mini" data-friend-cancel="${esc(u.id)}">Cancel request</button>`}</div>
+      <div class="friend-request-actions">${canManageRequests?(kind==="incoming"?`<button class="mini primary" data-friend-accept="${esc(u.id)}">Accept</button><button class="mini danger" data-friend-decline="${esc(u.id)}">Decline</button>`:`<span class="friend-request-pending">⌛ Pending</span><button class="mini" data-friend-cancel="${esc(u.id)}">Cancel request</button>`):""}</div>
     </article>`;
     const list=activeTab==="incoming"?incoming:outgoing;
     box.innerHTML=`<div class="notification-dropdown-head friend-request-head"><div><b>Friends</b><small class="notification-unread-summary">Manage your requests</small></div><div class="dm-header-tools"><button class="mini" id="refreshFriendsHub" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="mini" id="toggleFriendHubSearch" type="button" title="Search requests" aria-label="Search requests" aria-expanded="${searchOpen}">⌕</button></div></div>
