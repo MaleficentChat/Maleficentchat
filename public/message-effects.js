@@ -13,7 +13,7 @@ const storagePrefix="mc_message_effect_selected:";
 let activeUser="guest",selectedEffect="";
 function currentUserId(){try{return typeof state!=="undefined"&&state.user?.id!=null?String(state.user.id):"guest";}catch(_){return "guest";}}
 function currentRank(){try{return ranks.normalize(typeof state!=="undefined"?state.user?.rank:"MEMBER");}catch(_){return "MEMBER";}}
-function canUse(effect){if(!effect)return false;if(!effect.minRank)return true;const current=Number(ranks.order?.[currentRank()]),required=Number(ranks.order?.[effect.minRank]);return Number.isFinite(current)&&Number.isFinite(required)&&current>=required;}
+function canUse(effect){if(!effect||currentRank()==="MEMBER")return false;if(!effect.minRank)return true;const current=Number(ranks.order?.[currentRank()]),required=Number(ranks.order?.[effect.minRank]);return Number.isFinite(current)&&Number.isFinite(required)&&current>=required;}
 function loadSelection(){try{selectedEffect=String(localStorage.getItem(storagePrefix+activeUser)||"");}catch(_){selectedEffect="";}const effect=EFFECTS.find(item=>item.id===selectedEffect);if(effect&&!canUse(effect))selectedEffect="";if(!EFFECTS.some(item=>item.id===selectedEffect))selectedEffect="";}
 function ensureScope(){const next=currentUserId();if(next!==activeUser){activeUser=next;loadSelection();}}
 function saveSelection(){try{if(selectedEffect)localStorage.setItem(storagePrefix+activeUser,selectedEffect);else localStorage.removeItem(storagePrefix+activeUser);}catch(_){}}
@@ -31,6 +31,7 @@ function updateTriggers(){ensureScope();const selected=getSelectedEffect(),effec
 function closePopups(except=null){document.querySelectorAll("[data-mc-message-effects-popup]").forEach(popup=>{if(popup!==except)popup.hidden=true;});document.querySelectorAll("[data-mc-message-effects-trigger]").forEach(button=>{const open=!!except&&button.parentElement?.querySelector("[data-mc-message-effects-popup]")===except;button.setAttribute("aria-expanded",open?"true":"false");});}
 function syncComposerForms(){
  ensureScope();
+ if(currentRank()==="MEMBER"){document.querySelectorAll(".mc-message-effects-anchor").forEach(anchor=>anchor.remove());return;}
  [document.getElementById("composer")].filter(Boolean).forEach(form=>{
   form.classList.add("mc-message-effects-host");
   const input=form.querySelector("#message, #dmText");if(!input)return;
