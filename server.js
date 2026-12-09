@@ -383,6 +383,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "news_posting",
   "change_avatar",
   "change_bio",
+  "profile_music",
   "emojis_stickers",
   "message_effects",
   "chat_file_upload",
@@ -2161,6 +2162,7 @@ app.patch(
 
 app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_music")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile music has not been granted to your rank."});}
   if(!req.file)return res.status(400).json({error:"Choose an audio file to upload."});
   const allowedExtensions=new Set([".mp3",".m4a",".aac",".ogg",".oga",".wav",".webm",".opus",".flac"]);
   const extension=path.extname(String(req.file.originalname||"")).toLowerCase();
@@ -2177,6 +2179,7 @@ app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
 });
 app.delete("/api/me/profile-music",auth,(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_music"))return res.status(403).json({error:"Profile music has not been granted to your rank."});
   user.profileMusicTitle="";
   user.profileMusicUrl="";
   save();
