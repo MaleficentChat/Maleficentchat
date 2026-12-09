@@ -2877,7 +2877,7 @@ function canFeature(key){
     delete_message:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_delete_messages")
   };
   if(roomOwnedFeature[key])return true;
-  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users"};
+  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_users:"moderate_users"};
   const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
@@ -6663,7 +6663,7 @@ async function openProfileActionDrawer(user,data={}){
   const canGiveRank=hierarchyAllowsRoomActions&&canFeature('staff_rank_assignment');
   const canRoomRank=hierarchyAllowsRoomActions&&canFeature('room_rank_assign');
   const canRoomModerate=hierarchyAllowsRoomActions&&canFeature('room_moderate');
-  const canModerate=canActOnTarget&&(canFeature('moderate_user')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
+  const canModerate=canActOnTarget&&(canFeature('moderate_users')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
   const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
   let friendship={friends:[],incoming:[],outgoing:[]};
   try{const fr=await api('/api/friends');friendship={friends:fr.users||[],incoming:fr.incoming||[],outgoing:fr.outgoing||[]};}catch{}
@@ -8214,7 +8214,7 @@ async function toggleReportDropdown(refresh=false){
   try{
     const d=await api("/api/staff/dashboard");
     const allReports=d.reports||[];
-    const canAssignReports=canFeature("report_assign"),canResolveReports=canFeature("report_resolve"),canModerateReportedUsers=canFeature("moderate_user"),canViewMessageEvidence=canFeature("manage_reports"),canViewDmEvidence=canFeature("manage_dm_reports");
+    const canAssignReports=canFeature("report_assign"),canResolveReports=canFeature("report_resolve"),canModerateReportedUsers=canFeature("moderate_users"),canViewMessageEvidence=canFeature("manage_reports"),canViewDmEvidence=canFeature("manage_dm_reports");
     const openCount=allReports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
     const renderReports=(query="",status="OPEN")=>{
       const q=String(query||"").trim().toLowerCase();
