@@ -6091,7 +6091,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
       const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
       const grantCeiling=elitePower?"COOWNER":(coownerPower?"GUARDIAN":"MOD");
-      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Elite':'Mod'))+' or below only.'});}
+      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Guardian':'Mod'))+' or below only.'});}
       if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
       await client.query("UPDATE staff_applications SET status='APPROVED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1",[req.params.id,Number(actor.id)]);
