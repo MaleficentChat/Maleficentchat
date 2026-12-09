@@ -55,6 +55,15 @@ const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccess
 assert.ok(featureGrantAccess.includes("return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName)"),"feature access must depend on the user's current rank and configured rank list");
 assert.doesNotMatch(featureGrantAccess,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"no account override or built-in rank bypass may override configured feature grants");
 assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"]'),"Developer must be selectable as an ordinary feature-grant rank");
+const featureCatalogStart=server.indexOf("const FEATURE_GRANT_CATALOG=");
+const featureCatalogEnd=server.indexOf("const FEATURE_GRANT_POLICY_VERSION",featureCatalogStart);
+assert.ok(featureCatalogStart>=0&&featureCatalogEnd>featureCatalogStart,"complete feature catalogue must exist");
+assert.doesNotMatch(server.slice(featureCatalogStart,featureCatalogEnd),/:[ ]*\\[/,"feature catalogue must describe feature keys without supplying default rank arrays");
+assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks/,"client must not retain individual-account feature overrides");
+const clientCanFeatureStart=client.indexOf("function canFeature(key){");
+const clientCanFeatureEnd=client.indexOf("/* ---------------- AUTH ---------------- */",clientCanFeatureStart);
+assert.ok(clientCanFeatureStart>=0&&clientCanFeatureEnd>clientCanFeatureStart,"client feature visibility helper must exist");
+assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/DEVELOPER|userFeatureBlocks|userPermissions/,"client feature visibility must not include account or Developer bypasses");
 assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans"),"moderation permissions must be configurable by rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
