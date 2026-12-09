@@ -793,12 +793,11 @@ assert.ok(staffDeleteStart>=0,"staff account deletion route must exist");
 const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteStart+1200);
 assert.ok(staffDeleteRoute.includes('featureGrantAllowed(actor,"delete_accounts")'),"staff account deletion must enforce delete_accounts");
 assert.ok(staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must retain rank and protected-target checks");
-for(const method of ["get","put"]){
- const start=server.indexOf("app."+method+"('/api/staff/user/:id/feature-blocks'");
- assert.ok(start>=0,"feature-block "+method+" route must exist");
- const route=server.slice(start,start+1400);
- assert.ok(route.includes("featureGrantAllowed(actor,'manage_user_feature_exceptions')")&&route.includes("canAccessStaffTarget(actor,target)"),"feature-block "+method+" must enforce its dedicated grant and target hierarchy");
-}
+assert.ok(!server.includes("feature-blocks")&&!server.includes("/api/owner/user/"),"individual-account feature permission routes must be removed");
+assert.ok(!server.includes("userFeatureGrant")&&!server.includes("isUserFeatureBlocked")&&!server.includes("user_feature_blocks")&&!server.includes("userFeatureGrants"),"server authorization must not contain account-specific feature overrides");
+assert.ok(!database.includes("CREATE TABLE IF NOT EXISTS feature_grants")&&!database.includes("SELECT user_id,feature_name,granted"),"database must not create or load individual-account feature grants");
+assert.ok(database.includes("DROP TABLE IF EXISTS feature_grants"),"legacy individual-account feature grants must be retired from the database");
+assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans")&&server.includes("manage_warnings"),"moderation actions must use configured rank features");
 assert.ok(server.includes("app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),"),"system notifications must use system_notifications");
 for(const route of ["app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),"])assert.ok(server.includes(route),"staff application review routes must use the dedicated grant");
 for(const [route,grant] of [['app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),','report_assign'],['app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),','report_resolve']])assert.ok(server.includes(route),"report action must enforce "+grant);
@@ -860,7 +859,7 @@ const permanentOwnerDeveloperStart=server.indexOf("function developerOnly");
 const permanentOwnerDeveloperEnd=server.indexOf("function cleanText",permanentOwnerDeveloperStart);
 assert.match(server.slice(permanentOwnerDeveloperStart,permanentOwnerDeveloperEnd),/u\.username!==DEFAULT_OWNER/,"developer-only middleware must use configured owner identity");
 const permanentOwnerAccountStart=server.indexOf("app.patch('/api/staff/user/:id/account'");
-const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'",permanentOwnerAccountStart);
+const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/note'",permanentOwnerAccountStart);
 assert.ok(permanentOwnerAccountStart>=0&&permanentOwnerAccountEnd>permanentOwnerAccountStart,"staff account edit route must exist");
 assert.match(server.slice(permanentOwnerAccountStart,permanentOwnerAccountEnd),/canAccessStaffTarget\(actor,target\)/,"staff account edits must use normalized fail-closed hierarchy checks");
 const permanentOwnerModifyStart=server.indexOf("function accountModificationAccess");
@@ -919,7 +918,6 @@ const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
 const dmTypingAccessEnd=server.indexOf("\n    });",dmTypingAccessStart);
 assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typing socket handler must exist");
 const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
-assert.ok(!dmTypingAccessSource.includes("isUserFeatureBlocked"),"DM typing must not depend on individual-account feature blocks");
 assert.ok(dmTypingAccessSource.includes('!featureGrantAllowed(u,"private_messages")'),"DM typing must honor the unified private-message feature grant");
 
 
