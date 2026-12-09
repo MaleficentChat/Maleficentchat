@@ -4483,20 +4483,40 @@ app.post("/api/translate",auth,featureAllowed("translate_messages"),async(req,re
   if(!text)return res.status(400).json({error:"There is no text to translate."});
   const providers=[
     async()=>{
-      const apiKey=String(process.env.OPENAI_API_KEY||"").trim();
-      if(!apiKey)throw new Error("OpenAI translation key is not configured");
-      const response=await fetch("https://generativelanguage.googleapis.com/v1beta",{
-        method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},
-        body:JSON.stringify({model:String(process.env.OPENAI_MODEL||"gemini-2.5-flash-lite"),temperature:0,response_format:{type:"json_object"},messages:[
-          {role:"system",content:'You are a translation engine. Detect the source language and translate the user text into natural English. If it is already English, keep it unchanged. Return only a JSON object with keys "translated" and "detectedLanguage".'},
-          {role:"user",content:text}
-        ]}),signal:AbortSignal.timeout(15000)
+      const apiKey=String(process.env.AI_COMPANION_API_KEY||process.env.GEMINI_API_KEY||"").trim();
+      if(!apiKey)throw new Error("Gemini translation key is not configured");
+      const baseUrl=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,"");
+      const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
+      const endpoint=baseUrl+"/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+      const response=await fetch(endpoint,{
+        method:"POST",
+        headers:{"content-type":"application/json"},
+        body:JSON.stringify({
+          systemInstruction:{parts:[{text:'You are a translation engine. Detect the source language and translate the user text into natural English. If it is already English, keep it unchanged. Return JSON with exactly these keys: "translated" and "detectedLanguage".'}]},
+          contents:[{role:"user",parts:[{text}]}],
+          generationConfig:{
+            temperature:0,
+            responseMimeType:"application/json",
+            responseSchema:{
+              type:"OBJECT",
+              properties:{translated:{type:"STRING"},detectedLanguage:{type:"STRING"}},
+              required:["translated","detectedLanguage"]
+            }
+          }
+        }),
+        signal:AbortSignal.timeout(15000)
       });
-      if(!response.ok)throw new Error("OpenAI translation returned "+response.status);
-      const data=await response.json(),parsed=JSON.parse(String(data?.choices?.[0]?.message?.content||"{}"));
+      if(!response.ok){
+        const detail=await response.text().catch(()=> "");
+        throw new Error("Gemini translation returned "+response.status+(detail?" · "+detail.slice(0,180):""));
+      }
+      const data=await response.json();
+      const raw=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
+      if(!raw)throw new Error("Gemini returned an empty translation");
+      const parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,""));
       const translated=String(parsed.translated||"").trim();
-      if(!translated)throw new Error("OpenAI returned an empty translation");
-      return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"OpenAI"};
+      if(!translated)throw new Error("Gemini returned an empty translation");
+      return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"Gemini"};
     },
     async()=>{
       const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q="+encodeURIComponent(text);
