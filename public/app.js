@@ -1975,9 +1975,8 @@ function updateNav() {
       )
     );
 
-  // Feature Granting is available to every Owner-rank account and Developer.
-  // It is independent of the protected-owner username check used by legacy tools.
-  const canManageFeatureGrants = ["OWNER", "DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
+  // Feature Granting visibility follows the same central rank grant enforced by the API.
+  const canManageFeatureGrants = canFeature("manage_feature_granting");
   document.querySelectorAll(".owner-developer-only").forEach(el =>
     el.classList.toggle("hidden", !canManageFeatureGrants)
   );
