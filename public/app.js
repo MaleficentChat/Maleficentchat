@@ -7514,7 +7514,7 @@ async function renderStaffApplications(){
   const appList=mcGetById('staffApplicationsList'),appCount=mcGetById('staffApplicationCount');
   if(appCount)appCount.textContent=String(appRows.filter(x=>x.status==='PENDING').length)+' pending · '+appRows.length+' total';
   const reviewerRank=rankSystem.normalize(state.user?.rank);
-  const developerCanDelete=reviewerRank==="DEVELOPER";
+  const canDeleteApplications=canFeature("delete_staff_applications");
   const applicationGrantRanks=reviewerRank==="OWNER"||reviewerRank==="ELITE"
     ? ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER"]
     : reviewerRank==="COOWNER"
@@ -7522,9 +7522,9 @@ async function renderStaffApplications(){
       : reviewerRank==="GUARDIAN"
         ? ["MOD"]
         : ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER"];
-  if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${developerCanDelete?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
+  if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${canDeleteApplications?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
   appList?.querySelectorAll('[data-staff-app-delete]').forEach(btn=>btn.onclick=async()=>{
-    if(rankSystem.normalize(state.user?.rank)!=="DEVELOPER"){toast("Developer rank required.");return;}
+    if(!canFeature("delete_staff_applications")){toast("Deleting staff applications has not been granted to your rank.");return;}
     const id=btn.dataset.staffAppDelete;
     const application=appRows.find(v=>String(v.id)===String(id));
     if(!application||!confirm("Permanently delete the staff application from @"+application.username+"? This cannot be undone."))return;
