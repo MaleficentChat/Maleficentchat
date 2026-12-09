@@ -558,27 +558,13 @@ function ensureFeatureGrants(){
     ]).catch(e=>console.error("Feature grant policy migration failed:",e));
   }
 }
-function featureGrantAllowed(u,key){
-  if(!u) return false;
-  if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
-  if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
-  const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
-  // Apply Owner Space's Feature Granting thresholds to every feature check,
-  // not just endpoints that happen to use featureAllowed().
-  ensureFeatureGrants();
-  const grantKey=canonicalFeatureGrantKey(key);
-  const rankGrants=db.settings?.feature_grants?.[grantKey];
-  if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
-  return false;
-}
-
 function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
     ensureFeatureGrants();
     if(isUserFeatureBlocked(u,key)) return res.status(403).json({error:"This feature has been disabled for your account by staff."});
-    // Keep the configured site Owner bypass consistent with hasFeature().
+    // Keep the configured site Owner bypass consistent with featureGrantAllowed().
     // Without this, an explicit rank-grant array can reject the Owner before
     // the normal feature check gets a chance to apply the Owner override.
     if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
