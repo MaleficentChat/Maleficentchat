@@ -3546,8 +3546,6 @@ let roomRenderLimit=30,roomRenderSignature='';
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
-  const normalizedRoomRank=rankSystem.normalize(state.user?.rank);
-  const canManagePins=["COOWNER","OWNER","DEVELOPER"].includes(normalizedRoomRank);
   const allRooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
   const canViewHiddenRooms=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
   const hiddenRooms=allRooms.filter(room=>room.public===false);
