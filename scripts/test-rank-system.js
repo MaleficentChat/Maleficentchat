@@ -27,6 +27,14 @@ assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANK
 assert.match(server,/rank_catalog_migration_version/);
 assert.match(server,/canonical\.includes\("PREMIUM"\)&&!canonical\.includes\("EMERALD"\)/);
 assert.match(server,/Only the permanent Developer account can grant Developer rank/);
+assert.match(server,/coownerPower\?"GUARDIAN":"MOD"/);
+assert.match(server,/coownerPower\?"GUARDIAN":"MOD"/);
+assert.match(server,/viewerRank==="GUARDIAN"\?\["email","location"\]/);
+assert.match(fs.readFileSync("public/app.js","utf8"),/actorRank==="OWNER" \|\| isDeveloperActor/);
+assert.match(fs.readFileSync("public/app.js","utf8"),/isCoowner\?rankOrder\.GUARDIAN/);
+assert.match(fs.readFileSync("public/app.js","utf8"),/\['ELITE','COOWNER','OWNER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
+assert.doesNotMatch(fs.readFileSync("public/app.js","utf8"),/requires Commissor or higher/);
+assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
 assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
