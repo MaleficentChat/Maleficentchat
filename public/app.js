@@ -4982,7 +4982,12 @@ if(composer && !composer.dataset.submitBound){
     form.append("text",textValue);
     if(file)form.append("file",file);
     if(state.replyTo)form.append("replyTo",String(state.replyTo));
+    // Clear the composer immediately for a responsive send experience. Keep the
+    // submitted text so it can be restored if the request fails; never overwrite
+    // text the user starts typing while this request is in flight.
+    const submittedText=textValue;
     if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
+    if(input)input.value="";
     try{
       const result=await api("/api/rooms/"+encodeURIComponent(state.currentRoom)+"/messages",{method:"POST",body:form,uploadProgress:!!file});
       if(result.guide){
@@ -4994,12 +4999,14 @@ if(composer && !composer.dataset.submitBound){
       }
       if(result.message)appendMessage(result.message);
       // The API response renders the sender copy; Socket.IO delivers it to other room members.
-      if(input)input.value="";
       if(fileInput)fileInput.value="";
       const fileName=mcGetById("fileName");if(fileName)fileName.textContent="";
       if(state.replyTo!==null&&typeof cancelReply==="function")cancelReply();
       input?.focus();
     }catch(error){
+      // Restore the submitted text only when the composer is still empty.
+      // If the user has already typed a new draft, leave that draft untouched.
+      if(input&&!input.value.trim()&&submittedText)input.value=submittedText;
       toast(error.message||"Could not send message.");
       if(String(error.message||"").toLowerCase().includes("login required")){
         // Preserve the typed message and do not silently navigate away.
