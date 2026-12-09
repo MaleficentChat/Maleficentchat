@@ -578,7 +578,7 @@ function ensureFeatureGrants(){
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
   }
-  // Command-name permissions are configured separately; feature access is rank-grant only.
+  // Command labels are customizable; command access is controlled only by central rank grants.
   delete db.settings.command_ranks;
   db.settings.command_management ||= {};
   for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
@@ -3937,7 +3937,7 @@ app.post(
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
       if(!room)return res.status(404).json({error:"Room not found"});
       if(!requirePrivateRoomAccess(req,res,room,u))return;
-      // featureAllowed("pin_message") is the authoritative rank and individual-grant check.
+      // featureAllowed("pin_message") is the authoritative central rank-grant check.
       const saved=await saveStoredRoomMessage({...m,pinned:!m.pinned});
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       io.to("room:"+saved.roomId).emit("message:update",saved);
@@ -4978,7 +4978,7 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
 
 app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),async(req,res)=>{
   const actor=current(req);
-  // featureAllowed('system_notifications') is the authoritative rank and individual-grant check.
+  // featureAllowed('system_notifications') is the authoritative central rank-grant check.
   const title=String(req.body?.title||'').trim().slice(0,100);
   const message=String(req.body?.message||'').trim().slice(0,2000);
   const targetRank=String(req.body?.targetRank||'ALL').trim().toUpperCase();
