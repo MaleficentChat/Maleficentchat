@@ -33,9 +33,13 @@ window.loadStaffSpace = async function loadStaffSpace() {
       return;
     }
 
-    const bootstrapData=await api('/api/bootstrap');
-    const filterWords=await api('/api/staff/filter-word');
-    const systemCenter=await api('/api/staff/system-center').catch(()=>null);
+    // These independent dashboard datasets were previously fetched one after another.
+    // Fetch them together so network latency is paid once instead of three times.
+    const [bootstrapData,filterWords,systemCenter]=await Promise.all([
+      api('/api/bootstrap'),
+      api('/api/staff/filter-word'),
+      api('/api/staff/system-center').catch(()=>null)
+    ]);
     const canUseAdminPanel=['ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(staffRank);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const canHardRefreshSite=staffRankOrder.indexOf(rankSystem.normalize(state.user?.rank))>=staffRankOrder.indexOf('GUARDIAN');
@@ -276,9 +280,11 @@ window.loadStaffSpace = async function loadStaffSpace() {
 
 window.loadOwnerSpace = async function loadOwnerSpace() {
   try {
-    const data =
-      await api("/api/owner/overview");
-    const premiumRequests = await api("/api/owner/premium-requests").catch(()=>({requests:[]}));
+    // Owner overview and premium requests are independent; don't serialize their latency.
+    const [data,premiumRequests] = await Promise.all([
+      api("/api/owner/overview"),
+      api("/api/owner/premium-requests").catch(()=>({requests:[]}))
+    ]);
 
     mcGetById("owner").innerHTML = `
         <section class="card owner-inspect-dms-card" style="margin-top:14px">
@@ -435,10 +441,14 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
     if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
 
     const commandKeys=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"],rankChoices=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],commandLabels={rose:"Rose",bread:"Bread",brain:"Brain",welcome:"Welcome",ship:"Ship",bank:"Bank",steal:"Steal",roast:"Roast",aura:"Aura",anonymous:"Anonymous message",abrakadabra:"Abrakadabra",clear:"Clear room"};
-    const commandData=(await api("/api/owner/command-management").catch(()=>({commands:{}}))).commands||{},commandHost=mcGetById("ownerCommandManagementRows");
+    const [commandResult,modeResult]=await Promise.all([
+      api("/api/owner/command-management").catch(()=>({commands:{}})),
+      api("/api/owner/mode-management").catch(()=>({modes:{}}))
+    ]);
+    const commandData=commandResult.commands||{},commandHost=mcGetById("ownerCommandManagementRows");
     if(commandHost)commandHost.innerHTML=commandKeys.map(key=>{const item=commandData[key]||{name:key,ranks:rankChoices},chosen=Array.isArray(item.ranks)?item.ranks:rankChoices;return '<div class="card" style="margin:8px 0"><b>'+esc(commandLabels[key]||key)+'</b><label>Command name<input data-command-name="'+key+'" maxlength="24" value="'+esc(item.name||key)+'"></label><div class="rank-check-grid">'+rankChoices.map(rank=>'<label><input type="checkbox" data-command-rank="'+key+'" value="'+rank+'" '+(chosen.includes(rank)?'checked':'')+'> '+rank+'</label>').join('')+'</div></div>';}).join('');
     mcGetById("saveOwnerCommandManagement")?.addEventListener("click",async()=>{const commands={};commandKeys.forEach(key=>commands[key]={name:mcGetById('[data-command-name="'+key+'"]')?.value||key,ranks:[...document.querySelectorAll('[data-command-rank="'+key+'"]:checked')].map(x=>x.value)});const status=mcGetById("ownerCommandManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({commandManagement:commands})});if(status)status.textContent="Saved.";toast("Command settings saved.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
-    const modeData=(await api("/api/owner/mode-management").catch(()=>({modes:{}}))).modes||{},modeLabels={ghost:"👻 Ghost Mode",dead:"💀 Dead Mode",invisible:"😈 Invisible Mode"},modeHost=mcGetById("ownerModeManagementRows");
+    const modeData=modeResult.modes||{},modeLabels={ghost:"👻 Ghost Mode",dead:"💀 Dead Mode",invisible:"😈 Invisible Mode"},modeHost=mcGetById("ownerModeManagementRows");
     if(modeHost)modeHost.innerHTML=Object.keys(modeLabels).map(key=>{const chosen=Array.isArray(modeData[key])?modeData[key]:(key==="invisible"?["OWNER"]:["OWNER"]);return '<div class="card" style="margin:8px 0"><b>'+modeLabels[key]+'</b><div class="rank-check-grid">'+rankChoices.map(rank=>'<label><input type="checkbox" data-mode-rank="'+key+'" value="'+rank+'" '+(chosen.includes(rank)?'checked':'')+'> '+rank+'</label>').join('')+'</div></div>';}).join('');
     mcGetById("saveOwnerModeManagement")?.addEventListener("click",async()=>{const modes={};Object.keys(modeLabels).forEach(key=>{modes[key]=[...document.querySelectorAll('[data-mode-rank="'+key+'"]:checked')].map(x=>x.value);});const status=mcGetById("ownerModeManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({modeManagement:modes})});if(status)status.textContent="Saved.";toast("Mode settings saved.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
     document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});loadOwner()}catch(e){toast(e.message)}});
