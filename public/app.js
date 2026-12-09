@@ -2001,9 +2001,8 @@ function updateNav() {
   const brandNewsPublishButton=mcGetById("publishBrandNews");
   if(brandNewsPublishButton)brandNewsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
 
-  // Room creation is Premium+ by default; staff ranks are explicitly eligible too.
-  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  const mayCreateRooms=roomCreatorRanks.includes(rankSystem.normalize(state.user?.rank))||canFeature("create_room")||canFeature("create_rooms");
+  // Visibility follows the same owner-configured grant used by the server.
+  const mayCreateRooms=canFeature("create_room")||canFeature("create_rooms");
   document.querySelectorAll("#newRoom, .room-create-button").forEach(el=>el.classList.toggle("hidden",!mayCreateRooms));
   document.querySelectorAll(".coowner-only").forEach(el=>{
     if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
@@ -2879,11 +2878,8 @@ function canAccessStaffTarget(user){
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
-const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube" ,"emojis_stickers","profile_frames","username_studio","animated_name_stickers" ,"message_effects","fireworks_wish","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 function canFeature(key){
   if(!state.user) return false;
-  // News publishing is always available to Admin and every higher staff rank.
-  if(key==='publish_news'||key==='news_posting')return (rankOrder[rankSystem.normalize(state.user.rank)]??-1)>=(rankOrder.ADMIN??999);
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const roomOwnedFeature={
     edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
@@ -2896,10 +2892,10 @@ function canFeature(key){
   if(roomOwnedFeature[key])return true;
   if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
   if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
-  if(rankSystem.normalize(state.user.rank)==='MEMBER'&&MC_MEMBER_RESTRICTED_FEATURES.has(String(key||'')))return false;
   const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
   const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
-  const grantKey=key==='publish_news'?'news_posting':key;
+  const grantAliases={publish_news:'news_posting',create_room:'create_rooms',edit_room:'edit_rooms',delete_room:'delete_rooms',manage_filters:'manage_filter_words',moderate_user:'moderate_users'};
+  const grantKey=grantAliases[String(key||'').toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
