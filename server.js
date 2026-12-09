@@ -1673,6 +1673,7 @@ function clientBootstrapSettings(actor){
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
   return {
     feature_grants:settings.feature_grants||{},
+    user_feature_blocks:settings.user_feature_blocks?.[String(actor.id)]||{},
     mode_management:settings.mode_management||{},
     linkFilter:!!settings.linkFilter
   };
