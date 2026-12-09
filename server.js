@@ -562,18 +562,7 @@ function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
-    ensureFeatureGrants();
-    if(isUserFeatureBlocked(u,key)) return res.status(403).json({error:"This feature has been disabled for your account by staff."});
-    // Keep the configured site Owner bypass consistent with featureGrantAllowed().
-    // Without this, an explicit rank-grant array can reject the Owner before
-    // the normal feature check gets a chance to apply the Owner override.
-    if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
-    const individual=userFeatureGrant(u,key);
-    if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
-    const alias=canonicalFeatureGrantKey(key);
-    const grants=db.settings.feature_grants?.[alias];
-    if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
-    if(!grants && !featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
+    if(!featureGrantAllowed(u,key)) return res.status(403).json({error:isUserFeatureBlocked(u,key)?"This feature has been disabled for your account by staff.":"This feature has not been granted to your account or rank."});
     next();
   };
 }
