@@ -3013,7 +3013,7 @@ app.delete("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req); const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
   if(r.isDefault || /^main room$/i.test(String(r.name||"").trim())) return res.status(400).json({error:"Cannot delete the permanent Main Room."});
-  if(!featureGrantAllowed(u,"delete_rooms")&&!(roomOwnerOrGlobal(u,r)&&Array.isArray(db.settings?.feature_grants?.room_edit_own)&&db.settings.feature_grants.room_edit_own.length)) return res.status(403).json({error:"Room deletion permission required or disabled in Feature Granting."});
+  if(!featureGrantAllowed(u,"delete_rooms")&&!(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))) return res.status(403).json({error:"Room deletion permission required or disabled in Feature Granting."});
   const client=await pool.connect();let evidenceId=null;
   try{
     await client.query("BEGIN");
@@ -7115,7 +7115,7 @@ app.delete('/api/staff/user/:id/banner',auth,accountModificationAccess,(req,res)
 app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   const actor=current(req), target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'manage_staff_accounts')) return res.status(403).json({error:`Staff account management requires ${featureRank('manage_staff_accounts')} or higher.`});
+  if(!featureGrantAllowed(actor,'manage_staff_accounts')) return res.status(403).json({error:'Staff account management has not been granted to your rank.'});
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
   if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You may only manage accounts ranked below you. The permanent owner and Developer are protected.'});
   if(req.body.username!==undefined){
