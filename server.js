@@ -405,6 +405,7 @@ const FEATURE_GRANT_DEFAULTS={
   create_rooms:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],
   edit_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   delete_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
+  pin_rooms:["COOWNER","OWNER"],
   join_rooms:GRANT_RANKS,
   delete_own_room:GRANT_RANKS,
   news_posting:GRANT_RANKS,
@@ -2926,7 +2927,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
 app.put("/api/rooms/:id/pin",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
-  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(actor.rank).replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
+  if(!featureGrantAllowed(actor,"pin_rooms"))return res.status(403).json({error:"Room pinning has not been granted to your rank or account."});
   const pinned=typeof req.body?.pinned==="boolean"?req.body.pinned:!db.settings?.room_pins?.[String(room.id)];
   db.settings ||= {};db.settings.room_pins ||= {};db.settings.room_pins[String(room.id)]=pinned;
   save();log(actor,pinned?"ROOM_PIN":"ROOM_UNPIN",room.name,{roomId:String(room.id)});
