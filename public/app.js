@@ -1021,19 +1021,34 @@ function mcRoomHistoryScope(){return String(state.user?.id||"guest");}
 function mcRoomHistoryRange(scope,roomId){
   return window.IDBKeyRange.bound([scope,String(roomId),0],[scope,String(roomId),Number.MAX_SAFE_INTEGER]);
 }
+async function mcReadRoomMeta(roomId){
+  const db=await mcOpenRoomHistoryDb();if(!db)return null;
+  const scope=mcRoomHistoryScope();
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction("roomMeta","readonly");
+      const request=tx.objectStore("roomMeta").get([scope,String(roomId)]);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>resolve(null);
+    }catch{resolve(null);}
+  });
+}
 async function mcReadRoomHistory(roomId,limit=50){
   const db=await mcOpenRoomHistoryDb();if(!db)return {messages:[],meta:null};
   const scope=mcRoomHistoryScope();
   return new Promise(resolve=>{
     try{
       const tx=db.transaction(["roomMessages","roomMeta"],"readonly");
-      const messagesRequest=tx.objectStore("roomMessages").index("roomTime").getAll(mcRoomHistoryRange(scope,roomId));
+      const messages=[],range=mcRoomHistoryRange(scope,roomId);
+      const cursorRequest=tx.objectStore("roomMessages").index("roomTime").openCursor(range,"prev");
       const metaRequest=tx.objectStore("roomMeta").get([scope,String(roomId)]);
+      cursorRequest.onsuccess=()=>{
+        const cursor=cursorRequest.result;
+        if(cursor&&messages.length<limit){messages.push(cursor.value.message);cursor.continue();}
+      };
       tx.oncomplete=()=>{
-        const records=messagesRequest.result||[];
-        records.sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-        const valid=records.map(record=>record.message).filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now()));
-        resolve({messages:valid.slice(-limit),meta:metaRequest.result||null});
+        const valid=messages.reverse().filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now()));
+        resolve({messages:valid,meta:metaRequest.result||null});
       };
       tx.onerror=()=>resolve({messages:[],meta:null});
       tx.onabort=()=>resolve({messages:[],meta:null});
@@ -1079,16 +1094,25 @@ async function mcReadCachedOlderRoomMessages(roomId,beforeId,limit=50){
   return new Promise(resolve=>{
     try{
       const tx=db.transaction("roomMessages","readonly");
-      const request=tx.objectStore("roomMessages").index("roomTime").getAll(mcRoomHistoryRange(scope,keyRoom));
-      request.onsuccess=()=>{
-        const records=request.result||[];
-        const anchor=records.find(record=>String(record.id)===String(beforeId));
-        if(!anchor){resolve([]);return;}
-        const older=records.filter(record=>(Number(record.time||0)<Number(anchor.time||0))||(Number(record.time||0)===Number(anchor.time||0)&&String(record.id)<String(anchor.id)))
-          .sort((a,b)=>Number(a.time||0)-Number(b.time||0)||String(a.id).localeCompare(String(b.id))).slice(-limit);
-        resolve(older.map(record=>record.message).filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now())));
+      const store=tx.objectStore("roomMessages"),anchorRequest=store.get([scope,keyRoom,String(beforeId)]);
+      const older=[];
+      anchorRequest.onsuccess=()=>{
+        const anchor=anchorRequest.result;
+        if(!anchor)return;
+        const range=window.IDBKeyRange.bound([scope,keyRoom,0],[scope,keyRoom,Number(anchor.time||0)]);
+        const cursorRequest=store.index("roomTime").openCursor(range,"prev");
+        cursorRequest.onsuccess=()=>{
+          const cursor=cursorRequest.result;
+          if(!cursor||older.length>=limit)return;
+          const record=cursor.value;
+          const isBefore=Number(record.time||0)<Number(anchor.time||0)||(Number(record.time||0)===Number(anchor.time||0)&&String(record.id)<String(anchor.id));
+          if(isBefore&&record.message&&!record.message.deleted&&(!record.message.expiresAt||Number(record.message.expiresAt)>Date.now()))older.push(record.message);
+          cursor.continue();
+        };
       };
-      request.onerror=()=>resolve([]);
+      tx.oncomplete=()=>resolve(older.reverse());
+      tx.onerror=()=>resolve([]);
+      tx.onabort=()=>resolve([]);
     }catch{resolve([]);}
   });
 }
@@ -1127,8 +1151,7 @@ function isRoomDirectoryActive(){
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
-  const cached=await mcReadRoomHistory(requestedRoom,1);
-  const cachedMeta=cached.meta;
+  const cachedMeta=await mcReadRoomMeta(requestedRoom);
   const useIncremental=!force&&!!cachedMeta?.syncCursor;
   let data;
   if(useIncremental){
