@@ -3316,6 +3316,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const u=current(req);
   if(req.body.replyTo&&(!hasFeature(u,"reply_messages")||!hasFeature(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   const requestedEffectId=String(req.body.effectId||"").trim();
+  if(String(req.body.reelId||"").trim()&&!hasFeature(u,"reels_access"))return res.status(403).json({error:"Reels are not available for your rank."});
   if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!hasFeature(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
   if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message Effects are not available for your rank."});
