@@ -3242,7 +3242,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(systemNetworkWindows.size>5000){for(const [k,v] of systemNetworkWindows)if(!v.length||now-v[v.length-1]>120000)systemNetworkWindows.delete(k);}
   }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
-  if(!req.file && rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  if(!req.file){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
     const prev=systemModerationWindows.get(key)||{times:[],texts:[]};
     prev.times=prev.times.filter(t=>now-t<10000); prev.times.push(now);
@@ -3659,7 +3659,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
   const reportOnlyMatch=reportOnlyFilteredWord(text);
-  if(reportOnlyMatch && rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  if(reportOnlyMatch){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
       reportedUserId:u.id,reportedUserUsername:u.username,reportedUserDisplayName:u.displayName||u.username,
@@ -3678,7 +3678,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const matchedFilter=filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
-  if(matchedFilter && rankSystem.normalize(u.rank)!=="DEVELOPER" && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
+  if(matchedFilter && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
     const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
