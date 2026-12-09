@@ -7706,13 +7706,11 @@ io.on(
       const networkDecision=await networkAccessDecision(socket.request,u);
       if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason});socket.emit("room-error",{error:networkDecision.reason});socket.disconnect(true);return;}
       if(!verifyRoomJoinToken(joinRequest?.joinToken,u.id,r)){ack({ok:false,error:"Join this room through the room access flow first."});socket.emit("room-error",{error:"Join this room through the room access flow first."});return;}
-      // Socket.IO must enforce the same configured room restrictions as HTTP.
-      const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
+      // Re-check the full HTTP room policy at subscription time: grants, local
+      // blocks/kicks, rank/friends restrictions, and private-room access can change
+      // after the join token was issued.
       if(!roomAgeAllowed(u,r)){ack({ok:false,error:"This room is restricted to the age group assigned to your account."});socket.emit("room-error",{error:"This room is restricted to the age group assigned to your account."});return;}
-      if(!bypassRoomRestrictions&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
-      
-      if(u.banned===true){ack({ok:false,error:"This account cannot join rooms."});return;}
-      if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
+      if(!roomJoinPolicyAllowed(u,r,{existingJoinToken:true})){ack({ok:false,error:"Your current permissions do not allow you to join this room."});socket.emit("room-error",{error:"Your current permissions do not allow you to join this room."});return;}
       for(const room of socket.rooms){
         if(room.startsWith("room:") && room!=="room:"+roomId) socket.leave(room);
       }
@@ -7763,6 +7761,8 @@ io.on(
       const roomId=String(socket.data.roomId||"");
       const room=db.rooms.find(item=>String(item.id)===roomId);
       if(!u||!room||!roomId||!socket.rooms.has("room:"+roomId)||String(d?.roomId||"")!==roomId||!verifyRoomJoinToken(socket.data.roomJoinToken,u.id,room))return;
+      const roomSettings=roomStaffStore(),userKey=String(u.id),bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
+      if(!bypassRoomRestrictions&&(roomSettings.room_blocks[roomId]?.[userKey]||(Number(roomSettings.room_kicks[roomId]?.[userKey]?.until)>Date.now())))return;
       socket.to("room:"+roomId).emit("typing",{
         roomId,user:u.displayName||u.username,userId:String(u.id),typing:!!d.typing
       });
