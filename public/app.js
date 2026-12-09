@@ -689,7 +689,7 @@ function mcApplyUsernameEffect(effectId){
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
-  if(!targetUser||!targetId||!(can("SUPER_ADMIN")||can("DEVELOPER"))||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
+  if(!targetUser||!targetId||!canFeature("manage_name_stickers")||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
   let data;try{data=await api("/api/staff/user/"+encodeURIComponent(targetId)+"/name-stickers");}catch(error){toast(error.message||"Could not load stickers for this user.");return;}
   const catalog=data.catalog||[],owned=new Set(data.owned||[]);let selected=data.equipped||"",equipped=data.equipped||"";
   const stickerUrl=id=>"https://fonts.gstatic.com/s/e/notoemoji/latest/"+id+"/512.webp";
@@ -724,7 +724,7 @@ const MC_PROFILE_BORDERS=[
 
 async function openProfileEffects(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser;
- if(!self&&!(can("SUPER_ADMIN")||can("DEVELOPER")||canFeature("manage_profile_effects"))){toast("No permission to edit effects.");return;}
+ if(!self&&!canFeature("manage_profile_borders")){toast("No permission to edit effects.");return;}
  const items=[
   {id:"frame-azure",name:"Sapphire Neon",color:"#61dcff"},
   {id:"frame-violet",name:"Amethyst Royale",color:"#df8cff"},
@@ -1964,7 +1964,7 @@ function updateNav() {
   const managementLabel=mcGetById("managementSpaceNavLabel");
   if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
   const reportButton=mcGetById("topFlag");
-  if(reportButton) reportButton.classList.toggle("hidden", !can("MOD")&&!canFeature("view_staff_dashboard"));
+  if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports")&&!canFeature("view_staff_dashboard"));
 
   document
     .querySelectorAll(".owner-only")
@@ -1987,7 +1987,7 @@ function updateNav() {
   document
     .querySelectorAll(".admin-only")
     .forEach(el =>
-      el.classList.toggle("hidden", !can("ADMIN"))
+      el.classList.toggle("hidden", !canFeature("view_system_center"))
     );
 
   // News publishing follows the actual feature-grant policy, not a hard-coded
@@ -3751,7 +3751,7 @@ async function loadRoomAnnouncements(roomId){
     const el=mcGetById("announcement");
     if(!items.length){el.classList.add("hidden");el.replaceChildren();return;}
     el.classList.remove("hidden");
-    const canDelete=can("ELITE");
+    const canDelete=canFeature("room_announcement");
     el.innerHTML=`<div class="room-announcement-feed"><b>📢 Room announcements</b>${items.map(n=>`<div class="room-announcement-item"><div class="room-announcement-message">${formatMentions(n.text)}</div>${canDelete?`<button type="button" class="mini danger announcement-delete" data-announcement="${esc(n.id)}">🗑 Delete</button>`:''}</div>`).join('')}</div>`;
     el.querySelectorAll(".announcement-delete").forEach(button=>button.onclick=async()=>{
       if(!confirm("Delete this announcement?"))return;
@@ -3789,7 +3789,7 @@ function postRoomAnnouncement(){
     .then(()=>{toast("Room announcement shared.");loadRoomAnnouncements(state.currentRoom);})
     .catch(error=>toast(error.message||"Could not post announcement."));
 }
-window.canPostRoomAnnouncement=()=>can("ELITE");
+window.canPostRoomAnnouncement=()=>canFeature("room_announcement");
 
 async function performRoomJoin(id, options = {}) {
   const room =
@@ -6419,7 +6419,7 @@ async function openNewsComments(id){
           '<button type="button" class="news-comment-profile-link" data-news-comment-user="'+esc(c.userId||'')+'">'+avatar({displayName:c.displayName,username:c.username,avatar:c.avatar})+'</button>'+
           '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button><span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
           '<div class="news-comment-actions"><button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button><button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button></div></div>'+
-          ((c.userId===state.user.id||can('MOD'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
+          ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
       };
       const roots=all.filter(c=>!c.parentId);
       return roots.map(renderOne).join('')||'<div class="news-empty-comments">No comments yet. Be the first to comment.</div>';
@@ -6845,7 +6845,7 @@ function openProfileEditMenu(targetUser=null){
   const canEditEmail=self||canFeature('edit_email');
   const canChangePassword=self||canFeature('change_password');
   const canViewAccount=self||canFeature('manage_staff_accounts');
-  const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
+  const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(canFeature('delete_accounts')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot;
   const isMalBotTarget=!self&&!!user.isMalBot;
   const isBotBotTarget=!self&&!!user.isBotBot;
@@ -6861,9 +6861,9 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:canFeature('profile_frames')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
-    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:canFeature('username_studio')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
-    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:canFeature('animated_name_stickers')&&(self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user)))},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
+    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
