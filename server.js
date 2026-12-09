@@ -4880,7 +4880,7 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
 });
 app.post('/api/rewards/daily',auth,(req,res)=>res.redirect(307,'/api/daily/claim'));
 
-require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerOnly,auth});
+require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerOnly,auth,featureAllowed});
 app.post('/api/chat-effects/activate',auth,async(req,res)=>{
   const actor=current(req),effect=String(req.body?.effect||'').trim().toLowerCase();
   const prices={
