@@ -44,7 +44,7 @@ assert.match(server,/viewerRank==="GUARDIAN"\?\["email","location"\]/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/actorRank==="OWNER" \|\| isDeveloperActor/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/isCoowner\?rankOrder\.GUARDIAN/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/ranks\.filter\(r=>rankOrder\[r\]<=ceiling\)/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/\['ELITE','COOWNER','OWNER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
+assert.match(fs.readFileSync("public/app.js","utf8"),/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
 assert.doesNotMatch(fs.readFileSync("public/app.js","utf8"),/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);

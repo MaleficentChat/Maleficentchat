@@ -890,8 +890,33 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 function applyFeatureVisibility(){
+  const root=arguments[0]||document;
   if(!state.user)return;
-  document.querySelectorAll("[data-mc-feature]").forEach(el=>{
+  const scope=root&&typeof root.querySelectorAll==="function"?root:document;
+  const labelRules=[
+    ["staff_application_submit",/staff application/i],["staff_dashboard_access",/staff dashboard/i],
+    ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
+    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],["reels_access",/^reels?$/i],
+    ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
+    ["private_messages",/private messages/i],["shadow_feed_access",/shadow feed/i],
+    ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
+    ["animated_name_stickers",/animated name stickers/i],
+    ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
+    ["message_effects",/message effects/i],["insect_garden",/insect garden/i]
+  ];
+  const candidates=[];
+  if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
+  scope.querySelectorAll("button,a,[role='button'],.quick-user-row,.nav[data-view]").forEach(el=>candidates.push(el));
+  candidates.forEach(el=>{
+    const label=String(el.textContent||el.getAttribute("aria-label")||el.title||"").replace(/\\s+/g," ").trim();
+    if(!label||el.dataset.mcFeature)return;
+    const rule=labelRules.find(([,pattern])=>pattern.test(label));
+    if(rule)el.dataset.mcFeature=rule[0];
+  });
+  const featureNodes=[];
+  if(scope.matches&&scope.matches("[data-mc-feature]"))featureNodes.push(scope);
+  scope.querySelectorAll("[data-mc-feature]").forEach(el=>featureNodes.push(el));
+  featureNodes.forEach(el=>{
     const key=String(el.dataset.mcFeature||"").trim();
     if(!key)return;
     const allowed=canFeature(key);
@@ -910,6 +935,20 @@ function applyFeatureVisibility(){
     mcGetById("modalBody")?.querySelectorAll("#drawerSendPM").forEach(el=>el.remove());
     if(state.dmUserId){closeModal();state.dmUserId=null;}
   }
+}
+
+// Re-apply rank visibility to newly mounted controls, without rescanning chat messages.
+if(!window.__mcFeatureVisibilityObserver&&document.body){
+  const observer=new MutationObserver(records=>{
+    if(!state.user)return;
+    records.forEach(record=>record.addedNodes.forEach(node=>{
+      if(node.nodeType!==1)return;
+      if(node.closest&&node.closest("#messages .msg,#messages .message-actions-menu"))return;
+      applyFeatureVisibility(node);
+    }));
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  window.__mcFeatureVisibilityObserver=observer;
 }
 
 /* ---------------- AUTH ---------------- */
@@ -2999,6 +3038,7 @@ function canAccessStaffTarget(user){
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
+const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","chat_youtube_music","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","insect_garden","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 function canFeature(key){
   if(!state.user) return false;
   // News publishing is always available to Admin and every higher staff rank.
@@ -3015,6 +3055,7 @@ function canFeature(key){
   if(roomOwnedFeature[key])return true;
   if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
   if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
+  if(rankSystem.normalize(state.user.rank)==='MEMBER'&&MC_MEMBER_RESTRICTED_FEATURES.has(String(key||'')))return false;
   const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
   const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
   const grantKey=key==='publish_news'?'news_posting':key;
@@ -4584,7 +4625,7 @@ function messageHTML(message) {
         }
         <div class="msg-actions">
           <div class="message-actions-menu hidden" id="message-menu-${esc(message.id)}" role="menu" aria-label="Message actions">
-            <button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>
+            ${canFeature("reply_messages") && canFeature("quote_messages") ? `<button class="message-menu-item" role="menuitem" onclick="replyMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">↩</span><span><b>Quote</b><small>Reply to this message</small></span></button>` : ""}
             <button class="message-menu-item" role="menuitem" onclick="hideMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">◉</span><span><b>Hide</b><small>Hide from my screen</small></span></button>
             ${canFeature("delete_message") || (String(message.userId) === String(state.user?.id) && canFeature("delete_own_messages"))
               ? `<button class="message-menu-item danger" role="menuitem" onclick="deleteMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">×</span><span><b>Delete</b><small>Remove this message</small></span></button>`
@@ -4593,7 +4634,7 @@ function messageHTML(message) {
               <button class="message-menu-item message-more-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
               <div class="message-more-submenu hidden" id="message-more-${esc(message.id)}" role="menu" aria-label="More message options">
                 ${String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
-                ${message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
+                ${message.text && canFeature("translate_messages") ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
                 ${canFeature("pin_message") ? `<button class="message-menu-item" role="menuitem" onclick="pinMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">⌖</span><span><b>${message.pinned ? "Unpin" : "Pin"}</b></span></button>` : ""}
               </div>
             </div>
@@ -5398,6 +5439,7 @@ function replyMsg(id) {
 // Double-click (desktop) or double-tap (touch) a message bubble to quote it.
 (function enableMessageDoubleTapQuote(){
   let lastTouch = { id: null, time: 0 };
+  if(!canFeature("reply_messages")||!canFeature("quote_messages"))return;
   document.addEventListener("pointerup", event => {
     if(event.pointerType !== "touch") return;
     const target=event.target;
@@ -7015,7 +7057,7 @@ async function openProfileActionDrawer(user,data={}){
     return;
   }
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2>${canFeature("insect_garden") ? '<button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button>' : ""}<button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
