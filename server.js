@@ -4757,6 +4757,9 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
+  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
+  if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
+  if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!hasFeature(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
     if(isUserFeatureBlocked(u,"use_community_bots"))return res.status(403).json({error:"Community bots are disabled for your account by staff."});
@@ -4768,7 +4771,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-    if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+    if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
+   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
     if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
