@@ -1068,6 +1068,7 @@ let activeDMSyncItemSignatures=new Map();
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
+  const cachedSyncCursor=roomMessageSyncCursorRoom===requestedRoom?roomMessageSyncCursor:0;
   const cachedList=mcGetById("messages");
   if(cachedList&&!cachedList.children.length&&restoreRoomMessageCache(requestedRoom)){
     const cached=(state.messages||[]).filter(message=>String(message.roomId)===requestedRoom);
@@ -1107,7 +1108,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     .filter(node=>node?.dataset?.mid)
     .map(node=>[String(node.dataset.mid),node]));
   state.messages=reconciled;
-  roomMessageSyncCursor=Number(data.serverTime||Date.now());
+  roomMessageSyncCursor=cachedSyncCursor||Number(data.serverTime||Date.now());
   roomMessageSyncCursorRoom=requestedRoom;
   persistRoomMessageCache(requestedRoom);
   for(const message of reconciled){
@@ -1140,6 +1141,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   roomMessageSyncItemSignatures=messageSignatures;
   roomMessageSyncSignature=signature;
   if(nearBottom)list.scrollTop=list.scrollHeight;
+  if(cachedSyncCursor)await syncRoomMessageChanges(requestedRoom);
   return true;
 }
 function startRoomMessageBackgroundSync(){
