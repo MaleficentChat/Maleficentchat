@@ -557,16 +557,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
 const FEATURE_GRANT_POLICY_VERSION=13;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
 const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
-const REQUESTED_MODE_RANKS={invisible:["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],dead:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
-function modeRankAllowed(mode,rank){
-  const normalized=rankSystem.normalize(rank);
-  if(normalized==="DEVELOPER")return true;
-  const configured=db.settings?.mode_management?.[mode];
-  const allowed=Array.isArray(configured)?configured:REQUESTED_MODE_RANKS[mode]||[];
-  return allowed.map(x=>rankSystem.normalize(x)).includes(normalized);
-}
-
-
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -593,10 +583,6 @@ function ensureFeatureGrants(){
   for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
     if(!db.settings.command_management[key])db.settings.command_management[key]={name:key,ranks:[...ranks]};
     else if(!Array.isArray(db.settings.command_management[key].ranks))db.settings.command_management[key].ranks=[...ranks];
-  }
-  db.settings.mode_management ||= {};
-  for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
-    if(!Array.isArray(db.settings.mode_management[key]))db.settings.mode_management[key]=[...ranks];
   }
 }
 function featureAllowed(key){
@@ -1712,7 +1698,6 @@ function clientBootstrapSettings(actor){
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
   return {
     feature_grants:settings.feature_grants||{},
-    mode_management:settings.mode_management||{},
     linkFilter:!!settings.linkFilter
   };
 }
@@ -2515,7 +2500,7 @@ app.get(
 
 app.post("/api/me/hide-mode",auth,(req,res)=>{
   const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
-  if(enable&&!modeRankAllowed("ghost",rank))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
+  if(enable&&!featureGrantAllowed(u,"ghost_mode"))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
   u.hideMode=enable;
   if(u.hideMode){u.deadMode=false;u.invisible=false;}
   save();log(u,"HIDE_MODE",u.username,{enabled:u.hideMode});io.emit("presence");
@@ -2523,7 +2508,7 @@ app.post("/api/me/hide-mode",auth,(req,res)=>{
 });
 app.post("/api/me/dead-mode",auth,(req,res)=>{
   const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
-  if(enable&&!modeRankAllowed("dead",rank))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
+  if(enable&&!featureGrantAllowed(u,"dead_mode"))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
   if(enable && !u.deadMode)u.deadModePreviousInvisible=!!u.invisible;
   u.deadMode=enable;
   if(u.deadMode){u.hideMode=false;u.invisible=false;}
@@ -2533,7 +2518,7 @@ app.post("/api/me/dead-mode",auth,(req,res)=>{
 });
 app.post("/api/me/invisible",auth,(req,res)=>{
   const u=current(req),rank=String(current(req)?.rank||"").toUpperCase();
-  if(!!req.body?.enabled&&!modeRankAllowed("invisible",rank))return res.status(403).json({error:"Your rank cannot use Invisible Mode."});
+  if(!!req.body?.enabled&&!featureGrantAllowed(u,"invisible_mode"))return res.status(403).json({error:"Your rank cannot use Invisible Mode."});
   u.invisible=!!req.body?.enabled;
   if(u.invisible){u.hideMode=false;u.deadMode=false;delete u.deadModePreviousInvisible;}
   save();
@@ -3316,7 +3301,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       }
       const clearRanks=Array.isArray(commandSettings.clear?.ranks)?commandSettings.clear.ranks:(REQUESTED_COMMAND_RANKS.clear||RANK_TIERS.admin);
       const clearAllowed=rank==="DEVELOPER"||clearRanks.map(x=>String(x||"").toUpperCase()).includes(rank);
-      const modes=["invisible","dead","ghost"].filter(mode=>modeRankAllowed(mode,rank));
+      const modes=["invisible","dead","ghost"].filter(mode=>featureGrantAllowed(u,mode+"_mode"));
       if(modes.length)visible.push({...descriptions.mode,description:"Open available modes: "+modes.join(", ")+".",name:"mode"});
       visible.push(descriptions.guide);
       return res.json({command:true,guide:true,rank,commands:visible.filter(item=>item.name!=="clear"||clearAllowed)});
@@ -6796,7 +6781,7 @@ app.delete("/api/owner/guide/:rank/:id",auth,coownerOrAbove,(req,res)=>{
 });
 
 app.get("/api/owner/command-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({commands:{...Object.fromEntries(Object.entries(REQUESTED_COMMAND_RANKS).map(([key,ranks])=>[key,{name:db.settings?.command_management?.[key]?.name||key,ranks:db.settings?.command_management?.[key]?.ranks||ranks}])),...(db.settings?.command_management||{})}});});
-app.get("/api/owner/mode-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({modes:{...REQUESTED_MODE_RANKS,...(db.settings?.mode_management||{})}});});
+app.get("/api/owner/mode-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();const grants=db.settings?.feature_grants||{};res.json({modes:{ghost:canonicalRankGrantList(grants.ghost_mode),dead:canonicalRankGrantList(grants.dead_mode),invisible:canonicalRankGrantList(grants.invisible_mode)}});});
 app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.commandManagement!==undefined){
     const incoming=req.body.commandManagement, commands={...(db.settings.command_management||{})}, allowed=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"], valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
@@ -6804,11 +6789,6 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
     const seen=new Set();
     for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
     db.settings.command_management=commands;
-  }
-  if(req.body.modeManagement!==undefined){
-    const incoming=req.body.modeManagement,valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-    if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid mode settings."});
-    const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
   }
 
   if(req.body.auditLogVisibility!==undefined){
