@@ -5710,6 +5710,7 @@ function dmMessageHTML(message, messages, user) {
 
 
 function openDMStickerPicker(peerId){
+ if(!canFeature("emojis_stickers")){toast("Stickers are not available for your rank.");return;}
  modal(stickerPickerMarkup("dmStickerGrid",true));setupStickerPicker("dmStickerGrid",peerId);
 }
 function openRoomVoiceRecorder(roomId){
@@ -5727,6 +5728,7 @@ function openRoomVoiceRecorder(roomId){
 }
 
 function openDMVoiceRecorder(peerId){
+ if(!canFeature("voice_notes")){toast("Voice notes are not available for your rank.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
   modal('<div class="dm-voice-modal"><h2>🎤 Voice message</h2><div id="dmVoiceStatus">Ready to record</div><div id="dmVoiceTimer" class="dm-voice-timer">00:00</div><div id="dmVoiceWave" class="dm-voice-wave" aria-hidden="true">▂ ▄ ▆ ▃ ▇ ▄ ▂ ▅ ▃ ▆ ▂</div><div class="toolbar"><button type="button" class="primary" id="dmVoiceRecord">● Record</button><button type="button" class="mini" id="dmVoiceStop" disabled>■ Stop</button></div><div id="dmVoicePreview" class="dm-voice-preview hidden"></div><div class="toolbar hidden" id="dmVoiceActions"><button type="button" class="mini danger" id="dmVoiceDelete">🗑 Delete</button><button type="button" class="primary" id="dmVoiceSend">📤 Send voice note</button></div></div>');
   const status=mcGetById('dmVoiceStatus'),timer=mcGetById('dmVoiceTimer'),wave=mcGetById('dmVoiceWave'),record=mcGetById('dmVoiceRecord'),stop=mcGetById('dmVoiceStop'),preview=mcGetById('dmVoicePreview'),actions=mcGetById('dmVoiceActions');let stream=null,recorder=null,chunks=[],started=0,interval=null,blob=null,url=null;
