@@ -2664,16 +2664,16 @@ mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfile
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
   if(!list||!form)return;
-  const developer=String(state.user?.username||'').toLowerCase()==='maleficent'||rankSystem.normalize(state.user?.rank)==='DEVELOPER';
+  const canReview=canFeature('suggestions_review'),canSubmit=canFeature('suggestions_submit'),canSetStatus=canFeature('suggestions_set_status');
   try{
     const data=await api('/api/suggestions');
     const items=data.suggestions||[];
     list.innerHTML=items.length?items.map(s=>{
       const status=String(s.status||'Pending');
       const statusClass=status==='Rejected'?'suggestion-status-rejected':status==='Feature added'?'suggestion-status-added':status==='Approved'?'suggestion-status-approved':'suggestion-status-pending';
-      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(developer?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(developer?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+'</article>';
-    }).join(''):'<div class="card"><p class="muted">'+(developer?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
-    form.classList.toggle('hidden',developer);
+      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(canReview?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(canSetStatus?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+'</article>';
+    }).join(''):'<div class="card"><p class="muted">'+(canReview?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
+    form.classList.toggle('hidden',!canSubmit);
     form.onsubmit=async e=>{
       e.preventDefault();
       const category=mcGetById('suggestionCategory')?.value||'',description=(mcGetById('suggestionDescription')?.value||'').trim();
