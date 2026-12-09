@@ -6107,13 +6107,13 @@ app.delete('/api/filter-words/:id',auth,filterWordsManager,async(req,res)=>{
   db.bannedWords=rows.map(x=>x.word); save(); res.json({ok:true,words:db.bannedWords});
 });
 
-// Doodle Studio — each member can save and manage their own drawings.
-app.get('/api/doodles',auth,async(req,res)=>{
+// Doodle Studio — every saved-drawing operation uses the same central grant.
+app.get('/api/doodles',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const {rows}=await pool.query('SELECT id,title,created_at FROM doodles WHERE user_id=$1 ORDER BY created_at DESC LIMIT 40',[Number(u.id)]);
   res.json({doodles:rows.map(row=>({...row,id:String(row.id),createdAt:row.created_at}))});
 });
-app.get('/api/doodles/:id/image',auth,async(req,res)=>{
+app.get('/api/doodles/:id/image',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const {rows}=await pool.query('SELECT image_data,title FROM doodles WHERE id=$1 AND user_id=$2',[req.params.id,Number(u.id)]);
   if(!rows.length)return res.status(404).json({error:'Doodle not found.'});
@@ -6129,7 +6129,7 @@ app.post('/api/doodles',auth,featureAllowed('doodle_studio_save'),async(req,res)
   const {rows}=await pool.query('INSERT INTO doodles(user_id,title,image_data) VALUES($1,$2,$3) RETURNING id,title,created_at',[Number(u.id),title,image]);
   res.status(201).json({doodle:{...rows[0],id:String(rows[0].id),createdAt:rows[0].created_at}});
 });
-app.delete('/api/doodles/:id',auth,async(req,res)=>{
+app.delete('/api/doodles/:id',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const result=await pool.query('DELETE FROM doodles WHERE id=$1 AND user_id=$2 RETURNING id',[req.params.id,Number(u.id)]);
   if(!result.rowCount)return res.status(404).json({error:'Doodle not found or it does not belong to you.'});
