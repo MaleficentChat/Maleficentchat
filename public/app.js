@@ -1249,9 +1249,19 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
         if(!syncHistory){resolve(true);return;}
         const roomId=String(state.currentRoom);
         try{
+          if(roomMessageSyncCursorRoom===roomId&&roomMessageSyncCursor){
+            await syncRoomMessageChanges(roomId);
+            resolve(true);
+            return;
+          }
           const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit=30");
           if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
           state.messages=Array.isArray(data.messages)?data.messages:[];
+          restoreRoomMessageCache(roomId);
+          state.messages=(state.messages||[]).sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+          roomMessageSyncCursor=Number(data.serverTime||Date.now());
+          roomMessageSyncCursorRoom=roomId;
+          persistRoomMessageCache(roomId);
           roomHistoryCursor=data.nextCursor||null;
           roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
           const list=mcGetById("messages");
@@ -1318,7 +1328,6 @@ async function start() {
     const connectedSocket=state.socket;
     authenticateSocketAndJoinRoom(connectedSocket,true).then(ok=>{
       if(!ok||connectedSocket!==state.socket||!connectedSocket.connected)return;
-      if(state.currentRoom)syncRoomMessageChanges(String(state.currentRoom)).catch(error=>console.warn("Room-message reconnect recovery failed:",error?.message||error));
       if(state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Private-message reconnect recovery failed:",error?.message||error));
       loadDMList().catch(error=>console.warn("Post-reconnect inbox sync failed:",error?.message||error));
       refreshTopDMUnreadBadge();
@@ -1328,7 +1337,6 @@ async function start() {
   // If it is already connected here, perform the same authentication/join recovery explicitly.
   if(state.socket.connected){
     authenticateSocketAndJoinRoom(state.socket,true).then(ok=>{
-      if(ok&&state.currentRoom)syncRoomMessageChanges(String(state.currentRoom)).catch(error=>console.warn("Initial room-message recovery failed:",error?.message||error));
       if(ok&&state.dmUserId)refreshActiveDMMessageList(String(state.dmUserId)).catch(error=>console.warn("Initial private-message recovery failed:",error?.message||error));
     }).catch(error=>console.warn("Initial socket recovery failed:",error?.message||error));
   }
