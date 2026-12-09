@@ -3939,7 +3939,7 @@ app.delete(
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
       if(!room)return res.status(404).json({error:"Room not found"});
       if(!requirePrivateRoomAccess(req,res,room,u))return;
-      const roomDeleteEnabled=Array.isArray(db.settings?.feature_grants?.room_delete_messages)&&db.settings.feature_grants.room_delete_messages.length>0;
+      const roomDeleteEnabled=featureGrantAllowed(u,"room_delete_messages");
       const roomStaffCanDelete=roomDeleteEnabled&&roomRoleCan(room.id,u.id,"delete_messages");
       const ownMessage=String(m.userId)===String(u.id);
       if(ownMessage&&!featureGrantAllowed(u,"delete_own_messages"))return res.status(403).json({error:"Your account does not have permission to delete its own messages."});
@@ -4110,7 +4110,7 @@ app.post(
     const room=db.rooms.find(r=>String(r.id)===String(req.params.id));
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
-    const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&Array.isArray(db.settings?.feature_grants?.room_clear_own)&&db.settings.feature_grants.room_clear_own.length>0;
+    const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&featureGrantAllowed(u,"room_clear_own");
     if(!commandAllowed(u,"clear")&&!roomOwnerCanClear){
       return res.status(403).json({
         error:`The /clear command requires ${commandSettings().clear.replace(/_/g," ")} or higher.`
@@ -5997,7 +5997,7 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       const actorRankNow=rankSystem.normalize(actor.rank);
       if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
 
-      if(!ownerPower&&!hasFeature(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
+      if(!ownerPower&&!featureGrantAllowed(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
       const assignableRanks=Array.isArray(db.settings?.staff_application_grant_ranks)?db.settings.staff_application_grant_ranks:["MOD"];
       const coownerPower=actorRankNow==="COOWNER";
       const elitePower=actorRankNow==="ELITE";
@@ -7612,7 +7612,7 @@ app.post('/api/news/:id/reaction',auth,(req,res)=>{
 app.patch('/api/news/:id',auth,(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
-  if(String(n.authorId)!==String(u.id)&&!hasFeature(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
+  if(String(n.authorId)!==String(u.id)&&!featureGrantAllowed(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
   const body=cleanText(req.body.body||'').trim().slice(0,3000);
   if(!body)return res.status(400).json({error:'News post cannot be empty.'});
   n.body=body;
@@ -7624,7 +7624,7 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasFeature(u,"delete_news")) return res.status(403).json({error:`Delete news requires ${featureRank("delete_news")} or higher.`});
+    if(!featureGrantAllowed(u,"delete_news")) return res.status(403).json({error:"Your rank or individual feature grant does not allow deleting News posts."});
     db.news??=[];
     const index=db.news.findIndex(n=>n.id===req.params.id);
     if(index<0) return res.status(404).json({error:"News item not found"});
