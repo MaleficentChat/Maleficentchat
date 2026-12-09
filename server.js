@@ -6791,8 +6791,8 @@ function featureGrantAllowed(u,key){
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
-app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
-app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
+app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
+app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide feature grants."});
