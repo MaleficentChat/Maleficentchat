@@ -573,6 +573,11 @@ function ensureFeatureGrants(){
         }
       }
     }
+    // Guardian is a first-class staff rank and inherits the existing Mod+ dashboard grant.
+    const dashboardRanks=db.settings.feature_grants.staff_dashboard_access;
+    if(Array.isArray(dashboardRanks)&&dashboardRanks.includes("MOD")&&!dashboardRanks.includes("GUARDIAN")){
+      dashboardRanks.push("GUARDIAN");
+    }
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     db.settings.command_management ||= {};
     for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
