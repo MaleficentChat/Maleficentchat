@@ -62,6 +62,7 @@ async function initDB() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_token_version INTEGER NOT NULL DEFAULT 0;
 
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value JSONB);
+    DROP TABLE IF EXISTS feature_grants;
     CREATE TABLE IF NOT EXISTS stored_media(
       media_key TEXT PRIMARY KEY,
       mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
