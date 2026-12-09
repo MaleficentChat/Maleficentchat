@@ -889,9 +889,33 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 
-function applyFeatureVisibility(){
+function applyFeatureVisibility(root=document){
   if(!state.user)return;
-  document.querySelectorAll("[data-mc-feature]").forEach(el=>{
+  const scope=root&&typeof root.querySelectorAll==="function"?root:document;
+  const labelRules=[
+    ["staff_application_submit",/staff application/i],["staff_dashboard_access",/staff dashboard/i],
+    ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
+    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],["reels_access",/^reels?$/i],
+    ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
+    ["private_messages",/private messages/i],["shadow_feed_access",/shadow feed/i],
+    ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
+    ["animated_name_stickers",/animated name stickers/i],
+    ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
+    ["message_effects",/message effects/i],["insect_garden",/insect garden/i]
+  ];
+  const candidates=[];
+  if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
+  scope.querySelectorAll("button,a,[role='button'],.quick-user-row,.nav[data-view]").forEach(el=>candidates.push(el));
+  candidates.forEach(el=>{
+    const label=String(el.textContent||el.getAttribute("aria-label")||el.title||"").replace(/\\s+/g," ").trim();
+    if(!label||el.dataset.mcFeature)return;
+    const rule=labelRules.find(([,pattern])=>pattern.test(label));
+    if(rule)el.dataset.mcFeature=rule[0];
+  });
+  const featureNodes=[];
+  if(scope.matches&&scope.matches("[data-mc-feature]"))featureNodes.push(scope);
+  scope.querySelectorAll("[data-mc-feature]").forEach(el=>featureNodes.push(el));
+  featureNodes.forEach(el=>{
     const key=String(el.dataset.mcFeature||"").trim();
     if(!key)return;
     const allowed=canFeature(key);
@@ -910,6 +934,20 @@ function applyFeatureVisibility(){
     mcGetById("modalBody")?.querySelectorAll("#drawerSendPM").forEach(el=>el.remove());
     if(state.dmUserId){closeModal();state.dmUserId=null;}
   }
+}
+
+// Re-apply rank visibility to newly mounted controls, without rescanning chat messages.
+if(!window.__mcFeatureVisibilityObserver&&document.body){
+  const observer=new MutationObserver(records=>{
+    if(!state.user)return;
+    records.forEach(record=>record.addedNodes.forEach(node=>{
+      if(node.nodeType!==1)return;
+      if(node.closest&&node.closest("#messages .msg,#messages .message-actions-menu"))return;
+      applyFeatureVisibility(node);
+    }));
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  window.__mcFeatureVisibilityObserver=observer;
 }
 
 /* ---------------- AUTH ---------------- */
