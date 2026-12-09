@@ -1009,7 +1009,10 @@ function persistRoomMessageCache(roomId=state.currentRoom){
   const id=String(roomId||"");
   if(!id||!Array.isArray(state.messages))return;
   const messages=state.messages.filter(message=>String(message.roomId)===id).slice(-300);
-  try{safeStorage.setItem("mc_room_messages_v1:"+id,JSON.stringify(messages));}catch{}
+  try{
+    safeStorage.setItem("mc_room_messages_v1:"+id,JSON.stringify(messages));
+    if(roomMessageSyncCursorRoom===id&&roomMessageSyncCursor)safeStorage.setItem("mc_room_messages_cursor_v1:"+id,String(roomMessageSyncCursor));
+  }catch{}
 }
 function restoreRoomMessageCache(roomId){
   const id=String(roomId||"");
@@ -1020,6 +1023,8 @@ function restoreRoomMessageCache(roomId){
     const live=new Map((state.messages||[]).filter(m=>String(m.roomId)===id).map(m=>[String(m.id),m]));
     for(const message of cached)if(!live.has(String(message.id)))live.set(String(message.id),message);
     state.messages=[...live.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
+    const savedCursor=Number(safeStorage.getItem("mc_room_messages_cursor_v1:"+id)||0);
+    if(savedCursor>0){roomMessageSyncCursor=savedCursor;roomMessageSyncCursorRoom=id;}
     return true;
   }catch{return false;}
 }
@@ -1259,13 +1264,16 @@ async function authenticateSocketAndJoinRoom(socket=state.socket, syncHistory=tr
           state.messages=Array.isArray(data.messages)?data.messages:[];
           restoreRoomMessageCache(roomId);
           state.messages=(state.messages||[]).sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-          roomMessageSyncCursor=Number(data.serverTime||Date.now());
-          roomMessageSyncCursorRoom=roomId;
+          if(roomMessageSyncCursorRoom!==roomId||!roomMessageSyncCursor){
+            roomMessageSyncCursor=Number(data.serverTime||Date.now());
+            roomMessageSyncCursorRoom=roomId;
+          }
           persistRoomMessageCache(roomId);
           roomHistoryCursor=data.nextCursor||null;
           roomHistoryHasMore=!!data.hasMore&&!!roomHistoryCursor;
           const list=mcGetById("messages");
           if(list){list.innerHTML=state.messages.map(messageHTML).join("");setupRoomHistoryPaging();list.scrollTop=list.scrollHeight;}
+          if(Number(safeStorage.getItem("mc_room_messages_cursor_v1:"+roomId)||0)>0)await syncRoomMessageChanges(roomId);
         }catch(error){
           console.warn("Room message resync failed:",error?.message||error);
         }
@@ -8893,6 +8901,8 @@ async function clearRoom() {
       }
     );
     state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
+    safeStorage.removeItem("mc_room_messages_v1:"+String(state.currentRoom));
+    safeStorage.removeItem("mc_room_messages_cursor_v1:"+String(state.currentRoom));
     mcGetById("messages").innerHTML="";
     closeModal();
     toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
