@@ -1962,7 +1962,7 @@ function updateNav() {
   const managementLabel=mcGetById("managementSpaceNavLabel");
   if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
   const reportButton=mcGetById("topFlag");
-  if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports")&&!canFeature("view_staff_dashboard"));
+  if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
   document
     .querySelectorAll(".owner-only")
@@ -8214,6 +8214,7 @@ async function toggleReportDropdown(refresh=false){
   try{
     const d=await api("/api/staff/dashboard");
     const allReports=d.reports||[];
+    const canAssignReports=canFeature("report_assign"),canResolveReports=canFeature("report_resolve"),canModerateReportedUsers=canFeature("moderate_user"),canViewMessageEvidence=canFeature("manage_reports"),canViewDmEvidence=canFeature("manage_dm_reports");
     const openCount=allReports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
     const renderReports=(query="",status="OPEN")=>{
       const q=String(query||"").trim().toLowerCase();
@@ -8226,7 +8227,7 @@ async function toggleReportDropdown(refresh=false){
       }).slice(0,100);
       const rows=filtered.map(r=>{
         const snap=r.messageSnapshot||{};
-        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button><button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>${st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}</div></article>`;}
+        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId&&canModerateReportedUsers?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}${canViewMessageEvidence?`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`:""}${canAssignReports?`<button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>`:""}${canResolveReports&&st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}</div></article>`;}
 
         const who=r.reportedUserUsername||snap.username||"Unknown";
         const category=r.category||(r.conversationUserId?"Private message":r.messageId?"Message":"Profile");
@@ -8237,11 +8238,11 @@ async function toggleReportDropdown(refresh=false){
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
           ${r.conversationUserId?'<small class="report-evidence-hint"></small>':""}</div>
           <div class="toolbar report-manager-actions">
-          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`}
-          ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
-          <button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>
+          ${r.conversationUserId?(canViewDmEvidence?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:""):(canViewMessageEvidence?`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`:"")}
+          ${r.reportedUserId&&canModerateReportedUsers?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
+          ${canAssignReports?`<button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>`:""}
           
-          ${st!=="RESOLVED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
+          ${canResolveReports&&st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
           </div></article>`;
       }).join("");
       const list=box.querySelector("#reportManagerList");
