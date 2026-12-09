@@ -96,6 +96,7 @@ dmReplyText: null,
   view: "home",
 
   featureGrants: {},
+  userFeatureBlocks: {},
   modeManagement: {},
   roomListMode: "all",
   showHiddenRoomsOnly: false,
@@ -960,12 +961,14 @@ mcGetById("authForm").onsubmit = async e => {
     state.user = result.user;
 
     state.featureGrants = {};
+    state.userFeatureBlocks = {};
     state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
 
       state.featureGrants = boot.settings?.feature_grants || {};
+      state.userFeatureBlocks = boot.settings?.user_feature_blocks || {};
       state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
@@ -1938,6 +1941,7 @@ async function bootstrap() {
     state.user=data.user;
 
     state.featureGrants=data.settings?.feature_grants||{};
+    state.userFeatureBlocks=data.settings?.user_feature_blocks||{};
     state.modeManagement=data.settings?.mode_management||{};
     state.userPermissions=data.userPermissions||{};
     applyFeatureVisibility();
@@ -2404,6 +2408,7 @@ async function renderView() {
 
           state.userPermissions = fresh.userPermissions || state.userPermissions || {};
           state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
+          state.userFeatureBlocks = fresh.settings?.user_feature_blocks || state.userFeatureBlocks || {};
           applyFeatureVisibility();
         }
       } catch (error) {
@@ -2880,6 +2885,9 @@ function canAccessStaffTarget(user){
 }
 function canFeature(key){
   if(!state.user) return false;
+  const blockAliases={publish_news:'news_posting',create_room:'create_rooms',youtube:'use_youtube',chat_upload:'chat_file_upload'};
+  const blockKey=blockAliases[String(key||'').toLowerCase()]||String(key||'').toLowerCase();
+  if(state.userFeatureBlocks?.[blockKey])return false;
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const hasRoomRankGrant=key=>Array.isArray(state.featureGrants?.[key])&&state.featureGrants[key].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
   const roomOwnedFeature={
@@ -2973,12 +2981,14 @@ mcGetById("authForm").onsubmit = async e => {
     state.user = result.user;
 
     state.featureGrants = {};
+    state.userFeatureBlocks = {};
     state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
 
       state.featureGrants = boot.settings?.feature_grants || {};
+      state.userFeatureBlocks = boot.settings?.user_feature_blocks || {};
       state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
