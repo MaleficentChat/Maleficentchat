@@ -8065,6 +8065,7 @@ app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
 });
 app.post('/api/users/me/profile-photos',auth,upload.single('file'),async(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_showcase")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile photo gallery has not been granted to your rank."});}
   if(!req.file)return res.status(400).json({error:'Choose a photo to upload.'});
   if(!String(req.file.mimetype||"").startsWith("image/")){await discardUploadedMedia(req.file);return res.status(415).json({error:"Profile gallery uploads must be images."});}
   const ext=path.extname(String(req.file.originalname||'')).toLowerCase();
@@ -8089,6 +8090,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
   if(!target)return res.status(404).json({error:'User not found.'});
   const self=String(actor.id)===String(target.id);
   const staffCanRemove=featureGrantAllowed(actor,'manage_profile_photos')&&canAccessStaffTarget(actor,target);
+  if(self&&!featureGrantAllowed(actor,'profile_showcase'))return res.status(403).json({error:'Profile photo gallery has not been granted to your rank.'});
   if(!self&&!staffCanRemove)return res.status(403).json({error:'You cannot remove photos from this profile.'});
   target.profilePhotos=Array.isArray(target.profilePhotos)?target.profilePhotos:[];
   const index=target.profilePhotos.findIndex(p=>String(p.id)===String(req.params.photoId));
