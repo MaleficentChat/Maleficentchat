@@ -251,34 +251,6 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
     CREATE INDEX IF NOT EXISTS mc_moment_views_user_idx ON mc_moment_views(user_id,viewed_at DESC);
 
 
-    CREATE TABLE IF NOT EXISTS wall_posts(
-      id SERIAL PRIMARY KEY,
-      user_id INT REFERENCES users(id),
-      content TEXT,
-      media_url TEXT,
-      status TEXT DEFAULT 'approved',
-      likes INT DEFAULT 0,
-      created_at TIMESTAMP DEFAULT NOW()
-    );
-    -- Shadow Feed fields and saves are additive; existing posts remain visible.
-    ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
-    ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT false;
-    CREATE TABLE IF NOT EXISTS wall_post_reactions(
-      post_id BIGINT NOT NULL,
-      user_id BIGINT NOT NULL,
-      emoji TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(post_id,user_id,emoji)
-    );
-CREATE INDEX IF NOT EXISTS wall_post_reactions_post_emoji_idx ON wall_post_reactions(post_id,emoji);
-    CREATE TABLE IF NOT EXISTS wall_post_saves(
-      post_id BIGINT NOT NULL REFERENCES wall_posts(id) ON DELETE CASCADE,
-      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(post_id,user_id)
-    );
-    CREATE INDEX IF NOT EXISTS wall_posts_feed_idx ON wall_posts(status,featured DESC,created_at DESC);
-    CREATE INDEX IF NOT EXISTS wall_post_saves_user_created_idx ON wall_post_saves(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS doodles(
       id BIGSERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -313,14 +285,6 @@ CREATE INDEX IF NOT EXISTS wall_post_reactions_post_emoji_idx ON wall_post_react
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS notifications_user_unread_created_idx ON notifications(user_id,is_read,created_at DESC);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
-    CREATE TABLE IF NOT EXISTS wall_comments(
-      id SERIAL PRIMARY KEY,
-      post_id INT REFERENCES wall_posts(id) ON DELETE CASCADE,
-      user_id INT REFERENCES users(id) ON DELETE CASCADE,
-      content TEXT,
-      created_at TIMESTAMP DEFAULT NOW()
-    );
-CREATE INDEX IF NOT EXISTS wall_comments_post_created_idx ON wall_comments(post_id,created_at ASC);
     CREATE TABLE IF NOT EXISTS gold_ledger(
       id BIGSERIAL PRIMARY KEY,
       user_id INT REFERENCES users(id) ON DELETE CASCADE,
