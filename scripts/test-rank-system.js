@@ -85,6 +85,11 @@ for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
 }
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
 assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
+assert.match(server,/if\(!featureGrantAllowed\(u,"block_users"\)\)/,"block and unblock endpoints must enforce the central block grant");
+assert.match(server,/if\(!featureGrantAllowed\(u,"friend_requests"\)\)/,"friend request endpoints must enforce the central request grant");
+assert.match(server,/if\(!featureGrantAllowed\(u,"manage_friends"\)/,"friend-management endpoints must enforce the central management grant");
+assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
+assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);
 assert.match(html,/id="chatGifBtn" data-mc-feature="gif_sending"/);
