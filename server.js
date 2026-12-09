@@ -3395,6 +3395,7 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
 
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
+  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
   if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
@@ -4852,7 +4853,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
+   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
