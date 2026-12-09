@@ -55,6 +55,16 @@ assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
 assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibility must be applied");
+const visibilityStart=client.indexOf("function applyFeatureVisibility(){");
+const visibilityEnd=client.indexOf("\\nfunction ",visibilityStart+10);
+const visibility=client.slice(visibilityStart,visibilityEnd>visibilityStart?visibilityEnd:visibilityStart+5000);
+assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(canFeature\)/,"multi-feature controls must require every configured grant");
+assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/,"media upload UI must require both media and file-upload grants");
+assert.match(html,/id="roomVoiceBtn" data-mc-feature="voice_note,chat_file_upload"/,"voice-note UI must require both voice and file-upload grants");
+for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
+  const attrs=tag.match(/\\bdata-mc-feature=/g)||[];
+  assert.equal(attrs.length,1,"each feature-controlled HTML element must have exactly one data-mc-feature attribute");
+}
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
 assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
