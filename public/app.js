@@ -1250,9 +1250,15 @@ async function loadOlderRoomMessages(){
   cursor.loading=true;
   const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
   try{
-    const data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
+    let page=await mcReadCachedOlderRoomMessages(roomId,cursor.oldestId,CHAT_HISTORY_PAGE_SIZE);
+    let fromNetwork=false,data=null;
+    if(!page.length){
+      data=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
+      if(String(state.currentRoom)!==roomId||mcGetById("messages")!==list)return false;
+      page=Array.isArray(data.messages)?data.messages:[];
+      fromNetwork=true;
+    }
     if(String(state.currentRoom)!==roomId||mcGetById("messages")!==list)return false;
-    const page=Array.isArray(data.messages)?data.messages:[];
     const known=new Set((state.messages||[]).map(message=>String(message.id)));
     const older=page.filter(message=>!known.has(String(message.id)));
     if(older.length){
@@ -1261,8 +1267,11 @@ async function loadOlderRoomMessages(){
       list.insertAdjacentHTML("afterbegin",older.map(messageHTML).join(""));
       requestAnimationFrame(()=>{if(mcGetById("messages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
     }
-    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
-    cursor.hasMore=!!data.hasMore;
+    if(page.length){
+      cursor.oldestId=fromNetwork?(data.nextCursor||page[0].id||cursor.oldestId):page[0].id||cursor.oldestId;
+      if(fromNetwork)cursor.hasMore=!!data.hasMore;
+      await mcSaveRoomHistory(roomId,fromNetwork?page:[],{oldestId:cursor.oldestId,hasMore:cursor.hasMore},[],fromNetwork);
+    }
     return older.length>0;
   }catch(error){
     console.warn("Could not load older room messages:",error?.message||error);
@@ -1614,6 +1623,7 @@ async function start() {
       const messageId=String(message.id||"");
       const alreadyRendered=messageId&&roomMessageIdSetRoom===String(state.currentRoom)&&roomMessageIdSet.has(messageId);
       appendMessage(message);
+      mcPersistRoomMessage(message).catch(()=>{});
       if(!alreadyRendered&&document.hidden&&String(message.userId||"")!==String(state.user?.id))showSiteNotification(message.displayName||message.username||"New message",String(message.text||"New room message").slice(0,180),"rooms");
     }
   });
@@ -1623,17 +1633,20 @@ async function start() {
     // Normalize before comparing so Aurora/system notices are not silently dropped.
     if(!notice?.roomId || String(notice.roomId)===String(state.currentRoom)) {
       appendMessage({...notice,system:true});
+      if(notice.roomId)mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
     }
   });
 
   state.socket.on("message:update", message => {
     if(message?.deleted){
+      if(message.roomId)mcSaveRoomHistory(message.roomId,[],{},[message.id]).catch(()=>{});
       state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
       roomMessageIdSet.delete(String(message.id));
       const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
       if(element)element.remove();
       return;
     }
+    if(message?.roomId)mcPersistRoomMessage(message).catch(()=>{});
     const index=(state.messages||[]).findIndex(item=>String(item.id)===String(message.id));
     if(index>=0)state.messages[index]={...state.messages[index],...message};
     const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
@@ -1641,6 +1654,7 @@ async function start() {
   });
 
   state.socket.on("message:delete", data => {
+    if(state.currentRoom)mcSaveRoomHistory(state.currentRoom,[],{},[data.id]).catch(()=>{});
     state.messages=(state.messages||[]).filter(message=>String(message.id)!==String(data.id));
     roomMessageIdSet.delete(String(data.id));
     const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(data.id))}"]`);
@@ -1659,6 +1673,7 @@ async function start() {
   });
   state.socket.on("room:clear", () => {
     if (state.currentRoom) {
+      mcClearRoomHistory(state.currentRoom).catch(()=>{});
       state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
       roomHistoryState={roomId:String(state.currentRoom),oldestId:"",hasMore:false,loading:false};
       roomMessageSyncSignature="";
@@ -1668,7 +1683,7 @@ async function start() {
       toast("Room cleared by staff.");
     }
   });
-  state.socket.on("site:messages-cleared",()=>{state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+  state.socket.on("site:messages-cleared",()=>{if(state.currentRoom)mcClearRoomHistory(state.currentRoom).catch(()=>{});state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
   state.socket.on("typing", data => {
     if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
@@ -3919,15 +3934,28 @@ async function performRoomJoin(id, options = {}) {
       authenticateSocketAndJoinRoom(roomSocket,false).then(ok=>{if(!ok)console.warn("Room socket subscription was not confirmed; reconnect recovery will retry.");}).catch(error=>console.warn("Room socket join failed:",error?.message||error));
     }
 
-    const data=await api(`/api/rooms/${encodeURIComponent(id)}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
+    const cachedHistory=await mcReadRoomHistory(id,CHAT_HISTORY_PAGE_SIZE);
     if(String(state.currentRoom)!==id)return false;
-    state.messages=data.messages||[];
-    resetRoomMessageIdSet(id,state.messages);
-    roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
-    roomMessageSyncSignature="";
-    roomMessageSyncItemSignatures=new Map();
-    mcGetById("messages").innerHTML=state.messages.map(messageHTML).join("");
-    mcGetById("messages").scrollTop=mcGetById("messages").scrollHeight;
+    if(cachedHistory.messages.length){
+      state.messages=cachedHistory.messages;
+      resetRoomMessageIdSet(id,state.messages);
+      roomHistoryState={
+        roomId:id,
+        oldestId:cachedHistory.meta?.oldestId||state.messages[0]?.id||"",
+        hasMore:cachedHistory.meta?.hasMore!==undefined?!!cachedHistory.meta.hasMore:false,
+        loading:false
+      };
+      roomMessageSyncSignature="";
+      roomMessageSyncItemSignatures=new Map();
+      mcGetById("messages").innerHTML=state.messages.map(messageHTML).join("");
+      mcGetById("messages").scrollTop=mcGetById("messages").scrollHeight;
+    }
+    try{
+      await refreshRoomMessageList(id);
+    }catch(syncError){
+      if(!cachedHistory.messages.length)throw syncError;
+      console.warn("Using saved room history while network sync retries:",syncError?.message||syncError);
+    }
     void staffTask;
     void announcementTask;
     if(isOnlinePanelActive())renderOnline();
