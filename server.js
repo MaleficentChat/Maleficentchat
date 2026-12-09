@@ -4056,8 +4056,8 @@ app.post(
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
     const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&featureGrantAllowed(u,"room_clear_own");
-    if(!featureGrantAllowed(u,"command_clear")&&!roomOwnerCanClear){
-      return res.status(403).json({error:"The /clear command has not been granted to your rank."});
+    if(!featureGrantAllowed(u,"command_clear")&&!featureGrantAllowed(u,"clear_room")&&!roomOwnerCanClear){
+      return res.status(403).json({error:"Room clearing has not been granted to your rank."});
     }
 
     // Save an evidence snapshot in the same transaction before deleting visible room history.
