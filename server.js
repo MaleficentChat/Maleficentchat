@@ -2422,7 +2422,7 @@ app.delete("/api/staff/users/:id",auth,async(req,res)=>{
     const target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:"User not found."});
   if(!canAccessStaffTarget(actor,target)){
-    return res.status(403).json({error:"You may only delete accounts ranked below you. The permanent owner and Developer are protected."});
+    return res.status(403).json({error:"You cannot delete your own account or the protected Developer/owner account."});
   }
   const confirmUsername=String(req.body?.confirmUsername||"").trim();
   if(confirmUsername!==String(target.username||"")){
@@ -2833,7 +2833,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
   const targetGlobalRank=rankSystem.normalize(target.rank);
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
-  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change room ranks for an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
+  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"The protected Developer/owner account cannot be assigned a room rank."});
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
   if(role==="USER")delete settings.room_staff[key][String(target.id)];else settings.room_staff[key][String(target.id)]=role;
   save();log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",role});
@@ -2848,7 +2848,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   if(target.id===actor.id)return res.status(400).json({error:"You cannot moderate yourself."});
   const targetGlobalRank=rankSystem.normalize(target.rank||"MEMBER");
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
-  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot moderate an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
+  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"The protected Developer/owner account cannot be moderated in this room."});
   if(roomRoleLevel(roomRole(room.id,target.id))>=level&&!global)return res.status(403).json({error:"You cannot moderate someone with an equal or higher room rank."});
   const settings=roomStaffStore(),key=String(room.id),targetId=String(target.id);
   const roomModerationEnabled=featureGrantAllowed(actor,"room_moderate");
@@ -5108,7 +5108,7 @@ app.post(
     }
     if(!canAccessStaffTarget(actor,target)){
       return res.status(403).json({
-        error:"You cannot moderate yourself or an equal/higher-ranked staff account."
+        error:"You cannot moderate yourself or the protected Developer/owner account."
       });
     }
 
@@ -5263,7 +5263,7 @@ app.get("/api/users/:id/action-history",auth,(req,res)=>{
   if(!featureGrantAllowed(u,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You can only view staff history for users ranked below you."});
+  if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You cannot view your own history or the protected Developer/owner account's history."});
   const history=db.moderationHistory.filter(x=>x.target===target.id).map(x=>({
     ...x, actorUsername:x.actor==="SYSTEM"?"SYSTEM":(findUser(x.actor)?.username||x.actor)
   })).sort((a,b)=>b.time-a.time);
@@ -5275,7 +5275,7 @@ app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
   if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
   const before=db.moderationHistory.length;
   db.moderationHistory=db.moderationHistory.filter(x=>!(String(x.target)===String(target.id)&&String(x.id)===String(req.params.actionId)));
   if(db.moderationHistory.length===before) return res.status(404).json({error:"History action not found"});
@@ -5289,7 +5289,7 @@ app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
   const before=db.moderationHistory.length;
   db.moderationHistory=db.moderationHistory.filter(x=>String(x.target)!==String(target.id));
   const removed=before-db.moderationHistory.length;
@@ -6849,7 +6849,7 @@ function accountModificationAccess(req,res,next){
   if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Account modifications have not been granted to your rank.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own profile settings for your account.'});
   if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent Developer account is protected.'});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You may only modify accounts ranked below you. The permanent owner and Developer are protected.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify your own account or the protected Developer/owner account.'});
   req.profileActor=actor;req.profileTarget=target;next();
 }
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
@@ -6911,7 +6911,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   if(!target) return res.status(404).json({error:'User not found'});
   if(!featureGrantAllowed(actor,'manage_staff_accounts')) return res.status(403).json({error:'Staff account management has not been granted to your rank.'});
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
-  if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You may only manage accounts ranked below you. The permanent owner and Developer are protected.'});
+  if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You cannot manage your own account or the protected Developer/owner account.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
@@ -8046,9 +8046,7 @@ app.put('/api/profile',auth,(req,res)=>{
 });
 
 
-// Profile photo gallery: members manage their own uploads; staff can only remove photos
-// from accounts strictly below their rank. The existing user record stores the gallery.
-// Staff-only wallet peek: only MOD+ may view accounts strictly below their rank.
+// Profile photo gallery and wallet inspection use their own feature grants and protected-target safeguards.
 app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
