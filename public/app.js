@@ -1,41 +1,5 @@
 const mcGetById = id => document.getElementById(id);
 
-// Explicit handlers for the personal status control. Keeping the click action
-// on the control itself avoids the People-card click delegate swallowing taps.
-function toggleMyStatusMenu(event){
-  event?.preventDefault?.(); event?.stopPropagation?.();
-  const button=event?.currentTarget||event?.target?.closest?.(".my-status-toggle");
-  const card=button?.closest(".online-user"),menu=card?.querySelector(".my-status-options");
-  if(!button||!menu)return;
-  const opening=menu.classList.contains("hidden");
-  menu.classList.toggle("hidden",!opening);
-  button.setAttribute("aria-expanded",opening?"true":"false");
-}
-async function chooseMyStatus(status,event){
-  event?.preventDefault?.(); event?.stopPropagation?.();
-  const option=event?.currentTarget||event?.target?.closest?.("[data-status]");
-  const card=option?.closest(".online-user"),menu=card?.querySelector(".my-status-options"),button=card?.querySelector(".my-status-toggle");
-  if(!option||!menu||!button||option.disabled)return;
-  option.disabled=true;
-  try{
-    const result=await api("/api/me/status",{method:"POST",body:JSON.stringify({status:String(status||option.dataset.status||"")})});
-    state.user.customStatus=result.status||status||option.dataset.status;
-    menu.classList.add("hidden");button.setAttribute("aria-expanded","false");
-    const glyph=button.querySelector("#myStatusGlyph"),label=button.querySelector("#myStatusLabel");
-    if(glyph)glyph.textContent=statusEmoji(state.user.customStatus);
-    if(label)label.textContent=state.user.customStatus;
-    toast("Status updated.");await renderOnline(onlinePanelTab);
-  }catch(error){option.disabled=false;toast(error?.message||"Could not update status.");}
-}
-document.addEventListener("click",event=>{
-  const target=event.target instanceof Element?event.target:event.target?.parentElement;
-  if(!target)return;
-  if(!target.closest(".my-status-toggle,.my-status-options")){
-    document.querySelectorAll(".my-status-options:not(.hidden)").forEach(menu=>menu.classList.add("hidden"));
-    document.querySelectorAll(".my-status-toggle[aria-expanded='true']").forEach(button=>button.setAttribute("aria-expanded","false"));
-  }
-},false);
-
 // Message action panel: open by tapping the message itself (or its top ⋯),
 // and close it when tapping anywhere outside the message or panel.
 document.addEventListener("click", event => {
@@ -4016,10 +3980,6 @@ function joinRoom(id,options={}){
 let onlinePanelTab="users";
 let onlinePanelCache=[];
 
-function statusEmoji(status){
-  const icons={"Online":"🟢","Available":"🟢","Away":"🕒","Busy":"⛔","Do Not Disturb":"⛔","Working":"⚙️","Happy":"😊","Sad":"😔","Angry":"🔥","Listening to music":"🎧","Birthday":"🎂","Friendly":"💬","Watching video":"▶️","Eating":"🍜","Gaming":"🎮"};
-  return icons[String(status||"Online")]||"💬";
-}
 function moodEmoji(value){const s=String(value||'').toLowerCase();const map=[['happy','😊'],['chill','😌'],['loved','🥰'],['energetic','⚡'],['listening','🎧'],['gaming','🎮'],['quiet','🌙'],['focused','🧠'],['break','☕'],['sleepy','🥱'],['magical','✨'],['disturb','🚫'],['birthday','🎂']];return map.find(([k])=>s.includes(k))?.[1]||'☻';}
 function isStaffUser(user){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
@@ -4103,7 +4063,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
 
     const renderUserCard=(user,forceOnline=false)=>`
       <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
-        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||user.customStatus|| ((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):statusEmoji((forceOnline||user.online)?(user.customStatus||'Online'):'Away')) + '</span>'}
+        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):((forceOnline||user.online)?'🟢':'⚪')) + '</span>'}
         <div class="online-user-copy">
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
@@ -4140,17 +4100,6 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
     }
     const sortSelect=mcGetById("onlineSortMode");if(sortSelect){sortSelect.value=onlineSortMode;sortSelect.onchange=()=>{onlineSortMode=sortSelect.value;renderOnline(onlinePanelTab);};}
-    const statusToggle=mcGetById("myStatusToggle"),statusOptions=mcGetById("myStatusOptions");
-    const statusChoices=[["Online","🟢"],["Away","🕒"],["Busy","⛔"],["Working","⚙️"],["Happy","😊"],["Sad","😔"],["Angry","🔥"],["Listening to music","🎧"],["Birthday","🎂"],["Friendly","💬"],["Watching video","▶️"],["Eating","🍜"],["Gaming","🎮"]];
-    if(statusToggle&&statusOptions){
-      const current=state.user?.customStatus||"Online";statusToggle.querySelector("#myStatusGlyph").textContent=statusEmoji(current);statusToggle.querySelector("#myStatusLabel").textContent=current;
-      statusOptions.innerHTML=statusChoices.map(([label,emoji])=>'<button type="button" class="my-status-option" role="menuitem" data-status="'+esc(label)+'" onclick="chooseMyStatus(\''+esc(label)+'\',event)"><span>'+emoji+'</span>'+esc(label)+'</button>').join("");
-      // Status clicks are handled once at document capture level so the parent
-      // online-user card cannot swallow taps on the picker or its options.
-      statusToggle.setAttribute("aria-controls","myStatusOptions");
-      statusOptions.setAttribute("aria-label","Choose your status");
-    }
-
     const overallCount=mcGetById("onlineCount");if(overallCount){overallCount.textContent="";overallCount.hidden=true;}
     document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
   }catch{}
