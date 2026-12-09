@@ -2197,6 +2197,7 @@ app.post(
   auth,
   upload.single("file"),
   async(req,res)=>{
+    if(!featureGrantAllowed(current(req),"manage_avatar")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Avatar changes have not been granted to your rank."});}
     if(!req.file){
       return res.status(400).json({
         error:"No file"
@@ -2220,6 +2221,7 @@ app.post(
 
 app.delete('/api/me/avatar',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"manage_avatar"))return res.status(403).json({error:"Avatar changes have not been granted to your rank."});
   u.avatar='';
   save();
   res.json({ok:true,user:safeUser(u)});
@@ -2228,6 +2230,7 @@ app.delete('/api/me/avatar',auth,(req,res)=>{
 
 app.delete('/api/me/banner',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"profile_backgrounds"))return res.status(403).json({error:"Profile background changes have not been granted to your rank."});
   u.banner='';
   save();
   res.json({ok:true,user:safeUser(u)});
@@ -2238,6 +2241,7 @@ app.post(
   auth,
   upload.single("file"),
   async(req,res)=>{
+    if(!featureGrantAllowed(current(req),"profile_backgrounds")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile background changes have not been granted to your rank."});}
     if(!req.file){
       return res.status(400).json({
         error:"No file"
