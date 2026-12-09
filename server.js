@@ -558,7 +558,7 @@ function ensureFeatureGrants(){
     ]).catch(e=>console.error("Feature grant policy migration failed:",e));
   }
 }
-function hasFeature(u,key){
+function featureGrantAllowed(u,key){
   if(!u) return false;
   if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
   if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
@@ -587,7 +587,7 @@ function featureAllowed(key){
     const alias=canonicalFeatureGrantKey(key);
     const grants=db.settings.feature_grants?.[alias];
     if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
-    if(!grants && !hasFeature(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
+    if(!grants && !featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
 }
@@ -915,7 +915,7 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
   if(roomKick&&Number(roomKick.until)>Date.now())return false;
-  if(!isAgeRoom&&!hasFeature(user,"join_rooms"))return false;
+  if(!isAgeRoom&&!featureGrantAllowed(user,"join_rooms"))return false;
   if(!roomRankCanEnter(user,room))return false;
   if(!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
@@ -3017,7 +3017,7 @@ app.post(
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
+    if(!isAgeRoom&&!isStaffAccount&&!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
@@ -3207,12 +3207,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const u=current(req);
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   const requestedEffectId=String(req.body.effectId||"").trim();
-  if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!hasFeature(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
+  if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!featureGrantAllowed(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!hasFeature(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
+  if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!featureGrantAllowed(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
   const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
@@ -4339,7 +4339,7 @@ function privateMessagesBlocked(userA,userB){
 app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  const canUsePrivateMessages=!isUserFeatureBlocked(u,"private_messages")&&hasFeature(u,"private_messages");
+  const canUsePrivateMessages=!isUserFeatureBlocked(u,"private_messages")&&featureGrantAllowed(u,"private_messages");
   const {rows}=await pool.query(`SELECT DISTINCT ON (other_id) other_id,data,created_at,id,
     (SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id=other_id AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count
     FROM (
@@ -4361,7 +4361,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const before=String(req.query.before||"").slice(0,128);
   if(String(req.params.id)==="system-bot"){
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(db.settings?.aurora_controls?.privateMessages===false)return res.json({skipped:true,disabled:true});
     const conversation="((sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot'))";
     const query=before
@@ -4372,7 +4372,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
     rows.reverse();
     return res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const query=before
@@ -4474,7 +4474,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const rateWait=privateMessageSendRateWait(u.id);
     if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
@@ -4492,18 +4492,18 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const u=current(req);
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
-  if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!hasFeature(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
+  if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
     if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Aurora is currently unavailable."});
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"")==="1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-    if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
+    if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
    if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
     if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
@@ -4580,11 +4580,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
    if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
@@ -7886,7 +7886,7 @@ io.on(
       const u=findUser(socket.data.userId);
       const recipientId=String(d?.userId||"");
       const recipient=findUser(recipientId);
-      if(!u||isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
+      if(!u||isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
       socket.to("user:"+recipientId).emit("dm-typing",{
         userId:String(u.id),recipientId,user:u.displayName||u.username,typing:!!d.typing
       });
@@ -8116,8 +8116,8 @@ app.put('/api/profile',auth,(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   const oldDisplay=u.displayName;
   const oldUsername=u.username;
-  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!hasFeature(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
-  if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!hasFeature(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
+  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
+  if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Username must be 3–24 letters, numbers or underscores.'});
