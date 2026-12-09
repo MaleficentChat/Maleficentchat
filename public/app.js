@@ -5365,40 +5365,74 @@ function closeQuickUserPopover(){
  document.removeEventListener("pointerdown",p._outside,true);document.removeEventListener("keydown",p._key,true);
  window.removeEventListener("resize",p._dismiss);document.removeEventListener("scroll",p._dismiss,true);p.remove();
 }
+const mcPeopleProfileCache=window.__mcPeopleProfileCache||(window.__mcPeopleProfileCache=new Map());
+function mcGetCachedPeopleProfile(id){
+  const item=mcPeopleProfileCache.get(String(id));
+  return item&&Date.now()-item.at<30000?item.data:null;
+}
+function mcFetchPeopleProfile(id){
+  const key=String(id),existing=mcPeopleProfileCache.get(key);
+  if(existing?.promise)return existing.promise;
+  if(existing?.data&&Date.now()-existing.at<30000)return Promise.resolve(existing.data);
+  const entry=existing||{data:null,at:0,promise:null};
+  entry.promise=api("/api/users/"+encodeURIComponent(key)+"/profile").then(data=>{
+    entry.data=data;entry.at=Date.now();return data;
+  }).finally(()=>{entry.promise=null;mcPeopleProfileCache.set(key,entry);});
+  mcPeopleProfileCache.set(key,entry);
+  return entry.promise;
+}
 async function openQuickUserCard(id,trigger){
  closeQuickUserPopover();
- const message=(state.messages||[]).find(m=>String(m.userId)===String(id));
- const local=message?{id:message.userId,username:message.username,displayName:message.displayName,rank:message.rank,avatar:message.avatar||"",level:message.level||1,age:message.age,gender:message.gender,countryFlag:message.countryFlag||message.flag||""}:null;
- let user=local,data={likedByMe:false,profileLikes:0};
- try{const response=await api("/api/users/"+encodeURIComponent(id)+"/profile");if(response.user){user={...local,...response.user};data=response;}}catch(error){if(!user){toast(error.message);return;}}
+ const key=String(id);
+ const message=(state.messages||[]).find(m=>String(m.userId)===key);
+ const listed=(onlinePanelCache||[]).find(u=>String(u.id)===key);
+ const local=listed|| (message?{id:message.userId,username:message.username,displayName:message.displayName,rank:message.rank,avatar:message.avatar||"",level:message.level||1,age:message.age,gender:message.gender,countryFlag:message.countryFlag||message.flag||""}:null);
+ let user=mcGetCachedPeopleProfile(key)?.user||local,data=mcGetCachedPeopleProfile(key)||{likedByMe:false,profileLikes:0};
+ if(!user){try{const response=await mcFetchPeopleProfile(key);user=response.user;data=response;}catch(error){toast(error.message);return;}}
  if(!user){toast("User details are not available in this chat.");return;}
- const self=String(user.id)===String(state.user.id),flag=user.countryFlag||user.flag||"";
- const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";
- const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
- const age=esc(user.age?user.age+" years":(user.dateOfBirth?"Member":"")),gender=user.gender?" · "+esc(user.gender):"",flagHtml=flag?'<div class="quick-user-flag">'+esc(flag)+'</div>':"";
- let rows="";
- if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
- else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
- else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
- else rows='<button type="button" class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>';
- card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
- document.body.appendChild(card);
+ const renderCard=(freshUser,freshData)=>{
+  if(!document.body.contains(card))return;
+  user=freshUser||user;data=freshData||data;
+  const self=String(user.id)===String(state.user.id),flag=user.countryFlag||user.flag||"";
+  const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
+  const age=esc(user.age?user.age+" years":(user.dateOfBirth?"Member":"")),gender=user.gender?" · "+esc(user.gender):"",flagHtml=flag?'<div class="quick-user-flag">'+esc(flag)+'</div>':"";
+  let rows="";
+  if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
+  else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
+  else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
+  else rows='<button type="button" class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>';
+  card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
+  card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
+  card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
+  card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
+ };
+ const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";document.body.appendChild(card);
+ renderCard(user,data);
  const place=()=>{const r=trigger&&trigger.getBoundingClientRect?trigger.getBoundingClientRect():null,w=card.offsetWidth||260,h=card.offsetHeight||220,m=12,composer=document.getElementById("composer"),composerTop=composer?composer.getBoundingClientRect().top:innerHeight,bottom=Math.max(m,Math.min(innerHeight-m,composerTop-8));let x=r?r.left+(r.width-w)/2:(innerWidth-w)/2;x=Math.max(m,Math.min(innerWidth-w-m,x));let y=r?r.bottom+7:Math.max(m,(bottom-h)/2);if(r&&y+h>bottom)y=r.top-h-7;if(y<m&&r)y=Math.min(bottom-h,Math.max(m,r.top+Math.max(0,(r.height-h)/2)));y=Math.max(m,Math.min(bottom-h,y));card.style.left=Math.round(x)+"px";card.style.top=Math.round(y)+"px";};
  place();card._dismiss=closeQuickUserPopover;
  card._outside=e=>{if(!card.contains(e.target)&&e.target!==trigger)closeQuickUserPopover();};
  card._key=e=>{if(e.key==="Escape")closeQuickUserPopover();};
  document.addEventListener("pointerdown",card._outside,true);document.addEventListener("keydown",card._key,true);
  window.addEventListener("resize",card._dismiss,{once:true});document.addEventListener("scroll",card._dismiss,true);
- card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
- card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
- card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
+ // Open immediately from the People panel cache; hydrate the richer profile in the background.
+ if(!mcGetCachedPeopleProfile(key))mcFetchPeopleProfile(key).then(response=>{if(response?.user)renderCard(response.user,response);}).catch(()=>{});
 }
 async function openUser(id) {
+  const key=String(id);
   try {
-    const data = await api(`/api/users/${encodeURIComponent(id)}/profile`);
-    const user=data.user;
-    try { const nr=await api(`/api/friends/${encodeURIComponent(id)}/nickname`); user._nickname=nr.nickname||nr.nicknameFromOther||''; } catch {} if(!user) return;
+    const cached=mcGetCachedPeopleProfile(key);
+    const data=cached||await mcFetchPeopleProfile(key);
+    const user=data.user;if(!user)return;
     renderUserProfileModal(user,data);
+    if(!cached)mcFetchPeopleProfile(key).catch(()=>{});
+    api("/api/friends/"+encodeURIComponent(key)+"/nickname").then(nr=>{
+      const profile=document.querySelector("#modal .profile-modal");
+      if(profile&&String(profile.dataset.sfUserId||"")===key&&nr?.nickname) {
+        user._nickname=nr.nickname;
+        const nickname=profile.querySelector(".profile-nickname");
+        if(nickname)nickname.textContent=nr.nickname;
+      }
+    }).catch(()=>{});
   } catch(error){ toast(error.message); }
 }
 
