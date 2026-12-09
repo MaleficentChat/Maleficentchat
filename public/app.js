@@ -8670,8 +8670,10 @@ window.openRoomCardOptions=function(roomId,gear){
 };
 window.__MC_ROOM_MENU_HANDLER_READY__ = true;
 
-function applyRoomTheme(){}
-
+function applyRoomTheme(){
+ const root=mcGetById("viewRooms");if(root){root.removeAttribute("data-room-theme");root.style.removeProperty("--room-theme-bg");root.style.removeProperty("--room-theme-bubble");root.style.removeProperty("--room-theme-accent");}
+}
+async function openRoomThemePicker(){
  const selected=String(state.user?.settings?.theme||state.user?.theme||"obsidian").toLowerCase();
  modal(`<div class="room-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose your personal site appearance. It applies across every section and chat room for your account only.</p><div class="room-theme-grid">${ROOM_THEMES.filter(t=>["obsidian","midnight","forest","rose","lavender","sunset","ocean"].includes(t.id)).map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.bg};--preview-bubble:${t.bubble};--preview-accent:${t.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"Selected":"Select"}</button></div></article>`).join("")}</div></div>`);
  document.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
