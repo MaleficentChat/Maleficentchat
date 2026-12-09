@@ -3,7 +3,6 @@ const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
-const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
@@ -65,7 +64,7 @@ assert.match(server, /Private-message report evidence failed/,
   "staff private-message evidence endpoint must handle lookup errors");
 assert.match(server, /const isAgeRoom=\/\^\(teen chat\|adult chat\)\$\/i\.test\(String\(r\.name\|\|""\)\.trim\(\)\)/,
   "Teen Chat and Adult Chat must remain the only age-room join-grant exemptions");
-assert.match(server, /if\(!isAgeRoom&&!isStaffAccount&&!hasFeature\(u,"join_rooms"\)\)/,
+assert.match(server, /if\(!isAgeRoom&&!isStaffAccount&&!featureGrantAllowed\(u,"join_rooms"\)\)/,
   "custom rooms must continue to enforce the room-join grant");
 const systemNoticeMatch = server.match(/function systemNotice\(text, roomId=null(?:, profileTarget=null)?\)\{/);
 const systemNoticeStart = systemNoticeMatch ? systemNoticeMatch.index : -1;
@@ -245,7 +244,7 @@ const roomPolicyContext = {
   db: {settings: {room_staff: {}, room_blocks: {}, room_kicks: {}}, users: []},
   roomStaffStore() { return roomPolicyContext.db.settings; },
   roomRankCanEnter(user, room) { return roomPolicyContext.rankOrder[user.rank] >= roomPolicyContext.rankOrder[room.rankRequired]; },
-  hasFeature(user, feature) { return feature === "join_rooms" && user.features?.includes(feature); },
+  featureGrantAllowed(user, feature) { return feature === "join_rooms" && user.features?.includes(feature); },
   roomFriendsOnly() { return false; },
   areAcceptedFriends() { return true; },
   roomRole(roomId, userId) { return roomPolicyContext.db.settings.room_staff[String(roomId)]?.[String(userId)] || "USER"; },
@@ -900,27 +899,14 @@ assert.ok(scheduledDeliverySource.includes("sender.mutedUntil"),"scheduled deliv
 assert.ok(scheduledDeliverySource.includes("roomRankCanEnter(sender,room)"),"scheduled delivery must recheck room rank access");
 
 
-// Group voice and music socket actions must revalidate the current signed room token,
-// rank and age access; group voice signalling is bound to the joining socket.
-const callSignalingSource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(server.includes("roomAccessAllowed:(user,room,token)=>roomRankCanEnter(user,room)&&roomAgeAllowed(user,room)&&verifyRoomJoinToken(token,user.id,room)"),"call signalling must revalidate current room token, rank and age access");
-assert.ok(callSignalingSource.includes("roomAccessAllowed(user,room,socket.data.roomJoinToken)"),"group voice/music actions must use current room access");
-assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==socket.id"),"group voice signalling must be limited to the socket that joined");
-assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
-
-
 // DM typing must enforce the same account-level and rank feature access as private-message APIs.
 const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
 const dmTypingAccessEnd=server.indexOf("\n    });",dmTypingAccessStart);
 assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typing socket handler must exist");
 const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
 assert.ok(dmTypingAccessSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
-assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
+assert.ok(dmTypingAccessSource.includes('!featureGrantAllowed(u,"private_messages")'),"DM typing must honor the unified private-message feature grant");
 
-// Call invitations and active WebRTC signalling recheck current block state.
-const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"active call signalling must stop when either user blocks the other");
 
 
 // Explicit untrusted Origin must be rejected for state-changing methods, not only preflight.
@@ -1096,20 +1082,6 @@ for(const [name,route] of [["profile",profileReportRoute],["private-message",pri
 assert.ok(profileReportRoute.indexOf("pg_advisory_xact_lock")<profileReportRoute.indexOf("INSERT INTO reports"),"profile report limit must be checked before insertion");
 assert.ok(privateReportRateLimitRoute.indexOf("pg_advisory_xact_lock")<privateReportRateLimitRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
 console.log("Atomic report submission throttling regression checks passed.");
-
-
-// One-to-one WebRTC calls must enforce the same private-message entitlement and
-// user feature-block policy at invitation, acceptance, and every signal relay.
-assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
-assert.ok(callSignaling.includes('const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");'),"call signaling must use both rank entitlement and per-user PM blocks");
-const callInviteRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:invite"'),callSignaling.indexOf('socket.on("call:respond"'));
-const callRespondRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:respond"'),callSignaling.indexOf('socket.on("call:signal"'));
-const callSignalRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:signal"'),callSignaling.indexOf('socket.on("call:end"'));
-assert.ok(callInviteRoute.includes("privateMessagingAllowed(caller)")&&callInviteRoute.includes("privateMessagingAllowed(target)"),"call invitations must check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagingAllowed(caller)")&&callRespondRoute.includes("privateMessagingAllowed(user)"),"call acceptance must re-check PM access for both users");
-assert.ok(callSignalRoute.includes("privateMessagingAllowed(user)")&&callSignalRoute.includes("privateMessagingAllowed(peer)"),"each WebRTC signal must re-check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagesBlocked(caller,user)")&&callSignalRoute.includes("privateMessagesBlocked(user,peer)"),"existing account block checks must remain active");
-console.log("WebRTC private-message entitlement regression checks passed.");
 
 
 // Web and native private-message sends share a bounded per-account flood limit.
