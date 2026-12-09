@@ -232,7 +232,7 @@
 
   <details class="nav-group" open><summary>✦ <span>Community</span><i>⌄</i></summary>
     <button type="button" class="nav" data-view="news">📰 <span>News & Announcements</span></button>
-    <button type="button" class="nav" data-view="wall">🌘 <span>Shadow Feed</span></button>
+    <button type="button" class="nav" data-view="wall" data-mc-feature="shadow_feed_access">🌘 <span>Shadow Feed</span></button>
     <button type="button" class="nav" data-view="suggestions">💡 <span>Suggestions</span></button>
   </details>
   <details class="nav-group"><summary>✧ <span>Explore</span><i>⌄</i></summary>
@@ -246,9 +246,9 @@
 <button type="button" class="nav" data-view="settings">⚙️ <span>Settings</span></button>
   </details>
   <details class="nav-group"><summary>♜ <span>Staff tools</span><i>⌄</i></summary>
-    <button type="button" class="nav" data-view="staffApplications">📝 <span>Staff Application</span></button>
-    <button type="button" class="nav staff-only hidden" data-view="management" id="managementSpaceNav">🛡️ <span id="managementSpaceNavLabel">Management Space</span><i id="reportDot"></i></button>
-    <button type="button" class="nav staff-only hidden" data-view="adminLogs" id="adminLogsNav">📋 <span>Admin Logs</span></button>
+    <button type="button" class="nav" data-view="staffApplications" data-mc-feature="staff_application_submit">📝 <span>Staff Application</span></button>
+    <button type="button" class="nav staff-only hidden" data-view="management" id="managementSpaceNav" data-mc-feature="staff_dashboard_access">🛡️ <span id="managementSpaceNavLabel">Management Space</span><i id="reportDot"></i></button>
+    <button type="button" class="nav staff-only hidden" data-view="adminLogs" id="adminLogsNav" data-mc-feature="audit_log_access">📋 <span>Admin Logs</span></button>
   </details>
   <div class="side-spacer"></div>
 
@@ -294,7 +294,7 @@
         <div id="typing" class="typing"></div>
         <form id="composer" class="composer" onsubmit="return false;">
           <button type="button" id="chatToolsToggle" class="chat-tools-toggle" aria-label="Open chat tools" aria-expanded="false">＋</button>
-          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" data-mc-feature="chat_file_upload" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" data-mc-feature="gif_sending" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" data-mc-feature="doodle_studio" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" data-mc-feature="use_youtube" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" data-mc-feature="emojis_stickers" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button><button type="button" id="snowEffectBtn" aria-label="Snow Effect" aria-pressed="false"><span class="chat-tool-icon">❄️</span><span><b>Snow Effect</b></span></button></div>
+          <div id="chatToolsDrawer" class="chat-tools-drawer" aria-label="Chat tools"><div class="chat-tools-heading"><strong>Quick actions</strong></div><button type="button" id="attach" data-mc-feature="chat_file_upload" aria-label="Media"><span class="chat-tool-icon">📎</span><span><b>Media</b></span></button><button type="button" id="chatGifBtn" data-mc-feature="gif_sending" aria-label="GIFs"><span class="chat-tool-icon">🎞️</span><span><b>GIFs</b></span></button><button type="button" id="fireworksWishBtn" data-mc-feature="fireworks_wish" aria-label="Fireworks Wish"><span class="chat-tool-icon">🎆</span><span><b>Fireworks Wish</b></span></button><button type="button" id="doodleBtn" data-mc-feature="doodle_studio" aria-label="Doodle"><span class="chat-tool-icon">✏️</span><span><b>Doodle</b></span></button><button type="button" class="icon-btn" id="youtubeComposerBtn" data-mc-feature="use_youtube" aria-label="YouTube"><span class="chat-tool-icon">▶️</span><span><b>YouTube</b></span></button><button type="button" class="icon-btn" id="reelComposerBtn" data-mc-feature="reels_access" aria-label="Reels"><span class="chat-tool-icon">🎬</span><span><b>Reels</b></span></button><button type="button" id="stickerPickerBtn" data-mc-feature="emojis_stickers" aria-label="Stickers"><span class="chat-tool-icon">🩷</span><span><b>Stickers</b></span></button><button type="button" id="snowEffectBtn" data-mc-feature="snow_effect" aria-label="Snow Effect" aria-pressed="false"><span class="chat-tool-icon">❄️</span><span><b>Snow Effect</b></span></button></div>
           <input id="message" maxlength="4000" placeholder="Write a message… Use @username to mention">
           <span id="fileName" class="composer-file-name" aria-live="polite"></span>
           <button type="button" id="roomVoiceBtn" data-mc-feature="chat_file_upload" class="composer-voice-btn" aria-label="Record voice note" title="Voice note">🎤</button>
