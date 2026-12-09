@@ -6798,7 +6798,7 @@ function rankFromProfile(user){
   if(user.username==="Maleficent" && !isOwner){toast("The permanent owner is protected.");return;}
   const ceiling=isOwner?rankOrder.OWNER:(isElite?rankOrder.COOWNER:(isCoowner?rankOrder.GUARDIAN:rankOrder.MOD));
   const allowed=isDeveloperActor ? ranks.filter(r=>rankOrder[r]<=rankOrder.DEVELOPER) : (isOwner ? ranks.filter(r=>rankOrder[r]<=rankOrder.OWNER) : ranks.filter(r=>rankOrder[r]<=ceiling && rankOrder[r]<rankOrder[actorRank]));
-  const grantCopy=isDeveloperActor?"Developer control: you may assign any rank, including Developer.":(isOwner?"Owner control: you may assign any rank up to OWNER.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Elite or below.":"Staff control: you may assign Mod or below.")));
+  const grantCopy=isDeveloperActor?"Developer control: you may assign any rank, including Developer.":(isOwner?"Owner control: you may assign any rank up to OWNER.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Guardian or below.":"Staff control: you may assign Mod or below.")));
   modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
   mcGetById('saveProfileRank').onclick=async()=>{
     try{
@@ -7913,7 +7913,15 @@ async function renderStaffApplications(){
   const appRows=staffApps.applications||[];
   const appList=mcGetById('staffApplicationsList'),appCount=mcGetById('staffApplicationCount');
   if(appCount)appCount.textContent=String(appRows.filter(x=>x.status==='PENDING').length)+' pending · '+appRows.length+' total';
-  const developerCanDelete=rankSystem.normalize(state.user?.rank)==="DEVELOPER";
+  const reviewerRank=rankSystem.normalize(state.user?.rank);
+  const developerCanDelete=reviewerRank==="DEVELOPER";
+  const applicationGrantRanks=reviewerRank==="OWNER"||reviewerRank==="ELITE"
+    ? ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER"]
+    : reviewerRank==="COOWNER"
+      ? ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN"]
+      : reviewerRank==="GUARDIAN"
+        ? ["MOD"]
+        : ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER"];
   if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${developerCanDelete?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
   appList?.querySelectorAll('[data-staff-app-delete]').forEach(btn=>btn.onclick=async()=>{
     if(rankSystem.normalize(state.user?.rank)!=="DEVELOPER"){toast("Developer rank required.");return;}
@@ -7931,7 +7939,7 @@ async function renderStaffApplications(){
     <div class="staff-application-answer"><small>DAILY ACTIVE TIME</small><p>${esc(x.activity)}</p></div>
     <div class="staff-application-answer"><small>WHY SHOULD WE HIRE YOU?</small><p>${esc(x.reason)}</p></div>
     <div class="staff-application-answer"><small>PAST MODERATION EXPERIENCE</small><p>${esc(x.experience)}</p></div>
-    ${x.status==='PENDING'?'<label>Rank to grant<select id="staffAppGrantRank"><option value="MOD">Moderator</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super Admin</option><option value="ELITE">Elite</option>'+(['ELITE','COOWNER','OWNER'].includes(rankSystem.normalize(state.user?.rank))?'<option value="GUARDIAN">Guardian</option>':'')+'<option value="COOWNER">CoOwner</option></select></label><div class="toolbar staff-application-review-actions"><button class="mini danger" id="staffAppReject">Reject</button><button class="primary" id="staffAppGrant">Grant Rank</button></div><p id="staffAppReviewMessage" class="muted"></p>':'<p class="muted">This application has already been reviewed.</p>'}
+    ${x.status==='PENDING'?'<label>Rank to grant<select id="staffAppGrantRank">'+applicationGrantRanks.map(rank=>'<option value="'+rank+'">'+rankSystem.label(rank)+'</option>').join('')+'</select></label><div class="toolbar staff-application-review-actions"><button class="mini danger" id="staffAppReject">Reject</button><button class="primary" id="staffAppGrant">Grant Rank</button></div><p id="staffAppReviewMessage" class="muted"></p>':'<p class="muted">This application has already been reviewed.</p>'}
     </div>`);
     mcGetById('staffAppReject')?.addEventListener('click',async()=>{const b=mcGetById('staffAppReject');b.disabled=true;try{await api('/api/staff/applications/'+encodeURIComponent(x.id)+'/reject',{method:'POST'});closeModal();toast('Application rejected.');await loadStaff();}catch(e){mcGetById('staffAppReviewMessage').textContent=e.message;b.disabled=false;}});
     mcGetById('staffAppGrant')?.addEventListener('click',async()=>{const b=mcGetById('staffAppGrant');b.disabled=true;try{await api('/api/staff/applications/'+encodeURIComponent(x.id)+'/grant',{method:'POST',body:JSON.stringify({rank:mcGetById('staffAppGrantRank').value})});closeModal();toast('Rank granted and application approved.');await loadStaff();}catch(e){mcGetById('staffAppReviewMessage').textContent=e.message;b.disabled=false;}});
