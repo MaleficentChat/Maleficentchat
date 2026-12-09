@@ -6640,7 +6640,7 @@ async function openProfileActionDrawer(user,data={}){
     return layer;
   };
   const isSelf=String(user.id)===String(state.user.id);
-  const actorRank=rankSystem.normalize(state.user?.rank),actorIsStaff=(rankOrder[actorRank]??-1)>=(rankOrder.MOD??4);
+
   if(user.isAuroraBot){
     mountProfileActionDrawer(`<div class="profile-drawer"><h2>🤖 Aurora</h2><button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button><p class="muted">Aurora is an AI companion. Friendship and user moderation actions aren't available for her.</p></div>`);
     mcGetById('auroraDrawerChat')?.addEventListener('click',()=>{closeModal();openDM('system-bot');});
@@ -6661,9 +6661,9 @@ async function openProfileActionDrawer(user,data={}){
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
   const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
-  const canGiveRank=hierarchyAllowsRoomActions&&(isOwner||canFeature('staff_rank_assignment'));
-  const canRoomRank=hierarchyAllowsRoomActions&&(canFeature('room_rank_assign')||['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole));
-  const canRoomModerate=hierarchyAllowsRoomActions&&(canFeature('room_moderate')||['ROOM_OWNER','ROOM_ADMIN','ROOM_MODERATOR'].includes(roomRole));
+  const canGiveRank=hierarchyAllowsRoomActions&&canFeature('staff_rank_assignment');
+  const canRoomRank=hierarchyAllowsRoomActions&&canFeature('room_rank_assign');
+  const canRoomModerate=hierarchyAllowsRoomActions&&canFeature('room_moderate');
   const canModerate=canActOnTarget&&(canFeature('moderate_user')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
   const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
   let friendship={friends:[],incoming:[],outgoing:[]};
@@ -8493,7 +8493,7 @@ document.addEventListener("click", async event => {
     // Keep the dashboard and chat-header menus in sync, with permissions evaluated for this room.
     const actions=[];
     const pinRank=rankSystem.normalize(state.user?.rank);
-    const canPin=["COOWNER","OWNER","DEVELOPER"].includes(pinRank);
+    const canPin=canFeature("pin_rooms");
     const canEdit=canEditRoomFromMenu(room);
     const canDelete=canFeature("delete_room");
     if(canPin)actions.push(["pin",room?.pinned?"📌 Unpin room":"📌 Pin room"]);
