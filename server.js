@@ -6809,14 +6809,14 @@ async function ensureStickerPackShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
  await pool.query("CREATE INDEX IF NOT EXISTS sticker_pack_ownership_user_idx ON sticker_pack_ownership(user_id)");
 }
-app.get("/api/sticker-packs/shop",auth,async(req,res)=>{
+app.get("/api/sticker-packs/shop",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
  const actor=current(req);
  const owned=await pool.query("SELECT pack_id,purchased_at FROM sticker_pack_ownership WHERE user_id=$1",[Number(actor.id)]);
  const ownedMap=new Map(owned.rows.map(row=>[row.pack_id,row.purchased_at]));
  res.set("Cache-Control","no-store");
  res.json({packs:MC_STICKER_PACKS.map(pack=>({...pack,owned:ownedMap.has(pack.id),purchasedAt:ownedMap.get(pack.id)||null})),diamonds:Number(actor.diamonds||0)});
 });
-app.post("/api/sticker-packs/shop/purchase",auth,async(req,res)=>{
+app.post("/api/sticker-packs/shop/purchase",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
  if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
