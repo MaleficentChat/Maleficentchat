@@ -1184,10 +1184,16 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     ?new Map(previousMessages)
     :new Map(incoming.map(message=>[String(message.id),message]));
   if(useIncremental){
+    const newestLoadedTime=Number((Array.isArray(state.messages)?state.messages:[]).at(-1)?.time||0);
     for(const changedMessage of incoming){
       const key=String(changedMessage.id);
-      if(changedMessage.deleted||changedMessage.expiresAt&&Number(changedMessage.expiresAt)<=Date.now())merged.delete(key);
-      else merged.set(key,{...(merged.get(key)||{}),...changedMessage});
+      if(changedMessage.deleted||changedMessage.expiresAt&&Number(changedMessage.expiresAt)<=Date.now()){
+        merged.delete(key);
+      }else if(merged.has(key)||Number(changedMessage.time||0)>=newestLoadedTime){
+        // Update loaded cards in place; don't append an old edited message to
+        // the bottom of the live chat just because its row changed in storage.
+        merged.set(key,{...(merged.get(key)||{}),...changedMessage});
+      }
     }
   }else{
     // Preserve Socket.IO deliveries that raced the initial/full REST request.
