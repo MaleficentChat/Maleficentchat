@@ -58,7 +58,7 @@ assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"
 const featureCatalogStart=server.indexOf("const FEATURE_GRANT_CATALOG=");
 const featureCatalogEnd=server.indexOf("const FEATURE_GRANT_POLICY_VERSION",featureCatalogStart);
 assert.ok(featureCatalogStart>=0&&featureCatalogEnd>featureCatalogStart,"complete feature catalogue must exist");
-assert.doesNotMatch(server.slice(featureCatalogStart,featureCatalogEnd),/:[ ]*\\[/,"feature catalogue must describe feature keys without supplying default rank arrays");
+assert.ok(!server.slice(featureCatalogStart,featureCatalogEnd).includes(": [")&&!server.slice(featureCatalogStart,featureCatalogEnd).includes(":["),"feature catalogue must describe feature keys without supplying default rank arrays");
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks/,"client must not retain individual-account feature overrides");
 const clientCanFeatureStart=client.indexOf("function canFeature(key){");
 const clientCanFeatureEnd=client.indexOf("/* ---------------- AUTH ---------------- */",clientCanFeatureStart);
