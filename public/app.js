@@ -4063,7 +4063,8 @@ function playYouTubeMessage(button) {
   frame.allowFullscreen=true;
   wrapper.replaceChildren(frame);
 }
-async function translateMessageText(messageId,scope){\n  if(!canFeature("translate_messages")){toast("Translation is not available for your rank.");return;}
+async function translateMessageText(messageId,scope){
+  if(!canFeature("translate_messages")){toast("Translation is not available for your rank.");return;}
   const isDM=scope==="dm", safeId=String(messageId);
   const allMessages=Array.from(document.querySelectorAll(isDM?".msg.dm-msg":".msg"));
   const messageEl=allMessages.find(el=>String(isDM?el.dataset.dmid:el.dataset.mid)===safeId);
@@ -6709,7 +6710,7 @@ async function openProfileActionDrawer(user,data={}){
     if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
     const ownGardenButton=mcGetById('drawerAccountButterflies');if(ownGardenButton)ownGardenButton.classList.toggle('hidden',!canFeature('insect_garden'));
     const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
+    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
       const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
       const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
       if(!drawer)return;
