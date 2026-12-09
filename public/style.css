@@ -9279,3 +9279,44 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   #viewRooms.chatting .chat-card{height:100%!important;min-height:0;}
   #viewRooms.chatting .composer{bottom:var(--mc-keyboard-inset,0px)!important;}
 }
+
+/* MC quick user card: compact anchored popover; never cover the chat. */
+.mc-quick-user-popover{
+  position:fixed!important;z-index:10050!important;
+  width:min(300px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;overflow:auto!important;
+  margin:0!important;padding:0!important;box-sizing:border-box!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  overscroll-behavior:contain!important;
+}
+.mc-quick-user-popover .quick-user-card{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  border-radius:16px!important;border:1px solid rgba(76,151,218,.5)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.42)!important;overflow:hidden!important;
+}
+.mc-quick-user-popover .quick-user-top{
+  padding:14px 12px 12px!important;min-height:0!important;
+}
+.mc-quick-user-popover .quick-user-level{
+  left:10px!important;top:10px!important;padding:4px 7px!important;font-size:12px!important;
+}
+.mc-quick-user-popover .quick-user-close{display:none!important}
+.mc-quick-user-popover .quick-user-avatar{
+  width:64px!important;height:64px!important;margin:8px auto 5px!important;border-width:2px!important;
+}
+.mc-quick-user-popover .quick-user-top h2{font-size:18px!important;line-height:1.2!important;margin:0!important}
+.mc-quick-user-popover .quick-user-top p{font-size:12px!important;margin:3px 0!important}
+.mc-quick-user-popover .quick-user-top small{font-size:11px!important}
+.mc-quick-user-popover .quick-user-flag{font-size:20px!important;margin:2px 0!important}
+.mc-quick-user-popover .quick-user-row{
+  min-height:48px!important;padding:10px 13px!important;gap:10px!important;
+  font-size:14px!important;border-top:1px solid rgba(255,255,255,.06)!important;
+}
+.mc-quick-user-popover .quick-user-row span{width:23px!important;font-size:18px!important}
+.mc-quick-user-popover .quick-user-row i{font-size:18px!important}
+@media(max-width:480px){
+  .mc-quick-user-popover{width:min(286px,calc(100vw - 24px))!important}
+  .mc-quick-user-popover .quick-user-top{padding:12px 10px 10px!important}
+  .mc-quick-user-popover .quick-user-avatar{width:60px!important;height:60px!important}
+  .mc-quick-user-popover .quick-user-row{min-height:46px!important;padding:9px 12px!important}
+}
