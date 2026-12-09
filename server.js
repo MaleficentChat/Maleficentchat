@@ -5877,12 +5877,12 @@ app.post('/api/staff-applications',auth,featureAllowed('staff_application_submit
   }catch(e){console.error('Staff application submission failed:',e);res.status(500).json({error:'Could not submit your application. Please try again.'});}
 });
 app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),async(req,res)=>{
-  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const actor=current(req);
   try{await ensureStaffApplicationsTable();const q=await pool.query("SELECT a.id,a.user_id AS \"userId\",a.username,a.display_name AS \"displayName\",a.requested_rank AS \"requestedRank\",a.activity,a.reason,a.experience,a.status,a.created_at AS \"createdAt\",a.reviewed_at AS \"reviewedAt\",reviewer.username AS \"reviewedBy\" FROM staff_applications a LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by ORDER BY CASE WHEN a.status='PENDING' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300");res.json({applications:q.rows.map(x=>({...x,id:String(x.id),userId:String(x.userId),createdAt:new Date(x.createdAt).getTime(),reviewedAt:x.reviewedAt?new Date(x.reviewedAt).getTime():null}))});}
   catch(e){console.error('Staff application list failed:',e);res.status(500).json({error:'Could not load staff applications.'});}
 });
 app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),async(req,res)=>{
-  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const actor=current(req);
   try{await ensureStaffApplicationsTable();const q=await pool.query("UPDATE staff_applications SET status='REJECTED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1 AND status='PENDING' RETURNING username",[req.params.id,Number(actor.id)]);if(!q.rowCount)return res.status(404).json({error:'Pending application not found.'});await log(actor,'STAFF_APPLICATION_REJECT',q.rows[0].username,{applicationId:req.params.id});res.json({ok:true});}
   catch(e){console.error('Staff application rejection failed:',e);res.status(500).json({error:'Could not reject this application.'});}
 });
@@ -5956,7 +5956,6 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   try{
     const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
     const pgReports=stored.rows.map(row=>{
@@ -5975,7 +5974,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
 });
 
 app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),async(req,res)=>{
-  const actor=current(req);if(!hasRank(actor,"MOD"))return res.status(403).json({error:"Staff only"});
+  const actor=current(req);
   const assignee=findUser(req.body.staffUserId||req.body.username||"");
   if(!assignee||!hasRank(assignee,"MOD"))return res.status(400).json({error:"Choose an existing site staff member."});
   try{
@@ -5990,7 +5989,6 @@ app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),as
 });
 app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),async(req,res)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   const status=String(req.body.status||"RESOLVED").toUpperCase();
   if(!["RESOLVED","DISMISSED","OPEN"].includes(status))return res.status(400).json({error:"Invalid report status."});
   try{
@@ -7366,7 +7364,7 @@ app.post("/api/report",auth,async(req,res)=>{
   }finally{if(client)client.release();}
 });
 app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
-  const u=current(req);if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
+  const u=current(req);
   try{
     const q=await pool.query("SELECT r.data,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id WHERE r.id=$1",[req.params.id]);
     const cached=(db.reports||[]).find(r=>String(r.id)===String(req.params.id));
