@@ -2048,11 +2048,40 @@ app.post(
         passwordValid=false;
       }
     }
+    // OWNER_PASSWORD is a Render environment-secret fallback for the existing
+    // permanent Developer account only. Never allow it to authenticate members
+    // or other staff accounts.
+    const configuredOwnerPassword=String(process.env.OWNER_PASSWORD||"");
+    const ownerPasswordLogin=!!(
+      !passwordValid &&
+      u &&
+      rankSystem.normalize(u.rank)==="DEVELOPER" &&
+      configuredOwnerPassword &&
+      Buffer.byteLength(configuredOwnerPassword,"utf8")<=72 &&
+      passwordInput===configuredOwnerPassword
+    );
+    if(ownerPasswordLogin)passwordValid=true;
     if(!u||!passwordValid){
       recordLoginFailure(req,loginUsername);
       return res.status(401).json({error:"Invalid username or password."});
     }
     clearLoginIdentityFailures(req,loginUsername);
+    // On the first successful environment-password login, persist a normal
+    // bcrypt hash and revoke older sessions so the account uses the new secret.
+    if(ownerPasswordLogin){
+      try{
+        const ownerPasswordHash=await bcrypt.hash(configuredOwnerPassword,10);
+        const updated=await pool.query("UPDATE users SET password=$1,auth_token_version=auth_token_version+1 WHERE id=$2 RETURNING auth_token_version",[ownerPasswordHash,Number(u.id)]);
+        if(!updated.rowCount)return res.status(503).json({error:"Developer account password could not be updated. Please retry."});
+        u.password=ownerPasswordHash;
+        u.passwordHash=ownerPasswordHash;
+        u.authTokenVersion=Number(updated.rows[0].auth_token_version||0);
+        await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
+      }catch(error){
+        console.error("OWNER_PASSWORD login migration failed:",error?.message||error);
+        return res.status(503).json({error:"Developer password setup failed. Please retry."});
+      }
+    }
     // Upgrade legacy plaintext credentials after successful verification.
     if(u.password&&!String(u.password).startsWith("$2")){
       try{
