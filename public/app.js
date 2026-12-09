@@ -855,7 +855,7 @@ function applyFeatureVisibility(){
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
-    ["staff_application_submit",/staff application/i],["staff_dashboard_access",/staff dashboard/i],
+    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
     ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
     ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
@@ -2338,7 +2338,7 @@ function organizeOwnerSpace(){
 
 async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
-  if(state.view==="management"&&!canFeature("staff_dashboard_access")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
+  if(state.view==="management"&&!canFeature("view_staff_dashboard")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
   if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
