@@ -2775,7 +2775,7 @@ function evictRoomSocketsWithoutAccess(room){
   if(changed){save();io.emit("presence");}
   return changed;
 }
-app.get("/api/owner/room-role-permissions",ownerOnly,(req,res)=>{
+app.get("/api/owner/room-role-permissions",auth,featureAllowed("manage_room_staff"),(req,res)=>{
   db.settings ||= {};db.settings.room_role_permissions ||= {};
   const permissions={};
   for(const role of Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS)){
@@ -2783,7 +2783,7 @@ app.get("/api/owner/room-role-permissions",ownerOnly,(req,res)=>{
   }
   res.json({roles:Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS),keys:ROOM_ROLE_PERMISSION_KEYS,permissions});
 });
-app.put("/api/owner/room-role-permissions",ownerOnly,async(req,res)=>{
+app.put("/api/owner/room-role-permissions",auth,featureAllowed("manage_room_staff"),async(req,res)=>{
   const incoming=req.body?.permissions;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide room-role permissions."});
   const clean={};
@@ -5299,7 +5299,7 @@ app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   res.json({ok:true,removed});
 });
 
-app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
+app.get("/api/owner/message-persistence-status",auth,featureAllowed("view_system_center"),async(req,res)=>{
   // Read-only diagnostic: never changes or clears message history.
   const [dbInfo,roomCount,dmCount,latestRoom,latestDm] = await Promise.all([
     pool.query("SELECT current_database() AS database, current_schema() AS schema"),
@@ -5320,7 +5320,7 @@ app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
   });
 });
 
-app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
+app.post("/api/owner/site-renew",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   if(String(req.body?.confirmation||"")!=="RENEW SITE")return res.status(400).json({error:"Type RENEW SITE in the confirmation prompt to authorize this action."});
   const client=await pool.connect();
   const mediaKeys=new Set();
@@ -5379,7 +5379,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
   res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list"]});
 });
 
-app.post("/api/owner/refresh-site-messages",auth,ownerOnly,async(req,res)=>{
+app.post("/api/owner/refresh-site-messages",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   // Explicit Owner Space data reset, separate from browser-cache refresh.
   // Preserve accounts/settings/reports/audit logs; delete chat records and archived copies.
   const client=await pool.connect();
@@ -5821,7 +5821,7 @@ function filterAuditRowsForRank(rows,user){
     return settings[key]?.enabled!==false;
   });
 }
-app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
+app.post("/api/staff/system-center/audit/clear",auth,featureAllowed("audit_log_settings"),async(req,res)=>{
   if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
   try{
     const deleted=await pool.query("DELETE FROM admin_logs");
@@ -6547,13 +6547,13 @@ app.post('/api/shop/premium/request',auth,async(req,res)=>{
   const owners=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','developer')`); for(const x of owners.rows)notify(x.id,'staff','Premium requested',`${u.username} requested Premium.`);
   res.json({ok:true,message:'Premium request sent to owner.'});
 });
-app.get('/api/owner/premium-requests',ownerOnly,async(req,res)=>{const {rows}=await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`);res.json({requests:rows});});
+app.get('/api/owner/premium-requests',auth,featureAllowed('premium_granting'),async(req,res)=>{const {rows}=await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`);res.json({requests:rows});});
 app.post('/api/owner/premium-requests/:id/grant',ownerOnly,async(req,res)=>{
   const q=await pool.query(`SELECT user_id FROM premium_requests WHERE id=$1 AND status='pending'`,[req.params.id]); if(!q.rowCount)return res.status(404).json({error:'Request not found'});
   const userId=Number(q.rows[0].user_id); await pool.query(`UPDATE users SET rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`UPDATE premium_requests SET status='granted' WHERE user_id=$1 AND status='pending'`,[userId]);
   const u=db.users.find(x=>Number(x.id)===userId); if(u){u.rank='PREMIUM';u.isPremium=true;u.is_premium=true;u.vipExpiresAt=null;} save(); res.json({ok:true,requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post('/api/premium/grant',ownerOnly,async(req,res)=>{
+app.post('/api/premium/grant',auth,featureAllowed('grant_premium'),async(req,res)=>{
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='PREMIUM';v.isPremium=true;v.is_premium=true;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`UPDATE premium_requests SET status='granted' WHERE user_id=$1 AND status='pending'`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
@@ -6601,18 +6601,18 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
 });
 
 app.get('/api/bots',auth,async(req,res)=>{const rows=(await pool.query(`SELECT * FROM bots ORDER BY id`)).rows;res.json({bots:rows});});
-app.post('/api/bots',ownerOnly,async(req,res)=>{const name=cleanText(req.body.name).trim().slice(0,40);if(!name)return res.status(400).json({error:'Bot name required.'});try{const q=await pool.query(`INSERT INTO bots(name,avatar,auto_reply,is_active) VALUES($1,$2,$3,$4) RETURNING *`,[name,req.body.avatar||'',req.body.auto_reply||'',req.body.is_active!==false]);res.status(201).json({bot:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Bot already exists.'});res.status(500).json({error:'Could not create bot.'});}});
-app.put('/api/bots/:id',ownerOnly,async(req,res)=>{const q=await pool.query(`UPDATE bots SET name=COALESCE($1,name),avatar=COALESCE($2,avatar),auto_reply=COALESCE($3,auto_reply),is_active=COALESCE($4,is_active) WHERE id=$5 RETURNING *`,[req.body.name,req.body.avatar,req.body.auto_reply,req.body.is_active,req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
-app.delete('/api/bots/:id',ownerOnly,async(req,res)=>{const q=await pool.query(`DELETE FROM bots WHERE id=$1 RETURNING id`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({ok:true});});
-app.post('/api/bots/:id/toggle',ownerOnly,async(req,res)=>{const q=await pool.query(`UPDATE bots SET is_active=NOT is_active WHERE id=$1 RETURNING *`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
+app.post('/api/bots',auth,featureAllowed('manage_community_features'),async(req,res)=>{const name=cleanText(req.body.name).trim().slice(0,40);if(!name)return res.status(400).json({error:'Bot name required.'});try{const q=await pool.query(`INSERT INTO bots(name,avatar,auto_reply,is_active) VALUES($1,$2,$3,$4) RETURNING *`,[name,req.body.avatar||'',req.body.auto_reply||'',req.body.is_active!==false]);res.status(201).json({bot:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Bot already exists.'});res.status(500).json({error:'Could not create bot.'});}});
+app.put('/api/bots/:id',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`UPDATE bots SET name=COALESCE($1,name),avatar=COALESCE($2,avatar),auto_reply=COALESCE($3,auto_reply),is_active=COALESCE($4,is_active) WHERE id=$5 RETURNING *`,[req.body.name,req.body.avatar,req.body.auto_reply,req.body.is_active,req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
+app.delete('/api/bots/:id',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`DELETE FROM bots WHERE id=$1 RETURNING id`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({ok:true});});
+app.post('/api/bots/:id/toggle',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`UPDATE bots SET is_active=NOT is_active WHERE id=$1 RETURNING *`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
 
 app.get('/api/community-rules',auth,(req,res)=>{
   const rules=Array.isArray(db.settings?.community_rules)?db.settings.community_rules:[];
   res.json({rules:rules.map((r,i)=>({id:String(r.id||i+1),number:i+1,text:String(r.text||''),updatedAt:r.updatedAt||null,updatedBy:r.updatedBy||''})).filter(r=>r.text.trim())});
 });
-app.put('/api/owner/community-rules',auth,async(req,res)=>{
+app.put('/api/owner/community-rules',auth,featureAllowed('edit_site_rules'),async(req,res)=>{
   const editor=current(req);
-  if(!editor || !["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(editor.rank)))return res.status(403).json({error:'Community rules editing requires Elite rank or higher.'});
+  if(!featureGrantAllowed(editor,'edit_site_rules'))return res.status(403).json({error:'Community rules editing has not been granted to your rank.'});
   const input=Array.isArray(req.body?.rules)?req.body.rules:[];
   if(input.length>100)return res.status(400).json({error:'You can publish up to 100 rules.'});
   const rules=[];
@@ -6627,7 +6627,7 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
   res.json({ok:true,rules:rules.map((r,i)=>({...r,number:i+1}))});
 });
 
-app.get("/api/owner/users",ownerOnly,async(req,res)=>{
+app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   const q=String(req.query.q||"").trim().slice(0,100);
   const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30));
   const offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
@@ -6677,7 +6677,8 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
 });
 app.get(
   "/api/owner/overview",
-  ownerOnly,
+  auth,
+  featureAllowed("manage_owner_space"),
   (req,res)=>
     res.json({
       rooms:
@@ -6701,7 +6702,7 @@ app.get(
 );
 
 
-app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
+app.patch("/api/owner/settings",auth,featureAllowed("manage_settings"),async(req,res)=>{
   if(req.body.commandManagement!==undefined){
     const incoming=req.body.commandManagement,commands={...(db.settings.command_management||{})};
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid command settings."});
@@ -6743,7 +6744,7 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
     [JSON.stringify(Number(db.settings.gold_per_message||0)),JSON.stringify(Number(db.settings.xp_per_message||5)),JSON.stringify(Number(db.settings.daily_xp_limit||500)),JSON.stringify(db.settings.filter_affected_ranks||GRANT_RANKS),JSON.stringify(Number(db.settings.filter_mute_duration||5))]);
   save(); res.json({settings:db.settings});
 });
-app.post('/api/settings/save',ownerOnly,async(req,res)=>{
+app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,res)=>{
   const b=req.body||{};
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
@@ -7022,7 +7023,8 @@ app.patch(
 
 app.patch(
   "/api/owner/user/:id/gold",
-  ownerOnly,
+  auth,
+  featureAllowed("manage_gold"),
   async(req,res)=>{
     const v=findUser(
       req.params.id
@@ -7088,7 +7090,7 @@ app.patch(
   }
 );
 
-app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
+app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),async(req,res)=>{
  const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
  const client=await pool.connect();let previous=0,committed=0;
@@ -7105,14 +7107,15 @@ app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Owner Diamond edit failed:',error);return res.status(500).json({error:'Could not update Diamonds.'});}finally{client.release();}
  io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(actor,'DIAMONDS_EDIT',v.username,{before:previous,after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});
 });
-app.patch('/api/owner/user/:id/progress',ownerOnly,async(req,res)=>{
+app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),async(req,res)=>{
  const v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
  const xp=Number(req.body.xp),level=Number(req.body.level);if(!Number.isFinite(xp)||!Number.isFinite(level)||xp<0||level<1||xp>2147483647||level>1000000)return res.status(400).json({error:'Enter valid XP and level values.'});v.xp=Math.floor(xp);v.level=Math.floor(level);await pool.query('UPDATE users SET xp=$1 WHERE id=$2',[v.xp,Number(v.id)]);save();res.json({ok:true,user:safeUser(v)});
 });
 
 app.delete(
   "/api/owner/user/:id",
-  ownerOnly,
+  auth,
+  featureAllowed("delete_accounts"),
   async (req,res)=>{
     const v=findUser(req.params.id);
 
@@ -7135,7 +7138,7 @@ app.delete(
   }
 );
 
-app.get("/api/owner/dms",ownerOnly,async(req,res)=>{
+app.get("/api/owner/dms",auth,featureAllowed("inspect_private_messages"),async(req,res)=>{
   const u1=String(req.query.username1||"").trim(),u2=String(req.query.username2||"").trim();
   let sql=`SELECT data FROM private_messages`; let params=[]; let where="";
   const x=u1?findUser(u1):null, y=u2?findUser(u2):null;
@@ -8881,7 +8884,7 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('[SUGGESTIONS] update:',e?.message||e);res.status(500).json({error:'Could not update suggestion status.'});}
   finally{client.release();}
 });
-app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
+app.post('/api/admin/private-search',auth,featureAllowed('inspect_private_messages'),async(req,res)=>{
   const actor=current(req);
   const username1=String(req.body.user1||'').trim().replace(/^@/,'').slice(0,80),username2=String(req.body.user2||'').trim().replace(/^@/,'').slice(0,80),keyword=String(req.body.keyword||'').trim().slice(0,120);
   if(!username1)return res.status(400).json({error:'Enter at least one username'});
@@ -8954,7 +8957,7 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
 app.put('/api/admin/edit-email',auth,async(req,res)=>{const actor=current(req);const target=findUser(req.body.userId);if(!target)return res.status(404).json({error:'User not found'});if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent owner account is protected.'});if(actor.username!==DEFAULT_OWNER&&rankSystem.normalize(actor.rank)!=='DEVELOPER'&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot edit an equal or higher rank.'});if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email editing permission required.'});const id=Number(req.body.userId),email=String(req.body.newEmail||'').trim().toLowerCase();if(!Number.isInteger(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Enter a valid email address.'});try{const q=await pool.query('UPDATE users SET email=$1 WHERE id=$2 RETURNING id,email',[email,id]);if(!q.rowCount)return res.status(404).json({error:'User not found'});res.json({ok:true,user:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Email already in use'});throw e;}});
 app.post('/api/admin/profile-note',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'profile_note'))return res.status(403).json({error:'Staff profile-note permission required.'});const userId=Number(req.body.userId),note=cleanText(req.body.note||'').trim().slice(0,2000);const target=findUser(String(userId));if(!userId||!target||!note)return res.status(400).json({error:'User and note are required'});if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot add a note to an equal or higher rank.'});await pool.query('INSERT INTO profile_notes(user_id,added_by,note) VALUES($1,$2,$3)',[userId,actor.id,note]);log(actor,'PROFILE_NOTE_ADD',String(userId),{note});res.json({ok:true});});
 app.get('/api/admin/profile-note/:userId',auth,async(req,res)=>{const actor=current(req),target=findUser(req.params.userId);if(!target)return res.status(404).json({error:'User not found'});if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot view this staff note.'});const q=await pool.query('SELECT n.*,u.username AS added_by_username FROM profile_notes n LEFT JOIN users u ON u.id=n.added_by WHERE n.user_id=$1 ORDER BY n.created_at DESC LIMIT 20',[Number(target.id)]);res.json({notes:q.rows});});
-app.delete('/api/admin/history/:historyId',auth,ownerOnly,async(req,res)=>{const q=await pool.query('DELETE FROM history WHERE id=$1 RETURNING id',[req.params.historyId]);if(!q.rowCount)return res.status(404).json({error:'History entry not found'});res.json({ok:true});});
+app.delete('/api/admin/history/:historyId',auth,featureAllowed('view_user_history'),async(req,res)=>{const q=await pool.query('DELETE FROM history WHERE id=$1 RETURNING id',[req.params.historyId]);if(!q.rowCount)return res.status(404).json({error:'History entry not found'});res.json({ok:true});});
 
 // Consistent diagnostics for missing endpoints and unexpected route failures.
 app.use((req, res) => {
