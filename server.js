@@ -550,7 +550,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "bypass_slow_mode",
   "manage_profile_borders",
   "manage_name_stickers",
-  "delete_staff_applications"
+  "delete_staff_applications",
+  "manage_username_studio"
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=13;
@@ -6919,7 +6920,7 @@ app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
   const rank=rankSystem.normalize(actor.rank);
-  if((rankOrder[rank]??-1)<(rankOrder.SUPER_ADMIN??6))return res.status(403).json({error:'Username Studio for other accounts requires Super Admin or higher.'});
+  if(!featureGrantAllowed(actor,"manage_username_studio"))return res.status(403).json({error:"Managing another account’s Username Studio has not been granted to your rank."});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own Username Studio for your account.'});
   if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
   if((rankOrder[rankSystem.normalize(target.rank)]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
