@@ -146,12 +146,9 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     CREATE INDEX IF NOT EXISTS room_messages_room_created_idx ON room_messages(room_id, created_at);
     CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messages(room_id,created_at DESC,id DESC);
     CREATE INDEX IF NOT EXISTS room_messages_room_updated_idx ON room_messages(room_id,updated_at,id);
-    CREATE OR REPLACE FUNCTION mc_touch_room_message_updated_at() RETURNS trigger AS $
-    BEGIN
-      NEW.updated_at = NOW();
-      RETURN NEW;
-    END;
-    $ LANGUAGE plpgsql;
+    CREATE OR REPLACE FUNCTION mc_touch_room_message_updated_at() RETURNS trigger
+      LANGUAGE plpgsql
+      AS 'BEGIN NEW.updated_at = NOW(); RETURN NEW; END';
     DROP TRIGGER IF EXISTS room_messages_touch_updated_at ON room_messages;
     CREATE TRIGGER room_messages_touch_updated_at
       BEFORE UPDATE ON room_messages
