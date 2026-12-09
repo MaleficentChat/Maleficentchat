@@ -284,8 +284,12 @@ function uploadWithProgress(url,options={}){
   });
 }
 
-// Share identical overlapping read requests without caching completed responses.
+// Share overlapping reads and briefly reuse panel data so reopening social panels is instant.
 const mcInflightGetRequests = new Map();
+const mcPanelReadCache = new Map();
+const mcPanelReadTtl = 8000;
+function mcPanelCacheKey(url,headers){return String(url)+"|"+JSON.stringify(Object.entries(headers).sort(([a],[b])=>a.localeCompare(b)));}
+function mcInvalidatePanelReadCache(){mcPanelReadCache.clear();}
 
 async function api(url, opt = {}) {
   const headers = { ...(opt.headers || {}) };
@@ -346,8 +350,12 @@ async function api(url, opt = {}) {
     return {res:response,body:responseBody};
   };
   let responseData;
+  if(requestMethod!=="GET")mcInvalidatePanelReadCache();
   if(requestMethod==="GET"){
-    const requestKey=String(url)+"|"+JSON.stringify(Object.entries(headers).sort(([a],[b])=>a.localeCompare(b)));
+    const requestKey=mcPanelCacheKey(url,headers);
+    const panelRead=/^\/api\/(?:dm\/conversations|private-nicknames|friends|notifications|staff\/dashboard|staff\/unread-count)(?:[?#]|$)/.test(String(url));
+    const cached=panelRead?mcPanelReadCache.get(requestKey):null;
+    if(cached&&Date.now()-cached.at<mcPanelReadTtl){return JSON.parse(JSON.stringify(cached.body));}
     let pending=mcInflightGetRequests.get(requestKey);
     if(!pending){
       pending=runRequest();
@@ -355,6 +363,7 @@ async function api(url, opt = {}) {
     }
     try{responseData=await pending;}
     finally{if(mcInflightGetRequests.get(requestKey)===pending)mcInflightGetRequests.delete(requestKey);}
+    if(panelRead&&responseData.res.ok)mcPanelReadCache.set(requestKey,{at:Date.now(),body:responseData.body});
   }else responseData=await runRequest();
   const {res,body}=responseData;
 
@@ -8275,6 +8284,7 @@ async function toggleFriendsDropdown(refresh=false){
   const box=mcGetById("topFriendsDropdown");if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
   mcGetById("topMessagesDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
+  box.classList.remove("hidden");if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>Friends</b></div><p class="muted notification-empty">Loading requests…</p>';
   try{
     const d=await api("/api/friends");
     const incoming=d.incoming||[],outgoing=d.outgoing||[];
@@ -8309,6 +8319,7 @@ async function toggleMessagesDropdown(refresh=false){
   const box=mcGetById("topMessagesDropdown");if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
   mcGetById("topFriendsDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
+  box.classList.remove("hidden");if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
   try{
     const d=await api("/api/dm/conversations");
     const prefs=dmPrefs();
@@ -8365,6 +8376,7 @@ async function toggleMessagesDropdown(refresh=false){
 async function toggleReportDropdown(refresh=false){
   const box=mcGetById("reportDropdown"); if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
+  box.classList.remove("hidden");if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>🚩 Reports</b></div><p class="muted notification-empty">Loading reports…</p>';
   try{
     const d=await api("/api/staff/dashboard");
     const allReports=d.reports||[];
