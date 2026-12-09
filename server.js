@@ -7081,6 +7081,7 @@ app.patch(
     );
 
     const actor=current(req);
+    if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
     const requestedRank=String(req.body.rank||"").trim().toUpperCase();
     const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
     if(
