@@ -889,6 +889,29 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 
+function applyFeatureVisibility(){
+  if(!state.user)return;
+  document.querySelectorAll("[data-mc-feature]").forEach(el=>{
+    const key=String(el.dataset.mcFeature||"").trim();
+    if(!key)return;
+    const allowed=canFeature(key);
+    el.classList.toggle("hidden",!allowed);
+    el.setAttribute("aria-hidden",String(!allowed));
+    if("disabled" in el)el.disabled=!allowed;
+  });
+  const pmAllowed=canFeature("private_messages");
+  const pmButton=mcGetById("topMessages");
+  if(pmButton){
+    pmButton.classList.toggle("hidden",!pmAllowed);
+    pmButton.setAttribute("aria-hidden",String(!pmAllowed));
+    if(!pmAllowed)mcGetById("topMessagesDropdown")?.classList.add("hidden");
+  }
+  if(!pmAllowed){
+    mcGetById("modalBody")?.querySelectorAll("#drawerSendPM").forEach(el=>el.remove());
+    if(state.dmUserId){closeModal();state.dmUserId=null;}
+  }
+}
+
 /* ---------------- AUTH ---------------- */
 
 
@@ -945,6 +968,7 @@ mcGetById("authForm").onsubmit = async e => {
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
+    applyFeatureVisibility();
 
     await startAuthenticatedAppSafely();
   } catch (error) {
@@ -2413,6 +2437,7 @@ async function renderView() {
           state.user = {...(state.user||{}), ...fresh.user};
           state.featurePermissions = fresh.featurePermissions || state.featurePermissions || {};
           state.userPermissions = fresh.userPermissions || state.userPermissions || {};
+          applyFeatureVisibility();
         }
       } catch (error) {
         console.error("Could not refresh account for My Profile", error);
@@ -5791,6 +5816,7 @@ async function loadDMList() {
     return;
   }
   try {
+    if(!canFeature("private_messages"))return;
     const data=await api("/api/dm/conversations");
     const conversations=data.conversations||[];
     const privateNicknames=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
@@ -6013,6 +6039,7 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
+  if(!canFeature("private_messages"))return;
   try {
     let user;
     if(String(id)==="system-bot"){
@@ -7039,7 +7066,7 @@ return;
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const friendAction=friendIds.has(id)?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':incomingIds.has(id)?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':outgoingIds.has(id)?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>';
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
-     <button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>${friendAction}
+     ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
