@@ -3347,27 +3347,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   if(hasMore)rows=rows.slice(0,limit);
   const nextCursor=rows.length?{createdAt:rows[rows.length-1].created_at,id:rows[rows.length-1].id}:null;
   const messages=rows.reverse().map(r=>r.data).filter(m=>m && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
-  res.json({messages,hasMore,nextCursor,serverTime:Date.now()});
-});
-
-// Lightweight recovery endpoint: return only rows created or changed after the
-// caller's cursor. Socket.IO remains the primary live-delivery path.
-app.get("/api/rooms/:id/messages/changes",auth,async(req,res)=>{
-  res.set("Cache-Control","no-store");
-  const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
-  if(!room)return res.status(404).json({error:"Room not found"});
-  if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
-  const since=Math.max(0,Number(req.query.since)||0);
-  const limit=Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||250));
-  try{
-    const sql="SELECT data FROM room_messages WHERE room_id=$1 AND (created_at>to_timestamp($2::double precision/1000) OR CASE WHEN data->>'updatedAt' ~ '^[0-9]+$' THEN (data->>'updatedAt')::bigint ELSE 0 END>$2) ORDER BY created_at ASC,id ASC LIMIT $3";
-    const result=await pool.query(sql,[Number(req.params.id),since,limit]);
-    const messages=result.rows.map(row=>row.data).filter(Boolean).map(message=>({...message,avatar:message.avatar||(db.users.find(user=>String(user.id)===String(message.userId))?.avatar||""),roomRank:roomRole(room.id,message.userId)}));
-    res.json({messages,nextSince:Date.now()});
-  }catch(error){
-    console.error("Incremental room-message sync failed:",error?.message||error);
-    res.status(500).json({error:"Could not synchronize room messages."});
-  }
+  res.json({messages,hasMore,nextCursor});
 });
 
 function malReply(user,rawText){
@@ -4060,7 +4040,6 @@ async function getStoredRoomMessage(messageId){
   return message;
 }
 async function saveStoredRoomMessage(message){
-  message={...message,updatedAt:Date.now()};
   const result=await pool.query("UPDATE room_messages SET data=$2::jsonb WHERE id=$1 RETURNING data",[String(message.id),JSON.stringify(message)]);
   if(!result.rowCount)return null;
   let saved=result.rows[0]?.data;
