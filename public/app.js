@@ -1684,7 +1684,7 @@ async function start() {
     mcGetById("viewRooms")?.classList.remove("chatting","main-room-chat");mcGetById("chatWrap")?.classList.add("hidden");
     state.messages=[];
     if(mcGetById("messages"))mcGetById("messages").innerHTML="";
-    toast("You were removed from this room. Reason: "+String(data?.reason||"Room rules"));
+    toast("You were removed from this room. Reason: "+String(data?.reason||"Room moderation"));
     try{const fallbackRoom=roomForAgeRouting();if(String(fallbackRoom.id)!==String(state.currentRoom))joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
   });
   state.socket.on("room:clear", () => {
@@ -7512,7 +7512,6 @@ function renderAuditRow(x) {
   }else if(action==="ROOM_CREATE")sentence=name(actor)+" has created room "+name(target);
   else if(action==="ROOM_DELETE")sentence=name(actor)+" has deleted room "+name(target);
   else if(action==="ROOM_PIN"||action==="ROOM_UNPIN")sentence=name(actor)+" has "+(action==="ROOM_PIN"?"pinned":"unpinned")+" room "+name(target);
-  else if(action==="ROOM_THEME_UPDATE"){sentence=name(actor)+" has changed the theme of room "+name(target);detail={Theme:pick("theme")};}
   else if(action==="ACCOUNT_PROFILE_MODIFY"){sentence=name(actor)+" has edited profile of "+name(target);detail=pick("fields")?{"Edited fields":pick("fields")}:null;}
   else if(action==="ACCOUNT_DELETION_REQUEST"){
     sentence=name(target)+" has set their account for deletion";
@@ -7521,7 +7520,6 @@ function renderAuditRow(x) {
     sentence=name(target)+" has cancelled their scheduled account deletion";
   }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
   else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail=pick("removed")?{"Messages removed":pick("removed")}:null;}
-  else if(action==="ROOM_RULES_UPDATE")sentence=name(actor)+" has edited rules of room "+name(target);
   else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
   else if(action==="EMAIL_CHANGE")sentence=name(actor)+" has changed their email address";
   else if(action==="PASSWORD_CHANGE")sentence=name(actor)+" has changed their password";
