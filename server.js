@@ -1593,11 +1593,6 @@ app.get("/uploads/*",async(req,res,next)=>{
       const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
       if(!isParticipant)return res.sendStatus(404);
     }
-    if(wallMedia.rowCount){
-      const viewer=current(req);
-      if(!viewer)return res.sendStatus(401);
-      if(!await canViewWallPost(wallMedia.rows[0].id,viewer.id))return res.sendStatus(404);
-    }
     let found=storedMedia;
     if(!found.rowCount){
       const localPath=path.resolve(UP,...mediaKey.split("/"));
@@ -2351,14 +2346,11 @@ async function permanentlyDeleteAccountRecord(userId){
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
-    // Remove private conversations and account-owned feed interactions.
+    // Remove private conversations and account-owned records.
     // Public room messages and gifts received by other members are retained.
     await client.query("DELETE FROM private_messages WHERE sender_id=$1 OR receiver_id=$1",[numericId]);
     await client.query("DELETE FROM push_subscriptions WHERE user_id=$1",[numericId]);
-    await client.query("DELETE FROM wall_post_reactions WHERE user_id=$1",[numericId]);
     await client.query("DELETE FROM history WHERE user_id=$1",[numericId]);
-    // wall_posts.user_id has no ON DELETE action in older databases.
-    await client.query("UPDATE wall_posts SET user_id=NULL WHERE user_id=$1",[numericId]);
     const deleted=await client.query("DELETE FROM users WHERE id=$1 RETURNING id",[numericId]);
     if(!deleted.rowCount){
       await client.query("ROLLBACK");
