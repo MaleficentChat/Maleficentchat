@@ -5970,7 +5970,15 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
   }catch(e){console.error("Developer database usage query failed:",e);res.status(500).json({error:"Database storage metrics unavailable"});}
 });
 
-app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
+app.get("/api/staff/dashboard",auth,(req,res,next)=>{
+  const u=current(req);
+  const fullDashboard=featureGrantAllowed(u,"view_staff_dashboard");
+  const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
+  if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
+  req.reportManagementOnly=reportsOnly;
+  next();
+},async(req,res)=>{
+
   const u=current(req);
   try{
     const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
@@ -5985,7 +5993,7 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen}});
+      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
@@ -7239,7 +7247,7 @@ app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{
     res.status(503).json({error:"Report service is temporarily unavailable."});
   }finally{if(client)client.release();}
 });
-app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
+app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("manage_dm_reports"),async(req,res)=>{
   const u=current(req);
   try{
     const q=await pool.query("SELECT r.data,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id WHERE r.id=$1",[req.params.id]);
