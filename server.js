@@ -916,7 +916,7 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
   if(roomKick&&Number(roomKick.until)>Date.now())return false;
-  if(!isAgeRoom&&!featureGrantAllowed(user,"join_rooms"))return false;
+  if(!featureGrantAllowed(user,"join_rooms"))return false;
   if(!roomRankCanEnter(user,room))return false;
   if(!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
@@ -3012,7 +3012,7 @@ app.post(
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    if(!isAgeRoom&&!isStaffAccount&&!featureGrantAllowed(u,"join_rooms")){
+    if(!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
