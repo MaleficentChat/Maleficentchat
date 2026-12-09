@@ -629,6 +629,7 @@ function hasFeature(u,key){
   if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) return hasRank(u,"ADMIN");
   if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
   if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
+  if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return false;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
@@ -654,6 +655,7 @@ function featureAllowed(key){
     // Without this, an explicit rank-grant array can reject the Owner before
     // the normal feature check gets a chance to apply the Owner override.
     if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
+    if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return res.status(403).json({error:"This feature is not available to the Member rank."});
     const individual=userFeatureGrant(u,key);
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
     const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
