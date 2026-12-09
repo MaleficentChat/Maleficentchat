@@ -7374,6 +7374,42 @@ app.post('/api/news/:id/reaction',auth,(req,res)=>{
   save();io.emit('news');res.json({ok:true,reactions:n.reactions,reacted:!reacted});
 });
 
+app.post('/api/news/:id/report',auth,featureAllowed('news_report'),async(req,res)=>{
+  const reporter=current(req),news=(db.news||[]).find(item=>String(item.id)===String(req.params.id));
+  if(!news)return res.status(404).json({error:'News post not found.'});
+  const reason=cleanText(req.body?.reason||'Reported by community member').trim().slice(0,500)||'Reported by community member';
+  const reportId=id(),author=db.users.find(user=>String(user.id)===String(news.authorId));
+  const report={
+    id:reportId,time:Date.now(),reporter:reporter.id,reporterUsername:reporter.username,
+    reportedUserId:news.authorId??null,reportedUserUsername:author?.username||news.author||'Unknown',
+    newsId:String(news.id),newsSnapshot:{id:news.id,title:String(news.title||''),body:String(news.body||'').slice(0,3000),author:String(news.author||''),authorId:news.authorId??null,time:news.time||null,attachment:news.attachment||null,comments:Array.isArray(news.comments)?news.comments.slice(0,100):[]},
+    reason,status:'OPEN',kind:'news'
+  };
+  let client;
+  try{
+    client=await pool.connect();
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){
+      await client.query('ROLLBACK');
+      res.set('Retry-After',String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
+      return res.status(429).json({error:'Report limit reached. Try again later.'});
+    }
+    await client.query("INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())",[reportId,Number(reporter.id),Number(news.authorId)||null,reason,JSON.stringify(report)]);
+    await client.query('COMMIT');
+    db.reports ||= [];
+    db.reports.push(report);
+    notifyStaff('report','News post reported','@'+reporter.username+' reported a News post.');
+    save();
+    res.status(201).json({ok:true,report});
+  }catch(error){
+    if(client)try{await client.query('ROLLBACK');}catch(_){}
+    console.error('News report failed:',error?.message||error);
+    res.status(503).json({error:'Report service is temporarily unavailable.'});
+  }finally{if(client)client.release();}
+});
+
 app.patch('/api/news/:id',auth,(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
