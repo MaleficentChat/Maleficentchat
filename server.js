@@ -683,9 +683,9 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
   else if(method==='POST'&&/^\/wall\/[^/]+\/(?:like|reaction|comments)$/.test(route))feature=route.endsWith('/comments')?'friend_wall_posting':'profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
-  if((route==='/wall'||route.startsWith('/wall/'))&&!hasFeature(u,'shadow_feed_access'))return res.status(403).json({error:'Shadow Feed is not available for your rank.'});
+  if(rankSystem.normalize(u.rank)==='MEMBER'&&(route==='/wall'||route.startsWith('/wall/'))&&!hasFeature(u,'shadow_feed_access'))return res.status(403).json({error:'Shadow Feed is not available for your rank.'});
   if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
-  if(feature&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
+  if(feature&&rankSystem.normalize(u.rank)==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(feature)&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
   next();
 });
 
