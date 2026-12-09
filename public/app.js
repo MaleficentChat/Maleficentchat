@@ -5610,9 +5610,11 @@ async function loadFriends() {
 }
 
 async function acceptFriend(id){
+  if(!canFeature("friend_requests")){toast("Friend requests are not available for your rank.");return;}
   try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:"POST"});toast("Friend request accepted.");if(!mcGetById("topFriendsDropdown")?.classList.contains("hidden"))await toggleFriendsDropdown(true);await loadNotifications();if(state.currentRoom)renderOnline("friends");}catch(e){toast(e.message)}
 }
 async function removeFriend(id){
+  if(!canFeature("manage_friends")&&!canFeature("friend_requests")){toast("Friend management is not available for your rank.");return;}
   if(!confirm("Remove this friendship/request?")) return;
   try{await api(`/api/friends/${encodeURIComponent(id)}`,{method:"DELETE"});toast("Updated.");if(!mcGetById("topFriendsDropdown")?.classList.contains("hidden"))await toggleFriendsDropdown(true);await loadNotifications();if(state.currentRoom)renderOnline("friends");}catch(e){toast(e.message)}
 }
