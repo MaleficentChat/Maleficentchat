@@ -14598,3 +14598,24 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 }
 .mc-quick-user-popover .quick-user-row>i{display:block!important;flex:0 0 auto!important;margin-left:auto!important;font-style:normal!important;font-size:17px!important}
 @media(max-width:480px){.mc-quick-user-popover{width:min(252px,calc(100vw - 24px))!important}.mc-quick-user-popover .quick-user-top{padding:12px 10px 10px!important}}
+
+
+/* Public profile: keep the overlay tint, remove the background blur. */
+.modal:has(.profile-modal){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* People panel: retain touch scrolling while hiding the visual scrollbar. */
+.online-panel,#onlineUsers,.online-panel #onlineUsers,.people-rank-groups{
+ scrollbar-width:none!important;-ms-overflow-style:none!important;
+}
+.online-panel::-webkit-scrollbar,
+#onlineUsers::-webkit-scrollbar,
+.online-panel #onlineUsers::-webkit-scrollbar,
+.people-rank-groups::-webkit-scrollbar{
+ display:none!important;width:0!important;height:0!important;
+}
+
+/* Lightweight first-paint feedback while room history is fetched. */
+.mc-chat-loading{
+ display:flex;align-items:center;justify-content:center;min-height:110px;
+ color:var(--muted,#9fb4ca);font-size:13px;letter-spacing:.2px;
+}
