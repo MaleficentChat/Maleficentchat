@@ -7600,7 +7600,7 @@ async function renderStaffApplications(){
 }
 
 async function renewSiteContent(){
-  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Friends Wall posts\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
+  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
   if(!confirm("RENEW SITE — permanently clear content?\\n\\n"+details+"\\n\\nThis cannot be undone."))return;
   const phrase=prompt("Type RENEW SITE to confirm permanent deletion:");
   if(String(phrase||"").trim()!=="RENEW SITE"){toast("Site renewal cancelled.");return;}
@@ -8317,12 +8317,12 @@ async function toggleReportDropdown(refresh=false){
   }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>⚑ Report Management</b></div><p class="muted">${esc(e.message||"Reports are available to authorized staff only.")}</p>`;box.classList.remove("hidden");}
 }
 
-function notificationCategory(n){const t=String(n?.type||"").toLowerCase();if(["message","mention","reply","dm","private-message"].some(x=>t.includes(x)))return "messages";if(["friend","profile","wall","visit","social","request"].some(x=>t.includes(x)))return "social";return "system";}
+function notificationCategory(n){const t=String(n?.type||"").toLowerCase();if(["message","mention","reply","dm","private-message"].some(x=>t.includes(x)))return "messages";if(["friend","profile","visit","social","request"].some(x=>t.includes(x)))return "social";return "system";}
 function notificationFilterMarkup(scope){return `<div class="notification-filters" role="tablist" aria-label="Filter notifications"><button type="button" class="active" data-notif-filter="all" data-filter-scope="${scope}">All</button><button type="button" data-notif-filter="unread" data-filter-scope="${scope}">Unread</button><button type="button" data-notif-filter="messages" data-filter-scope="${scope}">Messages</button><button type="button" data-notif-filter="social" data-filter-scope="${scope}">Social</button><button type="button" data-notif-filter="system" data-filter-scope="${scope}">System</button></div>`;}
 function bindNotificationFilters(root,scope){root?.querySelectorAll('[data-notif-filter]').forEach(btn=>btn.addEventListener('click',()=>{root.querySelectorAll('[data-notif-filter]').forEach(x=>x.classList.toggle('active',x===btn));const filter=btn.dataset.notifFilter;root.querySelectorAll('[data-notif-row]').forEach(row=>{const show=filter==='all'||(filter==='unread'&&row.dataset.unread==='true')||row.dataset.category===filter;row.classList.toggle('filter-hidden',!show);});}));}
 function notificationActorLabel(n){return n?.system?(String(n.type||"").toLowerCase()==="system-announcement"?"Maleficent Chat":"System"):String(n?.actorName||n?.title||n?.type||"Notification");}
 function notificationAvatarMarkup(n,small=false){const size=small?"notification-avatar-sm":"notification-avatar";if(n?.avatar)return `<span class="notification-avatar-wrap ${small?'compact':''}"><img class="${size}" src="${esc(n.avatar)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-fallback');this.parentElement.textContent='${esc((notificationActorLabel(n)||'?').slice(0,1).toUpperCase())}'"></span>`;const glyph=n?.system?"🤖":esc((notificationActorLabel(n)||"?").slice(0,1).toUpperCase());return `<span class="notification-avatar-wrap ${small?'compact':''} ${n?.system?'notification-system-avatar':'notification-default-avatar'}"><span class="${size} notification-avatar-fallback">${glyph}</span></span>`;}
-function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",wall:"📝",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
+function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
 
 /* ---------------- NOTIFICATIONS ---------------- */
 
