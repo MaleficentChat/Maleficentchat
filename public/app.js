@@ -1375,7 +1375,6 @@ async function refreshActiveDMMessageList(peerId){
   }).join("|");
   state.dmMessages=reconciled;
   if(list){
-    const count=mcGetById("dmSearchCount");if(count)count.textContent=reconciled.length+" messages";
     if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
     const existingNodes=new Map(Array.from(list.children)
@@ -1416,53 +1415,14 @@ async function refreshActiveDMMessageList(peerId){
 }
 
 async function loadOlderDMMessages(peerId=state.dmUserId){
-  const requestedPeer=String(peerId||"");
-  const cursor=dmHistoryState;
-  const list=mcGetById("dmMessages");
-  if(!requestedPeer||!list||String(state.dmUserId)!==requestedPeer||cursor.peerId!==requestedPeer||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
-  cursor.loading=true;
-  const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
-  try{
-    const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
-    if(String(state.dmUserId)!==requestedPeer||mcGetById("dmMessages")!==list)return false;
-    const page=Array.isArray(data.messages)?data.messages:[];
-    const known=new Set((state.dmMessages||[]).map(message=>String(message.id)));
-    const older=page.filter(message=>!known.has(String(message.id)));
-    if(older.length){
-      const merged=new Map(older.concat(state.dmMessages||[]).map(message=>[String(message.id),message]));
-      state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-      const html=older.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser||{})).join("");
-      list.insertAdjacentHTML("afterbegin",html);
-      const query=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
-      if(query)Array.from(list.children).filter(node=>node.dataset?.dmid&&older.some(message=>String(message.id)===String(node.dataset.dmid))).forEach(node=>{node.hidden=!node.textContent.toLowerCase().includes(query);});
-      requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
-    }
-    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
-    cursor.hasMore=!!data.hasMore;
-    const count=mcGetById("dmSearchCount");
-    const activeQuery=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
-    if(count)count.textContent=activeQuery
-      ?list.querySelectorAll(".dm-msg:not([hidden])").length+" matches"
-      :(state.dmMessages||[]).length+" messages";
-    return older.length>0;
-  }catch(error){
-    console.warn("Could not load older private messages:",error?.message||error);
-    return false;
-  }finally{cursor.loading=false;}
-}
-
-async function loadAllDMMessages(peerId=state.dmUserId){
-  const requestedPeer=String(peerId||""),cursor=dmHistoryState;
-  if(!requestedPeer||cursor.peerId!==requestedPeer||cursor.loadingAll)return false;
-  cursor.loadingAll=true;
-  try{
-    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore&&String(mcGetById("dmMessageSearch")?.value||"").trim()){
-      const previousCursor=cursor.oldestId;
-      await loadOlderDMMessages(requestedPeer);
-      if(cursor.oldestId===previousCursor&&cursor.hasMore)break;
-    }
-    return true;
-  }finally{cursor.loadingAll=false;}
+ const requestedPeer=String(peerId||""),cursor=dmHistoryState,list=mcGetById("dmMessages");
+ if(!requestedPeer||!list||String(state.dmUserId)!==requestedPeer||cursor.peerId!==requestedPeer||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
+ cursor.loading=true;const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
+ try{const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));if(String(state.dmUserId)!==requestedPeer||mcGetById("dmMessages")!==list)return false;
+ const page=Array.isArray(data.messages)?data.messages:[],known=new Set((state.dmMessages||[]).map(m=>String(m.id))),older=page.filter(m=>!known.has(String(m.id)));
+ if(older.length){const merged=new Map(older.concat(state.dmMessages||[]).map(m=>[String(m.id),m]));state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));list.insertAdjacentHTML("afterbegin",older.map(m=>dmMessageHTML(m,state.dmMessages,state.dmPeerUser||{})).join(""));requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});}
+ if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;cursor.hasMore=!!data.hasMore;return older.length>0;
+ }catch(error){console.warn("Could not load older private messages:",error?.message||error);return false;}finally{cursor.loading=false;}
 }
 
 // Socket.IO is the instant delivery path. This low-frequency, single-flight
@@ -5712,65 +5672,23 @@ async function removeFriend(id){
 
 /* ---------------- PRIVATE MESSAGES ---------------- */
 
-function dmPrefs(){try{return JSON.parse(safeStorage.getItem("mc_dm_prefs_"+String(state.user?.id||"guest"))||"{}")}catch{return {}}}
-function saveDMPrefs(p){safeStorage.setItem("mc_dm_prefs_"+String(state.user?.id||"guest"),JSON.stringify(p))}
-function dmSetPref(kind,id,value){const p=dmPrefs();p[kind]=p[kind]||{};if(value)p[kind][String(id)]=true;else delete p[kind][String(id)];saveDMPrefs(p)}
-async function loadDMList() {
-  if(!mcGetById("dmList")){
-    if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden")) await toggleMessagesDropdown(true);
-    return;
-  }
-  try {
-    if(!canFeature("private_messages"))return;
-    const data=await api("/api/dm/conversations");
-    const conversations=data.conversations||[];
-    const privateNicknames=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
-    const prefs=dmPrefs();
-    const activeTab=safeStorage.getItem("mc_dm_tab_"+String(state.user?.id||""))||"all";
-    const card=c=>{
-      const id=String(c.user.id),nick=privateNicknames[id],name=nick||c.user.displayName||c.user.username;
-      const last=c.lastMessage||{},lastStamp=last.time||last.createdAt||last.created_at;
-      const unread=Number(c.unreadCount||0),pinned=!!prefs.pinned?.[id],archived=!!prefs.archived?.[id],muted=!!prefs.muted?.[id];
-      return `<div class="user-card dm-contact-card dm-inbox-card ${pinned?'dm-is-pinned':''}" data-dm-user="${esc(id)}">
-        ${avatar(c.user)}<div class="dm-contact-copy"><div class="dm-inbox-title"><b>${esc(name)}</b>${unread?'<span class="dm-unread-badge">'+unread+'</span>':''}</div>
-        <small class="dm-inbox-handle">@${esc(c.user.username||"member")} · <i class="${c.user.online?'is-online':'is-offline'}"></i> ${c.user.online?'Online':'Offline'}</small>
-        <div class="dm-inbox-preview">${esc(last.text||(last.attachment?'📎 Attachment':last.youtube?'▶ Shared video':'Start a conversation'))}</div>
-        ${lastStamp?'<small class="dm-inbox-time">'+esc(fmt(lastStamp))+'</small>':''}
-        </div><div class="dm-inbox-actions"><button class="mini" data-dm-pref="pinned" data-id="${esc(id)}" title="Pin conversation">${pinned?'📌':'＋'}</button><button class="mini" data-dm-pref="muted" data-id="${esc(id)}" title="Mute notifications">${muted?'🔕':'🔔'}</button><button class="mini" data-dm-pref="archived" data-id="${esc(id)}" title="Archive conversation">${archived?'↩':'▣'}</button><button class="primary" onclick="openDM('${esc(id)}')">Chat</button></div>
-      </div>`;
-    };
-    const searchBox='<div class="dm-inbox-toolbar"><input id="dmInboxSearch" placeholder="Search conversations…" autocomplete="off"><div class="dm-inbox-tabs">'+[['all','All'],['unread','Unread'],['pinned','Pinned'],['archived','Archived']].map(([v,l])=>'<button class="mini '+(activeTab===v?'active':'')+'" data-dm-tab="'+v+'">'+l+'</button>').join('')+'</div></div>';
-    const render=()=>{
-      const q=(mcGetById("dmInboxSearch")?.value||"").trim().toLowerCase(),p=dmPrefs();
-      let rows=conversations.filter(c=>{const id=String(c.user.id),name=(privateNicknames[id]||c.user.displayName||c.user.username)+" "+c.user.username,unread=Number(c.unreadCount||0)>0,pinned=!!p.pinned?.[id],archived=!!p.archived?.[id];
-        if(activeTab==="unread"&&!unread)return false;if(activeTab==="pinned"&&!pinned)return false;if(activeTab==="archived"&&!archived)return false;if(activeTab!=="archived"&&activeTab!=="all"&&archived)return false;
-        return name.toLowerCase().includes(q)||(c.lastMessage?.text||"").toLowerCase().includes(q);
-      });
-      const lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
-      const messageTime=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
-      // Inbox priority: unread first, then the conversation opened most recently,
-      // then every other conversation by newest message. Pinning never pushes an
-      // unread or recently opened conversation down the list.
-      rows.sort((a,b)=>{
-        const priority=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);
-        return priority(b)-priority(a) || messageTime(b)-messageTime(a);
-      });
-      const list=rows.map(card).join('');
-      mcGetById("dmList").innerHTML=searchBox+'<div class="dm-inbox-list">'+(list||'<p class="muted dm-empty">No conversations here yet.</p>')+'</div>';
-      mcGetById("dmInboxSearch").value=q;
-      mcGetById("dmInboxSearch").addEventListener("input",()=>{const val=mcGetById("dmInboxSearch").value;render();const el=mcGetById("dmInboxSearch");el.focus();el.setSelectionRange(val.length,val.length)});
-      document.querySelectorAll("[data-dm-tab]").forEach(btn=>btn.addEventListener("click",()=>{safeStorage.setItem("mc_dm_tab_"+String(state.user?.id||""),btn.dataset.dmTab);loadDMList()}));
-      document.querySelectorAll("[data-dm-pref]").forEach(btn=>btn.addEventListener("click",()=>{const kind=btn.dataset.dmPref,id=btn.dataset.id,p=dmPrefs();dmSetPref(kind,id,!p[kind]?.[id]);loadDMList()}));
-    };
-    render();
-    const search=async()=>{const q=mcGetById("dmUserSearch").value.trim();if(!q){mcGetById("dmSearchResults").innerHTML='';return;}const u=await api(`/api/users?q=${encodeURIComponent(q)}`);mcGetById("dmSearchResults").innerHTML=(u.users||[]).filter(x=>x.id!==state.user.id&&x.username.toLowerCase().includes(q.toLowerCase())).map(x=>`<div class="user-card">${avatar(x)}<div style="flex:1"><b>${esc(x.displayName)}</b><small>@${esc(x.username)}</small></div><button class="primary" onclick="openDM('${esc(x.id)}')">Chat</button></div>`).join('')||'<p class="muted">No matching username.</p>';};
-    if(mcGetById("dmSearchBtn"))mcGetById("dmSearchBtn").onclick=search;
-    if(mcGetById("dmUserSearch"))mcGetById("dmUserSearch").onkeydown=e=>{if(e.key==='Enter')search()};
-  } catch (error) { toast(error.message); }
+async function loadDMList(){
+ if(!mcGetById("dmList")){if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden"))await toggleMessagesDropdown(true);return;}
+ try{
+  if(!canFeature("private_messages"))return;
+  const data=await api("/api/dm/conversations"),conversations=data.conversations||[],nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
+  const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
+  conversations.sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);});
+  const rows=conversations.map(c=>{const id=String(c.user?.id||""),u=c.user||{},last=c.lastMessage||{},name=nicknames[id]||u.displayName||u.username||"User";return `<div class="user-card dm-contact-card dm-inbox-card" data-dm-user="${esc(id)}">${avatar(u)}<div class="dm-contact-copy"><div class="dm-inbox-title"><b>${esc(name)}</b>${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':''}</div><small class="dm-inbox-handle">@${esc(u.username||"member")} · <i class="${u.online?'is-online':'is-offline'}"></i> ${u.online?'Online':'Offline'}</small><div class="dm-inbox-preview">${esc(last.text||(last.attachment?'📎 Attachment':last.youtube?'▶ Shared video':'Start a conversation'))}</div>${last.time||last.createdAt||last.created_at?'<small class="dm-inbox-time">'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':''}</div><button class="primary" type="button" data-open-dm="${esc(id)}">Chat</button></div>`;}).join("");
+  mcGetById("dmList").innerHTML='<div class="dm-inbox-list">'+(rows||'<p class="muted dm-empty">No conversations here yet.</p>')+'</div>';
+  mcGetById("dmList").querySelectorAll("[data-open-dm]").forEach(b=>b.addEventListener("click",()=>openDM(b.dataset.openDm)));
+  const search=async()=>{const q=mcGetById("dmUserSearch")?.value.trim()||"",target=mcGetById("dmSearchResults");if(!q){if(target)target.innerHTML="";return;}const u=await api("/api/users?q="+encodeURIComponent(q));if(!target)return;target.innerHTML=(u.users||[]).filter(x=>x.id!==state.user.id&&String(x.username||"").toLowerCase().includes(q.toLowerCase())).map(x=>`<div class="user-card">${avatar(x)}<div style="flex:1"><b>${esc(x.displayName)}</b><small>@${esc(x.username)}</small></div><button class="primary" type="button" data-start-dm="${esc(x.id)}">Chat</button></div>`).join("")||'<p class="muted">No matching username.</p>';target.querySelectorAll("[data-start-dm]").forEach(b=>b.addEventListener("click",()=>openDM(b.dataset.startDm)));};
+  if(mcGetById("dmSearchBtn"))mcGetById("dmSearchBtn").onclick=search;if(mcGetById("dmUserSearch"))mcGetById("dmUserSearch").onkeydown=e=>{if(e.key==="Enter")search();};
+ }catch(error){toast(error.message);}
 }
 
 
-// Media-aware previews for quotes and private-message media.
+// Media-aware previews for quotes and private-message media.// Media-aware previews for quotes and private-message media.
 function quotedMessagePlainPreview(message){
   if(!message)return "Message";
   if(message.stickerEmoji)return "🩷 Sticker "+message.stickerEmoji;
@@ -6002,17 +5920,17 @@ async function openDM(id) {
         </div>
         <div class="dm-chat-actions">
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
-          <button type="button" class="mini dm-search-toggle" id="dmSearchToggle" title="Search conversation" aria-expanded="false" aria-controls="dmMessageSearchPanel">⌕</button>
+          
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
           <button type="button" class="mini dm-close-button" id="dmChatCloseBtn" title="Close conversation" aria-label="Close conversation">×</button>
           <div class="dm-settings-menu hidden" id="dmChatSettingsMenu">
 <button type="button" data-dm-action="nickname">✏️ <span><b>Nickname</b><small>Set a private nickname</small></span></button>
 <button type="button" data-dm-action="ignore">🚫 <span><b>Ignore</b><small>Block this user</small></span></button>
-<button type="button" data-dm-action="mute">🔕 <span><b>Mute</b><small>Mute conversation notifications</small></span></button>
-<button type="button" data-dm-action="archive">▣ <span><b>Archive</b><small>Move conversation to Archived</small></span></button>
+
+
 <button type="button" data-dm-action="report">⚑ <span><b>Report</b><small>Report this conversation</small></span></button></div></div>
       </div>
-      <div class="dm-message-search hidden" id="dmMessageSearchPanel"><span>⌕</span><input id="dmMessageSearch" placeholder="Search in this conversation…" autocomplete="off"><small id="dmSearchCount">${messages.length} messages</small></div>
+      
       <div
         id="dmMessages"
         class="messages dm-message-list"
@@ -6070,21 +5988,13 @@ async function openDM(id) {
     });
     mcGetById('dmToolsToggle')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const drawer=mcGetById('dmToolsDrawer'),button=mcGetById('dmToolsToggle');if(!drawer||!button)return;const opening=drawer.classList.contains('hidden');if(opening){drawer.classList.remove('hidden');drawer.classList.add('open');button.setAttribute('aria-expanded','true');positionChatTools(button,drawer,'grid');}else closeQuickActions(drawer,button);});
     mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}if(kind==='reels'){openReelSharePicker(id);return;}});
-    const dmTargetId=String(user.id),dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
+    const dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
     dmSettingsBtn?.addEventListener('click',()=>{dmSettings?.classList.toggle('hidden');dmSettingsBtn.setAttribute('aria-expanded',String(!dmSettings?.classList.contains('hidden')));});
     mcGetById('dmChatCloseBtn')?.addEventListener('click',closeModal);
     mcGetById('dmChatMinimizeBtn')?.addEventListener('click',event=>{
       event.preventDefault();
       event.stopPropagation();
       minimizeActiveDM();
-    });
-    mcGetById('dmSearchToggle')?.addEventListener('click',()=>{
-      const panel=mcGetById('dmMessageSearchPanel'),toggle=mcGetById('dmSearchToggle');
-      panel?.classList.toggle('hidden');
-      const opened=!!panel&&!panel.classList.contains('hidden');
-      toggle?.setAttribute('aria-expanded',String(opened));
-      if(opened)mcGetById('dmMessageSearch')?.focus();
-      else if(mcGetById('dmMessageSearch')){mcGetById('dmMessageSearch').value='';mcGetById('dmMessageSearch').dispatchEvent(new Event('input',{bubbles:true}));}
     });
     mcGetById('dmMessages')?.addEventListener('click',event=>{
       const profile=event.target.closest('[data-dm-open-profile]');
@@ -6126,30 +6036,16 @@ async function openDM(id) {
       const action=btn.dataset.dmAction;dmSettings.classList.add('hidden');
       if(action==='nickname'){modal(`<h2>Set nickname for this user</h2><p class="muted">Only you can see this nickname. Their username and account identity stay unchanged.</p><input id="privateNicknameInput" maxlength="50" value="${esc(privateNickname)}" placeholder="Private nickname"><div class="toolbar"><button class="primary" id="savePrivateNicknameBtn">Save</button></div>`);mcGetById('savePrivateNicknameBtn').onclick=async()=>{try{await api('/api/private-nickname',{method:'POST',body:JSON.stringify({targetId:user.id,nickname:mcGetById('privateNicknameInput').value.trim()})});closeModal();openDM(user.id);}catch(e){toast(e.message)}};return;}
       if(action==='ignore'){try{await block(user.id);closeModal();toast('User ignored.');}catch(e){toast(e.message)}return;}
-      if(action==='mute'){const muted=!!dmPrefs().muted?.[dmTargetId];dmSetPref('muted',dmTargetId,!muted);toast(muted?'Conversation unmuted.':'Conversation muted.');return;}
-      if(action==='archive'){const archived=!!dmPrefs().archived?.[dmTargetId];dmSetPref('archived',dmTargetId,!archived);closeModal();toast(archived?'Conversation unarchived.':'Conversation archived.');return;}
       if(action==='report'){const reason=prompt('Reason for reporting this private conversation:','Inappropriate private message');if(reason===null)return;try{await api('/api/report',{method:'POST',body:JSON.stringify({reportedUserId:user.id,conversationWithId:state.user.id,reason})});toast('Report submitted.');}catch(e){toast(e.message)}}
     }));
     const box = mcGetById("dmMessages");
     if (box) {
       box.scrollTop = box.scrollHeight;
-      box.addEventListener("scroll",()=>{if(box.scrollTop<80&&!String(mcGetById("dmMessageSearch")?.value||"").trim())loadOlderDMMessages(id).catch(()=>{});},{passive:true});
+      box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});},{passive:true});
     }
     // The conversation DOM now exists. Fetch again now so a message that arrived
     // while the contact list/modal was loading appears without reopening the DM.
     // The active conversation receives incoming messages directly via Socket.IO.
-    const dmSearch=mcGetById("dmMessageSearch");
-    dmSearch?.addEventListener("input",()=>{
-      const q=dmSearch.value.trim().toLowerCase();
-      let visible=0;
-      box?.querySelectorAll(".dm-msg").forEach(node=>{
-        const match=!q||node.textContent.toLowerCase().includes(q);
-        node.hidden=!match;
-        if(match) visible++;
-      });
-      if(mcGetById("dmSearchCount")) mcGetById("dmSearchCount").textContent=q?(`${visible} match${visible===1?"":"es"}`):(`${(state.dmMessages||[]).length} messages`);
-      if(q&&dmHistoryState.hasMore)loadAllDMMessages(id).catch(error=>console.warn("Could not load full private-message search history:",error?.message||error));
-    });
     document.querySelectorAll("[data-dm-emoji]").forEach(button=>button.addEventListener("click",()=>{
       const input=mcGetById("dmText"); if(!input)return;
       const start=input.selectionStart??input.value.length, end=input.selectionEnd??input.value.length, emoji=button.dataset.dmEmoji;
@@ -6208,7 +6104,6 @@ async function openDM(id) {
         }
         input.value=""; safeStorage.removeItem(draftKey); if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:false}); if(mcGetById("dmFile")) mcGetById("dmFile").value=""; if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent="";
         state.dmReplyTo=null; state.dmReplyUser=null; state.dmReplyAuthor=null; state.dmReplyText=null;
-        const count=mcGetById("dmSearchCount");if(count)count.textContent=(state.dmMessages||[]).length+" messages";
         // The API response renders the sender copy; Socket.IO delivers it to the recipient and other devices.
         loadDMList().catch(()=>{});
       } catch(error){ toast(error.message); }
@@ -6830,7 +6725,7 @@ async function openProfileActionDrawer(user,data={}){
     mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
     return;
   }
-  const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
+  const id=String(user.id),blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
@@ -8374,61 +8269,14 @@ async function toggleFriendsDropdown(refresh=false){
   }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>Friends</b></div><p class="muted">${esc(e.message||"Could not load friends.")}</p>`;box.classList.remove("hidden");}
 }
 async function toggleMessagesDropdown(refresh=false){
-  const box=mcGetById("topMessagesDropdown");if(!box)return;
-  if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
-  mcGetById("topFriendsDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
-  box.classList.remove("hidden");if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
-  try{
-    const d=await api("/api/dm/conversations");
-    const prefs=dmPrefs();
-    const filterKey="mc_dm_header_filter_"+String(state.user?.id||"");
-    const activeFilter=safeStorage.getItem(filterKey)||"all";
-    const lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
-    const messageTime=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
-    const all=(d.conversations||[]).slice().sort((a,b)=>{
-      const priority=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);
-      return priority(b)-priority(a) || messageTime(b)-messageTime(a);
-    });
-    const nicknames=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
-    const filters=[["all","▤","All"],["unread","●","Unread"],["pinned","📌","Pinned"],["archived","▣","Archived"],["muted","🔕","Muted"]];
-    const visible=all.filter(c=>{
-      const id=String(c.user?.id),unread=Number(c.unreadCount||0)>0,archived=!!prefs.archived?.[id];
-      if(activeFilter==="archived")return archived;
-      if(archived)return false;
-      if(activeFilter==="unread")return unread;
-      if(activeFilter==="pinned")return !!prefs.pinned?.[id];
-      if(activeFilter==="muted")return !!prefs.muted?.[id];
-      return true;
-    }).slice(0,20);
-    const unreadCount=all.reduce((n,c)=>n+Number(c.unreadCount||0),0);
-    const filtersOpen=box.dataset.filtersOpen==="true";
-    box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unreadCount} unread</small></div><div class="dm-header-tools"><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button><button class="mini" id="toggleHeaderDMFilters" type="button" title="Conversation filters" aria-label="Conversation filters" aria-expanded="${filtersOpen}">⚙</button></div></div>
-      <div class="dm-header-filters ${filtersOpen?'':'hidden'}" id="dmHeaderFilters" role="group" aria-label="Filter conversations">${filters.map(([key,icon,label])=>`<button type="button" class="dm-header-filter ${activeFilter===key?'active':''}" data-header-filter="${key}" title="${label}" aria-label="${label}" aria-pressed="${activeFilter===key}"><span>${icon}</span><small>${label}</small></button>`).join("")}</div>
-      <div class="dm-header-conversations">${visible.map(c=>{
-        const u=c.user||{},id=String(u.id),last=c.lastMessage||{},preview=c.lastMessage?"Private message":"Start a conversation";
-        const pinned=!!prefs.pinned?.[id],muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id];
-        return `<article class="dm-header-row">
-          <button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" title="Open ${esc(u.displayName||u.username||'user')}'s profile" aria-label="Open profile of ${esc(u.displayName||u.username||'user')}">${avatar(u)}</button>
-          <button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?'unread':''}" data-header-dm="${esc(id)}"><b>${esc(nicknames[id]||u.displayName||u.username||'User')} ${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':''}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':''}</button>
-          <div class="dm-header-actions"><button type="button" class="mini" data-header-pref="pinned" data-id="${esc(id)}" title="${pinned?'Unpin':'Pin'} conversation" aria-label="${pinned?'Unpin':'Pin'} conversation">${pinned?'📌':'＋'}</button><button type="button" class="mini" data-header-pref="muted" data-id="${esc(id)}" title="${muted?'Unmute':'Mute'} notifications" aria-label="${muted?'Unmute':'Mute'} notifications">${muted?'🔕':'🔔'}</button><button type="button" class="mini" data-header-pref="archived" data-id="${esc(id)}" title="${archived?'Unarchive':'Archive'} conversation" aria-label="${archived?'Unarchive':'Archive'} conversation">${archived?'↩':'▣'}</button></div>
-        </article>`;
-      }).join("")||'<p class="muted notification-empty">No conversations in this filter.</p>'}</div>`;
-    box.classList.remove("hidden");
-    box.dataset.filtersOpen=String(filtersOpen);
-    box.querySelector("#refreshHeaderDM")?.addEventListener("click",()=>toggleMessagesDropdown(true));
-    box.querySelector("#toggleHeaderDMFilters")?.addEventListener("click",()=>{
-      const panel=box.querySelector("#dmHeaderFilters"),button=box.querySelector("#toggleHeaderDMFilters");
-      const open=panel?.classList.toggle("hidden")===false;
-      box.dataset.filtersOpen=String(open);
-      button?.setAttribute("aria-expanded",String(open));
-    });
-    box.querySelectorAll("[data-header-profile]").forEach(b=>b.addEventListener("click",event=>{
-      event.stopPropagation();openUser(b.dataset.headerProfile);
-    }));
-    box.querySelectorAll("[data-header-filter]").forEach(b=>b.addEventListener("click",()=>{safeStorage.setItem(filterKey,b.dataset.headerFilter);toggleMessagesDropdown(true);}));
-    box.querySelectorAll("[data-header-dm]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");openDM(b.dataset.headerDm)});
-    box.querySelectorAll("[data-header-pref]").forEach(b=>b.addEventListener("click",()=>{const kind=b.dataset.headerPref,id=b.dataset.id,p=dmPrefs();dmSetPref(kind,id,!p[kind]?.[id]);toggleMessagesDropdown(true);}));
-  }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted">${esc(e.message||"Could not load private messages.")}</p>`;box.classList.remove("hidden");}
+ const box=mcGetById("topMessagesDropdown");if(!box)return;if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
+ mcGetById("topFriendsDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");box.classList.remove("hidden");
+ if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
+ try{const d=await api("/api/dm/conversations"),nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
+ const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0),all=(d.conversations||[]).slice().sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);}),unread=all.reduce((n,c)=>n+Number(c.unreadCount||0),0);
+ box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unread} unread</small></div><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button></div><div class="dm-header-conversations">${all.slice(0,20).map(c=>{const u=c.user||{},id=String(u.id||""),last=c.lastMessage||{};return `<article class="dm-header-row"><button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" aria-label="Open profile of ${esc(u.displayName||u.username||"user")}">${avatar(u)}</button><button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?"unread":""}" data-header-dm="${esc(id)}"><b>${esc(nicknames[id]||u.displayName||u.username||"User")} ${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':""}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':""}</button></article>`;}).join("")||'<p class="muted notification-empty">No conversations yet.</p>'}</div>`;
+ box.querySelector("#refreshHeaderDM")?.addEventListener("click",()=>toggleMessagesDropdown(true));box.querySelectorAll("[data-header-profile]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();openUser(b.dataset.headerProfile);}));box.querySelectorAll("[data-header-dm]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");openDM(b.dataset.headerDm);});
+ }catch(error){box.innerHTML=`<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted">${esc(error.message||"Could not load private messages.")}</p>`;box.classList.remove("hidden");}
 }
 
 async function toggleReportDropdown(refresh=false){
