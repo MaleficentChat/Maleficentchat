@@ -44,16 +44,16 @@ assert.match(server, /view_cleared_room_messages:\["GUARDIAN","COOWNER","OWNER"\
 assert.match(server, /function requireClearedRoomEvidenceAccess\(req,res,next\)\{[\s\S]*?featureGrantAllowed\(viewer,"view_cleared_room_messages"\)/, "cleared-room evidence access must use the unified feature-grant check");
 assert.match(server, /app\.put\("\/api\/rooms\/:id\/pin",auth,[\s\S]*?featureGrantAllowed\(actor,"pin_rooms"\)/, "room pinning must use the unified rank-only feature-grant check");
 const featureGrantEnsureStart=server.indexOf("function ensureFeatureGrants(){");
-const featureGrantEnsureEnd=server.indexOf("\\nfunction featureAllowed(key)",featureGrantEnsureStart);
+const featureGrantEnsureEnd=server.indexOf("\nfunction featureAllowed(key)",featureGrantEnsureStart);
 assert.ok(featureGrantEnsureStart>=0&&featureGrantEnsureEnd>featureGrantEnsureStart,"rank feature-grant initialization must exist");
 const featureGrantEnsure=server.slice(featureGrantEnsureStart,featureGrantEnsureEnd);
-assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_CATALOG|REQUESTED_FEATURE_GRANTS|feature_grants\\[k\\]=/,"feature initialization must not seed default rank permissions");
+assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_CATALOG|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature initialization must not seed default rank permissions");
 const featureGrantAccessStart=server.indexOf("function featureGrantAllowed(u,key){");
-const featureGrantAccessEnd=server.indexOf("\\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
+const featureGrantAccessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
 const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccessEnd);
-assert.match(featureGrantAccess,/configured\\)&&canonicalRankGrantList\\(configured\\)\\.includes\\(rankName\\)/,"feature access must depend on the user's current rank and configured rank list");
+assert.ok(featureGrantAccess.includes("return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName)"),"feature access must depend on the user's current rank and configured rank list");
 assert.doesNotMatch(featureGrantAccess,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"no account override or built-in rank bypass may override configured feature grants");
-assert.match(server,/const FEATURE_GRANT_RANKS=\\[\\.\\.\\.GRANT_RANKS,"DEVELOPER"\\]/,"Developer must be selectable as an ordinary feature-grant rank");
+assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"]'),"Developer must be selectable as an ordinary feature-grant rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
 assert.match(server, /Persist first: never tell the client a receipt was saved if PostgreSQL failed/,
