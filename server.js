@@ -407,10 +407,141 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "premium_access",
   "view_rules",
   "leaderboard_access",
-  "inspect_ip_details"
+  "inspect_ip_details",
+  "chat_attachments",
+  "chat_image_upload",
+  "chat_video_upload",
+  "chat_audio_upload",
+  "use_youtube",
+  "pin_message",
+  "react_message",
+  "quote_messages",
+  "translate_messages",
+  "hide_messages",
+  "delete_own_messages",
+  "mention_users",
+  "chat_unread_counts",
+  "view_pinned",
+  "leave_rooms",
+  "room_passwords",
+  "room_rank_assign",
+  "room_moderate",
+  "room_delete_messages",
+  "room_manage_staff",
+  "manage_room_staff",
+  "room_edit_own",
+  "room_announcement",
+  "chat_aurora_announcements",
+  "nickname_users",
+  "room_clear_own",
+  "clear_room",
+  "profile_frames",
+  "username_studio",
+  "animated_name_stickers",
+  "fireworks_wish",
+  "snow_effect",
+  "voice_note",
+  "media_access",
+  "media_embeds",
+  "account_login",
+  "account_settings",
+  "change_own_password",
+  "change_own_email",
+  "manage_profile_notes",
+  "dm_unread_counts",
+  "dm_previews",
+  "dm_reply",
+  "dm_pin",
+  "dm_mute",
+  "dm_archive",
+  "dm_nicknames",
+  "dm_report",
+  "inspect_private_messages",
+  "manage_dm_reports",
+  "suggestions_submit",
+  "suggestions_review",
+  "suggestions_set_status",
+  "suggestions_notify_submitter",
+  "submit_reports",
+  "manage_reports",
+  "report_resolve",
+  "report_assign",
+  "edit_site_rules",
+  "staff_application_submit",
+  "view_staff_dashboard",
+  "delete_news",
+  "news_pin",
+  "news_comment",
+  "news_react",
+  "news_report",
+  "manage_push_notifications",
+  "moderate_user",
+  "staff_rank_assignment",
+  "staff_dashboard_access",
+  "staff_application_review",
+  "view_user_history",
+  "view_username_history",
+  "manage_mutes",
+  "manage_kicks",
+  "manage_warnings",
+  "staff_notifications",
+  "manage_bans",
+  "audit_log_access",
+  "inspect_similar_ips",
+  "site_hard_refresh",
+  "manage_site_refresh",
+  "presence_modes",
+  "manage_automated_filters",
+  "grant_premium",
+  "system_notifications",
+  "ghost_mode",
+  "dead_mode",
+  "manage_settings",
+  "manage_gold",
+  "manage_diamonds",
+  "save_message",
+  "manage_owner_space",
+  "manage_economy_settings",
+  "manage_premium_settings",
+  "manage_notifications_settings",
+  "manage_suggestions_settings",
+  "manage_feature_granting",
+  "audit_log_settings",
+  "profile_like",
+  "manage_sessions",
+  "view_login_history",
+  "manage_device_sessions",
+  "friend_requests",
+  "manage_friends",
+  "block_users",
+  "profile_backgrounds",
+  "profile_colors",
+  "profile_pronouns",
+  "profile_showcase",
+  "room_staff_list",
+  "room_mute_users",
+  "room_kick_users",
+  "room_block_users",
+  "chat_doodle_share",
+  "chat_doodle_save",
+  "doodle_studio_save",
+  "doodle_studio_share",
+  "gif_search",
+  "vip_access",
+  "gold_wallet",
+  "gold_catalogue",
+  "gold_purchase",
+  "gold_equip",
+  "gold_transaction_history",
+  "daily_rewards",
+  "premium_requests",
+  "saved_messages",
+  "advanced_search",
+  "manage_avatar",
+  "delete_accounts"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=12;
+const FEATURE_GRANT_POLICY_VERSION=13;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
 const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
 const REQUESTED_MODE_RANKS={invisible:["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],dead:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
@@ -427,19 +558,15 @@ function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
 }
-function inheritPremiumTierToEmerald(values){
-  const ranks=canonicalRankGrantList(values);
-  // Emerald is the exclusive user tier above Premium: when Premium is granted
-  // access, Emerald inherits it unless it was already explicitly included.
-  if(ranks.includes("PREMIUM")&&!ranks.includes("EMERALD")){
-    ranks.splice(ranks.indexOf("PREMIUM")+1,0,"EMERALD");
-  }
-  return ranks;
-}
 function ensureFeatureGrants(){
   // Feature access is configured only in the central rank-grant screen.
   // Missing feature entries remain ungranted; never seed rank defaults.
   db.settings ||= {};
+  if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
+    db.settings.feature_grants={};
+    db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
+    save();
+  }
   db.settings.feature_grants ||= {};
   delete db.settings.user_feature_blocks;
   delete db.settings.feature_grants.gift_sending;
@@ -6745,7 +6872,6 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
   res.json({ok:true,settings:db.settings});
 });
 
-function normalizeFeatureRanks(v,fallback){if(!Array.isArray(v))return [...fallback];const aliases={USER:'MEMBER',STAFF:'MOD',TRUSTED:'PREMIUM'};const allowed=new Set([...GRANT_RANKS,'DEVELOPER']);return [...new Set(v.map(x=>aliases[String(x||'').toUpperCase()]||String(x||'').toUpperCase()).filter(x=>allowed.has(x)))];}
 function featureGrantAllowed(u,key){
   if(!u)return false;
   ensureFeatureGrants();
