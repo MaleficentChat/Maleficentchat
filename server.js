@@ -359,6 +359,7 @@ const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","
 const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
+  "command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
   "private_messages",
   "gif_sending",
@@ -556,7 +557,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
 
 const FEATURE_GRANT_POLICY_VERSION=13;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
-const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
+const COMMAND_KEYS=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -580,10 +581,7 @@ function ensureFeatureGrants(){
   }
   // Command-name permissions are configured separately; feature access is rank-grant only.
   db.settings.command_management ||= {};
-  for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
-    if(!db.settings.command_management[key])db.settings.command_management[key]={name:key,ranks:[...ranks]};
-    else if(!Array.isArray(db.settings.command_management[key].ranks))db.settings.command_management[key].ranks=[...ranks];
-  }
+  for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
 }
 function featureAllowed(key){
   return (req,res,next)=>{
@@ -3294,13 +3292,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const visible=[];
       for(const key of commandDefs){
         const config=commandSettings[key]||{};
-        const allowedRanks=(key==="bank"||key==="convert")?RANK_TIERS.all:(Array.isArray(config.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[key]||RANK_TIERS.all));
-        if(rank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(rank))continue;
+        if(!featureGrantAllowed(u,"command_"+key))continue;
         const item=descriptions[key];if(!item)continue;
         visible.push({name:String(config.name||key),usage:"/"+String(config.name||key)+(item.usage||("/"+key)).slice(("/"+key).length),description:item.description});
       }
-      const clearRanks=Array.isArray(commandSettings.clear?.ranks)?commandSettings.clear.ranks:(REQUESTED_COMMAND_RANKS.clear||RANK_TIERS.admin);
-      const clearAllowed=rank==="DEVELOPER"||clearRanks.map(x=>String(x||"").toUpperCase()).includes(rank);
+      const clearAllowed=featureGrantAllowed(u,"command_clear");
       const modes=["invisible","dead","ghost"].filter(mode=>featureGrantAllowed(u,mode+"_mode"));
       if(modes.length)visible.push({...descriptions.mode,description:"Open available modes: "+modes.join(", ")+".",name:"mode"});
       visible.push(descriptions.guide);
@@ -3309,9 +3305,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandSettings=db.settings?.command_management||{};
     const commandKey=commandDefs.find(key=>String(commandSettings[key]?.name||key).toLowerCase()===typedCommand)||typedCommand;
     if(commandDefs.includes(commandKey)){
-      const config=commandSettings[commandKey],allowedRanks=(commandKey==="bank"||commandKey==="convert")?RANK_TIERS.all:(Array.isArray(config?.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[commandKey]||RANK_TIERS.all));
-      const actorRank=rankSystem.normalize(u.rank);
-      if(actorRank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
+      if(!featureGrantAllowed(u,"command_"+commandKey))return res.status(403).json({error:"Your rank has not been granted this command."});
     }
     const canonicalCommand=commandKey;
 
@@ -4048,10 +4042,8 @@ app.post(
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
     const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&featureGrantAllowed(u,"room_clear_own");
-    if(!commandAllowed(u,"clear")&&!roomOwnerCanClear){
-      return res.status(403).json({
-        error:`The /clear command requires ${commandSettings().clear.replace(/_/g," ")} or higher.`
-      });
+    if(!featureGrantAllowed(u,"command_clear")&&!roomOwnerCanClear){
+      return res.status(403).json({error:"The /clear command has not been granted to your rank."});
     }
 
     // Save an evidence snapshot in the same transaction before deleting visible room history.
@@ -6702,92 +6694,12 @@ app.get(
 );
 
 
-const COMMAND_SETTING_DEFS=[
-  {key:"clear",label:"/clear",description:"Clear all messages from the current room.",defaultRank:"ADMIN"}
-];
-function commandSettings(){
-  const saved=db.settings?.command_ranks||{},allowed=new Set(ranks),settings={};
-  for(const command of COMMAND_SETTING_DEFS){const candidate=String(saved[command.key]||command.defaultRank).toUpperCase();settings[command.key]=allowed.has(candidate)?candidate:command.defaultRank;}
-  return settings;
-}
-function commandAllowed(u,key){
-  if(!u)return false;
-  if(rankSystem.normalize(u.rank)==="DEVELOPER")return true;
-  const minimum=commandSettings()[key];
-  return !!minimum&&hasRank(u,minimum);
-}
-app.get("/api/owner/command-settings",ownerOnly,(req,res)=>res.json({settings:commandSettings(),commands:COMMAND_SETTING_DEFS}));
-app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
-  const incoming=req.body?.settings;
-  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide command rank settings."});
-  const allowed=new Set(ranks),definitions=new Set(COMMAND_SETTING_DEFS.map(x=>x.key)),next={...commandSettings()};
-  for(const [key,value] of Object.entries(incoming)){const rank=String(value||"").toUpperCase();if(!definitions.has(key)||!allowed.has(rank))return res.status(400).json({error:"Unknown command or invalid rank."});next[key]=rank;}
-  await pool.query("INSERT INTO settings(key,value) VALUES('command_ranks',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
-  db.settings.command_ranks=next;save();res.json({ok:true,settings:next});
-});
-
-
-const GUIDE_RANKS = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-function normalizeGuideContent(value){
-  const all=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
-  const out={};
-  for(const rank of GUIDE_RANKS){
-    const legacyKeys={EMERALD:["ROYAL"],MOD:["MODERATOR"],SUPER_ADMIN:["SUPERADMIN"],ELITE:["COMMISSOR","CHIEF_COMMISSOR"],GUARDIAN:["INSTRUCTOR"],VIP:["SVIP","SUPER_VIP"]};
-    const entries=[...(Array.isArray(all[rank])?all[rank]:[]),...(legacyKeys[rank]||[]).flatMap(key=>Array.isArray(all[key])?all[key]:[])];
-    out[rank]=entries.slice(0,100).map((item,i)=>({
-      id:String(item?.id||("guide-"+Date.now()+"-"+i)),
-      title:cleanText(item?.title||"").trim().slice(0,100),
-      content:String(item?.content||"").trim().slice(0,12000)
-    })).filter(item=>item.title&&item.content);
-  }
-  return out;
-}
-function guideContentStore(){
-  db.settings ||= {};
-  db.settings.guide_content=normalizeGuideContent(db.settings.guide_content);
-  return db.settings.guide_content;
-}
-app.get("/api/guide",auth,(req,res)=>{
-  const u=current(req);if(!u)return res.status(401).json({error:"Please log in."});
-  const rank=rankSystem.normalize(u.rank);
-  res.json({rank,guides:guideContentStore()[rank]||[]});
-});
-app.get("/api/owner/guide/:rank",auth,coownerOrAbove,(req,res)=>{
-  const rank=rankSystem.normalize(req.params.rank);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  res.json({rank,guides:guideContentStore()[rank]||[]});
-});
-app.post("/api/owner/guide",auth,coownerOrAbove,async(req,res)=>{
-  const rank=rankSystem.normalize(req.body.rank),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
-  const store=guideContentStore();if(store[rank].length>=100)return res.status(400).json({error:"This rank already has the maximum of 100 guide entries."});
-  store[rank].push({id:"guide-"+Date.now()+"-"+crypto.randomBytes(4).toString("hex"),title,content});
-  save();res.status(201).json({ok:true,rank,guides:store[rank]});
-});
-app.put("/api/owner/guide/:rank/:id",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase(),id=String(req.params.id||""),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
-  const store=guideContentStore(),item=store[rank].find(g=>g.id===id);if(!item)return res.status(404).json({error:"Guide entry not found."});
-  item.title=title;item.content=content;save();res.json({ok:true,rank,guides:store[rank]});
-});
-app.delete("/api/owner/guide/:rank/:id",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase(),id=String(req.params.id||"");
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  const store=guideContentStore(),before=store[rank].length;store[rank]=store[rank].filter(g=>g.id!==id);
-  if(store[rank].length===before)return res.status(404).json({error:"Guide entry not found."});
-  save();res.json({ok:true,rank,guides:store[rank]});
-});
-
-app.get("/api/owner/command-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({commands:{...Object.fromEntries(Object.entries(REQUESTED_COMMAND_RANKS).map(([key,ranks])=>[key,{name:db.settings?.command_management?.[key]?.name||key,ranks:db.settings?.command_management?.[key]?.ranks||ranks}])),...(db.settings?.command_management||{})}});});
-app.get("/api/owner/mode-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();const grants=db.settings?.feature_grants||{};res.json({modes:{ghost:canonicalRankGrantList(grants.ghost_mode),dead:canonicalRankGrantList(grants.dead_mode),invisible:canonicalRankGrantList(grants.invisible_mode)}});});
 app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.commandManagement!==undefined){
-    const incoming=req.body.commandManagement, commands={...(db.settings.command_management||{})}, allowed=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"], valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+    const incoming=req.body.commandManagement,commands={...(db.settings.command_management||{})};
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid command settings."});
     const seen=new Set();
-    for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
+    for(const key of COMMAND_KEYS){const name=String(incoming[key]?.name||commands[key]?.name||key).toLowerCase().replaceAll("/","").trim();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name};}
     db.settings.command_management=commands;
   }
 
