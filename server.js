@@ -563,31 +563,8 @@ function ensureFeatureGrants(){
     let guardianGrantsChanged=false;
     // Rank access is controlled by the owner's saved grants. Do not silently
     // strip MEMBER from customized lists during policy migrations.
-    // Tighten only untouched legacy all-rank defaults to their intended rank tiers.
-    const allRanks=GRANT_RANKS,allNonMemberRanks=GRANT_RANKS.filter(rank=>rank!=="MEMBER");
-    const tierDefaults={
-      private_messages:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,
-      edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
-      delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
-      profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,
-      message_effects:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,snow_effect:RANK_TIERS.vip,
-      voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,
-      staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod
-    };
-    for(const [key,allowed] of Object.entries(tierDefaults)){
-      const saved=canonicalRankGrantList(db.settings.feature_grants[key]);
-      const matchesLegacy=(saved.length===allRanks.length&&allRanks.every(rank=>saved.includes(rank)))||
-        (saved.length===allNonMemberRanks.length&&allNonMemberRanks.every(rank=>saved.includes(rank)));
-      if(matchesLegacy){db.settings.feature_grants[key]=[...allowed];memberRestrictionsChanged=true;}
-    }
-    const oldAudit=canonicalRankGrantList(db.settings.feature_grants.audit_log_access);
-    const oldAuditDefaults=[
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"]
-    ];
-    if(oldAuditDefaults.some(expected=>oldAudit.length===expected.length&&expected.every(rank=>oldAudit.includes(rank)))){
-      db.settings.feature_grants.audit_log_access=[...RANK_TIERS.admin];memberRestrictionsChanged=true;
-    }
+    // Preserve every saved rank list exactly as configured by the owner.
+    // New defaults apply only when a feature has no saved grant list.
     for(const [key,allowedRanks] of Object.entries(REQUESTED_FEATURE_GRANTS_EXPLICIT)){
       if(!allowedRanks.includes("GUARDIAN"))continue;
       const saved=db.settings.feature_grants[key];
