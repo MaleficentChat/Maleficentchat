@@ -467,7 +467,7 @@ const FEATURE_GRANT_DEFAULTS={
   inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
 };
 
-const FEATURE_GRANT_POLICY_VERSION=10;
+const FEATURE_GRANT_POLICY_VERSION=11;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
 const REQUESTED_FEATURE_GRANTS_EXPLICIT={
 send_messages:RANK_TIERS.all,private_messages:RANK_TIERS.vip,gif_sending:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,chat_attachments:RANK_TIERS.vip,chat_image_upload:RANK_TIERS.vip,chat_video_upload:RANK_TIERS.vip,chat_audio_upload:RANK_TIERS.vip,use_youtube:RANK_TIERS.vip,
@@ -561,14 +561,8 @@ function ensureFeatureGrants(){
     // Guardian is the Instructor tier. Add it only to features explicitly
     // configured for Guardian, preserving every owner-customized grant.
     let guardianGrantsChanged=false;
-    let memberRestrictionsChanged=false;
-    for(const key of MEMBER_RESTRICTED_FEATURE_KEYS){
-      const saved=db.settings.feature_grants[key];
-      if(!Array.isArray(saved))continue;
-      const canonical=canonicalRankGrantList(saved);
-      const filtered=canonical.filter(rank=>rank!=="MEMBER");
-      if(filtered.length!==canonical.length){db.settings.feature_grants[key]=filtered;memberRestrictionsChanged=true;}
-    }
+    // Rank access is controlled by the owner's saved grants. Do not silently
+    // strip MEMBER from customized lists during policy migrations.
     // Tighten only untouched legacy all-rank defaults to their intended rank tiers.
     const allRanks=GRANT_RANKS,allNonMemberRanks=GRANT_RANKS.filter(rank=>rank!=="MEMBER");
     const tierDefaults={
@@ -606,7 +600,7 @@ function ensureFeatureGrants(){
       pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
       pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)]),
-      ...(guardianGrantsChanged||memberRestrictionsChanged?[pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)])]:[])
+      ...(guardianGrantsChanged?[pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)])]:[])
     ]).catch(e=>console.error("Feature grant policy migration failed:",e));
   }
 }
@@ -628,17 +622,14 @@ function featureRank(key){
 
 function hasFeature(u,key){
   if(!u) return false;
-  // News publishing is a fixed staff-rank permission: Admin and every rank above.
-  if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) return hasRank(u,"ADMIN");
   if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
   if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
-  if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return false;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
   ensureFeatureGrants();
-  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
-  const grantKey=aliases[key]||key;
+  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
+  const grantKey=aliases[String(key||"").toLowerCase()]||key;
   const rankGrants=db.settings?.feature_grants?.[grantKey];
   if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
   return hasRank(u,featureRank(key));
@@ -650,18 +641,13 @@ function featureAllowed(key){
     if(!u) return res.status(401).json({error:"Login required"});
     ensureFeatureGrants();
     if(isUserFeatureBlocked(u,key)) return res.status(403).json({error:"This feature has been disabled for your account by staff."});
-    // News publishing is fixed to Admin and above; rank-grant settings and per-user grants cannot change this threshold.
-    if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) {
-      return hasRank(u,"ADMIN") ? next() : res.status(403).json({error:"News publishing requires Admin rank or higher."});
-    }
     // Keep the configured site Owner bypass consistent with hasFeature().
     // Without this, an explicit rank-grant array can reject the Owner before
     // the normal feature check gets a chance to apply the Owner override.
     if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
-    if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return res.status(403).json({error:"This feature is not available to the Member rank."});
     const individual=userFeatureGrant(u,key);
     if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
-    const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting"}[key]||key;
+    const alias={create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting"}[String(key||"").toLowerCase()]||key;
     const grants=db.settings.feature_grants?.[alias];
     if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
     if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
@@ -685,7 +671,7 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
   if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
-  if(feature&&rankSystem.normalize(u.rank)==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(feature)&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
+  if(feature&&!featureGrantAllowed(u,feature))return res.status(403).json({error:'Your rank or individual feature grant does not allow this action.'});
   next();
 });
 
@@ -6976,10 +6962,11 @@ function featureGrantAllowed(u,key){
   if(isUserFeatureBlocked(u,key))return false;
   const rankName=rankSystem.normalize(u.rank);
   if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
-  if(rankName==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||'')))return false;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
-  let configured=db.settings?.feature_grants?.[key]||[];
+  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
+  const grantKey=aliases[String(key||"").toLowerCase()]||key;
+  const configured=db.settings?.feature_grants?.[grantKey]||[];
   return canonicalRankGrantList(configured).includes(rankName);
 }
 app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
@@ -7542,7 +7529,7 @@ app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
   if(isUserFeatureBlocked(u,"publish_news"))return res.status(403).json({error:"Brand News publishing is blocked for your account."});
-  if(!hasRank(u,"ADMIN"))return res.status(403).json({error:"Brand News publishing requires Admin rank or higher."});
+  if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank or individual feature grant does not allow Brand News publishing."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   const categories=["Product update","Community","Events","Service notice","Behind the scenes"];
   const category=String(req.body.category||"").trim();
@@ -7561,9 +7548,8 @@ app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   save();io.emit("brand-news");
   res.status(201).json({item});
 });
-app.delete("/api/brand-news/:id",auth,(req,res)=>{
+app.delete("/api/brand-news/:id",auth,featureAllowed("delete_news"),(req,res)=>{
   const u=current(req);
-  if(!u||!hasRank(u,"ADMIN"))return res.status(403).json({error:"Removing Brand News requires Admin rank or higher."});
   db.brandNews??=[];
   const index=db.brandNews.findIndex(item=>String(item.id)===String(req.params.id));
   if(index<0)return res.status(404).json({error:"Brand News update not found."});
