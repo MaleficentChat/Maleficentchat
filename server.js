@@ -576,7 +576,7 @@ function ensureFeatureGrants(){
       edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
       delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
       profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,
-      message_effects:RANK_TIERS.premium,insect_garden:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,
+      message_effects:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,
       reels_access:RANK_TIERS.vip,shadow_feed_access:RANK_TIERS.vip,snow_effect:RANK_TIERS.vip,
       voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,
       staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod
@@ -6993,25 +6993,6 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
     const incoming=req.body.modeManagement,valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid mode settings."});
     const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
-  }
-
-  if(req.body.systemModeration!==undefined){
-    const incoming=req.body.systemModeration;
-    const keys=["multi_account","ban_evasion","spam_flood","vpn_proxy"];
-    const actions=new Set(["WARN","MUTE","KICK","BAN"]);
-    if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid System Moderation settings."});
-    const next={...(db.settings.system_moderation||{})};
-    for(const key of keys){
-      const rule=incoming[key];
-      if(!rule||typeof rule!=="object"||!actions.has(String(rule.action||"").toUpperCase()))return res.status(400).json({error:"Each System Moderation rule needs a valid action."});
-      const action=String(rule.action).toUpperCase();
-      const needsDuration=action==="MUTE"||action==="KICK";
-      const duration=needsDuration?Number(rule.durationMinutes):0;
-      const reason=cleanText(rule.reason||"").slice(0,240);
-      if((needsDuration&&(!Number.isFinite(duration)||duration<1||duration>10080))||!reason)return res.status(400).json({error:needsDuration?"Enter a duration from 1 to 10080 minutes and a reason.":"Enter a reason for every System Moderation rule."});
-      next[key]={enabled:rule.enabled===true,action,durationMinutes:needsDuration?Math.floor(duration):0,reason};
-    }
-    db.settings.system_moderation=next;
   }
 
   if(req.body.auditLogVisibility!==undefined){

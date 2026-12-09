@@ -866,7 +866,7 @@ function applyFeatureVisibility(){
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
     ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
-    ["message_effects",/message effects/i],["insect_garden",/insect garden/i]
+    ["message_effects",/message effects/i]
   ];
   const candidates=[];
   if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
@@ -2880,7 +2880,7 @@ function canAccessStaffTarget(user){
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
-const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","chat_youtube_music","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","insect_garden","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
+const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube" ,"emojis_stickers","profile_frames","username_studio","animated_name_stickers" ,"message_effects","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 function canFeature(key){
   if(!state.user) return false;
   // News publishing is always available to Admin and every higher staff rank.
@@ -8670,10 +8670,8 @@ window.openRoomCardOptions=function(roomId,gear){
 };
 window.__MC_ROOM_MENU_HANDLER_READY__ = true;
 
-function applyRoomTheme(){
- const root=mcGetById("viewRooms");if(root){root.removeAttribute("data-room-theme");root.style.removeProperty("--room-theme-bg");root.style.removeProperty("--room-theme-bubble");root.style.removeProperty("--room-theme-accent");}
-}
-async function openRoomThemePicker(){
+function applyRoomTheme(){}
+
  const selected=String(state.user?.settings?.theme||state.user?.theme||"obsidian").toLowerCase();
  modal(`<div class="room-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose your personal site appearance. It applies across every section and chat room for your account only.</p><div class="room-theme-grid">${ROOM_THEMES.filter(t=>["obsidian","midnight","forest","rose","lavender","sunset","ocean"].includes(t.id)).map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.bg};--preview-bubble:${t.bubble};--preview-accent:${t.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"Selected":"Select"}</button></div></article>`).join("")}</div></div>`);
  document.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{

@@ -363,23 +363,6 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
       }finally{if(button){button.disabled=false;button.textContent="🧹 Clear Messages";}}
     });
 
-    for(const key of ['multi_account','ban_evasion','spam_flood','vpn_proxy']){const actionSelect=mcGetById('sm_'+key+'_action'),durationInput=mcGetById('sm_'+key+'_duration'),label=durationInput?.closest('label');const sync=()=>{const needed=['MUTE','KICK'].includes(actionSelect?.value);if(durationInput)durationInput.disabled=!needed;if(label)label.firstChild.nodeValue=needed?'Duration (minutes)':'No duration required';};actionSelect?.addEventListener('change',sync);sync();}
-    if(mcGetById('saveSystemModeration')) mcGetById('saveSystemModeration').onclick=async()=>{
-      const rules={};
-      for(const key of ['multi_account','ban_evasion','spam_flood','vpn_proxy']){
-        const action=mcGetById('sm_'+key+'_action').value;
-        const needsDuration=['MUTE','KICK'].includes(action);
-        const duration=needsDuration?Number(mcGetById('sm_'+key+'_duration').value):0;
-        const reason=mcGetById('sm_'+key+'_reason').value.trim();
-        if(!['WARN','MUTE','KICK','BAN'].includes(action)){toast('Choose a valid action.');return;}
-        if(needsDuration&&(!Number.isFinite(duration)||duration<1||duration>10080)){toast('Duration must be between 1 and 10080 minutes for mute/kick.');return;}
-        if(!reason){toast('Enter a reason for each System Moderation rule.');return;}
-        rules[key]={enabled:mcGetById('sm_'+key+'_enabled').checked,action,durationMinutes:needsDuration?duration:0,reason};
-      }
-      try{await api('/api/owner/settings',{method:'PATCH',body:JSON.stringify({systemModeration:rules})});toast('System Moderation settings saved.');}
-      catch(e){toast(e.message);}
-    };
-    const auditTypes = [
       ["deleted_messages","Deleted messages","MESSAGE_DELETE, DELETE_MESSAGE, MESSAGE_DELETED"],
       ["rank_changes","Rank changes","RANK_CHANGE, USER_RANK, RANK_UPDATE"],
       ["account_changes","Account changes & registrations","ACCOUNT_MODIFY, USER_UPDATE, ACCOUNT_UPDATE, USER_REGISTER"],
