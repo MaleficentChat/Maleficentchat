@@ -1168,14 +1168,6 @@ async function auth(req,res,next){
   next();
 }
 
-function ownerOnly(req,res,next){
-  const u=current(req);
-  if(!u || !(["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))){
-    return res.status(403).json({error:"Owner/Developer only"});
-  }
-  next();
-}
-
 function developerOnly(req,res,next){
   const u=current(req);
   if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
