@@ -391,42 +391,6 @@ function isUserFeatureBlocked(u,key){
 }
 
 
-// Owner-configurable access controls. The owner can change the minimum rank
-// for these implemented features without editing code.
-const FEATURE_CONTROLS=[
-  {key:"moderate_user",name:"Moderate users",category:"Staff",defaultRank:"MOD"},
-  {key:"view_staff_dashboard",name:"View staff dashboard",category:"Staff",defaultRank:"MOD"},
-  {key:"report_message",name:"Report messages",category:"Safety",defaultRank:"MEMBER"},
-  {key:"edit_message",name:"Edit own messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"pin_message",name:"Pin messages",category:"Messaging",defaultRank:"MOD"},
-  {key:"react_message",name:"React to messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"use_youtube",name:"Use YouTube sharing",category:"Media",defaultRank:"MEMBER"},
-  {key:"room_announcement",name:"Post room announcements",category:"Rooms",defaultRank:"MOD"},
-  {key:"view_pinned",name:"View pinned messages",category:"Rooms",defaultRank:"MEMBER"},
-  {key:"manage_filters",name:"Manage filtered words",category:"Safety",defaultRank:"ADMIN"},
-  {key:"delete_message",name:"Delete messages",category:"Staff",defaultRank:"MOD"},
-  {key:"clear_room",name:"Clear rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"create_room",name:"Create rooms",category:"Rooms",defaultRank:"PREMIUM"},
-  {key:"edit_room",name:"Edit rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"delete_room",name:"Delete rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"publish_news",name:"Publish news",category:"News",defaultRank:"ADMIN"},
-  {key:"delete_news",name:"Delete news",category:"News",defaultRank:"ADMIN"},
-  {key:"manage_staff_accounts",name:"Manage staff username/email",category:"Staff",defaultRank:"OWNER"},
-  {key:"profile_note",name:"View and add staff profile notes",category:"Staff",defaultRank:"MOD"},
-  {key:"view_user_history",name:"View and manage user action history",category:"Staff",defaultRank:"MOD"},
-  {key:"staff_rank_assignment",name:"Assign MOD or lower",category:"Staff",defaultRank:"MOD"},
-  {key:"manage_gold",name:"Manage user gold",category:"Owner",defaultRank:"OWNER"},
-  {key:"manage_diamonds",name:"Manage user Diamonds",category:"Owner",defaultRank:"OWNER"},
-  {key:"manage_ranks",name:"Manage ranks",category:"Owner",defaultRank:"OWNER"},
-  {key:"profile_like",name:"Like profiles",category:"Social",defaultRank:"MEMBER"},
-  {key:"room_rank_assign",name:"Assign room-specific ranks",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_moderate",name:"Mute or remove users in a room",category:"Room Staff",defaultRank:"MOD"},
-  {key:"room_manage_staff",name:"Manage room staff",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_edit_own",name:"Edit or delete owned rooms",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_delete_messages",name:"Delete messages in managed rooms",category:"Room Staff",defaultRank:"MOD"},
-  {key:"room_clear_own",name:"Clear messages in owned rooms",category:"Room Staff",defaultRank:"OWNER"}
-];
-
 const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
 const FEATURE_GRANT_DEFAULTS={
   send_messages:GRANT_RANKS,
@@ -594,22 +558,6 @@ function ensureFeatureGrants(){
     ]).catch(e=>console.error("Feature grant policy migration failed:",e));
   }
 }
-function ensureFeaturePermissions(){
-  db.featurePermissions ||= {};
-  for(const f of FEATURE_CONTROLS){
-    const saved=db.featurePermissions[f.key];
-    const normalized=saved==null?null:rankSystem.normalize(saved);
-    if(normalized&&ranks.includes(normalized)) db.featurePermissions[f.key]=normalized;
-    else db.featurePermissions[f.key]=rankSystem.normalize(f.defaultRank);
-  }
-}
-
-function featureRank(key){
-  ensureFeaturePermissions();
-  const f=FEATURE_CONTROLS.find(x=>x.key===key);
-  return f ? db.featurePermissions[key] : "OWNER";
-}
-
 function hasFeature(u,key){
   if(!u) return false;
   if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
@@ -621,7 +569,7 @@ function hasFeature(u,key){
   const grantKey=canonicalFeatureGrantKey(key);
   const rankGrants=db.settings?.feature_grants?.[grantKey];
   if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
-  return hasRank(u,featureRank(key));
+  return false;
 }
 
 function featureAllowed(key){
@@ -639,7 +587,7 @@ function featureAllowed(key){
     const alias=canonicalFeatureGrantKey(key);
     const grants=db.settings.feature_grants?.[alias];
     if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
-    if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
+    if(!grants && !hasFeature(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
 }
@@ -1453,7 +1401,6 @@ async function ensureDeveloper(){
   // Never recreate a deleted account during server startup.
   return null;
 }
-ensureFeaturePermissions();
 
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
@@ -1739,7 +1686,7 @@ app.get(
       })),
 
       settings:clientBootstrapSettings(current(req)),
-      featurePermissions:db.featurePermissions,
+
       userPermissions:db.userFeatureGrants?.[String(current(req)?.id)]||{}
     })
 );
@@ -4807,10 +4754,9 @@ async function auroraRecordVerifiedFeatureConfiguration(actor,sourceType='site_c
     await ensureAuroraMemoryTable();
     const rank='OWNER';
     const grants=db.settings?.feature_grants&&typeof db.settings.feature_grants==='object'?db.settings.feature_grants:{};
-    const permissions=db.featurePermissions&&typeof db.featurePermissions==='object'?db.featurePermissions:{};
+
     const grantLines=Object.entries(grants).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+(Array.isArray(value)?value.map(x=>rankSystem.normalize(x)).join(', ')||'disabled':'configured'));
-    const permissionLines=Object.entries(permissions).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+String(value));
-    const content='Verified live MC feature access configuration. Feature grants: '+(grantLines.join('; ')||'No explicit feature grants configured')+'. Feature permission thresholds: '+(permissionLines.join('; ')||'No feature permission thresholds recorded')+'. This is an owner/developer-only configuration snapshot; it describes live saved settings, not proposed changes.';
+    const content='Verified live MC feature access configuration. Feature grants: '+(grantLines.join('; ')||'No explicit feature grants configured')+'. This is an owner/developer-only configuration snapshot; it describes live saved settings, not proposed changes.';
     const title='Current MC feature access configuration',fingerprint=auroraMemoryFingerprint(title,content);
     await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[rank,title,fingerprint]);
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'configuration',$3,$4,$5,1,$6) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=1",[title,content,rank,sourceType,fingerprint,Number(actor?.id)||null]);
@@ -6770,9 +6716,6 @@ app.get(
       settings:
         db.settings,
 
-      featurePermissions:db.featurePermissions,
-      featureControls:FEATURE_CONTROLS,
-
       privateMessages:
         db.privateMessages,
 
@@ -7005,26 +6948,6 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
-app.get('/api/owner/feature-permissions',ownerOnly,(req,res)=>{
-  ensureFeaturePermissions();
-  const controls=FEATURE_CONTROLS.map(f=>({...f,implemented:true}));
-  save();
-  res.json({controls,permissions:db.featurePermissions,ranks,featureGrants:db.settings?.feature_grants||{}});
-});
-
-app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
-  ensureFeaturePermissions();
-  const key=String(req.params.key);
-  const f=FEATURE_CONTROLS.find(x=>x.key===key);
-  const r=req.body.rank;
-  if(!f) return res.status(404).json({error:'Feature control not found'});
-  if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
-  db.featurePermissions[key]=r;
-  save();
-  auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
-  log(current(req),'FEATURE_PERMISSION_CHANGE',key,{rank:r});
-  res.json({ok:true,key,rank:r,permissions:db.featurePermissions});
-});
 
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
@@ -9050,7 +8973,6 @@ app.get('/api/me/account',auth,async(req,res)=>{
       ...(db.settings || {})
     };
 
-    ensureFeaturePermissions();
     ensureFeatureGrants();
     for (const u of db.users) ensureUserSchema(u);
     await persistState(db);
