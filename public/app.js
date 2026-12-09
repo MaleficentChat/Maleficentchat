@@ -3784,15 +3784,49 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
   onlinePanelTab=tab;
   try{
-    // Load independent panel data concurrently. Sequential requests made the
-    // People panel wait for users, room staff, and friends one after another.
+    // Fetch only what the selected tab needs. Keep a short-lived shared cache
+    // so tab changes render immediately instead of repeating the same API work.
     const roomId=state.currentRoom?String(state.currentRoom):"";
-    const [data,roomStaff,friendsData]=await Promise.all([
-      api("/api/users"),
-      roomId?api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})):Promise.resolve({staff:[]}),
-      api("/api/friends").catch(()=>({users:[]}))
-    ]);
-    onlinePanelCache=data.users||[];
+    const now=Date.now();
+    const cache=window.__mcPeoplePanelCache||(window.__mcPeoplePanelCache={users:{data:null,at:0,promise:null},friends:{data:null,at:0,promise:null},roomStaff:{}});
+    const ttl=15000;
+    const fetchCached=(entry,loader)=>{
+      if(entry.data&&now-entry.at<ttl)return Promise.resolve(entry.data);
+      if(entry.promise)return entry.promise;
+      entry.promise=loader().then(data=>{entry.data=data;entry.at=Date.now();return data;}).finally(()=>{entry.promise=null;});
+      return entry.promise;
+    };
+    const backgroundRefresh=(entry,loader)=>{
+      if(entry.promise)return entry.promise;
+      entry.promise=loader().then(data=>{
+        entry.data=data;entry.at=Date.now();
+        if(onlinePanelTab===tab&&isOnlinePanelActive())renderOnline(tab,searchQuery);
+        return data;
+      }).catch(error=>console.warn("People panel refresh failed:",error?.message||error)).finally(()=>{entry.promise=null;});
+      return entry.promise;
+    };
+    const usersEntry=cache.users;
+    const friendsEntry=cache.friends;
+    const staffEntry=cache.roomStaff[roomId]||(cache.roomStaff[roomId]={data:null,at:0,promise:null});
+    const wantsFriends=tab==="friends";
+    const wantsRoomStaff=tab==="roomstaff"||(onlineSortMode==="room-rank"&&!!roomId);
+    const jobs=[];
+    const usersFresh=!!usersEntry.data&&now-usersEntry.at<ttl;
+    if(!usersEntry.data)jobs.push(fetchCached(usersEntry,()=>api("/api/users")));
+    else if(!usersFresh)backgroundRefresh(usersEntry,()=>api("/api/users"));
+    if(wantsFriends){
+      if(!friendsEntry.data)jobs.push(fetchCached(friendsEntry,()=>api("/api/friends").catch(()=>({users:[]}))));
+      else if(now-friendsEntry.at>=ttl)backgroundRefresh(friendsEntry,()=>api("/api/friends").catch(()=>({users:[]})));
+    }
+    if(wantsRoomStaff&&roomId){
+      if(!staffEntry.data)jobs.push(fetchCached(staffEntry,()=>api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]}))));
+      else if(now-staffEntry.at>=ttl)backgroundRefresh(staffEntry,()=>api(`/api/rooms/${encodeURIComponent(roomId)}/staff`).catch(()=>({staff:[]})));
+    }
+    if(jobs.length)await Promise.all(jobs);
+    if(onlinePanelTab!==tab)return;
+    onlinePanelCache=usersEntry.data?.users||[];
+    const roomStaff=wantsRoomStaff?staffEntry.data||{staff:[]}: {staff:[]};
+    const friendsData=wantsFriends?friendsEntry.data||{users:[]}: {users:[]};
     // Room roles are only badges in the user list; global ranks remain the
     // authority for message headers and the rest of the site.
     let roomRoleByUser={};
