@@ -7070,7 +7070,7 @@ async function openProfileActionDrawer(user,data={}){
     return;
   }
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2>${rankSystem.normalize(state.user?.rank)!=="MEMBER" && canFeature("insect_garden") ? '<button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button>' : ""}<button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
+    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2>${canFeature("insect_garden") ? '<button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button>' : ""}<button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
     const profileCard=document.querySelector('#modal .profile-modal');
     const butterflyKey='mc_account_butterflies_'+String(state.user.id);
     const insectSelectionKey='mc_account_insects_'+String(state.user.id);
@@ -7083,7 +7083,7 @@ async function openProfileActionDrawer(user,data={}){
     }catch{}
     if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
     const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{
+    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
       const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
       const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
       if(!drawer)return;
@@ -7131,7 +7131,7 @@ return;
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
       ${actorIsStaff&&canFeature('insect_garden')?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
    </div>`);
-  mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{
+  mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
     const options=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
     const saved=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];
     let selected=options.map(item=>item[0]).filter(kind=>saved.includes(kind));
