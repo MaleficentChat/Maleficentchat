@@ -85,7 +85,6 @@ let state = {
   currentRoom: null,
   returnRoomId: null,
   replyTo: null,
-  messageExpiry: 0,
 
   // Private-message quote
  dmReplyTo: null,
