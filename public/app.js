@@ -878,9 +878,9 @@ function applyFeatureVisibility(){
   if(scope.matches&&scope.matches("[data-mc-feature]"))featureNodes.push(scope);
   scope.querySelectorAll("[data-mc-feature]").forEach(el=>featureNodes.push(el));
   featureNodes.forEach(el=>{
-    const key=String(el.dataset.mcFeature||"").trim();
-    if(!key)return;
-    const allowed=canFeature(key);
+    const keys=String(el.dataset.mcFeature||"").split(",").map(key=>key.trim()).filter(Boolean);
+    if(!keys.length)return;
+    const allowed=keys.every(canFeature);
     el.classList.toggle("hidden",!allowed);
     el.setAttribute("aria-hidden",String(!allowed));
     if("disabled" in el)el.disabled=!allowed;
