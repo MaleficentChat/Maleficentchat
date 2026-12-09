@@ -8713,8 +8713,7 @@ function roomAnnouncementForViewer(announcement){
 function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Posting and deleting room announcements requires Elite or higher."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:isUserFeatureBlocked(u,"room_announcement")?"Room announcements are disabled for your account by staff.":"Room announcements have not been granted to your account or rank."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
@@ -8747,8 +8746,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
-  if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Deleting announcements requires Elite or higher."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:isUserFeatureBlocked(u,"room_announcement")?"Room announcements are disabled for your account by staff.":"Room announcements have not been granted to your account or rank."});
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
