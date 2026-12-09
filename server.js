@@ -4839,6 +4839,7 @@ async function sendRankChangeBotDM(target,newRank){
 
 const DAILY_DIAMOND_REWARDS=[2,3,4,5,6,8,15];
 app.get('/api/daily/status',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});
   const q=await pool.query(`SELECT last_claim,streak,TO_CHAR(last_claim,'YYYY-MM-DD') AS claim_day FROM daily_rewards WHERE user_id=$1`,[Number(current(req).id)]);
   const days=await pool.query(`SELECT TO_CHAR((NOW() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS today,TO_CHAR((NOW() AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD') AS yesterday`);
   const row=q.rows[0],today=days.rows[0].today,yesterday=days.rows[0].yesterday,claimed=!!(row&&row.claim_day===today);
@@ -4846,7 +4847,7 @@ app.get('/api/daily/status',auth,async(req,res)=>{
   res.json({claimed,streak:Number(row?.streak||0),nextDiamonds:DAILY_DIAMOND_REWARDS[(nextStreak-1)%7],schedule:DAILY_DIAMOND_REWARDS});
 });
 app.post('/api/daily/claim',auth,async(req,res)=>{
-  const u=current(req);if(!u)return res.status(401).json({error:'Login required'});
+  const u=current(req);if(!featureGrantAllowed(u,"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});if(!u)return res.status(401).json({error:'Login required'});
   const gold=Math.max(0,Math.floor(Number(db.settings?.daily_reward_gold??25))),xp=Math.max(0,Math.floor(Number(db.settings?.daily_reward_xp??15)));
   const client=await pool.connect();let streak=1,diamonds=DAILY_DIAMOND_REWARDS[0],balances;
   try{
@@ -4926,6 +4927,7 @@ app.post('/api/chat-effects/activate',auth,async(req,res)=>{
 });
 app.get('/api/wallet',auth,async(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"gold_wallet"))return res.status(403).json({error:"Wallet access has not been granted to your rank."});
   res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
   res.set('Pragma','no-cache');
   res.set('Expires','0');
@@ -7468,6 +7470,7 @@ app.get(
 
 app.get("/api/gold/history",auth,async(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"gold_transaction_history"))return res.status(403).json({error:"Gold transaction history has not been granted to your rank."});
   try{
     const {rows}=await pool.query(
       `SELECT id,user_id,actor_user_id,entry_type,amount,balance_after,item_id,description,created_at
@@ -8466,6 +8469,7 @@ const DEFAULT_GIFS=[
   {url:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/giphy.gif',preview:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/200.gif',title:'Cats Love'}
 ];
 app.get('/api/gifs/search',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),"gif_search"))return res.status(403).json({error:"GIF search has not been granted to your rank."});
   const q=String(req.query.q||'').trim().slice(0,80);
   const offset=Math.max(0,Math.min(1000,Number.parseInt(String(req.query.offset||'0'),10)||0));
   const limit=18;
