@@ -2779,6 +2779,8 @@ function applyRankFeatureVisibility(){
     ['#managementSpaceNav','staff_dashboard_access'],
     ['#adminLogsNav','audit_log_access'],
     ['[data-view="wall"]','shadow_feed'],
+    ['#wallReelsToggle','reels'],
+    ['#newWallReel','reels'],
     ['#attach','chat_file_upload'],
     ['#fireworksWishBtn','fireworks_wish'],
     ['#youtubeComposerBtn','use_youtube'],
@@ -4061,7 +4063,7 @@ function playYouTubeMessage(button) {
   frame.allowFullscreen=true;
   wrapper.replaceChildren(frame);
 }
-async function translateMessageText(messageId,scope){
+async function translateMessageText(messageId,scope){\n  if(!canFeature("translate_messages")){toast("Translation is not available for your rank.");return;}
   const isDM=scope==="dm", safeId=String(messageId);
   const allMessages=Array.from(document.querySelectorAll(isDM?".msg.dm-msg":".msg"));
   const messageEl=allMessages.find(el=>String(isDM?el.dataset.dmid:el.dataset.mid)===safeId);
@@ -4335,7 +4337,7 @@ function messageHTML(message) {
               ? `<button class="message-menu-item danger" role="menuitem" onclick="deleteMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">×</span><span><b>Delete</b><small>Remove this message</small></span></button>`
               : canFeature("report_message") ? `<button class="message-menu-item" role="menuitem" onclick="reportMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">!</span><span><b>Report</b><small>Report this content</small></span></button>` : ""}
             <div class="message-more-wrap">
-              <button class="message-menu-item message-more-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
+              <button class="message-menu-item message-more-trigger ${((String(message.userId)===String(state.user.id)&&canFeature("edit_message"))||(canFeature("translate_messages")&&!!message.text)||canFeature("pin_message"))?"":"hidden"}" type="button" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();toggleMessageMore('${esc(message.id)}')"><span class="menu-icon">⋯</span><span><b>More</b><small>More message options</small></span><span class="more-chevron">›</span></button>
               <div class="message-more-submenu hidden" id="message-more-${esc(message.id)}" role="menu" aria-label="More message options">
                 ${String(message.userId) === String(state.user.id) && canFeature("edit_message") ? `<button class="message-menu-item" role="menuitem" onclick="editMsg('${esc(message.id)}');closeMessageMenus()"><span class="menu-icon">✎</span><span><b>Edit</b></span></button>` : ""}
                 ${canFeature("translate_messages") && message.text ? `<button class="message-menu-item" role="menuitem" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;room&quot;);closeMessageMenus()"><span class="menu-icon">文</span><span><b>Translate</b></span></button>` : ""}
@@ -5732,6 +5734,7 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
+  if(!canFeature("private_messages")){toast("Private messages are not available for your rank.");return;}
   try {
     let user;
     if(String(id)==="system-bot"){
@@ -6749,7 +6752,7 @@ async function openProfileActionDrawer(user,data={}){
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const friendAction=friendIds.has(id)?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':incomingIds.has(id)?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':outgoingIds.has(id)?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>';
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
-     <button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>${friendAction}
+     ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':""}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
