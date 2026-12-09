@@ -4935,14 +4935,16 @@ app.get('/api/wallet',auth,async(req,res)=>{
   res.json({wallet:{diamonds:u.diamonds,gold:u.gold,conversionRate:100},transactions:history.rows.map(row=>({...row,amount:Number(row.amount),created_at:row.created_at})),packages:[{id:'starter',price:1,diamonds:5000},{id:'popular',price:2,diamonds:12000},{id:'royal',price:3,diamonds:20000},{id:'legendary',price:5,diamonds:40000}],dailyDiamondRewards:DAILY_DIAMOND_REWARDS});
 });
 app.get('/api/wallet/recipients',auth,(req,res)=>{
-  const actor=current(req),q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,'share_gold')&&!featureGrantAllowed(actor,'share_diamonds'))return res.status(403).json({error:'Wallet sharing has not been granted to your rank.'});
+  const q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
   if(q.length<2)return res.json({users:[]});
   const matches=db.users.filter(v=>String(v.username||'').toLowerCase().includes(q));
   // Put the signed-in staff member first when their own username matches.
   matches.sort((a,b)=>Number(String(b.id)===String(actor.id))-Number(String(a.id)===String(actor.id)));
   res.json({users:matches.slice(0,10).map(safeUser)});
 });
-app.post('/api/wallet/convert',auth,async(req,res)=>{
+app.post('/api/wallet/convert',auth,featureAllowed('gold_wallet'),async(req,res)=>{
   const amount=Number(req.body?.amount);
   if(!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Enter a whole number of Diamonds to convert.'});
   try{
