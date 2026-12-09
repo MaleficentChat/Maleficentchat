@@ -889,7 +889,8 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 
-function applyFeatureVisibility(root=document){
+function applyFeatureVisibility(){
+  const root=arguments[0]||document;
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
