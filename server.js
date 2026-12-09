@@ -357,78 +357,61 @@ function canonicalFeatureGrantKey(key){
 
 const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
 const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
-const FEATURE_GRANT_CATALOG={
-  send_messages:GRANT_RANKS,
-  doodle_studio:GRANT_RANKS,
-  private_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  gif_sending:GRANT_RANKS,
-  profile_note:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  account_modifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  change_password:["OWNER"],
-  edit_email:["OWNER"],
-  manage_xp_level:["OWNER"],
-  create_rooms:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],
-  edit_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  delete_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  pin_rooms:["COOWNER","OWNER"],
-  view_cleared_room_messages:["GUARDIAN","COOWNER","OWNER"],
-  join_rooms:GRANT_RANKS,
-  delete_own_room:GRANT_RANKS,
-  news_posting:GRANT_RANKS,
-  change_avatar:GRANT_RANKS,
-  change_bio:GRANT_RANKS,
-  emojis_stickers:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  message_effects:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],fireworks_wish:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],snow_effect:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],voice_note:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],username_studio:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],animated_name_stickers:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],translate_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],media_access:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  chat_file_upload:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  clear_history_button:GRANT_RANKS,
-  view_online_users:GRANT_RANKS,
-  invisible_mode:["OWNER"],
-  manage_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  premium_granting:["OWNER"],
-  reports_management:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  moderate_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  bypass_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  bypass_mute:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  share_gold:["VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  delete_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  view_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  view_emails:["OWNER"],
-  manage_ranks:["OWNER"],manage_settings:["OWNER"],manage_gold:["OWNER"],manage_diamonds:["OWNER"],
-  manage_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  report_message:GRANT_RANKS,moderate_user:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],clear_room:["COOWNER","OWNER"],
-  edit_message:["EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],pin_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],react_message:GRANT_RANKS,use_youtube:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],room_announcement:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_pinned:GRANT_RANKS,
-  manage_staff_accounts:["OWNER"],staff_rank_assignment:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],profile_like:GRANT_RANKS,room_rank_assign:["OWNER","COOWNER","ELITE"],room_moderate:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_manage_staff:["OWNER","COOWNER","ELITE"],room_edit_own:["OWNER","COOWNER","ELITE"],room_delete_messages:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_clear_own:["OWNER","COOWNER","ELITE"],
-  // Extended catalog: site, account, community, media, moderation and owner tools.
-  account_register:GRANT_RANKS,account_login:GRANT_RANKS,account_settings:GRANT_RANKS,change_own_password:GRANT_RANKS,change_own_email:GRANT_RANKS,manage_sessions:["OWNER"],view_login_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_device_sessions:["OWNER"],manage_push_notifications:GRANT_RANKS,
-  search_users:GRANT_RANKS,view_profiles:GRANT_RANKS,friend_requests:GRANT_RANKS,manage_friends:GRANT_RANKS,block_users:GRANT_RANKS,nickname_users:GRANT_RANKS,profile_frames:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],profile_backgrounds:GRANT_RANKS,profile_colors:GRANT_RANKS,profile_pronouns:GRANT_RANKS,profile_showcase:GRANT_RANKS,presence_modes:GRANT_RANKS,ghost_mode:GRANT_RANKS,dead_mode:GRANT_RANKS,
-  search_rooms:GRANT_RANKS,leave_rooms:GRANT_RANKS,room_passwords:GRANT_RANKS,room_staff_list:GRANT_RANKS,room_mute_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_kick_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_block_users:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  reply_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],quote_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],delete_own_messages:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],hide_messages:GRANT_RANKS,mention_users:GRANT_RANKS,chat_unread_counts:GRANT_RANKS,chat_attachments:GRANT_RANKS,chat_image_upload:GRANT_RANKS,chat_video_upload:GRANT_RANKS,chat_audio_upload:GRANT_RANKS,chat_doodle_share:GRANT_RANKS,chat_doodle_save:GRANT_RANKS,chat_aurora_announcements:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],dm_unread_counts:GRANT_RANKS,dm_previews:GRANT_RANKS,dm_reply:GRANT_RANKS,dm_pin:GRANT_RANKS,dm_mute:GRANT_RANKS,dm_archive:GRANT_RANKS,dm_nicknames:GRANT_RANKS,dm_report:GRANT_RANKS,inspect_private_messages:["OWNER"],manage_dm_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  news_read:GRANT_RANKS,news_comment:GRANT_RANKS,news_react:GRANT_RANKS,news_report:GRANT_RANKS,news_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],suggestions_submit:GRANT_RANKS,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],
-  games_access:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
-  premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
-  view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],edit_site_rules:["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"],
-  leaderboard_access:GRANT_RANKS,staff_application_submit:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],view_staff_dashboard:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],audit_log_settings:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
-};
+const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
+  "send_messages",
+  "doodle_studio",
+  "private_messages",
+  "gif_sending",
+  "profile_note",
+  "account_modifications",
+  "change_password",
+  "edit_email",
+  "manage_xp_level",
+  "create_rooms",
+  "edit_rooms",
+  "delete_rooms",
+  "pin_rooms",
+  "view_cleared_room_messages",
+  "join_rooms",
+  "delete_own_room",
+  "news_posting",
+  "change_avatar",
+  "change_bio",
+  "emojis_stickers",
+  "message_effects",
+  "chat_file_upload",
+  "clear_history_button",
+  "view_online_users",
+  "invisible_mode",
+  "manage_filter_words",
+  "premium_granting",
+  "reports_management",
+  "moderate_users",
+  "bypass_filter_words",
+  "bypass_mute",
+  "share_gold",
+  "delete_message",
+  "view_ips",
+  "view_emails",
+  "manage_ranks",
+  "manage_news",
+  "report_message",
+  "edit_message",
+  "manage_staff_accounts",
+  "account_register",
+  "search_users",
+  "search_rooms",
+  "reply_messages",
+  "news_read",
+  "games_access",
+  "premium_access",
+  "view_rules",
+  "leaderboard_access",
+  "inspect_ip_details"
+].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=12;
 const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
-const REQUESTED_FEATURE_GRANTS_EXPLICIT={
-send_messages:RANK_TIERS.all,private_messages:RANK_TIERS.vip,gif_sending:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,chat_attachments:RANK_TIERS.vip,chat_image_upload:RANK_TIERS.vip,chat_video_upload:RANK_TIERS.vip,chat_audio_upload:RANK_TIERS.vip,use_youtube:RANK_TIERS.vip,
-edit_message:RANK_TIERS.emerald,pin_message:RANK_TIERS.mod,react_message:RANK_TIERS.all,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,hide_messages:RANK_TIERS.all,delete_own_messages:RANK_TIERS.premium,mention_users:RANK_TIERS.all,chat_unread_counts:RANK_TIERS.all,report_message:RANK_TIERS.all,
-join_rooms:RANK_TIERS.all,view_pinned:RANK_TIERS.all,search_rooms:RANK_TIERS.all,leave_rooms:RANK_TIERS.all,room_passwords:RANK_TIERS.all,create_rooms:RANK_TIERS.premium,edit_rooms:RANK_TIERS.premium,room_rank_assign:RANK_TIERS.mod,room_moderate:RANK_TIERS.mod,room_delete_messages:RANK_TIERS.mod,room_manage_staff:RANK_TIERS.elite,manage_room_staff:RANK_TIERS.elite,room_edit_own:RANK_TIERS.superAdmin,delete_rooms:RANK_TIERS.superAdmin,room_announcement:RANK_TIERS.superAdmin,chat_aurora_announcements:RANK_TIERS.superAdmin,nickname_users:RANK_TIERS.vip,room_clear_own:RANK_TIERS.admin,clear_room:RANK_TIERS.admin,
-change_avatar:RANK_TIERS.all,change_bio:RANK_TIERS.all,profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,message_effects:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,snow_effect:RANK_TIERS.vip,voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,media_embeds:RANK_TIERS.vip,account_register:RANK_TIERS.all,account_login:RANK_TIERS.all,account_settings:RANK_TIERS.all,change_own_password:RANK_TIERS.all,change_own_email:RANK_TIERS.all,account_modifications:RANK_TIERS.mod,profile_note:RANK_TIERS.mod,manage_profile_notes:RANK_TIERS.mod,change_password:RANK_TIERS.guardian,edit_email:RANK_TIERS.elite,view_emails:RANK_TIERS.elite,dm_unread_counts:RANK_TIERS.vip,dm_previews:RANK_TIERS.vip,dm_reply:RANK_TIERS.vip,dm_pin:RANK_TIERS.vip,dm_mute:RANK_TIERS.vip,dm_archive:RANK_TIERS.vip,dm_nicknames:RANK_TIERS.vip,dm_report:RANK_TIERS.vip,inspect_private_messages:RANK_TIERS.owner,manage_dm_reports:RANK_TIERS.mod,
-suggestions_submit:RANK_TIERS.all,view_rules:RANK_TIERS.all,submit_reports:RANK_TIERS.all,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],manage_reports:RANK_TIERS.mod,reports_management:RANK_TIERS.mod,report_resolve:RANK_TIERS.mod,report_assign:RANK_TIERS.superAdmin,edit_site_rules:RANK_TIERS.elite,
-news_posting:RANK_TIERS.admin,staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod,manage_news:RANK_TIERS.admin,delete_news:RANK_TIERS.admin,news_pin:RANK_TIERS.admin,news_read:RANK_TIERS.all,news_comment:RANK_TIERS.all,news_react:RANK_TIERS.all,news_report:RANK_TIERS.all,
-view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,moderate_users:RANK_TIERS.mod,moderate_user:RANK_TIERS.mod,delete_message:RANK_TIERS.mod,bypass_filter_words:RANK_TIERS.mod,bypass_mute:RANK_TIERS.mod,staff_rank_assignment:RANK_TIERS.mod,staff_dashboard_access:RANK_TIERS.mod,staff_application_review:RANK_TIERS.elite,view_user_history:RANK_TIERS.mod,view_username_history:RANK_TIERS.mod,manage_mutes:RANK_TIERS.mod,manage_kicks:RANK_TIERS.mod,manage_warnings:RANK_TIERS.mod,staff_notifications:RANK_TIERS.mod,manage_bans:RANK_TIERS.admin,audit_log_access:RANK_TIERS.admin,inspect_ip_details:RANK_TIERS.guardian,inspect_similar_ips:RANK_TIERS.guardian,view_ips:RANK_TIERS.guardian,site_hard_refresh:RANK_TIERS.guardian,manage_site_refresh:RANK_TIERS.guardian,invisible_mode:RANK_TIERS.elite,presence_modes:RANK_TIERS.elite,manage_filter_words:RANK_TIERS.elite,manage_automated_filters:RANK_TIERS.elite,grant_premium:RANK_TIERS.owner,premium_granting:RANK_TIERS.owner,system_notifications:RANK_TIERS.coowner,ghost_mode:RANK_TIERS.owner,dead_mode:RANK_TIERS.guardian
-};const MEMBER_RESTRICTED_FEATURE_KEYS=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","fireworks_wish","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
-const REQUESTED_FEATURE_GRANTS={
-  ...REQUESTED_FEATURE_GRANTS_EXPLICIT,
-  ...Object.fromEntries(Object.entries(FEATURE_GRANT_CATALOG)
-    .filter(([key])=>!Object.prototype.hasOwnProperty.call(REQUESTED_FEATURE_GRANTS_EXPLICIT,key))
-    .map(([key,ranks])=>[key,[...ranks]]))
-};
-
 const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
 const REQUESTED_MODE_RANKS={invisible:["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],dead:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
 function modeRankAllowed(mode,rank){
@@ -4263,7 +4246,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
     rows.reverse();
     return res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const query=before
@@ -4365,7 +4348,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
-    if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const rateWait=privateMessageSendRateWait(u.id);
     if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
@@ -4387,7 +4370,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
     if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Aurora is currently unavailable."});
-    if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"")==="1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
@@ -4470,7 +4453,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
@@ -7263,8 +7246,7 @@ app.get("/api/brand-news",auth,(req,res)=>{
 app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(false)return res.status(403).json({error:"Brand News publishing is blocked for your account."});
-  if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank has not been granted Brand News publishing."});
+    if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank has not been granted Brand News publishing."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   const categories=["Product update","Community","Events","Service notice","Behind the scenes"];
   const category=String(req.body.category||"").trim();
@@ -7720,7 +7702,7 @@ io.on(
       const u=findUser(socket.data.userId);
       const recipientId=String(d?.userId||"");
       const recipient=findUser(recipientId);
-      if(!u||isUserFeatureBlocked(u,"private_messages")||!featureGrantAllowed(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
+      if(!u||!featureGrantAllowed(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
       socket.to("user:"+recipientId).emit("dm-typing",{
         userId:String(u.id),recipientId,user:u.displayName||u.username,typing:!!d.typing
       });
@@ -8568,7 +8550,7 @@ function roomAnnouncementForViewer(announcement){
 function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank.":"Room announcements have not been granted to your rank."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
@@ -8601,7 +8583,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
-  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:isUserFeatureBlocked(u,"room_announcement")?"Room announcements are disabled for your account by staff.":"Room announcements have not been granted to your account or rank."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank."});
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
