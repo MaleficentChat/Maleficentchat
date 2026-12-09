@@ -3886,7 +3886,7 @@ function postRoomAnnouncementForRoom(roomId){
 }
 function postRoomAnnouncement(){
   const announcementRank=rankSystem.normalize(state.user?.rank);
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Commissor or higher.");return;}
+  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
   if(!state.currentRoom){toast("Join a room before posting an announcement.");return;}
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
@@ -6790,13 +6790,13 @@ async function staffFeatureBlockModal(user){
 function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
-  const isOwner=isDeveloperActor || (state.user?.username==="Maleficent" && actorRank==="OWNER");
+  const isOwner=actorRank==="OWNER" || isDeveloperActor;
   const isCoowner=actorRank==="COOWNER";
   const isElite=actorRank==="ELITE";
   const isStaff=canFeature("staff_rank_assignment");
   if(!isOwner && !isStaff){toast("You do not have permission to change ranks.");return;}
   if(user.username==="Maleficent" && !isOwner){toast("The permanent owner is protected.");return;}
-  const ceiling=isOwner?rankOrder.OWNER:(isElite?rankOrder.COOWNER:(isCoowner?rankOrder.ELITE:rankOrder.MOD));
+  const ceiling=isOwner?rankOrder.OWNER:(isElite?rankOrder.COOWNER:(isCoowner?rankOrder.GUARDIAN:rankOrder.MOD));
   const allowed=isDeveloperActor ? ranks.filter(r=>rankOrder[r]<=rankOrder.DEVELOPER) : (isOwner ? ranks.filter(r=>rankOrder[r]<=rankOrder.OWNER) : ranks.filter(r=>rankOrder[r]<=ceiling && rankOrder[r]<rankOrder[actorRank]));
   const grantCopy=isDeveloperActor?"Developer control: you may assign any rank, including Developer.":(isOwner?"Owner control: you may assign any rank up to OWNER.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Elite or below.":"Staff control: you may assign Mod or below.")));
   modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
@@ -7931,7 +7931,7 @@ async function renderStaffApplications(){
     <div class="staff-application-answer"><small>DAILY ACTIVE TIME</small><p>${esc(x.activity)}</p></div>
     <div class="staff-application-answer"><small>WHY SHOULD WE HIRE YOU?</small><p>${esc(x.reason)}</p></div>
     <div class="staff-application-answer"><small>PAST MODERATION EXPERIENCE</small><p>${esc(x.experience)}</p></div>
-    ${x.status==='PENDING'?'<label>Rank to grant<select id="staffAppGrantRank"><option value="MOD">Moderator</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super Admin</option><option value="ELITE">Elite</option>'+(rankSystem.normalize(state.user?.rank)==="COOWNER"?'<option value="GUARDIAN">Guardian</option>':'')+'<option value="COOWNER">CoOwner</option></select></label><div class="toolbar staff-application-review-actions"><button class="mini danger" id="staffAppReject">Reject</button><button class="primary" id="staffAppGrant">Grant Rank</button></div><p id="staffAppReviewMessage" class="muted"></p>':'<p class="muted">This application has already been reviewed.</p>'}
+    ${x.status==='PENDING'?'<label>Rank to grant<select id="staffAppGrantRank"><option value="MOD">Moderator</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super Admin</option><option value="ELITE">Elite</option>'+(['ELITE','COOWNER','OWNER'].includes(rankSystem.normalize(state.user?.rank))?'<option value="GUARDIAN">Guardian</option>':'')+'<option value="COOWNER">CoOwner</option></select></label><div class="toolbar staff-application-review-actions"><button class="mini danger" id="staffAppReject">Reject</button><button class="primary" id="staffAppGrant">Grant Rank</button></div><p id="staffAppReviewMessage" class="muted"></p>':'<p class="muted">This application has already been reviewed.</p>'}
     </div>`);
     mcGetById('staffAppReject')?.addEventListener('click',async()=>{const b=mcGetById('staffAppReject');b.disabled=true;try{await api('/api/staff/applications/'+encodeURIComponent(x.id)+'/reject',{method:'POST'});closeModal();toast('Application rejected.');await loadStaff();}catch(e){mcGetById('staffAppReviewMessage').textContent=e.message;b.disabled=false;}});
     mcGetById('staffAppGrant')?.addEventListener('click',async()=>{const b=mcGetById('staffAppGrant');b.disabled=true;try{await api('/api/staff/applications/'+encodeURIComponent(x.id)+'/grant',{method:'POST',body:JSON.stringify({rank:mcGetById('staffAppGrantRank').value})});closeModal();toast('Rank granted and application approved.');await loadStaff();}catch(e){mcGetById('staffAppReviewMessage').textContent=e.message;b.disabled=false;}});
