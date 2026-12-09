@@ -3672,57 +3672,47 @@ async function joinRoom(id, options = {}) {
       );
     }
 
-    const staffInfo=await api(`/api/rooms/${encodeURIComponent(id)}/staff`).catch(()=>({myRole:'USER'}));
-    state.currentRoom = id;
+    // Enter the chat immediately. Ancillary room data must never block message history.
+    state.currentRoom=id;
     state.messages=[];
     roomHistoryState={roomId:id,oldestId:"",hasMore:false,loading:false};
     roomMessageSyncSignature="";
     roomMessageSyncItemSignatures=new Map();
-    const activeRoomTheme=state.rooms.find(r=>String(r.id)===String(id));applyRoomTheme();
-    state.currentRoomRole=staffInfo.myRole||'USER';
+    applyRoomTheme();
+    state.currentRoomRole="USER";
     rememberMyRoom(id);
-
-    // Joining over HTTP can finish before socket authentication; authenticate
-    // again here so the room join cannot be silently ignored during login.
-    if(state.socket?.connected){
-      const roomSocket=state.socket;
-      const socketJoined=await authenticateSocketAndJoinRoom(roomSocket,false).catch(error=>{console.warn("Room socket join failed:",error?.message||error);return false;});
-      if(!socketJoined)console.warn("Room socket subscription was not confirmed; reconnect recovery will retry.");
-    }
 
     mcGetById("chatWrap").classList.remove("hidden");
     mcGetById("viewRooms").classList.remove("hidden");
     document.querySelectorAll(".view").forEach(view=>{if(view.id!=="viewRooms")view.classList.add("hidden");});
     mcGetById("viewRooms").classList.add("chatting");
     mcGetById("viewRooms").classList.toggle("main-room-chat",!!(room.isDefault||/^(main room|teen chat)$/i.test(String(room.name||"").trim())));
-
     const displayRoomName=room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
-    mcGetById("roomName").innerHTML = `${room.banner?`<img class="room-title-picture" src="${esc(room.banner)}" alt="" loading="lazy">`:esc(room.icon||"💬")} <span>${esc(displayRoomName)}</span>`;
+    mcGetById("roomName").innerHTML=(room.banner?'<img class="room-title-picture" src="'+esc(room.banner)+'" alt="" loading="lazy">':esc(room.icon||"💬"))+' <span>'+esc(displayRoomName)+'</span>';
+    mcGetById("roomDesc").textContent=room.description||"";
+    mcGetById("announcement").textContent=room.announcement||"";
+    mcGetById("announcement").classList.toggle("hidden",!room.announcement);
+    mcGetById("messages").innerHTML='<div class="mc-chat-loading" role="status">Loading messages…</div>';
 
-    mcGetById("roomDesc").textContent =
-      room.description || "";
+    // Independent room data is fetched in parallel and never blocks the chat history.
+    const staffTask=api(`/api/rooms/${encodeURIComponent(id)}/staff`).then(info=>{if(String(state.currentRoom)===id)state.currentRoomRole=info.myRole||"USER";}).catch(()=>{});
+    const announcementTask=loadRoomAnnouncements(id).catch(()=>{});
+    if(state.socket?.connected){
+      const roomSocket=state.socket;
+      authenticateSocketAndJoinRoom(roomSocket,false).then(ok=>{if(!ok)console.warn("Room socket subscription was not confirmed; reconnect recovery will retry.");}).catch(error=>console.warn("Room socket join failed:",error?.message||error));
+    }
 
-    mcGetById("announcement").textContent = room.announcement || "";
-    mcGetById("announcement").classList.toggle("hidden", !room.announcement);
-    await loadRoomAnnouncements(id);
-
-   const data =
-  await api(`/api/rooms/${id}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
-
-state.messages = data.messages || [];
- resetRoomMessageIdSet(id,state.messages);
- roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
-roomMessageSyncSignature="";
-roomMessageSyncItemSignatures=new Map();
-
-mcGetById("messages").innerHTML =
-  state.messages
-    .map(messageHTML)
-    .join("");
-
-    mcGetById("messages").scrollTop =
-      mcGetById("messages").scrollHeight;
-
+    const data=await api(`/api/rooms/${encodeURIComponent(id)}/messages?limit=${CHAT_HISTORY_PAGE_SIZE}`);
+    if(String(state.currentRoom)!==id)return false;
+    state.messages=data.messages||[];
+    resetRoomMessageIdSet(id,state.messages);
+    roomHistoryState={roomId:id,oldestId:data.nextCursor||state.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+    roomMessageSyncSignature="";
+    roomMessageSyncItemSignatures=new Map();
+    mcGetById("messages").innerHTML=state.messages.map(messageHTML).join("");
+    mcGetById("messages").scrollTop=mcGetById("messages").scrollHeight;
+    void staffTask;
+    void announcementTask;
     if(isOnlinePanelActive())renderOnline();
     // The room directory is hidden while a conversation is open. Its cards are
     // rendered when the Rooms view is actually opened, not during room entry.
