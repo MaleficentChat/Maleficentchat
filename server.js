@@ -422,9 +422,7 @@ function modeRankAllowed(mode,rank){
   return allowed.map(x=>rankSystem.normalize(x)).includes(normalized);
 }
 
-const OWNER_USER_PERMISSIONS=[
-  "can_mute","can_kick","can_ban","can_warn","can_delete_messages","can_view_ips","can_view_emails","can_edit_rooms","can_delete_rooms","can_create_rooms","can_grant_features","can_manage_users","can_clear_history","can_add_notes","can_send_global_announcement","can_share_gold","can_manage_ranks","can_edit_usernames","can_edit_emails","can_manage_reports","can_manage_announcements","can_manage_clubs","can_manage_news","can_manage_profiles","can_view_deleted_messages","can_manage_settings"
-];
+
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -443,6 +441,7 @@ function ensureFeatureGrants(){
   // Missing feature entries remain ungranted; never seed rank defaults.
   db.settings ||= {};
   db.settings.feature_grants ||= {};
+  delete db.settings.user_feature_blocks;
   delete db.settings.feature_grants.gift_sending;
   delete db.settings.feature_grants.gift_receiving;
   delete db.settings.feature_grants.gift_share;
