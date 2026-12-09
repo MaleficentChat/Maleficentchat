@@ -406,6 +406,7 @@ const FEATURE_GRANT_DEFAULTS={
   edit_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   delete_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
   pin_rooms:["COOWNER","OWNER"],
+  view_cleared_room_messages:["GUARDIAN","COOWNER","OWNER"],
   join_rooms:GRANT_RANKS,
   delete_own_room:GRANT_RANKS,
   news_posting:GRANT_RANKS,
@@ -4078,7 +4079,7 @@ app.post(
 // Cleared-room evidence is restricted server-side to Instructor and higher ranks.
 function requireClearedRoomEvidenceAccess(req,res,next){
   const viewer=current(req);
-  if(!viewer||!hasRank(viewer,"GUARDIAN"))return res.status(403).json({error:"Cleared room message inspection requires Guardian rank or higher."});
+  if(!featureGrantAllowed(viewer,"view_cleared_room_messages"))return res.status(403).json({error:"Cleared room message inspection has not been granted to your rank or account."});
   next();
 }
 app.get("/api/staff/cleared-room-evidence",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
