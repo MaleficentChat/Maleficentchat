@@ -1,4 +1,4 @@
-function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerOnly,auth}) {
+function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerOnly,auth,featureAllowed}) {
   const packages = {
     starter: { price: 1, diamonds: 5000 },
     popular: { price: 2, diamonds: 12000 },
@@ -42,7 +42,7 @@ function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerO
     }
   });
 
-  app.get('/api/owner/diamond-purchase-requests', ownerOnly, async (req, res) => {
+  app.get('/api/owner/diamond-purchase-requests', auth, featureAllowed('manage_diamonds'), async (req, res) => {
     try {
       await ensureTable();
       const result = await pool.query("SELECT r.id,r.user_id,r.package_id,r.price,r.diamonds,r.status,r.created_at,u.username,u.rank FROM diamond_purchase_requests r JOIN users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC");
@@ -53,7 +53,7 @@ function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerO
     }
   });
 
-  app.post('/api/owner/diamond-purchase-requests/:id/grant', ownerOnly, async (req, res) => {
+  app.post('/api/owner/diamond-purchase-requests/:id/grant', auth, featureAllowed('manage_diamonds'), async (req, res) => {
     const actor = current(req);
     const client = await pool.connect();
     try {
@@ -124,7 +124,7 @@ function registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerO
     }
   });
 
-  app.post('/api/owner/diamond-purchase-requests/:id/reject', ownerOnly, async (req, res) => {
+  app.post('/api/owner/diamond-purchase-requests/:id/reject', auth, featureAllowed('manage_diamonds'), async (req, res) => {
     const actor = current(req);
     try {
       await ensureTable();
