@@ -3211,13 +3211,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(!r)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r))return res.status(403).json({error:"Join this room before sending messages."});
   const roomSettings=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
+  const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
   const roomBlock=roomSettings.room_blocks[roomKey]?.[uid];
-  if(roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room moderation").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room moderation").slice(0,240)});
   const roomKick=roomSettings.room_kicks[roomKey]?.[uid];
-  if(roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room moderation").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room moderation").slice(0,240)});
   if(roomKick&&Number(roomKick.until)<=Date.now())delete roomSettings.room_kicks[roomKey][uid];
   const roomMute=roomSettings.room_mutes[roomKey]?.[uid];
-  if(roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room moderation").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room moderation").slice(0,240)});
   if(roomMute&&Number(roomMute.until)<=Date.now())delete roomSettings.room_mutes[roomKey][uid];
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
