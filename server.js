@@ -1571,11 +1571,10 @@ app.get("/uploads/*",async(req,res,next)=>{
     }
     // These independent relationship checks used to run one after another for
     // every image. Run them concurrently while retaining every access check.
-    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,wallMedia,storedMedia]=await Promise.all([
+    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all([
       pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[mediaUrl]),
-      pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey])
     ]);
     if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
@@ -5430,30 +5429,23 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
     if(Array.isArray(value)){value.forEach(collectUploads);return;}
     if(typeof value==="object")Object.values(value).forEach(collectUploads);
   };
-  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,wallPosts:0,wallComments:0,wallReactions:0,wallSaves:0,wallReportHistory:0,media:0};
+  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,media:0};
   try{
     await client.query("BEGIN");
-    const [roomData,dmData,evidenceData,reportData,wallMedia]=await Promise.all([
+    const [roomData,dmData,evidenceData,reportData]=await Promise.all([
       client.query("SELECT data FROM room_messages"),
       client.query("SELECT data,message FROM private_messages"),
       client.query("SELECT messages FROM room_clear_evidence"),
       client.query("SELECT data FROM reports"),
-      client.query("SELECT media_url FROM wall_posts")
     ]);
     roomData.rows.forEach(row=>collectUploads(row.data));
     dmData.rows.forEach(row=>{collectUploads(row.data);collectUploads(row.message);});
     evidenceData.rows.forEach(row=>collectUploads(row.messages));
     reportData.rows.forEach(row=>collectUploads(row.data));
-    wallMedia.rows.forEach(row=>collectUploads(row.media_url));
     counts.roomMessages=Number((await client.query("DELETE FROM room_messages")).rowCount||0);
     counts.privateMessages=Number((await client.query("DELETE FROM private_messages")).rowCount||0);
     counts.clearedRoomRecords=Number((await client.query("DELETE FROM room_clear_evidence")).rowCount||0);
     counts.reports=Number((await client.query("DELETE FROM reports")).rowCount||0);
-    counts.wallReactions=Number((await client.query("DELETE FROM wall_post_reactions")).rowCount||0);
-    counts.wallSaves=Number((await client.query("DELETE FROM wall_post_saves")).rowCount||0);
-    counts.wallComments=Number((await client.query("DELETE FROM wall_comments")).rowCount||0);
-    counts.wallPosts=Number((await client.query("DELETE FROM wall_posts")).rowCount||0);
-    counts.wallReportHistory=Number((await client.query("DELETE FROM history WHERE action='wall_report'")).rowCount||0);
     if(mediaKeys.size){
       const mediaDelete=await client.query("DELETE FROM stored_media WHERE media_key=ANY($1::text[]) RETURNING media_key",[Array.from(mediaKeys)]);
       counts.media=Number(mediaDelete.rowCount||0);
@@ -6260,37 +6252,6 @@ app.delete('/api/doodles/:id',auth,async(req,res)=>{
   res.json({ok:true});
 });
 
-// Friend Wall
-const wallFeedFields = "SELECT w.*,u.username,u.avatar,u.rank,"+
-  "COALESCE((SELECT jsonb_object_agg(r.emoji,r.users) FROM (SELECT emoji,jsonb_agg(user_id::text) AS users FROM wall_post_reactions WHERE post_id=w.id GROUP BY emoji) r),'{}'::jsonb) AS reactions,"+
-  "(SELECT COUNT(*)::int FROM wall_comments wc WHERE wc.post_id=w.id) AS comment_count,";
-const wallFeedFrom = " FROM wall_posts w LEFT JOIN users u ON u.id=w.user_id ";
-const wallFeedOrder = " ORDER BY CASE WHEN w.status='pinned' THEN 0 ELSE 1 END,w.featured DESC,w.created_at DESC LIMIT 100";
-let closeFriendsTableReady=null;
-async function ensureCloseFriendsTable(){
-  if(!closeFriendsTableReady)closeFriendsTableReady=(async()=>{
-    await pool.query("ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'friends'");
-    await pool.query("CREATE TABLE IF NOT EXISTS wall_close_friends(owner_id BIGINT NOT NULL,friend_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(owner_id,friend_id),CHECK(owner_id<>friend_id))");
-  })().catch(error=>{closeFriendsTableReady=null;throw error;});
-  await closeFriendsTableReady;
-}
-async function closeFriendIds(userId){
-  await ensureCloseFriendsTable();
-  const {rows}=await pool.query('SELECT friend_id FROM wall_close_friends WHERE owner_id=$1',[Number(userId)]);
-  return rows.map(row=>Number(row.friend_id));
-}
-async function canViewWallPost(postId,userId){
-  await ensureCloseFriendsTable();
-  const {rows}=await pool.query('SELECT user_id,audience FROM wall_posts WHERE id=$1',[postId]);
-  if(!rows.length)return false;
-  const authorId=Number(rows[0].user_id),viewerId=Number(userId);
-  if(authorId===viewerId)return true;
-  if(!acceptedWallFriendIds(viewerId).includes(authorId))return false;
-  if(String(rows[0].audience||'friends')!=='close_friends')return true;
-  const {rowCount}=await pool.query('SELECT 1 FROM wall_close_friends WHERE owner_id=$1 AND friend_id=$2',[authorId,viewerId]);
-  return rowCount>0;
-}
-
 async function cleanupExpiredMcMoments(){
   const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url");
   for(const row of expired.rows){
@@ -6388,30 +6349,6 @@ app.delete('/api/moments/:id',auth,async(req,res)=>{
   }catch(error){res.status(500).json({error:'Could not delete Moment.'});}
 });
 
-app.get('/api/close-friends',auth,async(req,res)=>{
-  await ensureCloseFriendsTable();
-  const u=current(req),accepted=acceptedWallFriendIds(u.id),selected=await closeFriendIds(u.id);
-  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
-  if(!accepted.length)return res.json({friends:[],selectedIds:selected.map(String),total:0,hasMore:false});
-  const page=accepted.slice(offset,offset+limit);
-  const {rows}=await pool.query('SELECT id,username,avatar,rank FROM users WHERE id=ANY($1::bigint[]) ORDER BY username',[page]);
-  res.json({friends:rows.map(friend=>({...friend,isCloseFriend:selected.includes(Number(friend.id))})),selectedIds:selected.map(String),total:accepted.length,hasMore:offset+rows.length<accepted.length});
-});
-app.put('/api/close-friends',auth,async(req,res)=>{
-  await ensureCloseFriendsTable();
-  const u=current(req),accepted=new Set(acceptedWallFriendIds(u.id));
-  const requested=Array.isArray(req.body?.friendIds)?[...new Set(req.body.friendIds.map(Number))]:[];
-  if(requested.some(id=>!Number.isSafeInteger(id)||!accepted.has(id)))return res.status(400).json({error:'Close Friends can include accepted friends only.'});
-  const client=await pool.connect();
-  try{
-    await client.query('BEGIN');
-    await client.query('DELETE FROM wall_close_friends WHERE owner_id=$1',[Number(u.id)]);
-    if(requested.length)await client.query('INSERT INTO wall_close_friends(owner_id,friend_id) SELECT $1,friend_id FROM unnest($2::bigint[]) AS selected(friend_id) ON CONFLICT DO NOTHING',[Number(u.id),requested]);
-    await client.query('COMMIT');
-  }catch(error){await client.query('ROLLBACK');throw error;}
-  finally{client.release();}
-  res.json({ok:true,friendIds:requested});
-});
 // History / clear-history permissions.
 app.get('/api/history',auth,async(req,res)=>{
   const u=current(req), {rows}=await pool.query(
@@ -8421,7 +8358,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
            AND NOT EXISTS(SELECT 1 FROM room_clear_evidence e WHERE position($2 in COALESCE(e.messages,'[]'::jsonb)::text)>0)
            AND NOT EXISTS(SELECT 1 FROM reports r WHERE position($2 in COALESCE(r.data,'{}'::jsonb)::text)>0)
            AND NOT EXISTS(SELECT 1 FROM settings s WHERE position($2 in COALESCE(s.value,'null'::jsonb)::text)>0)
-           AND NOT EXISTS(SELECT 1 FROM wall_posts w WHERE w.media_url=$2)
+          
          RETURNING sm.media_key`,
         [filename,photoUrl]
       );
