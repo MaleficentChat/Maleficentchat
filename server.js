@@ -8902,25 +8902,26 @@ async function ensureSuggestionsTable(){
   }
   await suggestionsTableInitialization;
 }
-function isSuggestionsDeveloper(u){return String(u?.rank||'').toUpperCase()==='DEVELOPER';}
 app.get('/api/suggestions',auth,async(req,res)=>{
   try{
-    await ensureSuggestionsTable();const u=current(req);
-    const q=isSuggestionsDeveloper(u)
+    await ensureSuggestionsTable();const u=current(req),canReview=featureGrantAllowed(u,'suggestions_review');
+    if(!canReview&&!featureGrantAllowed(u,'suggestions_submit'))return res.status(403).json({error:'Suggestion access has not been granted to your rank.'});
+    const q=canReview
       ? await pool.query('SELECT id,user_id,username,category,description,status,created_at,updated_at FROM feature_suggestions ORDER BY created_at DESC LIMIT 500')
       : await pool.query('SELECT id,user_id,username,category,description,status,created_at,updated_at FROM feature_suggestions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 200',[String(u.id)]);
     res.json({suggestions:q.rows});
   }catch(e){console.error('[SUGGESTIONS] list:',e?.message||e);res.status(500).json({error:'Could not load suggestions.'});}
 });
 app.post('/api/suggestions',auth,async(req,res)=>{
-  const u=current(req),category=String(req.body.category||'').trim(),description=String(req.body.description||'').trim().slice(0,4000);
+  const u=current(req);if(!featureGrantAllowed(u,'suggestions_submit'))return res.status(403).json({error:'Suggestion submission has not been granted to your rank.'});
+  const category=String(req.body.category||'').trim(),description=String(req.body.description||'').trim().slice(0,4000);
   if(!['Feature not working','Improvement suggestion','Additional feature'].includes(category))return res.status(400).json({error:'Choose a valid suggestion category.'});
   if(!description)return res.status(400).json({error:'Describe your suggestion before submitting.'});
   try{await ensureSuggestionsTable();const q=await pool.query('INSERT INTO feature_suggestions(user_id,username,category,description) VALUES($1,$2,$3,$4) RETURNING id,user_id,username,category,description,status,created_at',[String(u.id),String(u.username||'Unknown'),category,description]);res.status(201).json({ok:true,suggestion:q.rows[0]});}
   catch(e){console.error('[SUGGESTIONS] submit:',e?.message||e);res.status(500).json({error:'Could not save your suggestion.'});}
 });
 app.patch('/api/suggestions/:id',auth,async(req,res)=>{
-  const actor=current(req);if(!isSuggestionsDeveloper(actor))return res.status(403).json({error:'Only the Developer account can review suggestions.'});
+  const actor=current(req);if(!featureGrantAllowed(actor,'suggestions_set_status'))return res.status(403).json({error:'Suggestion status changes have not been granted to your rank.'});
   const status=String(req.body.status||'').trim();if(!['Rejected','Feature added','Approved'].includes(status))return res.status(400).json({error:'Invalid suggestion status.'});
   const client=await pool.connect();
   try{
@@ -8929,7 +8930,7 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
     if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Suggestion not found.'});}
     await client.query('COMMIT');
     const item=q.rows[0];
-    await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
+    if(featureGrantAllowed(actor,'suggestions_notify_submitter'))await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
     res.json({ok:true,suggestion:item});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('[SUGGESTIONS] update:',e?.message||e);res.status(500).json({error:'Could not update suggestion status.'});}
   finally{client.release();}
