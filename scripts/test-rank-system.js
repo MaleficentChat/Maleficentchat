@@ -62,7 +62,7 @@ assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(canFeature\)/,"multi-fe
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/,"media upload UI must require both media and file-upload grants");
 assert.match(html,/id="roomVoiceBtn" data-mc-feature="voice_note,chat_file_upload"/,"voice-note UI must require both voice and file-upload grants");
 for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
-  const attrs=tag.match(/\\bdata-mc-feature=/g)||[];
+  const attrs=tag.match(/\bdata-mc-feature=/g)||[];
   assert.equal(attrs.length,1,"each feature-controlled HTML element must have exactly one data-mc-feature attribute");
 }
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
