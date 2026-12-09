@@ -375,6 +375,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "edit_rooms",
   "delete_rooms",
   "pin_rooms",
+  "wallet_reward",
   "party_mode",
   "view_cleared_room_messages",
   "join_rooms",
@@ -4951,14 +4952,13 @@ app.post('/api/wallet/convert',auth,async(req,res)=>{
   }catch(error){console.error('Wallet conversion failed:',error);res.status(500).json({error:'Could not convert Diamonds right now.'});}
 });
 app.post('/api/wallet/reward',auth,async(req,res)=>{
-  const actor=current(req),rank=rankSystem.normalize(actor.rank);
-  if(!['COOWNER','OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only Coowner, Owner and Developer can grant Gold or Diamond rewards.'});
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,'wallet_reward'))return res.status(403).json({error:'Wallet rewards have not been granted to your rank.'});
   const currency=String(req.body?.currency||'DIAMONDS').toUpperCase();
   if(!['DIAMONDS','GOLD'].includes(currency))return res.status(400).json({error:'Choose Gold or Diamonds.'});
   const target=findUser(req.body?.userId||req.body?.username),amount=Number(req.body?.amount),reason=cleanText(req.body?.reason||'').trim().slice(0,240);
-  const max=rank==='COOWNER'?10:rank==='OWNER'?100:Number.MAX_SAFE_INTEGER;
   const unit=currency==='GOLD'?'gold':'Diamonds',column=currency==='GOLD'?'gold':'diamonds';
-  if(!target||!Number.isSafeInteger(amount)||amount<1||amount>max||!reason)return res.status(400).json({error:rank==='COOWNER'?'Choose a user, reason and a reward from 1 to 10.':rank==='OWNER'?'Choose a user, reason and a reward from 1 to 100.':'Choose a user, valid amount and reason.'});
+  if(!target||!canAccessStaffTarget(actor,target)||!Number.isSafeInteger(amount)||amount<1||!reason)return res.status(400).json({error:'Choose an eligible recipient, a positive whole amount and a reason.'});
   const client=await pool.connect();let balance,committedBalances;
   try{
     await client.query('BEGIN');
