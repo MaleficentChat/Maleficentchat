@@ -3208,17 +3208,61 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const roomId=Number(req.params.id);
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
-  const before=String(req.query.before||"").slice(0,128);
-  const query=before
-    ?await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 AND (created_at,id)<(SELECT created_at,id FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1) ORDER BY created_at DESC,id DESC LIMIT $3`,[roomId,before,limit+1])
-    :await pool.query(`SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[roomId,limit+1]);
+  const since=String(req.query.since||"").slice(0,80);
+  const sinceId=String(req.query.sinceId||"").slice(0,128);
+  const sinceTime=since?Date.parse(since):NaN;
+  const syncClock=await pool.query("SELECT NOW()::text AS sync_cursor");
+  const syncCursor=String(syncClock.rows[0]?.sync_cursor||new Date().toISOString());
+
+  if(Number.isFinite(sinceTime)){
+    // Incremental recovery returns only rows created or changed since the
+    // client's last acknowledged cursor. Deleted/expired rows are included as
+    // tombstones so a persistent browser cache can remove stale copies.
+    const changes=await pool.query(
+      `SELECT data,updated_at::text AS updated_at_text
+       FROM room_messages
+       WHERE room_id=$1 AND (updated_at,id)>($2::timestamptz,$3::text)
+       ORDER BY updated_at ASC,id ASC
+       LIMIT 501`,
+      [roomId,since,sinceId]
+    );
+    const hasMore=changes.rows.length>500;
+    const rows=hasMore?changes.rows.slice(0,500):changes.rows;
+    const messages=rows.map(row=>{
+      const m=row.data;
+      if(!m||typeof m!=="object")return null;
+      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+    }).filter(Boolean);
+    const last=rows[rows.length-1];
+    res.json({
+      messages,
+      incremental:true,
+      hasMore,
+      nextCursor:"",
+      syncCursor:hasMore?String(last.updated_at_text||since):syncCursor,
+      syncCursorId:hasMore?String(last.data?.id||""): ""
+    });
+    return;
+  }
+
+  // First visit / cache miss: fetch only the newest page. The sync cursor is
+  // sampled before the page query so messages arriving during the query are
+  // picked up by the next incremental request rather than silently skipped.
+  const requestedBefore=String(req.query.before||"").slice(0,128);
+  const query=requestedBefore
+    ?await pool.query(`SELECT data,updated_at::text AS updated_at_text FROM room_messages WHERE room_id=$1 AND (created_at,id)<(SELECT created_at,id FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1) ORDER BY created_at DESC,id DESC LIMIT $3`,[roomId,requestedBefore,limit+1])
+    :await pool.query(`SELECT data,updated_at::text AS updated_at_text FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[roomId,limit+1]);
   const rows=query.rows;
   const hasMore=rows.length>limit;
   if(hasMore)rows.pop();
   const now=Date.now();
-  const messages=rows.reverse().map(r=>r.data).filter(m=>m && (!m.expiresAt||Number(m.expiresAt)>now) && !m.deleted).map(m=>({...m,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"}));
+  const messages=rows.reverse().map(row=>{
+    const m=row.data;
+    if(!m||typeof m!=="object")return null;
+    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+  }).filter(m=>m&&(!m.expiresAt||Number(m.expiresAt)>now)&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
-  res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||""});
+  res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
 });
 
 function malReply(user,rawText){
