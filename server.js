@@ -1666,7 +1666,7 @@ function visibleRoomOnlineCount(roomId){
 }
 function reserveRoomSlowMode(user,room){
   const seconds=Math.max(0,Number(room?.slowMode??room?.slow_mode??0));
-  if(!Number.isFinite(seconds)||seconds<=0||featureGrantAllowed(user,"bypass_slow_mode")||roomOwnerOrGlobal(user,room)||roomRoleLevel(room.id,user.id)>0)return {ok:true};
+  if(!Number.isFinite(seconds)||seconds<=0||featureGrantAllowed(user,"bypass_slow_mode"))return {ok:true};
   const key=String(room.id)+":"+String(user.id),now=Date.now(),last=roomMessageLastSent.get(key)||0;
   if(now-last<seconds*1000)return {ok:false,retryAfterSeconds:Math.max(1,Math.ceil((seconds*1000-(now-last))/1000))};
   const reservation={ok:true,key,now,previous:last||null};
@@ -2942,7 +2942,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit)return res.status(403).json({error:"You do not have permission to change this room photo."});
   try{
     const saved=await pool.query("UPDATE rooms SET banner='' WHERE id=$1 RETURNING banner",[Number(room.id)]);
