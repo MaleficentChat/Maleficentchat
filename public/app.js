@@ -2031,11 +2031,10 @@ function renderSidebarRoomList(){
     const roomId=String(item.dataset.sidebarRoomId||"");
     const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
     if(!room)return;
-    const rank=rankSystem.normalize(state.user?.rank);
-    const canPin=["COOWNER","OWNER","DEVELOPER"].includes(rank);
+    const canPin=canFeature("pin_rooms");
     const protectedMain=!!room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim());
     const canEdit=!protectedMain&&(canEditRoomFromMenu(room)||canFeature("edit_room"));
-    const canDelete=!protectedMain&&(canFeature("delete_room")||room.ownerId===state.user?.id||["OWNER","DEVELOPER"].includes(rank));
+    const canDelete=!protectedMain&&(canFeature("delete_rooms")||(String(room.ownerId)===String(state.user?.id)&&canFeature("room_edit_own")));
     if(!canPin&&!canEdit&&!canDelete)return;
     const card=document.createElement("div");card.className="rooms-nav-card";
     item.parentNode.insertBefore(card,item);card.appendChild(item);
