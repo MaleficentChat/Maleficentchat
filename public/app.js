@@ -2607,12 +2607,13 @@ function closeModal() {
   if(modalHistory.length&&body){
     const previousNodes=modalHistory.pop();
     body.replaceChildren(...previousNodes);
+    overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden","false");
     return;
   }
   const closingContent=body?.firstElementChild||null;
-  overlay.classList.remove("warning-modal");
+  overlay.classList.remove("warning-modal","profile-open");
   overlay.classList.add("hidden");
   overlay.setAttribute("aria-hidden","true");
   requestAnimationFrame(()=>{
@@ -2654,6 +2655,7 @@ function modal(html) {
     modalHistory.length=0;
   }
   body.innerHTML=html;
+  overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
   // Keep shortcut dialogs self-contained: remove legacy navigation actions if an
   // older template or extension injects them into these compact summaries.
   const shortcutRoot=body.querySelector(".profile-level-info, .profile-wallet-shortcut");
@@ -3634,7 +3636,7 @@ function postRoomAnnouncement(){
 }
 window.canPostRoomAnnouncement=()=>can("ELITE");
 
-async function joinRoom(id, options = {}) {
+async function performRoomJoin(id, options = {}) {
   const room =
     state.rooms.find(r => String(r.id) === String(id));
 
@@ -3726,6 +3728,24 @@ async function joinRoom(id, options = {}) {
     else console.warn("Automatic room join attempt failed:",window.__mcLastRoomJoinError);
     return false;
   }
+}
+
+
+/* Prevent duplicate room-entry requests from startup/recovery paths. */
+const mcRoomJoinPromises=window.__mcRoomJoinPromises||(window.__mcRoomJoinPromises=new Map());
+function joinRoom(id,options={}){
+  const key=String(id||"");
+  if(!key)return Promise.resolve(false);
+  if(String(state.currentRoom||"")===key&&state.__mcRoomJoinReady===key)return Promise.resolve(true);
+  if(mcRoomJoinPromises.has(key))return mcRoomJoinPromises.get(key);
+  const pending=performRoomJoin(key,options).then(ok=>{
+    if(ok)state.__mcRoomJoinReady=key;
+    return ok;
+  }).finally(()=>{
+    if(mcRoomJoinPromises.get(key)===pending)mcRoomJoinPromises.delete(key);
+  });
+  mcRoomJoinPromises.set(key,pending);
+  return pending;
 }
 
 let onlinePanelTab="users";
