@@ -5945,7 +5945,7 @@ async function openDM(id) {
       }
 
       <form id="dmForm" class="composer dm-composer">
-        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach">📎 Upload</button><button type="button" data-dm-tool="voice">🎤 Voice message</button><button type="button" data-dm-tool="sticker">🩷 Stickers</button><button type="button" data-dm-tool="youtube">▶️ YouTube</button><button type="button" data-dm-tool="reels">🎬 Reels</button><button type="button" data-dm-tool="doodle">✏️ Doodle</button><button type="button" data-dm-tool="gif">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
+        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach">📎 Upload</button><button type="button" data-dm-tool="voice">🎤 Voice message</button><button type="button" data-dm-tool="sticker">🩷 Stickers</button><button type="button" data-dm-tool="youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle">✏️ Doodle</button><button type="button" data-dm-tool="gif">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
@@ -7600,7 +7600,7 @@ async function renderStaffApplications(){
 }
 
 async function renewSiteContent(){
-  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Shadow Feed / wall posts, friends posts and Reels\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
+  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Friends Wall posts\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
   if(!confirm("RENEW SITE — permanently clear content?\\n\\n"+details+"\\n\\nThis cannot be undone."))return;
   const phrase=prompt("Type RENEW SITE to confirm permanent deletion:");
   if(String(phrase||"").trim()!=="RENEW SITE"){toast("Site renewal cancelled.");return;}
