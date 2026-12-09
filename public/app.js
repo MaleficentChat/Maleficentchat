@@ -8492,7 +8492,6 @@ document.addEventListener("click", async event => {
     const roomName = room?.name || "Current room";
     // Keep the dashboard and chat-header menus in sync, with permissions evaluated for this room.
     const actions=[];
-    const pinRank=rankSystem.normalize(state.user?.rank);
     const canPin=canFeature("pin_rooms");
     const canEdit=canEditRoomFromMenu(room);
     const canDelete=canFeature("delete_room");
@@ -8500,7 +8499,7 @@ document.addEventListener("click", async event => {
     if(canDelete)actions.push(["delete","🗑 Delete room"]);
     if(canEdit)actions.push(["edit","✏️ Edit room"]);
     if(canFeature("clear_room"))actions.push(["clear","🧹 Clear messages"]);
-    if((rankOrder[pinRank]??-1)>=(rankOrder.ELITE??7))actions.push(["announcement","📢 Room announcement"]);
+     if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
     actions.push(["pinned","📌 Pinned messages"],["youtube","▶️ YouTube"],["invite","🔐 Room code"]);
     if(["ghost","dead","invisible"].some(mode=>canUsePresenceMode(mode)))actions.push(["presence-settings","⚙️ Presence mode settings"]);
 
