@@ -2786,6 +2786,8 @@ function applyRankFeatureVisibility(){
     ['#stickerPickerBtn','emojis_stickers'],
     ['#snowEffectBtn','snow_effect'],
     ['#roomVoiceBtn','voice_notes'],
+    ['[data-mc-message-effects-trigger]','message_effects'],
+    ['[data-mc-message-effects-popup]','message_effects'],
     ['#drawerAccountButterflies','insect_garden']
   ];
   for(const [selector,feature] of controls){
