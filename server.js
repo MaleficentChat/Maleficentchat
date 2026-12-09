@@ -2882,7 +2882,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   if(!["USER","ROOM_MODERATOR","ROOM_ADMIN"].includes(role))return res.status(400).json({error:"Invalid room rank. Choose User, Room Moderator, or Room Admin."});
   const permissionNeeded=role==="USER"?"manage_staff":"assign_ranks";
   if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,permissionNeeded))return res.status(403).json({error:"Your room role does not have permission to "+(role==="USER"?"manage or remove room staff.":"assign room ranks.")});
-  if(role!=="USER"&&(!Array.isArray(db.settings?.feature_grants?.room_rank_assign)||!db.settings.feature_grants.room_rank_assign.length))return res.status(403).json({error:"Room-rank assignment is disabled in Feature Granting."});
+  if(role!=="USER"&&!featureGrantAllowed(actor,"room_rank_assign"))return res.status(403).json({error:"Room-rank assignment has not been granted to your rank."});
   if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
   const targetGlobalRank=rankSystem.normalize(target.rank);
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
@@ -2904,7 +2904,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot moderate an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
   if(roomRoleLevel(roomRole(room.id,target.id))>=level&&!global)return res.status(403).json({error:"You cannot moderate someone with an equal or higher room rank."});
   const settings=roomStaffStore(),key=String(room.id),targetId=String(target.id);
-  const roomModerationEnabled=Array.isArray(db.settings?.feature_grants?.room_moderate)&&db.settings.feature_grants.room_moderate.length>0;
+  const roomModerationEnabled=featureGrantAllowed(actor,"room_moderate");
   const actionPermission={MUTE:"mute",KICK:"kick",BLOCK:"block",UNBLOCK:"block"}[action];
   if(actionPermission&&(!roomModerationEnabled||(!global&&!roomRoleCan(room.id,actor.id,actionPermission))))return res.status(403).json({error:"This room role does not have permission for "+action.toLowerCase()+"."});
   if(action==="MUTE"){settings.room_mutes[key] ||= {};settings.room_mutes[key][targetId]={until:Date.now()+Math.max(1,Math.min(60,Number(req.body.minutes)||5))*60000,reason,by:String(actor.id)};}
@@ -2926,7 +2926,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
 app.put("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id)); if(!r)return res.status(404).json({error:"Room not found"});
   if(r.isDefault || /^main room$/i.test(String(r.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEditThisRoom=roomOwnerOrGlobal(u,r)||roomRoleCan(r.id,u.id,"edit_room")||featureGrantAllowed(u,"edit_rooms")||featureGrantAllowed(u,"edit_room");
+  const canEditThisRoom=(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))||roomRoleCan(r.id,u.id,"edit_room")||featureGrantAllowed(u,"edit_rooms");
   if(!canEditThisRoom)return res.status(403).json({error:"Room editing is available to this room's owner, room admins, and globally authorized staff."});
   const roomBefore={...r};
   const fields={}; for(const k of ["name","icon","description","category","rankRequired","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
@@ -2966,7 +2966,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room){if(req.file)await discardUploadedMedia(req.file);return res.status(404).json({error:"Room not found"});}
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim())){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"The permanent Main Room cannot be modified."});}
-  const canEdit=roomOwnerOrGlobal(actor,room)||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms")||featureGrantAllowed(actor,"edit_room");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"You do not have permission to change this room photo."});}
   if(!req.file)return res.status(400).json({error:"Choose a room photo to upload."});
   try{
@@ -2986,7 +2986,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEdit=roomOwnerOrGlobal(actor,room)||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms")||featureGrantAllowed(actor,"edit_room");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit)return res.status(403).json({error:"You do not have permission to change this room photo."});
   try{
     const saved=await pool.query("UPDATE rooms SET banner='' WHERE id=$1 RETURNING banner",[Number(room.id)]);
