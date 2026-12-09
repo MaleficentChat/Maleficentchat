@@ -187,7 +187,7 @@ function load(){
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
-      wall_allowed_ranks:["OWNER","ADMIN"], clear_history_allowed_ranks:["OWNER","ADMIN"], feature_grants:{wall_post:["OWNER","ADMIN"]}
+      clear_history_allowed_ranks:["OWNER","ADMIN"], feature_grants:{}
     }
   };
 }
@@ -368,7 +368,7 @@ const USER_BLOCKABLE_FEATURES = [
   {key:"pin_message",name:"Pin messages",category:"Messaging"},
   {key:"room_announcement",name:"Post room announcements",category:"Rooms"}];
 function featureBlockKey(key){
-  const aliases={wall_post:"friend_wall_posting",friend_wall_post:"friend_wall_posting",publish_news:"news_posting",create_room:"create_rooms",youtube:"use_youtube",chat_upload:"chat_file_upload"};
+  const aliases={publish_news:"news_posting",create_room:"create_rooms",youtube:"use_youtube",chat_upload:"chat_file_upload"};
   return aliases[String(key||"").toLowerCase()]||String(key||"").toLowerCase();
 }
 function isUserFeatureBlocked(u,key){
@@ -637,7 +637,7 @@ function hasFeature(u,key){
   // Apply Owner Space's Feature Granting thresholds to every feature check,
   // not just endpoints that happen to use featureAllowed().
   ensureFeatureGrants();
-  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting",wall_post:"friend_wall_posting"};
+  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting"};
   const grantKey=aliases[key]||key;
   const rankGrants=db.settings?.feature_grants?.[grantKey];
   if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
@@ -7053,10 +7053,7 @@ function featureGrantAllowed(u,key){
   if(rankName==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||'')))return false;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
-  const aliases={wall_post:'wall_post'};
-  const alias=aliases[key]||key;
-  let configured=db.settings?.feature_grants?.[alias];
-  if(!Array.isArray(configured))configured=db.settings?.feature_grants?.[key]||[];
+  let configured=db.settings?.feature_grants?.[key]||[];
   return canonicalRankGrantList(configured).includes(rankName);
 }
 app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
@@ -7112,7 +7109,7 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
 
 app.get('/api/owner/feature-permissions',ownerOnly,(req,res)=>{
   ensureFeaturePermissions();
-  const controls=[...FEATURE_CONTROLS.map(f=>({...f,implemented:true})),{key:'wall_posting',name:'Friend Wall Posting',category:'Social',specialGrant:true},];
+  const controls=FEATURE_CONTROLS.map(f=>({...f,implemented:true}));
   save();
   res.json({controls,permissions:db.featurePermissions,ranks,featureGrants:db.settings?.feature_grants||{wall_post:['OWNER','ADMIN']}});
 });
@@ -7122,14 +7119,6 @@ app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
   const key=String(req.params.key);
   const f=FEATURE_CONTROLS.find(x=>x.key===key);
   const r=req.body.rank;
-  if(key==='wall_posting'){
-    const grantKey='wall_post',stagedFeatureGrants={...(db.settings.feature_grants||{})};
-    stagedFeatureGrants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);
-    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
-    db.settings.feature_grants=stagedFeatureGrants;
-    auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
-    return res.json({ok:true,key,featureGrants:stagedFeatureGrants});
-  }
   if(!f) return res.status(404).json({error:'Feature control not found'});
   if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
   db.featurePermissions[key]=r;
