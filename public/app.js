@@ -1032,7 +1032,8 @@ async function mcReadRoomHistory(roomId,limit=50){
       tx.oncomplete=()=>{
         const records=messagesRequest.result||[];
         records.sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-        resolve({messages:records.slice(-limit).map(record=>record.message),meta:metaRequest.result||null});
+        const valid=records.map(record=>record.message).filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now()));
+        resolve({messages:valid.slice(-limit),meta:metaRequest.result||null});
       };
       tx.onerror=()=>resolve({messages:[],meta:null});
       tx.onabort=()=>resolve({messages:[],meta:null});
@@ -1083,9 +1084,9 @@ async function mcReadCachedOlderRoomMessages(roomId,beforeId,limit=50){
         const records=request.result||[];
         const anchor=records.find(record=>String(record.id)===String(beforeId));
         if(!anchor){resolve([]);return;}
-        const older=records.filter(record=>Number(record.time||0)<Number(anchor.time||0))
-          .sort((a,b)=>Number(a.time||0)-Number(b.time||0)).slice(-limit);
-        resolve(older.map(record=>record.message));
+        const older=records.filter(record=>(Number(record.time||0)<Number(anchor.time||0))||(Number(record.time||0)===Number(anchor.time||0)&&String(record.id)<String(anchor.id)))
+          .sort((a,b)=>Number(a.time||0)-Number(b.time||0)||String(a.id).localeCompare(String(b.id))).slice(-limit);
+        resolve(older.map(record=>record.message).filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now())));
       };
       request.onerror=()=>resolve([]);
     }catch{resolve([]);}
@@ -1438,7 +1439,7 @@ async function performSocketRoomAuthentication(socket=state.socket, syncHistory=
         if(!syncHistory){resolve(true);return;}
         const roomId=String(state.currentRoom);
         try{
-          await refreshRoomMessageList(roomId,{force:true});
+          await refreshRoomMessageList(roomId);
           if(socket!==state.socket || !socket.connected || String(state.currentRoom)!==roomId){resolve(false);return;}
         }catch(error){
           console.warn("Room message resync failed:",error?.message||error);
