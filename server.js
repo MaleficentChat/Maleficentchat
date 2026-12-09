@@ -7174,7 +7174,7 @@ app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req
   }
 });
 
-app.post('/api/reports',auth,async(req,res)=>{
+app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
   const reporter=current(req),targetId=String(req.body.target||req.body.targetId||"").trim();
   const target=findUser(targetId),reason=cleanText(req.body.reason||"").trim().slice(0,1000);
   if(!target)return res.status(404).json({error:"Reported user not found."});
@@ -7204,7 +7204,7 @@ app.post('/api/reports',auth,async(req,res)=>{
   }finally{if(client)client.release();}
 });
 
-app.post("/api/report",auth,async(req,res)=>{
+app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{
   const reporter=current(req), reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
   if(!reported||!convo)return res.status(400).json({error:"Reported user and conversation user are required."});
   if(String(reporter.id)!==String(convo.id))return res.status(403).json({error:"You can only report a private conversation you participated in."});
