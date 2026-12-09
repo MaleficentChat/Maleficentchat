@@ -684,6 +684,7 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/wall\/[^/]+\/(?:like|reaction|comments)$/.test(route))feature=route.endsWith('/comments')?'friend_wall_posting':'profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
   if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
+  if(feature&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
   next();
 });
 
@@ -6044,7 +6045,7 @@ app.get('/api/staff-applications/mine',auth,async(req,res)=>{
     const r=q.rows[0];res.json({application:r?{...r,id:String(r.id),createdAt:new Date(r.createdAt).getTime()}:null});
   }catch(e){console.error('Staff application lookup failed:',e);res.status(500).json({error:'Could not load your staff application.'});}
 });
-app.post('/api/staff-applications',auth,async(req,res)=>{
+app.post('/api/staff-applications',auth,featureAllowed('staff_application_submit'),async(req,res)=>{
   try{
     await ensureStaffApplicationsTable();
     const u=current(req),requestedRank=rankSystem.normalize(req.body.requestedRank||'');
@@ -6474,7 +6475,7 @@ function acceptedWallFriendIds(userId){
     .map(f=>Number(String(f.a)===String(userId)?f.b:f.a))
     .filter(id=>Number.isSafeInteger(id)&&id>0&&id!==Number(userId)))];
 }
-app.get('/api/wall',auth,async(req,res)=>{
+app.get('/api/wall',auth,featureAllowed('shadow_feed_access'),async(req,res)=>{
   const u=current(req),userId=Number(u.id),friendIds=acceptedWallFriendIds(userId);
   await ensureCloseFriendsTable();
   const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
@@ -6686,7 +6687,7 @@ app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
 app.get('/api/profile-borders',auth,async(req,res)=>{
  const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profile_data?.profileBorderId||u.profileBorderId||"default",frameEquipped:u.profile_data?.profileFrameId||u.profileFrameId||"default",gold:Number(u.gold||0)});
 });
-app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
+app.post('/api/profile-borders/purchase',auth,featureAllowed('profile_frames'),async(req,res)=>{
  const u=current(req),borderId=String(req.body.borderId||""),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  const item=PROFILE_BORDER_CATALOG.find(x=>x.id===borderId&&x.id!=="default");
  if(!item)return res.status(400).json({error:"Invalid border."});
@@ -6708,7 +6709,7 @@ app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
  }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border purchase failed:",err);res.status(500).json({error:"Could not purchase border. Gold was not charged."});}
  finally{client.release();}
 });
-app.post('/api/profile-borders/equip',auth,async(req,res)=>{
+app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),async(req,res)=>{
  const u=current(req),borderId=String(req.body.borderId||"default"),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:"Invalid border."});
  const client=await pool.connect();
@@ -6834,13 +6835,13 @@ app.post("/api/sticker-packs/shop/purchase",auth,async(req,res)=>{
 });
 
 function isValidNameSticker(id){return NAME_STICKER_CATALOG.includes(String(id||''));}
-app.get('/api/name-stickers',auth,async(req,res)=>{
+app.get('/api/name-stickers',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
   const u=current(req);
   const ownedQ=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(u.id)]);
   const q=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(u.id)]);
   res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:ownedQ.rows.map(x=>x.sticker_id),equipped:q.rows[0]?.equipped_name_sticker||'',diamonds:Number(u.diamonds||0)});
 });
-app.post('/api/name-stickers/buy',auth,async(req,res)=>{
+app.post('/api/name-stickers/buy',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const cost=10,client=await pool.connect();let balance;
@@ -6858,7 +6859,7 @@ app.post('/api/name-stickers/buy',auth,async(req,res)=>{
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Name sticker purchase failed:',e);return res.status(500).json({error:'Purchase failed. Please try again.'});}finally{client.release();}
   actor.diamonds=balance;io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,diamonds:balance,gold:actor.gold});res.json({ok:true,diamonds:balance,stickerId});
 });
-app.post('/api/name-stickers/equip',auth,async(req,res)=>{
+app.post('/api/name-stickers/equip',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const client=await pool.connect();
@@ -8527,6 +8528,8 @@ app.put('/api/profile',auth,(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   const oldDisplay=u.displayName;
   const oldUsername=u.username;
+  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!hasFeature(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
+  if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!hasFeature(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Username must be 3–24 letters, numbers or underscores.'});
