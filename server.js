@@ -325,7 +325,8 @@ function hasRank(u,r){
   return Number.isInteger(rankOrder[userRank])&&Number.isInteger(rankOrder[requiredRank])&&rankOrder[userRank]>=rankOrder[requiredRank];
 }
 
-// Staff may inspect or manage staff-only records only for accounts strictly below their rank.
+// Feature grants determine staff authority. Only self-targeting and the protected
+// Developer/owner accounts remain non-overridable system safeguards.
 function canAccessStaffTarget(actor,target){
   if(!actor||!target||String(actor.id)===String(target.id))return false;
   const rankKey=value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
@@ -335,9 +336,9 @@ function canAccessStaffTarget(actor,target){
   };
   // Unknown rank values must fail closed instead of normalizing to Member.
   if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
-  const actorRank=rankSystem.normalize(actor.rank), targetRank=rankSystem.normalize(target.rank);
+  const targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
-  return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
+  return true;
 }
 
 const FEATURE_GRANT_ALIASES=Object.freeze({
