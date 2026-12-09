@@ -56,7 +56,7 @@ assert.match(client,/function canFeature\(key\)/,"client feature visibility help
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
 assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibility must be applied");
 const visibilityStart=client.indexOf("function applyFeatureVisibility(){");
-const visibilityEnd=client.indexOf("\\nfunction ",visibilityStart+10);
+const visibilityEnd=client.indexOf("\nfunction ",visibilityStart+10);
 const visibility=client.slice(visibilityStart,visibilityEnd>visibilityStart?visibilityEnd:visibilityStart+5000);
 assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(canFeature\)/,"multi-feature controls must require every configured grant");
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/,"media upload UI must require both media and file-upload grants");
