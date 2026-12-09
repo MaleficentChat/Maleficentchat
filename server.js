@@ -7268,6 +7268,7 @@ function featureGrantAllowed(u,key){
   if(isUserFeatureBlocked(u,key))return false;
   const rankName=rankSystem.normalize(u.rank);
   if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
+  if(rankName==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||'')))return false;
   const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
   ensureFeatureGrants();
   const aliases={wall_post:'wall_post'};
