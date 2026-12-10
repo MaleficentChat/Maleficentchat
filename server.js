@@ -187,7 +187,7 @@ function load(){
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
-      wall_allowed_ranks:["OWNER","ADMIN"], clear_history_allowed_ranks:["OWNER","ADMIN"], feature_grants:{wall_post:["OWNER","ADMIN"]}
+      feature_grants:{}
     }
   };
 }
@@ -325,7 +325,8 @@ function hasRank(u,r){
   return Number.isInteger(rankOrder[userRank])&&Number.isInteger(rankOrder[requiredRank])&&rankOrder[userRank]>=rankOrder[requiredRank];
 }
 
-// Staff may inspect or manage staff-only records only for accounts strictly below their rank.
+// Feature grants determine staff authority. Only self-targeting and the protected
+// Developer/owner accounts remain non-overridable system safeguards.
 function canAccessStaffTarget(actor,target){
   if(!actor||!target||String(actor.id)===String(target.id))return false;
   const rankKey=value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
@@ -335,364 +336,275 @@ function canAccessStaffTarget(actor,target){
   };
   // Unknown rank values must fail closed instead of normalizing to Member.
   if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
-  const actorRank=rankSystem.normalize(actor.rank), targetRank=rankSystem.normalize(target.rank);
+  const targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
-  return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
+  return true;
 }
 
-function featurePermissionKey(key){
-  const aliases={create_room:"can_create_rooms",create_rooms:"can_create_rooms",edit_room:"can_edit_rooms",edit_rooms:"can_edit_rooms",delete_room:"can_delete_rooms",delete_rooms:"can_delete_rooms",profile_note:"can_add_notes",edit_email:"can_edit_emails",share_gold:"can_share_gold",moderate_users:"can_mute",delete_message:"can_delete_messages",manage_staff_accounts:"can_edit_usernames",reports_management:"can_manage_reports",manage_ranks:"can_manage_ranks",manage_clubs:"can_manage_clubs",manage_settings:"can_manage_settings",clear_history_button:"can_clear_history",account_modifications:"can_manage_profiles",manage_profiles:"can_manage_profiles"};
-  return aliases[key]|| (String(key).startsWith("can_")?key:null);
-}
-function userFeatureGrant(u,key){
-  const permission=featurePermissionKey(key);if(!permission||!u)return null;
-  const entry=db.userFeatureGrants?.[String(u.id)]?.[permission];
-  return entry?!!entry.granted:null;
-}
-
-// Per-account feature blocks configured from the staff profile panel.
-// Store the blocks in persisted settings so they survive restarts.
-const USER_BLOCKABLE_FEATURES = [
-  {key:"send_messages",name:"Send room messages",category:"Messaging"},
-  {key:"private_messages",name:"Private messages",category:"Messaging"},
-  {key:"chat_file_upload",name:"Send image/audio attachments",category:"Media"},
-  {key:"gif_sending",name:"Send GIFs",category:"Media"},
-  {key:"doodle_studio",name:"Use Doodle Studio",category:"Creative"},
-  {key:"use_youtube",name:"Share YouTube videos",category:"Media"},
-  {key:"profile_like",name:"Like profiles",category:"Social"},
-  {key:"friend_wall_posting",name:"Post on Friend Wall",category:"Social"},
-  {key:"news_posting",name:"Publish News posts",category:"Community"},
-  {key:"create_rooms",name:"Create rooms",category:"Rooms"},
-  {key:"report_message",name:"Report messages",category:"Safety"},
-  {key:"react_message",name:"React to messages",category:"Messaging"},
-  {key:"edit_message",name:"Edit messages",category:"Messaging"},
-  {key:"pin_message",name:"Pin messages",category:"Messaging"},
-  {key:"schedule_message",name:"Schedule messages",category:"Messaging"},
-  {key:"expire_message",name:"Use expiring messages",category:"Messaging"},
-  {key:"room_announcement",name:"Post room announcements",category:"Rooms"},
-  {key:"manage_clubs",name:"Use community clubs",category:"Community"},
-  {key:"manage_bots",name:"Use community bots",category:"AI"}
-];
-function featureBlockKey(key){
-  const aliases={wall_post:"friend_wall_posting",friend_wall_post:"friend_wall_posting",publish_news:"news_posting",create_room:"create_rooms",youtube:"use_youtube",chat_upload:"chat_file_upload"};
-  return aliases[String(key||"").toLowerCase()]||String(key||"").toLowerCase();
-}
-function isUserFeatureBlocked(u,key){
-  if(!u)return false;
-  const blocks=db.settings?.user_feature_blocks?.[String(u.id)];
-  return !!blocks?.[featureBlockKey(key)];
+const FEATURE_GRANT_ALIASES=Object.freeze({
+  moderate_user:"moderate_users",
+  create_room:"create_rooms",
+  edit_room:"edit_rooms",
+  delete_room:"delete_rooms",
+  manage_filters:"manage_filter_words",
+  publish_news:"news_posting",
+  staff_dashboard_access:"view_staff_dashboard",
+  reports_management:"manage_reports"
+});
+function canonicalFeatureGrantKey(key){
+  const normalized=String(key||"").trim().toLowerCase();
+  return FEATURE_GRANT_ALIASES[normalized]||normalized;
 }
 
 
-// Owner-configurable access controls. The owner can change the minimum rank
-// for these implemented features without editing code.
-const FEATURE_CONTROLS=[
-  {key:"moderate_user",name:"Moderate users",category:"Staff",defaultRank:"MOD"},
-  {key:"view_staff_dashboard",name:"View staff dashboard",category:"Staff",defaultRank:"MOD"},
-  {key:"report_message",name:"Report messages",category:"Safety",defaultRank:"MEMBER"},
-  {key:"edit_message",name:"Edit own messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"pin_message",name:"Pin messages",category:"Messaging",defaultRank:"MOD"},
-  {key:"react_message",name:"React to messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"schedule_message",name:"Schedule messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"expire_message",name:"Use expiring messages",category:"Messaging",defaultRank:"MEMBER"},
-  {key:"use_youtube",name:"Use YouTube sharing",category:"Media",defaultRank:"MEMBER"},
-  {key:"room_announcement",name:"Post room announcements",category:"Rooms",defaultRank:"MOD"},
-  {key:"view_pinned",name:"View pinned messages",category:"Rooms",defaultRank:"MEMBER"},
-  {key:"manage_filters",name:"Manage filtered words",category:"Safety",defaultRank:"ADMIN"},
-  {key:"manage_bots",name:"Manage community bots",category:"AI",defaultRank:"OWNER"},
-  {key:"delete_message",name:"Delete messages",category:"Staff",defaultRank:"MOD"},
-  {key:"clear_room",name:"Clear rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"create_room",name:"Create rooms",category:"Rooms",defaultRank:"PREMIUM"},
-  {key:"edit_room",name:"Edit rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"delete_room",name:"Delete rooms",category:"Rooms",defaultRank:"COOWNER"},
-  {key:"publish_news",name:"Publish news",category:"News",defaultRank:"ADMIN"},
-  {key:"delete_news",name:"Delete news",category:"News",defaultRank:"ADMIN"},
-  {key:"manage_staff_accounts",name:"Manage staff username/email",category:"Staff",defaultRank:"OWNER"},
-  {key:"profile_note",name:"View and add staff profile notes",category:"Staff",defaultRank:"MOD"},
-  {key:"view_user_history",name:"View and manage user action history",category:"Staff",defaultRank:"MOD"},
-  {key:"staff_rank_assignment",name:"Assign MOD or lower",category:"Staff",defaultRank:"MOD"},
-  {key:"manage_gold",name:"Manage user gold",category:"Owner",defaultRank:"OWNER"},
-  {key:"manage_diamonds",name:"Manage user Diamonds",category:"Owner",defaultRank:"OWNER"},
-  {key:"manage_ranks",name:"Manage ranks",category:"Owner",defaultRank:"OWNER"},
-  {key:"profile_like",name:"Like profiles",category:"Social",defaultRank:"MEMBER"},
-  {key:"manage_mal_ai",name:"Manage Mal AI commands",category:"AI",defaultRank:"OWNER"},
-  {key:"manage_feature_lab",name:"Manage Feature Lab",category:"Owner",defaultRank:"OWNER"},
-  {key:"manage_clubs",name:"Manage clubs",category:"Community",defaultRank:"ADMIN"},
-  {key:"enter_private_club",name:"Enter private clubs",category:"Community",defaultRank:"MEMBER"},
-  {key:"manage_aurora",name:"Manage Aurora bot",category:"AI",defaultRank:"OWNER"},
-  {key:"room_rank_assign",name:"Assign room-specific ranks",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_moderate",name:"Mute or remove users in a room",category:"Room Staff",defaultRank:"MOD"},
-  {key:"room_manage_staff",name:"Manage room staff",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_edit_own",name:"Edit or delete owned rooms",category:"Room Staff",defaultRank:"OWNER"},
-  {key:"room_delete_messages",name:"Delete messages in managed rooms",category:"Room Staff",defaultRank:"MOD"},
-  {key:"room_clear_own",name:"Clear messages in owned rooms",category:"Room Staff",defaultRank:"OWNER"}
-];
 
 const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
-const FEATURE_GRANT_DEFAULTS={
-  send_messages:GRANT_RANKS,
-  doodle_studio:GRANT_RANKS,
-  private_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  gif_sending:GRANT_RANKS,
-  profile_note:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  account_modifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  change_password:["OWNER"],
-  edit_email:["OWNER"],
-  manage_xp_level:["OWNER"],
-  create_rooms:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],
-  edit_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  delete_rooms:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  join_rooms:GRANT_RANKS,
-  delete_own_room:GRANT_RANKS,
-  friend_wall_posting:GRANT_RANKS,
-  wall_commenting:GRANT_RANKS,
-  wall_liking:GRANT_RANKS,
-  wall_upload:GRANT_RANKS,
-  news_posting:GRANT_RANKS,
-  change_avatar:GRANT_RANKS,
-  change_bio:GRANT_RANKS,
-  emojis_stickers:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  message_effects:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],insect_garden:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],fireworks_wish:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],reels_access:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],shadow_feed_access:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],snow_effect:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],voice_note:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],username_studio:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],animated_name_stickers:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],translate_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],media_access:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  chat_file_upload:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],
-  clear_history_button:GRANT_RANKS,
-  view_online_users:GRANT_RANKS,
-  invisible_mode:["OWNER"],
-  manage_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  premium_granting:["OWNER"],
-  reports_management:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  moderate_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  bypass_filter_words:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  bypass_mute:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  share_gold:["VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  delete_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  view_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  view_emails:["OWNER"],
-  manage_ranks:["OWNER"],manage_settings:["OWNER"],manage_gold:["OWNER"],manage_diamonds:["OWNER"],manage_bots:["OWNER"],manage_mal_ai:["OWNER"],manage_aurora:["OWNER"],manage_feature_lab:["OWNER"],
-  manage_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_news:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  report_message:GRANT_RANKS,moderate_user:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],clear_room:["COOWNER","OWNER"],
-  edit_message:["EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],pin_message:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],react_message:GRANT_RANKS,
-  schedule_message:GRANT_RANKS,expire_message:GRANT_RANKS,use_youtube:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],room_announcement:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_pinned:GRANT_RANKS,
-  manage_staff_accounts:["OWNER"],staff_rank_assignment:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],profile_like:GRANT_RANKS,enter_private_club:GRANT_RANKS,wall_post:GRANT_RANKS,room_rank_assign:["OWNER","COOWNER","ELITE"],room_moderate:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_manage_staff:["OWNER","COOWNER","ELITE"],room_edit_own:["OWNER","COOWNER","ELITE"],room_delete_messages:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_clear_own:["OWNER","COOWNER","ELITE"],
-  // Extended catalog: site, account, community, media, moderation and owner tools.
-  account_register:GRANT_RANKS,account_login:GRANT_RANKS,account_settings:GRANT_RANKS,change_own_password:GRANT_RANKS,change_own_email:GRANT_RANKS,account_export:GRANT_RANKS,manage_sessions:["OWNER"],view_login_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_device_sessions:["OWNER"],manage_push_notifications:GRANT_RANKS,
-  search_users:GRANT_RANKS,view_profiles:GRANT_RANKS,friend_requests:GRANT_RANKS,manage_friends:GRANT_RANKS,block_users:GRANT_RANKS,nickname_users:GRANT_RANKS,profile_status:GRANT_RANKS,profile_frames:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],profile_backgrounds:GRANT_RANKS,profile_colors:GRANT_RANKS,profile_pronouns:GRANT_RANKS,profile_showcase:GRANT_RANKS,presence_modes:GRANT_RANKS,ghost_mode:GRANT_RANKS,dead_mode:GRANT_RANKS,
-  search_rooms:GRANT_RANKS,leave_rooms:GRANT_RANKS,room_passwords:GRANT_RANKS,room_member_limits:GRANT_RANKS,room_rank_restrictions:GRANT_RANKS,room_friends_only:GRANT_RANKS,room_topics:GRANT_RANKS,room_rules:GRANT_RANKS,room_staff_list:GRANT_RANKS,room_mute_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_kick_users:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_block_users:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_edit_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],room_persistence:GRANT_RANKS,room_themes:GRANT_RANKS,room_message_search:GRANT_RANKS,
-  reply_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],quote_messages:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],delete_own_messages:["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],copy_messages:GRANT_RANKS,hide_messages:GRANT_RANKS,mention_users:GRANT_RANKS,chat_unread_counts:GRANT_RANKS,chat_attachments:GRANT_RANKS,chat_image_upload:GRANT_RANKS,chat_video_upload:GRANT_RANKS,chat_audio_upload:GRANT_RANKS,chat_youtube_music:GRANT_RANKS,chat_message_search:GRANT_RANKS,chat_message_expiry:GRANT_RANKS,chat_scheduled_messages:GRANT_RANKS,chat_doodle_share:GRANT_RANKS,chat_doodle_save:GRANT_RANKS,chat_aurora_announcements:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  dm_search:GRANT_RANKS,dm_unread_counts:GRANT_RANKS,dm_previews:GRANT_RANKS,dm_reply:GRANT_RANKS,dm_pin:GRANT_RANKS,dm_mute:GRANT_RANKS,dm_archive:GRANT_RANKS,dm_filters:GRANT_RANKS,dm_nicknames:GRANT_RANKS,dm_preferences:GRANT_RANKS,dm_report:GRANT_RANKS,inspect_private_messages:["OWNER"],manage_dm_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  news_read:GRANT_RANKS,news_comment:GRANT_RANKS,news_react:GRANT_RANKS,news_report:GRANT_RANKS,news_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],wall_read:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],wall_search:GRANT_RANKS,wall_comment:GRANT_RANKS,wall_react:GRANT_RANKS,wall_report:GRANT_RANKS,wall_pin:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],suggestions_submit:GRANT_RANKS,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],
-  games_access:GRANT_RANKS,doodle_studio_save:GRANT_RANKS,doodle_studio_share:GRANT_RANKS,gif_search:GRANT_RANKS,media_embeds:GRANT_RANKS,
-  premium_access:GRANT_RANKS,vip_access:GRANT_RANKS,gold_wallet:GRANT_RANKS,gold_catalogue:GRANT_RANKS,gold_purchase:GRANT_RANKS,gold_equip:GRANT_RANKS,gold_transaction_history:GRANT_RANKS,daily_rewards:GRANT_RANKS,premium_requests:GRANT_RANKS,grant_premium:["OWNER"],
-  view_rules:GRANT_RANKS,submit_reports:GRANT_RANKS,manage_reports:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_assign:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],report_resolve:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],edit_site_rules:["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"],edit_room_rules:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  leaderboard_access:GRANT_RANKS,staff_application_submit:["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],staff_application_review:["OWNER","COOWNER","ELITE"],staff_dashboard_access:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],view_staff_dashboard:["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],staff_notifications:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],system_notifications:["COOWNER","OWNER","DEVELOPER"],audit_log_access:["ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"],audit_log_settings:["OWNER"],site_hard_refresh:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-  inspect_ip_details:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],inspect_similar_ips:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_user_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],view_username_history:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_profile_notes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_account_locks:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_avatar:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],delete_accounts:["COOWNER","OWNER"],manage_bans:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_mutes:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_kicks:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_warnings:["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_automated_filters:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_vpn_proxy_rules:["OWNER"],manage_multi_account_rules:["OWNER"],manage_spam_flood_rules:["ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],manage_user_feature_exceptions:["OWNER"],manage_rank_feature_grants:["OWNER"],manage_individual_feature_grants:["OWNER"],manage_owner_space:["OWNER"],manage_site_refresh:["OWNER"],view_system_diagnostics:["OWNER"],manage_site_themes:["OWNER"],manage_economy_settings:["OWNER"],manage_premium_settings:["OWNER"],manage_notifications_settings:["OWNER"],manage_room_permissions:["OWNER"],manage_room_themes:["OWNER"],manage_room_staff:["OWNER","COOWNER","ELITE"],manage_suggestions_settings:["OWNER"],manage_feature_granting:["OWNER"]
-};
+const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
+const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
+  "send_messages",
+  "command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
+  "doodle_studio",
+  "mc_moments",
+  "private_messages",
+  "gif_sending",
+  "profile_note",
+  "account_modifications",
+  "change_password",
+  "edit_email",
+  "manage_xp_level",
+  "create_rooms",
+  "edit_rooms",
+  "delete_rooms",
+  "pin_rooms",
+  "wallet_reward",
+  "party_mode",
+  "view_cleared_room_messages",
+  "join_rooms",
+  "delete_own_room",
+  "news_posting",
+  "change_avatar",
+  "change_bio",
+  "profile_music",
+  "emojis_stickers",
+  "message_effects",
+  "chat_file_upload",
+  "clear_history_button",
+  "view_online_users",
+  "view_invisible_users",
+  "invisible_mode",
+  "manage_filter_words",
+  "premium_granting",
+  "moderate_users",
+  "bypass_filter_words",
+  "bypass_mute",
+  "share_gold",
+  "share_diamonds",
+  "delete_message",
+  "view_ips",
+  "view_emails",
+  "manage_ranks",
+  "manage_news",
+  "report_message",
+  "edit_message",
+  "manage_staff_accounts",
+  "account_register",
+  "search_users",
+  "search_rooms",
+  "reply_messages",
+  "news_read",
+  "games_access",
+  "premium_access",
+  "view_rules",
+  "leaderboard_access",
+  "inspect_ip_details",
+  "chat_attachments",
+  "chat_image_upload",
+  "chat_video_upload",
+  "chat_audio_upload",
+  "use_youtube",
+  "pin_message",
+  "react_message",
+  "quote_messages",
+  "translate_messages",
+  "hide_messages",
+  "delete_own_messages",
+  "mention_users",
+  "chat_unread_counts",
+  "view_pinned",
+  "leave_rooms",
+  "room_passwords",
+  "room_rank_assign",
+  "room_moderate",
+  "room_delete_messages",
+    "manage_room_staff",
+  "bypass_room_restrictions",
+  "room_edit_own",
+  "room_announcement",
+  "chat_aurora_announcements",
+  "nickname_users",
+  "room_clear_own",
+  "clear_room",
+  "profile_frames",
+  "username_studio",
+  "animated_name_stickers",
+  "fireworks_wish",
+  "snow_effect",
+  "voice_note",
+  "media_access",
+  "media_embeds",
+  "account_login",
+  "account_settings",
+  "change_own_password",
+  "change_own_email",
+  "dm_unread_counts",
+  "dm_previews",
+  "dm_reply",
+  "dm_pin",
+  "dm_mute",
+  "dm_archive",
+  "dm_nicknames",
+  "dm_report",
+  "inspect_private_messages",
+  "manage_dm_reports",
+  "suggestions_submit",
+  "suggestions_review",
+  "suggestions_set_status",
+  "suggestions_notify_submitter",
+  "submit_reports",
+  "manage_reports",
+  "report_resolve",
+  "report_assign",
+  "edit_site_rules",
+  "staff_application_submit",
+  "view_staff_dashboard",
+  "delete_news",
+  "news_pin",
+  "news_comment",
+  "news_react",
+  "news_report",
+  "manage_push_notifications",
+    "staff_rank_assignment",
+  "staff_application_review",
+  "view_user_history",
+  "manage_mutes",
+  "manage_kicks",
+  "manage_warnings",
+  "staff_notifications",
+  "manage_bans",
+  "audit_log_access",
+  "inspect_similar_ips",
+  "site_hard_refresh",
+  "manage_site_refresh",
+  "presence_modes",
+  "grant_premium",
+  "system_notifications",
+  "ghost_mode",
+  "dead_mode",
+  "manage_settings",
+  "manage_gold",
+  "delete_user_history",
+  "manage_diamonds",
+  "save_message",
+  "manage_owner_space",
+  "manage_economy_settings",
+  "manage_premium_settings",
+  "manage_notifications_settings",
+    "manage_feature_granting",
+  "audit_log_settings",
+  "profile_like",
+  "friend_requests",
+  "manage_friends",
+  "block_users",
+  "profile_backgrounds",
+  "profile_colors",
+  "profile_badges",
+  "profile_pronouns",
+  "manage_profile_privacy",
+  "profile_showcase",
+  "profile_guestbook",
+  "room_staff_list",
+  "room_mute_users",
+  "room_kick_users",
+  "room_block_users",
+  "chat_doodle_share",
+  "chat_doodle_save",
+  "doodle_studio_save",
+  "doodle_studio_share",
+  "gif_search",
+  "vip_access",
+  "gold_wallet",
+  "gold_catalogue",
+  "gold_purchase",
+  "gold_equip",
+  "gold_transaction_history",
+  "daily_rewards",
+  "premium_requests",
+  "saved_messages",
+  "advanced_search",
+  "manage_avatar",
+  "delete_accounts",
+    "bypass_room_lock",
+  "view_system_center",
+  "manage_community_features",
+  "moderate_news_comments",
+  "view_user_wallet",
+  "manage_profile_photos",
+  "bypass_media_filter",
+  "bypass_slow_mode",
+  "manage_profile_borders",
+  "manage_name_stickers",
+  "delete_staff_applications",
+  "delete_cleared_room_evidence",
+  "manage_username_studio"
+].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=9;
-const RANK_TIERS={all:[...GRANT_RANKS],vip:GRANT_RANKS.slice(1),premium:GRANT_RANKS.slice(3),emerald:GRANT_RANKS.slice(4),mod:GRANT_RANKS.slice(5),admin:GRANT_RANKS.slice(6),superAdmin:GRANT_RANKS.slice(7),elite:GRANT_RANKS.slice(8),guardian:GRANT_RANKS.slice(9),coowner:GRANT_RANKS.slice(10),owner:GRANT_RANKS.slice(11)};
-const REQUESTED_FEATURE_GRANTS_EXPLICIT={
-send_messages:RANK_TIERS.all,private_messages:RANK_TIERS.vip,gif_sending:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,chat_attachments:RANK_TIERS.vip,chat_image_upload:RANK_TIERS.vip,chat_video_upload:RANK_TIERS.vip,chat_audio_upload:RANK_TIERS.vip,use_youtube:RANK_TIERS.vip,chat_youtube_music:RANK_TIERS.vip,
-edit_message:RANK_TIERS.emerald,pin_message:RANK_TIERS.mod,react_message:RANK_TIERS.all,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,copy_messages:RANK_TIERS.all,hide_messages:RANK_TIERS.all,delete_own_messages:RANK_TIERS.premium,mention_users:RANK_TIERS.all,chat_unread_counts:RANK_TIERS.all,chat_message_search:RANK_TIERS.all,report_message:RANK_TIERS.all,
-join_rooms:RANK_TIERS.all,view_pinned:RANK_TIERS.all,search_rooms:RANK_TIERS.all,leave_rooms:RANK_TIERS.all,room_passwords:RANK_TIERS.all,create_rooms:RANK_TIERS.premium,edit_rooms:RANK_TIERS.premium,room_rank_assign:RANK_TIERS.mod,room_moderate:RANK_TIERS.mod,room_delete_messages:RANK_TIERS.mod,room_manage_staff:RANK_TIERS.elite,manage_room_staff:RANK_TIERS.elite,room_edit_own:RANK_TIERS.superAdmin,delete_rooms:RANK_TIERS.superAdmin,room_announcement:RANK_TIERS.superAdmin,chat_aurora_announcements:RANK_TIERS.superAdmin,
-friend_wall_posting:RANK_TIERS.all,wall_post:RANK_TIERS.all,wall_commenting:RANK_TIERS.all,wall_comment:RANK_TIERS.all,wall_liking:RANK_TIERS.all,wall_react:RANK_TIERS.all,wall_read:RANK_TIERS.vip,wall_search:RANK_TIERS.all,wall_report:RANK_TIERS.all,wall_pin:RANK_TIERS.premium,wall_upload:RANK_TIERS.vip,nickname_users:RANK_TIERS.vip,room_clear_own:RANK_TIERS.admin,clear_room:RANK_TIERS.admin,room_member_limits:RANK_TIERS.admin,room_rank_restrictions:RANK_TIERS.admin,room_topics:RANK_TIERS.admin,room_friends_only:RANK_TIERS.admin,
-change_avatar:RANK_TIERS.all,change_bio:RANK_TIERS.all,profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,message_effects:RANK_TIERS.premium,insect_garden:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,reels_access:RANK_TIERS.vip,shadow_feed_access:RANK_TIERS.vip,snow_effect:RANK_TIERS.vip,voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,media_embeds:RANK_TIERS.vip,account_register:RANK_TIERS.all,account_login:RANK_TIERS.all,account_settings:RANK_TIERS.all,change_own_password:RANK_TIERS.all,change_own_email:RANK_TIERS.all,account_modifications:RANK_TIERS.mod,profile_note:RANK_TIERS.mod,manage_profile_notes:RANK_TIERS.mod,change_password:RANK_TIERS.guardian,edit_email:RANK_TIERS.elite,view_emails:RANK_TIERS.elite,
-dm_search:RANK_TIERS.vip,dm_unread_counts:RANK_TIERS.vip,dm_previews:RANK_TIERS.vip,dm_reply:RANK_TIERS.vip,dm_pin:RANK_TIERS.vip,dm_mute:RANK_TIERS.vip,dm_archive:RANK_TIERS.vip,dm_filters:RANK_TIERS.vip,dm_nicknames:RANK_TIERS.vip,dm_preferences:RANK_TIERS.vip,dm_report:RANK_TIERS.vip,inspect_private_messages:RANK_TIERS.owner,manage_dm_reports:RANK_TIERS.mod,
-suggestions_submit:RANK_TIERS.all,view_rules:RANK_TIERS.all,submit_reports:RANK_TIERS.all,suggestions_review:["DEVELOPER"],suggestions_set_status:["DEVELOPER"],suggestions_notify_submitter:["DEVELOPER"],manage_reports:RANK_TIERS.mod,reports_management:RANK_TIERS.mod,report_resolve:RANK_TIERS.mod,edit_room_rules:RANK_TIERS.mod,room_edit_rules:RANK_TIERS.mod,report_assign:RANK_TIERS.superAdmin,edit_site_rules:RANK_TIERS.elite,
-news_posting:RANK_TIERS.admin,staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod,manage_news:RANK_TIERS.admin,delete_news:RANK_TIERS.admin,news_pin:RANK_TIERS.admin,news_read:RANK_TIERS.all,news_comment:RANK_TIERS.all,news_react:RANK_TIERS.all,news_report:RANK_TIERS.all,
-view_online_users:RANK_TIERS.all,manage_push_notifications:RANK_TIERS.all,moderate_users:RANK_TIERS.mod,moderate_user:RANK_TIERS.mod,delete_message:RANK_TIERS.mod,bypass_filter_words:RANK_TIERS.mod,bypass_mute:RANK_TIERS.mod,staff_rank_assignment:RANK_TIERS.mod,staff_dashboard_access:RANK_TIERS.mod,staff_application_review:RANK_TIERS.elite,view_user_history:RANK_TIERS.mod,view_username_history:RANK_TIERS.mod,manage_mutes:RANK_TIERS.mod,manage_kicks:RANK_TIERS.mod,manage_warnings:RANK_TIERS.mod,staff_notifications:RANK_TIERS.mod,manage_bans:RANK_TIERS.admin,manage_account_locks:RANK_TIERS.admin,audit_log_access:RANK_TIERS.admin,inspect_ip_details:RANK_TIERS.guardian,inspect_similar_ips:RANK_TIERS.guardian,view_ips:RANK_TIERS.guardian,site_hard_refresh:RANK_TIERS.guardian,manage_site_refresh:RANK_TIERS.guardian,invisible_mode:RANK_TIERS.elite,presence_modes:RANK_TIERS.elite,manage_filter_words:RANK_TIERS.elite,manage_automated_filters:RANK_TIERS.elite,manage_spam_flood_rules:RANK_TIERS.elite,grant_premium:RANK_TIERS.owner,premium_granting:RANK_TIERS.owner,manage_multi_account_rules:RANK_TIERS.owner,system_notifications:RANK_TIERS.coowner,ghost_mode:RANK_TIERS.owner,dead_mode:RANK_TIERS.guardian
-};const MEMBER_RESTRICTED_FEATURE_KEYS=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","chat_youtube_music","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","insect_garden","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
-const REQUESTED_FEATURE_GRANTS={
-  ...REQUESTED_FEATURE_GRANTS_EXPLICIT,
-  ...Object.fromEntries(Object.entries(FEATURE_GRANT_DEFAULTS)
-    .filter(([key])=>!Object.prototype.hasOwnProperty.call(REQUESTED_FEATURE_GRANTS_EXPLICIT,key))
-    .map(([key,ranks])=>[key,[...ranks]]))
-};
-
-const REQUESTED_COMMAND_RANKS={clear:RANK_TIERS.admin,abrakadabra:RANK_TIERS.all,aura:RANK_TIERS.all,roast:RANK_TIERS.all,anonymous:RANK_TIERS.superAdmin,bank:RANK_TIERS.all,convert:RANK_TIERS.all,ship:RANK_TIERS.vip,welcome:RANK_TIERS.vip,steal:RANK_TIERS.premium,bread:RANK_TIERS.premium,rose:RANK_TIERS.premium,brain:RANK_TIERS.premium};
-const REQUESTED_MODE_RANKS={invisible:["ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"],dead:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],ghost:["OWNER","DEVELOPER"]};
-function modeRankAllowed(mode,rank){
-  const normalized=rankSystem.normalize(rank);
-  if(normalized==="DEVELOPER")return true;
-  const configured=db.settings?.mode_management?.[mode];
-  const allowed=Array.isArray(configured)?configured:REQUESTED_MODE_RANKS[mode]||[];
-  return allowed.map(x=>rankSystem.normalize(x)).includes(normalized);
-}
-
-const OWNER_USER_PERMISSIONS=[
-  "can_mute","can_kick","can_ban","can_warn","can_delete_messages","can_view_ips","can_view_emails","can_edit_rooms","can_delete_rooms","can_create_rooms","can_grant_features","can_manage_users","can_clear_history","can_add_notes","can_send_global_announcement","can_share_gold","can_manage_ranks","can_edit_usernames","can_edit_emails","can_manage_reports","can_manage_announcements","can_manage_clubs","can_manage_news","can_manage_profiles","can_view_deleted_messages","can_manage_settings"
-];
+const FEATURE_GRANT_POLICY_VERSION=13;
+const COMMAND_KEYS=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
 }
-function inheritPremiumTierToEmerald(values){
-  const ranks=canonicalRankGrantList(values);
-  // Emerald is the exclusive user tier above Premium: when Premium is granted
-  // access, Emerald inherits it unless it was already explicitly included.
-  if(ranks.includes("PREMIUM")&&!ranks.includes("EMERALD")){
-    ranks.splice(ranks.indexOf("PREMIUM")+1,0,"EMERALD");
-  }
-  return ranks;
-}
 function ensureFeatureGrants(){
-  db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
-  for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=inheritPremiumTierToEmerald(v);
-  for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
-  // One-time rank catalog migration: Verified inherits existing VIP grants.
-  // Custom grant lists are retained; only the missing tier inheritance is added.
-  if(Number(db.settings.rank_catalog_migration_version||0)<1){
-    for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
-    db.settings.rank_catalog_migration_version=1;
-    pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
-  }
-  // One-time Emerald inheritance repair for already-persisted grants. This is
-  // additive: no saved rank is removed, and Emerald is added only where Premium
-  // already had access. It never adds staff-only ranks or resets custom arrays.
-  if(Number(db.settings.rank_catalog_migration_version||0)<2){
-    let changed=false;
-    for(const [key,values] of Object.entries(db.settings.feature_grants)){
-      if(!Array.isArray(values))continue;
-      const canonical=canonicalRankGrantList(values);
-      if(canonical.includes("PREMIUM")&&!canonical.includes("EMERALD")){
-        canonical.splice(canonical.indexOf("PREMIUM")+1,0,"EMERALD");
-        db.settings.feature_grants[key]=canonical;
-        changed=true;
-      }
-    }
-    db.settings.rank_catalog_migration_version=2;
-    if(changed)pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Emerald grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
-  }
+  // Feature access is configured only in the central rank-grant screen.
+  // Missing feature entries remain ungranted; never seed rank defaults.
+  db.settings ||= {};
+  // Policy-version upgrades must never erase manually configured rank grants.
+  // The catalog cleanup below removes retired keys without resetting valid assignments.
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    // Policy version updates must not overwrite owner-customized feature grants,
-    // command ranks, or mode permissions. Missing entries are initialized above
-    // (feature grants) or below (command/mode management) from safe defaults.
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
-    db.settings.command_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
-      if(!db.settings.command_management[key]){
-        db.settings.command_management[key]={name:key,ranks:[...ranks]};
-      }else if(!Array.isArray(db.settings.command_management[key].ranks)){
-        db.settings.command_management[key].ranks=[...ranks];
-      }
-    }
-    db.settings.mode_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
-      if(!Array.isArray(db.settings.mode_management[key])) db.settings.mode_management[key]=[...ranks];
-    }
-    // Guardian is the Instructor tier. Add it only to features explicitly
-    // configured for Guardian, preserving every owner-customized grant.
-    let guardianGrantsChanged=false;
-    let memberRestrictionsChanged=false;
-    for(const key of MEMBER_RESTRICTED_FEATURE_KEYS){
-      const saved=db.settings.feature_grants[key];
-      if(!Array.isArray(saved))continue;
-      const canonical=canonicalRankGrantList(saved);
-      const filtered=canonical.filter(rank=>rank!=="MEMBER");
-      if(filtered.length!==canonical.length){db.settings.feature_grants[key]=filtered;memberRestrictionsChanged=true;}
-    }
-    // Tighten only untouched legacy all-rank defaults to their intended rank tiers.
-    const allRanks=GRANT_RANKS,allNonMemberRanks=GRANT_RANKS.filter(rank=>rank!=="MEMBER");
-    const tierDefaults={
-      private_messages:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,
-      edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
-      delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
-      profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,
-      message_effects:RANK_TIERS.premium,insect_garden:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,
-      reels_access:RANK_TIERS.vip,shadow_feed_access:RANK_TIERS.vip,snow_effect:RANK_TIERS.vip,
-      voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,
-      staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod
-    };
-    for(const [key,allowed] of Object.entries(tierDefaults)){
-      const saved=canonicalRankGrantList(db.settings.feature_grants[key]);
-      const matchesLegacy=(saved.length===allRanks.length&&allRanks.every(rank=>saved.includes(rank)))||
-        (saved.length===allNonMemberRanks.length&&allNonMemberRanks.every(rank=>saved.includes(rank)));
-      if(matchesLegacy){db.settings.feature_grants[key]=[...allowed];memberRestrictionsChanged=true;}
-    }
-    const oldAudit=canonicalRankGrantList(db.settings.feature_grants.audit_log_access);
-    const oldAuditDefaults=[
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"]
-    ];
-    if(oldAuditDefaults.some(expected=>oldAudit.length===expected.length&&expected.every(rank=>oldAudit.includes(rank)))){
-      db.settings.feature_grants.audit_log_access=[...RANK_TIERS.admin];memberRestrictionsChanged=true;
-    }
-    for(const [key,allowedRanks] of Object.entries(REQUESTED_FEATURE_GRANTS_EXPLICIT)){
-      if(!allowedRanks.includes("GUARDIAN"))continue;
-      const saved=db.settings.feature_grants[key];
-      if(Array.isArray(saved)&&!canonicalRankGrantList(saved).includes("GUARDIAN")){
-        db.settings.feature_grants[key]=[...canonicalRankGrantList(saved),"GUARDIAN"];
-        guardianGrantsChanged=true;
-      }
-    }
-    Promise.all([
-      pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)]),
-      ...(guardianGrantsChanged||memberRestrictionsChanged?[pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)])]:[])
-    ]).catch(e=>console.error("Feature grant policy migration failed:",e));
+    save();
   }
-}
-function ensureFeaturePermissions(){
-  db.featurePermissions ||= {};
-  for(const f of FEATURE_CONTROLS){
-    const saved=db.featurePermissions[f.key];
-    const normalized=saved==null?null:rankSystem.normalize(saved);
-    if(normalized&&ranks.includes(normalized)) db.featurePermissions[f.key]=normalized;
-    else db.featurePermissions[f.key]=rankSystem.normalize(f.defaultRank);
+  if(!db.settings.feature_grants||typeof db.settings.feature_grants!=="object"||Array.isArray(db.settings.feature_grants))db.settings.feature_grants={};
+  for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
+    if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
+    const legacy=canonicalRankGrantList(db.settings.feature_grants[legacyKey]);
+    const current=canonicalRankGrantList(db.settings.feature_grants[canonicalKey]);
+    db.settings.feature_grants[canonicalKey]=[...new Set([...current,...legacy])];
+    delete db.settings.feature_grants[legacyKey];
   }
+  delete db.settings.user_feature_blocks;
+  delete db.settings.feature_grants.gift_sending;
+  delete db.settings.feature_grants.gift_receiving;
+  delete db.settings.feature_grants.gift_share;
+  for(const [key,values] of Object.entries(db.settings.feature_grants)){
+    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)){delete db.settings.feature_grants[key];continue;}
+    if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
+  }
+  // Command labels are customizable; command access is controlled only by central rank grants.
+  delete db.settings.command_ranks;
+  db.settings.command_management ||= {};
+  for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
 }
-
-function featureRank(key){
-  ensureFeaturePermissions();
-  const f=FEATURE_CONTROLS.find(x=>x.key===key);
-  return f ? db.featurePermissions[key] : "OWNER";
-}
-
-function hasFeature(u,key){
-  if(!u) return false;
-  // News publishing is a fixed staff-rank permission: Admin and every rank above.
-  if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) return hasRank(u,"ADMIN");
-  if(rankSystem.normalize(u.rank)==="DEVELOPER") return true;
-  if(u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER") return true;
-  if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return false;
-  const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
-  // Apply Owner Space's Feature Granting thresholds to every feature check,
-  // not just endpoints that happen to use featureAllowed().
-  ensureFeatureGrants();
-  const aliases={moderate_user:"moderate_users",create_room:"create_rooms",manage_filters:"manage_filter_words",publish_news:"news_posting",wall_post:"friend_wall_posting"};
-  const grantKey=aliases[key]||key;
-  const rankGrants=db.settings?.feature_grants?.[grantKey];
-  if(Array.isArray(rankGrants)) return canonicalRankGrantList(rankGrants).includes(rankSystem.normalize(u.rank));
-  return hasRank(u,featureRank(key));
-}
-
 function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
-    ensureFeatureGrants();
-    if(isUserFeatureBlocked(u,key)) return res.status(403).json({error:"This feature has been disabled for your account by staff."});
-    // News publishing is fixed to Admin and above; rank-grant settings and per-user grants cannot change this threshold.
-    if(["publish_news","news_posting"].includes(String(key||"").toLowerCase())) {
-      return hasRank(u,"ADMIN") ? next() : res.status(403).json({error:"News publishing requires Admin rank or higher."});
-    }
-    // Keep the configured site Owner bypass consistent with hasFeature().
-    // Without this, an explicit rank-grant array can reject the Owner before
-    // the normal feature check gets a chance to apply the Owner override.
-    if(rankSystem.normalize(u.rank)==="DEVELOPER" || (u.username===DEFAULT_OWNER && rankSystem.normalize(u.rank)==="OWNER")) return next();
-    if(rankSystem.normalize(u.rank)==="MEMBER"&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||"")))return res.status(403).json({error:"This feature is not available to the Member rank."});
-    const individual=userFeatureGrant(u,key);
-    if(individual!==null)return individual?next():res.status(403).json({error:"This feature has not been granted to your account."});
-    const alias={create_room:"create_rooms",manage_filters:"manage_filter_words",moderate_user:"moderate_users",publish_news:"news_posting",wall_post:"friend_wall_posting"}[key]||key;
-    const grants=db.settings.feature_grants?.[alias];
-    if(Array.isArray(grants) && !grants.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:"Your rank does not have this feature."});
-    if(!grants && !hasFeature(u,key)) return res.status(403).json({error:`${FEATURE_CONTROLS.find(x=>x.key===key)?.name||"Feature"} requires ${featureRank(key)} or higher.`});
+    if(!featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
 }
 
-// Enforce per-account feature blocks on feature-using API actions, not just by hiding UI controls.
+// Enforce configured rank grants on feature-using API actions, not just by hiding UI controls.
 app.use('/api',(req,res,next)=>{
   const u=current(req);
   if(!u)return next();
@@ -704,14 +616,10 @@ app.use('/api',(req,res,next)=>{
   else if(method==='POST'&&/^\/rooms\/[^/]+\/youtube$/.test(route))feature='use_youtube';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/announcements$/.test(route))feature='room_announcement';
   else if(method==='POST'&&/^\/rooms(?:\/create)?$/.test(route))feature='create_rooms';
-  else if(method==='POST'&&/^\/wall(?:\/post)?$/.test(route))feature='friend_wall_posting';
   else if(method==='POST'&&route==='/news')feature='news_posting';
   else if(method==='POST'&&/^\/users\/[^/]+\/like$/.test(route))feature='profile_like';
-  else if(method==='POST'&&/^\/wall\/[^/]+\/(?:like|reaction|comments)$/.test(route))feature=route.endsWith('/comments')?'friend_wall_posting':'profile_like';
   else if(method==='POST'&&/^\/rooms\/[^/]+\/messages\/[^/]+\/reaction$/.test(route))feature='react_message';
-  if(rankSystem.normalize(u.rank)==='MEMBER'&&(route==='/wall'||route.startsWith('/wall/'))&&!hasFeature(u,'shadow_feed_access'))return res.status(403).json({error:'Shadow Feed is not available for your rank.'});
-  if(feature&&isUserFeatureBlocked(u,feature))return res.status(403).json({error:'This feature has been disabled for your account by staff.'});
-  if(feature&&rankSystem.normalize(u.rank)==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(feature)&&!hasFeature(u,feature))return res.status(403).json({error:'Your rank does not have access to this feature.'});
+  if(feature&&!featureGrantAllowed(u,feature))return res.status(403).json({error:'Your rank has not been granted this feature.'});
   next();
 });
 
@@ -1011,16 +919,16 @@ function verifyRoomInviteToken(token,room){
     return data.room===String(room.id)&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+7*86400+60;
   }catch{return false;}
 }
-function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false}={}){
+function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false,bypassRestrictions=featureGrantAllowed(user,"bypass_room_restrictions")}={}){
   if(!user||!room||user.banned===true||Number(user.kickedUntil)>Date.now())return false;
   const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(room.name||"").trim());
   const state=roomStaffStore(),roomKey=String(room.id),userKey=String(user.id);
-  if(state.room_blocks[roomKey]?.[userKey])return false;
+  if(!bypassRestrictions&&state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
-  if(roomKick&&Number(roomKick.until)>Date.now())return false;
-  if(!isAgeRoom&&!hasFeature(user,"join_rooms"))return false;
-  if(!roomRankCanEnter(user,room))return false;
-  if(!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
+  if(!bypassRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return false;
+  if(!featureGrantAllowed(user,"join_rooms"))return false;
+  if(!bypassRestrictions&&!roomRankCanEnter(user,room))return false;
+  if(!bypassRestrictions&&!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
   if(roomOwnerOrGlobal(user,room)||roomRole(room.id,user.id)!=="USER")return true;
   return existingJoinToken||verifyRoomInviteToken(inviteToken,room);
@@ -1050,7 +958,7 @@ function verifyRoomJoinToken(token,userId,room){
     const accessMatches=data.access===currentAccess||(!roomIsPrivate(room)&&data.access===legacyAccess);
     if(data.sub!==String(userId)||data.room!==String(room.id)||data.exp<Math.floor(Date.now()/1000)||!accessMatches)return false;
     const user=db.users.find(x=>String(x.id)===String(userId));
-    return roomJoinPolicyAllowed(user,room,{existingJoinToken:true});
+    return roomJoinPolicyAllowed(user,room,{existingJoinToken:true,bypassRestrictions:featureGrantAllowed(user,"bypass_room_restrictions")});
   }catch{return false;}
 }
 function tokenClaimsFromRequest(req){
@@ -1272,18 +1180,6 @@ async function auth(req,res,next){
   next();
 }
 
-function staff(r){
-  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(r));
-}
-
-function ownerOnly(req,res,next){
-  const u=current(req);
-  if(!u || !(["DEVELOPER","OWNER"].includes(rankSystem.normalize(u.rank)))){
-    return res.status(403).json({error:"Owner/Developer only"});
-  }
-  next();
-}
-
 function developerOnly(req,res,next){
   const u=current(req);
   if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
@@ -1414,7 +1310,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   // Some Android/browser upload paths label real photos as
   // application/octet-stream. Detect them by extension as well as MIME.
   if(!mime.startsWith("image/")&&!imageExtensions.has(ext))return false;
-  if(!user||hasRank(user,"SUPER_ADMIN"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -1436,7 +1332,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   }
 }
 async function checkRestrictedMediaBuffer(res,user,buffer){
-  if(!user||hasRank(user,"SUPER_ADMIN"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -1504,7 +1400,6 @@ async function ensureDeveloper(){
   // Never recreate a deleted account during server startup.
   return null;
 }
-ensureFeaturePermissions();
 
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
@@ -1597,11 +1492,10 @@ app.get("/uploads/*",async(req,res,next)=>{
     }
     // These independent relationship checks used to run one after another for
     // every image. Run them concurrently while retaining every access check.
-    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,wallMedia,storedMedia]=await Promise.all([
+    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all([
       pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[mediaUrl]),
-      pool.query("SELECT id FROM wall_posts WHERE media_url=$1 LIMIT 1",[mediaUrl]),
       pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey])
     ]);
     if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
@@ -1619,11 +1513,6 @@ app.get("/uploads/*",async(req,res,next)=>{
       }
       const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
       if(!isParticipant)return res.sendStatus(404);
-    }
-    if(wallMedia.rowCount){
-      const viewer=current(req);
-      if(!viewer)return res.sendStatus(401);
-      if(!await canViewWallPost(wallMedia.rows[0].id,viewer.id))return res.sendStatus(404);
     }
     let found=storedMedia;
     if(!found.rowCount){
@@ -1760,20 +1649,9 @@ function visibleRoomOnlineCount(roomId){
   }
   return visibleUsers.size;
 }
-function roomCapacityAvailable(user,room){
-  if(!user||!room)return false;
-  if(roomOwnerOrGlobal(user,room)||roomRoleLevel(roomRole(room.id,user.id))>0)return true;
-  const limit=Number(room.limit??room.room_limit??100);
-  if(!Number.isInteger(limit)||limit<1)return false;
-  const members=new Set();
-  for(const member of db.users||[])if(member.online&&String(member.roomId||"")===String(room.id)&&member.id!=null)members.add(String(member.id));
-  for(const socket of io.sockets.sockets.values())if(String(socket.data?.roomId||"")===String(room.id)&&socket.data?.userId!=null)members.add(String(socket.data.userId));
-  if(members.has(String(user.id)))return true;
-  return members.size<limit;
-}
 function reserveRoomSlowMode(user,room){
   const seconds=Math.max(0,Number(room?.slowMode??room?.slow_mode??0));
-  if(!Number.isFinite(seconds)||seconds<=0||hasRank(user,"MOD")||roomOwnerOrGlobal(user,room)||roomRoleLevel(room.id,user.id)>0)return {ok:true};
+  if(!Number.isFinite(seconds)||seconds<=0||featureGrantAllowed(user,"bypass_slow_mode"))return {ok:true};
   const key=String(room.id)+":"+String(user.id),now=Date.now(),last=roomMessageLastSent.get(key)||0;
   if(now-last<seconds*1000)return {ok:false,retryAfterSeconds:Math.max(1,Math.ceil((seconds*1000-(now-last))/1000))};
   const reservation={ok:true,key,now,previous:last||null};
@@ -1807,8 +1685,7 @@ app.get(
       })),
 
       settings:clientBootstrapSettings(current(req)),
-      featurePermissions:db.featurePermissions,
-      userPermissions:db.userFeatureGrants?.[String(current(req)?.id)]||{}
+
     })
 );
 
@@ -1819,7 +1696,6 @@ function clientBootstrapSettings(actor){
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
   return {
     feature_grants:settings.feature_grants||{},
-    mode_management:settings.mode_management||{},
     linkFilter:!!settings.linkFilter
   };
 }
@@ -2225,6 +2101,13 @@ app.patch(
   auth,
   (req,res)=>{
     const u=current(req);
+    if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))return res.status(403).json({error:"Account modifications have not been granted to your rank."});
+    if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))return res.status(403).json({error:"Bio changes have not been granted to your rank."});
+    if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))return res.status(403).json({error:"Profile pronoun changes have not been granted to your rank."});
+    if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))return res.status(403).json({error:"Profile background changes have not been granted to your rank."});
+    if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))return res.status(403).json({error:"Account settings have not been granted to your rank."});
+    if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
+    if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))return res.status(403).json({error:"Profile badge changes have not been granted to your rank."});
 
     if((req.body.username&&req.body.username!==u.username&&restrictedNameMatch(req.body.username))||
        (req.body.displayName!==undefined&&restrictedNameMatch(req.body.displayName))){
@@ -2294,6 +2177,7 @@ app.patch(
 
 app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_music")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile music has not been granted to your rank."});}
   if(!req.file)return res.status(400).json({error:"Choose an audio file to upload."});
   const allowedExtensions=new Set([".mp3",".m4a",".aac",".ogg",".oga",".wav",".webm",".opus",".flac"]);
   const extension=path.extname(String(req.file.originalname||"")).toLowerCase();
@@ -2310,6 +2194,7 @@ app.post("/api/me/profile-music",auth,upload.single("file"),async(req,res)=>{
 });
 app.delete("/api/me/profile-music",auth,(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_music"))return res.status(403).json({error:"Profile music has not been granted to your rank."});
   user.profileMusicTitle="";
   user.profileMusicUrl="";
   save();
@@ -2321,6 +2206,7 @@ app.post(
   auth,
   upload.single("file"),
   async(req,res)=>{
+    if(!featureGrantAllowed(current(req),"manage_avatar")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Avatar changes have not been granted to your rank."});}
     if(!req.file){
       return res.status(400).json({
         error:"No file"
@@ -2344,6 +2230,7 @@ app.post(
 
 app.delete('/api/me/avatar',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"manage_avatar"))return res.status(403).json({error:"Avatar changes have not been granted to your rank."});
   u.avatar='';
   save();
   res.json({ok:true,user:safeUser(u)});
@@ -2352,6 +2239,7 @@ app.delete('/api/me/avatar',auth,(req,res)=>{
 
 app.delete('/api/me/banner',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"profile_backgrounds"))return res.status(403).json({error:"Profile background changes have not been granted to your rank."});
   u.banner='';
   save();
   res.json({ok:true,user:safeUser(u)});
@@ -2362,6 +2250,7 @@ app.post(
   auth,
   upload.single("file"),
   async(req,res)=>{
+    if(!featureGrantAllowed(current(req),"profile_backgrounds")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile background changes have not been granted to your rank."});}
     if(!req.file){
       return res.status(400).json({
         error:"No file"
@@ -2389,14 +2278,11 @@ async function permanentlyDeleteAccountRecord(userId){
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
-    // Remove private conversations and account-owned feed interactions.
+    // Remove private conversations and account-owned records.
     // Public room messages and gifts received by other members are retained.
     await client.query("DELETE FROM private_messages WHERE sender_id=$1 OR receiver_id=$1",[numericId]);
     await client.query("DELETE FROM push_subscriptions WHERE user_id=$1",[numericId]);
-    await client.query("DELETE FROM wall_post_reactions WHERE user_id=$1",[numericId]);
     await client.query("DELETE FROM history WHERE user_id=$1",[numericId]);
-    // wall_posts.user_id has no ON DELETE action in older databases.
-    await client.query("UPDATE wall_posts SET user_id=NULL WHERE user_id=$1",[numericId]);
     const deleted=await client.query("DELETE FROM users WHERE id=$1 RETURNING id",[numericId]);
     if(!deleted.rowCount){
       await client.query("ROLLBACK");
@@ -2418,7 +2304,6 @@ function removeDeletedAccountFromMemory(user){
   db.privateMessages=(db.privateMessages||[]).filter(m=>String(m.from)!==id&&String(m.to)!==id);
   if(Array.isArray(db.friendRequests))db.friendRequests=db.friendRequests.filter(x=>String(x.from)!==id&&String(x.to)!==id&&String(x.userId)!==id);
   if(Array.isArray(db.notifications))db.notifications=db.notifications.filter(x=>String(x.userId)!==id&&String(x.fromUserId)!==id&&String(x.actorId)!==id);
-  if(db.userFeatureGrants)delete db.userFeatureGrants[id];
 }
 
 async function ensureAccountDeletionSchema(){
@@ -2544,13 +2429,10 @@ app.delete("/api/staff/users/:id",auth,async(req,res)=>{
   const actor=current(req);
   const actorRank=rankSystem.normalize(actor?.rank);
   if(!featureGrantAllowed(actor,"delete_accounts"))return res.status(403).json({error:"Account deletion permission has not been granted."});
-  if((rankOrder[actorRank]??-1)<rankOrder.COOWNER){
-    return res.status(403).json({error:"Account deletion is restricted to Coowner and above."});
-  }
-  const target=findUser(req.params.id);
+    const target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:"User not found."});
   if(!canAccessStaffTarget(actor,target)){
-    return res.status(403).json({error:"You may only delete accounts ranked below you. The permanent owner and Developer are protected."});
+    return res.status(403).json({error:"You cannot delete your own account or the protected Developer/owner account."});
   }
   const confirmUsername=String(req.body?.confirmUsername||"").trim();
   if(confirmUsername!==String(target.username||"")){
@@ -2582,7 +2464,7 @@ app.get(
     ).toLowerCase();
 
     const viewer=current(req);
-    const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&canAccessStaffTarget(viewer,target);
+    const viewerCanSeeInvisible=(target)=>!!viewer&&featureGrantAllowed(viewer,"view_invisible_users")&&canAccessStaffTarget(viewer,target);
     let arr=db.users
       .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
@@ -2627,25 +2509,17 @@ app.get(
 );
 
 
-app.get("/api/me/status",auth,(req,res)=>res.json({status:current(req).customStatus||"Available"}));
-app.post("/api/me/status",auth,(req,res)=>{
-  const u=current(req),status=String(req.body?.status||"Available");
-  if(!["Online","Available","Busy","Away","Do Not Disturb","Working","Happy","Sad","Angry","Listening to music","Birthday","Friendly","Watching video","Eating","Gaming"].includes(status))return res.status(400).json({error:"Choose a valid status."});
-  u.customStatus=status;u.statusUpdatedAt=Date.now();save();io.emit("presence");
-  log(u,"CUSTOM_STATUS",u.username,{status});res.json({ok:true,status});
-});
-
 app.post("/api/me/hide-mode",auth,(req,res)=>{
-  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
-  if(enable&&!modeRankAllowed("ghost",rank))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
+  const u=current(req),enable=!!req.body?.enabled;
+  if(enable&&!featureGrantAllowed(u,"ghost_mode"))return res.status(403).json({error:"Your rank cannot use Ghost Mode."});
   u.hideMode=enable;
   if(u.hideMode){u.deadMode=false;u.invisible=false;}
   save();log(u,"HIDE_MODE",u.username,{enabled:u.hideMode});io.emit("presence");
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode});
 });
 app.post("/api/me/dead-mode",auth,(req,res)=>{
-  const u=current(req),rank=rankSystem.normalize(u?.rank),enable=!!req.body?.enabled;
-  if(enable&&!modeRankAllowed("dead",rank))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
+  const u=current(req),enable=!!req.body?.enabled;
+  if(enable&&!featureGrantAllowed(u,"dead_mode"))return res.status(403).json({error:"Your rank cannot use Dead Mode."});
   if(enable && !u.deadMode)u.deadModePreviousInvisible=!!u.invisible;
   u.deadMode=enable;
   if(u.deadMode){u.hideMode=false;u.invisible=false;}
@@ -2654,8 +2528,8 @@ app.post("/api/me/dead-mode",auth,(req,res)=>{
   res.json({ok:true,hideMode:!!u.hideMode,deadMode:!!u.deadMode,invisible:!!u.invisible});
 });
 app.post("/api/me/invisible",auth,(req,res)=>{
-  const u=current(req),rank=String(current(req)?.rank||"").toUpperCase();
-  if(!!req.body?.enabled&&!modeRankAllowed("invisible",rank))return res.status(403).json({error:"Your rank cannot use Invisible Mode."});
+  const u=current(req);
+  if(!!req.body?.enabled&&!featureGrantAllowed(u,"invisible_mode"))return res.status(403).json({error:"Your rank cannot use Invisible Mode."});
   u.invisible=!!req.body?.enabled;
   if(u.invisible){u.hideMode=false;u.deadMode=false;delete u.deadModePreviousInvisible;}
   save();
@@ -2669,6 +2543,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocking users has not been granted to your rank."});
     const v=findUser(req.params.id);
 
     u.blocked??=[];
@@ -2693,6 +2568,7 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocking users has not been granted to your rank."});
 
     u.blocked=
       (u.blocked||[])
@@ -2709,7 +2585,9 @@ app.delete(
 );
 
 app.get('/api/users/blocked',auth,(req,res)=>{
-  const u=current(req); const ids=new Set(u.blocked||[]);
+  const u=current(req);
+  if(!featureGrantAllowed(u,"block_users"))return res.status(403).json({error:"Blocked-user management has not been granted to your rank."});
+  const ids=new Set(u.blocked||[]);
   res.json({users:db.users.filter(x=>ids.has(x.id)).map(safeUser)});
 });
 
@@ -2737,8 +2615,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   const {rows}=await pool.query(`SELECT r.*,u.username AS creator FROM rooms r LEFT JOIN users u ON r.created_by=u.id ORDER BY r.is_default DESC,r.created_at ASC,r.id ASC`);
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
-  const canSeeRoomPins=["COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank));
-   const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),roomTheme:String(db.settings?.room_themes?.[String(r.id)]||"obsidian"),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
+   const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
   const rooms=allRooms.filter(room=>{
@@ -2747,14 +2624,13 @@ app.get("/api/rooms",auth,async(req,res)=>{
     if(!roomIsPrivate(room))return true;
     if(roomOwnerOrGlobal(viewer,room)||roomRole(room.id,viewer.id)!=="USER")return true;
     return verifyRoomJoinToken(joinToken,viewer.id,room);
-  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer.rank)))delete safe.roomCode;return safe;});
+  }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!featureGrantAllowed(viewer,"bypass_room_lock"))delete safe.roomCode;return safe;});
   res.json({rooms});
 });
 
 function roomAgeAllowed(user,room){
-  const staff=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
-  // Staff may enter any room; the age-appropriate shortcut still routes them to Teen Chat.
-  if(staff)return true;
+  // Room-age exceptions are explicitly granted, never inferred from global rank.
+  if(featureGrantAllowed(user,"bypass_room_restrictions"))return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
@@ -2809,21 +2685,17 @@ async function createRoomHandler(req,res){
       return res.status(415).json({error:"Room profile pictures must be PNG, JPG, GIF, WebP or AVIF images."});
     }
   }
-  // Keep server authorization aligned with the room-creation UI.
-  // Premium/Royal and designated staff ranks may create rooms; explicit feature grants
-  // remain available for other accounts configured by the Owner/Developer.
-  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  if(!roomCreatorRanks.includes(rankSystem.normalize(u.rank)) && !(featureGrantAllowed(u,"create_rooms")||hasFeature(u,"create_room"))) {
-    return rejectRoomCreation(403,`Create room requires ${featureRank("create_room")} or an explicit create-room permission.`);
+  // Room creation is controlled by the same owner-configured grant for every rank.
+  if(!featureGrantAllowed(u,"create_rooms")) {
+    return rejectRoomCreation(403,"Your rank or individual feature grant does not allow room creation.");
   }
   const name=cleanText(req.body.name).trim().slice(0,50);
   const rankRequired=rankSystem.normalize(req.body.rankRequired||"MEMBER");
-  const limit=Number(req.body.limit??100),slowMode=Number(req.body.slowMode??0);
+  const slowMode=Number(req.body.slowMode??0);
   // Room age restrictions have been retired. Every room is open to all ages.
   const minAge=0,maxAge=120;
   if(!name)return rejectRoomCreation(400,"Room name is required.");
   if(!ranks.includes(rankRequired))return rejectRoomCreation(400,"Choose a valid minimum rank for this room.");
-  if(!Number.isInteger(limit)||limit<2||limit>500)return rejectRoomCreation(400,"Member limit must be between 2 and 500.");
   if(!Number.isInteger(slowMode)||slowMode<0||slowMode>3600)return rejectRoomCreation(400,"Slow mode must be between 0 and 3600 seconds.");
   if(req.body.public!==undefined&&typeof req.body.public!=="boolean"&&!["true","false"].includes(String(req.body.public)))return rejectRoomCreation(400,"Room visibility must be public or private.");
   if(req.body.friendsOnly!==undefined&&typeof req.body.friendsOnly!=="boolean"&&!["true","false"].includes(String(req.body.friendsOnly)))return rejectRoomCreation(400,"Friends-only access must be true or false.");
@@ -2834,8 +2706,8 @@ async function createRoomHandler(req,res){
   const password=roomPassword?await bcrypt.hash(roomPassword,10):null;
   try{
     const roomCode=!roomIsPublic?generateRoomCode():null;
-    const q=await pool.query(`INSERT INTO rooms(name,created_by,icon,description,category,is_public,password_hash,rank_required,room_limit,slow_mode,banner,invite_token,is_default,min_age,max_age,room_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,$13,$14,$15) RETURNING *, (SELECT username FROM users WHERE id=created_by) AS creator`,[name,Number(u.id),req.body.icon||"💬",cleanText(req.body.description).slice(0,300),cleanText(req.body.category).slice(0,40)||"Community",roomIsPublic,password,rankRequired,limit,slowMode,(req.file?"/uploads/"+req.file.filename:(req.body.banner||"")),crypto.randomBytes(12).toString("hex"),minAge,maxAge,roomCode]);
-    const r=q.rows[0]; const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),limit:Number(r.room_limit||100),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:String(r.created_by),banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||u.username,isDefault:false,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:roomFriendsOnly,roomCode:r.room_code?formatRoomCode(r.room_code):null};
+    const q=await pool.query(`INSERT INTO rooms(name,created_by,icon,description,category,is_public,password_hash,rank_required,slow_mode,banner,invite_token,is_default,min_age,max_age,room_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,false,$12,$13,$14) RETURNING *, (SELECT username FROM users WHERE id=created_by) AS creator`,[name,Number(u.id),req.body.icon||"💬",cleanText(req.body.description).slice(0,300),cleanText(req.body.category).slice(0,40)||"Community",roomIsPublic,password,rankRequired,slowMode,(req.file?"/uploads/"+req.file.filename:(req.body.banner||"")),crypto.randomBytes(12).toString("hex"),minAge,maxAge,roomCode]);
+    const r=q.rows[0]; const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:String(r.created_by),banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||u.username,isDefault:false,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:roomFriendsOnly,roomCode:r.room_code?formatRoomCode(r.room_code):null};
     db.settings ||= {};db.settings.room_access ||= {};db.settings.room_access[String(room.id)]={friendsOnly:room.friendsOnly};
     db.rooms.push(room); db.settings ||= {}; db.settings.room_staff ||= {}; db.settings.room_staff[String(room.id)] ||= {}; db.settings.room_staff[String(room.id)][String(u.id)]="ROOM_OWNER"; save(); log(u,"ROOM_CREATE",room.name); io.emit('rooms_updated'); res.status(201).json({room:{...room,passwordHash:undefined,inviteToken:undefined}});
   }catch(e){if(req.file)await discardUploadedMedia(req.file);if(e.code==='23505')return res.status(409).json({error:'A room with that name already exists.'});console.error(e);res.status(500).json({error:'Could not create room.'});}
@@ -2859,28 +2731,28 @@ app.post("/api/rooms/code/resolve",auth,(req,res)=>{
   if(!room)return res.status(404).json({error:"No private room matches that code."});
   const inviteToken=makeRoomInviteToken(room);
   if(!roomJoinPolicyAllowed(actor,room,{inviteToken}))return res.status(403).json({error:"This room exists, but your account does not meet its access requirements."});
-  if(!roomCapacityAvailable(actor,room))return res.status(403).json({error:"This room has reached its member limit."});
+  
   // A numeric room code is exchanged server-side for a user-bound join token.
   // The code itself is never reused as a session credential or exposed in the room list.
   const joinToken=makeRoomJoinToken(actor.id,room);
-  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),limit:Number(room.limit||room.room_limit||100),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:0,maxAge:120,friendsOnly:roomFriendsOnly(room),roomTheme:String(db.settings?.room_themes?.[String(room.id)]||"obsidian"),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)},joinToken});
+  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:0,maxAge:120,friendsOnly:roomFriendsOnly(room),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)},joinToken});
 });
 app.post("/api/rooms/invites/resolve",auth,(req,res)=>{
   const actor=current(req),roomId=String(req.body?.roomId||""),inviteToken=String(req.body?.inviteToken||"");
   const room=db.rooms.find(item=>String(item.id)===roomId&&roomIsPrivate(item));
   if(!room||!verifyRoomInviteToken(inviteToken,room))return res.status(404).json({error:"That room invitation is invalid or expired."});
   if(!roomJoinPolicyAllowed(actor,room,{inviteToken}))return res.status(403).json({error:"Your account does not meet this room's access requirements."});
-  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),limit:Number(room.limit||room.room_limit||100),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:Number(room.minAge??room.min_age??0),maxAge:Number(room.maxAge??room.max_age??120),friendsOnly:roomFriendsOnly(room),roomTheme:String(room.roomTheme||"obsidian"),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)}});
+  res.json({room:{id:String(room.id),name:room.name,icon:room.icon||"💬",description:room.description||"",category:room.category||"Community",public:false,rankRequired:String(room.rankRequired||room.rank_required||"MEMBER").toUpperCase(),slowMode:Number(room.slowMode||room.slow_mode||0),announcement:room.announcement||"",ownerId:String(room.ownerId||room.created_by||""),creator:room.creator||null,isDefault:false,minAge:Number(room.minAge??room.min_age??0),maxAge:Number(room.maxAge??room.max_age??120),friendsOnly:roomFriendsOnly(room),locked:!!(room.passwordHash||room.password_hash),onlineCount:visibleRoomOnlineCount(room.id)}});
 });
 
 function roomStaffStore(){ db.settings ||= {}; db.settings.room_staff ||= {}; db.settings.room_mutes ||= {}; db.settings.room_blocks ||= {}; db.settings.room_kicks ||= {}; return db.settings; }
 function roomRole(roomId,userId){return roomStaffStore().room_staff[String(roomId)]?.[String(userId)]||"USER";}
 function roomRoleLevel(role){return ({USER:0,ROOM_MODERATOR:1,ROOM_ADMIN:2,ROOM_OWNER:3})[String(role||"USER").toUpperCase()]||0;}
 const ROOM_ROLE_PERMISSION_DEFAULTS={
-  ROOM_MODERATOR:{mute:true,kick:false,block:false,delete_messages:true,clear_room:false,edit_rules:false,manage_staff:false,assign_ranks:false,edit_room:false},
-  ROOM_ADMIN:{mute:true,kick:true,block:true,delete_messages:true,clear_room:true,edit_rules:false,manage_staff:false,assign_ranks:false,edit_room:true}
+  ROOM_MODERATOR:{mute:true,kick:false,block:false,delete_messages:true,clear_room:false,manage_staff:false,assign_ranks:false,edit_room:false},
+  ROOM_ADMIN:{mute:true,kick:true,block:true,delete_messages:true,clear_room:true,manage_staff:false,assign_ranks:false,edit_room:true}
 };
-const ROOM_ROLE_PERMISSION_KEYS=["mute","kick","block","delete_messages","clear_room","edit_rules","manage_staff","assign_ranks"];
+const ROOM_ROLE_PERMISSION_KEYS=["mute","kick","block","delete_messages","clear_room","manage_staff","assign_ranks"];
 function roomRoleCan(roomId,userId,permission){
   const role=roomRole(roomId,userId);
   if(role==="ROOM_OWNER")return true;
@@ -2888,7 +2760,7 @@ function roomRoleCan(roomId,userId,permission){
   const configured=db.settings?.room_role_permissions?.[role];
   return typeof configured?.[permission]==="boolean"?configured[permission]:!!ROOM_ROLE_PERMISSION_DEFAULTS[role][permission];
 }
-function roomOwnerOrGlobal(u,room){return roomRole(room.id,u.id)==="ROOM_OWNER"||["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(u.rank))||String(room.ownerId||room.owner_id||room.createdBy||room.created_by||"")===String(u.id);}
+function roomOwnerOrGlobal(u,room){return roomRole(room.id,u.id)==="ROOM_OWNER"||String(room.ownerId||room.owner_id||room.createdBy||room.created_by||"")===String(u.id)||featureGrantAllowed(u,"manage_room_staff");}
 function requirePrivateRoomAccess(req,res,room,actor=current(req)){
   if(!roomIsPrivate(room)||verifyRoomJoinToken(req.headers["x-room-join-token"],actor?.id,room))return true;
   res.status(403).json({error:"Join this private room before viewing its details."});
@@ -2910,7 +2782,7 @@ function evictRoomSocketsWithoutAccess(room){
   if(changed){save();io.emit("presence");}
   return changed;
 }
-app.get("/api/owner/room-role-permissions",ownerOnly,(req,res)=>{
+app.get("/api/owner/room-role-permissions",auth,featureAllowed("manage_room_staff"),(req,res)=>{
   db.settings ||= {};db.settings.room_role_permissions ||= {};
   const permissions={};
   for(const role of Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS)){
@@ -2918,7 +2790,7 @@ app.get("/api/owner/room-role-permissions",ownerOnly,(req,res)=>{
   }
   res.json({roles:Object.keys(ROOM_ROLE_PERMISSION_DEFAULTS),keys:ROOM_ROLE_PERMISSION_KEYS,permissions});
 });
-app.put("/api/owner/room-role-permissions",ownerOnly,async(req,res)=>{
+app.put("/api/owner/room-role-permissions",auth,featureAllowed("manage_room_staff"),async(req,res)=>{
   const incoming=req.body?.permissions;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide room-role permissions."});
   const clean={};
@@ -2938,32 +2810,17 @@ app.put("/api/owner/room-role-permissions",ownerOnly,async(req,res)=>{
     res.json({ok:true,permissions:clean});
   }catch(error){console.error("Room role permission save failed:",error);res.status(500).json({error:"Could not save room-role permissions."});}
 });
-app.get("/api/rooms/:id/staff",auth,(req,res)=>{
+app.get("/api/rooms/:id/staff",auth,featureAllowed("room_staff_list"),(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
   const store=roomStaffStore().room_staff[String(room.id)]||{};
   const staff=Object.entries(store).filter(([,role])=>role!=="USER").map(([userId,role])=>({user:safeUser(db.users.find(u=>String(u.id)===String(userId))||{}),role,badge:role==="ROOM_OWNER"?"🎩":role==="ROOM_ADMIN"?"💫":"🪄"})).filter(x=>x.user?.id);
   res.json({roomId:String(room.id),myRole:roomRole(room.id,current(req).id),staff});
 });
-app.get("/api/rooms/:id/rules",auth,(req,res)=>{
-  const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
-  if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  const rules=String(db.settings?.room_rules?.[String(room.id)]||room.rules||"");
-  res.json({roomId:String(room.id),roomName:room.name,rules});
-});
-app.put("/api/rooms/:id/rules",auth,(req,res)=>{
-  const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
-  if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,"edit_rules"))return res.status(403).json({error:"Room-rules permission is not granted to your room role."});
-  const rules=cleanText(req.body?.rules||"").trim().slice(0,4000);
-  db.settings ||= {};db.settings.room_rules ||= {};db.settings.room_rules[String(room.id)]=rules;
-  save();log(actor,"ROOM_RULES_UPDATE",room.name,{roomId:String(room.id)});
-  res.json({ok:true,rules});
-});
 app.get("/api/rooms/:id/moderation-log",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  if(!roomOwnerOrGlobal(actor,room)&&roomRoleLevel(roomRole(room.id,actor.id))<1&&!hasRank(actor,"MOD"))return res.status(403).json({error:"Room staff access required."});
+  if(!featureGrantAllowed(actor,"room_moderate"))return res.status(403).json({error:"Room moderation access has not been granted to your rank."});
   const logs=(db.settings?.room_moderation_logs?.[String(room.id)]||[]).slice(-100).reverse();
   res.json({roomId:String(room.id),roomName:room.name,logs});
 });
@@ -2976,15 +2833,16 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.params.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
+  if(!featureGrantAllowed(actor,"manage_room_staff"))return res.status(403).json({error:"Room staff management has not been granted to your rank."});
   const role=String(req.body.role||"USER").toUpperCase();
   if(!["USER","ROOM_MODERATOR","ROOM_ADMIN"].includes(role))return res.status(400).json({error:"Invalid room rank. Choose User, Room Moderator, or Room Admin."});
   const permissionNeeded=role==="USER"?"manage_staff":"assign_ranks";
   if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,permissionNeeded))return res.status(403).json({error:"Your room role does not have permission to "+(role==="USER"?"manage or remove room staff.":"assign room ranks.")});
-  if(role!=="USER"&&(!Array.isArray(db.settings?.feature_grants?.room_rank_assign)||!db.settings.feature_grants.room_rank_assign.length))return res.status(403).json({error:"Room-rank assignment is disabled in Feature Granting."});
+  if(role!=="USER"&&!featureGrantAllowed(actor,"room_rank_assign"))return res.status(403).json({error:"Room-rank assignment has not been granted to your rank."});
   if(rankSystem.normalize(target.rank)==="DEVELOPER"&&rankSystem.normalize(actor.rank)!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can change this account's room rank."});
   const targetGlobalRank=rankSystem.normalize(target.rank);
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
-  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change room ranks for an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
+  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"The protected Developer/owner account cannot be assigned a room rank."});
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
   if(role==="USER")delete settings.room_staff[key][String(target.id)];else settings.room_staff[key][String(target.id)]=role;
   save();log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",role});
@@ -2994,15 +2852,15 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.body.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
-  const role=roomRole(room.id,actor.id),level=roomRoleLevel(role),global=["OWNER","COOWNER","ELITE","DEVELOPER"].includes(rankSystem.normalize(actor.rank));
+  const role=roomRole(room.id,actor.id),level=roomRoleLevel(role),global=featureGrantAllowed(actor,"room_moderate");
   const action=String(req.body.action||"").toUpperCase(),reason=cleanText(req.body.reason||"Room rule violation").slice(0,240);
   if(target.id===actor.id)return res.status(400).json({error:"You cannot moderate yourself."});
   const targetGlobalRank=rankSystem.normalize(target.rank||"MEMBER");
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
-  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot moderate an equal or higher-ranked staff account. Room rank never overrides global staff hierarchy."});
+  if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"The protected Developer/owner account cannot be moderated in this room."});
   if(roomRoleLevel(roomRole(room.id,target.id))>=level&&!global)return res.status(403).json({error:"You cannot moderate someone with an equal or higher room rank."});
   const settings=roomStaffStore(),key=String(room.id),targetId=String(target.id);
-  const roomModerationEnabled=Array.isArray(db.settings?.feature_grants?.room_moderate)&&db.settings.feature_grants.room_moderate.length>0;
+  const roomModerationEnabled=featureGrantAllowed(actor,"room_moderate");
   const actionPermission={MUTE:"mute",KICK:"kick",BLOCK:"block",UNBLOCK:"block"}[action];
   if(actionPermission&&(!roomModerationEnabled||(!global&&!roomRoleCan(room.id,actor.id,actionPermission))))return res.status(403).json({error:"This room role does not have permission for "+action.toLowerCase()+"."});
   if(action==="MUTE"){settings.room_mutes[key] ||= {};settings.room_mutes[key][targetId]={until:Date.now()+Math.max(1,Math.min(60,Number(req.body.minutes)||5))*60000,reason,by:String(actor.id)};}
@@ -3024,10 +2882,10 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
 app.put("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id)); if(!r)return res.status(404).json({error:"Room not found"});
   if(r.isDefault || /^main room$/i.test(String(r.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEditThisRoom=roomOwnerOrGlobal(u,r)||roomRoleCan(r.id,u.id,"edit_room")||featureGrantAllowed(u,"edit_rooms")||featureGrantAllowed(u,"edit_room");
+  const canEditThisRoom=(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))||featureGrantAllowed(u,"edit_rooms");
   if(!canEditThisRoom)return res.status(403).json({error:"Room editing is available to this room's owner, room admins, and globally authorized staff."});
   const roomBefore={...r};
-  const fields={}; for(const k of ["name","icon","description","category","rankRequired","limit","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
+  const fields={}; for(const k of ["name","icon","description","category","rankRequired","slowMode","banner","public"]) if(req.body[k]!==undefined) fields[k]=req.body[k];
   if(req.body.ageCriteria!==undefined){
     const criteria=String(req.body.ageCriteria||"").toLowerCase();
     const ageRanges={teen:[0,19],adult:[20,120],global:[0,120]};
@@ -3039,7 +2897,6 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     fields.rankRequired=rankSystem.normalize(fields.rankRequired||"MEMBER");
     if(!ranks.includes(fields.rankRequired))return res.status(400).json({error:"Choose a valid current rank for this room."});
   }
-  if(fields.limit!==undefined){fields.limit=Number(fields.limit);if(!Number.isInteger(fields.limit)||fields.limit<2||fields.limit>500)return res.status(400).json({error:"Member limit must be between 2 and 500."});}
   if(fields.slowMode!==undefined){fields.slowMode=Number(fields.slowMode);if(!Number.isInteger(fields.slowMode)||fields.slowMode<0||fields.slowMode>3600)return res.status(400).json({error:"Slow mode must be between 0 and 3600 seconds."});}
   if(fields.public!==undefined&&typeof fields.public!=="boolean")return res.status(400).json({error:"Room visibility must be public or private."});
   if(req.body.friendsOnly!==undefined&&typeof req.body.friendsOnly!=="boolean")return res.status(400).json({error:"Friends-only access must be true or false."});
@@ -3049,9 +2906,9 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
     r.friendsOnly=req.body.friendsOnly===true;save();
   }
   if(req.body.password!==undefined){const roomPassword=String(req.body.password||"");if(Buffer.byteLength(roomPassword,"utf8")>72)return res.status(400).json({error:"Room passwords must be no more than 72 bytes."});fields.passwordHash=roomPassword?await bcrypt.hash(roomPassword,10):null;}
-  const sets=[],vals=[]; const map={name:"name",icon:"icon",description:"description",category:"category",rankRequired:"rank_required",limit:"room_limit",slowMode:"slow_mode",banner:"banner",public:"is_public",passwordHash:"password_hash",minAge:"min_age",maxAge:"max_age"};
+  const sets=[],vals=[]; const map={name:"name",icon:"icon",description:"description",category:"category",rankRequired:"rank_required",slowMode:"slow_mode",banner:"banner",public:"is_public",passwordHash:"password_hash",minAge:"min_age",maxAge:"max_age"};
   for(const [k,v] of Object.entries(fields)){sets.push(`${map[k]}=$${vals.length+1}`);vals.push(k==="rankRequired"?String(v).toUpperCase():v);}
-  if(sets.length){vals.push(Number(r.id));const q=await pool.query(`UPDATE rooms SET ${sets.join(",")} WHERE id=$${vals.length} RETURNING *`,vals);if(!q.rowCount)return res.status(404).json({error:"Room was not found while saving changes."});const x=q.rows[0];Object.assign(r,{name:x.name,icon:x.icon,description:x.description,category:x.category,rankRequired:x.rank_required,limit:x.room_limit,slowMode:x.slow_mode,banner:x.banner,public:x.is_public,passwordHash:x.password_hash,minAge:Number(x.min_age??0),maxAge:Number(x.max_age??120)});}
+  if(sets.length){vals.push(Number(r.id));const q=await pool.query(`UPDATE rooms SET ${sets.join(",")} WHERE id=$${vals.length} RETURNING *`,vals);if(!q.rowCount)return res.status(404).json({error:"Room was not found while saving changes."});const x=q.rows[0];Object.assign(r,{name:x.name,icon:x.icon,description:x.description,category:x.category,rankRequired:x.rank_required,slowMode:x.slow_mode,banner:x.banner,public:x.is_public,passwordHash:x.password_hash,minAge:Number(x.min_age??0),maxAge:Number(x.max_age??120)});}
   save();
   // Revalidate signed access after privacy, password, rank, or friend rules change.
   evictRoomSocketsWithoutAccess(r);
@@ -3065,7 +2922,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room){if(req.file)await discardUploadedMedia(req.file);return res.status(404).json({error:"Room not found"});}
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim())){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"The permanent Main Room cannot be modified."});}
-  const canEdit=roomOwnerOrGlobal(actor,room)||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms")||featureGrantAllowed(actor,"edit_room");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"You do not have permission to change this room photo."});}
   if(!req.file)return res.status(400).json({error:"Choose a room photo to upload."});
   try{
@@ -3085,7 +2942,7 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(room.isDefault||/^main room$/i.test(String(room.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
-  const canEdit=roomOwnerOrGlobal(actor,room)||roomRoleCan(room.id,actor.id,"edit_room")||featureGrantAllowed(actor,"edit_rooms")||featureGrantAllowed(actor,"edit_room");
+  const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit)return res.status(403).json({error:"You do not have permission to change this room photo."});
   try{
     const saved=await pool.query("UPDATE rooms SET banner='' WHERE id=$1 RETURNING banner",[Number(room.id)]);
@@ -3102,27 +2959,17 @@ app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
 app.put("/api/rooms/:id/pin",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
-  if(!["COOWNER","CO-OWNER","CO_OWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(actor.rank).replace(/\s+/g,"")))return res.status(403).json({error:"Only Co-owner, Owner, and Developer can pin rooms."});
+  if(!featureGrantAllowed(actor,"pin_rooms"))return res.status(403).json({error:"Room pinning has not been granted to your rank."});
   const pinned=typeof req.body?.pinned==="boolean"?req.body.pinned:!db.settings?.room_pins?.[String(room.id)];
   db.settings ||= {};db.settings.room_pins ||= {};db.settings.room_pins[String(room.id)]=pinned;
   save();log(actor,pinned?"ROOM_PIN":"ROOM_UNPIN",room.name,{roomId:String(room.id)});
   io.emit("rooms_updated");res.json({ok:true,roomId:String(room.id),pinned});
 });
-app.put("/api/rooms/:id/theme",auth,(req,res)=>{
- const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
- if(!room)return res.status(404).json({error:"Room not found"});
- if(!roomOwnerOrGlobal(actor,room)&&!roomRoleCan(room.id,actor.id,"edit_room"))return res.status(403).json({error:"Only the room owner or authorized room staff can change the room theme."});
- const allowed=["obsidian","midnight","lavender","rose","forest","sunset","ocean","cyberpunk","aurora","sakura","ember","ice"];
- const theme=String(req.body.theme||"").toLowerCase();if(!allowed.includes(theme))return res.status(400).json({error:"Choose a valid room theme."});
- db.settings ||= {};db.settings.room_themes ||= {};db.settings.room_themes[String(room.id)]=theme;save();
- io.to("room:"+room.id).emit("room:theme",{roomId:String(room.id),theme});log(actor,"ROOM_THEME_UPDATE",room.name,{roomId:String(room.id),theme});
- res.json({ok:true,roomId:String(room.id),theme});
-});
 app.delete("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req); const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
   if(r.isDefault || /^main room$/i.test(String(r.name||"").trim())) return res.status(400).json({error:"Cannot delete the permanent Main Room."});
-  if(!featureGrantAllowed(u,"delete_rooms")&&!(roomOwnerOrGlobal(u,r)&&Array.isArray(db.settings?.feature_grants?.room_edit_own)&&db.settings.feature_grants.room_edit_own.length)) return res.status(403).json({error:"Room deletion permission required or disabled in Feature Granting."});
+  if(!featureGrantAllowed(u,"delete_rooms")&&!(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))) return res.status(403).json({error:"Room deletion permission required or disabled in Feature Granting."});
   const client=await pool.connect();let evidenceId=null;
   try{
     await client.query("BEGIN");
@@ -3167,19 +3014,18 @@ app.post(
       });
     }
     if(!roomAgeAllowed(u,r)){
-      return res.status(403).json({error:"This chat is restricted to the age group assigned to your account. Staff accounts must use Teen Chat."});
+      return res.status(403).json({error:"This chat is restricted to the age group assigned to your account."});
     }
-    const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
+    const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
     const roomState=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
-    // Global staff may inspect and enter any room; room-local blocks and kicks
-    // apply to members, not to the site's staff accounts.
-    const blocked=isStaffAccount?null:roomState.room_blocks[roomKey]?.[uid];
-    if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room rules").slice(0,240)});
-    const kicked=isStaffAccount?null:roomState.room_kicks[roomKey]?.[uid];
-    if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room rules").slice(0,240)});
+    // Only accounts with the explicit bypass grant may ignore room-local blocks and kicks.
+    const blocked=bypassRoomRestrictions?null:roomState.room_blocks[roomKey]?.[uid];
+    if(blocked)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(blocked.reason||"Room moderation").slice(0,240)});
+    const kicked=bypassRoomRestrictions?null:roomState.room_kicks[roomKey]?.[uid];
+    if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
+    if(!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
@@ -3193,20 +3039,20 @@ app.post(
  
     const userRank=rankSystem.normalize(u.rank);
     const requiredRank=rankSystem.normalize(r.rankRequired||"MEMBER");
-    if(!isAgeRoom && !isStaffAccount && !roomRankCanEnter(u,r)){
+    if(!isAgeRoom && !bypassRoomRestrictions && !roomRankCanEnter(u,r)){
       return res.status(403).json({error:`This room requires ${requiredRank.replaceAll("_"," ")} rank or higher.`});
     }
-    if(!isAgeRoom && !isStaffAccount && roomFriendsOnly(r)&&!areAcceptedFriends(u,db.users.find(x=>String(x.id)===String(r.ownerId||r.created_by)))){
+    if(!isAgeRoom && !bypassRoomRestrictions && roomFriendsOnly(r)&&!areAcceptedFriends(u,db.users.find(x=>String(x.id)===String(r.ownerId||r.created_by)))){
       return res.status(403).json({error:"This room is for the room owner's accepted friends only."});
     }
 
     const existingJoinToken=verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r)||verifyRoomJoinToken(req.body?.joinToken,u.id,r);
-    if(!isStaffAccount&&!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken})){
+    if(!roomJoinPolicyAllowed(u,r,{inviteToken:req.body?.inviteToken,existingJoinToken,bypassRestrictions:bypassRoomRestrictions})){
       return res.status(403).json({error:"This room is private or your current account does not meet its access rules."});
     }
-    if(!isStaffAccount&&!existingJoinToken&&!roomCapacityAvailable(u,r))return res.status(403).json({error:"This room has reached its member limit."});
+    
 
-    if(!isStaffAccount&&r.passwordHash){
+    if(r.passwordHash&&!featureGrantAllowed(u,"bypass_room_lock")){
       const attemptKey=String(u.id)+":"+String(r.id);
       const now=Date.now();
       const state=roomPasswordAttemptWindows.get(attemptKey)||{failures:[],blockedUntil:0};
@@ -3261,9 +3107,10 @@ app.post(
   }
 );
 
-app.get('/api/rooms/:id/pinned',auth,(req,res)=>{
+app.get('/api/rooms/:id/pinned',auth,featureAllowed('view_pinned'),(req,res)=>{
   const room=db.rooms.find(x=>String(x.id)===String(req.params.id)),actor=current(req); if(!room)return res.status(404).json({error:'Room not found'});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:'Join this room before viewing pinned messages.'});
+  if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:'You no longer have access to this room.'});
   res.json({messages:db.messages.filter(m=>String(m.roomId)===String(room.id)&&m.pinned&&!m.deleted).sort((a,b)=>b.time-a.time)});
 });
 
@@ -3274,6 +3121,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
+  if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
   const roomId=Number(req.params.id);
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
@@ -3300,10 +3148,8 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
     const messages=rows.map(row=>{
       const m=row.data;
       if(!m||typeof m!=="object")return null;
-      const expired=!!(m.expiresAt&&Number(m.expiresAt)<=Date.now());
-      // Send only a minimal tombstone for removed content. Never expose the
-      // deleted text/snapshot or expired attachment payload during recovery.
-      if(m.deleted||expired)return {id:String(m.id),roomId:String(room.id),deleted:!!m.deleted,expiresAt:m.expiresAt||null,time:Number(m.time||0),updatedAt:row.updated_at_text};
+      // Deleted messages are returned as minimal tombstones during cache recovery.
+      if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true,time:Number(m.time||0),updatedAt:row.updated_at_text};
       return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
@@ -3333,7 +3179,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
     const m=row.data;
     if(!m||typeof m!=="object")return null;
     return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
-  }).filter(m=>m&&(!m.expiresAt||Number(m.expiresAt)>now)&&!m.deleted);
+  }).filter(m=>m&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
 });
@@ -3363,43 +3209,38 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
   if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
   const {rows}=await pool.query("SELECT data FROM room_messages WHERE room_id=$1 AND data->>'id'=$2 LIMIT 1",[Number(req.params.id),String(req.params.messageId)]);
   const message=rows[0]?.data;
-  if(!message||message.deleted||message.expiresAt&&Number(message.expiresAt)<=Date.now())return res.status(404).json({error:"Original message is no longer available."});
+  if(!message||message.deleted)return res.status(404).json({error:"Original message is no longer available."});
   res.json({message:{...message,avatar:message.avatar||(db.users.find(user=>String(user.id)===String(message.userId))?.avatar||""),roomRank:roomRole(room.id,message.userId)}});
 });
 
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
-  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
-  if(req.body.replyTo&&(!hasFeature(u,"reply_messages")||!hasFeature(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
+  if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   const requestedEffectId=String(req.body.effectId||"").trim();
-  if(String(req.body.reelId||"").trim()&&!hasFeature(u,"reels_access"))return res.status(403).json({error:"Reels are not available for your rank."});
-  if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!hasFeature(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
+  if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!featureGrantAllowed(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message Effects are not available for your rank."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(req.file&&!hasFeature(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
-  if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!hasFeature(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
-  if(req.file&&isUserFeatureBlocked(u,"chat_file_upload"))return res.status(403).json({error:"Sending image/audio attachments has been disabled for your account by staff."});
+  if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!featureGrantAllowed(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
   const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,r))return res.status(403).json({error:"Join this room before sending messages."});
   const roomSettings=roomStaffStore(),roomKey=String(r.id),uid=String(u.id);
+  const bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
   const roomBlock=roomSettings.room_blocks[roomKey]?.[uid];
-  if(roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room rules").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomBlock)return res.status(403).json({error:"You are blocked from this room. Reason: "+String(roomBlock.reason||"Room moderation").slice(0,240)});
   const roomKick=roomSettings.room_kicks[roomKey]?.[uid];
-  if(roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room rules").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(roomKick.reason||"Room moderation").slice(0,240)});
   if(roomKick&&Number(roomKick.until)<=Date.now())delete roomSettings.room_kicks[roomKey][uid];
   const roomMute=roomSettings.room_mutes[roomKey]?.[uid];
-  if(roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room rules").slice(0,240)});
+  if(!bypassRoomRestrictions&&roomMute&&Number(roomMute.until)>Date.now())return res.status(403).json({error:"You are muted in this room until "+new Date(Number(roomMute.until)).toLocaleTimeString()+". Reason: "+String(roomMute.reason||"Room moderation").slice(0,240)});
   if(roomMute&&Number(roomMute.until)<=Date.now())delete roomSettings.room_mutes[roomKey][uid];
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
   if(u.mutedUntil&&u.mutedUntil>Date.now())return res.status(403).json({error:"You are muted until "+new Date(u.mutedUntil).toLocaleString()});
-  if(req.file && rankSystem.normalize(u.rank)!=="DEVELOPER" && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
-  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && req.file){
+  if(req.file && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
+  if(req.file){
     const mime=String(req.file.mimetype||"").toLowerCase();
     const ext=path.extname(String(req.file.originalname||"")).toLowerCase();
     const allowedAudioExt=[".mp3",".m4a",".wav",".ogg",".aac",".flac",".opus",".weba"];
@@ -3408,18 +3249,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(!allowedType){await discardUploadedMedia(req.file);return res.status(400).json({error:"Only image and audio files are allowed in chat."});}
   }
   let text=cleanText(req.body.text);
-  let reelAttachment=null;
-  const reelId=String(req.body.reelId||"").trim();
-  if(reelId){
-    const reelResult=await pool.query("SELECT id,user_id,content,media_url FROM wall_posts WHERE id=$1 AND status IN ('approved','pinned') AND (expires_at IS NULL OR expires_at>NOW())",[reelId]);
-    const reel=reelResult.rows[0];
-    if(!reel||!reel.media_url||! /\.(mp4|webm|ogg)(\?|$)/i.test(String(reel.media_url))){
-      return res.status(404).json({error:"That Reel is no longer available."});
-    }
-    reelAttachment={url:String(reel.media_url),type:"video/mp4",name:"Shadow Reel"};
-    if(!text)text=String(reel.content||"").trim().slice(0,1000);
-  }
-  if(!text&&!req.file&&!reelAttachment)return res.status(400).json({error:"Message is empty."});
+  if(!text&&!req.file)return res.status(400).json({error:"Message is empty."});
   // Network-level burst guard: protect the message endpoint without treating shared IPs as proof of ban evasion.
   if(!req.file){
     const networkKey=String(clientIp(req)||"unknown"), now=Date.now();
@@ -3428,7 +3258,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(systemNetworkWindows.size>5000){for(const [k,v] of systemNetworkWindows)if(!v.length||now-v[v.length-1]>120000)systemNetworkWindows.delete(k);}
   }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
-  if(!req.file && rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  if(!req.file){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
     const prev=systemModerationWindows.get(key)||{times:[],texts:[]};
     prev.times=prev.times.filter(t=>now-t<10000); prev.times.push(now);
@@ -3480,14 +3310,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const visible=[];
       for(const key of commandDefs){
         const config=commandSettings[key]||{};
-        const allowedRanks=(key==="bank"||key==="convert")?RANK_TIERS.all:(Array.isArray(config.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[key]||RANK_TIERS.all));
-        if(rank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(rank))continue;
+        if(!featureGrantAllowed(u,"command_"+key))continue;
         const item=descriptions[key];if(!item)continue;
         visible.push({name:String(config.name||key),usage:"/"+String(config.name||key)+(item.usage||("/"+key)).slice(("/"+key).length),description:item.description});
       }
-      const clearRanks=Array.isArray(commandSettings.clear?.ranks)?commandSettings.clear.ranks:(REQUESTED_COMMAND_RANKS.clear||RANK_TIERS.admin);
-      const clearAllowed=rank==="DEVELOPER"||clearRanks.map(x=>String(x||"").toUpperCase()).includes(rank);
-      const modes=["invisible","dead","ghost"].filter(mode=>modeRankAllowed(mode,rank));
+      const clearAllowed=featureGrantAllowed(u,"command_clear");
+      const modes=["invisible","dead","ghost"].filter(mode=>featureGrantAllowed(u,mode+"_mode"));
       if(modes.length)visible.push({...descriptions.mode,description:"Open available modes: "+modes.join(", ")+".",name:"mode"});
       visible.push(descriptions.guide);
       return res.json({command:true,guide:true,rank,commands:visible.filter(item=>item.name!=="clear"||clearAllowed)});
@@ -3495,9 +3323,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const commandSettings=db.settings?.command_management||{};
     const commandKey=commandDefs.find(key=>String(commandSettings[key]?.name||key).toLowerCase()===typedCommand)||typedCommand;
     if(commandDefs.includes(commandKey)){
-      const config=commandSettings[commandKey],allowedRanks=(commandKey==="bank"||commandKey==="convert")?RANK_TIERS.all:(Array.isArray(config?.ranks)?config.ranks:(REQUESTED_COMMAND_RANKS[commandKey]||RANK_TIERS.all));
-      const actorRank=rankSystem.normalize(u.rank);
-      if(actorRank!=="DEVELOPER"&&!allowedRanks.map(x=>rankSystem.normalize(x)).includes(actorRank))return res.status(403).json({error:"Your rank cannot use this command."});
+      if(!featureGrantAllowed(u,"command_"+commandKey))return res.status(403).json({error:"Your rank has not been granted this command."});
     }
     const canonicalCommand=commandKey;
 
@@ -3845,11 +3671,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(commandKey!=="clear")return res.status(400).json({error:"Unknown command. Available commands: /clear, /Abrakadabra, /welcome, /ship, /roast, /aura, /rose, /bread, and /brain."});
 
   }
-  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !hasRank(u,"MOD") && rankSystem.normalize(u.rank)!=="DEVELOPER")return res.status(403).json({error:"This room is locked. Only staff can send messages."});
+  if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !featureGrantAllowed(u,"bypass_room_lock"))return res.status(403).json({error:"Your rank has not been granted access to locked rooms."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
   const reportOnlyMatch=reportOnlyFilteredWord(text);
-  if(reportOnlyMatch && rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  if(reportOnlyMatch){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
       reportedUserId:u.id,reportedUserUsername:u.username,reportedUserDisplayName:u.displayName||u.username,
@@ -3868,7 +3694,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const matchedFilter=filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
-  if(matchedFilter && rankSystem.normalize(u.rank)!=="DEVELOPER" && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
+  if(matchedFilter && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
     const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
@@ -3882,9 +3708,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     nameSticker:anonymousMode?"":(u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||""),
     usernameColor:u.settings?.usernameColor||"",profileColor:u.profileColor||u.settings?.profileColor||"",usernameColorGradient:u.settings?.usernameColorGradient||"",usernameColorEffect:u.settings?.usernameColorEffect||"none",usernameDecorationEffect:u.settings?.usernameDecorationEffect||"",usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),chatFont:u.settings?.chatFont||"",text,
     effectId:requestedEffectId||undefined,
-    attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:reelAttachment,
+    attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:null,
     replyTo:req.body.replyTo||null,forwardedFrom:req.body.forwardedFrom||null,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
-  const expiresIn=Number(req.body.expiresIn||0); if(expiresIn>0)m.expiresAt=Date.now()+Math.min(expiresIn,7*86400000);
 
   // The database insert is the delivery guarantee. Update the in-memory index and
   // broadcast immediately, then acknowledge the sender before optional work.
@@ -4041,7 +3866,7 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
     const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"No permission"});
+      if(!featureGrantAllowed(u,"edit_message"))return res.status(403).json({error:"Message editing has not been granted to your rank."});
     const text=cleanText(req.body.text).slice(0,5000);
     if(!text.trim()&&!m.attachment)return res.status(400).json({error:"Message text cannot be empty."});
     const updated={...m,text,edited:true,editedAt:Date.now()};
@@ -4063,11 +3888,11 @@ app.delete(
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
       if(!room)return res.status(404).json({error:"Room not found"});
       if(!requirePrivateRoomAccess(req,res,room,u))return;
-      const roomDeleteEnabled=Array.isArray(db.settings?.feature_grants?.room_delete_messages)&&db.settings.feature_grants.room_delete_messages.length>0;
+      const roomDeleteEnabled=featureGrantAllowed(u,"room_delete_messages");
       const roomStaffCanDelete=roomDeleteEnabled&&roomRoleCan(room.id,u.id,"delete_messages");
       const ownMessage=String(m.userId)===String(u.id);
-      if(ownMessage&&!featureGrantAllowed(u,"delete_own_messages"))return res.status(403).json({error:"Your account does not have permission to delete its own messages."});
-      if(!ownMessage&&!hasRank(u,"MOD")&&!roomStaffCanDelete)return res.status(403).json({error:"No permission"});
+      if(ownMessage&&!featureGrantAllowed(u,"delete_own_messages"))return res.status(403).json({error:"Your rank has not been granted permission to delete its own messages."});
+      if(!ownMessage&&!featureGrantAllowed(u,"delete_message")&&!roomStaffCanDelete)return res.status(403).json({error:"Message deletion has not been granted to your rank."});
       const deletedSnapshot={
         id:m.id,roomId:m.roomId,userId:m.userId,username:m.username,
         displayName:m.displayName,rank:m.rank,text:m.text||"",time:m.time,
@@ -4130,7 +3955,7 @@ app.post(
       const room=db.rooms.find(item=>String(item.id)===String(m.roomId));
       if(!room)return res.status(404).json({error:"Room not found"});
       if(!requirePrivateRoomAccess(req,res,room,u))return;
-      if(!hasRank(u,"MOD"))return res.status(403).json({error:"Moderator required"});
+      // featureAllowed("pin_message") is the authoritative central rank-grant check.
       const saved=await saveStoredRoomMessage({...m,pinned:!m.pinned});
       if(!saved)return res.status(404).json({error:"Message could not be saved."});
       io.to("room:"+saved.roomId).emit("message:update",saved);
@@ -4214,7 +4039,7 @@ function notifyStaff(
 ){
   db.users
     .filter(
-      u=>staff(u.rank)
+      u=>featureGrantAllowed(u,"staff_notifications")
     )
     .forEach(
       u=>notify(
@@ -4234,11 +4059,9 @@ app.post(
     const room=db.rooms.find(r=>String(r.id)===String(req.params.id));
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
-    const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&Array.isArray(db.settings?.feature_grants?.room_clear_own)&&db.settings.feature_grants.room_clear_own.length>0;
-    if(!commandAllowed(u,"clear")&&!roomOwnerCanClear){
-      return res.status(403).json({
-        error:`The /clear command requires ${commandSettings().clear.replace(/_/g," ")} or higher.`
-      });
+    const roomOwnerCanClear=roomRoleCan(room.id,u.id,"clear_room")&&featureGrantAllowed(u,"room_clear_own");
+    if(!featureGrantAllowed(u,"command_clear")&&!featureGrantAllowed(u,"clear_room")&&!roomOwnerCanClear){
+      return res.status(403).json({error:"Room clearing has not been granted to your rank."});
     }
 
     // Save an evidence snapshot in the same transaction before deleting visible room history.
@@ -4283,7 +4106,7 @@ app.post(
 // Cleared-room evidence is restricted server-side to Instructor and higher ranks.
 function requireClearedRoomEvidenceAccess(req,res,next){
   const viewer=current(req);
-  if(!viewer||!hasRank(viewer,"GUARDIAN"))return res.status(403).json({error:"Cleared room message inspection requires Guardian rank or higher."});
+  if(!featureGrantAllowed(viewer,"view_cleared_room_messages"))return res.status(403).json({error:"Cleared room message inspection has not been granted to your rank."});
   next();
 }
 app.get("/api/staff/cleared-room-evidence",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
@@ -4307,8 +4130,9 @@ app.get("/api/staff/cleared-room-evidence/:id",auth,requireClearedRoomEvidenceAc
     res.json({evidence:{...row,id:String(row.id),room_id:row.room_id===null?null:String(row.room_id),cleared_by:row.cleared_by===null?null:String(row.cleared_by),messages:Array.isArray(row.messages)?row.messages:[]}});
   }catch(error){console.error("Cleared-room evidence detail failed:",error);res.status(500).json({error:"Could not open this evidence record."});}
 });
-app.delete("/api/staff/cleared-room-evidence/:id",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
+app.delete("/api/staff/cleared-room-evidence/:id",auth,async(req,res)=>{
   const viewer=current(req);
+  if(!featureGrantAllowed(viewer,"delete_cleared_room_evidence"))return res.status(403).json({error:"Deleting cleared-room evidence has not been granted to your rank."});
   try{
     const deleted=await pool.query("DELETE FROM room_clear_evidence WHERE id=$1 RETURNING id,room_name,message_count",[req.params.id]);
     if(!deleted.rowCount)return res.status(404).json({error:"Cleared-room evidence record not found."});
@@ -4347,6 +4171,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend requests have not been granted to your rank."});
     const v=findUser(req.params.id);
 
     if(
@@ -4401,6 +4226,7 @@ app.post(
   auth,
   (req,res)=>{
     const u=current(req);
+    if(!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend requests have not been granted to your rank."});
 
     const f=db.friends.find(
       f=>
@@ -4445,6 +4271,9 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
+    const relation=db.friends.find(f=>(f.a===u.id&&f.b===req.params.id)||(f.b===u.id&&f.a===req.params.id));
+    if(relation?.status==="PENDING"&&!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend-request management has not been granted to your rank."});
+    if(relation?.status==="ACCEPTED"&&!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
 
     db.friends=
       db.friends.filter(
@@ -4474,36 +4303,21 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-
-    const ids=
-      db.friends
-        .filter(
-          f=>
-            (
-              f.a===u.id||
-              f.b===u.id
-            )&&
-            f.status==="ACCEPTED"
-        )
-        .map(
-          f=>
-            f.a===u.id
-              ?f.b
-              :f.a
-        );
-
-    const incoming=db.friends
-      .filter(f=>f.status==="PENDING"&&f.b===u.id)
-      .map(f=>findUser(f.a))
-      .filter(Boolean)
-      .map(safeUser);
-    const outgoing=db.friends
-      .filter(f=>f.status==="PENDING"&&f.a===u.id)
-      .map(f=>findUser(f.b))
-      .filter(Boolean)
-      .map(safeUser);
+    const canManageFriends=featureGrantAllowed(u,"manage_friends");
+    const canManageRequests=featureGrantAllowed(u,"friend_requests");
+    if(!canManageFriends&&!canManageRequests)return res.status(403).json({error:"Friend access has not been granted to your rank."});
 
     const visibleToViewer=user=>user&&!user.hideMode;
+    const ids=canManageFriends?db.friends
+      .filter(f=>(f.a===u.id||f.b===u.id)&&f.status==="ACCEPTED")
+      .map(f=>f.a===u.id?f.b:f.a):[];
+    const incoming=canManageRequests?db.friends
+      .filter(f=>f.status==="PENDING"&&f.b===u.id)
+      .map(f=>findUser(f.a)).filter(Boolean).map(safeUser):[];
+    const outgoing=canManageRequests?db.friends
+      .filter(f=>f.status==="PENDING"&&f.a===u.id)
+      .map(f=>findUser(f.b)).filter(Boolean).map(safeUser):[];
+
     res.json({
       users:ids.map(findUser).filter(visibleToViewer).map(safeUser),
       incoming:incoming.filter(user=>visibleToViewer(findUser(user.id))),
@@ -4520,7 +4334,7 @@ function privateMessagesBlocked(userA,userB){
 app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  const canUsePrivateMessages=!isUserFeatureBlocked(u,"private_messages")&&hasFeature(u,"private_messages");
+  const canUsePrivateMessages=featureGrantAllowed(u,"private_messages");
   const {rows}=await pool.query(`SELECT DISTINCT ON (other_id) other_id,data,created_at,id,
     (SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id=other_id AND unread.receiver_id=$1 AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count
     FROM (
@@ -4542,7 +4356,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const before=String(req.query.before||"").slice(0,128);
   if(String(req.params.id)==="system-bot"){
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(db.settings?.aurora_controls?.privateMessages===false)return res.json({skipped:true,disabled:true});
     const conversation="((sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot'))";
     const query=before
@@ -4553,7 +4367,7 @@ app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
     rows.reverse();
     return res.json({messages:rows.map(r=>r.data),hasMore,nextCursor:rows[0]?.data?.id||""});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const query=before
@@ -4575,51 +4389,51 @@ app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"
 });
 
 app.post("/api/translate",auth,featureAllowed("translate_messages"),async(req,res)=>{
-  const text=String(req.body?.text||"").trim().slice(0,4000);
-  if(!text)return res.status(400).json({error:"There is no text to translate."});
-  const providers=[
-    async()=>{
-      const apiKey=String(process.env.OPENAI_API_KEY||"").trim();
-      if(!apiKey)throw new Error("OpenAI translation key is not configured");
-      const response=await fetch("https://generativelanguage.googleapis.com/v1beta",{
-        method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},
-        body:JSON.stringify({model:String(process.env.OPENAI_MODEL||"gemini-2.5-flash-lite"),temperature:0,response_format:{type:"json_object"},messages:[
-          {role:"system",content:'You are a translation engine. Detect the source language and translate the user text into natural English. If it is already English, keep it unchanged. Return only a JSON object with keys "translated" and "detectedLanguage".'},
-          {role:"user",content:text}
-        ]}),signal:AbortSignal.timeout(15000)
-      });
-      if(!response.ok)throw new Error("OpenAI translation returned "+response.status);
-      const data=await response.json(),parsed=JSON.parse(String(data?.choices?.[0]?.message?.content||"{}"));
-      const translated=String(parsed.translated||"").trim();
-      if(!translated)throw new Error("OpenAI returned an empty translation");
-      return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"OpenAI"};
-    },
-    async()=>{
-      const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q="+encodeURIComponent(text);
-      const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
-      if(!response.ok)throw new Error("Google Translate returned "+response.status);
-      const data=await response.json();
-      const translated=Array.isArray(data?.[0])?data[0].map(part=>String(part?.[0]||"")).join(""):"";
-      if(!translated)throw new Error("Google Translate returned an empty result");
-      return {translated,detectedLanguage:String(data?.[2]||"").slice(0,24),provider:"Google"};
-    },
-    async()=>{
-      const endpoint="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=autodetect%7Cen";
-      const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
-      if(!response.ok)throw new Error("MyMemory returned "+response.status);
-      const data=await response.json();
-      const translated=String(data?.responseData?.translatedText||"").trim();
-      if(!translated||Number(data?.responseStatus)>=400)throw new Error("MyMemory returned no translation");
-      return {translated,detectedLanguage:String(data?.responseData?.detectedLanguage||"").slice(0,24),provider:"MyMemory"};
-    }
-  ];
-  let lastError=null;
-  for(const translate of providers){
-    try{return res.json({...await translate(),targetLanguage:"en"});}
-    catch(error){lastError=error;console.warn("Message translation provider failed:",error?.message||error);}
+ const text=String(req.body?.text||"").trim().slice(0,4000);
+ if(!text)return res.status(400).json({error:"There is no text to translate."});
+ const providers=[
+  async()=>{
+   const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&dj=1&q="+encodeURIComponent(text);
+   const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Google Translate returned "+response.status);
+   const data=await response.json();
+   const translated=Array.isArray(data?.sentences)?data.sentences.map(part=>String(part?.trans||"")).join("").trim():Array.isArray(data?.[0])?data[0].map(part=>String(part?.[0]||"")).join("").trim():"";
+   if(!translated)throw new Error("Google Translate returned an empty result");
+   return {translated,detectedLanguage:String(data?.src||data?.[2]||"").slice(0,24),provider:"Google"};
+  },
+  async()=>{
+   const apiKey=String(process.env.AI_COMPANION_API_KEY||process.env.GEMINI_API_KEY||"").trim();
+   if(!apiKey)throw new Error("Gemini translation key is not configured");
+   let baseUrl=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,"");
+   baseUrl=baseUrl.replace(/\/openai$/i,"");
+   const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim().replace(/^models\//i,"");
+   const endpoint=baseUrl+"/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+   const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+    systemInstruction:{parts:[{text:"Translate the user's text into natural English. Detect its source language. If it is already English, return it unchanged. Return only a JSON object with keys translated and detectedLanguage."}]},
+    contents:[{role:"user",parts:[{text}]}],
+    generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{translated:{type:"STRING"},detectedLanguage:{type:"STRING"}},required:["translated","detectedLanguage"]}}
+   }),signal:AbortSignal.timeout(15000)});
+   if(!response.ok){const detail=await response.text().catch(()=> "");throw new Error("Gemini translation returned "+response.status+(detail?" · "+detail.slice(0,180):""));}
+   const data=await response.json(),raw=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
+   if(!raw)throw new Error("Gemini returned an empty translation");
+   const parsed=JSON.parse(raw.replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,""));
+   const translated=String(parsed.translated||"").trim();
+   if(!translated)throw new Error("Gemini returned an empty translation");
+   return {translated,detectedLanguage:String(parsed.detectedLanguage||"").slice(0,24),provider:"Gemini"};
+  },
+  async()=>{
+   const endpoint="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=autodetect%7Cen";
+   const response=await fetch(endpoint,{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 MaleficentChat/1.0"},signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw new Error("MyMemory returned "+response.status);
+   const data=await response.json(),translated=String(data?.responseData?.translatedText||"").trim();
+   if(!translated||Number(data?.responseStatus)>=400)throw new Error("MyMemory returned no translation");
+   return {translated,detectedLanguage:String(data?.responseData?.detectedLanguage||"").slice(0,24),provider:"MyMemory"};
   }
-  console.error("All message translation providers failed:",lastError?.message||lastError);
-  return res.status(502).json({error:"Translation services are temporarily unavailable. Please try again shortly."});
+ ];
+ let lastError=null;
+ for(const translate of providers){try{return res.json({...await translate(),targetLanguage:"en"});}catch(error){lastError=error;console.warn("Message translation provider failed:",error?.message||error);}}
+ console.error("All message translation providers failed:",lastError?.message||lastError);
+ return res.status(502).json({error:"Translation services are temporarily unavailable. Please try again shortly."});
 });
 
 
@@ -4655,7 +4469,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
     const networkDecision=await networkAccessDecision(req,u);
     if(!networkDecision.allowed)return res.status(403).json({error:networkDecision.reason||"Network access is restricted."});
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const rateWait=privateMessageSendRateWait(u.id);
     if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
@@ -4671,21 +4485,20 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
-  if(req.body?.replyTo&&!hasFeature(u,"reply_messages"))return res.status(403).json({error:"Replying is not available for your rank."});
+  if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
-  if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!hasFeature(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
+  if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
     if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Aurora is currently unavailable."});
-    if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+    if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"")==="1";
     const text=cleanText(req.body?.text||"").trim().slice(0,1200);
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     const requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-    if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+    if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
     if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
@@ -4761,12 +4574,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     io.to("user:"+u.id).emit("dm",botMessage);
     return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
   }
-  if(isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
+  if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!hasFeature(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
-   if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403).json({error:"Message effects are not available for your rank."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
@@ -4877,7 +4689,7 @@ function auroraMemoryVisibleTo(user,scope){const required=rankSystem.normalize(s
 async function auroraRelevantMemories(user,queryText,limit=10,sourceType='room'){await ensureAuroraMemoryTable();const terms=[...new Set(String(queryText||'').toLowerCase().match(/[a-z0-9]{3,}/g)||[])].slice(0,12);if(!terms.length)return [];const q=await pool.query("SELECT title,content,category,visibility_rank,owner_user_id,updated_at FROM aurora_memories WHERE status='active' AND (owner_user_id IS NULL OR owner_user_id=$1) ORDER BY updated_at DESC LIMIT 300",[Number(user?.id)||0]);return q.rows.filter(row=>row.owner_user_id==null?auroraMemoryVisibleTo(user,row.visibility_rank):sourceType==='aurora_pm'&&String(row.owner_user_id)===String(user?.id)).map(row=>{const hay=(row.title+' '+row.content+' '+row.category).toLowerCase();return {...row,score:terms.reduce((n,t)=>n+(hay.includes(t)?(t.length>5?2:1):0),0)};}).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||new Date(b.updated_at)-new Date(a.updated_at)).slice(0,limit);}
 async function auroraHandleMemoryCommand(user,messageText){
   const text=String(messageText||"").trim();
-  const isStaff=['OWNER','DEVELOPER'].includes(rankSystem.normalize(user?.rank));
+  const isStaff=featureGrantAllowed(user,'manage_owner_space');
   const command=text.replace(/^(?:@?aurora[,!:\s-]*)?/i,"").trim();
   const show=command.match(/^(?:what do you remember|show(?: me)? (?:your )?memories|list memories)(?: about\s+(.+))?[?.!]*$/i);
   if(show){
@@ -4888,7 +4700,7 @@ async function auroraHandleMemoryCommand(user,messageText){
   }
   const remember=command.match(/^(?:remember(?: that)?|teach(?: yourself)?|save memory)\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(remember){
-    if(!isStaff)return "Only Owner or Developer can add permanent shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
+    if(!isStaff)return "You don't have permission to add shared site knowledge. You can still ask me what I remember or correct a fact for staff to review.";
     const title=cleanText(remember[1]).trim().slice(0,120),content=cleanText(remember[2]).trim().slice(0,1200);
     if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
     await ensureAuroraMemoryTable();
@@ -4899,7 +4711,7 @@ async function auroraHandleMemoryCommand(user,messageText){
   }
   const update=command.match(/^update(?: memory)?\s*[:,-]\s*(.{4,120})\s*(?:—|\|)\s*(.{20,1000})$/i);
   if(update){
-    if(!isStaff)return "Only Owner or Developer can directly rewrite saved memories. Teach me a correction with: remember: Title — corrected details";
+    if(!isStaff)return "You don't have permission to directly rewrite shared saved memories. Teach me a correction with: remember: Title — corrected details";
     const title=cleanText(update[1]).trim().slice(0,120),content=cleanText(update[2]).trim().slice(0,1200);
     if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|bank account|phone number|home address)\b/i.test(title+" "+content))return "I can't save secrets or personal information.";
     await ensureAuroraMemoryTable();
@@ -4931,10 +4743,9 @@ async function auroraRecordVerifiedFeatureConfiguration(actor,sourceType='site_c
     await ensureAuroraMemoryTable();
     const rank='OWNER';
     const grants=db.settings?.feature_grants&&typeof db.settings.feature_grants==='object'?db.settings.feature_grants:{};
-    const permissions=db.featurePermissions&&typeof db.featurePermissions==='object'?db.featurePermissions:{};
+
     const grantLines=Object.entries(grants).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+(Array.isArray(value)?value.map(x=>rankSystem.normalize(x)).join(', ')||'disabled':'configured'));
-    const permissionLines=Object.entries(permissions).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+': '+String(value));
-    const content='Verified live MC feature access configuration. Feature grants: '+(grantLines.join('; ')||'No explicit feature grants configured')+'. Feature permission thresholds: '+(permissionLines.join('; ')||'No feature permission thresholds recorded')+'. This is an owner/developer-only configuration snapshot; it describes live saved settings, not proposed changes.';
+    const content='Verified live MC feature access configuration. Feature grants: '+(grantLines.join('; ')||'No explicit feature grants configured')+'. This is an owner/developer-only configuration snapshot; it describes live saved settings, not proposed changes.';
     const title='Current MC feature access configuration',fingerprint=auroraMemoryFingerprint(title,content);
     await pool.query("UPDATE aurora_memories SET status='superseded',updated_at=NOW() WHERE status='active' AND visibility_rank=$1 AND LOWER(title)=LOWER($2) AND fingerprint<>$3",[rank,title,fingerprint]);
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'configuration',$3,$4,$5,1,$6) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=1",[title,content,rank,sourceType,fingerprint,Number(actor?.id)||null]);
@@ -5027,6 +4838,7 @@ async function sendRankChangeBotDM(target,newRank){
 
 const DAILY_DIAMOND_REWARDS=[2,3,4,5,6,8,15];
 app.get('/api/daily/status',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});
   const q=await pool.query(`SELECT last_claim,streak,TO_CHAR(last_claim,'YYYY-MM-DD') AS claim_day FROM daily_rewards WHERE user_id=$1`,[Number(current(req).id)]);
   const days=await pool.query(`SELECT TO_CHAR((NOW() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS today,TO_CHAR((NOW() AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD') AS yesterday`);
   const row=q.rows[0],today=days.rows[0].today,yesterday=days.rows[0].yesterday,claimed=!!(row&&row.claim_day===today);
@@ -5034,7 +4846,7 @@ app.get('/api/daily/status',auth,async(req,res)=>{
   res.json({claimed,streak:Number(row?.streak||0),nextDiamonds:DAILY_DIAMOND_REWARDS[(nextStreak-1)%7],schedule:DAILY_DIAMOND_REWARDS});
 });
 app.post('/api/daily/claim',auth,async(req,res)=>{
-  const u=current(req);if(!u)return res.status(401).json({error:'Login required'});
+  const u=current(req);if(!featureGrantAllowed(u,"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});if(!u)return res.status(401).json({error:'Login required'});
   const gold=Math.max(0,Math.floor(Number(db.settings?.daily_reward_gold??25))),xp=Math.max(0,Math.floor(Number(db.settings?.daily_reward_xp??15)));
   const client=await pool.connect();let streak=1,diamonds=DAILY_DIAMOND_REWARDS[0],balances;
   try{
@@ -5063,8 +4875,8 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
 });
 app.post('/api/rewards/daily',auth,(req,res)=>res.redirect(307,'/api/daily/claim'));
 
-require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,ownerOnly,auth});
-app.post('/api/chat-effects/activate',auth,async(req,res)=>{
+require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,auth,featureAllowed});
+app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects'),async(req,res)=>{
   const actor=current(req),effect=String(req.body?.effect||'').trim().toLowerCase();
   const prices={
     snow:{currency:'DIAMONDS',amount:20,name:'Snowfall'},
@@ -5114,6 +4926,7 @@ app.post('/api/chat-effects/activate',auth,async(req,res)=>{
 });
 app.get('/api/wallet',auth,async(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"gold_wallet"))return res.status(403).json({error:"Wallet access has not been granted to your rank."});
   res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
   res.set('Pragma','no-cache');
   res.set('Expires','0');
@@ -5126,14 +4939,16 @@ app.get('/api/wallet',auth,async(req,res)=>{
   res.json({wallet:{diamonds:u.diamonds,gold:u.gold,conversionRate:100},transactions:history.rows.map(row=>({...row,amount:Number(row.amount),created_at:row.created_at})),packages:[{id:'starter',price:1,diamonds:5000},{id:'popular',price:2,diamonds:12000},{id:'royal',price:3,diamonds:20000},{id:'legendary',price:5,diamonds:40000}],dailyDiamondRewards:DAILY_DIAMOND_REWARDS});
 });
 app.get('/api/wallet/recipients',auth,(req,res)=>{
-  const actor=current(req),q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,'share_gold')&&!featureGrantAllowed(actor,'share_diamonds'))return res.status(403).json({error:'Wallet sharing has not been granted to your rank.'});
+  const q=String(req.query.q||'').trim().replace(/^@/,'').toLowerCase();
   if(q.length<2)return res.json({users:[]});
   const matches=db.users.filter(v=>String(v.username||'').toLowerCase().includes(q));
   // Put the signed-in staff member first when their own username matches.
   matches.sort((a,b)=>Number(String(b.id)===String(actor.id))-Number(String(a.id)===String(actor.id)));
   res.json({users:matches.slice(0,10).map(safeUser)});
 });
-app.post('/api/wallet/convert',auth,async(req,res)=>{
+app.post('/api/wallet/convert',auth,featureAllowed('gold_wallet'),async(req,res)=>{
   const amount=Number(req.body?.amount);
   if(!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Enter a whole number of Diamonds to convert.'});
   try{
@@ -5144,14 +4959,13 @@ app.post('/api/wallet/convert',auth,async(req,res)=>{
   }catch(error){console.error('Wallet conversion failed:',error);res.status(500).json({error:'Could not convert Diamonds right now.'});}
 });
 app.post('/api/wallet/reward',auth,async(req,res)=>{
-  const actor=current(req),rank=rankSystem.normalize(actor.rank);
-  if(!['COOWNER','OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only Coowner, Owner and Developer can grant Gold or Diamond rewards.'});
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,'wallet_reward'))return res.status(403).json({error:'Wallet rewards have not been granted to your rank.'});
   const currency=String(req.body?.currency||'DIAMONDS').toUpperCase();
   if(!['DIAMONDS','GOLD'].includes(currency))return res.status(400).json({error:'Choose Gold or Diamonds.'});
   const target=findUser(req.body?.userId||req.body?.username),amount=Number(req.body?.amount),reason=cleanText(req.body?.reason||'').trim().slice(0,240);
-  const max=rank==='COOWNER'?10:rank==='OWNER'?100:Number.MAX_SAFE_INTEGER;
   const unit=currency==='GOLD'?'gold':'Diamonds',column=currency==='GOLD'?'gold':'diamonds';
-  if(!target||!Number.isSafeInteger(amount)||amount<1||amount>max||!reason)return res.status(400).json({error:rank==='COOWNER'?'Choose a user, reason and a reward from 1 to 10.':rank==='OWNER'?'Choose a user, reason and a reward from 1 to 100.':'Choose a user, valid amount and reason.'});
+  if(!target||!canAccessStaffTarget(actor,target)||!Number.isSafeInteger(amount)||amount<1||!reason)return res.status(400).json({error:'Choose an eligible recipient, a positive whole amount and a reason.'});
   const client=await pool.connect();let balance,committedBalances;
   try{
     await client.query('BEGIN');
@@ -5174,14 +4988,9 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   res.json({ok:true,recipient:safeUser(target),amount,reason,currency,balance});
 });
 
-app.get('/api/account/export',auth,(req,res)=>{
-  const u=current(req);
-  res.json({exportedAt:Date.now(),account:{username:u.username,displayName:u.displayName,createdAt:u.createdAt,rank:u.rank,level:u.level,xp:u.xp,gold:u.gold,bio:u.bio,interests:u.interests},loginHistory:u.loginHistory||[]});
-});
-
 app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,'COOWNER'))return res.status(403).json({error:'Co-owner rank or higher required to send system notifications.'});
+  // featureAllowed('system_notifications') is the authoritative central rank-grant check.
   const title=String(req.body?.title||'').trim().slice(0,100);
   const message=String(req.body?.message||'').trim().slice(0,2000);
   const targetRank=String(req.body?.targetRank||'ALL').trim().toUpperCase();
@@ -5276,11 +5085,10 @@ app.post(
     const actor=current(req);
 
     const action=String(req.params.action||"").toUpperCase();
-    const moderationPermissions={MUTE:"can_mute",UNMUTE:"can_mute",REVOKE_MUTE:"can_mute",KICK:"can_kick",REVOKE_KICK:"can_kick",BAN:"can_ban",REVOKE_BAN:"can_ban",WARN:"can_warn"};
+    const moderationPermissions={MUTE:"manage_mutes",UNMUTE:"manage_mutes",REVOKE_MUTE:"manage_mutes",KICK:"manage_kicks",REVOKE_KICK:"manage_kicks",BAN:"manage_bans",REVOKE_BAN:"manage_bans",WARN:"manage_warnings"};
     if(!Object.prototype.hasOwnProperty.call(moderationPermissions,action))return res.status(400).json({error:"Unknown moderation action."});
     const permission=moderationPermissions[action];
-    const explicit=permission?userFeatureGrant(actor,permission):null;
-    if(explicit===false || (explicit!==true&&!hasFeature(actor,"moderate_user"))){
+    if(!featureGrantAllowed(actor,permission)){
       return res.status(403).json({
         error:"Moderator required"
       });
@@ -5297,7 +5105,7 @@ app.post(
     }
     if(!canAccessStaffTarget(actor,target)){
       return res.status(403).json({
-        error:"You cannot moderate yourself or an equal/higher-ranked staff account."
+        error:"You cannot moderate yourself or the protected Developer/owner account."
       });
     }
 
@@ -5447,25 +5255,12 @@ app.post(
   }
 );
 
-app.patch("/api/users/:id/account-insects",auth,(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);
-  if(!target)return res.status(404).json({error:"User not found"});
-  if(!hasRank(actor,"MOD")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Staff permission required to apply account effects to this member."});
-  const allowed=new Set(["moth","butterfly","dragonfly","firefly","bee","cricket","spider","mosquito"]);
-  const selected=Array.isArray(req.body?.selected)?[...new Set(req.body.selected.map(x=>String(x)).filter(x=>allowed.has(x)))].slice(0,8):[];
-  const enabled=!!req.body?.enabled&&selected.length>0;
-  target.accountInsects={enabled,selected:enabled?selected:[]};
-  save();
-  log(actor,"ACCOUNT_INSECT_EFFECTS_APPLIED",target.username,{enabled,selected:target.accountInsects.selected});
-  res.json({ok:true,accountInsects:target.accountInsects});
-});
-
 app.get("/api/users/:id/action-history",auth,(req,res)=>{
   const u=current(req);
-  if(!hasFeature(u,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(u,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You can only view staff history for users ranked below you."});
+  if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You cannot view your own history or the protected Developer/owner account's history."});
   const history=db.moderationHistory.filter(x=>x.target===target.id).map(x=>({
     ...x, actorUsername:x.actor==="SYSTEM"?"SYSTEM":(findUser(x.actor)?.username||x.actor)
   })).sort((a,b)=>b.time-a.time);
@@ -5474,10 +5269,10 @@ app.get("/api/users/:id/action-history",auth,(req,res)=>{
 
 app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
   const actor=current(req);
-  if(!hasFeature(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
   const before=db.moderationHistory.length;
   db.moderationHistory=db.moderationHistory.filter(x=>!(String(x.target)===String(target.id)&&String(x.id)===String(req.params.actionId)));
   if(db.moderationHistory.length===before) return res.status(404).json({error:"History action not found"});
@@ -5488,10 +5283,10 @@ app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
 
 app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   const actor=current(req);
-  if(!hasFeature(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You can only manage staff history for users ranked below you."});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
   const before=db.moderationHistory.length;
   db.moderationHistory=db.moderationHistory.filter(x=>String(x.target)!==String(target.id));
   const removed=before-db.moderationHistory.length;
@@ -5500,7 +5295,7 @@ app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   res.json({ok:true,removed});
 });
 
-app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
+app.get("/api/owner/message-persistence-status",auth,featureAllowed("view_system_center"),async(req,res)=>{
   // Read-only diagnostic: never changes or clears message history.
   const [dbInfo,roomCount,dmCount,latestRoom,latestDm] = await Promise.all([
     pool.query("SELECT current_database() AS database, current_schema() AS schema"),
@@ -5521,7 +5316,7 @@ app.get("/api/owner/message-persistence-status",auth,ownerOnly,async(req,res)=>{
   });
 });
 
-app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
+app.post("/api/owner/site-renew",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   if(String(req.body?.confirmation||"")!=="RENEW SITE")return res.status(400).json({error:"Type RENEW SITE in the confirmation prompt to authorize this action."});
   const client=await pool.connect();
   const mediaKeys=new Set();
@@ -5535,30 +5330,23 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
     if(Array.isArray(value)){value.forEach(collectUploads);return;}
     if(typeof value==="object")Object.values(value).forEach(collectUploads);
   };
-  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,wallPosts:0,wallComments:0,wallReactions:0,wallSaves:0,wallReportHistory:0,media:0};
+  const counts={roomMessages:0,privateMessages:0,clearedRoomRecords:0,reports:0,media:0};
   try{
     await client.query("BEGIN");
-    const [roomData,dmData,evidenceData,reportData,wallMedia]=await Promise.all([
+    const [roomData,dmData,evidenceData,reportData]=await Promise.all([
       client.query("SELECT data FROM room_messages"),
       client.query("SELECT data,message FROM private_messages"),
       client.query("SELECT messages FROM room_clear_evidence"),
       client.query("SELECT data FROM reports"),
-      client.query("SELECT media_url FROM wall_posts")
     ]);
     roomData.rows.forEach(row=>collectUploads(row.data));
     dmData.rows.forEach(row=>{collectUploads(row.data);collectUploads(row.message);});
     evidenceData.rows.forEach(row=>collectUploads(row.messages));
     reportData.rows.forEach(row=>collectUploads(row.data));
-    wallMedia.rows.forEach(row=>collectUploads(row.media_url));
     counts.roomMessages=Number((await client.query("DELETE FROM room_messages")).rowCount||0);
     counts.privateMessages=Number((await client.query("DELETE FROM private_messages")).rowCount||0);
     counts.clearedRoomRecords=Number((await client.query("DELETE FROM room_clear_evidence")).rowCount||0);
     counts.reports=Number((await client.query("DELETE FROM reports")).rowCount||0);
-    counts.wallReactions=Number((await client.query("DELETE FROM wall_post_reactions")).rowCount||0);
-    counts.wallSaves=Number((await client.query("DELETE FROM wall_post_saves")).rowCount||0);
-    counts.wallComments=Number((await client.query("DELETE FROM wall_comments")).rowCount||0);
-    counts.wallPosts=Number((await client.query("DELETE FROM wall_posts")).rowCount||0);
-    counts.wallReportHistory=Number((await client.query("DELETE FROM history WHERE action='wall_report'")).rowCount||0);
     if(mediaKeys.size){
       const mediaDelete=await client.query("DELETE FROM stored_media WHERE media_key=ANY($1::text[]) RETURNING media_key",[Array.from(mediaKeys)]);
       counts.media=Number(mediaDelete.rowCount||0);
@@ -5587,7 +5375,7 @@ app.post("/api/owner/site-renew",auth,ownerOnly,async(req,res)=>{
   res.json({ok:true,counts,preserved:["accounts","profiles and avatars","ranks","gold and diamonds","settings and rules","filter words","staff records","admin/audit logs","friends list"]});
 });
 
-app.post("/api/owner/refresh-site-messages",auth,ownerOnly,async(req,res)=>{
+app.post("/api/owner/refresh-site-messages",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   // Explicit Owner Space data reset, separate from browser-cache refresh.
   // Preserve accounts/settings/reports/audit logs; delete chat records and archived copies.
   const client=await pool.connect();
@@ -5623,7 +5411,7 @@ app.get(
 
     if(
       String(u.id)!==String(req.params.id)&&
-      !hasFeature(u,"view_user_history")
+      !featureGrantAllowed(u,"view_user_history")
     ){
       return res.status(403).json({
         error:"User history access is not granted to your rank."
@@ -5642,29 +5430,10 @@ app.get(
   }
 );
 
-app.get("/api/staff/ip-inspection/diagnostics",auth,ownerOnly,(req,res)=>{
-  const normalizeIp=value=>{
-    let ip=String(value||"").split(",")[0].trim();
-    if(ip.startsWith("::ffff:")) ip=ip.slice(7);
-    return ip||"unavailable";
-  };
-  const isPrivateIp=value=>{
-    const ip=normalizeIp(value).toLowerCase();
-    return ip==="unavailable"||ip==="unknown"||ip==="::1"||ip==="127.0.0.1"||ip.startsWith("10.")||ip.startsWith("192.168.")||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip.startsWith("fc")||ip.startsWith("fd")||ip.startsWith("fe80:");
-  };
-  const sources={
-    expressIp:normalizeIp(req.ip),
-    socketRemoteAddress:normalizeIp(req.socket?.remoteAddress),
-    forwardedFor:normalizeIp(req.headers["x-forwarded-for"]),
-    realIp:normalizeIp(req.headers["x-real-ip"]),
-    cloudflareConnectingIp:normalizeIp(req.headers["cf-connecting-ip"])
-  };
-  res.json({sources,privateOrUnavailable:Object.fromEntries(Object.entries(sources).map(([key,value])=>[key,isPrivateIp(value)])),trustProxy:app.get("trust proxy")});
-});
 app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
-  const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
-  if(!featureGrantAllowed(actor,"inspect_ip_details")||!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank or IP-inspection feature grant does not allow this access."});
-  const canInspectTarget=target=>viewerRank==="OWNER"||viewerRank==="DEVELOPER"||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"Your rank has not been granted IP inspection access."});
+  const canInspectTarget=target=>canAccessStaffTarget(actor,target);
   const term=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);
   try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30)});}
   catch(error){console.error("[IP_INSPECTION] SQL account search unavailable; using persisted users:",error?.message||error);}
@@ -5907,7 +5676,7 @@ app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a
 
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
-  if(!featureGrantAllowed(actor,"inspect_ip_details")||!["GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(viewerRank))return res.status(403).json({error:"Your rank or IP-inspection feature grant does not allow this access."});
+  if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"IP inspection has not been granted to your rank."});
   const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
   const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
@@ -5999,14 +5768,14 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
 
 app.get("/api/staff/admin/users",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
+  if(!featureGrantAllowed(actor,"view_staff_dashboard")) return res.status(403).json({error:"Staff dashboard access has not been granted to your rank."});
   const term=String(req.query.q||"").trim().replace(/^@/,"").toLowerCase().slice(0,80);
   const users=(db.users||[]).filter(u=>!u.hideMode&&(!term||[u.username,u.displayName,u.rank,String(u.id)].some(v=>String(v||"").toLowerCase().includes(term)))).slice(0,50).map(u=>({id:String(u.id),username:u.username,displayName:u.displayName||u.username,rank:u.rank,online:!!u.online&&!u.invisible,banned:!!u.banned,mutedUntil:u.mutedUntil||null,kickedUntil:u.kickedUntil||null}));
   res.json({users});
 });
 app.get("/api/staff/system-center",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")) return res.status(403).json({error:"Admin rank or higher required."});
+  if(!featureGrantAllowed(actor,"view_system_center")) return res.status(403).json({error:"System Center access has not been granted to your rank."});
   let database={ok:false,latencyMs:null};
   const started=Date.now();
   try{await pool.query("SELECT 1");database={ok:true,latencyMs:Date.now()-started};}
@@ -6039,19 +5808,16 @@ function auditVisibilityKey(row){
   return "staff_actions";
 }
 function filterAuditRowsForRank(rows,user){
+  // The audit_log_access rank grant is the only rank-based access gate.
+  // Per-category visibility toggles may hide categories, but cannot impose a second rank ladder.
   const settings=db.settings?.audit_log_visibility||{};
-  const rankNames=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  const viewerRank=rankSystem.normalize(user?.rank), viewerLevel=rankNames.indexOf(viewerRank);
   return (rows||[]).filter(row=>{
     const key=auditVisibilityKey(row);
     if(!key)return false;
-    const rule=settings[key]||{enabled:true,minimumRank:"ADMIN"};
-    if(rule.enabled===false)return false;
-    const minimum=rankNames.indexOf(rankSystem.normalize(rule.minimumRank||"ADMIN"));
-    return viewerRank==="DEVELOPER"||viewerRank==="OWNER"||(viewerLevel>=0&&minimum>=0&&viewerLevel>=minimum);
+    return settings[key]?.enabled!==false;
   });
 }
-app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
+app.post("/api/staff/system-center/audit/clear",auth,featureAllowed("audit_log_settings"),async(req,res)=>{
   if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
   try{
     const deleted=await pool.query("DELETE FROM admin_logs");
@@ -6062,7 +5828,7 @@ app.post("/api/staff/system-center/audit/clear",auth,ownerOnly,async(req,res)=>{
 });
 app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   const actor=current(req);
-  if(!hasRank(actor,"ADMIN")||!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Admin rank and audit-log access permission are required."});
+  if(!featureGrantAllowed(actor,"audit_log_access")) return res.status(403).json({error:"Audit-log access has not been granted to your rank."});
   const q=String(req.query.q||"").trim().toLowerCase().slice(0,100);
   try{
     const auditRows=await pool.query("SELECT l.id,l.action_type,l.performed_by,l.target_user_id,l.details,l.created_at,performer.username AS performer_username,target.username AS target_username FROM admin_logs l LEFT JOIN users performer ON performer.id=l.performed_by LEFT JOIN users target ON target.id=l.target_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 5000");
@@ -6127,18 +5893,18 @@ app.post('/api/staff-applications',auth,featureAllowed('staff_application_submit
   }catch(e){console.error('Staff application submission failed:',e);res.status(500).json({error:'Could not submit your application. Please try again.'});}
 });
 app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),async(req,res)=>{
-  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const actor=current(req);
   try{await ensureStaffApplicationsTable();const q=await pool.query("SELECT a.id,a.user_id AS \"userId\",a.username,a.display_name AS \"displayName\",a.requested_rank AS \"requestedRank\",a.activity,a.reason,a.experience,a.status,a.created_at AS \"createdAt\",a.reviewed_at AS \"reviewedAt\",reviewer.username AS \"reviewedBy\" FROM staff_applications a LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by ORDER BY CASE WHEN a.status='PENDING' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300");res.json({applications:q.rows.map(x=>({...x,id:String(x.id),userId:String(x.userId),createdAt:new Date(x.createdAt).getTime(),reviewedAt:x.reviewedAt?new Date(x.reviewedAt).getTime():null}))});}
   catch(e){console.error('Staff application list failed:',e);res.status(500).json({error:'Could not load staff applications.'});}
 });
 app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),async(req,res)=>{
-  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const actor=current(req);
   try{await ensureStaffApplicationsTable();const q=await pool.query("UPDATE staff_applications SET status='REJECTED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1 AND status='PENDING' RETURNING username",[req.params.id,Number(actor.id)]);if(!q.rowCount)return res.status(404).json({error:'Pending application not found.'});await log(actor,'STAFF_APPLICATION_REJECT',q.rows[0].username,{applicationId:req.params.id});res.json({ok:true});}
   catch(e){console.error('Staff application rejection failed:',e);res.status(500).json({error:'Could not reject this application.'});}
 });
 app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   const actor=current(req);
-  if(rankSystem.normalize(actor.rank)!=='DEVELOPER')return res.status(403).json({error:'Developer rank required to delete staff applications.'});
+  if(!featureGrantAllowed(actor,"delete_staff_applications"))return res.status(403).json({error:"Deleting staff applications has not been granted to your rank."});
   try{
     await ensureStaffApplicationsTable();
     const q=await pool.query('DELETE FROM staff_applications WHERE id=$1 RETURNING username',[req.params.id]);
@@ -6148,7 +5914,7 @@ app.delete('/api/staff/applications/:id',auth,async(req,res)=>{
   }catch(e){console.error('Staff application deletion failed:',e);res.status(500).json({error:'Could not delete this staff application.'});}
 });
 app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),async(req,res)=>{
-  const actor=current(req);if(!['ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Elite rank or higher required to review staff applications.'});
+  const actor=current(req);
   const requested=rankSystem.normalize(req.body.rank);
   if(!['MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER'].includes(rankSystem.normalize(requested)))return res.status(400).json({error:'Choose a valid staff rank.'});
   try{
@@ -6161,20 +5927,10 @@ app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_applicat
       const application=appResult.rows[0],target=findUser(application.user_id);
       if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Applicant account not found.'});}
       if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER'){await client.query('ROLLBACK');return res.status(403).json({error:'Protected account cannot be changed.'});}
-      const ownerPower=['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank));
-      const actorRankNow=rankSystem.normalize(actor.rank);
-      if(!ownerPower&&!["ELITE","GUARDIAN","COOWNER","OWNER"].includes(actorRankNow)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank does not have staff-rank granting authority.'});}
-
-      if(!ownerPower&&!hasFeature(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
-      const assignableRanks=Array.isArray(db.settings?.staff_application_grant_ranks)?db.settings.staff_application_grant_ranks:["MOD"];
-      const coownerPower=actorRankNow==="COOWNER";
-      const elitePower=actorRankNow==="ELITE";
-      if(!ownerPower&&!coownerPower&&!elitePower&&!assignableRanks.some(rank=>rankSystem.normalize(rank)===requested)){await client.query('ROLLBACK');return res.status(403).json({error:'Your current rank permissions do not allow granting '+requested+'.'});}
-      const hierarchy=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-      const hierarchyIndex=rank=>{const normalized=rankSystem.normalize(rank);return hierarchy.indexOf(normalized)<0?0:hierarchy.indexOf(normalized);};
-      const grantCeiling=elitePower?"COOWNER":(coownerPower?"GUARDIAN":"MOD");
-      if(!ownerPower&&hierarchyIndex(requested)>hierarchyIndex(grantCeiling)){await client.query('ROLLBACK');return res.status(403).json({error:'Your permissions allow granting '+(elitePower?'CoOwner':(coownerPower?'Guardian':'Mod'))+' or below only.'});}
-      if(!ownerPower&&hierarchyIndex(target.rank)>=hierarchyIndex(actor.rank)){await client.query('ROLLBACK');return res.status(403).json({error:'You cannot change an equal or higher rank.'});}
+      // Central rank grants are the sole authority for staff-rank assignment.
+      // Keep the protected Developer-account check above and the valid target-rank
+      // allowlist, but do not apply a second actor-rank ceiling or legacy per-rank list.
+      if(!featureGrantAllowed(actor,'staff_rank_assignment')){await client.query('ROLLBACK');return res.status(403).json({error:'You do not have rank-assignment permission.'});}
       await client.query("UPDATE users SET rank=$1 WHERE id=$2",[requested.toLowerCase(),Number(target.id)]);
       await client.query("UPDATE staff_applications SET status='APPROVED',reviewed_by=$2,reviewed_at=NOW() WHERE id=$1",[req.params.id,Number(actor.id)]);
       await client.query('COMMIT');
@@ -6204,9 +5960,17 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
   }catch(e){console.error("Developer database usage query failed:",e);res.status(500).json({error:"Database storage metrics unavailable"});}
 });
 
-app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
+app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
+  const fullDashboard=featureGrantAllowed(u,"view_staff_dashboard");
+  const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
+  if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
+  req.reportManagementOnly=reportsOnly;
+  req.canManageReports=featureGrantAllowed(u,"manage_reports");
+  next();
+},async(req,res)=>{
+
+  const u=current(req);
   try{
     const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
     const pgReports=stored.rows.map(row=>{
@@ -6220,12 +5984,12 @@ app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      res.json({reports,history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen}});
+      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports:req.canManageReports?reports:[],history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
 app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),async(req,res)=>{
-  const actor=current(req);if(!hasRank(actor,"MOD"))return res.status(403).json({error:"Staff only"});
+  const actor=current(req);
   const assignee=findUser(req.body.staffUserId||req.body.username||"");
   if(!assignee||!hasRank(assignee,"MOD"))return res.status(400).json({error:"Choose an existing site staff member."});
   try{
@@ -6240,7 +6004,6 @@ app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),as
 });
 app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),async(req,res)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
   const status=String(req.body.status||"RESOLVED").toUpperCase();
   if(!["RESOLVED","DISMISSED","OPEN"].includes(status))return res.status(400).json({error:"Invalid report status."});
   try{
@@ -6257,7 +6020,7 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasRank(u,"ELITE")) return res.status(403).json({error:"Elite rank or higher required"});
+    if(!featureGrantAllowed(u,"manage_filter_words")) return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
     res.json({words:db.bannedWords||[]});
   }
 );
@@ -6268,9 +6031,7 @@ app.post(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"ELITE")){
-      return res.status(403).json({error:"Elite rank or higher required"});
-    }
+     if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
 
     const w=
       cleanText(
@@ -6304,9 +6065,7 @@ app.delete(
   (req,res)=>{
     const u=current(req);
 
-    if(!hasRank(u,"COMMISSOR")){
-      return res.status(403).json({error:"Elite rank or higher required"});
-    }
+     if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Filter-word management has not been granted to your rank."});
 
     db.bannedWords=
       db.bannedWords.filter(
@@ -6325,7 +6084,7 @@ app.delete(
 // PostgreSQL-backed structured community features.
 function coownerOrAbove(req,res,next){
   const u=current(req);
-  if(!u||!hasRank(u,"COOWNER"))return res.status(403).json({error:"Coowner rank or higher is required."});
+  if(!u||!featureGrantAllowed(u,"manage_community_features"))return res.status(403).json({error:"Community management has not been granted to your rank."});
   next();
 }
 
@@ -6336,7 +6095,7 @@ function normalizeAllowedRanks(v, fallback){
   return out.length?out:fallback;
 }
 
-function filterWordsManager(req,res,next){const u=current(req);if(!u||!hasFeature(u,"manage_filter_words"))return res.status(403).json({error:"Your rank does not have Filter Words management access."});next();}
+function filterWordsManager(req,res,next){const u=current(req);if(!featureGrantAllowed(u,"manage_filter_words"))return res.status(403).json({error:"Your rank does not have Filter Words management access."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
   const {rows}=await pool.query(`SELECT id,word,created_at,added_by FROM filter_words ORDER BY word`);
   res.json({words:rows,total:rows.length});
@@ -6355,13 +6114,13 @@ app.delete('/api/filter-words/:id',auth,filterWordsManager,async(req,res)=>{
   db.bannedWords=rows.map(x=>x.word); save(); res.json({ok:true,words:db.bannedWords});
 });
 
-// Doodle Studio — each member can save and manage their own drawings.
-app.get('/api/doodles',auth,async(req,res)=>{
+// Doodle Studio — every saved-drawing operation uses the same central grant.
+app.get('/api/doodles',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const {rows}=await pool.query('SELECT id,title,created_at FROM doodles WHERE user_id=$1 ORDER BY created_at DESC LIMIT 40',[Number(u.id)]);
   res.json({doodles:rows.map(row=>({...row,id:String(row.id),createdAt:row.created_at}))});
 });
-app.get('/api/doodles/:id/image',auth,async(req,res)=>{
+app.get('/api/doodles/:id/image',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const {rows}=await pool.query('SELECT image_data,title FROM doodles WHERE id=$1 AND user_id=$2',[req.params.id,Number(u.id)]);
   if(!rows.length)return res.status(404).json({error:'Doodle not found.'});
@@ -6377,43 +6136,12 @@ app.post('/api/doodles',auth,featureAllowed('doodle_studio_save'),async(req,res)
   const {rows}=await pool.query('INSERT INTO doodles(user_id,title,image_data) VALUES($1,$2,$3) RETURNING id,title,created_at',[Number(u.id),title,image]);
   res.status(201).json({doodle:{...rows[0],id:String(rows[0].id),createdAt:rows[0].created_at}});
 });
-app.delete('/api/doodles/:id',auth,async(req,res)=>{
+app.delete('/api/doodles/:id',auth,featureAllowed('doodle_studio_save'),async(req,res)=>{
   const u=current(req);
   const result=await pool.query('DELETE FROM doodles WHERE id=$1 AND user_id=$2 RETURNING id',[req.params.id,Number(u.id)]);
   if(!result.rowCount)return res.status(404).json({error:'Doodle not found or it does not belong to you.'});
   res.json({ok:true});
 });
-
-// Friend Wall
-const wallFeedFields = "SELECT w.*,u.username,u.avatar,u.rank,"+
-  "COALESCE((SELECT jsonb_object_agg(r.emoji,r.users) FROM (SELECT emoji,jsonb_agg(user_id::text) AS users FROM wall_post_reactions WHERE post_id=w.id GROUP BY emoji) r),'{}'::jsonb) AS reactions,"+
-  "(SELECT COUNT(*)::int FROM wall_comments wc WHERE wc.post_id=w.id) AS comment_count,";
-const wallFeedFrom = " FROM wall_posts w LEFT JOIN users u ON u.id=w.user_id ";
-const wallFeedOrder = " ORDER BY CASE WHEN w.status='pinned' THEN 0 ELSE 1 END,w.featured DESC,w.created_at DESC LIMIT 100";
-let closeFriendsTableReady=null;
-async function ensureCloseFriendsTable(){
-  if(!closeFriendsTableReady)closeFriendsTableReady=(async()=>{
-    await pool.query("ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'friends'");
-    await pool.query("CREATE TABLE IF NOT EXISTS wall_close_friends(owner_id BIGINT NOT NULL,friend_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(owner_id,friend_id),CHECK(owner_id<>friend_id))");
-  })().catch(error=>{closeFriendsTableReady=null;throw error;});
-  await closeFriendsTableReady;
-}
-async function closeFriendIds(userId){
-  await ensureCloseFriendsTable();
-  const {rows}=await pool.query('SELECT friend_id FROM wall_close_friends WHERE owner_id=$1',[Number(userId)]);
-  return rows.map(row=>Number(row.friend_id));
-}
-async function canViewWallPost(postId,userId){
-  await ensureCloseFriendsTable();
-  const {rows}=await pool.query('SELECT user_id,audience FROM wall_posts WHERE id=$1',[postId]);
-  if(!rows.length)return false;
-  const authorId=Number(rows[0].user_id),viewerId=Number(userId);
-  if(authorId===viewerId)return true;
-  if(!acceptedWallFriendIds(viewerId).includes(authorId))return false;
-  if(String(rows[0].audience||'friends')!=='close_friends')return true;
-  const {rowCount}=await pool.query('SELECT 1 FROM wall_close_friends WHERE owner_id=$1 AND friend_id=$2',[authorId,viewerId]);
-  return rowCount>0;
-}
 
 async function cleanupExpiredMcMoments(){
   const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url");
@@ -6431,7 +6159,7 @@ function canViewMcMoment(viewer,owner,moment){
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
 }
-app.get('/api/moments',auth,async(req,res)=>{
+app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
@@ -6449,7 +6177,7 @@ app.get('/api/moments',auth,async(req,res)=>{
     res.json({stories});
   }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
 });
-app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
+app.post('/api/moments',auth,featureAllowed('mc_moments'),upload.single('file'),async(req,res)=>{
   const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
   if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
   if(!['photo','video','text'].includes(type)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
@@ -6480,7 +6208,7 @@ app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
-app.post('/api/moments/:id/view',auth,async(req,res)=>{
+app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -6491,7 +6219,7 @@ app.post('/api/moments/:id/view',auth,async(req,res)=>{
     res.json({ok:true});
   }catch(error){res.status(500).json({error:'Could not record Moment view.'});}
 });
-app.get('/api/moments/:id/views',auth,async(req,res)=>{
+app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -6501,7 +6229,7 @@ app.get('/api/moments/:id/views',auth,async(req,res)=>{
   }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
 });
 setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC Moments cleanup failed:',error?.message||error)),5*60*1000);
-app.delete('/api/moments/:id',auth,async(req,res)=>{
+app.delete('/api/moments/:id',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url",[req.params.id,Number(viewer.id)]);
@@ -6512,182 +6240,16 @@ app.delete('/api/moments/:id',auth,async(req,res)=>{
   }catch(error){res.status(500).json({error:'Could not delete Moment.'});}
 });
 
-app.get('/api/close-friends',auth,async(req,res)=>{
-  await ensureCloseFriendsTable();
-  const u=current(req),accepted=acceptedWallFriendIds(u.id),selected=await closeFriendIds(u.id);
-  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
-  if(!accepted.length)return res.json({friends:[],selectedIds:selected.map(String),total:0,hasMore:false});
-  const page=accepted.slice(offset,offset+limit);
-  const {rows}=await pool.query('SELECT id,username,avatar,rank FROM users WHERE id=ANY($1::bigint[]) ORDER BY username',[page]);
-  res.json({friends:rows.map(friend=>({...friend,isCloseFriend:selected.includes(Number(friend.id))})),selectedIds:selected.map(String),total:accepted.length,hasMore:offset+rows.length<accepted.length});
-});
-app.put('/api/close-friends',auth,async(req,res)=>{
-  await ensureCloseFriendsTable();
-  const u=current(req),accepted=new Set(acceptedWallFriendIds(u.id));
-  const requested=Array.isArray(req.body?.friendIds)?[...new Set(req.body.friendIds.map(Number))]:[];
-  if(requested.some(id=>!Number.isSafeInteger(id)||!accepted.has(id)))return res.status(400).json({error:'Close Friends can include accepted friends only.'});
-  const client=await pool.connect();
-  try{
-    await client.query('BEGIN');
-    await client.query('DELETE FROM wall_close_friends WHERE owner_id=$1',[Number(u.id)]);
-    if(requested.length)await client.query('INSERT INTO wall_close_friends(owner_id,friend_id) SELECT $1,friend_id FROM unnest($2::bigint[]) AS selected(friend_id) ON CONFLICT DO NOTHING',[Number(u.id),requested]);
-    await client.query('COMMIT');
-  }catch(error){await client.query('ROLLBACK');throw error;}
-  finally{client.release();}
-  res.json({ok:true,friendIds:requested});
-});
-function acceptedWallFriendIds(userId){
-  return [...new Set((db.friends||[])
-    .filter(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&(String(f.a)===String(userId)||String(f.b)===String(userId)))
-    .map(f=>Number(String(f.a)===String(userId)?f.b:f.a))
-    .filter(id=>Number.isSafeInteger(id)&&id>0&&id!==Number(userId)))];
-}
-app.get('/api/wall',auth,featureAllowed('shadow_feed_access'),async(req,res)=>{
-  const u=current(req),userId=Number(u.id),friendIds=acceptedWallFriendIds(userId);
-  await ensureCloseFriendsTable();
-  const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
-  const where="WHERE w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))";
-  const count=await pool.query("SELECT COUNT(*)::int AS total"+wallFeedFrom+where,[userId,friendIds]);
-  const sql=wallFeedFields+"EXISTS(SELECT 1 FROM wall_post_saves s WHERE s.post_id=w.id AND s.user_id=$1) AS saved"+wallFeedFrom+where+wallFeedOrder.replace(/ LIMIT 100$/,"")+" LIMIT $3 OFFSET $4";
-  const {rows}=await pool.query(sql,[userId,friendIds,limit,offset]);
-  res.json({posts:rows,total:Number(count.rows[0]?.total||0),hasMore:offset+rows.length<Number(count.rows[0]?.total||0)});
-});
-app.get('/api/wall/saved',auth,async(req,res)=>{
-  const u=current(req),userId=Number(u.id),friendIds=acceptedWallFriendIds(userId);
-  await ensureCloseFriendsTable();
-  const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||10)),offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
-  const from=" FROM wall_post_saves s JOIN wall_posts w ON w.id=s.post_id LEFT JOIN users u ON u.id=w.user_id ";
-  const where="WHERE s.user_id=$1 AND w.status IN ('approved','pinned') AND (w.expires_at IS NULL OR w.expires_at>NOW()) AND (w.user_id=$1 OR (w.user_id=ANY($2::int[]) AND (COALESCE(w.audience,'friends')<>'close_friends' OR EXISTS(SELECT 1 FROM wall_close_friends cf WHERE cf.owner_id=w.user_id AND cf.friend_id=$1))))";
-  const count=await pool.query("SELECT COUNT(*)::int AS total"+from+where,[userId,friendIds]);
-  const sql=wallFeedFields+"true AS saved"+from+where+" ORDER BY s.created_at DESC LIMIT $3 OFFSET $4";
-  const {rows}=await pool.query(sql,[userId,friendIds,limit,offset]);
-  res.json({posts:rows,total:Number(count.rows[0]?.total||0),hasMore:offset+rows.length<Number(count.rows[0]?.total||0)});
-});
-app.post('/api/wall/:id/save',auth,async(req,res)=>{
-  const userId=Number(current(req).id),postId=Number(req.params.id);
-  if(!Number.isSafeInteger(postId)||postId<1)return res.status(400).json({error:'Invalid post id.'});
-  const post=await pool.query('SELECT 1 FROM wall_posts WHERE id=$1 AND status IN (\'approved\',\'pinned\') AND (expires_at IS NULL OR expires_at>NOW())',[postId]);
-  if(!post.rowCount)return res.status(404).json({error:'Post not found or expired.'});
-  if(!await canViewWallPost(postId,userId))return res.status(404).json({error:'Post not found.'});
-  const existing=await pool.query('SELECT 1 FROM wall_post_saves WHERE post_id=$1 AND user_id=$2',[postId,userId]);
-  if(existing.rowCount)await pool.query('DELETE FROM wall_post_saves WHERE post_id=$1 AND user_id=$2',[postId,userId]);
-  else await pool.query('INSERT INTO wall_post_saves(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[postId,userId]);
-  res.json({ok:true,saved:!existing.rowCount});
-});
-app.post('/api/wall/:id/feature',auth,async(req,res)=>{
-  const u=current(req),rank=rankSystem.normalize(u.rank);
-  if(!hasFeature(u,'pin_news')&&!['OWNER','DEVELOPER'].includes(rank))return res.status(403).json({error:'Only authorized staff can feature community posts.'});
-  const postId=Number(req.params.id),featured=req.body?.featured===true;
-  if(!Number.isSafeInteger(postId)||postId<1)return res.status(400).json({error:'Invalid post id.'});
-  if(!await canViewWallPost(postId,u.id))return res.status(404).json({error:'Post not found.'});
-  const result=await pool.query('UPDATE wall_posts SET featured=$2 WHERE id=$1 RETURNING id,featured',[postId,featured]);
-  if(!result.rowCount)return res.status(404).json({error:'Post not found.'});
-  log(u,'WALL_POST_FEATURE',String(postId),{featured});
-  res.json({ok:true,featured});
-});
-app.post('/api/wall/:id/reaction',auth,async(req,res)=>{
-  const emoji=String(req.body?.emoji||'👍'),allowed=['👍','❤️','😂','😮','🔥','👏'];
-  if(!allowed.includes(emoji))return res.status(400).json({error:'Unsupported reaction.'});
-  const uid=Number(current(req).id),pid=Number(req.params.id);
-  if(!await canViewWallPost(pid,uid))return res.status(404).json({error:'Wall post not found.'});
-  const post=await pool.query('SELECT id FROM wall_posts WHERE id=$1',[pid]);
-  if(!post.rowCount)return res.status(404).json({error:'Wall post not found.'});
-  const existing=await pool.query('SELECT 1 FROM wall_post_reactions WHERE post_id=$1 AND user_id=$2 AND emoji=$3',[pid,uid,emoji]);
-  if(existing.rowCount)await pool.query('DELETE FROM wall_post_reactions WHERE post_id=$1 AND user_id=$2 AND emoji=$3',[pid,uid,emoji]);
-  else await pool.query('INSERT INTO wall_post_reactions(post_id,user_id,emoji) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[pid,uid,emoji]);
-  res.json({ok:true,reacted:!existing.rowCount});
-});
-async function wallPostHandler(req,res){
-  const u=current(req), grants=canonicalRankGrantList(db.settings?.feature_grants?.wall_post||["OWNER","ADMIN"]), rank=rankSystem.normalize(u.rank);
-  if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
-  if(rankSystem.normalize(u.rank)!=="DEVELOPER" && u.username!==DEFAULT_OWNER&&!grants.map(x=>rankSystem.normalize(x)).includes(rank))return res.status(403).json({error:"Your rank cannot create wall posts."});
-  const content=cleanText(req.body.content||"").trim().slice(0,5000), media=req.file;
-  const audience=String(req.body.audience||'friends')==='close_friends'?'close_friends':'friends';
-  await ensureCloseFriendsTable();
-  if(audience==='close_friends'&&!(await closeFriendIds(u.id)).length)return res.status(400).json({error:'Add at least one person to Close Friends before publishing to that audience.'});
-  if(media&&!/^(image\/(png|jpe?g|gif|webp|avif)|video\/)/i.test(media.mimetype)){await discardUploadedMedia(media);return res.status(400).json({error:"Only image or video files are allowed."});}
-  if(!content&&!media)return res.status(400).json({error:"Post cannot be empty."});
-  const mediaUrl=media?`/uploads/${media.filename}`:null;
-  const expiresInHours=Number(req.body.expiresInHours??0),allowedExpiries=[0,1,6,24,72,168];
-  if(!allowedExpiries.includes(expiresInHours))return res.status(400).json({error:"Choose a supported post duration."});
-  const expiresAt=expiresInHours?new Date(Date.now()+expiresInHours*3600000):null;
-  const {rows}=await pool.query(`INSERT INTO wall_posts(user_id,content,media_url,expires_at,audience) VALUES($1,$2,$3,$4,$5) RETURNING *`,[Number(u.id),content,mediaUrl,expiresAt,audience]);
-  res.json({post:{...rows[0],username:u.username,avatar:u.avatar||"",rank:u.rank}});
-}
-app.post('/api/wall/post',auth,upload.single('file'),wallPostHandler);
-app.post('/api/wall',auth,upload.single('file'),wallPostHandler);
-app.post('/api/wall/:id/like',auth,async(req,res)=>{
-  if(!await canViewWallPost(req.params.id,current(req).id))return res.status(404).json({error:'Post not found.'});
-  const r=await pool.query(`UPDATE wall_posts SET likes=likes+1 WHERE id=$1 RETURNING likes`,[req.params.id]);
-  if(!r.rowCount) return res.status(404).json({error:"Post not found"});
-  res.json({likes:r.rows[0].likes});
-});
-app.get('/api/wall/:id/comments',auth,async(req,res)=>{
-  if(!await canViewWallPost(req.params.id,current(req).id))return res.status(404).json({error:'Post not found.'});
-  const {rows}=await pool.query(`SELECT c.*,u.username,u.avatar,u.rank FROM wall_comments c LEFT JOIN users u ON u.id=c.user_id WHERE c.post_id=$1 ORDER BY c.created_at ASC`,[req.params.id]);
-  res.json({comments:rows});
-});
-app.post('/api/wall/:id/comments',auth,async(req,res)=>{
-  const text=cleanText(req.body.content||"").trim().slice(0,1000);
-  if(!text) return res.status(400).json({error:"Comment cannot be empty."});
-  const u=current(req);
-  if(!await canViewWallPost(req.params.id,u.id))return res.status(404).json({error:'Post not found.'});
-  const {rows}=await pool.query(`INSERT INTO wall_comments(post_id,user_id,content) VALUES($1,$2,$3) RETURNING *`,[req.params.id,Number(u.id),text]);
-  res.json({comment:{...rows[0],username:u.username,avatar:u.avatar||"",rank:u.rank}});
-});
-app.delete('/api/wall/:id/comments/:commentId',auth,async(req,res)=>{
-  const u=current(req),postId=String(req.params.id),commentId=String(req.params.commentId);
-  const {rows}=await pool.query(
-    `SELECT c.id,c.user_id,c.content,w.user_id AS post_user_id
-     FROM wall_comments c JOIN wall_posts w ON w.id=c.post_id
-     WHERE c.id=$1 AND c.post_id=$2 LIMIT 1`,
-    [commentId,postId]
-  );
-  if(!rows.length)return res.status(404).json({error:"Comment not found."});
-  const comment=rows[0];
-  if(!await canViewWallPost(postId,u.id))return res.status(404).json({error:'Post not found.'});
-  const isCommentAuthor=Number(comment.user_id)===Number(u.id);
-  const isPostAuthor=Number(comment.post_user_id)===Number(u.id);
-  if(!isCommentAuthor&&!isPostAuthor)return res.status(403).json({error:"Only the comment author or post author can delete this comment."});
-  await pool.query('DELETE FROM wall_comments WHERE id=$1 AND post_id=$2',[commentId,postId]);
-  log(u,'WALL_COMMENT_DELETE',comment.id,{contentType:'wall_comment',postId:String(postId),commentId:String(comment.id),commentAuthorId:comment.user_id,postAuthorId:comment.post_user_id,content:String(comment.content||''),reason:'WALL_COMMENT_DELETE'});
-  res.json({ok:true});
-});
-app.delete('/api/wall/:id',auth,async(req,res)=>{
-  const u=current(req),postId=req.params.id;
-  const {rows}=await pool.query('SELECT id,user_id,content,media_url FROM wall_posts WHERE id=$1',[postId]);
-  if(!rows.length)return res.status(404).json({error:'Wall post not found.'});
-  const post=rows[0],isAuthor=Number(post.user_id)===Number(u.id),canModerate=hasFeature(u,'delete_news');
-  if(!isAuthor&&!canModerate)return res.status(403).json({error:'You can delete only your own wall posts.'});
-  await pool.query('DELETE FROM wall_comments WHERE post_id=$1',[postId]);
-  await pool.query('DELETE FROM wall_post_reactions WHERE post_id=$1',[postId]);
-  await pool.query('DELETE FROM wall_posts WHERE id=$1',[postId]);
-  log(u,'WALL_POST_DELETE',post.id,{contentType:'wall_post',postId:String(post.id),authorId:post.user_id,content:String(post.content||''),mediaUrl:post.media_url||'',mediaType:post.media_url?(new RegExp('\\.(mp4|webm|mov)(?:[?#]|$)','i').test(String(post.media_url))?'video':new RegExp('\\.(mp3|wav|ogg|m4a)(?:[?#]|$)','i').test(String(post.media_url))?'audio':'image'):'',reason:'WALL_POST_DELETE'});
-  res.json({ok:true});
-});
-app.post('/api/wall/:id/report',auth,async(req,res)=>{
-  if(!await canViewWallPost(req.params.id,current(req).id))return res.status(404).json({error:'Post not found.'});
-  await pool.query(`INSERT INTO history(user_id,action,details) VALUES($1,'wall_report',$2::jsonb)`,[Number(current(req).id),JSON.stringify({postId:req.params.id,reason:cleanText(req.body.reason||"Reported wall post")})]);
-  res.json({ok:true});
-});
-app.post('/api/wall/:id/pin',ownerOnly,async(req,res)=>{
-  if(!await canViewWallPost(req.params.id,current(req).id))return res.status(404).json({error:'Post not found.'});
-  await pool.query(`UPDATE wall_posts SET status=CASE WHEN id=$1 THEN 'pinned' ELSE 'approved' END`,[req.params.id]);
-  res.json({ok:true});
-});
-
 // History / clear-history permissions.
 app.get('/api/history',auth,async(req,res)=>{
   const u=current(req), {rows}=await pool.query(
     `SELECT * FROM history WHERE user_id=$1 AND (is_cleared=false OR $2=true) ORDER BY created_at DESC LIMIT 500`,
     [Number(u.id),(String(u.rank).toUpperCase()==='DEVELOPER'||u.username===DEFAULT_OWNER)]);
-  const direct=(u.username===DEFAULT_OWNER||String(u.rank).toUpperCase()==='DEVELOPER')?null:userFeatureGrant(u,'can_clear_history');
-  res.json({history:rows,clearAllowed:direct!==null?direct:(String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER || (db.settings.clear_history_allowed_ranks||[]).map(String).map(x=>x.toUpperCase()).includes(String(u.rank).toUpperCase()))});
+  res.json({history:rows,clearAllowed:featureGrantAllowed(u,"clear_history_button")});
 });
 app.post('/api/history/clear',auth,async(req,res)=>{
-  const u=current(req), allowed=db.settings.clear_history_allowed_ranks||["OWNER","ADMIN"];
-  const direct=(u.username===DEFAULT_OWNER||String(u.rank).toUpperCase()==='DEVELOPER')?null:userFeatureGrant(u,'can_clear_history');
-  if(direct===false||!(direct===true||String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER || allowed.map(String).map(x=>x.toUpperCase()).includes(String(u.rank).toUpperCase()))) return res.status(403).json({error:"You cannot clear history."});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"clear_history_button"))return res.status(403).json({error:"You cannot clear history."});
   if(String(u.rank).toUpperCase()==='DEVELOPER' || u.username===DEFAULT_OWNER) await pool.query(`UPDATE history SET is_cleared=true`);
   else await pool.query(`UPDATE history SET is_cleared=true WHERE user_id=$1`,[Number(u.id)]);
   res.json({ok:true});
@@ -6716,13 +6278,13 @@ const PROFILE_BORDER_CATALOG=[
 app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_profile_borders")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Profile border management has not been granted to your rank or target access is restricted."});
  res.json({catalog:PROFILE_BORDER_CATALOG,equipped:target.profile_data?.profileBorderId||target.profileBorderId||'default',frameEquipped:target.profile_data?.profileFrameId||target.profileFrameId||'default'});
 });
 app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),borderId=String(req.body?.borderId||'default'),effectSlot=req.body?.effectSlot==='frame'?'frame':'ring';
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!hasRank(actor,'ELITE')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Elite rank or higher and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_profile_borders")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Profile border management has not been granted to your rank or target access is restricted."});
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:'Invalid border.'});
  try{
   await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify(effectSlot==='frame'?{profileFrameId:borderId}:{profileBorderId:borderId}),Number(target.id)]);
@@ -6734,7 +6296,7 @@ app.post('/api/staff/user/:id/profile-borders',auth,async(req,res)=>{
 app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id);
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_name_stickers")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Name sticker management has not been granted to your rank or target access is restricted."});
  const q=await pool.query('SELECT sticker_id FROM name_sticker_ownership WHERE user_id=$1',[Number(target.id)]);
  const equipped=await pool.query('SELECT equipped_name_sticker FROM users WHERE id=$1',[Number(target.id)]);
  res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:q.rows.map(x=>x.sticker_id),equipped:equipped.rows[0]?.equipped_name_sticker||''});
@@ -6742,7 +6304,7 @@ app.get('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
 app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
  const actor=current(req),target=findUser(req.params.id),stickerId=String(req.body?.stickerId||'');
  if(!target)return res.status(404).json({error:'User not found.'});
- if(!(hasRank(actor,'SUPER_ADMIN')||hasRank(actor,'DEVELOPER'))||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Super Admin or Developer rank and access to this lower-ranked user are required.'});
+  if(!featureGrantAllowed(actor,"manage_name_stickers")||!canAccessStaffTarget(actor,target))return res.status(403).json({error:"Name sticker management has not been granted to your rank or target access is restricted."});
  if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
  try{
   // Staff override: may equip any catalog sticker for an eligible lower-ranked account.
@@ -6751,10 +6313,11 @@ app.post('/api/staff/user/:id/name-stickers',auth,async(req,res)=>{
   io.emit('presence');res.json({ok:true,equipped:target.equippedNameSticker});
  }catch(err){console.error('Staff name sticker update failed:',err);res.status(500).json({error:'Could not update animated sticker.'});}
 });
-app.get('/api/profile-borders',auth,async(req,res)=>{
+app.get('/api/profile-borders',auth,featureAllowed('profile_frames'),async(req,res)=>{
  const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profile_data?.profileBorderId||u.profileBorderId||"default",frameEquipped:u.profile_data?.profileFrameId||u.profileFrameId||"default",gold:Number(u.gold||0)});
 });
 app.post('/api/profile-borders/purchase',auth,featureAllowed('profile_frames'),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Profile frame purchases have not been granted to your rank.'});
  const u=current(req),borderId=String(req.body.borderId||""),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  const item=PROFILE_BORDER_CATALOG.find(x=>x.id===borderId&&x.id!=="default");
  if(!item)return res.status(400).json({error:"Invalid border."});
@@ -6777,6 +6340,7 @@ app.post('/api/profile-borders/purchase',auth,featureAllowed('profile_frames'),a
  finally{client.release();}
 });
 app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_equip'))return res.status(403).json({error:'Equipping profile frames has not been granted to your rank.'});
  const u=current(req),borderId=String(req.body.borderId||"default"),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:"Invalid border."});
  const client=await pool.connect();
@@ -6794,7 +6358,7 @@ app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),asyn
  finally{client.release();}
 });
 
-app.get('/api/economy/catalog',auth,async(req,res)=>{
+app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue'),async(req,res)=>{
   const u=current(req), userId=Number(u.id);
   const [items,inventory,ledger]=await Promise.all([
     pool.query(`SELECT id,name,description,category,icon,price FROM cosmetic_items WHERE enabled=true ORDER BY category,price,name`),
@@ -6806,7 +6370,7 @@ app.get('/api/economy/catalog',auth,async(req,res)=>{
   ]);
   res.json({gold:Number(u.gold||0),items:items.rows,inventory:inventory.rows,transactions:ledger.rows});
 });
-app.post('/api/economy/purchase',auth,async(req,res)=>{
+app.post('/api/economy/purchase',auth,featureAllowed('gold_purchase'),async(req,res)=>{
   const u=current(req), userId=Number(u.id), itemId=String(req.body.itemId||'').trim().slice(0,80);
   const client=await pool.connect();
   try{
@@ -6829,7 +6393,7 @@ app.post('/api/economy/purchase',auth,async(req,res)=>{
   }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Gold cosmetic purchase failed:',err);res.status(500).json({error:'Could not complete the purchase. Your Gold was not charged.'});}
   finally{client.release();}
 });
-app.post('/api/economy/equip',auth,async(req,res)=>{
+app.post('/api/economy/equip',auth,featureAllowed('gold_equip'),async(req,res)=>{
   const u=current(req), userId=Number(u.id), itemId=String(req.body.itemId||'').trim().slice(0,80);
   const client=await pool.connect();
   try{
@@ -6847,7 +6411,7 @@ app.post('/api/economy/equip',auth,async(req,res)=>{
   }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Cosmetic equip failed:',err);res.status(500).json({error:'Could not equip this cosmetic.'});}
   finally{client.release();}
 });
-app.get('/api/economy/history',auth,async(req,res)=>{
+app.get('/api/economy/history',auth,featureAllowed('gold_transaction_history'),async(req,res)=>{
   const q=await pool.query(`SELECT id,entry_type AS type,amount,balance_after AS "balanceAfter",item_id AS "itemId",description,created_at AS time
     FROM gold_ledger WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100`,[Number(current(req).id)]);
   res.json({transactions:q.rows});
@@ -6880,6 +6444,7 @@ app.get("/api/sticker-packs/shop",auth,featureAllowed("emojis_stickers"),async(r
  res.json({packs:MC_STICKER_PACKS.map(pack=>({...pack,owned:ownedMap.has(pack.id),purchasedAt:ownedMap.get(pack.id)||null})),diamonds:Number(actor.diamonds||0)});
 });
 app.post("/api/sticker-packs/shop/purchase",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),"gold_purchase"))return res.status(403).json({error:"Sticker pack purchases have not been granted to your rank."});
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
  if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
@@ -6909,6 +6474,7 @@ app.get('/api/name-stickers',auth,featureAllowed('animated_name_stickers'),async
   res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:ownedQ.rows.map(x=>x.sticker_id),equipped:q.rows[0]?.equipped_name_sticker||'',diamonds:Number(u.diamonds||0)});
 });
 app.post('/api/name-stickers/buy',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Purchasing name stickers has not been granted to your rank.'});
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const cost=10,client=await pool.connect();let balance;
@@ -6927,6 +6493,7 @@ app.post('/api/name-stickers/buy',auth,featureAllowed('animated_name_stickers'),
   actor.diamonds=balance;io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,diamonds:balance,gold:actor.gold});res.json({ok:true,diamonds:balance,stickerId});
 });
 app.post('/api/name-stickers/equip',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_equip'))return res.status(403).json({error:'Equipping name stickers has not been granted to your rank.'});
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const client=await pool.connect();
@@ -6938,7 +6505,7 @@ app.post('/api/name-stickers/equip',auth,featureAllowed('animated_name_stickers'
     await client.query('COMMIT');actor.equippedNameSticker=stickerId||'';io.emit('presence');res.json({ok:true,equipped:updated.rows[0].equipped_name_sticker||''});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Name sticker equip failed:',e);res.status(500).json({error:'Could not equip sticker. Please try again.'});}finally{client.release();}
 });
-app.get('/api/shop',auth,async(req,res)=>{
+app.get('/api/shop',auth,featureAllowed('vip_access'),async(req,res)=>{
   res.json({
     premium:{price:6,lifetime:true},
     verified:[
@@ -6956,7 +6523,8 @@ app.get('/api/shop',auth,async(req,res)=>{
     user:safeUser(current(req))
   });
 });
-app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
+app.post('/api/shop/premium/buy-diamonds',auth,featureAllowed('vip_access'),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Premium purchases have not been granted to your rank.'});
   const actor=current(req),blockedRanks=['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
   if(blockedRanks.includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
   const cost=50000,client=await pool.connect();let updated;
@@ -6984,26 +6552,28 @@ app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
 });
 app.post('/api/shop/premium/request',auth,async(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"premium_requests"))return res.status(403).json({error:"Premium requests have not been granted to your rank."});
   if(['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(u.rank))) return res.status(403).json({error:'Only ranks below Premium may request Premium.'});
   await pool.query(`INSERT INTO premium_requests(user_id,status) VALUES($1,'pending')`,[Number(u.id)]);
   const owners=await pool.query(`SELECT id FROM users WHERE LOWER(rank) IN ('owner','developer')`); for(const x of owners.rows)notify(x.id,'staff','Premium requested',`${u.username} requested Premium.`);
   res.json({ok:true,message:'Premium request sent to owner.'});
 });
-app.get('/api/owner/premium-requests',ownerOnly,async(req,res)=>{const {rows}=await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`);res.json({requests:rows});});
-app.post('/api/owner/premium-requests/:id/grant',ownerOnly,async(req,res)=>{
+app.get('/api/owner/premium-requests',auth,featureAllowed('premium_granting'),async(req,res)=>{const {rows}=await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`);res.json({requests:rows});});
+app.post('/api/owner/premium-requests/:id/grant',auth,featureAllowed('grant_premium'),async(req,res)=>{
   const q=await pool.query(`SELECT user_id FROM premium_requests WHERE id=$1 AND status='pending'`,[req.params.id]); if(!q.rowCount)return res.status(404).json({error:'Request not found'});
   const userId=Number(q.rows[0].user_id); await pool.query(`UPDATE users SET rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`UPDATE premium_requests SET status='granted' WHERE user_id=$1 AND status='pending'`,[userId]);
   const u=db.users.find(x=>Number(x.id)===userId); if(u){u.rank='PREMIUM';u.isPremium=true;u.is_premium=true;u.vipExpiresAt=null;} save(); res.json({ok:true,requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post('/api/premium/grant',ownerOnly,async(req,res)=>{
+app.post('/api/premium/grant',auth,featureAllowed('grant_premium'),async(req,res)=>{
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='PREMIUM';v.isPremium=true;v.is_premium=true;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='Premium',is_premium=true,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`UPDATE premium_requests SET status='granted' WHERE user_id=$1 AND status='pending'`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post('/api/premium/cancel',ownerOnly,async(req,res)=>{
+app.post('/api/premium/cancel',auth,featureAllowed('grant_premium'),async(req,res)=>{
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='MEMBER';v.isPremium=false;v.is_premium=false;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='member',is_premium=false,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`DELETE FROM premium_requests WHERE user_id=$1`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
+app.post(['/api/shop/verified','/api/shop/vip'],auth,featureAllowed('vip_access'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Verified rank purchases have not been granted to your rank.'});
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
@@ -7043,18 +6613,18 @@ app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
 });
 
 app.get('/api/bots',auth,async(req,res)=>{const rows=(await pool.query(`SELECT * FROM bots ORDER BY id`)).rows;res.json({bots:rows});});
-app.post('/api/bots',ownerOnly,async(req,res)=>{const name=cleanText(req.body.name).trim().slice(0,40);if(!name)return res.status(400).json({error:'Bot name required.'});try{const q=await pool.query(`INSERT INTO bots(name,avatar,auto_reply,is_active) VALUES($1,$2,$3,$4) RETURNING *`,[name,req.body.avatar||'',req.body.auto_reply||'',req.body.is_active!==false]);res.status(201).json({bot:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Bot already exists.'});res.status(500).json({error:'Could not create bot.'});}});
-app.put('/api/bots/:id',ownerOnly,async(req,res)=>{const q=await pool.query(`UPDATE bots SET name=COALESCE($1,name),avatar=COALESCE($2,avatar),auto_reply=COALESCE($3,auto_reply),is_active=COALESCE($4,is_active) WHERE id=$5 RETURNING *`,[req.body.name,req.body.avatar,req.body.auto_reply,req.body.is_active,req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
-app.delete('/api/bots/:id',ownerOnly,async(req,res)=>{const q=await pool.query(`DELETE FROM bots WHERE id=$1 RETURNING id`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({ok:true});});
-app.post('/api/bots/:id/toggle',ownerOnly,async(req,res)=>{const q=await pool.query(`UPDATE bots SET is_active=NOT is_active WHERE id=$1 RETURNING *`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
+app.post('/api/bots',auth,featureAllowed('manage_community_features'),async(req,res)=>{const name=cleanText(req.body.name).trim().slice(0,40);if(!name)return res.status(400).json({error:'Bot name required.'});try{const q=await pool.query(`INSERT INTO bots(name,avatar,auto_reply,is_active) VALUES($1,$2,$3,$4) RETURNING *`,[name,req.body.avatar||'',req.body.auto_reply||'',req.body.is_active!==false]);res.status(201).json({bot:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Bot already exists.'});res.status(500).json({error:'Could not create bot.'});}});
+app.put('/api/bots/:id',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`UPDATE bots SET name=COALESCE($1,name),avatar=COALESCE($2,avatar),auto_reply=COALESCE($3,auto_reply),is_active=COALESCE($4,is_active) WHERE id=$5 RETURNING *`,[req.body.name,req.body.avatar,req.body.auto_reply,req.body.is_active,req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
+app.delete('/api/bots/:id',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`DELETE FROM bots WHERE id=$1 RETURNING id`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({ok:true});});
+app.post('/api/bots/:id/toggle',auth,featureAllowed('manage_community_features'),async(req,res)=>{const q=await pool.query(`UPDATE bots SET is_active=NOT is_active WHERE id=$1 RETURNING *`,[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Bot not found'});res.json({bot:q.rows[0]});});
 
 app.get('/api/community-rules',auth,(req,res)=>{
   const rules=Array.isArray(db.settings?.community_rules)?db.settings.community_rules:[];
   res.json({rules:rules.map((r,i)=>({id:String(r.id||i+1),number:i+1,text:String(r.text||''),updatedAt:r.updatedAt||null,updatedBy:r.updatedBy||''})).filter(r=>r.text.trim())});
 });
-app.put('/api/owner/community-rules',auth,async(req,res)=>{
+app.put('/api/owner/community-rules',auth,featureAllowed('edit_site_rules'),async(req,res)=>{
   const editor=current(req);
-  if(!editor || !["GUARDIAN","ELITE","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(editor.rank)))return res.status(403).json({error:'Community rules editing requires Elite rank or higher.'});
+  if(!featureGrantAllowed(editor,'edit_site_rules'))return res.status(403).json({error:'Community rules editing has not been granted to your rank.'});
   const input=Array.isArray(req.body?.rules)?req.body.rules:[];
   if(input.length>100)return res.status(400).json({error:'You can publish up to 100 rules.'});
   const rules=[];
@@ -7069,7 +6639,7 @@ app.put('/api/owner/community-rules',auth,async(req,res)=>{
   res.json({ok:true,rules:rules.map((r,i)=>({...r,number:i+1}))});
 });
 
-app.get("/api/owner/users",ownerOnly,async(req,res)=>{
+app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   const q=String(req.query.q||"").trim().slice(0,100);
   const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30));
   const offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
@@ -7119,7 +6689,8 @@ app.get("/api/owner/users",ownerOnly,async(req,res)=>{
 });
 app.get(
   "/api/owner/overview",
-  ownerOnly,
+  auth,
+  featureAllowed("manage_owner_space"),
   (req,res)=>
     res.json({
       rooms:
@@ -7133,9 +6704,6 @@ app.get(
       settings:
         db.settings,
 
-      featurePermissions:db.featurePermissions,
-      featureControls:FEATURE_CONTROLS,
-
       privateMessages:
         db.privateMessages,
 
@@ -7146,117 +6714,13 @@ app.get(
 );
 
 
-const COMMAND_SETTING_DEFS=[
-  {key:"clear",label:"/clear",description:"Clear all messages from the current room.",defaultRank:"ADMIN"}
-];
-function commandSettings(){
-  const saved=db.settings?.command_ranks||{},allowed=new Set(ranks),settings={};
-  for(const command of COMMAND_SETTING_DEFS){const candidate=String(saved[command.key]||command.defaultRank).toUpperCase();settings[command.key]=allowed.has(candidate)?candidate:command.defaultRank;}
-  return settings;
-}
-function commandAllowed(u,key){
-  if(!u)return false;
-  if(rankSystem.normalize(u.rank)==="DEVELOPER")return true;
-  const minimum=commandSettings()[key];
-  return !!minimum&&hasRank(u,minimum);
-}
-app.get("/api/owner/command-settings",ownerOnly,(req,res)=>res.json({settings:commandSettings(),commands:COMMAND_SETTING_DEFS}));
-app.patch("/api/owner/command-settings",ownerOnly,async(req,res)=>{
-  const incoming=req.body?.settings;
-  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide command rank settings."});
-  const allowed=new Set(ranks),definitions=new Set(COMMAND_SETTING_DEFS.map(x=>x.key)),next={...commandSettings()};
-  for(const [key,value] of Object.entries(incoming)){const rank=String(value||"").toUpperCase();if(!definitions.has(key)||!allowed.has(rank))return res.status(400).json({error:"Unknown command or invalid rank."});next[key]=rank;}
-  await pool.query("INSERT INTO settings(key,value) VALUES('command_ranks',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
-  db.settings.command_ranks=next;save();res.json({ok:true,settings:next});
-});
-
-
-const GUIDE_RANKS = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-function normalizeGuideContent(value){
-  const all=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
-  const out={};
-  for(const rank of GUIDE_RANKS){
-    const legacyKeys={EMERALD:["ROYAL"],MOD:["MODERATOR"],SUPER_ADMIN:["SUPERADMIN"],ELITE:["COMMISSOR","CHIEF_COMMISSOR"],GUARDIAN:["INSTRUCTOR"],VIP:["SVIP","SUPER_VIP"]};
-    const entries=[...(Array.isArray(all[rank])?all[rank]:[]),...(legacyKeys[rank]||[]).flatMap(key=>Array.isArray(all[key])?all[key]:[])];
-    out[rank]=entries.slice(0,100).map((item,i)=>({
-      id:String(item?.id||("guide-"+Date.now()+"-"+i)),
-      title:cleanText(item?.title||"").trim().slice(0,100),
-      content:String(item?.content||"").trim().slice(0,12000)
-    })).filter(item=>item.title&&item.content);
-  }
-  return out;
-}
-function guideContentStore(){
-  db.settings ||= {};
-  db.settings.guide_content=normalizeGuideContent(db.settings.guide_content);
-  return db.settings.guide_content;
-}
-app.get("/api/guide",auth,(req,res)=>{
-  const u=current(req);if(!u)return res.status(401).json({error:"Please log in."});
-  const rank=rankSystem.normalize(u.rank);
-  res.json({rank,guides:guideContentStore()[rank]||[]});
-});
-app.get("/api/owner/guide/:rank",auth,coownerOrAbove,(req,res)=>{
-  const rank=rankSystem.normalize(req.params.rank);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  res.json({rank,guides:guideContentStore()[rank]||[]});
-});
-app.post("/api/owner/guide",auth,coownerOrAbove,async(req,res)=>{
-  const rank=rankSystem.normalize(req.body.rank),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
-  const store=guideContentStore();if(store[rank].length>=100)return res.status(400).json({error:"This rank already has the maximum of 100 guide entries."});
-  store[rank].push({id:"guide-"+Date.now()+"-"+crypto.randomBytes(4).toString("hex"),title,content});
-  save();res.status(201).json({ok:true,rank,guides:store[rank]});
-});
-app.put("/api/owner/guide/:rank/:id",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase(),id=String(req.params.id||""),title=cleanText(req.body.title||"").trim().slice(0,100),content=String(req.body.content||"").trim().slice(0,12000);
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  if(!title||!content)return res.status(400).json({error:"Guide title and content are required."});
-  const store=guideContentStore(),item=store[rank].find(g=>g.id===id);if(!item)return res.status(404).json({error:"Guide entry not found."});
-  item.title=title;item.content=content;save();res.json({ok:true,rank,guides:store[rank]});
-});
-app.delete("/api/owner/guide/:rank/:id",auth,coownerOrAbove,(req,res)=>{
-  const rank=String(req.params.rank||"").toUpperCase(),id=String(req.params.id||"");
-  if(!GUIDE_RANKS.includes(rank))return res.status(400).json({error:"Choose a valid rank."});
-  const store=guideContentStore(),before=store[rank].length;store[rank]=store[rank].filter(g=>g.id!==id);
-  if(store[rank].length===before)return res.status(404).json({error:"Guide entry not found."});
-  save();res.json({ok:true,rank,guides:store[rank]});
-});
-
-app.get("/api/owner/command-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({commands:{...Object.fromEntries(Object.entries(REQUESTED_COMMAND_RANKS).map(([key,ranks])=>[key,{name:db.settings?.command_management?.[key]?.name||key,ranks:db.settings?.command_management?.[key]?.ranks||ranks}])),...(db.settings?.command_management||{})}});});
-app.get("/api/owner/mode-management",auth,ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({modes:{...REQUESTED_MODE_RANKS,...(db.settings?.mode_management||{})}});});
-app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
+app.patch("/api/owner/settings",auth,featureAllowed("manage_settings"),async(req,res)=>{
   if(req.body.commandManagement!==undefined){
-    const incoming=req.body.commandManagement, commands={...(db.settings.command_management||{})}, allowed=["rose","bread","brain","welcome","ship","bank","steal","roast","aura","anonymous","abrakadabra","clear"], valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+    const incoming=req.body.commandManagement,commands={...(db.settings.command_management||{})};
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid command settings."});
     const seen=new Set();
-    for(const key of allowed){const item=incoming[key]||commands[key]||{},name=String(item.name||key).toLowerCase().replaceAll("/","").trim(),allowedRanks=Array.isArray(item.ranks)?item.ranks.map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):valid.slice();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name,ranks:[...new Set(allowedRanks)]};}
+    for(const key of COMMAND_KEYS){const name=String(incoming[key]?.name||commands[key]?.name||key).toLowerCase().replaceAll("/","").trim();if(!/^[a-z0-9]{2,24}$/.test(name))return res.status(400).json({error:"Command names must be 2–24 letters or numbers."});if(seen.has(name))return res.status(400).json({error:"Command names must be unique."});seen.add(name);commands[key]={name};}
     db.settings.command_management=commands;
-  }
-  if(req.body.modeManagement!==undefined){
-    const incoming=req.body.modeManagement,valid=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-    if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid mode settings."});
-    const next={...(db.settings.mode_management||{})};for(const key of ["ghost","dead","invisible"]){const list=Array.isArray(incoming[key])?incoming[key].map(x=>rankSystem.normalize(x)).filter(x=>valid.includes(x)):[];next[key]=[...new Set(list)];}db.settings.mode_management=next;
-  }
-
-  if(req.body.systemModeration!==undefined){
-    const incoming=req.body.systemModeration;
-    const keys=["multi_account","ban_evasion","spam_flood","vpn_proxy"];
-    const actions=new Set(["WARN","MUTE","KICK","BAN"]);
-    if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid System Moderation settings."});
-    const next={...(db.settings.system_moderation||{})};
-    for(const key of keys){
-      const rule=incoming[key];
-      if(!rule||typeof rule!=="object"||!actions.has(String(rule.action||"").toUpperCase()))return res.status(400).json({error:"Each System Moderation rule needs a valid action."});
-      const action=String(rule.action).toUpperCase();
-      const needsDuration=action==="MUTE"||action==="KICK";
-      const duration=needsDuration?Number(rule.durationMinutes):0;
-      const reason=cleanText(rule.reason||"").slice(0,240);
-      if((needsDuration&&(!Number.isFinite(duration)||duration<1||duration>10080))||!reason)return res.status(400).json({error:needsDuration?"Enter a duration from 1 to 10080 minutes and a reason.":"Enter a reason for every System Moderation rule."});
-      next[key]={enabled:rule.enabled===true,action,durationMinutes:needsDuration?Math.floor(duration):0,reason};
-    }
-    db.settings.system_moderation=next;
   }
 
   if(req.body.auditLogVisibility!==undefined){
@@ -7285,8 +6749,6 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
   if(req.body.goldPerMinute!==undefined) db.settings.goldPerMinute=Math.max(0,Number(req.body.goldPerMinute));
   if(req.body.linkFilter!==undefined) db.settings.linkFilter=!!req.body.linkFilter;
   if(req.body.filterMuteMinRank!==undefined && ranks.includes(String(req.body.filterMuteMinRank))) db.settings.filterMuteMinRank=String(req.body.filterMuteMinRank);
-  if(req.body.wall_allowed_ranks!==undefined) db.settings.wall_allowed_ranks=normalizeAllowedRanks(req.body.wall_allowed_ranks,["OWNER","ADMIN"]);
-  if(req.body.clear_history_allowed_ranks!==undefined) db.settings.clear_history_allowed_ranks=normalizeAllowedRanks(req.body.clear_history_allowed_ranks,["OWNER","ADMIN"]);
   if(req.body.filterMuteDurationMinutes!==undefined){db.settings.filterMuteDurationMinutes=Math.min(10080,Math.max(1,Number(req.body.filterMuteDurationMinutes)||5));db.settings.filter_mute_duration=db.settings.filterMuteDurationMinutes;}
   await pool.query(`INSERT INTO settings(key,value) VALUES
     ('gold_per_message',$1::jsonb),('xp_per_message',$2::jsonb),('daily_xp_limit',$3::jsonb),('filter_affected_ranks',$4::jsonb),('filter_mute_duration',$5::jsonb)
@@ -7294,7 +6756,7 @@ app.patch("/api/owner/settings",ownerOnly,async(req,res)=>{
     [JSON.stringify(Number(db.settings.gold_per_message||0)),JSON.stringify(Number(db.settings.xp_per_message||5)),JSON.stringify(Number(db.settings.daily_xp_limit||500)),JSON.stringify(db.settings.filter_affected_ranks||GRANT_RANKS),JSON.stringify(Number(db.settings.filter_mute_duration||5))]);
   save(); res.json({settings:db.settings});
 });
-app.post('/api/settings/save',ownerOnly,async(req,res)=>{
+app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,res)=>{
   const b=req.body||{};
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
@@ -7310,11 +6772,12 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
   }
+  if(b.featureGrants&&!featureGrantAllowed(current(req),'manage_feature_granting'))return res.status(403).json({error:'Feature-grant management has not been granted to your rank.'});
   if(b.featureGrants) {
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
     for(const [k,v] of Object.entries(b.featureGrants)){
-      if(FEATURE_GRANT_DEFAULTS[k]&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>GRANT_RANKS.includes(x)))];
+      if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>FEATURE_GRANT_RANKS.includes(x)))];
     }
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
     db.settings.feature_grants=stagedFeatureGrants;
@@ -7325,61 +6788,34 @@ app.post('/api/settings/save',ownerOnly,async(req,res)=>{
   res.json({ok:true,settings:db.settings});
 });
 
-function normalizeFeatureRanks(v,fallback){if(!Array.isArray(v))return [...fallback];const aliases={USER:'MEMBER',STAFF:'MOD',TRUSTED:'PREMIUM'};const allowed=new Set([...GRANT_RANKS,'DEVELOPER']);return [...new Set(v.map(x=>aliases[String(x||'').toUpperCase()]||String(x||'').toUpperCase()).filter(x=>allowed.has(x)))];}
 function featureGrantAllowed(u,key){
   if(!u)return false;
-  if(isUserFeatureBlocked(u,key))return false;
-  const rankName=rankSystem.normalize(u.rank);
-  if(rankName==='DEVELOPER'||u.username===DEFAULT_OWNER)return true;
-  if(rankName==='MEMBER'&&MEMBER_RESTRICTED_FEATURE_KEYS.has(String(key||'')))return false;
-  const granted=userFeatureGrant(u,key);if(granted!==null)return granted;
+  const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+  // Unknown or missing ranks must never inherit the MEMBER grant list.
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   ensureFeatureGrants();
-  const aliases={wall_post:'wall_post'};
-  const alias=aliases[key]||key;
-  let configured=db.settings?.feature_grants?.[alias];
-  if(!Array.isArray(configured))configured=db.settings?.feature_grants?.[key]||[];
-  return canonicalRankGrantList(configured).includes(rankName);
+  const rankName=rankSystem.normalize(rawRank);
+  const grantKey=canonicalFeatureGrantKey(key);
+  const configured=db.settings?.feature_grants?.[grantKey];
+  return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
-app.get('/api/owner/feature-grants',ownerOnly,(req,res)=>{ensureFeatureGrants();res.json({ranks:GRANT_RANKS,features:FEATURE_GRANT_DEFAULTS,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
-app.get('/api/owner/user/:id/feature-grants',ownerOnly,async(req,res)=>{
-  const target=findUser(req.params.id);if(!target)return res.status(404).json({error:"User not found."});
-  const {rows}=await pool.query(`SELECT g.feature_name,g.granted,g.granted_by,u.username AS granted_by_username FROM feature_grants g LEFT JOIN users u ON u.id=g.granted_by WHERE g.user_id=$1`,[Number(target.id)]);
-  res.json({user:{id:target.id,username:target.username},permissions:OWNER_USER_PERMISSIONS,grants:Object.fromEntries(rows.map(x=>[x.feature_name,{granted:!!x.granted,grantedBy:x.granted_by?String(x.granted_by):null,grantedByUsername:x.granted_by_username||null}]))});
-});
-app.put('/api/owner/user/:id/feature-grants',ownerOnly,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:"User not found."});
-  if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==="DEVELOPER")return res.status(403).json({error:"The permanent owner account is protected."});
-  const incoming=req.body?.grants;if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide feature grants."});
-  const entries=Object.entries(incoming);if(entries.some(([key,value])=>!OWNER_USER_PERMISSIONS.includes(key)||typeof value!=="boolean"))return res.status(400).json({error:"Unknown permission or invalid grant value."});
-  const client=await pool.connect();
-  try{
-    await client.query("BEGIN");
-    for(const [feature,granted] of entries){
-      await client.query(`INSERT INTO feature_grants(user_id,feature_name,granted,granted_by) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,feature_name) DO UPDATE SET granted=EXCLUDED.granted,granted_by=EXCLUDED.granted_by`,[Number(target.id),feature,granted,Number(actor.id)]);
-    }
-    await client.query("COMMIT");
-    db.userFeatureGrants ||= {};db.userFeatureGrants[String(target.id)] ||= {};
-    for(const [feature,granted] of entries)db.userFeatureGrants[String(target.id)][feature]={granted,grantedBy:String(actor.id)};
-    log(actor,"FEATURE_GRANTS_EDIT",target.username,{permissions:entries.map(([name,granted])=>({name,granted}))});
-    res.json({ok:true});
-  }catch(e){await client.query("ROLLBACK");console.error("Feature grant save failed:",e);return res.status(500).json({error:"Could not save permissions."});}finally{client.release();}
-});
-app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
+app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
+app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
   if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide feature grants."});
   // Validate and stage the complete update before changing live permission state.
   const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){
-    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key))return res.status(400).json({error:"Unknown feature: "+key});
+    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key))return res.status(400).json({error:"Unknown feature: "+key});
     if(Array.isArray(value)){
       const selected=value.map(x=>String(x).toUpperCase());
-      if(selected.some(rank=>!GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
+      if(selected.some(rank=>!FEATURE_GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
       staged[key]=[...new Set(selected)];
       continue;
     }
-    const threshold=String(value||"").toUpperCase(),idx=GRANT_RANKS.indexOf(threshold);
-    if(idx>=0) staged[key]=GRANT_RANKS.slice(idx);
+    const threshold=String(value||"").toUpperCase(),idx=FEATURE_GRANT_RANKS.indexOf(threshold);
+    if(idx>=0) staged[key]=FEATURE_GRANT_RANKS.slice(idx);
     else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
     else return res.status(400).json({error:"Invalid rank for feature "+key});
   }
@@ -7391,43 +6827,15 @@ app.put('/api/owner/feature-grants',ownerOnly,async(req,res)=>{
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
-app.get('/api/owner/feature-permissions',ownerOnly,(req,res)=>{
-  ensureFeaturePermissions();
-  const controls=[...FEATURE_CONTROLS.map(f=>({...f,implemented:true})),{key:'wall_posting',name:'Friend Wall Posting',category:'Social',specialGrant:true},];
-  save();
-  res.json({controls,permissions:db.featurePermissions,ranks,featureGrants:db.settings?.feature_grants||{wall_post:['OWNER','ADMIN']}});
-});
-
-app.patch('/api/owner/feature-permissions/:key',ownerOnly,async(req,res)=>{
-  ensureFeaturePermissions();
-  const key=String(req.params.key);
-  const f=FEATURE_CONTROLS.find(x=>x.key===key);
-  const r=req.body.rank;
-  if(key==='wall_posting'){
-    const grantKey='wall_post',stagedFeatureGrants={...(db.settings.feature_grants||{})};
-    stagedFeatureGrants[grantKey]=normalizeFeatureRanks(req.body.ranks,[]);
-    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
-    db.settings.feature_grants=stagedFeatureGrants;
-    auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
-    return res.json({ok:true,key,featureGrants:stagedFeatureGrants});
-  }
-  if(!f) return res.status(404).json({error:'Feature control not found'});
-  if(!ranks.includes(r)) return res.status(400).json({error:'Invalid rank'});
-  db.featurePermissions[key]=r;
-  save();
-  auroraRecordVerifiedFeatureConfiguration(current(req),'feature_permission_change').catch(()=>{});
-  log(current(req),'FEATURE_PERMISSION_CHANGE',key,{rank:r});
-  res.json({ok:true,key,rank:r,permissions:db.featurePermissions});
-});
 
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
   const rank=rankSystem.normalize(actor.rank);
-  if((rankOrder[rank]??-1)<(rankOrder.SUPER_ADMIN??6))return res.status(403).json({error:'Username Studio for other accounts requires Super Admin or higher.'});
+  if(!featureGrantAllowed(actor,"manage_username_studio"))return res.status(403).json({error:"Managing another account’s Username Studio has not been granted to your rank."});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own Username Studio for your account.'});
   if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
-  if((rankOrder[rankSystem.normalize(target.rank)]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
   const body=req.body||{},validDecorations=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"],validAnimations=["none","glow","pulse","rainbow","shimmer","sparkle","stardust","electric","fire","frost","heartbeat","orbit","glitch","aurora","gold","shadow"];
   const color=String(body.usernameColor||body.profileColor||'').trim();
   if(color&&!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:'Choose a valid color.'});
@@ -7449,12 +6857,14 @@ function accountModificationAccess(req,res,next){
   if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Account modifications have not been granted to your rank.'});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own profile settings for your account.'});
   if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent Developer account is protected.'});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You may only modify accounts ranked below you. The permanent owner and Developer are protected.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify your own account or the protected Developer/owner account.'});
   req.profileActor=actor;req.profileTarget=target;next();
 }
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
   const {profileActor:actor,profileTarget:target}=req;
   const body=req.body||{};
+  if(body.banner!==undefined&&!featureGrantAllowed(actor,'profile_backgrounds'))return res.status(403).json({error:'Profile background management has not been granted to your rank.'});
+  if(body.pronouns!==undefined&&!featureGrantAllowed(actor,'profile_pronouns'))return res.status(403).json({error:'Profile pronoun management has not been granted to your rank.'});
   const limits={displayName:32,gender:50,mood:80,bio:500,pronouns:60,birthday:40,location:120,website:240,banner:500,country:80,relationship:80};
   const updates={};
   for(const [key,max] of Object.entries(limits))if(body[key]!==undefined)updates[key]=cleanText(body[key]).trim().slice(0,max);
@@ -7483,6 +6893,7 @@ app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req
 });
 app.post('/api/staff/user/:id/avatar',auth,accountModificationAccess,upload.single('file'),async(req,res)=>{
   const file=req.file;
+  if(!featureGrantAllowed(req.profileActor,'manage_avatar')){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'Staff avatar management has not been granted to your rank.'});}
   if(!file)return res.status(400).json({error:'Choose an image to upload.'});
   if(await checkRestrictedMediaUpload(req,res,current(req),file))return;
   if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile pictures must be PNG, JPG, GIF, WebP or AVIF images.'});}
@@ -7490,10 +6901,12 @@ app.post('/api/staff/user/:id/avatar',auth,accountModificationAccess,upload.sing
   res.json({ok:true,user:safeUser(target)});
 });
 app.delete('/api/staff/user/:id/avatar',auth,accountModificationAccess,(req,res)=>{
+  if(!featureGrantAllowed(req.profileActor,'manage_avatar'))return res.status(403).json({error:'Staff avatar management has not been granted to your rank.'});
   const target=req.profileTarget;target.avatar='';save();log(req.profileActor,'ACCOUNT_AVATAR_MODIFY',target.username,{operation:'remove'});res.json({ok:true,user:safeUser(target)});
 });
 app.post('/api/staff/user/:id/banner',auth,accountModificationAccess,upload.single('file'),async(req,res)=>{
   const file=req.file;
+  if(!featureGrantAllowed(req.profileActor,'profile_backgrounds')){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'Staff background management has not been granted to your rank.'});}
   if(!file)return res.status(400).json({error:'Choose an image to upload.'});
   if(await checkRestrictedMediaUpload(req,res,current(req),file))return;
   if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile backgrounds must be PNG, JPG, GIF, WebP or AVIF images.'});}
@@ -7503,16 +6916,18 @@ app.post('/api/staff/user/:id/banner',auth,accountModificationAccess,upload.sing
 
 
 app.delete('/api/staff/user/:id/banner',auth,accountModificationAccess,(req,res)=>{
+  if(!featureGrantAllowed(req.profileActor,'profile_backgrounds'))return res.status(403).json({error:'Staff background management has not been granted to your rank.'});
   const target=req.profileTarget;target.banner='';save();log(req.profileActor,'ACCOUNT_BANNER_MODIFY',target.username,{operation:'remove'});res.json({ok:true,user:safeUser(target)});
 });
 
 app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   const actor=current(req), target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'manage_staff_accounts')) return res.status(403).json({error:`Staff account management requires ${featureRank('manage_staff_accounts')} or higher.`});
+  if(!featureGrantAllowed(actor,'manage_staff_accounts')) return res.status(403).json({error:'Staff account management has not been granted to your rank.'});
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
-  if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You may only manage accounts ranked below you. The permanent owner and Developer are protected.'});
+  if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You cannot manage your own account or the protected Developer/owner account.'});
   if(req.body.username!==undefined){
+    if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Changing another account’s username has not been granted to your rank.'});
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
     if(db.users.some(x=>x.id!==target.id && x.username.toLowerCase()===nu.toLowerCase())) return res.status(409).json({error:'Username already exists.'});
@@ -7527,32 +6942,6 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   res.json({user:safeUser(target),email:target.email||''});
 });
 
-app.get('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);
-  if(!target)return res.status(404).json({error:'User not found'});
-  if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
-  db.settings ||= {};db.settings.user_feature_blocks ||= {};
-  res.json({user:{id:target.id,username:target.username},features:USER_BLOCKABLE_FEATURES,blocked:db.settings.user_feature_blocks[String(target.id)]||{}});
-});
-app.put('/api/staff/user/:id/feature-blocks',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);
-  if(!target)return res.status(404).json({error:'User not found'});
-  if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'The owner account is protected.'});
-  if(!featureGrantAllowed(actor,'manage_user_feature_exceptions')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature blocks for this account.'});
-  const incoming=req.body?.blocked;
-  if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))return res.status(400).json({error:'Provide a feature block list.'});
-  const allowed=new Set(USER_BLOCKABLE_FEATURES.map(f=>f.key));
-  if(Object.entries(incoming).some(([key,value])=>!allowed.has(key)||typeof value!=='boolean'))return res.status(400).json({error:'Unknown feature or invalid block value.'});
-  db.settings ||= {};db.settings.user_feature_blocks ||= {};
-  const cleaned={};
-  for(const f of USER_BLOCKABLE_FEATURES)if(incoming[f.key]===true)cleaned[f.key]=true;
-  if(Object.keys(cleaned).length)db.settings.user_feature_blocks[String(target.id)]=cleaned;
-  else delete db.settings.user_feature_blocks[String(target.id)];
-  save();await flushSave();
-  log(actor,'USER_FEATURE_BLOCKS_UPDATE',target.username,{blocked:Object.keys(cleaned)});
-  res.json({ok:true,blocked:cleaned});
-});
 app.get('/api/staff/user/:id/note',auth,async(req,res)=>{const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found'});if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot view this staff note.'});const q=await pool.query(`SELECT n.note,n.created_at,u.username AS author FROM profile_notes n LEFT JOIN users u ON u.id=n.added_by WHERE n.user_id=$1 ORDER BY n.created_at DESC,n.id DESC LIMIT 1`,[Number(target.id)]);const row=q.rows[0];res.json({note:row?.note||'',updatedAt:row?.created_at||null,updatedBy:row?.author||null,hasNote:!!row});});
 app.patch('/api/staff/user/:id/note',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);if(!target)return res.status(404).json({error:'User not found'});
@@ -7584,14 +6973,11 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
   if(!target)return res.status(404).json({error:'User not found'});
-  if(!hasFeature(actor,'staff_rank_assignment'))return res.status(403).json({error:`Rank assignment requires ${featureRank('staff_rank_assignment')} or higher.`});
+  if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
   if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-  const actorRank=rankSystem.normalize(actor.rank);
-  const coownerPower=actorRank==='COOWNER',elitePower=actorRank==='ELITE',ownerPower=actorRank==='OWNER';
-  const grantCeiling=ownerPower?'OWNER':(elitePower?'COOWNER':(coownerPower?'GUARDIAN':'MOD'));
-  if(!ownerPower&&rankOrder[nr]>rankOrder[grantCeiling])return res.status(403).json({error:'Your rank can assign '+rankSystem.label(grantCeiling)+' or below only.'});
-  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot change an equal or higher rank.'});
+  // Rank-assignment access is controlled by the central staff_rank_assignment grant.
+  // The protected Developer account check above remains a system invariant.
   const previousRank=rankSystem.normalize(target.rank);
   target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
   // Notify every connected client so cached People cards and already-rendered
@@ -7604,13 +6990,14 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
 
 app.patch(
   "/api/owner/user/:id/rank",
-  ownerOnly,
+  auth,
   async(req,res)=>{
     const v=findUser(
       req.params.id
     );
 
     const actor=current(req);
+    if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
     const requestedRank=String(req.body.rank||"").trim().toUpperCase();
     const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
     if(
@@ -7632,6 +7019,7 @@ app.patch(
       });
     }
 
+    if(rankSystem.normalize(v.rank)==="DEVELOPER")return res.status(403).json({error:"The permanent Developer account is protected."});
     const previousRank=rankSystem.normalize(v.rank);
     v.rank=requestedRank;
 
@@ -7659,7 +7047,8 @@ app.patch(
 
 app.patch(
   "/api/owner/user/:id/gold",
-  ownerOnly,
+  auth,
+  featureAllowed("manage_gold"),
   async(req,res)=>{
     const v=findUser(
       req.params.id
@@ -7671,6 +7060,7 @@ app.patch(
       });
     }
     if(String(v.rank).toUpperCase()==="DEVELOPER"||v.username===DEFAULT_OWNER) return res.status(403).json({error:"Permanent owner account is protected."});
+    if(!canAccessStaffTarget(current(req),v))return res.status(403).json({error:"You cannot modify the wallet of an equal or higher-rank account."});
 
     const amount=
       Number(req.body.amount);
@@ -7725,8 +7115,8 @@ app.patch(
   }
 );
 
-app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
- const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
+app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),async(req,res)=>{
+ const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
  const client=await pool.connect();let previous=0,committed=0;
  try{
@@ -7742,14 +7132,15 @@ app.patch('/api/owner/user/:id/diamonds',ownerOnly,async(req,res)=>{
  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Owner Diamond edit failed:',error);return res.status(500).json({error:'Could not update Diamonds.'});}finally{client.release();}
  io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(actor,'DIAMONDS_EDIT',v.username,{before:previous,after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});
 });
-app.patch('/api/owner/user/:id/progress',ownerOnly,async(req,res)=>{
+app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),async(req,res)=>{
  const v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
  const xp=Number(req.body.xp),level=Number(req.body.level);if(!Number.isFinite(xp)||!Number.isFinite(level)||xp<0||level<1||xp>2147483647||level>1000000)return res.status(400).json({error:'Enter valid XP and level values.'});v.xp=Math.floor(xp);v.level=Math.floor(level);await pool.query('UPDATE users SET xp=$1 WHERE id=$2',[v.xp,Number(v.id)]);save();res.json({ok:true,user:safeUser(v)});
 });
 
 app.delete(
   "/api/owner/user/:id",
-  ownerOnly,
+  auth,
+  featureAllowed("delete_accounts"),
   async (req,res)=>{
     const v=findUser(req.params.id);
 
@@ -7772,7 +7163,7 @@ app.delete(
   }
 );
 
-app.get("/api/owner/dms",ownerOnly,async(req,res)=>{
+app.get("/api/owner/dms",auth,featureAllowed("inspect_private_messages"),async(req,res)=>{
   const u1=String(req.query.username1||"").trim(),u2=String(req.query.username2||"").trim();
   let sql=`SELECT data FROM private_messages`; let params=[]; let where="";
   const x=u1?findUser(u1):null, y=u2?findUser(u2):null;
@@ -7802,7 +7193,7 @@ app.get("/api/dm/unread-count",auth,featureAllowed("private_messages"),async(req
   }
 });
 
-app.post('/api/reports',auth,async(req,res)=>{
+app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
   const reporter=current(req),targetId=String(req.body.target||req.body.targetId||"").trim();
   const target=findUser(targetId),reason=cleanText(req.body.reason||"").trim().slice(0,1000);
   if(!target)return res.status(404).json({error:"Reported user not found."});
@@ -7832,7 +7223,7 @@ app.post('/api/reports',auth,async(req,res)=>{
   }finally{if(client)client.release();}
 });
 
-app.post("/api/report",auth,async(req,res)=>{
+app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{
   const reporter=current(req), reported=findUser(req.body.reportedUserId), convo=findUser(req.body.conversationWithId);
   if(!reported||!convo)return res.status(400).json({error:"Reported user and conversation user are required."});
   if(String(reporter.id)!==String(convo.id))return res.status(403).json({error:"You can only report a private conversation you participated in."});
@@ -7867,8 +7258,8 @@ app.post("/api/report",auth,async(req,res)=>{
     res.status(503).json({error:"Report service is temporarily unavailable."});
   }finally{if(client)client.release();}
 });
-app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
-  const u=current(req);if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
+app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("manage_dm_reports"),async(req,res)=>{
+  const u=current(req);
   try{
     const q=await pool.query("SELECT r.data,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id WHERE r.id=$1",[req.params.id]);
     const cached=(db.reports||[]).find(r=>String(r.id)===String(req.params.id));
@@ -7883,7 +7274,7 @@ app.get("/api/staff/reports/:id/private-messages",auth,featureAllowed("view_staf
 
 app.get("/api/staff/unread-count",auth,async(req,res)=>{
   const u=current(req);
-  if(!staff(u.rank)) return res.status(403).json({reports:0,staffNotifications:0,total:0});
+  if(!featureGrantAllowed(u,"staff_notifications")) return res.status(403).json({reports:0,staffNotifications:0,total:0});
   const reports=db.reports.filter(r=>r.status==="OPEN").length;
   const nq=await pool.query(`SELECT COUNT(*)::int AS count FROM notifications WHERE user_id=$1 AND is_read=false AND type IN ('report','moderation','staff')`,[Number(u.id)]);
   const staffNotifications=Number(nq.rows[0]?.count||0);
@@ -7907,8 +7298,7 @@ app.get("/api/brand-news",auth,(req,res)=>{
 app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(isUserFeatureBlocked(u,"publish_news"))return res.status(403).json({error:"Brand News publishing is blocked for your account."});
-  if(!hasRank(u,"ADMIN"))return res.status(403).json({error:"Brand News publishing requires Admin rank or higher."});
+    if(!featureGrantAllowed(u,"news_posting"))return res.status(403).json({error:"Your rank has not been granted Brand News publishing."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   const categories=["Product update","Community","Events","Service notice","Behind the scenes"];
   const category=String(req.body.category||"").trim();
@@ -7927,9 +7317,8 @@ app.post("/api/brand-news",auth,upload.single("file"),async(req,res)=>{
   save();io.emit("brand-news");
   res.status(201).json({item});
 });
-app.delete("/api/brand-news/:id",auth,(req,res)=>{
+app.delete("/api/brand-news/:id",auth,featureAllowed("delete_news"),(req,res)=>{
   const u=current(req);
-  if(!u||!hasRank(u,"ADMIN"))return res.status(403).json({error:"Removing Brand News requires Admin rank or higher."});
   db.brandNews??=[];
   const index=db.brandNews.findIndex(item=>String(item.id)===String(req.params.id));
   if(index<0)return res.status(404).json({error:"Brand News update not found."});
@@ -7977,7 +7366,7 @@ app.post("/api/news",auth,upload.single("file"),featureAllowed("publish_news"),a
   }
 );
 
-app.post('/api/news/:id/like',auth,(req,res)=>{
+app.post('/api/news/:id/like',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
   n.likes=Array.isArray(n.likes)?n.likes.map(String):[];
@@ -7992,7 +7381,7 @@ app.get('/api/news/:id/likes',auth,(req,res)=>{
   const users=(db.users||[]).filter(u=>ids.has(String(u.id))).map(u=>({id:u.id,username:u.username,displayName:u.displayName,avatar:u.avatar,rank:u.rank}));
   res.json({users});
 });
-app.post('/api/news/:id/reaction',auth,(req,res)=>{
+app.post('/api/news/:id/reaction',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),emoji=String(req.body?.emoji||'👍'),allowed=['👍','👎','💗','😆'];
   if(!allowed.includes(emoji))return res.status(400).json({error:'Unsupported reaction.'});
   const n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
@@ -8004,10 +7393,47 @@ app.post('/api/news/:id/reaction',auth,(req,res)=>{
   save();io.emit('news');res.json({ok:true,reactions:n.reactions,reacted:!reacted});
 });
 
+app.post('/api/news/:id/report',auth,featureAllowed('news_report'),async(req,res)=>{
+  const reporter=current(req),news=(db.news||[]).find(item=>String(item.id)===String(req.params.id));
+  if(!news)return res.status(404).json({error:'News post not found.'});
+  const reason=cleanText(req.body?.reason||'Reported by community member').trim().slice(0,500)||'Reported by community member';
+  const reportId=id(),author=db.users.find(user=>String(user.id)===String(news.authorId));
+  const report={
+    id:reportId,time:Date.now(),reporter:reporter.id,reporterUsername:reporter.username,
+    reportedUserId:news.authorId??null,reportedUserUsername:author?.username||news.author||'Unknown',
+    newsId:String(news.id),newsSnapshot:{id:news.id,title:String(news.title||''),body:String(news.body||'').slice(0,3000),author:String(news.author||''),authorId:news.authorId??null,time:news.time||null,attachment:news.attachment||null,comments:Array.isArray(news.comments)?news.comments.slice(0,100):[]},
+    reason,status:'OPEN',kind:'news'
+  };
+  let client;
+  try{
+    client=await pool.connect();
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){
+      await client.query('ROLLBACK');
+      res.set('Retry-After',String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
+      return res.status(429).json({error:'Report limit reached. Try again later.'});
+    }
+    await client.query("INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())",[reportId,Number(reporter.id),Number(news.authorId)||null,reason,JSON.stringify(report)]);
+    await client.query('COMMIT');
+    db.reports ||= [];
+    db.reports.push(report);
+    notifyStaff('report','News post reported','@'+reporter.username+' reported a News post.');
+    save();
+    res.status(201).json({ok:true,report});
+  }catch(error){
+    if(client)try{await client.query('ROLLBACK');}catch(_){}
+    console.error('News report failed:',error?.message||error);
+    res.status(503).json({error:'Report service is temporarily unavailable.'});
+  }finally{if(client)client.release();}
+});
+
 app.patch('/api/news/:id',auth,(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
-  if(String(n.authorId)!==String(u.id)&&!hasFeature(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
+  if(String(n.authorId)===String(u.id)){if(!featureGrantAllowed(u,'publish_news'))return res.status(403).json({error:'News editing has not been granted to your rank.'});}
+  else if(!featureGrantAllowed(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
   const body=cleanText(req.body.body||'').trim().slice(0,3000);
   if(!body)return res.status(400).json({error:'News post cannot be empty.'});
   n.body=body;
@@ -8019,7 +7445,7 @@ app.delete(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!hasFeature(u,"delete_news")) return res.status(403).json({error:`Delete news requires ${featureRank("delete_news")} or higher.`});
+    if(!featureGrantAllowed(u,"delete_news")) return res.status(403).json({error:"Your rank has not been granted permission to delete News posts."});
     db.news??=[];
     const index=db.news.findIndex(n=>n.id===req.params.id);
     if(index<0) return res.status(404).json({error:"News item not found"});
@@ -8039,7 +7465,7 @@ app.get('/api/news/:id/comments',auth,(req,res)=>{
   res.json({comments:n.comments});
 });
 
-app.post('/api/news/:id/comments',auth,(req,res)=>{
+app.post('/api/news/:id/comments',auth,featureAllowed('news_comment'),(req,res)=>{
   const u=current(req);
   const n=(db.news||[]).find(x=>x.id===req.params.id);
   if(!n) return res.status(404).json({error:'News item not found'});
@@ -8055,7 +7481,7 @@ app.post('/api/news/:id/comments',auth,(req,res)=>{
   res.json({comment});
 });
 
-app.post('/api/news/:newsId/comments/:commentId/like',auth,(req,res)=>{
+app.post('/api/news/:newsId/comments/:commentId/like',auth,featureAllowed('news_react'),(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>x.id===req.params.newsId);
   if(!n)return res.status(404).json({error:'News item not found'});
   const c=(n.comments||[]).find(x=>x.id===req.params.commentId);
@@ -8073,7 +7499,7 @@ app.delete('/api/news/:newsId/comments/:commentId',auth,(req,res)=>{
   const i=(n.comments||[]).findIndex(c=>c.id===req.params.commentId);
   if(i<0) return res.status(404).json({error:'Comment not found'});
   const c=n.comments[i];
-  if(c.userId!==u.id && !hasRank(u,'MOD')) return res.status(403).json({error:'No permission'});
+  if(c.userId!==u.id && !featureGrantAllowed(u,'moderate_news_comments')) return res.status(403).json({error:'News comment moderation has not been granted to your rank.'});
   n.comments.splice(i,1);
   save();
   io.emit('news');
@@ -8101,6 +7527,7 @@ app.get(
 
 app.get("/api/gold/history",auth,async(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,"gold_transaction_history"))return res.status(403).json({error:"Gold transaction history has not been granted to your rank."});
   try{
     const {rows}=await pool.query(
       `SELECT id,user_id,actor_user_id,entry_type,amount,balance_after,item_id,description,created_at
@@ -8298,14 +7725,11 @@ io.on(
       const networkDecision=await networkAccessDecision(socket.request,u);
       if(!networkDecision.allowed){ack({ok:false,error:networkDecision.reason});socket.emit("room-error",{error:networkDecision.reason});socket.disconnect(true);return;}
       if(!verifyRoomJoinToken(joinRequest?.joinToken,u.id,r)){ack({ok:false,error:"Join this room through the room access flow first."});socket.emit("room-error",{error:"Join this room through the room access flow first."});return;}
-      // Staff are exempt from age, rank, and room-capacity restrictions. The HTTP
-      // join route already grants this access; keep the Socket.IO subscription
-      // policy aligned so it cannot immediately evict a valid staff room join.
-      const isStaffAccount=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
-      if(!isStaffAccount&&!roomRankCanEnter(u,r)){ack({ok:false,error:"Your rank cannot enter this room."});socket.emit("room-error",{error:"Your rank cannot enter this room."});return;}
-      if(!isStaffAccount&&!roomCapacityAvailable(u,r)){ack({ok:false,error:"This room has reached its member limit."});socket.emit("room-error",{roomId:String(roomId),error:"This room has reached its member limit."});return;}
-      if(u.banned===true){ack({ok:false,error:"This account cannot join rooms."});return;}
-      if(u.kickedUntil&&u.kickedUntil>Date.now()){ack({ok:false,error:"You are temporarily blocked from joining rooms."});return;}
+      // Re-check the full HTTP room policy at subscription time: grants, local
+      // blocks/kicks, rank/friends restrictions, and private-room access can change
+      // after the join token was issued.
+      if(!roomAgeAllowed(u,r)){ack({ok:false,error:"This room is restricted to the age group assigned to your account."});socket.emit("room-error",{error:"This room is restricted to the age group assigned to your account."});return;}
+      if(!roomJoinPolicyAllowed(u,r,{existingJoinToken:true})){ack({ok:false,error:"Your current permissions do not allow you to join this room."});socket.emit("room-error",{error:"Your current permissions do not allow you to join this room."});return;}
       for(const room of socket.rooms){
         if(room.startsWith("room:") && room!=="room:"+roomId) socket.leave(room);
       }
@@ -8356,6 +7780,8 @@ io.on(
       const roomId=String(socket.data.roomId||"");
       const room=db.rooms.find(item=>String(item.id)===roomId);
       if(!u||!room||!roomId||!socket.rooms.has("room:"+roomId)||String(d?.roomId||"")!==roomId||!verifyRoomJoinToken(socket.data.roomJoinToken,u.id,room))return;
+      const roomSettings=roomStaffStore(),userKey=String(u.id),bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
+      if(!bypassRoomRestrictions&&(roomSettings.room_blocks[roomId]?.[userKey]||(Number(roomSettings.room_kicks[roomId]?.[userKey]?.until)>Date.now())))return;
       socket.to("room:"+roomId).emit("typing",{
         roomId,user:u.displayName||u.username,userId:String(u.id),typing:!!d.typing
       });
@@ -8365,7 +7791,7 @@ io.on(
       const u=findUser(socket.data.userId);
       const recipientId=String(d?.userId||"");
       const recipient=findUser(recipientId);
-      if(!u||isUserFeatureBlocked(u,"private_messages")||!hasFeature(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
+      if(!u||!featureGrantAllowed(u,"private_messages")||!recipientId||recipientId===String(u.id)||!recipient||privateMessagesBlocked(u,recipient))return;
       socket.to("user:"+recipientId).emit("dm-typing",{
         userId:String(u.id),recipientId,user:u.displayName||u.username,typing:!!d.typing
       });
@@ -8572,23 +7998,24 @@ app.get('/api/features',(req,res)=>{
   res.json({total:features.length,categories:[...new Set(features.map(f=>f.category))],features});
 });
 
-app.get('/api/settings',auth,(req,res)=>{
+app.get('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   ensureUserSchema(current(req));
-  res.json({settings:current(req).settings,status:current(req).status,statusText:current(req).statusText});
+  res.json({settings:current(req).settings,status:current(req).status});
 });
 
-app.put('/api/settings',auth,(req,res)=>{
+app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   if(req.body.usernameDecorationEffect!==undefined){
     const validDecorationEffects=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"];
     if(!validDecorationEffects.includes(String(req.body.usernameDecorationEffect))) return res.status(400).json({error:'Invalid username decoration effect.'});
   }
-  const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs','usernameColor','usernameColorGradient','usernameColorEffect','usernameColorIntensity','usernameColorSpeed','usernameDecorationEffect','chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor'];
+  const usernameStudioKeys=['usernameColor','usernameColorGradient','usernameColorEffect','usernameColorIntensity','usernameColorSpeed','usernameDecorationEffect'];
+  if(usernameStudioKeys.some(key=>req.body[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
+  const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs',...usernameStudioKeys,'chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor'];
   for(const k of allowed) if(req.body[k]!==undefined) u.settings[k]=req.body[k];
   if(req.body.theme!==undefined){ u.theme=String(req.body.theme); u.settings.theme=u.theme; }
   if(req.body.status && ['online','offline','away','busy','invisible'].includes(req.body.status)) u.status=req.body.status;
-  if(req.body.statusText!==undefined) u.statusText=cleanText(req.body.statusText).slice(0,120);
-  save(); io.emit('presence'); res.json({ok:true,settings:u.settings,status:u.status,statusText:u.statusText});
+  save(); io.emit('presence'); res.json({ok:true,settings:u.settings,status:u.status});
 });
 
 
@@ -8596,8 +8023,15 @@ app.put('/api/profile',auth,(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   const oldDisplay=u.displayName;
   const oldUsername=u.username;
-  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!hasFeature(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
-  if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!hasFeature(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
+  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
+  if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
+  if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
+  if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
+  if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))return res.status(403).json({error:'Account theme changes have not been granted to your rank.'});
+  if(req.body.badge!==undefined&&!featureGrantAllowed(u,'profile_badges'))return res.status(403).json({error:'Profile badge changes have not been granted to your rank.'});
+  if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,'profile_pronouns'))return res.status(403).json({error:'Profile pronouns have not been granted to your rank.'});
+  if(req.body.banner!==undefined&&!featureGrantAllowed(u,'profile_backgrounds'))return res.status(403).json({error:'Profile background changes have not been granted to your rank.'});
+  if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Username must be 3–24 letters, numbers or underscores.'});
@@ -8638,13 +8072,11 @@ app.put('/api/profile',auth,(req,res)=>{
 });
 
 
-// Profile photo gallery: members manage their own uploads; staff can only remove photos
-// from accounts strictly below their rank. The existing user record stores the gallery.
-// Staff-only wallet peek: only MOD+ may view accounts strictly below their rank.
+// Profile photo gallery and wallet inspection use their own feature grants and protected-target safeguards.
 app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
-  if(!hasRank(actor,'MOD')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You can only view the wallet of a lower-rank member.'});
+  if(!featureGrantAllowed(actor,'view_user_wallet')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'Viewing this member wallet has not been granted to your rank.'});
   try{
     const account=await pool.query('SELECT diamonds,gold FROM users WHERE id=$1',[Number(target.id)]);
     if(!account.rowCount)return res.status(404).json({error:'Wallet account not found.'});
@@ -8655,6 +8087,7 @@ app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
 
 app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(viewer,'profile_showcase'))return res.status(403).json({error:'Profile photo gallery has not been granted to your rank.'});
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found.'});
   const isOwner=String(viewer.id)===String(target.id);
   if(!isOwner&&(target.privacy?.photos===false||target.profilePrivacyControls?.photosTab===false))return res.json({hidden:true,photos:[]});
@@ -8663,6 +8096,7 @@ app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
 });
 app.post('/api/users/me/profile-photos',auth,upload.single('file'),async(req,res)=>{
   const user=current(req);
+  if(!featureGrantAllowed(user,"profile_showcase")){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Profile photo gallery has not been granted to your rank."});}
   if(!req.file)return res.status(400).json({error:'Choose a photo to upload.'});
   if(!String(req.file.mimetype||"").startsWith("image/")){await discardUploadedMedia(req.file);return res.status(415).json({error:"Profile gallery uploads must be images."});}
   const ext=path.extname(String(req.file.originalname||'')).toLowerCase();
@@ -8686,7 +8120,8 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
   const self=String(actor.id)===String(target.id);
-  const staffCanRemove=hasRank(actor,'MOD')&&canAccessStaffTarget(actor,target);
+  const staffCanRemove=featureGrantAllowed(actor,'manage_profile_photos')&&canAccessStaffTarget(actor,target);
+  if(self&&!featureGrantAllowed(actor,'profile_showcase'))return res.status(403).json({error:'Profile photo gallery has not been granted to your rank.'});
   if(!self&&!staffCanRemove)return res.status(403).json({error:'You cannot remove photos from this profile.'});
   target.profilePhotos=Array.isArray(target.profilePhotos)?target.profilePhotos:[];
   const index=target.profilePhotos.findIndex(p=>String(p.id)===String(req.params.photoId));
@@ -8717,7 +8152,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
            AND NOT EXISTS(SELECT 1 FROM room_clear_evidence e WHERE position($2 in COALESCE(e.messages,'[]'::jsonb)::text)>0)
            AND NOT EXISTS(SELECT 1 FROM reports r WHERE position($2 in COALESCE(r.data,'{}'::jsonb)::text)>0)
            AND NOT EXISTS(SELECT 1 FROM settings s WHERE position($2 in COALESCE(s.value,'null'::jsonb)::text)>0)
-           AND NOT EXISTS(SELECT 1 FROM wall_posts w WHERE w.media_url=$2)
+          
          RETURNING sm.media_key`,
         [filename,photoUrl]
       );
@@ -8740,6 +8175,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
 
 // Gold-funded profile gifts. The sender pays once; received gifts remain visible on the recipient profile.
 app.get('/api/gifts/catalog',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_catalogue'))return res.status(403).json({error:'Gift catalogue access has not been granted to your rank.'});
   try{
     let {rows}=await pool.query('SELECT id,name,image,price FROM gifts ORDER BY price,id');
     if(!rows.length){
@@ -8752,6 +8188,7 @@ app.get('/api/gifts/catalog',auth,async(req,res)=>{
 });
 app.get('/api/users/:id/gifts',auth,async(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(viewer,'gold_catalogue'))return res.status(403).json({error:'Profile gift access has not been granted to your rank.'});
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   if(String(target.id)!==String(viewer.id)&&(target.privacy?.showGifts===false||target.profilePrivacyControls?.giftsTab===false))return res.json({hidden:true,gifts:[]});
   try{
@@ -8761,6 +8198,7 @@ app.get('/api/users/:id/gifts',auth,async(req,res)=>{
 });
 app.post('/api/users/:id/gifts',auth,async(req,res)=>{
   const sender=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(sender,'gold_purchase'))return res.status(403).json({error:'Gift purchases have not been granted to your rank.'});
   if(!target||String(target.id)===String(sender.id))return res.status(400).json({error:'Choose another user to send a gift to.'});
   const giftId=Number(req.body?.giftId),message=String(req.body?.message||'').trim().slice(0,180);
   if(!Number.isSafeInteger(giftId)||giftId<1)return res.status(400).json({error:'Choose a valid gift.'});
@@ -8790,6 +8228,7 @@ app.post('/api/users/:id/gifts',auth,async(req,res)=>{
 });
 app.patch('/api/users/me/gift-visibility',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,'gold_catalogue'))return res.status(403).json({error:'Gift visibility settings have not been granted to your rank.'});
   if(typeof req.body?.showGifts!=='boolean')return res.status(400).json({error:'Choose whether profile gifts should be visible.'});
   u.privacy={...(u.privacy||{}),showGifts:req.body.showGifts};
   save();
@@ -8813,27 +8252,27 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   const isOwner=String(viewer.id)===String(target.id);
-  if(!isOwner&&target.privacy?.friends===false)return res.json({hidden:true,users:[]});
+  if(!isOwner&&(target.privacy?.friends===false||target.profilePrivacyControls?.friendsTab===false))return res.json({hidden:true,users:[]});
   const ids=db.friends.filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(target.id)||String(f.b)===String(target.id))).map(f=>String(f.a)===String(target.id)?f.b:f.a);
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
 });
 
-app.get('/api/staff/aurora-memories',auth,async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});try{await ensureAuroraMemoryTable();const s=String(req.query.search||'').trim().slice(0,120),q=await pool.query("SELECT id,title,content,category,visibility_rank,source_type,confidence,status,created_at,updated_at FROM aurora_memories WHERE owner_user_id IS NULL AND ($1='' OR title ILIKE '%'||$1||'%' OR content ILIKE '%'||$1||'%') ORDER BY updated_at DESC LIMIT 300",[s]);res.json({memories:q.rows});}catch(e){console.error('Aurora memory list failed:',e.message||e);res.status(500).json({error:'Could not load Aurora memories.'});}});
-app.post('/api/staff/aurora-memories',auth,async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});try{await ensureAuroraMemoryTable();const title=cleanText(req.body.title||'').trim().slice(0,120),content=cleanText(req.body.content||'').trim().slice(0,1200),visibility=rankSystem.normalize(req.body.visibilityRank||'MEMBER');if(title.length<4||content.length<20||!Number.isInteger(rankOrder[visibility]))return res.status(400).json({error:'Invalid memory details or visibility rank.'});if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))return res.status(400).json({error:'Secrets and personal data cannot be stored.'});const fp=auroraMemoryFingerprint(title,content),q=await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,$3,$4,'owner_manual',$5,1,$6) RETURNING id,title,content,category,visibility_rank,status",[title,content,String(req.body.category||'configuration'),visibility,fp,Number(actor.id)]);log(actor,'AURORA_MEMORY_CREATED',String(q.rows[0].id),{title,visibility});res.status(201).json({ok:true,memory:q.rows[0]});}catch(e){console.error('Aurora memory create failed:',e.message||e);res.status(500).json({error:'Could not create Aurora memory.'});}});
-app.patch('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});try{await ensureAuroraMemoryTable();const old=await pool.query("SELECT * FROM aurora_memories WHERE id=$1 AND status='active' AND owner_user_id IS NULL",[req.params.id]);if(!old.rowCount)return res.status(404).json({error:'Memory not found.'});const row=old.rows[0],title=cleanText(req.body.title===undefined?row.title:req.body.title).trim().slice(0,120),content=cleanText(req.body.content===undefined?row.content:req.body.content).trim().slice(0,1200),visibility=rankSystem.normalize(req.body.visibilityRank===undefined?row.visibility_rank:req.body.visibilityRank);if(title.length<4||content.length<20||!Number.isInteger(rankOrder[visibility]))return res.status(400).json({error:'Invalid memory details or visibility rank.'});if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))return res.status(400).json({error:'Secrets and personal data cannot be stored.'});const fp=auroraMemoryFingerprint(title,content),q=await pool.query("UPDATE aurora_memories SET title=$1,content=$2,category=$3,visibility_rank=$4,fingerprint=$5,updated_at=NOW() WHERE id=$6 RETURNING id,title,content,category,visibility_rank,status",[title,content,String(req.body.category===undefined?row.category:req.body.category),visibility,fp,req.params.id]);log(actor,'AURORA_MEMORY_UPDATED',String(req.params.id),{title,visibility});res.json({ok:true,memory:q.rows[0]});}catch(e){console.error('Aurora memory update failed:',e.message||e);res.status(500).json({error:'Could not update Aurora memory.'});}});
-app.delete('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});try{await ensureAuroraMemoryTable();const q=await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1 AND status='active' AND owner_user_id IS NULL RETURNING title",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Memory not found.'});log(actor,'AURORA_MEMORY_DELETED',String(req.params.id),{title:q.rows[0].title});res.json({ok:true});}catch(e){console.error('Aurora memory delete failed:',e.message||e);res.status(500).json({error:'Could not delete Aurora memory.'});}});
-app.get('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});const controls=db.settings?.aurora_controls||{};res.json({mainChat:controls.mainChat!==false,privateMessages:controls.privateMessages!==false});});
-app.put('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(typeof req.body?.mainChat!=='boolean'||typeof req.body?.privateMessages!=='boolean')return res.status(400).json({error:'Both Aurora channel controls must be boolean.'});db.settings.aurora_controls={mainChat:req.body.mainChat,privateMessages:req.body.privateMessages};save();log(actor,'AURORA_CHANNEL_CONTROLS_UPDATED','Aurora',db.settings.aurora_controls);res.json({ok:true,...db.settings.aurora_controls});});
-app.get('/api/staff/aurora-daily-count',auth,async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});try{const result=await pool.query("WITH pm AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM private_messages WHERE COALESCE(data->>'isAuroraBot','false')='true' AND COALESCE(data->>'from','')='system-bot' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1), room AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM room_messages WHERE COALESCE(data->>'userId','')='system-bot' AND COALESCE(data->>'isBot','false')='true' AND COALESCE(data->>'system','false')<>'true' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1) SELECT COALESCE(pm.day,room.day) AS day,COALESCE(room.count,0)::int AS main_chat,COALESCE(pm.count,0)::int AS pms,(COALESCE(room.count,0)+COALESCE(pm.count,0))::int AS total FROM pm FULL OUTER JOIN room ON room.day=pm.day ORDER BY day DESC");const today=(new Date()).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const days=result.rows.map(r=>({day:String(r.day).slice(0,10),mainChat:Number(r.main_chat)||0,pms:Number(r.pms)||0,count:Number(r.total)||0}));const t=days.find(d=>d.day===today)||{count:0,mainChat:0,pms:0};res.json({today,countToday:t.count,mainChatToday:t.mainChat,pmsToday:t.pms,limit:500,days});}catch(error){console.error('Aurora daily count failed:',error.message);res.status(500).json({error:'Could not load Aurora message counts.'});}});app.post('/api/staff/bot-profile/:bot/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner or Developer only.'});}if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Unknown bot profile field.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else{const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}save();const label=bot==='mal'?'Mal':'Bot';log(actor,'BOT_PROFILE_MEDIA_UPDATED',label,{kind,operation:'upload'});res.json({ok:true,profile});});
-app.delete('/api/staff/bot-profile/:bot/:kind',auth,(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown bot profile field.'});const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};if(kind==='music'){db.settings[key].profileMusicTitle='';db.settings[key].profileMusicUrl='';}else db.settings[key].avatar='';save();log(actor,'BOT_PROFILE_MEDIA_UPDATED',bot==='mal'?'Mal':'Bot',{kind,operation:'remove'});res.json({ok:true,profile:db.settings[key]});});
-app.patch('/api/staff/bot-profile/:bot',auth,(req,res)=>{const actor=current(req),bot=String(req.params.bot||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(!['mal','bot'].includes(bot))return res.status(400).json({error:'Unknown bot profile.'});const body=req.body||{},key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);save();log(actor,'BOT_PROFILE_UPDATED',bot==='mal'?'Mal':'Bot',{fields:Object.keys(body)});res.json({ok:true,profile});});
-app.post('/api/staff/malbot-media/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner or Developer only.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;db.settings.mal_bot_profile||={};const profile=db.settings.mal_bot_profile;if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else if(kind==='music'){const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}else{await discardUploadedMedia(file);return res.status(400).json({error:'Unknown media type.'});}save();log(actor,'MALBOT_PROFILE_MEDIA_UPDATED','Mal',{kind,operation:'upload'});res.json({ok:true,profile});});app.delete('/api/staff/malbot-media/:kind',auth,(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown media type.'});db.settings.mal_bot_profile||={};if(kind==='music'){db.settings.mal_bot_profile.profileMusicTitle='';db.settings.mal_bot_profile.profileMusicUrl='';}else db.settings.mal_bot_profile.avatar='';save();log(actor,'MALBOT_PROFILE_MEDIA_UPDATED','Mal',{kind,operation:'remove'});res.json({ok:true,profile:db.settings.mal_bot_profile});});app.get('/api/staff/malbot-name-stickers',auth,(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});const profile=db.settings?.mal_bot_profile||{};res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),equipped:profile.nameSticker||''});});app.post('/api/staff/malbot-name-stickers',auth,(req,res)=>{const actor=current(req),stickerId=String(req.body?.stickerId||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});db.settings.mal_bot_profile||={};db.settings.mal_bot_profile.nameSticker=stickerId;save();log(actor,'MALBOT_NAME_STICKER_SET','Mal',{stickerId});res.json({ok:true,equipped:stickerId});});
-app.patch('/api/staff/malbot-profile',auth,(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});const body=req.body||{},profile=db.settings.mal_bot_profile||{};if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);db.settings.mal_bot_profile=profile;save();log(actor,'MALBOT_PROFILE_UPDATED','Mal',{fields:Object.keys(body)});res.json({ok:true,profile});});
-app.post('/api/staff/aurora-media/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner or Developer only.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;db.settings.aurora_profile||={};const profile=db.settings.aurora_profile;if(kind==='avatar'||kind==='banner'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile[kind]='/uploads/'+file.filename;}else if(kind==='music'){const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}else{await discardUploadedMedia(file);return res.status(400).json({error:'Unknown media type.'});}save();log(actor,'AURORA_PROFILE_MEDIA_UPDATED','Aurora',{kind,operation:'upload'});res.json({ok:true,profile});});app.delete('/api/staff/aurora-media/:kind',auth,(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});if(!['avatar','banner','music'].includes(kind))return res.status(400).json({error:'Unknown media type.'});db.settings.aurora_profile||={};if(kind==='music'){db.settings.aurora_profile.profileMusicTitle='';db.settings.aurora_profile.profileMusicUrl='';}else db.settings.aurora_profile[kind]='';save();log(actor,'AURORA_PROFILE_MEDIA_UPDATED','Aurora',{kind,operation:'remove'});res.json({ok:true,profile:db.settings.aurora_profile});});
-app.post('/api/staff/aurora-avatar',auth,upload.single('file'),async(req,res)=>{const actor=current(req);if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank))){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner or Developer only.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a picture to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile pictures must be PNG, JPG, GIF, WebP or AVIF.'});}db.settings.aurora_profile||={};db.settings.aurora_profile.avatar='/uploads/'+file.filename;save();log(actor,'AURORA_PROFILE_AVATAR_UPDATED','Aurora',{operation:'upload'});res.json({ok:true,profile:db.settings.aurora_profile});});
+app.get('/api/staff/aurora-memories',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const s=String(req.query.search||'').trim().slice(0,120),q=await pool.query("SELECT id,title,content,category,visibility_rank,source_type,confidence,status,created_at,updated_at FROM aurora_memories WHERE owner_user_id IS NULL AND ($1='' OR title ILIKE '%'||$1||'%' OR content ILIKE '%'||$1||'%') ORDER BY updated_at DESC LIMIT 300",[s]);res.json({memories:q.rows});}catch(e){console.error('Aurora memory list failed:',e.message||e);res.status(500).json({error:'Could not load Aurora memories.'});}});
+app.post('/api/staff/aurora-memories',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const title=cleanText(req.body.title||'').trim().slice(0,120),content=cleanText(req.body.content||'').trim().slice(0,1200),visibility=rankSystem.normalize(req.body.visibilityRank||'MEMBER');if(title.length<4||content.length<20||!Number.isInteger(rankOrder[visibility]))return res.status(400).json({error:'Invalid memory details or visibility rank.'});if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))return res.status(400).json({error:'Secrets and personal data cannot be stored.'});const fp=auroraMemoryFingerprint(title,content),q=await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,$3,$4,'owner_manual',$5,1,$6) RETURNING id,title,content,category,visibility_rank,status",[title,content,String(req.body.category||'configuration'),visibility,fp,Number(actor.id)]);log(actor,'AURORA_MEMORY_CREATED',String(q.rows[0].id),{title,visibility});res.status(201).json({ok:true,memory:q.rows[0]});}catch(e){console.error('Aurora memory create failed:',e.message||e);res.status(500).json({error:'Could not create Aurora memory.'});}});
+app.patch('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const old=await pool.query("SELECT * FROM aurora_memories WHERE id=$1 AND status='active' AND owner_user_id IS NULL",[req.params.id]);if(!old.rowCount)return res.status(404).json({error:'Memory not found.'});const row=old.rows[0],title=cleanText(req.body.title===undefined?row.title:req.body.title).trim().slice(0,120),content=cleanText(req.body.content===undefined?row.content:req.body.content).trim().slice(0,1200),visibility=rankSystem.normalize(req.body.visibilityRank===undefined?row.visibility_rank:req.body.visibilityRank);if(title.length<4||content.length<20||!Number.isInteger(rankOrder[visibility]))return res.status(400).json({error:'Invalid memory details or visibility rank.'});if(/\b(password|passcode|api[_ -]?key|secret|token|credit card|phone number|home address)\b/i.test(title+' '+content))return res.status(400).json({error:'Secrets and personal data cannot be stored.'});const fp=auroraMemoryFingerprint(title,content),q=await pool.query("UPDATE aurora_memories SET title=$1,content=$2,category=$3,visibility_rank=$4,fingerprint=$5,updated_at=NOW() WHERE id=$6 RETURNING id,title,content,category,visibility_rank,status",[title,content,String(req.body.category===undefined?row.category:req.body.category),visibility,fp,req.params.id]);log(actor,'AURORA_MEMORY_UPDATED',String(req.params.id),{title,visibility});res.json({ok:true,memory:q.rows[0]});}catch(e){console.error('Aurora memory update failed:',e.message||e);res.status(500).json({error:'Could not update Aurora memory.'});}});
+app.delete('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const q=await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1 AND status='active' AND owner_user_id IS NULL RETURNING title",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Memory not found.'});log(actor,'AURORA_MEMORY_DELETED',String(req.params.id),{title:q.rows[0].title});res.json({ok:true});}catch(e){console.error('Aurora memory delete failed:',e.message||e);res.status(500).json({error:'Could not delete Aurora memory.'});}});
+app.get('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});const controls=db.settings?.aurora_controls||{};res.json({mainChat:controls.mainChat!==false,privateMessages:controls.privateMessages!==false});});
+app.put('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(typeof req.body?.mainChat!=='boolean'||typeof req.body?.privateMessages!=='boolean')return res.status(400).json({error:'Both Aurora channel controls must be boolean.'});db.settings.aurora_controls={mainChat:req.body.mainChat,privateMessages:req.body.privateMessages};save();log(actor,'AURORA_CHANNEL_CONTROLS_UPDATED','Aurora',db.settings.aurora_controls);res.json({ok:true,...db.settings.aurora_controls});});
+app.get('/api/staff/aurora-daily-count',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{const result=await pool.query("WITH pm AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM private_messages WHERE COALESCE(data->>'isAuroraBot','false')='true' AND COALESCE(data->>'from','')='system-bot' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1), room AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM room_messages WHERE COALESCE(data->>'userId','')='system-bot' AND COALESCE(data->>'isBot','false')='true' AND COALESCE(data->>'system','false')<>'true' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1) SELECT COALESCE(pm.day,room.day) AS day,COALESCE(room.count,0)::int AS main_chat,COALESCE(pm.count,0)::int AS pms,(COALESCE(room.count,0)+COALESCE(pm.count,0))::int AS total FROM pm FULL OUTER JOIN room ON room.day=pm.day ORDER BY day DESC");const today=(new Date()).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const days=result.rows.map(r=>({day:String(r.day).slice(0,10),mainChat:Number(r.main_chat)||0,pms:Number(r.pms)||0,count:Number(r.total)||0}));const t=days.find(d=>d.day===today)||{count:0,mainChat:0,pms:0};res.json({today,countToday:t.count,mainChatToday:t.mainChat,pmsToday:t.pms,limit:500,days});}catch(error){console.error('Aurora daily count failed:',error.message);res.status(500).json({error:'Could not load Aurora message counts.'});}});app.post('/api/staff/bot-profile/:bot/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Unknown bot profile field.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else{const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}save();const label=bot==='mal'?'Mal':'Bot';log(actor,'BOT_PROFILE_MEDIA_UPDATED',label,{kind,operation:'upload'});res.json({ok:true,profile});});
+app.delete('/api/staff/bot-profile/:bot/:kind',auth,(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown bot profile field.'});const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};if(kind==='music'){db.settings[key].profileMusicTitle='';db.settings[key].profileMusicUrl='';}else db.settings[key].avatar='';save();log(actor,'BOT_PROFILE_MEDIA_UPDATED',bot==='mal'?'Mal':'Bot',{kind,operation:'remove'});res.json({ok:true,profile:db.settings[key]});});
+app.patch('/api/staff/bot-profile/:bot',auth,(req,res)=>{const actor=current(req),bot=String(req.params.bot||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot))return res.status(400).json({error:'Unknown bot profile.'});const body=req.body||{},key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);save();log(actor,'BOT_PROFILE_UPDATED',bot==='mal'?'Mal':'Bot',{fields:Object.keys(body)});res.json({ok:true,profile});});
+app.post('/api/staff/malbot-media/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;db.settings.mal_bot_profile||={};const profile=db.settings.mal_bot_profile;if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else if(kind==='music'){const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}else{await discardUploadedMedia(file);return res.status(400).json({error:'Unknown media type.'});}save();log(actor,'MALBOT_PROFILE_MEDIA_UPDATED','Mal',{kind,operation:'upload'});res.json({ok:true,profile});});app.delete('/api/staff/malbot-media/:kind',auth,(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown media type.'});db.settings.mal_bot_profile||={};if(kind==='music'){db.settings.mal_bot_profile.profileMusicTitle='';db.settings.mal_bot_profile.profileMusicUrl='';}else db.settings.mal_bot_profile.avatar='';save();log(actor,'MALBOT_PROFILE_MEDIA_UPDATED','Mal',{kind,operation:'remove'});res.json({ok:true,profile:db.settings.mal_bot_profile});});app.get('/api/staff/malbot-name-stickers',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});const profile=db.settings?.mal_bot_profile||{};res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),equipped:profile.nameSticker||''});});app.post('/api/staff/malbot-name-stickers',auth,(req,res)=>{const actor=current(req),stickerId=String(req.body?.stickerId||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});db.settings.mal_bot_profile||={};db.settings.mal_bot_profile.nameSticker=stickerId;save();log(actor,'MALBOT_NAME_STICKER_SET','Mal',{stickerId});res.json({ok:true,equipped:stickerId});});
+app.patch('/api/staff/malbot-profile',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});const body=req.body||{},profile=db.settings.mal_bot_profile||{};if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);db.settings.mal_bot_profile=profile;save();log(actor,'MALBOT_PROFILE_UPDATED','Mal',{fields:Object.keys(body)});res.json({ok:true,profile});});
+app.post('/api/staff/aurora-media/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;db.settings.aurora_profile||={};const profile=db.settings.aurora_profile;if(kind==='avatar'||kind==='banner'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile[kind]='/uploads/'+file.filename;}else if(kind==='music'){const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}else{await discardUploadedMedia(file);return res.status(400).json({error:'Unknown media type.'});}save();log(actor,'AURORA_PROFILE_MEDIA_UPDATED','Aurora',{kind,operation:'upload'});res.json({ok:true,profile});});app.delete('/api/staff/aurora-media/:kind',auth,(req,res)=>{const actor=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['avatar','banner','music'].includes(kind))return res.status(400).json({error:'Unknown media type.'});db.settings.aurora_profile||={};if(kind==='music'){db.settings.aurora_profile.profileMusicTitle='';db.settings.aurora_profile.profileMusicUrl='';}else db.settings.aurora_profile[kind]='';save();log(actor,'AURORA_PROFILE_MEDIA_UPDATED','Aurora',{kind,operation:'remove'});res.json({ok:true,profile:db.settings.aurora_profile});});
+app.post('/api/staff/aurora-avatar',auth,upload.single('file'),async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a picture to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile pictures must be PNG, JPG, GIF, WebP or AVIF.'});}db.settings.aurora_profile||={};db.settings.aurora_profile.avatar='/uploads/'+file.filename;save();log(actor,'AURORA_PROFILE_AVATAR_UPDATED','Aurora',{operation:'upload'});res.json({ok:true,profile:db.settings.aurora_profile});});
 app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
   const actor=current(req);
-  if(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Owner or Developer only.'});
+  if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
   const body=req.body||{},profile=db.settings.aurora_profile||{};
   const has=(key)=>Object.prototype.hasOwnProperty.call(body,key);
   const clean=value=>cleanText(String(value??'')).trim().slice(0,500);
@@ -8861,8 +8300,7 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
 });
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
-  const actorRank=rankSystem.normalize(actor.rank);
-  if(!['OWNER','DEVELOPER'].includes(actorRank))return res.status(403).json({error:'Owner or Developer only.'});
+  if(!featureGrantAllowed(actor,'manage_profile_privacy'))return res.status(403).json({error:'Profile privacy management has not been granted to your rank.'});
   if(String(req.params.id)==="system-bot"){
     const allowedKeys=['accountTab','aboutTab','friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
     const incoming=req.body?.controls;if(!incoming||typeof incoming!=='object')return res.status(400).json({error:'Privacy controls are required.'});
@@ -8950,12 +8388,13 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
   }
-  res.json({user:profile,email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
+  res.json({user:profile,email:(featureGrantAllowed(u,'view_emails')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
 
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
   try{
     const viewer=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
     const isOwner=String(viewer.id)===String(target.id);
     const hidden=target.privacy?.showGuestbook===false||target.profilePrivacyControls?.guestbookTab===false;
@@ -8974,6 +8413,7 @@ app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
 app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
   try{
     const author=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(author,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(author.id)))return res.status(404).json({error:'User not found'});
     if(String(target.id)===String(author.id))return res.status(400).json({error:'You cannot leave a message on your own guestbook.'});
     const message=cleanText(String(req.body?.message||'')).trim().slice(0,500);
@@ -8989,6 +8429,7 @@ app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
 app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
   try{
     const owner=current(req),target=findUser(req.params.id),status=String(req.body?.status||'').toUpperCase();
+    if(!featureGrantAllowed(owner,'profile_guestbook'))return res.status(403).json({error:'Guestbook management has not been granted to your rank.'});
     if(!target||String(target.id)!==String(owner.id))return res.status(403).json({error:'Only the profile owner can manage guestbook messages.'});
     if(!['APPROVED','HIDDEN'].includes(status))return res.status(400).json({error:'Choose approve or hide.'});
     const result=await pool.query("UPDATE profile_guestbook SET status=$1,updated_at=NOW() WHERE id=$2 AND target_user_id=$3 RETURNING id",[status,req.params.entryId,Number(target.id)]);
@@ -9000,6 +8441,7 @@ app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
 app.delete('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
   try{
     const viewer=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target)return res.status(404).json({error:'User not found'});
     const result=await pool.query("DELETE FROM profile_guestbook WHERE id=$1 AND target_user_id=$2 AND (author_id=$3 OR $4::boolean) RETURNING id",[req.params.entryId,Number(target.id),Number(viewer.id),String(target.id)===String(viewer.id)]);
     if(!result.rowCount)return res.status(404).json({error:'Guestbook message not found or you cannot delete it.'});
@@ -9020,21 +8462,28 @@ app.post('/api/users/:id/like',auth,featureAllowed('profile_like'),(req,res)=>{
 });
 
 app.get('/api/friends/:id/nickname',auth,(req,res)=>{
-  const u=current(req), v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
+  const v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const friendship=db.friends.find(x=>x.status==='ACCEPTED'&&((x.a===u.id&&x.b===v.id)||(x.a===v.id&&x.b===u.id)));
+  if(!friendship)return res.status(403).json({error:'You must be friends to view personalized nicknames.'});
   u.nicknames ||= {}; v.nicknames ||= {}; res.json({nickname:u.nicknames[v.id]||'',nicknameFromOther:v.nicknames[u.id]||''});
 });
 app.put('/api/friends/:id/nickname',auth,(req,res)=>{
-  const u=current(req), v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const u=current(req);
+  if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
+  const v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
   const f=db.friends.find(x=>x.status==='ACCEPTED'&&((x.a===u.id&&x.b===v.id)||(x.a===v.id&&x.b===u.id)));
   if(!f) return res.status(403).json({error:'You must be friends to use personalized nicknames.'});
   u.nicknames ||= {}; const n=cleanText(req.body.nickname||'').slice(0,40); if(n)u.nicknames[v.id]=n;else delete u.nicknames[v.id]; save(); res.json({nickname:n});
 });
-app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);u.nicknames ||= {};delete u.nicknames[req.params.id];save();res.json({ok:true});});
+app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});u.nicknames ||= {};delete u.nicknames[req.params.id];save();res.json({ok:true});});
 
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
-  if(currency==='GOLD'&&!featureGrantAllowed(u,'share_gold'))return res.status(403).json({error:'Gold sharing permission required.'});
+  const sharePermission=currency==='DIAMONDS'?'share_diamonds':'share_gold';
+  if(!featureGrantAllowed(u,sharePermission))return res.status(403).json({error:(currency==='DIAMONDS'?'Diamond':'Gold')+' sharing permission required.'});
   const dailyLimit=currency==='DIAMONDS'?100:10000,column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
@@ -9096,6 +8545,7 @@ const DEFAULT_GIFS=[
   {url:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/giphy.gif',preview:'https://media.giphy.com/media/FdFxNLsC2GhwXk93XV/200.gif',title:'Cats Love'}
 ];
 app.get('/api/gifs/search',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),"gif_search"))return res.status(403).json({error:"GIF search has not been granted to your rank."});
   const q=String(req.query.q||'').trim().slice(0,80);
   const offset=Math.max(0,Math.min(1000,Number.parseInt(String(req.query.offset||'0'),10)||0));
   const limit=18;
@@ -9128,7 +8578,6 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
  const requestedEffectId=String(req.body.effectId||"").trim();
  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
- if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
@@ -9146,7 +8595,6 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
@@ -9175,12 +8623,11 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,room))return res.status(403).json({error:"Join this room before sharing a video."});
   if(!roomRankCanEnter(u,room))return res.status(403).json({error:"Your rank cannot enter this room."});
   if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:"Your account cannot send messages right now."});
-  const videoId=String(req.body.videoId||"").trim(),title=cleanText(req.body.title||(req.body.music?"YouTube Music":"YouTube video")).slice(0,200),music=req.body.music===true;
+  const videoId=String(req.body.videoId||"").trim(),title=cleanText(req.body.title||"YouTube video").slice(0,200);
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
   const requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!messageEffectsPolicy.canUseMessageEffect(requestedEffectId,u.rank,rankSystem))return res.status(403).json({error:"Your rank has not unlocked this message effect."});
-  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:music?"music":"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
     db.messages.push(m);u.stats ||= {messages:0,rooms:0,friends:0};u.stats.messages=(u.stats.messages||0)+1;
@@ -9188,7 +8635,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   }catch(e){console.error("YouTube share failed:",e);res.status(500).json({error:"Could not share this video."});}
 });
 
-app.get('/api/youtube/search',auth,async(req,res)=>{
+app.get('/api/youtube/search',auth,featureAllowed('use_youtube'),async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,100); if(!q)return res.json({results:[]});
   if(process.env.YOUTUBE_API_KEY){
     try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(process.env.YOUTUBE_API_KEY));const d=await r.json();return res.json({results:(d.items||[]).map(x=>({id:x.id.videoId,title:x.snippet.title,channel:x.snippet.channelTitle,thumbnail:x.snippet.thumbnails?.medium?.url||`https://i.ytimg.com/vi/${x.id.videoId}/mqdefault.jpg`}))});}catch{}
@@ -9217,8 +8664,7 @@ function roomAnnouncementForViewer(announcement){
 function requireRoomAnnouncementStaff(req,res,next){
   const u=current(req);
   if(!u)return res.status(401).json({error:"Login required"});
-  if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Posting and deleting room announcements requires Elite or higher."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank."});
   next();
 }
 app.get('/api/rooms/:id/announcements',auth,async(req,res)=>{
@@ -9251,8 +8697,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:'Room not found'});
   if(!requirePrivateRoomAccess(req,res,r,u))return;
-  if(isUserFeatureBlocked(u,"room_announcement"))return res.status(403).json({error:"Room announcements are disabled for your account by staff."});
-  if(!hasRank(u,"ELITE"))return res.status(403).json({error:"Deleting announcements requires Elite or higher."});
+  if(!featureGrantAllowed(u,"room_announcement"))return res.status(403).json({error:"Room announcements have not been granted to your rank."});
   try{
     const removed=await pool.query('DELETE FROM room_announcements WHERE id=$1 AND room_id=$2 RETURNING id',[String(req.params.announcementId),Number(r.id)]);
     if(!removed.rowCount)return res.status(404).json({error:'Announcement not found'});
@@ -9264,7 +8709,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   }catch(error){console.error("Room announcement delete failed:",error);res.status(500).json({error:"Could not delete the announcement."});}
 });
 
-app.post('/api/games/quick',auth,(req,res)=>{
+app.post('/api/games/quick',auth,featureAllowed('games_access'),(req,res)=>{
   const u=current(req), type=String(req.body.type||'').toLowerCase();
   const gameStats=()=>{ensureUserSchema(u);u.gameStats.played=(u.gameStats.played||0)+1;};
   let title='',message='',result='draw';
@@ -9279,56 +8724,11 @@ app.post('/api/games/quick',auth,(req,res)=>{
   awardXp(u,result==='win'?10:4); save(); res.json({ok:true,title,message,result});
 });
 // Account-settings endpoints used by the frontend.
-app.post('/api/scheduled',auth,featureAllowed("schedule_message"),async(req,res)=>{
-  const u=current(req),roomId=String(req.body.roomId||""),messageText=String(req.body.text||"").trim(),sendAt=Number(req.body.sendAt);
-  const room=db.rooms.find(r=>String(r.id)===roomId);
-  if(!room)return res.status(404).json({error:"Room not found."});
-  if(!verifyRoomJoinToken(req.headers['x-room-join-token'],u.id,room))return res.status(403).json({error:"Join this room before scheduling a message."});
-  if(!roomRankCanEnter(u,room))return res.status(403).json({error:"Your rank cannot enter this room."});
-  if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:"Your account cannot send messages right now."});
-  if(!messageText||messageText.length>2000)return res.status(400).json({error:"Message must be between 1 and 2000 characters."});
-  if(!Number.isFinite(sendAt)||sendAt<=Date.now()||sendAt>Date.now()+30*86400000)return res.status(400).json({error:"Choose a future time within the next 30 days."});
-  db.scheduledMessages ||= [];
-  const scheduled={id:id(),userId:String(u.id),username:u.username,roomId,messageText,sendAt,status:"pending",createdAt:Date.now()};
-  db.scheduledMessages.push(scheduled);
-  await flushSave();
-  res.status(201).json({ok:true,scheduled:{id:scheduled.id,roomId,sendAt,status:scheduled.status}});
-});
-
-// Deliver scheduled messages only when any are due. The old timer flushed the
-// entire application state to PostgreSQL every 10 seconds even when the queue
-// was empty, causing continuous database writes and avoidable lag.
-setInterval(async()=>{
-  const now=Date.now();
-  const due=(db.scheduledMessages||[]).filter(x=>x.status==="pending"&&Number(x.sendAt)<=now);
-  if(!due.length)return;
-  let changed=false;
-  for(const scheduled of due){
-    try{
-      const room=db.rooms.find(r=>String(r.id)===String(scheduled.roomId));
-      const sender=db.users.find(u=>String(u.id)===String(scheduled.userId));
-      if(!room||!sender){scheduled.status="failed";scheduled.error="Room or sender no longer exists.";changed=true;continue;}
-      if(sender.banned===true||(sender.kickedUntil&&sender.kickedUntil>now)||(sender.mutedUntil&&sender.mutedUntil>now)||!roomRankCanEnter(sender,room)){
-        scheduled.status="failed";scheduled.error="Sender is no longer permitted to send messages in this room.";changed=true;continue;
-      }
-      const m={id:id(),roomId:String(room.id),userId:sender.id,username:sender.username,displayName:sender.displayName,rank:sender.rank,text:String(scheduled.messageText||""),reactions:{},edited:false,deleted:false,pinned:false,time:now,delivered:true,scheduled:true};
-      await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",[m.id,Number(room.id),Number(sender.id),JSON.stringify(m)]);
-      db.messages.push(m);
-      io.to("room:"+room.id).emit("message",m);
-      scheduled.status="sent";scheduled.sentAt=now;changed=true;
-    }catch(err){
-      console.error("Scheduled message delivery failed:",err);
-      scheduled.status="failed";scheduled.error="Delivery failed.";changed=true;
-    }
-  }
-  if(changed)await flushSave();
-},10000);
-
 app.get('/api/me/email',auth,(req,res)=>{
   const u=current(req);
   res.json({email:u.email||""});
 });
-app.put('/api/me/email',auth,async(req,res)=>{
+app.put('/api/me/email',auth,featureAllowed('change_own_email'),async(req,res)=>{
   const u=current(req),email=String(req.body.email||"").trim().toLowerCase();
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"Enter a valid email address."});
   try{
@@ -9348,7 +8748,7 @@ const PASSWORD_CHANGE_WINDOW_MS=15*60*1000;
 const PASSWORD_CHANGE_MAX_FAILURES=5;
 const PASSWORD_CHANGE_MAX_KEYS=10000;
 const passwordChangeAttempts=new Map();
-app.post('/api/password/change',auth,async(req,res)=>{
+app.post('/api/password/change',auth,featureAllowed('change_own_password'),async(req,res)=>{
   const u=current(req),currentPassword=String(req.body.currentPassword||""),newPassword=String(req.body.newPassword||"");
   const attemptKey=String(u.id)+":"+clientIp(req),now=Date.now();
   let attempt=passwordChangeAttempts.get(attemptKey);
@@ -9487,12 +8887,9 @@ app.get('/api/me/account',auth,async(req,res)=>{
       linkFilter: false,
       filterMuteMinRank: "MEMBER",
       filterMuteDurationMinutes: 5,
-      wall_allowed_ranks: ["OWNER", "ADMIN"],
-      clear_history_allowed_ranks: ["OWNER", "ADMIN"],
       ...(db.settings || {})
     };
 
-    ensureFeaturePermissions();
     ensureFeatureGrants();
     for (const u of db.users) ensureUserSchema(u);
     await persistState(db);
@@ -9512,8 +8909,8 @@ app.get('/api/me/account',auth,async(req,res)=>{
 
     
 // Master repair APIs: privacy-aware admin controls and persistent records.
-app.post('/api/private-nickname',auth,async(req,res)=>{try{const u=current(req),target=String(req.body.targetId||''),nickname=cleanText(req.body.nickname||'').trim().slice(0,50);if(!target||target===String(u.id))return res.status(400).json({error:'Choose another user.'});const exists=await pool.query('SELECT id FROM users WHERE id=$1',[target]);if(!exists.rowCount)return res.status(404).json({error:'User not found'});if(!nickname){await pool.query('DELETE FROM private_nicknames WHERE owner_id=$1 AND target_user_id=$2',[u.id,target]);return res.json({ok:true,nickname:''});}await pool.query(`INSERT INTO private_nicknames(owner_id,target_user_id,nickname) VALUES($1,$2,$3) ON CONFLICT(owner_id,target_user_id) DO UPDATE SET nickname=EXCLUDED.nickname`,[u.id,target,nickname]);res.json({ok:true,nickname});}catch(e){console.error(e);res.status(500).json({error:'Could not save nickname'});}});
-app.get('/api/private-nicknames',auth,async(req,res)=>{const u=current(req);const q=await pool.query('SELECT target_user_id,nickname FROM private_nicknames WHERE owner_id=$1',[u.id]);res.json({nicknames:Object.fromEntries(q.rows.map(x=>[String(x.target_user_id),x.nickname]))});});
+app.post('/api/private-nickname',auth,async(req,res)=>{try{const u=current(req);if(!featureGrantAllowed(u,'manage_friends'))return res.status(403).json({error:'Friend management has not been granted to your rank.'});const target=String(req.body.targetId||''),nickname=cleanText(req.body.nickname||'').trim().slice(0,50);if(!target||target===String(u.id))return res.status(400).json({error:'Choose another user.'});const exists=await pool.query('SELECT id FROM users WHERE id=$1',[target]);if(!exists.rowCount)return res.status(404).json({error:'User not found'});if(!nickname){await pool.query('DELETE FROM private_nicknames WHERE owner_id=$1 AND target_user_id=$2',[u.id,target]);return res.json({ok:true,nickname:''});}await pool.query(`INSERT INTO private_nicknames(owner_id,target_user_id,nickname) VALUES($1,$2,$3) ON CONFLICT(owner_id,target_user_id) DO UPDATE SET nickname=EXCLUDED.nickname`,[u.id,target,nickname]);res.json({ok:true,nickname});}catch(e){console.error(e);res.status(500).json({error:'Could not save nickname'});}});
+app.get('/api/private-nicknames',auth,async(req,res)=>{const u=current(req);if(!featureGrantAllowed(u,'manage_friends'))return res.status(403).json({error:'Friend management has not been granted to your rank.'});const q=await pool.query('SELECT target_user_id,nickname FROM private_nicknames WHERE owner_id=$1',[u.id]);res.json({nicknames:Object.fromEntries(q.rows.map(x=>[String(x.target_user_id),x.nickname]))});});
 // Suggestions: PostgreSQL-backed, private to the submitter and Developer.
 let suggestionsTableInitialization=null;
 async function ensureSuggestionsTable(){
@@ -9536,25 +8933,26 @@ async function ensureSuggestionsTable(){
   }
   await suggestionsTableInitialization;
 }
-function isSuggestionsDeveloper(u){return String(u?.rank||'').toUpperCase()==='DEVELOPER';}
 app.get('/api/suggestions',auth,async(req,res)=>{
   try{
-    await ensureSuggestionsTable();const u=current(req);
-    const q=isSuggestionsDeveloper(u)
+    await ensureSuggestionsTable();const u=current(req),canReview=featureGrantAllowed(u,'suggestions_review');
+    if(!canReview&&!featureGrantAllowed(u,'suggestions_submit'))return res.status(403).json({error:'Suggestion access has not been granted to your rank.'});
+    const q=canReview
       ? await pool.query('SELECT id,user_id,username,category,description,status,created_at,updated_at FROM feature_suggestions ORDER BY created_at DESC LIMIT 500')
       : await pool.query('SELECT id,user_id,username,category,description,status,created_at,updated_at FROM feature_suggestions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 200',[String(u.id)]);
     res.json({suggestions:q.rows});
   }catch(e){console.error('[SUGGESTIONS] list:',e?.message||e);res.status(500).json({error:'Could not load suggestions.'});}
 });
 app.post('/api/suggestions',auth,async(req,res)=>{
-  const u=current(req),category=String(req.body.category||'').trim(),description=String(req.body.description||'').trim().slice(0,4000);
+  const u=current(req);if(!featureGrantAllowed(u,'suggestions_submit'))return res.status(403).json({error:'Suggestion submission has not been granted to your rank.'});
+  const category=String(req.body.category||'').trim(),description=String(req.body.description||'').trim().slice(0,4000);
   if(!['Feature not working','Improvement suggestion','Additional feature'].includes(category))return res.status(400).json({error:'Choose a valid suggestion category.'});
   if(!description)return res.status(400).json({error:'Describe your suggestion before submitting.'});
   try{await ensureSuggestionsTable();const q=await pool.query('INSERT INTO feature_suggestions(user_id,username,category,description) VALUES($1,$2,$3,$4) RETURNING id,user_id,username,category,description,status,created_at',[String(u.id),String(u.username||'Unknown'),category,description]);res.status(201).json({ok:true,suggestion:q.rows[0]});}
   catch(e){console.error('[SUGGESTIONS] submit:',e?.message||e);res.status(500).json({error:'Could not save your suggestion.'});}
 });
 app.patch('/api/suggestions/:id',auth,async(req,res)=>{
-  const actor=current(req);if(!isSuggestionsDeveloper(actor))return res.status(403).json({error:'Only the Developer account can review suggestions.'});
+  const actor=current(req);if(!featureGrantAllowed(actor,'suggestions_set_status'))return res.status(403).json({error:'Suggestion status changes have not been granted to your rank.'});
   const status=String(req.body.status||'').trim();if(!['Rejected','Feature added','Approved'].includes(status))return res.status(400).json({error:'Invalid suggestion status.'});
   const client=await pool.connect();
   try{
@@ -9563,12 +8961,12 @@ app.patch('/api/suggestions/:id',auth,async(req,res)=>{
     if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Suggestion not found.'});}
     await client.query('COMMIT');
     const item=q.rows[0];
-    await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
+    if(featureGrantAllowed(actor,'suggestions_notify_submitter'))await notify(item.user_id,'suggestion_status','Suggestion update: '+status,'Your suggestion "'+item.category+'" has been marked '+status+'.');
     res.json({ok:true,suggestion:item});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('[SUGGESTIONS] update:',e?.message||e);res.status(500).json({error:'Could not update suggestion status.'});}
   finally{client.release();}
 });
-app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
+app.post('/api/admin/private-search',auth,featureAllowed('inspect_private_messages'),async(req,res)=>{
   const actor=current(req);
   const username1=String(req.body.user1||'').trim().replace(/^@/,'').slice(0,80),username2=String(req.body.user2||'').trim().replace(/^@/,'').slice(0,80),keyword=String(req.body.keyword||'').trim().slice(0,120);
   if(!username1)return res.status(400).json({error:'Enter at least one username'});
@@ -9638,10 +9036,10 @@ app.post('/api/admin/private-search',auth,ownerOnly,async(req,res)=>{
     res.json({messages,users});
   }catch(error){console.error('Owner private-message inspection failed:',error);res.status(500).json({error:'Could not inspect private messages. Please retry.'});}
 });
-app.put('/api/admin/edit-email',auth,async(req,res)=>{const actor=current(req);const target=findUser(req.body.userId);if(!target)return res.status(404).json({error:'User not found'});if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent owner account is protected.'});if(actor.username!==DEFAULT_OWNER&&rankSystem.normalize(actor.rank)!=='DEVELOPER'&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot edit an equal or higher rank.'});if(!(hasFeature(actor,'edit_email')||actor?.username===DEFAULT_OWNER||String(actor?.rank).toUpperCase()==='DEVELOPER'))return res.status(403).json({error:'Email editing permission required.'});const id=Number(req.body.userId),email=String(req.body.newEmail||'').trim().toLowerCase();if(!Number.isInteger(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Enter a valid email address.'});try{const q=await pool.query('UPDATE users SET email=$1 WHERE id=$2 RETURNING id,email',[email,id]);if(!q.rowCount)return res.status(404).json({error:'User not found'});res.json({ok:true,user:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Email already in use'});throw e;}});
+app.put('/api/admin/edit-email',auth,async(req,res)=>{const actor=current(req);const target=findUser(req.body.userId);if(!target)return res.status(404).json({error:'User not found'});if(target.username===DEFAULT_OWNER||String(target.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'The permanent owner account is protected.'});if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot edit this protected account or your own account.'});if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email editing permission required.'});const id=Number(req.body.userId),email=String(req.body.newEmail||'').trim().toLowerCase();if(!Number.isInteger(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Enter a valid email address.'});try{const q=await pool.query('UPDATE users SET email=$1 WHERE id=$2 RETURNING id,email',[email,id]);if(!q.rowCount)return res.status(404).json({error:'User not found'});res.json({ok:true,user:q.rows[0]});}catch(e){if(e.code==='23505')return res.status(409).json({error:'Email already in use'});throw e;}});
 app.post('/api/admin/profile-note',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'profile_note'))return res.status(403).json({error:'Staff profile-note permission required.'});const userId=Number(req.body.userId),note=cleanText(req.body.note||'').trim().slice(0,2000);const target=findUser(String(userId));if(!userId||!target||!note)return res.status(400).json({error:'User and note are required'});if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot add a note to an equal or higher rank.'});await pool.query('INSERT INTO profile_notes(user_id,added_by,note) VALUES($1,$2,$3)',[userId,actor.id,note]);log(actor,'PROFILE_NOTE_ADD',String(userId),{note});res.json({ok:true});});
 app.get('/api/admin/profile-note/:userId',auth,async(req,res)=>{const actor=current(req),target=findUser(req.params.userId);if(!target)return res.status(404).json({error:'User not found'});if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot view this staff note.'});const q=await pool.query('SELECT n.*,u.username AS added_by_username FROM profile_notes n LEFT JOIN users u ON u.id=n.added_by WHERE n.user_id=$1 ORDER BY n.created_at DESC LIMIT 20',[Number(target.id)]);res.json({notes:q.rows});});
-app.delete('/api/admin/history/:historyId',auth,ownerOnly,async(req,res)=>{const q=await pool.query('DELETE FROM history WHERE id=$1 RETURNING id',[req.params.historyId]);if(!q.rowCount)return res.status(404).json({error:'History entry not found'});res.json({ok:true});});
+app.delete('/api/admin/history/:historyId',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'delete_user_history'))return res.status(403).json({error:'Deleting user history has not been granted to your rank.'});const q=await pool.query('DELETE FROM history WHERE id=$1 RETURNING id',[req.params.historyId]);if(!q.rowCount)return res.status(404).json({error:'History entry not found'});res.json({ok:true});});
 
 // Consistent diagnostics for missing endpoints and unexpected route failures.
 app.use((req, res) => {

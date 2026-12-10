@@ -11,7 +11,8 @@
 2. Upload this ZIP to the repository/deployment workflow you already use.
 3. Configure `DATABASE_URL` and a long random `SESSION_SECRET` in the hosting environment.
 4. Set `OWNER_PASSWORD` to a strong password before the first startup if initializing the permanent Developer account for the first time. Do not share credentials or put them in source files.
-5. Deploy and check the service logs if an API request still fails. The logs now include the HTTP method, URL, and server-side error; client responses intentionally avoid exposing stack traces.
+5. For Aurora AI replies, set `AI_COMPANION_API_KEY` to your Google Gemini API key. The Blueprint supplies `AI_COMPANION_API_URL=https://generativelanguage.googleapis.com/v1beta` and `AI_COMPANION_MODEL=gemini-2.5-flash-lite`; keep the key secret and never commit it.
+6. Deploy and check the service logs if an API request still fails. The logs now include the HTTP method, URL, and server-side error; client responses intentionally avoid exposing stack traces.
 
 ## Important
 This is a targeted reliability repair, not a claim that every requested feature has been fully implemented or end-to-end tested. Database connectivity and live deployment behavior must be verified in the hosting environment.

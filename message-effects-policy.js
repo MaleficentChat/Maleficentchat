@@ -1,16 +1,8 @@
 "use strict";
 const MESSAGE_EFFECTS=Object.freeze({
- "golden-shine":Object.freeze({label:"Golden Shine",minRank:null}),
- "emerald-aura":Object.freeze({label:"Emerald Aura",minRank:null}),
- frost:Object.freeze({label:"Frost",minRank:null}),
- "royal-shine":Object.freeze({label:"Royal Shine",minRank:"PREMIUM"}),
+ "golden-shine":Object.freeze({label:"Golden Shine"}),
+ "emerald-aura":Object.freeze({label:"Emerald Aura"}),
+ frost:Object.freeze({label:"Frost"}),
+ "royal-shine":Object.freeze({label:"Royal Shine"}),
 });
-function canUseMessageEffect(effectId,rank,rankSystem){
- const effect=MESSAGE_EFFECTS[String(effectId||"")];
- if(!effect||!rankSystem||typeof rankSystem.normalize!=="function")return false;
- if(!effect.minRank)return true;
- const current=Number(rankSystem.order?.[rankSystem.normalize(rank)]);
- const required=Number(rankSystem.order?.[effect.minRank]);
- return Number.isFinite(current)&&Number.isFinite(required)&&current>=required;
-}
-module.exports={MESSAGE_EFFECTS,canUseMessageEffect};
+module.exports={MESSAGE_EFFECTS};

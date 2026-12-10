@@ -62,6 +62,7 @@ async function initDB() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_token_version INTEGER NOT NULL DEFAULT 0;
 
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value JSONB);
+    DROP TABLE IF EXISTS feature_grants;
     CREATE TABLE IF NOT EXISTS stored_media(
       media_key TEXT PRIMARY KEY,
       mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
@@ -84,7 +85,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     CREATE TABLE IF NOT EXISTS profile_guestbook(id BIGSERIAL PRIMARY KEY,target_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,author_id INT REFERENCES users(id) ON DELETE SET NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','HIDDEN')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE INDEX IF NOT EXISTS profile_guestbook_target_status_time_idx ON profile_guestbook(target_user_id,status,created_at DESC);
     CREATE INDEX IF NOT EXISTS profile_guestbook_author_time_idx ON profile_guestbook(author_id,created_at DESC);
-    CREATE TABLE IF NOT EXISTS feature_grants(id SERIAL PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,feature_name VARCHAR(100),granted BOOLEAN DEFAULT false,granted_by INT REFERENCES users(id) ON DELETE SET NULL,UNIQUE(user_id,feature_name));
 
     CREATE TABLE IF NOT EXISTS rooms(
       id SERIAL PRIMARY KEY,
@@ -97,7 +97,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
       is_public BOOLEAN DEFAULT true,
       password_hash TEXT,
       rank_required TEXT DEFAULT 'MEMBER',
-      room_limit INT DEFAULT 100,
       slow_mode INT DEFAULT 0,
       announcement TEXT DEFAULT '',
       banner TEXT DEFAULT '',
@@ -111,7 +110,6 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT true;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS password_hash TEXT;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS rank_required TEXT DEFAULT 'MEMBER';
-    ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_limit INT DEFAULT 100;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS slow_mode INT DEFAULT 0;
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS announcement TEXT DEFAULT '';
     ALTER TABLE rooms ADD COLUMN IF NOT EXISTS banner TEXT DEFAULT '';
@@ -253,34 +251,6 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
     CREATE INDEX IF NOT EXISTS mc_moment_views_user_idx ON mc_moment_views(user_id,viewed_at DESC);
 
 
-    CREATE TABLE IF NOT EXISTS wall_posts(
-      id SERIAL PRIMARY KEY,
-      user_id INT REFERENCES users(id),
-      content TEXT,
-      media_url TEXT,
-      status TEXT DEFAULT 'approved',
-      likes INT DEFAULT 0,
-      created_at TIMESTAMP DEFAULT NOW()
-    );
-    -- Shadow Feed fields and saves are additive; existing posts remain visible.
-    ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
-    ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT false;
-    CREATE TABLE IF NOT EXISTS wall_post_reactions(
-      post_id BIGINT NOT NULL,
-      user_id BIGINT NOT NULL,
-      emoji TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(post_id,user_id,emoji)
-    );
-CREATE INDEX IF NOT EXISTS wall_post_reactions_post_emoji_idx ON wall_post_reactions(post_id,emoji);
-    CREATE TABLE IF NOT EXISTS wall_post_saves(
-      post_id BIGINT NOT NULL REFERENCES wall_posts(id) ON DELETE CASCADE,
-      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(post_id,user_id)
-    );
-    CREATE INDEX IF NOT EXISTS wall_posts_feed_idx ON wall_posts(status,featured DESC,created_at DESC);
-    CREATE INDEX IF NOT EXISTS wall_post_saves_user_created_idx ON wall_post_saves(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS doodles(
       id BIGSERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -315,14 +285,6 @@ CREATE INDEX IF NOT EXISTS wall_post_reactions_post_emoji_idx ON wall_post_react
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS notifications_user_unread_created_idx ON notifications(user_id,is_read,created_at DESC);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
-    CREATE TABLE IF NOT EXISTS wall_comments(
-      id SERIAL PRIMARY KEY,
-      post_id INT REFERENCES wall_posts(id) ON DELETE CASCADE,
-      user_id INT REFERENCES users(id) ON DELETE CASCADE,
-      content TEXT,
-      created_at TIMESTAMP DEFAULT NOW()
-    );
-CREATE INDEX IF NOT EXISTS wall_comments_post_created_idx ON wall_comments(post_id,created_at ASC);
     CREATE TABLE IF NOT EXISTS gold_ledger(
       id BIGSERIAL PRIMARY KEY,
       user_id INT REFERENCES users(id) ON DELETE CASCADE,
@@ -498,7 +460,6 @@ async function loadState(defaultState) {
     { rows: giftRows },
     { rows: reportRows },
     { rows: auditRows },
-    { rows: userGrantRows }
   ] = await Promise.all([
     pool.query(`SELECT id,sender_user_id,receiver_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts ORDER BY created_at`),
     pool.query(`SELECT data FROM reports ORDER BY created_at`),
@@ -511,7 +472,6 @@ async function loadState(defaultState) {
       ORDER BY l.created_at DESC,l.id DESC
       LIMIT 5000
     `),
-    pool.query(`SELECT user_id,feature_name,granted,granted_by FROM feature_grants`)
   ]);
   const [
     { rows: gifts },
@@ -532,7 +492,7 @@ async function loadState(defaultState) {
     id:String(r.id), name:r.name, icon:r.icon||"💬", description:r.description||"", category:r.category||"Community", isDefault:!!r.is_default,
     minAge:Number(r.min_age??0), maxAge:Number(r.max_age??120),
     public:r.is_public!==false, passwordHash:r.password_hash||null, rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),
-    limit:Number(r.room_limit||100), slowMode:Number(r.slow_mode||0), announcement:r.announcement||"", announcements:announcementsByRoom.get(String(r.id))||[], ownerId:r.created_by?String(r.created_by):null,
+    slowMode:Number(r.slow_mode||0), announcement:r.announcement||"", announcements:announcementsByRoom.get(String(r.id))||[], ownerId:r.created_by?String(r.created_by):null,
     banner:r.banner||"", inviteToken:r.invite_token||""
   }));
 
@@ -579,6 +539,8 @@ async function loadState(defaultState) {
 
   state.settings ||= {};
   state.settings.feature_grants = settingsByKey.get('feature_grants') || state.settings.feature_grants || {};
+  delete state.userFeatureGrants;
+  delete state.settings.user_feature_blocks;
   state.settings.admin_log_settings = settingsByKey.get('admin_log_settings') || state.settings.admin_log_settings || {};
   for(const [key,val] of settingRows.map(x=>[x.key,x.value])) {
     if(["gold_per_message","xp_per_message","daily_xp_limit","filter_affected_ranks","filter_mute_duration"].includes(key)) state.settings[key]=val;
@@ -591,12 +553,6 @@ async function loadState(defaultState) {
   state.settings.filterMuteDurationMinutes=Number(state.settings.filter_mute_duration??state.settings.filterMuteDurationMinutes??5);
   state.settings.filter_affected_ranks=state.settings.filter_affected_ranks||state.settings.filterAffectedRanks||["MEMBER","VIP","PREMIUM","MOD","ADMIN","SUPER_ADMIN","COMMISSOR","COOWNER","OWNER"];
 
-  state.userFeatureGrants={};
-  for(const row of userGrantRows){
-    const userId=String(row.user_id);state.userFeatureGrants[userId] ||= {};
-    state.userFeatureGrants[userId][row.feature_name]={granted:!!row.granted,grantedBy:row.granted_by?String(row.granted_by):null};
-  }
-
   state.gifts = gifts.map(g => ({id:String(g.id),name:g.name,icon:g.image||"🎁",image:g.image||"",cost:Number(g.price||0),price:Number(g.price||0),creator:"SYSTEM",custom:false}));
   state.bannedWords = filters.map(x=>x.word);
 
@@ -608,7 +564,7 @@ function cryptoToken(){ return require("crypto").randomBytes(12).toString("hex")
 async function persistState(state) {
   // Snapshot the state before any database awaits. Chat histories live in their
   // own tables, so routine saves only persist settings, users and filter words.
-  const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports","userFeatureGrants"]);
+  const excluded = new Set(["users","gifts","bannedWords","rooms","messages","privateMessages","reports"]);
   const copy = Object.fromEntries(Object.entries(state).filter(([key]) => !excluded.has(key)));
   const legacyArchive=state.settings?.legacy_state;
   // A stale nested legacy_state snapshot is an unused backup, not live settings.

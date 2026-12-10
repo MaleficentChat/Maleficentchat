@@ -23,37 +23,159 @@ assert.equal(ranks.isStaff("VERIFIED"),false);
 assert.ok(ranks.order.VERIFIED>ranks.order.VIP&&ranks.order.VERIFIED<ranks.order.PREMIUM);
 assert.ok(ranks.order.EMERALD>ranks.order.PREMIUM&&ranks.order.EMERALD<ranks.order.MOD);
 const server=fs.readFileSync("server.js","utf8");
-assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANKS\.slice\(1\),premium:GRANT_RANKS\.slice\(3\),emerald:GRANT_RANKS\.slice\(4\),mod:GRANT_RANKS\.slice\(5\),admin:GRANT_RANKS\.slice\(6\),superAdmin:GRANT_RANKS\.slice\(7\),elite:GRANT_RANKS\.slice\(8\),guardian:GRANT_RANKS\.slice\(9\),coowner:GRANT_RANKS\.slice\(10\),owner:GRANT_RANKS\.slice\(11\)\}/);
-assert.match(server,/rank_catalog_migration_version/);
-assert.match(server,/canonical\.includes\("PREMIUM"\)&&!canonical\.includes\("EMERALD"\)/);
-assert.match(server,/Only the permanent Developer account can grant Developer rank/);
-assert.match(server,/coownerPower\?"GUARDIAN":"MOD"/);
-assert.match(server,/Your permissions allow granting .*coownerPower\?'Guardian'/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/Co-owner control: you may assign Guardian or below/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/applicationGrantRanks=reviewerRank==="OWNER"\|\|reviewerRank==="ELITE"/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/function applyFeatureVisibility\(\)/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/if\(!canFeature\("private_messages"\)\)return/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="topMessages" data-mc-feature="private_messages"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="attach" data-mc-feature="chat_file_upload"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="chatGifBtn" data-mc-feature="gif_sending"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="doodleBtn" data-mc-feature="doodle_studio"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="youtubeComposerBtn" data-mc-feature="use_youtube"/);
-assert.match(fs.readFileSync("public/index.html","utf8"),/id="stickerPickerBtn" data-mc-feature="emojis_stickers"/);
+const client=fs.readFileSync("public/app.js","utf8");
+const staffSpace=fs.readFileSync("public/staff-space.js","utf8");
+const html=fs.readFileSync("public/index.html","utf8");
+assert.doesNotMatch(server,/\bRANK_TIERS\b|REQUESTED_MODE_RANKS|modeRankAllowed|mode_management|REQUESTED_COMMAND_RANKS|commandAllowed\(/,
+  "legacy rank-tier, mode, and command permission systems must be removed");
+assert.match(server,/const FEATURE_GRANT_CATALOG=/,"the central feature catalogue must exist");
+assert.match(server,/const COMMAND_KEYS=\["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"\]/,
+  "all chat commands must have central feature keys");
+for(const key of ["command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear"])
+  assert.ok(server.includes('"'+key+'"'),key+" must be configurable in the central feature catalogue");
+const ensureStart=server.indexOf("function ensureFeatureGrants(){");
+const ensureEnd=server.indexOf("\nfunction featureAllowed(key)",ensureStart);
+assert.ok(ensureStart>=0&&ensureEnd>ensureStart,"central feature-grant migration must exist");
+const ensure=server.slice(ensureStart,ensureEnd);
+assert.match(ensure,/delete db\.settings\.user_feature_blocks/,"legacy account-specific feature blocks must be discarded");
+assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank settings must be discarded");
+assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
+assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
+assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
+assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
+const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
+const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
+assert.ok(accessStart>=0&&accessEnd>accessStart,"single central feature access helper must exist");
+const access=server.slice(accessStart,accessEnd);
+assert.match(access,/rankSystem\.normalize\(rawRank\)/,"feature access must use the user's current canonical rank");
+assert.match(access,/if\(!Object\.prototype\.hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must fail closed instead of inheriting Member grants");
+assert.match(access,/canonicalRankGrantList\(configured\)\.includes\(rankName\)/,"configured rank lists must be the sole feature access authority");
+assert.doesNotMatch(access,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"feature access must not have account overrides or built-in rank bypasses");
+assert.match(server,/app\.post\(['"]\/api\/games\/quick['"],auth,featureAllowed\(['"]games_access['"]\)/,"quick games API must enforce the games_access rank grant");
+assert.match(server,/app\.get\(['"]\/api\/youtube\/search['"],auth,featureAllowed\(['"]use_youtube['"]\)/,"YouTube search API must enforce the use_youtube rank grant");
+assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"room join policy must enforce the join grant for every rank");
+assert.match(server,/if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant for every rank");
+assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
+assert.match(server,/featureGrantAllowed\(u,"command_"\+key\)/,"command guide visibility must use central command grants");
+for(const [route,grant] of [
+  ['app.post(\\n  "/api/users/:id/block"',"block_users"],
+  ['app.delete(\\n  "/api/users/:id/block"',"block_users"],
+  ["app.get('/api/users/blocked'","block_users"],
+  ['"/api/friends/:id/request"',"friend_requests"],
+  ['"/api/friends/:id/accept"',"friend_requests"],
+  ['"/api/friends"',"manage_friends"]
+]){
+  const index=server.indexOf(route);
+  assert.ok(index>=0,route+" route must exist");
+  assert.ok(server.slice(index,index+700).includes('featureGrantAllowed(u,"'+grant+'")')||server.slice(index,index+700).includes('featureGrantAllowed(u,"friend_requests")'),
+    route+" must enforce its configured "+grant+" grant");
+}
+assert.match(server,/relation\?\.status==="PENDING"&&!featureGrantAllowed\(u,"friend_requests"\)/,"pending friend request removal must require friend_requests");
+assert.match(server,/relation\?\.status==="ACCEPTED"&&!featureGrantAllowed\(u,"manage_friends"\)/,"accepted friend removal must require manage_friends");
+assert.match(client,/if\(!canFeature\("block_users"\)\)/,"block actions must respect block_users in the client");
+assert.match(client,/const canRequestFriends=canFeature\("friend_requests"\),canManageFriends=canFeature\("manage_friends"\)/,"profile friend actions must respect friend grants");
+assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
+assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
+assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
+assert.match(staffSpace,/const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature\(key\)/,"staff dashboard visibility must use the central feature-grant helper");
+for(const key of ["view_cleared_room_messages","manage_site_refresh","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_filter_words","audit_log_access"]){
+  assert.ok(staffSpace.includes("hasFeatureGrant('"+key+"')"),"staff dashboard must use the configured "+key+" grant");
+}
+assert.doesNotMatch(staffSpace,/const canUseAdminPanel=\[|const canHardRefreshSite=staffRankOrder/,"staff dashboard feature visibility must not use hardcoded rank lists");
+assert.match(client,/function canAccessStaffTarget\(user\)\{[\s\S]{0,500}if\(!knownRank\(state\.user\.rank\)\|\|!knownRank\(user\.rank\)\)return false/,"unknown ranks must not gain staff-target controls");
+assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
+assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibility must be applied");
+const visibilityStart=client.indexOf("function applyFeatureVisibility(){");
+const visibilityEnd=client.indexOf("\nfunction ",visibilityStart+10);
+const visibility=client.slice(visibilityStart,visibilityEnd>visibilityStart?visibilityEnd:visibilityStart+5000);
+assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(canFeature\)/,"multi-feature controls must require every configured grant");
+assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/,"media upload UI must require both media and file-upload grants");
+assert.match(html,/id="roomVoiceBtn" data-mc-feature="voice_note,chat_file_upload"/,"voice-note UI must require both voice and file-upload grants");
+for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
+  const attrs=tag.match(/\bdata-mc-feature=/g)||[];
+  assert.equal(attrs.length,1,"each feature-controlled HTML element must have exactly one data-mc-feature attribute");
+}
+assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
+assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
+assert.match(server,/if\(!featureGrantAllowed\(u,"block_users"\)\)/,"block and unblock endpoints must enforce the central block grant");
+assert.match(server,/if\(!featureGrantAllowed\(u,"friend_requests"\)\)/,"friend request endpoints must enforce the central request grant");
+assert.match(server,/if\(!featureGrantAllowed\(u,"manage_friends"\)/,"friend-management endpoints must enforce the central management grant");
+assert.match(server,/api\/daily\/status[\s\S]{0,180}featureGrantAllowed\(current\(req\),"daily_rewards"\)/,"daily reward status must enforce the central daily-rewards grant");
+assert.match(server,/api\/daily\/claim[\s\S]{0,180}featureGrantAllowed\(u,"daily_rewards"\)/,"daily reward claims must enforce the central daily-rewards grant");
+assert.match(server,/api\/wallet[\s\S]{0,180}featureGrantAllowed\(u,"gold_wallet"\)/,"wallet access must enforce the central wallet grant");
+assert.match(server,/api\/gold\/history[\s\S]{0,180}featureGrantAllowed\(u,"gold_transaction_history"\)/,"gold history must enforce the central history grant");
+assert.match(server,/api\/gifs\/search[\s\S]{0,180}featureGrantAllowed\(current\(req\),"gif_search"\)/,"GIF search must enforce the central GIF-search grant");
+assert.match(server,/api\/shop\/premium\/request[\s\S]{0,180}featureGrantAllowed\(u,"premium_requests"\)/,"Premium request submission must enforce the central Premium-request grant");
+assert.match(server,/api\/me\/avatar[\s\S]{0,180}featureGrantAllowed\(current\(req\),"manage_avatar"\)/,"avatar uploads must enforce the central avatar-management grant");
+assert.match(server,/api\/me\/avatar[\s\S]{0,700}featureGrantAllowed\(u,"manage_avatar"\)/,"avatar removal must enforce the central avatar-management grant");
+assert.match(server,/api\/me\/banner[\s\S]{0,220}featureGrantAllowed\(u,"profile_backgrounds"\)/,"profile background removal must enforce the central background grant");
+assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
+assert.match(client,/function canFeature\(key\)\{[\s\S]{0,260}hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must not inherit Member feature visibility");
+assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
+assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
+assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);
+assert.match(html,/id="chatGifBtn" data-mc-feature="gif_sending"/);
+assert.match(html,/id="doodleBtn" data-mc-feature="doodle_studio"/);
+assert.match(html,/id="youtubeComposerBtn" data-mc-feature="use_youtube"/);
+assert.match(html,/id="stickerPickerBtn" data-mc-feature="emojis_stickers"/);
 assert.match(server,/viewerRank==="GUARDIAN"\?\["email","location"\]/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/actorRank==="OWNER" \|\| isDeveloperActor/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/isCoowner\?rankOrder\.GUARDIAN/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/ranks\.filter\(r=>rankOrder\[r\]<=ceiling\)/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
-assert.doesNotMatch(fs.readFileSync("public/app.js","utf8"),/requires Commissor or higher/);
+assert.match(client,/actorRank==="OWNER" \|\| isDeveloperActor/);
+assert.match(client,/isCoowner\?rankOrder\.GUARDIAN/);
+assert.match(client,/ranks\.filter\(r=>rankOrder\[r\]<=ceiling\)/);
+assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
+assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
-assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
+assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
 assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
-// Policy-version migration must preserve explicit Owner Space customizations.
-const migration=server.slice(server.indexOf("if(Number(db.settings.feature_grant_policy_version"),server.indexOf("function ensureFeaturePermissions"));
-assert.doesNotMatch(migration,/db\.settings\.feature_grants\[key\]=\[\.\.\.ranks\]/);
-assert.match(migration,/if\(!db\.settings\.command_management\[key\]\)/);
-assert.match(migration,/if\(!Array\.isArray\(db\.settings\.mode_management\[key\]\)\)/);
-assert.match(migration,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/);
 console.log("Rank-system tests passed.");
+
+assert.ok(server.includes("app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects')"),"chat-effect activation must enforce the message_effects rank grant");
+assert.ok(server.includes('"mc_moments"'),"MC Moments must be configurable in the central feature-grant catalog");
+for(const route of [
+  "app.get('/api/moments',auth,featureAllowed('mc_moments')",
+  "app.post('/api/moments',auth,featureAllowed('mc_moments')",
+  "app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments')",
+  "app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments')",
+  "app.delete('/api/moments/:id',auth,featureAllowed('mc_moments')"
+])assert.ok(server.includes(route),route+" must enforce the central mc_moments rank grant");
+
+for(const [route,grant] of [
+ ["app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue')","gold_catalogue"],
+ ["app.post('/api/economy/purchase',auth,featureAllowed('gold_purchase')","gold_purchase"],
+ ["app.post('/api/economy/equip',auth,featureAllowed('gold_equip')","gold_equip"],
+ ["app.get('/api/economy/history',auth,featureAllowed('gold_transaction_history')","gold_transaction_history"]
+])assert.ok(server.includes(route),route+" must enforce the "+grant+" rank grant");
+
+assert.ok(server.includes('app.get("/api/rooms/:id/staff",auth,featureAllowed("room_staff_list")'),"room staff listing must enforce the room_staff_list grant");
+assert.ok(server.includes('if(!featureGrantAllowed(actor,"manage_room_staff"))return res.status(403)'),"room staff changes must require the central manage_room_staff grant even for local room owners");
+
+assert.ok(server.includes('if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))'),"legacy /api/me profile edits must enforce account_modifications");
+assert.ok(server.includes('if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))'),"legacy /api/me bio edits must enforce change_bio");
+assert.ok(server.includes('if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))'),"legacy /api/me pronoun edits must enforce profile_pronouns");
+assert.ok(server.includes('if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))'),"legacy /api/me banner edits must enforce profile_backgrounds");
+assert.ok(server.includes('if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))'),"legacy /api/me theme edits must enforce account_settings");
+assert.ok(server.includes('if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))'),"legacy /api/me color edits must enforce profile_colors");
+
+assert.ok(server.includes("app.get('/api/settings',auth,featureAllowed('account_settings')"),"account settings reads must enforce the account_settings grant");
+assert.ok(server.includes("app.put('/api/settings',auth,featureAllowed('account_settings')"),"account settings writes must enforce the account_settings grant");
+
+assert.ok(server.includes("app.get('/api/shop',auth,featureAllowed('vip_access')"),"rank shop catalogue must enforce the central vip_access grant");
+
+assert.ok(server.includes('"profile_badges"'),"profile badge customization must be in the central feature-grant catalog");
+assert.ok(server.includes('if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))'),"legacy /api/me badge updates must enforce profile_badges");
+assert.ok(server.includes("if(req.body.badge!==undefined&&!featureGrantAllowed(u,'profile_badges'))"),"/api/profile badge updates must enforce profile_badges");
+assert.ok(server.includes("if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))"),"/api/profile birthday updates must enforce account_modifications");
+assert.ok(server.includes("if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))"),"/api/profile bio updates must enforce change_bio");
+assert.ok(server.includes("if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))"),"/api/profile theme updates must enforce account_settings");
+
+assert.ok(server.includes("app.get('/api/rooms/:id/pinned',auth,featureAllowed('view_pinned')"),"pinned-message retrieval must enforce the central view_pinned grant");
+
+
+// Regression guard: rank grants are the only authority for feature access.
+assert.doesNotMatch(server,/\\bhasFeature\\s*\\(/,"legacy hasFeature permission checks must not return");
+assert.doesNotMatch(server,/\\buserFeatureGrant\\s*\\(|\\bisUserFeatureBlocked\\s*\\(/,"individual account grants and blocks must not override rank grants");
+assert.doesNotMatch(server,/FEATURE_GRANT_DEFAULTS|FEATURE_GRANT_DEFAULT/,"automatic default feature grants must not be introduced");
+assert.match(server,/function featureGrantAllowed\\(u,key\\)\\{[\\s\\S]{0,1200}canonicalRankGrantList\\(configured\\)\\.includes\\(rankName\\)/,"feature access must be decided by the configured rank list");
+assert.match(server,/function featureAllowed\\(key\\)\\{[\\s\\S]{0,350}featureGrantAllowed\\(u,key\\)/,"route middleware must delegate to the central rank-grant check");
+assert.match(server,/delete db\\.settings\\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");

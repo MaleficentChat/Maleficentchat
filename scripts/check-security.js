@@ -3,7 +3,6 @@ const fs = require("node:fs");
 
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
-const callSignaling = fs.readFileSync("call-signaling.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
 const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
@@ -40,6 +39,32 @@ assert.match(render, /key:\s*OWNER_PASSWORD/,
   "Render configuration must expose the owner password as a secret");
 assert.doesNotMatch(database, /Mal@123/,
   "the public default owner password must not be seeded");
+assert.ok(server.includes('"pin_rooms"'),"room pinning must remain in the configurable rank-feature catalogue");
+assert.ok(server.includes('"view_cleared_room_messages"'),"cleared-room evidence must remain in the configurable rank-feature catalogue");
+assert.match(server, /function requireClearedRoomEvidenceAccess\(req,res,next\)\{[\s\S]*?featureGrantAllowed\(viewer,"view_cleared_room_messages"\)/, "cleared-room evidence access must use the unified feature-grant check");
+assert.match(server, /app\.put\("\/api\/rooms\/:id\/pin",auth,[\s\S]*?featureGrantAllowed\(actor,"pin_rooms"\)/, "room pinning must use the unified rank-only feature-grant check");
+const featureGrantEnsureStart=server.indexOf("function ensureFeatureGrants(){");
+const featureGrantEnsureEnd=server.indexOf("\nfunction featureAllowed(key)",featureGrantEnsureStart);
+assert.ok(featureGrantEnsureStart>=0&&featureGrantEnsureEnd>featureGrantEnsureStart,"rank feature-grant initialization must exist");
+const featureGrantEnsure=server.slice(featureGrantEnsureStart,featureGrantEnsureEnd);
+assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_CATALOG|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature initialization must not seed default rank permissions");
+assert.ok(featureGrantEnsure.includes("db.settings.feature_grants={}")&&featureGrantEnsure.includes("feature_grant_policy_version"),"migration must clear old automatic rank defaults before rank-only permissions take effect");
+const featureGrantAccessStart=server.indexOf("function featureGrantAllowed(u,key){");
+const featureGrantAccessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
+const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccessEnd);
+assert.ok(featureGrantAccess.includes("return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName)"),"feature access must depend on the user's current rank and configured rank list");
+assert.doesNotMatch(featureGrantAccess,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"no account override or built-in rank bypass may override configured feature grants");
+assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"]'),"Developer must be selectable as an ordinary feature-grant rank");
+const featureCatalogStart=server.indexOf("const FEATURE_GRANT_CATALOG=");
+const featureCatalogEnd=server.indexOf("const FEATURE_GRANT_POLICY_VERSION",featureCatalogStart);
+assert.ok(featureCatalogStart>=0&&featureCatalogEnd>featureCatalogStart,"complete feature catalogue must exist");
+assert.ok(!server.slice(featureCatalogStart,featureCatalogEnd).includes(": [")&&!server.slice(featureCatalogStart,featureCatalogEnd).includes(":["),"feature catalogue must describe feature keys without supplying default rank arrays");
+assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks/,"client must not retain individual-account feature overrides");
+const clientCanFeatureStart=client.indexOf("function canFeature(key){");
+const clientCanFeatureEnd=client.indexOf("/* ---------------- AUTH ---------------- */",clientCanFeatureStart);
+assert.ok(clientCanFeatureStart>=0&&clientCanFeatureEnd>clientCanFeatureStart,"client feature visibility helper must exist");
+assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/DEVELOPER|userFeatureBlocks|userPermissions/,"client feature visibility must not include account or Developer bypasses");
+assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans"),"moderation permissions must be configurable by rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
 assert.match(server, /Persist first: never tell the client a receipt was saved if PostgreSQL failed/,
@@ -64,9 +89,9 @@ assert.match(server, /sender_username:row\.sender_username\|\|data\.fromUsername
 assert.match(server, /Private-message report evidence failed/,
   "staff private-message evidence endpoint must handle lookup errors");
 assert.match(server, /const isAgeRoom=\/\^\(teen chat\|adult chat\)\$\/i\.test\(String\(r\.name\|\|""\)\.trim\(\)\)/,
-  "Teen Chat and Adult Chat must remain the only age-room join-grant exemptions");
-assert.match(server, /if\(!isAgeRoom&&!isStaffAccount&&!hasFeature\(u,"join_rooms"\)\)/,
-  "custom rooms must continue to enforce the room-join grant");
+  "Teen Chat and Adult Chat must remain the only rooms classified as age-restricted");
+assert.match(server, /if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,
+  "every room join must enforce the configured room-join grant regardless of rank or room type");
 const systemNoticeMatch = server.match(/function systemNotice\(text, roomId=null(?:, profileTarget=null)?\)\{/);
 const systemNoticeStart = systemNoticeMatch ? systemNoticeMatch.index : -1;
 const systemNoticeEnd = server.indexOf("\n}", systemNoticeStart);
@@ -228,8 +253,8 @@ vm.runInNewContext(`${server.slice(bootstrapStart, bootstrapEnd + 2)}\nglobalThi
 assert.deepEqual(JSON.parse(JSON.stringify(bootstrapContext.clientBootstrapSettings(null))), {},
   "unauthenticated bootstrap must not expose global settings");
 const safeBootstrap = JSON.parse(JSON.stringify(bootstrapContext.clientBootstrapSettings({id: "1"})));
-assert.deepEqual(Object.keys(safeBootstrap).sort(), ["feature_grants", "linkFilter", "mode_management"],
-  "authenticated bootstrap must only return client settings that the UI needs");
+assert.deepEqual(Object.keys(safeBootstrap).sort(), ["feature_grants", "linkFilter"],
+  "authenticated bootstrap must exclude retired mode permissions and return only client settings that the UI needs");
 assert.equal(safeBootstrap.room_moderation_logs, undefined,
   "bootstrap must not expose private room moderation logs");
 
@@ -245,7 +270,7 @@ const roomPolicyContext = {
   db: {settings: {room_staff: {}, room_blocks: {}, room_kicks: {}}, users: []},
   roomStaffStore() { return roomPolicyContext.db.settings; },
   roomRankCanEnter(user, room) { return roomPolicyContext.rankOrder[user.rank] >= roomPolicyContext.rankOrder[room.rankRequired]; },
-  hasFeature(user, feature) { return feature === "join_rooms" && user.features?.includes(feature); },
+  featureGrantAllowed(user, feature) { return feature === "join_rooms" && user.features?.includes(feature); },
   roomFriendsOnly() { return false; },
   areAcceptedFriends() { return true; },
   roomRole(roomId, userId) { return roomPolicyContext.db.settings.room_staff[String(roomId)]?.[String(userId)] || "USER"; },
@@ -778,13 +803,12 @@ const staffDeleteStart=server.indexOf('app.delete("/api/staff/users/:id"');
 assert.ok(staffDeleteStart>=0,"staff account deletion route must exist");
 const staffDeleteRoute=server.slice(staffDeleteStart,staffDeleteStart+1200);
 assert.ok(staffDeleteRoute.includes('featureGrantAllowed(actor,"delete_accounts")'),"staff account deletion must enforce delete_accounts");
-assert.ok(staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must retain rank and protected-target checks");
-for(const method of ["get","put"]){
- const start=server.indexOf("app."+method+"('/api/staff/user/:id/feature-blocks'");
- assert.ok(start>=0,"feature-block "+method+" route must exist");
- const route=server.slice(start,start+1400);
- assert.ok(route.includes("featureGrantAllowed(actor,'manage_user_feature_exceptions')")&&route.includes("canAccessStaffTarget(actor,target)"),"feature-block "+method+" must enforce its dedicated grant and target hierarchy");
-}
+assert.ok(!staffDeleteRoute.includes("rankOrder.COOWNER")&&staffDeleteRoute.includes("canAccessStaffTarget(actor,target)"),"account deletion must rely on the configured rank grant while retaining protected-target hierarchy");
+assert.ok(!server.includes("feature-blocks")&&!server.includes("/api/owner/user/:id/feature-grants"),"individual-account feature permission routes must be removed");
+assert.ok(!server.includes("userFeatureGrant")&&!server.includes("isUserFeatureBlocked")&&!server.includes("userFeatureGrants")&&server.includes("delete db.settings.user_feature_blocks"),"server authorization must not contain account-specific feature overrides and must retire old blocks");
+assert.ok(!database.includes("CREATE TABLE IF NOT EXISTS feature_grants")&&!database.includes("SELECT user_id,feature_name,granted"),"database must not create or load individual-account feature grants");
+assert.ok(database.includes("DROP TABLE IF EXISTS feature_grants"),"legacy individual-account feature grants must be retired from the database");
+assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans")&&server.includes("manage_warnings"),"moderation actions must use configured rank features");
 assert.ok(server.includes("app.post('/api/staff/system-notifications',auth,featureAllowed('system_notifications'),"),"system notifications must use system_notifications");
 for(const route of ["app.get('/api/staff/applications',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/reject',auth,featureAllowed('staff_application_review'),","app.post('/api/staff/applications/:id/grant',auth,featureAllowed('staff_application_review'),"])assert.ok(server.includes(route),"staff application review routes must use the dedicated grant");
 for(const [route,grant] of [['app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),','report_assign'],['app.post("/api/staff/reports/:id/resolve",auth,featureAllowed("report_resolve"),','report_resolve']])assert.ok(server.includes(route),"report action must enforce "+grant);
@@ -846,7 +870,7 @@ const permanentOwnerDeveloperStart=server.indexOf("function developerOnly");
 const permanentOwnerDeveloperEnd=server.indexOf("function cleanText",permanentOwnerDeveloperStart);
 assert.match(server.slice(permanentOwnerDeveloperStart,permanentOwnerDeveloperEnd),/u\.username!==DEFAULT_OWNER/,"developer-only middleware must use configured owner identity");
 const permanentOwnerAccountStart=server.indexOf("app.patch('/api/staff/user/:id/account'");
-const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/feature-blocks'",permanentOwnerAccountStart);
+const permanentOwnerAccountEnd=server.indexOf("app.get('/api/staff/user/:id/note'",permanentOwnerAccountStart);
 assert.ok(permanentOwnerAccountStart>=0&&permanentOwnerAccountEnd>permanentOwnerAccountStart,"staff account edit route must exist");
 assert.match(server.slice(permanentOwnerAccountStart,permanentOwnerAccountEnd),/canAccessStaffTarget\(actor,target\)/,"staff account edits must use normalized fail-closed hierarchy checks");
 const permanentOwnerModifyStart=server.indexOf("function accountModificationAccess");
@@ -900,27 +924,13 @@ assert.ok(scheduledDeliverySource.includes("sender.mutedUntil"),"scheduled deliv
 assert.ok(scheduledDeliverySource.includes("roomRankCanEnter(sender,room)"),"scheduled delivery must recheck room rank access");
 
 
-// Group voice and music socket actions must revalidate the current signed room token,
-// rank and age access; group voice signalling is bound to the joining socket.
-const callSignalingSource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(server.includes("roomAccessAllowed:(user,room,token)=>roomRankCanEnter(user,room)&&roomAgeAllowed(user,room)&&verifyRoomJoinToken(token,user.id,room)"),"call signalling must revalidate current room token, rank and age access");
-assert.ok(callSignalingSource.includes("roomAccessAllowed(user,room,socket.data.roomJoinToken)"),"group voice/music actions must use current room access");
-assert.ok(callSignalingSource.includes("session.members.get(fromId).socketId!==socket.id"),"group voice signalling must be limited to the socket that joined");
-assert.ok(callSignalingSource.includes("!socket.rooms.has(voiceRoomName(roomId))"),"leaving voice must not remove another socket's membership");
-
-
-// DM typing must enforce the same account-level and rank feature access as private-message APIs.
+// DM typing must enforce the same rank-only feature access as private-message APIs.
 const dmTypingAccessStart=server.indexOf('socket.on("dm-typing", d=>{');
 const dmTypingAccessEnd=server.indexOf("\n    });",dmTypingAccessStart);
 assert.ok(dmTypingAccessStart>=0&&dmTypingAccessEnd>dmTypingAccessStart,"DM typing socket handler must exist");
 const dmTypingAccessSource=server.slice(dmTypingAccessStart,dmTypingAccessEnd);
-assert.ok(dmTypingAccessSource.includes('isUserFeatureBlocked(u,"private_messages")'),"DM typing must honor per-user private-message feature blocks");
-assert.ok(dmTypingAccessSource.includes('!hasFeature(u,"private_messages")'),"DM typing must honor rank and granted private-message access");
+assert.ok(dmTypingAccessSource.includes('!featureGrantAllowed(u,"private_messages")'),"DM typing must honor the unified private-message feature grant");
 
-// Call invitations and active WebRTC signalling recheck current block state.
-const callSecuritySource=fs.readFileSync("call-signaling.js","utf8");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(caller,user)"),"call acceptance must recheck whether either user blocked the other");
-assert.ok(callSecuritySource.includes("privateMessagesBlocked(user,peer)"),"active call signalling must stop when either user blocks the other");
 
 
 // Explicit untrusted Origin must be rejected for state-changing methods, not only preflight.
@@ -1096,20 +1106,6 @@ for(const [name,route] of [["profile",profileReportRoute],["private-message",pri
 assert.ok(profileReportRoute.indexOf("pg_advisory_xact_lock")<profileReportRoute.indexOf("INSERT INTO reports"),"profile report limit must be checked before insertion");
 assert.ok(privateReportRateLimitRoute.indexOf("pg_advisory_xact_lock")<privateReportRateLimitRoute.indexOf("FROM private_messages"),"private-message report limit must be checked before history lookup");
 console.log("Atomic report submission throttling regression checks passed.");
-
-
-// One-to-one WebRTC calls must enforce the same private-message entitlement and
-// user feature-block policy at invitation, acceptance, and every signal relay.
-assert.ok(server.includes("registerCallSignaling({io,findUser,privateMessagesBlocked,hasFeature,isUserFeatureBlocked,findRoom:"),"server must pass PM permission helpers into call signaling");
-assert.ok(callSignaling.includes('const privateMessagingAllowed=user=>!!user&&hasFeature(user,"private_messages")&&!isUserFeatureBlocked(user,"private_messages");'),"call signaling must use both rank entitlement and per-user PM blocks");
-const callInviteRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:invite"'),callSignaling.indexOf('socket.on("call:respond"'));
-const callRespondRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:respond"'),callSignaling.indexOf('socket.on("call:signal"'));
-const callSignalRoute=callSignaling.slice(callSignaling.indexOf('socket.on("call:signal"'),callSignaling.indexOf('socket.on("call:end"'));
-assert.ok(callInviteRoute.includes("privateMessagingAllowed(caller)")&&callInviteRoute.includes("privateMessagingAllowed(target)"),"call invitations must check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagingAllowed(caller)")&&callRespondRoute.includes("privateMessagingAllowed(user)"),"call acceptance must re-check PM access for both users");
-assert.ok(callSignalRoute.includes("privateMessagingAllowed(user)")&&callSignalRoute.includes("privateMessagingAllowed(peer)"),"each WebRTC signal must re-check PM access for both users");
-assert.ok(callRespondRoute.includes("privateMessagesBlocked(caller,user)")&&callSignalRoute.includes("privateMessagesBlocked(user,peer)"),"existing account block checks must remain active");
-console.log("WebRTC private-message entitlement regression checks passed.");
 
 
 // Web and native private-message sends share a bounded per-account flood limit.

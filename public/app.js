@@ -1,41 +1,5 @@
 const mcGetById = id => document.getElementById(id);
 
-// Explicit handlers for the personal status control. Keeping the click action
-// on the control itself avoids the People-card click delegate swallowing taps.
-function toggleMyStatusMenu(event){
-  event?.preventDefault?.(); event?.stopPropagation?.();
-  const button=event?.currentTarget||event?.target?.closest?.(".my-status-toggle");
-  const card=button?.closest(".online-user"),menu=card?.querySelector(".my-status-options");
-  if(!button||!menu)return;
-  const opening=menu.classList.contains("hidden");
-  menu.classList.toggle("hidden",!opening);
-  button.setAttribute("aria-expanded",opening?"true":"false");
-}
-async function chooseMyStatus(status,event){
-  event?.preventDefault?.(); event?.stopPropagation?.();
-  const option=event?.currentTarget||event?.target?.closest?.("[data-status]");
-  const card=option?.closest(".online-user"),menu=card?.querySelector(".my-status-options"),button=card?.querySelector(".my-status-toggle");
-  if(!option||!menu||!button||option.disabled)return;
-  option.disabled=true;
-  try{
-    const result=await api("/api/me/status",{method:"POST",body:JSON.stringify({status:String(status||option.dataset.status||"")})});
-    state.user.customStatus=result.status||status||option.dataset.status;
-    menu.classList.add("hidden");button.setAttribute("aria-expanded","false");
-    const glyph=button.querySelector("#myStatusGlyph"),label=button.querySelector("#myStatusLabel");
-    if(glyph)glyph.textContent=statusEmoji(state.user.customStatus);
-    if(label)label.textContent=state.user.customStatus;
-    toast("Status updated.");await renderOnline(onlinePanelTab);
-  }catch(error){option.disabled=false;toast(error?.message||"Could not update status.");}
-}
-document.addEventListener("click",event=>{
-  const target=event.target instanceof Element?event.target:event.target?.parentElement;
-  if(!target)return;
-  if(!target.closest(".my-status-toggle,.my-status-options")){
-    document.querySelectorAll(".my-status-options:not(.hidden)").forEach(menu=>menu.classList.add("hidden"));
-    document.querySelectorAll(".my-status-toggle[aria-expanded='true']").forEach(button=>button.setAttribute("aria-expanded","false"));
-  }
-},false);
-
 // Message action panel: open by tapping the message itself (or its top ⋯),
 // and close it when tapping anywhere outside the message or panel.
 document.addEventListener("click", event => {
@@ -121,7 +85,6 @@ let state = {
   currentRoom: null,
   returnRoomId: null,
   replyTo: null,
-  messageExpiry: 0,
 
   // Private-message quote
  dmReplyTo: null,
@@ -131,12 +94,10 @@ dmReplyText: null,
 
   socket: null,
   view: "home",
-  featurePermissions: {},
+
   featureGrants: {},
-  modeManagement: {},
   roomListMode: "all",
   showHiddenRoomsOnly: false,
-  userPermissions: {}
 };
 
 
@@ -727,7 +688,7 @@ function mcApplyUsernameEffect(effectId){
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
 async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
-  if(!targetUser||!targetId||!(can("SUPER_ADMIN")||can("DEVELOPER"))||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
+  if(!targetUser||!targetId||!canFeature("manage_name_stickers")||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
   let data;try{data=await api("/api/staff/user/"+encodeURIComponent(targetId)+"/name-stickers");}catch(error){toast(error.message||"Could not load stickers for this user.");return;}
   const catalog=data.catalog||[],owned=new Set(data.owned||[]);let selected=data.equipped||"",equipped=data.equipped||"";
   const stickerUrl=id=>"https://fonts.gstatic.com/s/e/notoemoji/latest/"+id+"/512.webp";
@@ -762,7 +723,7 @@ const MC_PROFILE_BORDERS=[
 
 async function openProfileEffects(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser;
- if(!self&&!(can("SUPER_ADMIN")||can("DEVELOPER")||canFeature("manage_profile_effects"))){toast("No permission to edit effects.");return;}
+ if(!self&&!canFeature("manage_profile_borders")){toast("No permission to edit effects.");return;}
  const items=[
   {id:"frame-azure",name:"Sapphire Neon",color:"#61dcff"},
   {id:"frame-violet",name:"Amethyst Royale",color:"#df8cff"},
@@ -894,15 +855,15 @@ function applyFeatureVisibility(){
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
-    ["staff_application_submit",/staff application/i],["staff_dashboard_access",/staff dashboard/i],
+    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
-    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],["reels_access",/^reels?$/i],
+    ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
     ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
-    ["private_messages",/private messages/i],["shadow_feed_access",/shadow feed/i],
+    ["private_messages",/private messages/i],
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
     ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
-    ["message_effects",/message effects/i],["insect_garden",/insect garden/i]
+    ["message_effects",/message effects/i]
   ];
   const candidates=[];
   if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
@@ -917,9 +878,9 @@ function applyFeatureVisibility(){
   if(scope.matches&&scope.matches("[data-mc-feature]"))featureNodes.push(scope);
   scope.querySelectorAll("[data-mc-feature]").forEach(el=>featureNodes.push(el));
   featureNodes.forEach(el=>{
-    const key=String(el.dataset.mcFeature||"").trim();
-    if(!key)return;
-    const allowed=canFeature(key);
+    const keys=String(el.dataset.mcFeature||"").split(",").map(key=>key.trim()).filter(Boolean);
+    if(!keys.length)return;
+    const allowed=keys.every(canFeature);
     el.classList.toggle("hidden",!allowed);
     el.setAttribute("aria-hidden",String(!allowed));
     if("disabled" in el)el.disabled=!allowed;
@@ -995,15 +956,13 @@ mcGetById("authForm").onsubmit = async e => {
     // bootstrap request fails. Keep the authenticated user and open the app;
     // bootstrap can be retried on the next refresh.
     state.user = result.user;
-    state.featurePermissions = {};
+
     state.featureGrants = {};
-    state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
-      state.featurePermissions = boot.featurePermissions || {};
+
       state.featureGrants = boot.settings?.feature_grants || {};
-      state.userPermissions = boot.userPermissions || {};
     } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
@@ -1110,7 +1069,7 @@ async function mcReadRoomHistory(roomId,limit=50){
         if(cursor&&messages.length<limit){messages.push(cursor.value.message);cursor.continue();}
       };
       tx.oncomplete=()=>{
-        const valid=messages.reverse().filter(message=>message&&!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now()));
+        const valid=messages.reverse().filter(message=>message&&!message.deleted&&true);
         resolve({messages:valid,meta:metaRequest.result||null});
       };
       tx.onerror=()=>resolve({messages:[],meta:null});
@@ -1169,7 +1128,7 @@ async function mcReadCachedOlderRoomMessages(roomId,beforeId,limit=50){
           if(!cursor||older.length>=limit)return;
           const record=cursor.value;
           const isBefore=Number(record.time||0)<Number(anchor.time||0)||(Number(record.time||0)===Number(anchor.time||0)&&String(record.id)<String(anchor.id));
-          if(isBefore&&record.message&&!record.message.deleted&&(!record.message.expiresAt||Number(record.message.expiresAt)>Date.now()))older.push(record.message);
+          if(isBefore&&record.message&&!record.message.deleted&&true)older.push(record.message);
           cursor.continue();
         };
       };
@@ -1194,7 +1153,7 @@ async function mcClearRoomHistory(roomId){
 }
 async function mcPersistRoomMessage(message){
   if(!message?.roomId||!message?.id)return;
-  if(message.deleted||message.expiresAt&&Number(message.expiresAt)<=Date.now()){
+  if(message.deleted){
     await mcSaveRoomHistory(message.roomId,[],{},[message.id]);
     return;
   }
@@ -1250,7 +1209,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const newestLoadedTime=Number((Array.isArray(state.messages)?state.messages:[]).at(-1)?.time||0);
     for(const changedMessage of incoming){
       const key=String(changedMessage.id);
-      if(changedMessage.deleted||changedMessage.expiresAt&&Number(changedMessage.expiresAt)<=Date.now()){
+      if(changedMessage.deleted){
         merged.delete(key);
       }else if(merged.has(key)||Number(changedMessage.time||0)>=newestLoadedTime){
         // Update loaded cards in place; don't append an old edited message to
@@ -1267,9 +1226,9 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     }
   }
   const reconciled=[...merged.values()]
-    .filter(message=>!message.deleted&&(!message.expiresAt||Number(message.expiresAt)>Date.now()))
+    .filter(message=>!message.deleted)
     .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-  const deletedIds=incoming.filter(message=>message.deleted||message.expiresAt&&Number(message.expiresAt)<=Date.now()).map(message=>String(message.id));
+  const deletedIds=incoming.filter(message=>message.deleted).map(message=>String(message.id));
   const cacheMeta={
     syncCursor:String(data.syncCursor||cachedMeta?.syncCursor||""),
     syncCursorId:String(data.syncCursorId||""),
@@ -1283,7 +1242,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   }
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.expiresAt]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -1302,7 +1261,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.expiresAt]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
@@ -1402,16 +1361,15 @@ async function refreshActiveDMMessageList(peerId){
   const changedIds=new Set();
   const signature=requestedPeer+":"+reconciled.map(m=>{
     const messageId=String(m.id);
-    const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.expiresAt,m.data]);
+    const itemSignature=JSON.stringify([m.id,m.message,m.text,m.edited,m.deleted,m.read,m.reactions,m.attachment,m.data]);
     messageSignatures.set(messageId,itemSignature);
     const previous=previousMessages.get(messageId);
-    const previousSignature=activeDMSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.message,previous.text,previous.edited,previous.deleted,previous.read,previous.reactions,previous.attachment,previous.expiresAt,previous.data]):null);
+    const previousSignature=activeDMSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.message,previous.text,previous.edited,previous.deleted,previous.read,previous.reactions,previous.attachment,previous.data]):null);
     if(previousSignature!==itemSignature)changedIds.add(messageId);
     return itemSignature;
   }).join("|");
   state.dmMessages=reconciled;
   if(list){
-    const count=mcGetById("dmSearchCount");if(count)count.textContent=reconciled.length+" messages";
     if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
     const existingNodes=new Map(Array.from(list.children)
@@ -1452,53 +1410,14 @@ async function refreshActiveDMMessageList(peerId){
 }
 
 async function loadOlderDMMessages(peerId=state.dmUserId){
-  const requestedPeer=String(peerId||"");
-  const cursor=dmHistoryState;
-  const list=mcGetById("dmMessages");
-  if(!requestedPeer||!list||String(state.dmUserId)!==requestedPeer||cursor.peerId!==requestedPeer||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
-  cursor.loading=true;
-  const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
-  try{
-    const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));
-    if(String(state.dmUserId)!==requestedPeer||mcGetById("dmMessages")!==list)return false;
-    const page=Array.isArray(data.messages)?data.messages:[];
-    const known=new Set((state.dmMessages||[]).map(message=>String(message.id)));
-    const older=page.filter(message=>!known.has(String(message.id)));
-    if(older.length){
-      const merged=new Map(older.concat(state.dmMessages||[]).map(message=>[String(message.id),message]));
-      state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));
-      const html=older.map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser||{})).join("");
-      list.insertAdjacentHTML("afterbegin",html);
-      const query=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
-      if(query)Array.from(list.children).filter(node=>node.dataset?.dmid&&older.some(message=>String(message.id)===String(node.dataset.dmid))).forEach(node=>{node.hidden=!node.textContent.toLowerCase().includes(query);});
-      requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});
-    }
-    if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;
-    cursor.hasMore=!!data.hasMore;
-    const count=mcGetById("dmSearchCount");
-    const activeQuery=String(mcGetById("dmMessageSearch")?.value||"").trim().toLowerCase();
-    if(count)count.textContent=activeQuery
-      ?list.querySelectorAll(".dm-msg:not([hidden])").length+" matches"
-      :(state.dmMessages||[]).length+" messages";
-    return older.length>0;
-  }catch(error){
-    console.warn("Could not load older private messages:",error?.message||error);
-    return false;
-  }finally{cursor.loading=false;}
-}
-
-async function loadAllDMMessages(peerId=state.dmUserId){
-  const requestedPeer=String(peerId||""),cursor=dmHistoryState;
-  if(!requestedPeer||cursor.peerId!==requestedPeer||cursor.loadingAll)return false;
-  cursor.loadingAll=true;
-  try{
-    while(String(state.dmUserId)===requestedPeer&&cursor.hasMore&&String(mcGetById("dmMessageSearch")?.value||"").trim()){
-      const previousCursor=cursor.oldestId;
-      await loadOlderDMMessages(requestedPeer);
-      if(cursor.oldestId===previousCursor&&cursor.hasMore)break;
-    }
-    return true;
-  }finally{cursor.loadingAll=false;}
+ const requestedPeer=String(peerId||""),cursor=dmHistoryState,list=mcGetById("dmMessages");
+ if(!requestedPeer||!list||String(state.dmUserId)!==requestedPeer||cursor.peerId!==requestedPeer||!cursor.hasMore||cursor.loading||!cursor.oldestId)return false;
+ cursor.loading=true;const previousHeight=list.scrollHeight,previousTop=list.scrollTop;
+ try{const data=await api("/api/dm/"+encodeURIComponent(requestedPeer)+"?limit="+CHAT_HISTORY_PAGE_SIZE+"&before="+encodeURIComponent(cursor.oldestId));if(String(state.dmUserId)!==requestedPeer||mcGetById("dmMessages")!==list)return false;
+ const page=Array.isArray(data.messages)?data.messages:[],known=new Set((state.dmMessages||[]).map(m=>String(m.id))),older=page.filter(m=>!known.has(String(m.id)));
+ if(older.length){const merged=new Map(older.concat(state.dmMessages||[]).map(m=>[String(m.id),m]));state.dmMessages=[...merged.values()].sort((a,b)=>Number(a.time||0)-Number(b.time||0));list.insertAdjacentHTML("afterbegin",older.map(m=>dmMessageHTML(m,state.dmMessages,state.dmPeerUser||{})).join(""));requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=previousTop+(list.scrollHeight-previousHeight);});}
+ if(page.length)cursor.oldestId=data.nextCursor||page[0].id||cursor.oldestId;cursor.hasMore=!!data.hasMore;return older.length>0;
+ }catch(error){console.warn("Could not load older private messages:",error?.message||error);return false;}finally{cursor.loading=false;}
 }
 
 // Socket.IO is the instant delivery path. This low-frequency, single-flight
@@ -1590,7 +1509,6 @@ async function start() {
   state.socket.io.opts.reconnectionDelay = 500;
   state.socket.io.opts.reconnectionDelayMax = 5000;
   // Socket.IO handles all live room and private-message delivery.
-  state.socket.on("room:theme",data=>{if(!data?.roomId||!data?.theme)return;const room=state.rooms.find(r=>String(r.id)===String(data.roomId));if(room)room.roomTheme=data.theme;});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
@@ -1761,7 +1679,7 @@ async function start() {
     mcGetById("viewRooms")?.classList.remove("chatting","main-room-chat");mcGetById("chatWrap")?.classList.add("hidden");
     state.messages=[];
     if(mcGetById("messages"))mcGetById("messages").innerHTML="";
-    toast("You were removed from this room. Reason: "+String(data?.reason||"Room rules"));
+    toast("You were removed from this room. Reason: "+String(data?.reason||"Room moderation"));
     try{const fallbackRoom=roomForAgeRouting();if(String(fallbackRoom.id)!==String(state.currentRoom))joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
   });
   state.socket.on("room:clear", () => {
@@ -2014,10 +1932,8 @@ async function bootstrap() {
   }
   if(data.user){
     state.user=data.user;
-    state.featurePermissions=data.featurePermissions||{};
+
     state.featureGrants=data.settings?.feature_grants||{};
-    state.modeManagement=data.settings?.mode_management||{};
-    state.userPermissions=data.userPermissions||{};
     applyFeatureVisibility();
     await startAuthenticatedAppSafely();
   }
@@ -2046,7 +1962,7 @@ function updateNav() {
   const managementLabel=mcGetById("managementSpaceNavLabel");
   if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
   const reportButton=mcGetById("topFlag");
-  if(reportButton) reportButton.classList.toggle("hidden", !can("MOD")&&!canFeature("view_staff_dashboard"));
+  if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
   document
     .querySelectorAll(".owner-only")
@@ -2059,9 +1975,8 @@ function updateNav() {
       )
     );
 
-  // Feature Granting is available to every Owner-rank account and Developer.
-  // It is independent of the protected-owner username check used by legacy tools.
-  const canManageFeatureGrants = ["OWNER", "DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
+  // Feature Granting visibility follows the same central rank grant enforced by the API.
+  const canManageFeatureGrants = canFeature("manage_feature_granting");
   document.querySelectorAll(".owner-developer-only").forEach(el =>
     el.classList.toggle("hidden", !canManageFeatureGrants)
   );
@@ -2069,7 +1984,7 @@ function updateNav() {
   document
     .querySelectorAll(".admin-only")
     .forEach(el =>
-      el.classList.toggle("hidden", !can("ADMIN"))
+      el.classList.toggle("hidden", !canFeature("view_system_center"))
     );
 
   // News publishing follows the actual feature-grant policy, not a hard-coded
@@ -2079,9 +1994,8 @@ function updateNav() {
   const brandNewsPublishButton=mcGetById("publishBrandNews");
   if(brandNewsPublishButton)brandNewsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
 
-  // Room creation is Premium+ by default; staff ranks are explicitly eligible too.
-  const roomCreatorRanks=["PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  const mayCreateRooms=roomCreatorRanks.includes(rankSystem.normalize(state.user?.rank))||canFeature("create_room")||canFeature("create_rooms");
+  // Visibility follows the same owner-configured grant used by the server.
+  const mayCreateRooms=canFeature("create_room")||canFeature("create_rooms");
   document.querySelectorAll("#newRoom, .room-create-button").forEach(el=>el.classList.toggle("hidden",!mayCreateRooms));
   document.querySelectorAll(".coowner-only").forEach(el=>{
     if(el.id==="newRoom"||el.classList.contains("room-create-button")) el.classList.toggle("hidden",!mayCreateRooms);
@@ -2117,11 +2031,10 @@ function renderSidebarRoomList(){
     const roomId=String(item.dataset.sidebarRoomId||"");
     const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
     if(!room)return;
-    const rank=rankSystem.normalize(state.user?.rank);
-    const canPin=["COOWNER","OWNER","DEVELOPER"].includes(rank);
+    const canPin=canFeature("pin_rooms");
     const protectedMain=!!room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim());
     const canEdit=!protectedMain&&(canEditRoomFromMenu(room)||canFeature("edit_room"));
-    const canDelete=!protectedMain&&(canFeature("delete_room")||room.ownerId===state.user?.id||["OWNER","DEVELOPER"].includes(rank));
+    const canDelete=!protectedMain&&(canFeature("delete_rooms")||(String(room.ownerId)===String(state.user?.id)&&canFeature("room_edit_own")));
     if(!canPin&&!canEdit&&!canDelete)return;
     const card=document.createElement("div");card.className="rooms-nav-card";
     item.parentNode.insertBefore(card,item);card.appendChild(item);
@@ -2423,9 +2336,8 @@ function organizeOwnerSpace(){
 
 async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
-  if(state.view==="management"&&!canFeature("staff_dashboard_access")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
+  if(state.view==="management"&&!canFeature("view_staff_dashboard")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
   if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
-  if(state.view==="wall"&&!canFeature("shadow_feed_access")){state.view="rooms";toast("Shadow Feed is not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
     mcGetById("sidebar")?.classList.remove("open");
@@ -2458,11 +2370,6 @@ async function renderView() {
       return loadNews();
     case "brandNews":
       return loadBrandNews();
-    case "wall":
-      mcGetById("wallViewTitle") && (mcGetById("wallViewTitle").textContent="🌘 Shadow Feed");
-      wallShowingSaved=false;wallShowingReels=false;updateWallModeButtons();
-      return loadWall();
-
     case "suggestions":
       return loadSuggestions();
     case "games":
@@ -2486,8 +2393,7 @@ async function renderView() {
         const fresh = await api("/api/bootstrap");
         if (fresh?.user) {
           state.user = {...(state.user||{}), ...fresh.user};
-          state.featurePermissions = fresh.featurePermissions || state.featurePermissions || {};
-          state.userPermissions = fresh.userPermissions || state.userPermissions || {};
+
           state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
           applyFeatureVisibility();
         }
@@ -2521,7 +2427,7 @@ async function renderView() {
     case "adminLogs": {
       const host=mcGetById("viewAdminLogs");
       if(!host)return;
-      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${canFeature("audit_log_settings")?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
       const target=mcGetById("systemAuditRows");
       const loadAudit=async(query="")=>{
         if(!target)return;
@@ -2532,7 +2438,7 @@ async function renderView() {
       loadAudit();
       mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
       mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
-      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only Owner and Developer can clear audit logs.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
+      mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!canFeature("audit_log_settings")){toast("Audit log management has not been granted to your rank.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
       return;
     }
 
@@ -2756,16 +2662,16 @@ mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfile
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
   if(!list||!form)return;
-  const developer=String(state.user?.username||'').toLowerCase()==='maleficent'||rankSystem.normalize(state.user?.rank)==='DEVELOPER';
+  const canReview=canFeature('suggestions_review'),canSubmit=canFeature('suggestions_submit'),canSetStatus=canFeature('suggestions_set_status');
   try{
     const data=await api('/api/suggestions');
     const items=data.suggestions||[];
     list.innerHTML=items.length?items.map(s=>{
       const status=String(s.status||'Pending');
       const statusClass=status==='Rejected'?'suggestion-status-rejected':status==='Feature added'?'suggestion-status-added':status==='Approved'?'suggestion-status-approved':'suggestion-status-pending';
-      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(developer?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(developer?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+'</article>';
-    }).join(''):'<div class="card"><p class="muted">'+(developer?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
-    form.classList.toggle('hidden',developer);
+      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(canReview?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(canSetStatus?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+'</article>';
+    }).join(''):'<div class="card"><p class="muted">'+(canReview?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
+    form.classList.toggle('hidden',!canSubmit);
     form.onsubmit=async e=>{
       e.preventDefault();
       const category=mcGetById('suggestionCategory')?.value||'',description=(mcGetById('suggestionDescription')?.value||'').trim();
@@ -2777,7 +2683,7 @@ async function loadSuggestions(){
     };
     list.querySelectorAll('[data-suggestion-status]').forEach(button=>button.onclick=async()=>{
       button.disabled=true;
-      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast('Suggestion status updated and user notified.');await loadSuggestions();}
+      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast(canFeature('suggestions_notify_submitter')?'Suggestion status updated and user notified.':'Suggestion status updated.');await loadSuggestions();}
       catch(err){toast(err.message||'Could not update suggestion.');}
       finally{button.disabled=false;}
     });
@@ -2785,92 +2691,6 @@ async function loadSuggestions(){
 }
 
 
-
-let wallShowingSaved=false,wallShowingReels=false;
-let mcShadowFeedLoadPromise = null;
-function ensureShadowFeedLoaded(){
-  if(typeof window.loadWallImpl==="function")return Promise.resolve();
-  if(!mcShadowFeedLoadPromise){
-    mcShadowFeedLoadPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src="/shadow-feed.js?v=shadow-feed-batches-20261208-1";
-      script.onload=()=>typeof window.loadWallImpl==="function"
-        ?resolve()
-        :reject(new Error("Shadow Feed did not initialize."));
-      script.onerror=()=>reject(new Error("Shadow Feed could not be loaded."));
-      document.head.appendChild(script);
-    }).catch(error=>{mcShadowFeedLoadPromise=null;throw error;});
-  }
-  return mcShadowFeedLoadPromise;
-}
-async function loadWall(){
-  try{
-    await ensureShadowFeedLoaded();
-    return await window.loadWallImpl();
-  }catch(error){
-    toast(error?.message||"Could not load Shadow Feed.");
-  }
-}
-
-async function sendReelToCurrentRoom(postId){
-  try{
-    const roomId=String(state.currentRoom||"");
-    const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
-    if(!roomId||!room){toast("Open the room where you want to send this Reel first.");return;}
-    const roomName=String(room.name||"this room");
-    const form=new FormData();form.append("reelId",String(postId));form.append("text","🎬 Shadow Reel");
-    const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:form});
-    if(result.message&&String(result.message.roomId||roomId)===String(state.currentRoom))appendMessage(result.message);
-    toast("Reel sent to "+roomName+"! 🎬");
-  }catch(error){toast(error.message||"Could not send this Reel to the current room.");}
-}
-function updateWallModeButtons(){
-  const saved=mcGetById('wallSavedToggle'),reels=mcGetById('wallReelsToggle');
-  if(saved){saved.textContent=wallShowingSaved?'← Community feed':'🔖 Saved posts';saved.setAttribute('aria-pressed',String(wallShowingSaved));}
-  if(reels){reels.textContent=wallShowingReels?'✓ Reels':'🎬 Reels';reels.setAttribute('aria-pressed',String(wallShowingReels));}
-}
-mcGetById('wallSavedToggle')?.addEventListener('click',async()=>{wallShowingSaved=!wallShowingSaved;if(wallShowingSaved){wallShowingReels=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
-mcGetById('wallReelsToggle')?.addEventListener('click',async()=>{wallShowingReels=!wallShowingReels;if(wallShowingReels){wallShowingSaved=false;}window.resetShadowFeedBatch?.();updateWallModeButtons();await loadWall();});
-mcGetById('newWallReel')?.addEventListener('click',()=>{
-  modal('<div class="new-reel-modal"><h2>🎬 Create a Shadow Reel</h2><p class="muted">Share a vertical video with the community. Your Reel will also appear in the Reels tab.</p><textarea id="wallReelCaption" maxlength="1000" placeholder="Write a caption…"></textarea><label class="stack">Choose video<input id="wallReelFile" type="file" accept="video/mp4,video/webm,video/ogg"></label><small class="muted">MP4, WebM or OGG · maximum upload size 15 MB</small><div id="wallReelPreview" class="media-preview"></div><label class="stack">Who can see this Reel?<select id="wallReelAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Reel duration<select id="wallReelExpiry"><option value="0">Keep on Shadow Feed</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><button class="primary" id="wallReelPublish" type="button">Upload & Publish Reel</button></div>');
-  mcGetById('wallReelFile')?.addEventListener('change',()=>{const file=mcGetById('wallReelFile').files?.[0],preview=mcGetById('wallReelPreview');if(!preview)return;if(!file){preview.innerHTML='';return;}if(!file.type.startsWith('video/')){preview.innerHTML='<p class="error">Choose a video file.</p>';return;}const url=URL.createObjectURL(file);preview.innerHTML='<video class="shadow-reel-video" controls playsinline src="'+esc(url)+'"></video>';});
-  mcGetById('wallReelPublish')?.addEventListener('click',async buttonEvent=>{const button=mcGetById('wallReelPublish'),file=mcGetById('wallReelFile')?.files?.[0];if(!file){toast('Choose a video before publishing.');return;}if(!file.type.startsWith('video/')){toast('Choose a supported video file.');return;}if(file.size>15*1024*1024){toast('Reels must be 15 MB or smaller.');return;}button.disabled=true;button.textContent='Uploading…';try{const form=new FormData();form.append('content',mcGetById('wallReelCaption')?.value||'');form.append('expiresInHours',mcGetById('wallReelExpiry')?.value||'0');form.append('audience',mcGetById('wallReelAudience')?.value||'friends');form.append('file',file);const data=await api('/api/wall/post',{method:'POST',body:form,uploadProgress:true});closeModal();wallShowingReels=true;wallShowingSaved=false;updateWallModeButtons();await loadWall();toast('Your Reel is live on Shadow Feed! 🎬');}catch(error){toast(error.message||'Could not publish Reel.');button.disabled=false;button.textContent='Upload & Publish Reel';}});
-});
-async function openCloseFriendsManager(){
-  try{
-    const initial=await api('/api/close-friends?limit=30&offset=0');
-    const selected=new Set((initial.selectedIds||[]).map(String));
-    let offset=0,loading=false,firstPage=initial;
-    modal(`<div class="close-friends-manager"><h2>💚 Close Friends</h2><p class="muted">Choose the accepted friends who can see posts marked “Close Friends only”. You can change this list any time.</p><div class="close-friends-list" id="closeFriendsRows"><p class="muted">Loading friends…</p></div><button type="button" class="mini" id="closeFriendsLoadMore" hidden>Load 30 more</button><div class="toolbar"><button class="mini" type="button" id="closeFriendsCancel">Cancel</button><button class="primary" type="button" id="closeFriendsSave">Save Close Friends</button></div></div>`);
-    const rows=mcGetById('closeFriendsRows'),more=mcGetById('closeFriendsLoadMore');
-    const loadFriends=async(reset=false)=>{if(loading)return;loading=true;if(reset){offset=0;rows.innerHTML='<p class="muted">Loading friends…</p>';}try{const data=firstPage&&offset===0?firstPage:await api('/api/close-friends?limit=30&offset='+offset);firstPage=null;const friends=data.friends||[];if(reset)rows.innerHTML='';rows.insertAdjacentHTML('beforeend',friends.map(friend=>`<label class="close-friend-option"><input type="checkbox" value="${esc(friend.id)}" ${selected.has(String(friend.id))?'checked':''}><span class="close-friend-avatar">${friend.avatar?`<img src="${esc(friend.avatar)}" alt="">`:'👤'}</span><span><b>${esc(friend.username||'Member')}</b><small>${esc(friend.rank||'Member')}</small></span></label>`).join('')||(!offset?'<p class="muted">You do not have any accepted friends yet. Accept a friend request first.</p>':''));offset+=friends.length;more.hidden=!data.hasMore;}catch(error){toast(error.message||'Could not load friends.');}finally{loading=false;}};
-    rows.addEventListener('change',event=>{const input=event.target.closest('input[type="checkbox"]');if(!input)return;if(input.checked)selected.add(String(input.value));else selected.delete(String(input.value));});
-    more.addEventListener('click',()=>loadFriends(false));loadFriends(true);
-    mcGetById('closeFriendsCancel')?.addEventListener('click',closeModal);
-    mcGetById('closeFriendsSave')?.addEventListener('click',async()=>{const button=mcGetById('closeFriendsSave');button.disabled=true;button.textContent='Saving…';try{await api('/api/close-friends',{method:'PUT',body:JSON.stringify({friendIds:[...selected].map(Number)})});closeModal();toast('Close Friends list updated.');}catch(error){toast(error.message||'Could not save Close Friends.');button.disabled=false;button.textContent='Save Close Friends';}});
-  }catch(error){toast(error.message||'Could not load your accepted friends.');}
-}
-mcGetById('manageCloseFriends')?.addEventListener('click',openCloseFriendsManager);
-
-function openShadowAddMenu(){
-  const modalRoot=mcGetById("modal");
-  modal(`<div class="shadow-add-picker"><div class="shadow-add-header"><span class="shadow-add-icon">＋</span><div><h2>Add to Shadow</h2><p class="muted">Create something to share with your friends.</p></div></div><div class="shadow-add-options"><button type="button" class="shadow-add-choice" id="shadowAddPost"><span class="shadow-add-choice-icon">✍️</span><span><b>New Post</b><small>Text, photos or video</small></span><span class="shadow-add-arrow">›</span></button><button type="button" class="shadow-add-choice" id="shadowAddReel"><span class="shadow-add-choice-icon">🎬</span><span><b>New Reel</b><small>Share a short video</small></span><span class="shadow-add-arrow">›</span></button></div></div>`);
-  mcGetById("shadowAddPost")?.addEventListener("click",()=>openShadowPostComposer());
-  mcGetById("shadowAddReel")?.addEventListener("click",()=>openShadowReelComposer());
-}
-if(mcGetById("newWallAdd"))mcGetById("newWallAdd").addEventListener("click",openShadowAddMenu);
-function openShadowPostComposer(){
-  modal(`<div class="shadow-composer"><h2>✍️ New Shadow Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="What's on your mind?"></textarea><label class="stack">Audience<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option></select></label><label class="shadow-upload-control">＋ Add photo or video<input id="wallPostFile" type="file" accept="image/*,video/*"></label><div id="wallPreview" class="media-preview"></div><div class="shadow-composer-actions"><button type="button" class="mini" onclick="closeModal()">Cancel</button><button type="button" class="primary" id="wallPostSend">Publish Post</button></div></div>`);
-  mcGetById("wallPostFile")?.addEventListener("change",()=>{const f=mcGetById("wallPostFile").files?.[0],box=mcGetById("wallPreview");if(!f||!box){if(box)box.innerHTML="";return;}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith("video/")?`<video controls src="${u}"></video>`:`<img src="${u}" alt="Preview">`;});
-  mcGetById("wallPostSend")?.addEventListener("click",async button=>{const b=mcGetById("wallPostSend"),text=mcGetById("wallPostText")?.value.trim()||"",file=mcGetById("wallPostFile")?.files?.[0];if(!text&&!file){toast("Write something or add a photo/video first.");return;}b.disabled=true;b.textContent="Publishing…";try{const fd=new FormData();fd.append("content",text);fd.append("expiresInHours",mcGetById("wallPostExpiry")?.value||"0");fd.append("audience",mcGetById("wallPostAudience")?.value||"friends");if(file)fd.append("file",file);await api("/api/wall/post",{method:"POST",body:fd,uploadProgress:true});closeModal();await loadWall();toast("Post published.");}catch(error){toast(error.message||"Could not publish post.");b.disabled=false;b.textContent="Publish Post";}});
-}
-function openShadowReelComposer(){mcGetById("newWallReel")?.click();}
-
-if(mcGetById('newWallPost'))mcGetById('newWallPost').onclick=async()=>{
-  modal(`<h2>New Shadow Feed Post</h2><textarea id="wallPostText" maxlength="5000" placeholder="Share something with the community…"></textarea><label class="stack">Who can see this post?<select id="wallPostAudience"><option value="friends">All accepted friends</option><option value="close_friends">💚 Close Friends only</option></select></label><label class="stack">Post duration<select id="wallPostExpiry"><option value="0">Keep on Shadow Feed</option><option value="1">Disappear after 1 hour</option><option value="6">Disappear after 6 hours</option><option value="24">Disappear after 24 hours</option><option value="72">Disappear after 3 days</option><option value="168">Disappear after 7 days</option></select></label><input id="wallPostFile" type="file" accept="image/*,video/*"><div id="wallPreview" class="media-preview"></div><button class="primary" id="wallPostSend">Upload & Publish</button>`);
-  mcGetById('wallPostFile')?.addEventListener('change',()=>{const f=mcGetById('wallPostFile').files?.[0],box=mcGetById('wallPreview');if(!f){box.innerHTML='';return}const u=URL.createObjectURL(f);box.innerHTML=f.type.startsWith('video/')?`<video controls src="${u}"></video>`:`<img src="${u}">`;});
-  mcGetById('wallPostSend').onclick=async()=>{try{const fd=new FormData();fd.append('content',mcGetById('wallPostText').value);fd.append('expiresInHours',mcGetById('wallPostExpiry')?.value||'0');fd.append('audience',mcGetById('wallPostAudience')?.value||'friends');const f=mcGetById('wallPostFile').files?.[0];if(f)fd.append('file',f);await api('/api/wall/post',{method:'POST',body:fd,uploadProgress:true});closeModal();loadWall()}catch(e){toast(e.message)}};
-};
 
 async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   const root=mcGetById(rootId);if(!root)return;
@@ -2890,7 +2710,7 @@ async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   };draw();
 }async function openStaffNameStickerManager(targetUser){
   const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
-  if(!targetUser||!targetId||!(can("SUPER_ADMIN")||can("DEVELOPER"))||!canAccessStaffTarget(targetUser)){toast("You do not have permission to manage this user's sticker.");return;}
+   if(!targetUser||!targetId||!canFeature("manage_name_stickers")||!canAccessStaffTarget(targetUser)){toast("No permission to manage this sticker.");return;}
   modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');
   loadNameStickerShop("mcNameStickerShop",targetUser);
 }
@@ -3036,46 +2856,38 @@ function avatar(u, cls = "avatar") {
   `;
 }
 
-function can(requiredRank) {
-  if (!state.user) return false;
-  const userRank=rankSystem.normalize(state.user.rank);
-  const neededRank=rankSystem.normalize(requiredRank);
-  return (rankOrder[userRank] ?? -1) >= (rankOrder[neededRank] ?? 999);
-}
-
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
+  const knownRank=value=>{
+    const raw=String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+    return Object.prototype.hasOwnProperty.call(rankSystem.aliases,raw)||Object.prototype.hasOwnProperty.call(rankSystem.order,raw);
+  };
+  if(!knownRank(state.user.rank)||!knownRank(user.rank))return false;
   const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
-const MC_MEMBER_RESTRICTED_FEATURES=new Set(["private_messages","gif_sending","chat_file_upload","chat_attachments","chat_image_upload","chat_video_upload","chat_audio_upload","voice_note","use_youtube","chat_youtube_music","emojis_stickers","profile_frames","username_studio","animated_name_stickers","message_effects","insect_garden","fireworks_wish","reels_access","shadow_feed_access","snow_effect","media_access","media_embeds","translate_messages","reply_messages","quote_messages","edit_message","delete_message","delete_own_messages","account_modifications","staff_application_submit","staff_dashboard_access","view_staff_dashboard","audit_log_access"]);
 function canFeature(key){
-  if(!state.user) return false;
-  // News publishing is always available to Admin and every higher staff rank.
-  if(key==='publish_news'||key==='news_posting')return (rankOrder[rankSystem.normalize(state.user.rank)]??-1)>=(rankOrder.ADMIN??999);
-  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
+  if(!state.user)return false;
+  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
+  const currentRank=rankSystem.normalize(rawRank);
+  const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
+  const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(currentRank);
   const roomOwnedFeature={
-    edit_room:['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole),
-    edit_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    delete_rooms:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_edit_own)&&state.featureGrants.room_edit_own.length>0,
-    clear_room:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_clear_own)&&state.featureGrants.room_clear_own.length>0,
-    delete_message:roomRole==='ROOM_OWNER'&&Array.isArray(state.featureGrants?.room_delete_messages)&&state.featureGrants.room_delete_messages.length>0
+    edit_room:["ROOM_OWNER","ROOM_ADMIN"].includes(roomRole)&&hasRoomRankGrant("room_edit_own"),
+    edit_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    delete_room:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    delete_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
+    clear_room:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_clear_own"),
+    delete_message:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_delete_messages")
   };
   if(roomOwnedFeature[key])return true;
-  if(rankSystem.normalize(state.user.rank)==='DEVELOPER') return true;
-  if(state.user.username==='Maleficent'&&state.user.rank==='OWNER') return true;
-  if(rankSystem.normalize(state.user.rank)==='MEMBER'&&MC_MEMBER_RESTRICTED_FEATURES.has(String(key||'')))return false;
-  const permissionMap={create_room:'can_create_rooms',create_rooms:'can_create_rooms',edit_room:'can_edit_rooms',edit_rooms:'can_edit_rooms',delete_room:'can_delete_rooms',delete_rooms:'can_delete_rooms',profile_note:'can_add_notes',manage_staff_accounts:'can_edit_usernames',account_modifications:'can_manage_profiles',manage_profiles:'can_manage_profiles',edit_email:'can_edit_emails',share_gold:'can_share_gold',delete_message:'can_delete_messages'};
-  const permission=state.userPermissions?.[permissionMap[key]||key];if(permission)return !!permission.granted;
-  const grantKey=key==='publish_news'?'news_posting':key;
+  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_users:"moderate_users"};
+  const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
-  if(Array.isArray(grantedRanks))return grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
-  const required=state.featurePermissions?.[key]||state.featurePermissions?.[grantKey];
-  return required ? can(required) : false;
+  return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(currentRank);
 }
-
 /* ---------------- AUTH ---------------- */
 
 function setAuthMode(login) {
@@ -3145,16 +2957,14 @@ mcGetById("authForm").onsubmit = async e => {
     // bootstrap request fails. Keep the authenticated user and open the app;
     // bootstrap can be retried on the next refresh.
     state.user = result.user;
-    state.featurePermissions = {};
+
     state.featureGrants = {};
-    state.userPermissions = {};
     try {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
-      state.featurePermissions = boot.featurePermissions || {};
+
       state.featureGrants = boot.settings?.feature_grants || {};
-      state.userPermissions = boot.userPermissions || {};
-    } catch (bootstrapError) {
+          } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
     }
     applyFeatureVisibility();
@@ -3360,7 +3170,7 @@ function setupStickerPicker(gridId,peerId=null){
    const packFields=packId?{stickerPackId:packId,stickerId}:{};
    const payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"},...packFields}:{stickerEmoji:emoji,...packFields};
    if(peerId)result=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:JSON.stringify(payload)});
-   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?{...payload,emoji:emoji||"✨"}:{emoji,...packFields})});}
+   else{const roomId=String(state.currentRoom||"");result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?payload:{emoji,...packFields})});}
    if(result.message){
     if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}
     else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);
@@ -3744,8 +3554,6 @@ let roomRenderLimit=30,roomRenderSignature='';
 function renderRooms() {
   const search=((mcGetById('roomSearch')?.value)||'').trim().toLowerCase();
   const visited=joinedRoomIds();
-  const normalizedRoomRank=rankSystem.normalize(state.user?.rank);
-  const canManagePins=["COOWNER","OWNER","DEVELOPER"].includes(normalizedRoomRank);
   const allRooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>!isParallelSplitRoom(room)));
   const canViewHiddenRooms=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
   const hiddenRooms=allRooms.filter(room=>room.public===false);
@@ -3938,7 +3746,7 @@ async function loadRoomAnnouncements(roomId){
     const el=mcGetById("announcement");
     if(!items.length){el.classList.add("hidden");el.replaceChildren();return;}
     el.classList.remove("hidden");
-    const canDelete=can("ELITE");
+    const canDelete=canFeature("room_announcement");
     el.innerHTML=`<div class="room-announcement-feed"><b>📢 Room announcements</b>${items.map(n=>`<div class="room-announcement-item"><div class="room-announcement-message">${formatMentions(n.text)}</div>${canDelete?`<button type="button" class="mini danger announcement-delete" data-announcement="${esc(n.id)}">🗑 Delete</button>`:''}</div>`).join('')}</div>`;
     el.querySelectorAll(".announcement-delete").forEach(button=>button.onclick=async()=>{
       if(!confirm("Delete this announcement?"))return;
@@ -3958,8 +3766,8 @@ function roomInviteFromHash(){
   }catch{return null;}
 }
 function postRoomAnnouncementForRoom(roomId){
-  const announcementRank=rankSystem.normalize(state.user?.rank);
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
+   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
+
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
   api(`/api/rooms/${encodeURIComponent(roomId)}/announcements`,{method:"POST",body:JSON.stringify({text:text.trim()})})
@@ -3967,8 +3775,8 @@ function postRoomAnnouncementForRoom(roomId){
     .catch(error=>toast(error.message||"Could not post an announcement."));
 }
 function postRoomAnnouncement(){
-  const announcementRank=rankSystem.normalize(state.user?.rank);
-  if((rankOrder[announcementRank]??-1)<(rankOrder.ELITE??7)){toast("Posting room announcements requires Elite or higher.");return;}
+   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
+
   if(!state.currentRoom){toast("Join a room before posting an announcement.");return;}
   const text=prompt("Share an announcement in this room:","");
   if(!text?.trim())return;
@@ -3976,7 +3784,7 @@ function postRoomAnnouncement(){
     .then(()=>{toast("Room announcement shared.");loadRoomAnnouncements(state.currentRoom);})
     .catch(error=>toast(error.message||"Could not post announcement."));
 }
-window.canPostRoomAnnouncement=()=>can("ELITE");
+window.canPostRoomAnnouncement=()=>canFeature("room_announcement");
 
 async function performRoomJoin(id, options = {}) {
   const room =
@@ -4108,10 +3916,6 @@ function joinRoom(id,options={}){
 let onlinePanelTab="users";
 let onlinePanelCache=[];
 
-function statusEmoji(status){
-  const icons={"Online":"🟢","Available":"🟢","Away":"🕒","Busy":"⛔","Do Not Disturb":"⛔","Working":"⚙️","Happy":"😊","Sad":"😔","Angry":"🔥","Listening to music":"🎧","Birthday":"🎂","Friendly":"💬","Watching video":"▶️","Eating":"🍜","Gaming":"🎮"};
-  return icons[String(status||"Online")]||"💬";
-}
 function moodEmoji(value){const s=String(value||'').toLowerCase();const map=[['happy','😊'],['chill','😌'],['loved','🥰'],['energetic','⚡'],['listening','🎧'],['gaming','🎮'],['quiet','🌙'],['focused','🧠'],['break','☕'],['sleepy','🥱'],['magical','✨'],['disturb','🚫'],['birthday','🎂']];return map.find(([k])=>s.includes(k))?.[1]||'☻';}
 function isStaffUser(user){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
@@ -4195,7 +3999,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
 
     const renderUserCard=(user,forceOnline=false)=>`
       <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
-        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||user.customStatus|| ((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):statusEmoji((forceOnline||user.online)?(user.customStatus||'Online'):'Away')) + '</span>'}
+        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):((forceOnline||user.online)?'🟢':'⚪')) + '</span>'}
         <div class="online-user-copy">
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
@@ -4232,17 +4036,6 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
     }
     const sortSelect=mcGetById("onlineSortMode");if(sortSelect){sortSelect.value=onlineSortMode;sortSelect.onchange=()=>{onlineSortMode=sortSelect.value;renderOnline(onlinePanelTab);};}
-    const statusToggle=mcGetById("myStatusToggle"),statusOptions=mcGetById("myStatusOptions");
-    const statusChoices=[["Online","🟢"],["Away","🕒"],["Busy","⛔"],["Working","⚙️"],["Happy","😊"],["Sad","😔"],["Angry","🔥"],["Listening to music","🎧"],["Birthday","🎂"],["Friendly","💬"],["Watching video","▶️"],["Eating","🍜"],["Gaming","🎮"]];
-    if(statusToggle&&statusOptions){
-      const current=state.user?.customStatus||"Online";statusToggle.querySelector("#myStatusGlyph").textContent=statusEmoji(current);statusToggle.querySelector("#myStatusLabel").textContent=current;
-      statusOptions.innerHTML=statusChoices.map(([label,emoji])=>'<button type="button" class="my-status-option" role="menuitem" data-status="'+esc(label)+'" onclick="chooseMyStatus(\''+esc(label)+'\',event)"><span>'+emoji+'</span>'+esc(label)+'</button>').join("");
-      // Status clicks are handled once at document capture level so the parent
-      // online-user card cannot swallow taps on the picker or its options.
-      statusToggle.setAttribute("aria-controls","myStatusOptions");
-      statusOptions.setAttribute("aria-label","Choose your status");
-    }
-
     const overallCount=mcGetById("onlineCount");if(overallCount){overallCount.textContent="";overallCount.hidden=true;}
     document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
   }catch{}
@@ -4613,7 +4406,7 @@ function messageHTML(message) {
 }
 
         ${message.type === "gif" && message.gifUrl ? `<a class="chat-gif" href="${esc(message.gifUrl)}" target="_blank" rel="noopener"><img src="${esc(message.gifUrl)}" alt="GIF" loading="lazy"></a>` : ""}
-        ${message.stickerEmoji ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
+        ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
             ? `<div class="msg-text">${formatMentions(message.text)}</div>`
@@ -4687,18 +4480,6 @@ function hideMsg(id){
   document.querySelector(`.msg[data-mid="${CSS.escape(String(id))}"]`)?.remove();
   toast("Message hidden from your screen.");
 }
-async function copyMsg(id){
-  const message=(state.messages||[]).find(m=>String(m.id)===String(id));
-  if(!message?.text){toast("This message has no text to copy.");return}
-  try{
-    await navigator.clipboard.writeText(message.text);
-    toast("Message copied.");
-  }catch{
-    const area=document.createElement("textarea");area.value=message.text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();
-    try{document.execCommand("copy");toast("Message copied.")}catch{toast("Could not copy this message.")}finally{area.remove()}
-  }
-}
-
 function restoreMessageMorePanel(submenu){
   if(!submenu?.__messageMoreParent)return;
   const parent=submenu.__messageMoreParent,next=submenu.__messageMoreNext;
@@ -5036,25 +4817,11 @@ function appendMessage(message) {
   if(html)list.insertAdjacentHTML("beforeend",html);
   // Batch layout reads/writes when several live messages arrive together.
   scheduleRoomMessageScroll(list);
-  if(message.expiresAt){
-    const remaining=Number(message.expiresAt)-Date.now();
-    if(remaining<=0){
-      list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
-    }else{
-      setTimeout(()=>{
-        list.querySelector(`[data-mid="${CSS.escape(messageId)}"]`)?.remove();
-      },Math.min(remaining,2147483647));
-    }
-  }
 }
 
 function canUsePresenceMode(mode){
-  const rank=rankSystem.normalize(state.user?.rank);
-  if(rank==="DEVELOPER"||state.user?.username==="Maleficent")return true;
-  const fallback={ghost:["OWNER"],dead:["GUARDIAN","COOWNER","OWNER"],invisible:["ELITE","GUARDIAN","COOWNER","OWNER"]};
-  const configured=state.modeManagement?.[mode];
-  const allowed=Array.isArray(configured)?configured:fallback[mode]||[];
-  return allowed.map(x=>rankSystem.normalize(x)).includes(rank);
+  const featureKey={ghost:"ghost_mode",dead:"dead_mode",invisible:"invisible_mode"}[mode];
+  return !!featureKey&&canFeature(featureKey);
 }
 
 async function togglePresenceMode(mode){
@@ -5142,8 +4909,7 @@ function openPresenceModes(){
   });
 }
 function canUsePartyMode(){
-  const rank=rankSystem.normalize(state.user?.rank);
-  return ["SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rank)||state.user?.username==="Maleficent";
+  return canFeature("party_mode");
 }
 let partySparkleCanvas=null,partySparkleCtx=null,partySparkleRAF=0,partySparkles=[],partySoundEnabled=true;
 let partySparkleLastFrame=0;
@@ -5293,19 +5059,6 @@ function openDoodleComposer(dmTarget=null){
 }
 mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
 
-
-async function openReelSharePicker(dmTarget=null){
-  try{
-    const data=await api("/api/wall");
-    const videos=(data.posts||[]).filter(p=>/\.(mp4|webm|ogg)(\?|$)/i.test(String(p.media_url||"")));
-    if(!videos.length){toast("No published Reels yet. Upload a video post in Shadow Feed first.");return;}
-    const currentRoom=(state.rooms||[]).find(r=>String(r.id)===String(state.currentRoom||""));
-    const targetLabel=dmTarget?(state.dmPeerUser?.displayName||"private chat"):(currentRoom?.name||"current room");
-    modal('<div class="reel-picker"><h2>🎬 Share a Reel to '+esc(targetLabel)+'</h2><p class="muted">Choose a video from Shadow Feed. Choose a video to send to the selected conversation or room.</p><div class="reel-picker-list">'+videos.map(p=>'<button type="button" class="reel-picker-item" data-share-reel="'+esc(p.id)+'"><video muted playsinline preload="metadata" src="'+esc(p.media_url)+'"></video><span><b>@'+esc(p.username||"Member")+'</b><small>'+esc(p.content||"Shadow Reel")+'</small></span><strong>Send ↗</strong></button>').join('')+'</div></div>');
-    document.querySelectorAll('[data-share-reel]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;const postId=button.dataset.shareReel,post=videos.find(v=>String(v.id)===String(postId));closeModal();if(dmTarget){try{const fd=new FormData();fd.append('text',String(post?.media_url||''));const sent=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:fd});if(sent.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}toast('Reel link sent privately.');}catch(error){toast(error.message||'Could not send Reel.');}}else await sendReelToCurrentRoom(postId);}));
-  }catch(error){toast(error.message||"Could not load Reels.");}
-}
-mcGetById('reelComposerBtn')?.addEventListener('click',openReelSharePicker);
 
 const composer=mcGetById("composer");
 if(composer && !composer.dataset.submitBound){
@@ -5807,6 +5560,7 @@ function renderUserProfileModal(user,data={}){
     .catch(error=>{toast(error?.message||"Could not open this profile.");});
 }
 async function friend(id) {
+  if(!canFeature("friend_requests")){toast("Friend requests are not available for your rank.");return;}
   try {
     await api(
       `/api/friends/${id}/request`,
@@ -5822,6 +5576,7 @@ async function friend(id) {
 }
 
 async function block(id) {
+  if(!canFeature("block_users")){toast("Blocking users is not available for your rank.");return;}
   try {
     await api(
       `/api/users/${id}/block`,
@@ -5858,74 +5613,34 @@ async function loadFriends() {
 }
 
 async function acceptFriend(id){
+  if(!canFeature("friend_requests")){toast("Friend requests are not available for your rank.");return;}
   try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:"POST"});toast("Friend request accepted.");if(!mcGetById("topFriendsDropdown")?.classList.contains("hidden"))await toggleFriendsDropdown(true);await loadNotifications();if(state.currentRoom)renderOnline("friends");}catch(e){toast(e.message)}
 }
 async function removeFriend(id){
+  if(!canFeature("manage_friends")&&!canFeature("friend_requests")){toast("Friend management is not available for your rank.");return;}
   if(!confirm("Remove this friendship/request?")) return;
   try{await api(`/api/friends/${encodeURIComponent(id)}`,{method:"DELETE"});toast("Updated.");if(!mcGetById("topFriendsDropdown")?.classList.contains("hidden"))await toggleFriendsDropdown(true);await loadNotifications();if(state.currentRoom)renderOnline("friends");}catch(e){toast(e.message)}
 }
 
 /* ---------------- PRIVATE MESSAGES ---------------- */
 
-function dmPrefs(){try{return JSON.parse(safeStorage.getItem("mc_dm_prefs_"+String(state.user?.id||"guest"))||"{}")}catch{return {}}}
-function saveDMPrefs(p){safeStorage.setItem("mc_dm_prefs_"+String(state.user?.id||"guest"),JSON.stringify(p))}
-function dmSetPref(kind,id,value){const p=dmPrefs();p[kind]=p[kind]||{};if(value)p[kind][String(id)]=true;else delete p[kind][String(id)];saveDMPrefs(p)}
-async function loadDMList() {
-  if(!mcGetById("dmList")){
-    if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden")) await toggleMessagesDropdown(true);
-    return;
-  }
-  try {
-    if(!canFeature("private_messages"))return;
-    const data=await api("/api/dm/conversations");
-    const conversations=data.conversations||[];
-    const privateNicknames=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
-    const prefs=dmPrefs();
-    const activeTab=safeStorage.getItem("mc_dm_tab_"+String(state.user?.id||""))||"all";
-    const card=c=>{
-      const id=String(c.user.id),nick=privateNicknames[id],name=nick||c.user.displayName||c.user.username;
-      const last=c.lastMessage||{},lastStamp=last.time||last.createdAt||last.created_at;
-      const unread=Number(c.unreadCount||0),pinned=!!prefs.pinned?.[id],archived=!!prefs.archived?.[id],muted=!!prefs.muted?.[id];
-      return `<div class="user-card dm-contact-card dm-inbox-card ${pinned?'dm-is-pinned':''}" data-dm-user="${esc(id)}">
-        ${avatar(c.user)}<div class="dm-contact-copy"><div class="dm-inbox-title"><b>${esc(name)}</b>${unread?'<span class="dm-unread-badge">'+unread+'</span>':''}</div>
-        <small class="dm-inbox-handle">@${esc(c.user.username||"member")} · <i class="${c.user.online?'is-online':'is-offline'}"></i> ${c.user.online?'Online':'Offline'}</small>
-        <div class="dm-inbox-preview">${esc(last.text||(last.attachment?'📎 Attachment':last.youtube?'▶ Shared video':'Start a conversation'))}</div>
-        ${lastStamp?'<small class="dm-inbox-time">'+esc(fmt(lastStamp))+'</small>':''}
-        </div><div class="dm-inbox-actions"><button class="mini" data-dm-pref="pinned" data-id="${esc(id)}" title="Pin conversation">${pinned?'📌':'＋'}</button><button class="mini" data-dm-pref="muted" data-id="${esc(id)}" title="Mute notifications">${muted?'🔕':'🔔'}</button><button class="mini" data-dm-pref="archived" data-id="${esc(id)}" title="Archive conversation">${archived?'↩':'▣'}</button><button class="primary" onclick="openDM('${esc(id)}')">Chat</button></div>
-      </div>`;
-    };
-    const searchBox='<div class="dm-inbox-toolbar"><input id="dmInboxSearch" placeholder="Search conversations…" autocomplete="off"><div class="dm-inbox-tabs">'+[['all','All'],['unread','Unread'],['pinned','Pinned'],['archived','Archived']].map(([v,l])=>'<button class="mini '+(activeTab===v?'active':'')+'" data-dm-tab="'+v+'">'+l+'</button>').join('')+'</div></div>';
-    const render=()=>{
-      const q=(mcGetById("dmInboxSearch")?.value||"").trim().toLowerCase(),p=dmPrefs();
-      let rows=conversations.filter(c=>{const id=String(c.user.id),name=(privateNicknames[id]||c.user.displayName||c.user.username)+" "+c.user.username,unread=Number(c.unreadCount||0)>0,pinned=!!p.pinned?.[id],archived=!!p.archived?.[id];
-        if(activeTab==="unread"&&!unread)return false;if(activeTab==="pinned"&&!pinned)return false;if(activeTab==="archived"&&!archived)return false;if(activeTab!=="archived"&&activeTab!=="all"&&archived)return false;
-        return name.toLowerCase().includes(q)||(c.lastMessage?.text||"").toLowerCase().includes(q);
-      });
-      const lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
-      const messageTime=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
-      // Inbox priority: unread first, then the conversation opened most recently,
-      // then every other conversation by newest message. Pinning never pushes an
-      // unread or recently opened conversation down the list.
-      rows.sort((a,b)=>{
-        const priority=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);
-        return priority(b)-priority(a) || messageTime(b)-messageTime(a);
-      });
-      const list=rows.map(card).join('');
-      mcGetById("dmList").innerHTML=searchBox+'<div class="dm-inbox-list">'+(list||'<p class="muted dm-empty">No conversations here yet.</p>')+'</div>';
-      mcGetById("dmInboxSearch").value=q;
-      mcGetById("dmInboxSearch").addEventListener("input",()=>{const val=mcGetById("dmInboxSearch").value;render();const el=mcGetById("dmInboxSearch");el.focus();el.setSelectionRange(val.length,val.length)});
-      document.querySelectorAll("[data-dm-tab]").forEach(btn=>btn.addEventListener("click",()=>{safeStorage.setItem("mc_dm_tab_"+String(state.user?.id||""),btn.dataset.dmTab);loadDMList()}));
-      document.querySelectorAll("[data-dm-pref]").forEach(btn=>btn.addEventListener("click",()=>{const kind=btn.dataset.dmPref,id=btn.dataset.id,p=dmPrefs();dmSetPref(kind,id,!p[kind]?.[id]);loadDMList()}));
-    };
-    render();
-    const search=async()=>{const q=mcGetById("dmUserSearch").value.trim();if(!q){mcGetById("dmSearchResults").innerHTML='';return;}const u=await api(`/api/users?q=${encodeURIComponent(q)}`);mcGetById("dmSearchResults").innerHTML=(u.users||[]).filter(x=>x.id!==state.user.id&&x.username.toLowerCase().includes(q.toLowerCase())).map(x=>`<div class="user-card">${avatar(x)}<div style="flex:1"><b>${esc(x.displayName)}</b><small>@${esc(x.username)}</small></div><button class="primary" onclick="openDM('${esc(x.id)}')">Chat</button></div>`).join('')||'<p class="muted">No matching username.</p>';};
-    if(mcGetById("dmSearchBtn"))mcGetById("dmSearchBtn").onclick=search;
-    if(mcGetById("dmUserSearch"))mcGetById("dmUserSearch").onkeydown=e=>{if(e.key==='Enter')search()};
-  } catch (error) { toast(error.message); }
+async function loadDMList(){
+ if(!mcGetById("dmList")){if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden"))await toggleMessagesDropdown(true);return;}
+ try{
+  if(!canFeature("private_messages"))return;
+  const data=await api("/api/dm/conversations"),conversations=data.conversations||[],nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
+  const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
+  conversations.sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);});
+  const rows=conversations.map(c=>{const id=String(c.user?.id||""),u=c.user||{},last=c.lastMessage||{},name=nicknames[id]||u.displayName||u.username||"User";return `<div class="user-card dm-contact-card dm-inbox-card" data-dm-user="${esc(id)}">${avatar(u)}<div class="dm-contact-copy"><div class="dm-inbox-title"><b>${esc(name)}</b>${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':''}</div><small class="dm-inbox-handle">@${esc(u.username||"member")} · <i class="${u.online?'is-online':'is-offline'}"></i> ${u.online?'Online':'Offline'}</small><div class="dm-inbox-preview">${esc(last.text||(last.attachment?'📎 Attachment':last.youtube?'▶ Shared video':'Start a conversation'))}</div>${last.time||last.createdAt||last.created_at?'<small class="dm-inbox-time">'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':''}</div><button class="primary" type="button" data-open-dm="${esc(id)}">Chat</button></div>`;}).join("");
+  mcGetById("dmList").innerHTML='<div class="dm-inbox-list">'+(rows||'<p class="muted dm-empty">No conversations here yet.</p>')+'</div>';
+  mcGetById("dmList").querySelectorAll("[data-open-dm]").forEach(b=>b.addEventListener("click",()=>openDM(b.dataset.openDm)));
+  const search=async()=>{const q=mcGetById("dmUserSearch")?.value.trim()||"",target=mcGetById("dmSearchResults");if(!q){if(target)target.innerHTML="";return;}const u=await api("/api/users?q="+encodeURIComponent(q));if(!target)return;target.innerHTML=(u.users||[]).filter(x=>x.id!==state.user.id&&String(x.username||"").toLowerCase().includes(q.toLowerCase())).map(x=>`<div class="user-card">${avatar(x)}<div style="flex:1"><b>${esc(x.displayName)}</b><small>@${esc(x.username)}</small></div><button class="primary" type="button" data-start-dm="${esc(x.id)}">Chat</button></div>`).join("")||'<p class="muted">No matching username.</p>';target.querySelectorAll("[data-start-dm]").forEach(b=>b.addEventListener("click",()=>openDM(b.dataset.startDm)));};
+  if(mcGetById("dmSearchBtn"))mcGetById("dmSearchBtn").onclick=search;if(mcGetById("dmUserSearch"))mcGetById("dmUserSearch").onkeydown=e=>{if(e.key==="Enter")search();};
+ }catch(error){toast(error.message);}
 }
 
 
-// Media-aware previews for quotes and private-message media.
+// Media-aware previews for quotes and private-message media.// Media-aware previews for quotes and private-message media.
 function quotedMessagePlainPreview(message){
   if(!message)return "Message";
   if(message.stickerEmoji)return "🩷 Sticker "+message.stickerEmoji;
@@ -5944,7 +5659,7 @@ function quotedMessagePreviewHTML(message){
   if(!message)return "Message";
   const text=message.text?esc(String(message.text).slice(0,160)):"";
   const attachment=message.attachment||{},safeUrl=esc(attachment.url||"");
-  if(message.stickerEmoji)return '<span class="mc-quote-sticker mc-animated-sticker" data-motion="'+Number(message.stickerMotion||1)+'"><span>'+esc(message.stickerEmoji)+'</span></span>';
+  if(message.stickerEmoji&&!message.stickerMedia)return '<span class="mc-quote-sticker mc-animated-sticker" data-motion="'+Number(message.stickerMotion||1)+'"><span>'+esc(message.stickerEmoji)+'</span></span>';
   const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
   if(doodle)return '<span class="mc-quote-media">✏️ Doodle</span><img class="mc-quote-thumb" src="'+esc(doodle)+'" alt="Doodle preview" loading="lazy">';
   if(message.youtube?.videoId)return '<span class="mc-quote-media">▶️ '+esc(message.youtube.title||"YouTube video")+'</span><img class="mc-quote-thumb" src="https://i.ytimg.com/vi/'+esc(message.youtube.videoId)+'/mqdefault.jpg" alt="YouTube thumbnail" loading="lazy">';
@@ -5969,7 +5684,7 @@ function dmAuthenticatedImagePreviewHTML(url,alt="Image",className=""){
 }
 function dmMediaPreviewHTML(message){
  const attachment=message.attachment,raw=String(message.text||"").trim();
- if(message.stickerEmoji)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
+ if(message.stickerEmoji&&!message.stickerMedia)return '<div class="mc-animated-sticker dm-sticker-preview" data-motion="'+Number(message.stickerMotion||1)+'" aria-label="Sticker"><span>'+esc(message.stickerEmoji)+'</span></div>';
  const doodle=message.doodle?.url||message.doodleUrl||message.doodle?.dataUrl||message.doodleDataUrl;
  if(doodle)return imageMediaPreviewHTML(doodle,"Doodle","dm-doodle-preview");
  if(message.youtube?.videoId)return youtubePreviewHTML(message.youtube.videoId,message.youtube.title||"YouTube video");
@@ -6060,6 +5775,7 @@ function dmMessageHTML(message, messages, user) {
 
         <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
+          ${message.text && !message.deleted && canFeature("translate_messages") ? `<button type="button" class="mini dm-action-icon" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;dm&quot;)" title="Translate to English" aria-label="Translate to English">文</button>` : ""}
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
           ${deleteAction}
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
@@ -6157,17 +5873,17 @@ async function openDM(id) {
         </div>
         <div class="dm-chat-actions">
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
-          <button type="button" class="mini dm-search-toggle" id="dmSearchToggle" title="Search conversation" aria-expanded="false" aria-controls="dmMessageSearchPanel">⌕</button>
+          
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
           <button type="button" class="mini dm-close-button" id="dmChatCloseBtn" title="Close conversation" aria-label="Close conversation">×</button>
           <div class="dm-settings-menu hidden" id="dmChatSettingsMenu">
 <button type="button" data-dm-action="nickname">✏️ <span><b>Nickname</b><small>Set a private nickname</small></span></button>
 <button type="button" data-dm-action="ignore">🚫 <span><b>Ignore</b><small>Block this user</small></span></button>
-<button type="button" data-dm-action="mute">🔕 <span><b>Mute</b><small>Mute conversation notifications</small></span></button>
-<button type="button" data-dm-action="archive">▣ <span><b>Archive</b><small>Move conversation to Archived</small></span></button>
+
+
 <button type="button" data-dm-action="report">⚑ <span><b>Report</b><small>Report this conversation</small></span></button></div></div>
       </div>
-      <div class="dm-message-search hidden" id="dmMessageSearchPanel"><span>⌕</span><input id="dmMessageSearch" placeholder="Search in this conversation…" autocomplete="off"><small id="dmSearchCount">${messages.length} messages</small></div>
+      
       <div
         id="dmMessages"
         class="messages dm-message-list"
@@ -6207,7 +5923,7 @@ async function openDM(id) {
       }
 
       <form id="dmForm" class="composer dm-composer">
-        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach">📎 Upload</button><button type="button" data-dm-tool="voice">🎤 Voice message</button><button type="button" data-dm-tool="sticker">🩷 Stickers</button><button type="button" data-dm-tool="youtube">▶️ YouTube</button><button type="button" data-dm-tool="reels">🎬 Reels</button><button type="button" data-dm-tool="doodle">✏️ Doodle</button><button type="button" data-dm-tool="gif">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
+        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach">📎 Upload</button><button type="button" data-dm-tool="voice">🎤 Voice message</button><button type="button" data-dm-tool="sticker">🩷 Stickers</button><button type="button" data-dm-tool="youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle">✏️ Doodle</button><button type="button" data-dm-tool="gif">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
@@ -6224,22 +5940,14 @@ async function openDM(id) {
       });
     });
     mcGetById('dmToolsToggle')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const drawer=mcGetById('dmToolsDrawer'),button=mcGetById('dmToolsToggle');if(!drawer||!button)return;const opening=drawer.classList.contains('hidden');if(opening){drawer.classList.remove('hidden');drawer.classList.add('open');button.setAttribute('aria-expanded','true');positionChatTools(button,drawer,'grid');}else closeQuickActions(drawer,button);});
-    mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}if(kind==='reels'){openReelSharePicker(id);return;}});
-    const dmTargetId=String(user.id),dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
+    mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}});
+    const dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
     dmSettingsBtn?.addEventListener('click',()=>{dmSettings?.classList.toggle('hidden');dmSettingsBtn.setAttribute('aria-expanded',String(!dmSettings?.classList.contains('hidden')));});
     mcGetById('dmChatCloseBtn')?.addEventListener('click',closeModal);
     mcGetById('dmChatMinimizeBtn')?.addEventListener('click',event=>{
       event.preventDefault();
       event.stopPropagation();
       minimizeActiveDM();
-    });
-    mcGetById('dmSearchToggle')?.addEventListener('click',()=>{
-      const panel=mcGetById('dmMessageSearchPanel'),toggle=mcGetById('dmSearchToggle');
-      panel?.classList.toggle('hidden');
-      const opened=!!panel&&!panel.classList.contains('hidden');
-      toggle?.setAttribute('aria-expanded',String(opened));
-      if(opened)mcGetById('dmMessageSearch')?.focus();
-      else if(mcGetById('dmMessageSearch')){mcGetById('dmMessageSearch').value='';mcGetById('dmMessageSearch').dispatchEvent(new Event('input',{bubbles:true}));}
     });
     mcGetById('dmMessages')?.addEventListener('click',event=>{
       const profile=event.target.closest('[data-dm-open-profile]');
@@ -6281,30 +5989,16 @@ async function openDM(id) {
       const action=btn.dataset.dmAction;dmSettings.classList.add('hidden');
       if(action==='nickname'){modal(`<h2>Set nickname for this user</h2><p class="muted">Only you can see this nickname. Their username and account identity stay unchanged.</p><input id="privateNicknameInput" maxlength="50" value="${esc(privateNickname)}" placeholder="Private nickname"><div class="toolbar"><button class="primary" id="savePrivateNicknameBtn">Save</button></div>`);mcGetById('savePrivateNicknameBtn').onclick=async()=>{try{await api('/api/private-nickname',{method:'POST',body:JSON.stringify({targetId:user.id,nickname:mcGetById('privateNicknameInput').value.trim()})});closeModal();openDM(user.id);}catch(e){toast(e.message)}};return;}
       if(action==='ignore'){try{await block(user.id);closeModal();toast('User ignored.');}catch(e){toast(e.message)}return;}
-      if(action==='mute'){const muted=!!dmPrefs().muted?.[dmTargetId];dmSetPref('muted',dmTargetId,!muted);toast(muted?'Conversation unmuted.':'Conversation muted.');return;}
-      if(action==='archive'){const archived=!!dmPrefs().archived?.[dmTargetId];dmSetPref('archived',dmTargetId,!archived);closeModal();toast(archived?'Conversation unarchived.':'Conversation archived.');return;}
       if(action==='report'){const reason=prompt('Reason for reporting this private conversation:','Inappropriate private message');if(reason===null)return;try{await api('/api/report',{method:'POST',body:JSON.stringify({reportedUserId:user.id,conversationWithId:state.user.id,reason})});toast('Report submitted.');}catch(e){toast(e.message)}}
     }));
     const box = mcGetById("dmMessages");
     if (box) {
       box.scrollTop = box.scrollHeight;
-      box.addEventListener("scroll",()=>{if(box.scrollTop<80&&!String(mcGetById("dmMessageSearch")?.value||"").trim())loadOlderDMMessages(id).catch(()=>{});},{passive:true});
+      box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});},{passive:true});
     }
     // The conversation DOM now exists. Fetch again now so a message that arrived
     // while the contact list/modal was loading appears without reopening the DM.
     // The active conversation receives incoming messages directly via Socket.IO.
-    const dmSearch=mcGetById("dmMessageSearch");
-    dmSearch?.addEventListener("input",()=>{
-      const q=dmSearch.value.trim().toLowerCase();
-      let visible=0;
-      box?.querySelectorAll(".dm-msg").forEach(node=>{
-        const match=!q||node.textContent.toLowerCase().includes(q);
-        node.hidden=!match;
-        if(match) visible++;
-      });
-      if(mcGetById("dmSearchCount")) mcGetById("dmSearchCount").textContent=q?(`${visible} match${visible===1?"":"es"}`):(`${(state.dmMessages||[]).length} messages`);
-      if(q&&dmHistoryState.hasMore)loadAllDMMessages(id).catch(error=>console.warn("Could not load full private-message search history:",error?.message||error));
-    });
     document.querySelectorAll("[data-dm-emoji]").forEach(button=>button.addEventListener("click",()=>{
       const input=mcGetById("dmText"); if(!input)return;
       const start=input.selectionStart??input.value.length, end=input.selectionEnd??input.value.length, emoji=button.dataset.dmEmoji;
@@ -6363,7 +6057,6 @@ async function openDM(id) {
         }
         input.value=""; safeStorage.removeItem(draftKey); if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:false}); if(mcGetById("dmFile")) mcGetById("dmFile").value=""; if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent="";
         state.dmReplyTo=null; state.dmReplyUser=null; state.dmReplyAuthor=null; state.dmReplyText=null;
-        const count=mcGetById("dmSearchCount");if(count)count.textContent=(state.dmMessages||[]).length+" messages";
         // The API response renders the sender copy; Socket.IO delivers it to the recipient and other devices.
         loadDMList().catch(()=>{});
       } catch(error){ toast(error.message); }
@@ -6504,8 +6197,8 @@ async function loadNews() {
         <header class="news-card-top">${authorButton}<button class="social-more" data-news-more="${esc(n.id)}" aria-label="Post options">•••</button></header>
         <div class="news-post-content"><div class="news-body">${esc(n.body||'')}</div></div>
         ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy" data-mc-image-view tabindex="0" role="button" aria-label="Expand news photo">`:''}
-        <div class="news-actions news-actions-clean"><button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button><button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
-        <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:""}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:""}<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button></div>
+        <div class="news-actions news-actions-clean">${canFeature('news_react')?`<button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button>`:""}<button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
+        <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:""}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:""}${canFeature('news_report')?`<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button>`:""}</div>
       </article>`;
     }).join("")||`<div class="news-empty-state"><span>✦</span><b>Nothing new just yet</b><p>Community announcements will appear here.</p></div>`;
     document.querySelectorAll('[data-news-more]').forEach(b=>b.onclick=()=>{mcGetById('newsOptions-'+b.dataset.newsMore)?.classList.toggle('hidden')});
@@ -6711,6 +6404,7 @@ async function openNewsComments(id){
     const n=(await api("/api/news")).news.find(x=>x.id===id);
     if(!n) return;
     const data=await api(`/api/news/${encodeURIComponent(id)}/comments`);
+    const canComment=canFeature('news_comment'),canReact=canFeature('news_react');
     const render=comments=>{
       const all=comments||[];
       const children=pid=>all.filter(c=>String(c.parentId||'')===String(pid));
@@ -6719,19 +6413,19 @@ async function openNewsComments(id){
         return '<div class="news-comment-thread '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(c.id)+'"><div class="news-comment">'+
           '<button type="button" class="news-comment-profile-link" data-news-comment-user="'+esc(c.userId||'')+'">'+avatar({displayName:c.displayName,username:c.username,avatar:c.avatar})+'</button>'+
           '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button><span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
-          '<div class="news-comment-actions"><button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button><button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button></div></div>'+
-          ((c.userId===state.user.id||can('MOD'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
+          '<div class="news-comment-actions">'+(canReact?'<button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button>':'')+(canComment?'<button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button>':'')+'</div>'+
+          ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
       };
       const roots=all.filter(c=>!c.parentId);
       return roots.map(renderOne).join('')||'<div class="news-empty-comments">No comments yet. Be the first to comment.</div>';
     };
     const host=mcGetById("newsCommentsPanel");
     if(!host)throw new Error("News comments panel is unavailable.");
-    host.innerHTML=`<div class="news-comments-panel-head"><div><h2>Comments</h2><p class="muted">Join the conversation</p></div><div class="news-comments-panel-actions"><span class="news-count">💬 ${(data.comments||[]).length}</span><button type="button" class="news-comments-panel-close" id="closeNewsComments" aria-label="Close comments">×</button></div></div><div class="news-comments-panel-content"><div class="news-comments-list" id="commentsList">${render(data.comments)}</div><form id="commentForm" class="news-comment-form"><input id="commentText" maxlength="1000" placeholder="Write a comment…" required><button class="primary" aria-label="Send comment" title="Send">➤</button></form></div>`;
+    host.innerHTML=`<div class="news-comments-panel-head"><div><h2>Comments</h2><p class="muted">Join the conversation</p></div><div class="news-comments-panel-actions"><span class="news-count">💬 ${(data.comments||[]).length}</span><button type="button" class="news-comments-panel-close" id="closeNewsComments" aria-label="Close comments">×</button></div></div><div class="news-comments-panel-content"><div class="news-comments-list" id="commentsList">${render(data.comments)}</div>${canComment?`<form id="commentForm" class="news-comment-form"><input id="commentText" maxlength="1000" placeholder="Write a comment…" required><button class="primary" aria-label="Send comment" title="Send">➤</button></form>`:""}</div>`;
     host.classList.remove("hidden");
     host.onclick=event=>{const profileLink=event.target.closest("[data-news-comment-user]");if(profileLink){const userId=profileLink.dataset.newsCommentUser;if(userId){event.preventDefault();openUser(userId);return;}}const likeButton=event.target.closest("[data-comment-like]");if(likeButton){api("/api/news/"+encodeURIComponent(id)+"/comments/"+encodeURIComponent(likeButton.dataset.commentLike)+"/like",{method:"POST",body:JSON.stringify({})}).then(()=>openNewsComments(id)).catch(e=>toast(e.message));return;}const replyButton=event.target.closest("[data-comment-reply]");if(replyButton){const form=mcGetById("commentForm"),input=mcGetById("commentText");if(form&&input){form.dataset.replyTo=replyButton.dataset.commentReply;const c=(data.comments||[]).find(x=>String(x.id)===String(replyButton.dataset.commentReply));input.placeholder="Reply to "+(c?.displayName||c?.username||"comment")+"…";input.focus();}}};
     mcGetById("closeNewsComments")?.addEventListener("click",()=>{host.classList.add("hidden");host.innerHTML="";});
-    mcGetById("commentForm").onsubmit=async e=>{
+    const commentForm=mcGetById("commentForm");if(commentForm)commentForm.onsubmit=async e=>{
       e.preventDefault();
       const input=mcGetById("commentText"),text=input?.value.trim(); if(!text)return;
       const submit=e.submitter||mcGetById("commentForm").querySelector("button");if(submit){submit.disabled=true;submit.textContent="…";}
@@ -6852,31 +6546,6 @@ async function loadLeaderboard() {
 
 async function staffProfileNoteModal(user){try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note');const note=d.note||'';modal('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="5" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');mcGetById('saveStaffProfileNote').onclick=async()=>{const value=mcGetById('staffProfileNote').value.trim();if(!value){toast('Write a note before saving.');return;}try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeModal();toast('Staff note added.');}catch(e){toast(e.message)}};}catch(e){toast(e.message)}}
 
-async function staffFeatureBlockModal(user){
-  try{
-    const data=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks');
-    const features=data.features||[],blocked=data.blocked||{};
-    const categories=[...new Set(features.map(f=>f.category||'Other'))];
-    const featureRows=categories.map(category=>{
-      const rows=features.filter(f=>(f.category||'Other')===category);
-      return '<section class="feature-block-category"><h3>'+esc(category)+'</h3>'+rows.map(f=>'<label class="feature-block-row"><span><b>'+esc(f.name)+'</b><small>'+(blocked[f.key]?'Blocked for this user':'Available to this user')+'</small></span><input class="feature-block-toggle" type="checkbox" data-feature="'+esc(f.key)+'" '+(blocked[f.key]?'checked':'')+'><i></i></label>').join('')+'</section>';
-    }).join('');
-    modal('<div class="staff-feature-block-modal"><h2>🚫 Feature Block</h2><p class="muted">Choose which site features @'+esc(user.username)+' can use. Turning a feature off blocks its supported server actions for this account; other users are not affected.</p><div class="feature-block-list">'+featureRows+'</div><div class="toolbar"><button class="primary" id="saveFeatureBlocks">Save changes</button><button class="mini" type="button" onclick="closeModal()">Cancel</button></div></div>');
-    mcGetById('saveFeatureBlocks').onclick=async()=>{
-      const next={};
-      document.querySelectorAll('.feature-block-toggle').forEach(el=>{if(el.checked)next[el.dataset.feature]=true;});
-      const btn=mcGetById('saveFeatureBlocks');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-      try{
-        await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks',{method:'PUT',body:JSON.stringify({blocked:next})});
-        closeModal();toast('Feature blocks saved for @'+user.username+'.');
-      }catch(e){if(btn){btn.disabled=false;btn.textContent='Save changes';}toast(e.message);}
-    };
-    document.querySelectorAll('.feature-block-toggle').forEach(el=>el.addEventListener('change',()=>{
-      const label=el.closest('.feature-block-row')?.querySelector('small');
-      if(label)label.textContent=el.checked?'Blocked for this user':'Available to this user';
-    }));
-  }catch(e){toast(e.message);}
-}
 
 function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
@@ -6908,13 +6577,16 @@ function nicknameModal(user){
 }
 function shareWalletModal(user){
   const balances={DIAMONDS:Number(state.user?.diamonds||0),GOLD:Number(state.user?.gold||0)};
-  modal("<div class='wallet-transfer-modal'><h2>💝 Share Wallet</h2><p class='muted'>Send currency to @"+esc(user.username||"member")+".</p><label>Currency<select id='walletShareCurrency'><option value='DIAMONDS'>💎 Diamonds</option><option value='GOLD'>🪙 Gold</option></select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Message (optional)<input id='walletShareNote' maxlength='160' placeholder='A little gift for you…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button></div>");
+  const currencyOptions=[["DIAMONDS","💎 Diamonds","share_diamonds"],["GOLD","🪙 Gold","share_gold"]].filter(([, ,feature])=>canFeature(feature)).map(([value,label])=>"<option value='"+value+"'>"+label+"</option>").join("");
+  if(!currencyOptions){toast("Wallet sharing has not been granted to your rank.");return;}
+  modal("<div class='wallet-transfer-modal'><h2>💝 Share Wallet</h2><p class='muted'>Send currency to @"+esc(user.username||"member")+".</p><label>Currency<select id='walletShareCurrency'>"+currencyOptions+"</select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Message (optional)<input id='walletShareNote' maxlength='160' placeholder='A little gift for you…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button></div>");
   const currency=mcGetById("walletShareCurrency"),amount=mcGetById("walletShareAmount"),balance=mcGetById("walletShareBalance");
   const sync=()=>{const key=currency.value,unit=key==="DIAMONDS"?"Diamonds":"Gold",available=balances[key];balance.textContent="Available: "+available.toLocaleString()+" "+unit;amount.max=String(available);amount.placeholder="Up to "+available.toLocaleString();};
   currency.onchange=sync;sync();
   mcGetById("sendWalletBtn").onclick=async()=>{const selected=currency.value,value=Number(amount.value);if(!Number.isSafeInteger(value)||value<1){toast("Enter a whole positive amount.");return;}try{const result=await api("/api/users/"+encodeURIComponent(user.id)+"/wallet/share",{method:"POST",body:JSON.stringify({currency:selected,amount:value,note:mcGetById("walletShareNote").value.trim()})});if(result.from){state.user.diamonds=Number(result.from.diamonds||0);state.user.gold=Number(result.from.gold||0);}updateNav();closeModal();toast(value.toLocaleString()+" "+(selected==="DIAMONDS"?"Diamonds":"Gold")+" sent to @"+user.username+".");if(state.view==="wallet")loadWallet();}catch(error){toast(error.message)}};
 }
 function openWalletShareByUsername(){
+  if(!canFeature("share_gold")&&!canFeature("share_diamonds")){toast("Wallet sharing has not been granted to your rank.");return;}
   modal("<div class='wallet-transfer-modal'><h2>💝 Share Wallet</h2><p class='muted'>Find a member to send Diamonds or Gold.</p><input id='walletRecipientSearch' maxlength='26' placeholder='Search username…'><div id='walletRecipientResults' class='wallet-recipient-results'></div></div>");
   const input=mcGetById("walletRecipientSearch"),results=mcGetById("walletRecipientResults");let version=0;
   input.oninput=async()=>{const q=input.value.trim(),request=++version;if(q.length<2){results.innerHTML="<p class='muted'>Enter at least 2 characters.</p>";return;}results.innerHTML="<p class='muted'>Searching…</p>";try{const data=await api("/api/wallet/recipients?q="+encodeURIComponent(q));if(request!==version)return;results.innerHTML=(data.users||[]).map(user=>"<button type='button' class='wallet-recipient' data-wallet-recipient='"+esc(user.id)+"'><span>👤</span><b>@"+esc(user.username)+"</b><i>›</i></button>").join("")||"<p class='muted'>No members found.</p>";results.querySelectorAll("[data-wallet-recipient]").forEach(button=>button.onclick=()=>{const user=(data.users||[]).find(item=>String(item.id)===button.dataset.walletRecipient);if(user)shareWalletModal(user);});}catch(error){results.innerHTML="<p class='error'>"+esc(error.message)+"</p>";}};
@@ -6927,10 +6599,10 @@ function openWalletConvertModal(){
 async function loadWallet(){
   const root=mcGetById("walletRoot");if(!root)return;if(!root.dataset.hasDownloadedContent)root.innerHTML="<div class='wallet-loading'>Loading wallet…</div>";
   try{
-    const data=await api("/api/wallet"),transactions=data.transactions||[],rank=rankSystem.normalize(state.user?.rank),canReward=["COOWNER","OWNER","DEVELOPER"].includes(rank);
+    const data=await api("/api/wallet"),transactions=data.transactions||[],canReward=canFeature("wallet_reward");
     state.user.diamonds=Number(data.wallet?.diamonds||0);state.user.gold=Number(data.wallet?.gold||0);updateNav();
     const txHtml=transactions.map(tx=>{const outgoing=String(tx.sender_id)===String(state.user.id),currency=tx.currency==="DIAMONDS"?"💎":"🪙",unit=tx.currency==="DIAMONDS"?"Diamonds":"Gold";let title=tx.type==="TRANSFER"?(outgoing?"Sent to @"+(tx.recipient_username||"member"):"Received from @"+(tx.sender_username||"member")):tx.type==="DAILY_REWARD"?"Daily reward":tx.type==="STAFF_REWARD"?"Staff reward":tx.type==="CONVERT"?"Diamond conversion":String(tx.type||"Transaction").replaceAll("_"," ").toLowerCase();let sign=(tx.type==="TRANSFER"&&outgoing)||tx.type==="CONVERT"?"−":"+";return "<div class='wallet-transaction'><span class='wallet-transaction-icon'>"+currency+"</span><div class='wallet-transaction-copy'><b>"+esc(title)+"</b>"+(tx.note?"<small>"+esc(tx.note)+"</small>":"")+"<small>"+fmt(tx.created_at)+"</small></div><strong class='"+(sign==="−"?"wallet-negative":"wallet-positive")+"'>"+sign+Number(tx.amount||0).toLocaleString()+" "+unit+"</strong></div>";}).join("")||"<p class='muted'>Your wallet activity will appear here.</p>";
-    const staffPanel=canReward?"<details class='wallet-panel wallet-staff-panel wallet-collapse'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🛡️</span><span class='wallet-collapse-copy'><b>Staff Treasury</b><small>Currency management</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content'><form id='walletStaffRewardForm' class='wallet-staff-form'><label>Recipient<div class='wallet-recipient-search-wrap'><input id='walletRewardUser' maxlength='26' placeholder='Search username…' autocomplete='off' required><div id='walletStaffRecipientSuggestions' class='wallet-staff-recipient-suggestions hidden'></div></div></label><label>Currency<div class='wallet-currency-toggle'><button type='button' class='active' data-wallet-currency='DIAMONDS'>💎 Diamonds</button><button type='button' data-wallet-currency='GOLD'>🪙 Gold</button></div><input id='walletRewardCurrency' type='hidden' value='DIAMONDS'></label><label>Amount<input id='walletRewardAmount' type='number' min='1' max='"+(rank==="COOWNER"?10:rank==="OWNER"?100:Number.MAX_SAFE_INTEGER)+"' step='1' placeholder='Enter amount' required></label><label>Reason<input id='walletRewardReason' maxlength='240' placeholder='Why are you granting this reward?' required></label><button class='primary wallet-grant-button' type='submit'>🎁 Grant Reward</button></form></div></details>":"";
+    const staffPanel=canReward?"<details class='wallet-panel wallet-staff-panel wallet-collapse'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🛡️</span><span class='wallet-collapse-copy'><b>Staff Treasury</b><small>Currency management</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content'><form id='walletStaffRewardForm' class='wallet-staff-form'><label>Recipient<div class='wallet-recipient-search-wrap'><input id='walletRewardUser' maxlength='26' placeholder='Search username…' autocomplete='off' required><div id='walletStaffRecipientSuggestions' class='wallet-staff-recipient-suggestions hidden'></div></div></label><label>Currency<div class='wallet-currency-toggle'><button type='button' class='active' data-wallet-currency='DIAMONDS'>💎 Diamonds</button><button type='button' data-wallet-currency='GOLD'>🪙 Gold</button></div><input id='walletRewardCurrency' type='hidden' value='DIAMONDS'></label><label>Amount<input id='walletRewardAmount' type='number' min='1'  step='1' placeholder='Enter amount' required></label><label>Reason<input id='walletRewardReason' maxlength='240' placeholder='Why are you granting this reward?' required></label><button class='primary wallet-grant-button' type='submit'>🎁 Grant Reward</button></form></div></details>":"";
     root.innerHTML="<section class='wallet-redesign'><div class='wallet-redesign-heading'><h2>💎 My Treasure</h2><button type='button' class='wallet-refresh' id='walletRefresh' aria-label='Refresh wallet' title='Refresh'>↻</button></div><div class='wallet-balance-grid wallet-compact-balances'><article class='wallet-balance-card wallet-diamond-card'><span>💎 Diamonds</span><strong>"+state.user.diamonds.toLocaleString()+"</strong></article><article class='wallet-balance-card wallet-gold-card'><span>🪙 Gold</span><strong>"+state.user.gold.toLocaleString()+"</strong></article></div><button type='button' class='primary wallet-share-button' id='walletShareOpen'><span class='wallet-share-symbol' aria-hidden='true'>⇄</span> Share Wallet</button></section>"+staffPanel+"<details class='wallet-panel wallet-history-panel wallet-collapse wallet-history-details'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🧾</span><span class='wallet-collapse-copy'><b>Your Activity</b><small>Transaction history</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content wallet-transactions'>"+txHtml+"</div></details>";
     root.dataset.hasDownloadedContent="true";mcGetById("walletShareOpen").onclick=openWalletShareByUsername;mcGetById("walletRefresh").onclick=loadWallet;
     const currencyInput=mcGetById("walletRewardCurrency");
@@ -6951,102 +6623,6 @@ async function openDailyRewardsPanel(){
 }
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
-
-function mcAccountInsectSelection(userId,raw){
-  let selected=Array.isArray(raw)?raw:[];
-  try{const versionKey='mc_account_insects_version_'+String(userId);if(localStorage.getItem(versionKey)!=='2'){selected=selected.map(kind=>kind==='butterfly'?'moth':kind);localStorage.setItem('mc_account_insects_'+String(userId),JSON.stringify(selected));localStorage.setItem(versionKey,'2');}}catch{}
-  return selected;
-}
-
-function setAccountButterflies(profile,enabled,selectedKinds){
-  document.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
-  const activeTab=document.querySelector('#modal .profile-tab.active')?.dataset.tab;
-  if(!profile||!enabled||activeTab!=='info'||!profile.closest('.profile-modal'))return;
-  const allInsects=[
-    {kind:'moth',sprite:'🦋',size:[27,38],duration:[9,13]},
-    {kind:'butterfly',sprite:'🦋',size:[25,35],duration:[9,14]},
-    {kind:'dragonfly',sprite:'🪰',size:[22,29],duration:[7,10]},
-    {kind:'firefly',sprite:'✨',size:[9,15],duration:[8,12]},
-    {kind:'bee',sprite:'🐝',size:[20,27],duration:[6,9]},
-    {kind:'cricket',sprite:'🦗',size:[18,24],duration:[7,10]},
-    {kind:'spider',sprite:'🕷️',size:[20,27],duration:[8,12]},
-    {kind:'mosquito',sprite:'🦟',size:[17,22],duration:[6,9]}
-  ];
-  const chosen=new Set(Array.isArray(selectedKinds)?selectedKinds:allInsects.map(item=>item.kind));
-  const insects=allInsects.filter(item=>chosen.has(item.kind));
-  if(!insects.length)return;
-  const bounds={height:profile.clientHeight,width:profile.clientWidth};
-  const layer=document.createElement('div');
-  layer.className='mc-account-butterfly-layer';
-  layer.setAttribute('aria-hidden','true');
-  const positions=[[0,0],[2,0],[1,1],[0,2],[2,2],[1,0],[0,1],[2,1],[1,2]];
-  const groups=[];
-  insects.forEach((item,speciesIndex)=>{
-    const group=document.createElement('div');
-    group.className='mc-account-insect-species';
-    group.style.display=speciesIndex===0?'block':'none';
-    const count=3+Math.floor(Math.random()*6);
-    const slots=positions.slice().sort(()=>Math.random()-.5).slice(0,count);
-    slots.forEach(([col,row])=>{
-      const particle=document.createElement('span'),sprite=document.createElement('span');
-      particle.className='mc-account-insect mc-insect-'+item.kind;
-      sprite.className='mc-account-insect-sprite';
-      if(item.kind==='moth'){
-        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g class="mc-butterfly-wing mc-butterfly-wing-left"><path d="M31 30 C23 8 4 5 5 22 C6 35 19 40 31 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M29 34 C15 30 10 42 18 49 C25 53 30 43 31 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><g class="mc-butterfly-wing mc-butterfly-wing-right"><path d="M33 30 C41 8 60 5 59 22 C58 35 45 40 33 34Z" fill="#ff91c8" stroke="#ffe2f2" stroke-width="1.8"/><path d="M35 34 C49 30 54 42 46 49 C39 53 34 43 33 37Z" fill="#b58cff" stroke="#f2ddff" stroke-width="1.5"/></g><path d="M32 22 Q27 12 23 15 M32 22 Q37 12 41 15" fill="none" stroke="#fff0fa" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="32" cy="34" rx="2.5" ry="13" fill="#34264f"/><circle cx="32" cy="21" r="3" fill="#34264f"/></svg>';
-      }else if(item.kind==='dragonfly'){
-        sprite.innerHTML='<svg viewBox="0 0 64 64" width="var(--size)" height="var(--size)" aria-hidden="true"><g fill="#a9e7ff" fill-opacity=".78" stroke="#d8f6ff" stroke-width="1.4"><ellipse cx="23" cy="20" rx="17" ry="5" transform="rotate(-24 23 20)"/><ellipse cx="41" cy="20" rx="17" ry="5" transform="rotate(24 41 20)"/><ellipse cx="23" cy="31" rx="15" ry="4" transform="rotate(18 23 31)"/><ellipse cx="41" cy="31" rx="15" ry="4" transform="rotate(-18 41 31)"/></g><path d="M32 12 Q28 29 33 52" fill="none" stroke="#36a8c8" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="4" fill="#244f77"/><path d="M30 51 L26 59 M34 51 L38 59" stroke="#36a8c8" stroke-width="2" stroke-linecap="round"/></svg>';
-      }else sprite.textContent=item.sprite;
-      particle.appendChild(sprite);
-      const startX=(col+.5+(Math.random()-.5)*.28)/3*100;
-      particle.style.left=startX+'%';
-      particle.style.top=((row+.5+(Math.random()-.5)*.28)/3*100)+'%';
-      particle.style.setProperty('--size',(item.size[0]+Math.random()*(item.size[1]-item.size[0]))+'px');
-      const leftTravel=Math.min(bounds.width*(.16+Math.random()*.28),Math.max(24,bounds.width*(startX/100-.025)));
-      particle.style.setProperty('--drift',(-leftTravel)+'px');
-      particle.style.setProperty('--rise-distance',Math.max(150,bounds.height*(.48+Math.random()*.38))+'px');
-      particle.style.setProperty('--duration',(item.duration[0]+Math.random()*(item.duration[1]-item.duration[0]))+'s');
-      particle.style.animationDelay=(Math.random()*1.6)+'s';
-      particle.style.setProperty('--tilt',(Math.random()*18-9)+'deg');
-      particle.style.setProperty('--thread',(18+Math.random()*30)+'px');
-      group.appendChild(particle);
-    });
-    layer.appendChild(group);
-    groups.push(group);
-  });
-  let active=0;
-  layer._speciesTimer=setInterval(()=>{
-    // Profile overlays can be closed while this rotation timer is active.
-    // Release the timer as soon as its layer is detached instead of retaining
-    // the old profile DOM and insect groups indefinitely.
-    if(!layer.isConnected){
-      clearInterval(layer._speciesTimer);
-      layer._speciesTimer=null;
-      return;
-    }
-    if(document.hidden)return;
-    groups[active].style.display='none';
-    active=(active+1)%groups.length;
-    groups[active].style.display='block';
-  },9000);
-  layer.dataset.insectCount=String(groups.reduce((sum,group)=>sum+group.childElementCount,0));
-  profile.appendChild(layer);
-}
-
-document.addEventListener('click',event=>{
-  const tab=event.target.closest('#modal .profile-tab');
-  if(!tab)return;
-  const profile=document.querySelector('#modal .profile-modal');
-  const content=profile?.querySelector('#profileTabContent');
-  if(!content)return;
-  if(tab.dataset.tab!=='info'){
-    content.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
-    return;
-  }
-  let enabled=profile.dataset.accountInsectsEnabled==='true',selected=[];
-  try{const saved=JSON.parse(profile.dataset.accountInsects||'[]');if(Array.isArray(saved))selected=saved;}catch{}
-  if(profile.dataset.sfIsSelf==='true'&&profile.dataset.accountInsectsSaved!=='true'){try{const userId=profile.getAttribute('data-sf-user-id')||'';enabled=localStorage.getItem('mc_account_butterflies_'+userId)==='on';selected=mcAccountInsectSelection(userId,JSON.parse(localStorage.getItem('mc_account_insects_'+userId)||'null'));}catch{}}
-  setAccountButterflies(content,enabled,selected);
-});
 
 async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
@@ -7069,47 +6645,19 @@ async function openProfileActionDrawer(user,data={}){
     return layer;
   };
   const isSelf=String(user.id)===String(state.user.id);
-  const actorRank=rankSystem.normalize(state.user?.rank),actorIsStaff=(rankOrder[actorRank]??-1)>=(rankOrder.MOD??4);
+
   if(user.isAuroraBot){
     mountProfileActionDrawer(`<div class="profile-drawer"><h2>🤖 Aurora</h2><button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button><p class="muted">Aurora is an AI companion. Friendship and user moderation actions aren't available for her.</p></div>`);
     mcGetById('auroraDrawerChat')?.addEventListener('click',()=>{closeModal();openDM('system-bot');});
     return;
   }
   if(isSelf){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>Account actions</h2>${canFeature("insect_garden") ? '<button class="quick-user-row" id="drawerAccountButterflies"><span>🦋</span><b>Insect Garden</b><small id="drawerAccountButterfliesState">Off</small><i>›</i></button>' : ""}<button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>`);
-    const profileCard=document.querySelector('#modal .profile-modal');
-    const butterflyKey='mc_account_butterflies_'+String(state.user.id);
-    const insectSelectionKey='mc_account_insects_'+String(state.user.id);
-    const insectOptions=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
-    let butterfliesOn=false,selectedInsects=insectOptions.map(item=>item[0]);
-    try{
-      butterfliesOn=localStorage.getItem(butterflyKey)==='on';
-      const saved=JSON.parse(localStorage.getItem(insectSelectionKey)||'null');
-      if(Array.isArray(saved))selectedInsects=mcAccountInsectSelection(state.user.id,saved).filter(kind=>insectOptions.some(item=>item[0]===kind));
-    }catch{}
-    if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
-    const butterflyState=mcGetById('drawerAccountButterfliesState');if(butterflyState)butterflyState.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-    mcGetById('drawerAccountButterflies')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
-      const choices=insectOptions.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selectedInsects.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
-      const drawer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🐞 Insect Garden</h2><p class="muted">Choose which insects appear on your Account tab.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcInsectSelectAll">Select all</button><button class="mini" type="button" id="mcInsectClearAll">Clear all</button><button class="primary" type="button" id="mcInsectSave">Save selection</button></div></div>');
-      if(!drawer)return;
-      const getChecks=()=>Array.from(drawer.querySelectorAll('.mc-insect-choice input'));
-      mcGetById('mcInsectSelectAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=true));
-      mcGetById('mcInsectClearAll')?.addEventListener('click',()=>getChecks().forEach(input=>input.checked=false));
-      mcGetById('mcInsectSave')?.addEventListener('click',()=>{
-        selectedInsects=getChecks().filter(input=>input.checked).map(input=>input.value);
-        butterfliesOn=selectedInsects.length>0;
-        try{localStorage.setItem(insectSelectionKey,JSON.stringify(selectedInsects));localStorage.setItem(butterflyKey,butterfliesOn?'on':'off')}catch{}
-        if(profileCard)setAccountButterflies(profileCard.querySelector('#profileTabContent'),butterfliesOn,selectedInsects);
-        const status=mcGetById('drawerAccountButterfliesState');if(status)status.textContent=butterfliesOn?'On · '+selectedInsects.length+' selected':'Off';
-        drawer.remove();
-        toast(butterfliesOn?'Insect selection saved!':'Insect Garden turned off');
-      });
-    });
-    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
-return;
+    mountProfileActionDrawer('<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>');
+    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});
+    mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
+    return;
   }
-  const prefs=dmPrefs(),id=String(user.id),muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id],blocked=(state.user.blocked||[]).map(String).includes(id);
+  const id=String(user.id),blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
@@ -7118,52 +6666,26 @@ return;
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
   const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
-  const canGiveRank=hierarchyAllowsRoomActions&&(isOwner||canFeature('staff_rank_assignment'));
-  const canRoomRank=hierarchyAllowsRoomActions&&(canFeature('room_rank_assign')||['ROOM_OWNER','ROOM_ADMIN'].includes(roomRole));
-  const canRoomModerate=hierarchyAllowsRoomActions&&(canFeature('room_moderate')||['ROOM_OWNER','ROOM_ADMIN','ROOM_MODERATOR'].includes(roomRole));
-  const canModerate=canActOnTarget&&(canFeature('moderate_user')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
+  const canGiveRank=hierarchyAllowsRoomActions&&canFeature('staff_rank_assignment');
+  const canRoomRank=hierarchyAllowsRoomActions&&canFeature('room_rank_assign');
+  const canRoomModerate=hierarchyAllowsRoomActions&&canFeature('room_moderate');
+  const canModerate=canActOnTarget&&(canFeature('moderate_users')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
   const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
   let friendship={friends:[],incoming:[],outgoing:[]};
   try{const fr=await api('/api/friends');friendship={friends:fr.users||[],incoming:fr.incoming||[],outgoing:fr.outgoing||[]};}catch{}
   const friendIds=new Set(friendship.friends.map(x=>String(x.id)));
   const incomingIds=new Set(friendship.incoming.map(x=>String(x.id)));
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
-  const friendAction=friendIds.has(id)?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':incomingIds.has(id)?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':outgoingIds.has(id)?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>';
+  const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
+  const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
      ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
-      ${actorIsStaff&&canFeature('insect_garden')?'<button class="quick-user-row" id="drawerTargetInsectGarden"><span>🦋</span><b>Insect Garden</b><small>Apply account effects</small><i>›</i></button>':''}
+      
    </div>`);
-  mcGetById('drawerTargetInsectGarden')?.addEventListener('click',()=>{if(!canFeature('insect_garden'))return;
-    const options=[['moth','🦋','Moth'],['butterfly','🦋','Butterfly'],['dragonfly','🪰','Dragonflies'],['firefly','✨','Fireflies'],['bee','🐝','Honeybees'],['cricket','🦗','Cricket'],['spider','🕷️','Spiders'],['mosquito','🦟','Mosquitoes']];
-    const saved=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];
-    let selected=options.map(item=>item[0]).filter(kind=>saved.includes(kind));
-    const enabled=!!user.accountInsects?.enabled;
-    const choices=options.map(([kind,emoji,label])=>'<label class="mc-insect-choice"><input type="checkbox" value="'+kind+'" '+(selected.includes(kind)?'checked':'')+'><span>'+emoji+'</span><b>'+label+'</b></label>').join('');
-    const layer=mountProfileActionDrawer('<div class="profile-drawer mc-insect-picker"><h2>🦋 Insect Garden · '+esc(user.username||'user')+'</h2><p class="muted">Choose the account effects to apply to this member. Changes are saved to their account.</p><div class="mc-insect-choice-list">'+choices+'</div><div class="mc-insect-picker-actions"><button class="mini" type="button" id="mcTargetInsectAll">Select all</button><button class="mini" type="button" id="mcTargetInsectNone">Clear all</button><button class="primary" type="button" id="mcTargetInsectSave">Apply</button></div></div>');
-    if(!layer)return;
-    const checks=()=>Array.from(layer.querySelectorAll('.mc-insect-choice input'));
-    mcGetById('mcTargetInsectAll')?.addEventListener('click',()=>checks().forEach(input=>input.checked=true));
-    mcGetById('mcTargetInsectNone')?.addEventListener('click',()=>checks().forEach(input=>input.checked=false));
-    mcGetById('mcTargetInsectSave')?.addEventListener('click',async()=>{
-      selected=checks().filter(input=>input.checked).map(input=>input.value);
-      const nextEnabled=selected.length>0;
-      const button=mcGetById('mcTargetInsectSave');if(button){button.disabled=true;button.textContent='Applying…';}
-      try{
-        const result=await api('/api/users/'+encodeURIComponent(id)+'/account-insects',{method:'PATCH',body:JSON.stringify({enabled:nextEnabled,selected})});
-        user.accountInsects=result.accountInsects||{enabled:nextEnabled,selected};
-        const profile=document.querySelector('#modal .profile-modal');
-        if(profile){profile.dataset.accountInsectsEnabled=String(nextEnabled);profile.dataset.accountInsects=JSON.stringify(selected);}
-        const content=document.querySelector('#modal .profile-modal #profileTabContent');
-        if(content)setAccountButterflies(content,nextEnabled,selected);
-        layer.remove();
-        toast(nextEnabled?'Insect Garden applied to account':'Account insect effects cleared');
-      }catch(error){if(button){button.disabled=false;button.textContent='Apply';}toast(error.message||'Could not apply account effects.');}
-    });
-  });
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeModal();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeModal();}catch(e){toast(e.message)}});
   mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
@@ -7204,7 +6726,6 @@ async function roomModerationModal(user){
     <button class="primary" id="submitRoomMod">Apply action</button>`);
   mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeModal();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
-async function editCurrentRoomRules(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/rules");const rules=prompt("Room rules for "+room.name,d.rules||"");if(rules===null)return;await api("/api/rooms/"+encodeURIComponent(room.id)+"/rules",{method:"PUT",body:JSON.stringify({rules})});toast("Room rules saved.");}catch(e){toast(e.message);}}
 async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
@@ -7216,8 +6737,9 @@ async function roomRankModal(user){
   mcGetById('saveRoomRank').onclick=async()=>{try{const role=mcGetById('roomRankChoice').value;await api(`/api/rooms/${encodeURIComponent(room.id)}/staff/${encodeURIComponent(user.id)}`,{method:'PUT',body:JSON.stringify({role})});closeModal();toast('Room rank updated.');await loadRooms();}catch(e){toast(e.message)}};
 }
 async function showBlockedUsers(){
+  if(!canFeature("block_users")){toast("Blocked-user management is not available for your rank.");return;}
   try{const r=await api('/api/users/blocked'); modal(`<h2>🚫 Blocked users</h2><div class="stack">${(r.users||[]).map(u=>`<div class="card blocked-user-row">${avatar(u)}<div><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></div><button class="mini" onclick="unblockFromList('${esc(u.id)}')">Unblock</button></div>`).join('')||'<p class="muted">You have not blocked anyone.</p>'}</div>`);}catch(e){toast(e.message)}}
-async function unblockFromList(id){try{await api(`/api/users/${id}/block`,{method:'DELETE'});showBlockedUsers();toast('User unblocked.')}catch(e){toast(e.message)}}
+async function unblockFromList(id){if(!canFeature("block_users")){toast("Blocking users is not available for your rank.");return;}try{await api(`/api/users/${id}/block`,{method:'DELETE'});showBlockedUsers();toast('User unblocked.')}catch(e){toast(e.message)}}
 
 function countryFlagFor(country){
   const key=String(country||'').trim().toLowerCase();
@@ -7320,10 +6842,10 @@ function openProfileEditMenu(targetUser=null){
   const user=self?(state.user||{}):targetUser;
   const canModify=self||canFeature('account_modifications');
   const canEditUsername=self||canFeature('manage_staff_accounts');
-  const canEditEmail=self||canFeature('edit_email');
-  const canChangePassword=self||canFeature('change_password');
+  const canEditEmail=self?canFeature('change_own_email'):canFeature('edit_email');
+  const canChangePassword=self?canFeature('change_own_password'):canFeature('change_password');
   const canViewAccount=self||canFeature('manage_staff_accounts');
-  const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(can('COOWNER')&&canAccessStaffTarget(user));
+  const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(canFeature('delete_accounts')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot;
   const isMalBotTarget=!self&&!!user.isMalBot;
   const isBotBotTarget=!self&&!!user.isBotBot;
@@ -7339,9 +6861,9 @@ function openProfileEditMenu(targetUser=null){
     {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:canFeature('profile_frames')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
-    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:canFeature('username_studio')&&(self||(can('SUPER_ADMIN')&&canAccessStaffTarget(user)))},
-    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:canFeature('animated_name_stickers')&&(self||(!self&&(can('SUPER_ADMIN')||can('DEVELOPER'))&&canAccessStaffTarget(user)))},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
+    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
     {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
@@ -7925,7 +7447,6 @@ function renderAuditRow(x) {
   }else if(action==="ROOM_CREATE")sentence=name(actor)+" has created room "+name(target);
   else if(action==="ROOM_DELETE")sentence=name(actor)+" has deleted room "+name(target);
   else if(action==="ROOM_PIN"||action==="ROOM_UNPIN")sentence=name(actor)+" has "+(action==="ROOM_PIN"?"pinned":"unpinned")+" room "+name(target);
-  else if(action==="ROOM_THEME_UPDATE"){sentence=name(actor)+" has changed the theme of room "+name(target);detail={Theme:pick("theme")};}
   else if(action==="ACCOUNT_PROFILE_MODIFY"){sentence=name(actor)+" has edited profile of "+name(target);detail=pick("fields")?{"Edited fields":pick("fields")}:null;}
   else if(action==="ACCOUNT_DELETION_REQUEST"){
     sentence=name(target)+" has set their account for deletion";
@@ -7934,7 +7455,6 @@ function renderAuditRow(x) {
     sentence=name(target)+" has cancelled their scheduled account deletion";
   }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
   else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail=pick("removed")?{"Messages removed":pick("removed")}:null;}
-  else if(action==="ROOM_RULES_UPDATE")sentence=name(actor)+" has edited rules of room "+name(target);
   else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
   else if(action==="EMAIL_CHANGE")sentence=name(actor)+" has changed their email address";
   else if(action==="PASSWORD_CHANGE")sentence=name(actor)+" has changed their password";
@@ -8005,7 +7525,7 @@ async function renderStaffApplications(){
   const appList=mcGetById('staffApplicationsList'),appCount=mcGetById('staffApplicationCount');
   if(appCount)appCount.textContent=String(appRows.filter(x=>x.status==='PENDING').length)+' pending · '+appRows.length+' total';
   const reviewerRank=rankSystem.normalize(state.user?.rank);
-  const developerCanDelete=reviewerRank==="DEVELOPER";
+  const canDeleteApplications=canFeature("delete_staff_applications");
   const applicationGrantRanks=reviewerRank==="OWNER"||reviewerRank==="ELITE"
     ? ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER"]
     : reviewerRank==="COOWNER"
@@ -8013,9 +7533,9 @@ async function renderStaffApplications(){
       : reviewerRank==="GUARDIAN"
         ? ["MOD"]
         : ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER"];
-  if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${developerCanDelete?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
+  if(appList)appList.innerHTML=appRows.map(x=>`<div class="staff-application-row"><div class="staff-application-user"><div class="staff-application-avatar">${esc((x.displayName||x.username||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(x.displayName||x.username)}</b><div class="muted">@${esc(x.username)} · ${esc(x.requestedRank.replace(/_/g,' '))}</div><small class="staff-application-status-text">${esc(x.status)} · ${fmt(x.createdAt)}</small></div></div><div class="toolbar"><button class="mini primary" type="button" data-staff-app-form="${esc(x.id)}">Form</button>${canDeleteApplications?`<button class="mini danger" type="button" data-staff-app-delete="${esc(x.id)}" title="Permanently delete this application">Delete</button>`:""}</div></div>`).join('')||'<p class="muted">No staff applications yet.</p>';
   appList?.querySelectorAll('[data-staff-app-delete]').forEach(btn=>btn.onclick=async()=>{
-    if(rankSystem.normalize(state.user?.rank)!=="DEVELOPER"){toast("Developer rank required.");return;}
+    if(!canFeature("delete_staff_applications")){toast("Deleting staff applications has not been granted to your rank.");return;}
     const id=btn.dataset.staffAppDelete;
     const application=appRows.find(v=>String(v.id)===String(id));
     if(!application||!confirm("Permanently delete the staff application from @"+application.username+"? This cannot be undone."))return;
@@ -8039,7 +7559,7 @@ async function renderStaffApplications(){
 }
 
 async function renewSiteContent(){
-  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Shadow Feed / wall posts, friends posts and Reels\\n• Comments, reactions and saves attached to those posts\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
+  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
   if(!confirm("RENEW SITE — permanently clear content?\\n\\n"+details+"\\n\\nThis cannot be undone."))return;
   const phrase=prompt("Type RENEW SITE to confirm permanent deletion:");
   if(String(phrase||"").trim()!=="RENEW SITE"){toast("Site renewal cancelled.");return;}
@@ -8646,6 +8166,7 @@ mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
 });
 
 async function toggleFriendsDropdown(refresh=false){
+  if(!canFeature("manage_friends")&&!canFeature("friend_requests")){toast("Friend access is not available for your rank.");return;}
   const box=mcGetById("topFriendsDropdown");if(!box)return;
   if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
   mcGetById("topMessagesDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
@@ -8655,9 +8176,10 @@ async function toggleFriendsDropdown(refresh=false){
     const incoming=d.incoming||[],outgoing=d.outgoing||[];
     const activeTab=box.dataset.activeTab==="outgoing"?"outgoing":"incoming";
     const searchOpen=box.dataset.searchOpen==="true";
+    const canManageRequests=canFeature("friend_requests");
     const person=(u,kind)=>`<article class="friend-request-card" data-friend-hub-row data-search="${esc([u.displayName,u.username,u.rank].join(" ").toLowerCase())}">
       <div class="friend-request-person">${avatar(u)}<div class="friend-request-identity"><b>${esc(u.displayName||u.username)}</b><span>@${esc(u.username)}</span><div class="friend-request-meta"><span class="friend-request-rank">${rank(u.rank)}</span><span class="friend-request-presence"><i class="${u.online?"is-online":""}"></i>${u.online?"Online":"Offline"}</span></div></div></div>
-      <div class="friend-request-actions">${kind==="incoming"?`<button class="mini primary" data-friend-accept="${esc(u.id)}">Accept</button><button class="mini danger" data-friend-decline="${esc(u.id)}">Decline</button>`:`<span class="friend-request-pending">⌛ Pending</span><button class="mini" data-friend-cancel="${esc(u.id)}">Cancel request</button>`}</div>
+      <div class="friend-request-actions">${canManageRequests?(kind==="incoming"?`<button class="mini primary" data-friend-accept="${esc(u.id)}">Accept</button><button class="mini danger" data-friend-decline="${esc(u.id)}">Decline</button>`:`<span class="friend-request-pending">⌛ Pending</span><button class="mini" data-friend-cancel="${esc(u.id)}">Cancel request</button>`):""}</div>
     </article>`;
     const list=activeTab==="incoming"?incoming:outgoing;
     box.innerHTML=`<div class="notification-dropdown-head friend-request-head"><div><b>Friends</b><small class="notification-unread-summary">Manage your requests</small></div><div class="dm-header-tools"><button class="mini" id="refreshFriendsHub" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="mini" id="toggleFriendHubSearch" type="button" title="Search requests" aria-label="Search requests" aria-expanded="${searchOpen}">⌕</button></div></div>
@@ -8681,61 +8203,14 @@ async function toggleFriendsDropdown(refresh=false){
   }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>Friends</b></div><p class="muted">${esc(e.message||"Could not load friends.")}</p>`;box.classList.remove("hidden");}
 }
 async function toggleMessagesDropdown(refresh=false){
-  const box=mcGetById("topMessagesDropdown");if(!box)return;
-  if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
-  mcGetById("topFriendsDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");
-  box.classList.remove("hidden");if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
-  try{
-    const d=await api("/api/dm/conversations");
-    const prefs=dmPrefs();
-    const filterKey="mc_dm_header_filter_"+String(state.user?.id||"");
-    const activeFilter=safeStorage.getItem(filterKey)||"all";
-    const lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
-    const messageTime=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
-    const all=(d.conversations||[]).slice().sort((a,b)=>{
-      const priority=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);
-      return priority(b)-priority(a) || messageTime(b)-messageTime(a);
-    });
-    const nicknames=(await api('/api/private-nicknames').catch(()=>({nicknames:{}}))).nicknames||{};
-    const filters=[["all","▤","All"],["unread","●","Unread"],["pinned","📌","Pinned"],["archived","▣","Archived"],["muted","🔕","Muted"]];
-    const visible=all.filter(c=>{
-      const id=String(c.user?.id),unread=Number(c.unreadCount||0)>0,archived=!!prefs.archived?.[id];
-      if(activeFilter==="archived")return archived;
-      if(archived)return false;
-      if(activeFilter==="unread")return unread;
-      if(activeFilter==="pinned")return !!prefs.pinned?.[id];
-      if(activeFilter==="muted")return !!prefs.muted?.[id];
-      return true;
-    }).slice(0,20);
-    const unreadCount=all.reduce((n,c)=>n+Number(c.unreadCount||0),0);
-    const filtersOpen=box.dataset.filtersOpen==="true";
-    box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unreadCount} unread</small></div><div class="dm-header-tools"><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button><button class="mini" id="toggleHeaderDMFilters" type="button" title="Conversation filters" aria-label="Conversation filters" aria-expanded="${filtersOpen}">⚙</button></div></div>
-      <div class="dm-header-filters ${filtersOpen?'':'hidden'}" id="dmHeaderFilters" role="group" aria-label="Filter conversations">${filters.map(([key,icon,label])=>`<button type="button" class="dm-header-filter ${activeFilter===key?'active':''}" data-header-filter="${key}" title="${label}" aria-label="${label}" aria-pressed="${activeFilter===key}"><span>${icon}</span><small>${label}</small></button>`).join("")}</div>
-      <div class="dm-header-conversations">${visible.map(c=>{
-        const u=c.user||{},id=String(u.id),last=c.lastMessage||{},preview=c.lastMessage?"Private message":"Start a conversation";
-        const pinned=!!prefs.pinned?.[id],muted=!!prefs.muted?.[id],archived=!!prefs.archived?.[id];
-        return `<article class="dm-header-row">
-          <button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" title="Open ${esc(u.displayName||u.username||'user')}'s profile" aria-label="Open profile of ${esc(u.displayName||u.username||'user')}">${avatar(u)}</button>
-          <button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?'unread':''}" data-header-dm="${esc(id)}"><b>${esc(nicknames[id]||u.displayName||u.username||'User')} ${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':''}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':''}</button>
-          <div class="dm-header-actions"><button type="button" class="mini" data-header-pref="pinned" data-id="${esc(id)}" title="${pinned?'Unpin':'Pin'} conversation" aria-label="${pinned?'Unpin':'Pin'} conversation">${pinned?'📌':'＋'}</button><button type="button" class="mini" data-header-pref="muted" data-id="${esc(id)}" title="${muted?'Unmute':'Mute'} notifications" aria-label="${muted?'Unmute':'Mute'} notifications">${muted?'🔕':'🔔'}</button><button type="button" class="mini" data-header-pref="archived" data-id="${esc(id)}" title="${archived?'Unarchive':'Archive'} conversation" aria-label="${archived?'Unarchive':'Archive'} conversation">${archived?'↩':'▣'}</button></div>
-        </article>`;
-      }).join("")||'<p class="muted notification-empty">No conversations in this filter.</p>'}</div>`;
-    box.classList.remove("hidden");
-    box.dataset.filtersOpen=String(filtersOpen);
-    box.querySelector("#refreshHeaderDM")?.addEventListener("click",()=>toggleMessagesDropdown(true));
-    box.querySelector("#toggleHeaderDMFilters")?.addEventListener("click",()=>{
-      const panel=box.querySelector("#dmHeaderFilters"),button=box.querySelector("#toggleHeaderDMFilters");
-      const open=panel?.classList.toggle("hidden")===false;
-      box.dataset.filtersOpen=String(open);
-      button?.setAttribute("aria-expanded",String(open));
-    });
-    box.querySelectorAll("[data-header-profile]").forEach(b=>b.addEventListener("click",event=>{
-      event.stopPropagation();openUser(b.dataset.headerProfile);
-    }));
-    box.querySelectorAll("[data-header-filter]").forEach(b=>b.addEventListener("click",()=>{safeStorage.setItem(filterKey,b.dataset.headerFilter);toggleMessagesDropdown(true);}));
-    box.querySelectorAll("[data-header-dm]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");openDM(b.dataset.headerDm)});
-    box.querySelectorAll("[data-header-pref]").forEach(b=>b.addEventListener("click",()=>{const kind=b.dataset.headerPref,id=b.dataset.id,p=dmPrefs();dmSetPref(kind,id,!p[kind]?.[id]);toggleMessagesDropdown(true);}));
-  }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted">${esc(e.message||"Could not load private messages.")}</p>`;box.classList.remove("hidden");}
+ const box=mcGetById("topMessagesDropdown");if(!box)return;if(!refresh&&!box.classList.contains("hidden")){box.classList.add("hidden");return;}
+ mcGetById("topFriendsDropdown")?.classList.add("hidden");mcGetById("notificationDropdown")?.classList.add("hidden");mcGetById("reportDropdown")?.classList.add("hidden");box.classList.remove("hidden");
+ if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
+ try{const d=await api("/api/dm/conversations"),nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
+ const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0),all=(d.conversations||[]).slice().sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);}),unread=all.reduce((n,c)=>n+Number(c.unreadCount||0),0);
+ box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unread} unread</small></div><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button></div><div class="dm-header-conversations">${all.slice(0,20).map(c=>{const u=c.user||{},id=String(u.id||""),last=c.lastMessage||{};return `<article class="dm-header-row"><button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" aria-label="Open profile of ${esc(u.displayName||u.username||"user")}">${avatar(u)}</button><button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?"unread":""}" data-header-dm="${esc(id)}"><b>${esc(nicknames[id]||u.displayName||u.username||"User")} ${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':""}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':""}</button></article>`;}).join("")||'<p class="muted notification-empty">No conversations yet.</p>'}</div>`;
+ box.querySelector("#refreshHeaderDM")?.addEventListener("click",()=>toggleMessagesDropdown(true));box.querySelectorAll("[data-header-profile]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();openUser(b.dataset.headerProfile);}));box.querySelectorAll("[data-header-dm]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");openDM(b.dataset.headerDm);});
+ }catch(error){box.innerHTML=`<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted">${esc(error.message||"Could not load private messages.")}</p>`;box.classList.remove("hidden");}
 }
 
 async function toggleReportDropdown(refresh=false){
@@ -8745,6 +8220,7 @@ async function toggleReportDropdown(refresh=false){
   try{
     const d=await api("/api/staff/dashboard");
     const allReports=d.reports||[];
+    const canAssignReports=canFeature("report_assign"),canResolveReports=canFeature("report_resolve"),canModerateReportedUsers=canFeature("moderate_users"),canViewMessageEvidence=canFeature("manage_reports"),canViewDmEvidence=canFeature("manage_dm_reports");
     const openCount=allReports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
     const renderReports=(query="",status="OPEN")=>{
       const q=String(query||"").trim().toLowerCase();
@@ -8757,7 +8233,7 @@ async function toggleReportDropdown(refresh=false){
       }).slice(0,100);
       const rows=filtered.map(r=>{
         const snap=r.messageSnapshot||{};
-        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button><button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>${st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}</div></article>`;}
+        if(r.kind==="profile"){const st=String(r.status||"OPEN").toUpperCase();return `<article class="report-dropdown-item report-manager-item profile-report-card"><div class="profile-report-card-head"><b>🚩 User Report · @${esc(r.reportedUserUsername||"Unknown")}</b><span class="report-status-pill">${esc(st)}</span></div><div class="profile-report-card-meta"><span><small>Reported by</small><b>@${esc(r.reporterUsername||"Unknown")}</b></span><span><small>Date</small><b>${esc(fmt(r.time))}</b></span></div><div class="profile-report-card-reason"><small>REPORT DETAILS</small><p>${esc(r.reason||"No details provided")}</p></div><div class="toolbar report-manager-actions">${r.reportedUserId&&canModerateReportedUsers?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}${canViewMessageEvidence?`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`:""}${canAssignReports?`<button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>`:""}${canResolveReports&&st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}</div></article>`;}
 
         const who=r.reportedUserUsername||snap.username||"Unknown";
         const category=r.category||(r.conversationUserId?"Private message":r.messageId?"Message":"Profile");
@@ -8768,11 +8244,11 @@ async function toggleReportDropdown(refresh=false){
           <small>Reason: ${esc(r.reason||"No reason supplied")}${r.assignedToUsername?' · Assigned to @'+esc(r.assignedToUsername):''}</small>
           ${r.conversationUserId?'<small class="report-evidence-hint"></small>':""}</div>
           <div class="toolbar report-manager-actions">
-          ${r.conversationUserId?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`}
-          ${r.reportedUserId?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
-          <button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>
+          ${r.conversationUserId?(canViewDmEvidence?`<button class="mini" data-report-evidence="${esc(r.id)}">Evidence</button>`:""):(canViewMessageEvidence?`<button class="mini" data-report-evidence-message="${esc(r.id)}">Evidence</button>`:"")}
+          ${r.reportedUserId&&canModerateReportedUsers?`<button class="mini" data-report-moderate="${esc(r.reportedUserId)}">Moderate</button>`:""}
+          ${canAssignReports?`<button class="mini" data-report-assign="${esc(r.id)}">Assign Staff</button>`:""}
           
-          ${st!=="RESOLVED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
+          ${canResolveReports&&st!=="RESOLVED"&&st!=="DISMISSED"?`<button class="mini primary" data-report-resolve="${esc(r.id)}">Resolve</button>`:""}
           </div></article>`;
       }).join("");
       const list=box.querySelector("#reportManagerList");
@@ -8803,12 +8279,12 @@ async function toggleReportDropdown(refresh=false){
   }catch(e){box.innerHTML=`<div class="notification-dropdown-head"><b>⚑ Report Management</b></div><p class="muted">${esc(e.message||"Reports are available to authorized staff only.")}</p>`;box.classList.remove("hidden");}
 }
 
-function notificationCategory(n){const t=String(n?.type||"").toLowerCase();if(["message","mention","reply","dm","private-message"].some(x=>t.includes(x)))return "messages";if(["friend","profile","wall","visit","social","request"].some(x=>t.includes(x)))return "social";return "system";}
+function notificationCategory(n){const t=String(n?.type||"").toLowerCase();if(["message","mention","reply","dm","private-message"].some(x=>t.includes(x)))return "messages";if(["friend","profile","visit","social","request"].some(x=>t.includes(x)))return "social";return "system";}
 function notificationFilterMarkup(scope){return `<div class="notification-filters" role="tablist" aria-label="Filter notifications"><button type="button" class="active" data-notif-filter="all" data-filter-scope="${scope}">All</button><button type="button" data-notif-filter="unread" data-filter-scope="${scope}">Unread</button><button type="button" data-notif-filter="messages" data-filter-scope="${scope}">Messages</button><button type="button" data-notif-filter="social" data-filter-scope="${scope}">Social</button><button type="button" data-notif-filter="system" data-filter-scope="${scope}">System</button></div>`;}
 function bindNotificationFilters(root,scope){root?.querySelectorAll('[data-notif-filter]').forEach(btn=>btn.addEventListener('click',()=>{root.querySelectorAll('[data-notif-filter]').forEach(x=>x.classList.toggle('active',x===btn));const filter=btn.dataset.notifFilter;root.querySelectorAll('[data-notif-row]').forEach(row=>{const show=filter==='all'||(filter==='unread'&&row.dataset.unread==='true')||row.dataset.category===filter;row.classList.toggle('filter-hidden',!show);});}));}
 function notificationActorLabel(n){return n?.system?(String(n.type||"").toLowerCase()==="system-announcement"?"Maleficent Chat":"System"):String(n?.actorName||n?.title||n?.type||"Notification");}
 function notificationAvatarMarkup(n,small=false){const size=small?"notification-avatar-sm":"notification-avatar";if(n?.avatar)return `<span class="notification-avatar-wrap ${small?'compact':''}"><img class="${size}" src="${esc(n.avatar)}" alt="" loading="lazy" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-fallback');this.parentElement.textContent='${esc((notificationActorLabel(n)||'?').slice(0,1).toUpperCase())}'"></span>`;const glyph=n?.system?"🤖":esc((notificationActorLabel(n)||"?").slice(0,1).toUpperCase());return `<span class="notification-avatar-wrap ${small?'compact':''} ${n?.system?'notification-system-avatar':'notification-default-avatar'}"><span class="${size} notification-avatar-fallback">${glyph}</span></span>`;}
-function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",wall:"📝",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
+function notificationKindIcon(n){return ({warning:"⚠️",moderation:"🛡️",gold:"💎",gift:"🎁",level:"⬆️",profile:"👤","profile-visit":"👁️",message:"💌",mention:"@","system-announcement":"📢"}[String(n?.type||"").toLowerCase()]||"🔔");}
 
 /* ---------------- NOTIFICATIONS ---------------- */
 
@@ -9026,15 +8502,14 @@ document.addEventListener("click", async event => {
     const roomName = room?.name || "Current room";
     // Keep the dashboard and chat-header menus in sync, with permissions evaluated for this room.
     const actions=[];
-    const pinRank=rankSystem.normalize(state.user?.rank);
-    const canPin=["COOWNER","OWNER","DEVELOPER"].includes(pinRank);
+    const canPin=canFeature("pin_rooms");
     const canEdit=canEditRoomFromMenu(room);
     const canDelete=canFeature("delete_room");
     if(canPin)actions.push(["pin",room?.pinned?"📌 Unpin room":"📌 Pin room"]);
     if(canDelete)actions.push(["delete","🗑 Delete room"]);
     if(canEdit)actions.push(["edit","✏️ Edit room"]);
     if(canFeature("clear_room"))actions.push(["clear","🧹 Clear messages"]);
-    if((rankOrder[pinRank]??-1)>=(rankOrder.ELITE??7))actions.push(["announcement","📢 Room announcement"]);
+     if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
     actions.push(["pinned","📌 Pinned messages"],["youtube","▶️ YouTube"],["invite","🔐 Room code"]);
     if(["ghost","dead","invisible"].some(mode=>canUsePresenceMode(mode)))actions.push(["presence-settings","⚙️ Presence mode settings"]);
 
@@ -9175,8 +8650,7 @@ function canEditRoomFromMenu(room){
     canFeature("edit_room");
 }
 async function toggleRoomPinById(roomId){
-  const rank=rankSystem.normalize(state.user?.rank);
-  if(!["COOWNER","OWNER","DEVELOPER"].includes(rank)){toast("Only Co-owner, Owner, or Developer can pin rooms.");return;}
+  if(!canFeature("pin_rooms")){toast("Room pinning has not been granted to your rank.");return;}
   const room=(state.rooms||[]).find(r=>String(r.id)===String(roomId));
   if(!room){toast("Room not found. Refresh the room list and try again.");return;}
   try{const result=await api("/api/rooms/"+encodeURIComponent(room.id)+"/pin",{method:"PUT",body:JSON.stringify({pinned:!room.pinned})});room.pinned=!!result.pinned;await loadRooms();renderRooms();toast(room.pinned?"Room pinned at the top of your staff room list.":"Room unpinned.");}
