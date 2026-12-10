@@ -156,3 +156,6 @@ assert.ok(server.includes('if(req.body.pronouns!==undefined&&!featureGrantAllowe
 assert.ok(server.includes('if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))'),"legacy /api/me banner edits must enforce profile_backgrounds");
 assert.ok(server.includes('if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))'),"legacy /api/me theme edits must enforce account_settings");
 assert.ok(server.includes('if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))'),"legacy /api/me color edits must enforce profile_colors");
+
+assert.ok(server.includes("app.get('/api/settings',auth,featureAllowed('account_settings')"),"account settings reads must enforce the account_settings grant");
+assert.ok(server.includes("app.put('/api/settings',auth,featureAllowed('account_settings')"),"account settings writes must enforce the account_settings grant");
