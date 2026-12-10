@@ -6755,6 +6755,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
   }
+  if(b.featureGrants&&!featureGrantAllowed(current(req),'manage_feature_granting'))return res.status(403).json({error:'Feature-grant management has not been granted to your rank.'});
   if(b.featureGrants) {
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
