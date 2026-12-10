@@ -41,7 +41,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       api('/api/staff/filter-word'),
       api('/api/staff/system-center').catch(()=>null)
     ]);
-    const canUseAdminPanel=['ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(staffRank);
+    const canUseAdminPanel=hasFeatureGrant('audit_log_access');
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const canHardRefreshSite=hasFeatureGrant('manage_site_refresh');
 
@@ -84,7 +84,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
           <div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div>
         </section>
       </details>` : ''}
-      ${canUseAdminPanel ? `<details class="staff-compact-dropdown active-moderation-actions-dropdown" id="activeModerationActionsDropdown">
+      ${canViewActiveModeration ? `<details class="staff-compact-dropdown active-moderation-actions-dropdown" id="activeModerationActionsDropdown">
         <summary>🛡️ Active Moderation <span class="muted" id="activeModerationCount">${(data.activeActions||[]).length} active</span></summary>
         <section class="card active-moderation-actions-card">
           <p class="muted">Review accounts with active mutes, kicks, or bans. Actions are reversible here when your rank has permission.</p>
@@ -130,6 +130,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
     staffRoot?.querySelector("#staffFilterManagementDropdown")?.remove();
     const canManageGuidesAndFilters=hasFeatureGrant('manage_filter_words');
+    const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     if(canManageGuidesAndFilters&&staffRoot){
       const clearedSection=staffRoot.querySelector(".cleared-room-evidence-card")?.closest("details");
       const filterDropdown=document.createElement("details");
@@ -214,7 +215,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     }
 
     let loadAdminActivityLogs=async()=>{};
-    if(canUseAdminPanel){
+    if(canViewActiveModeration){
       const auditTarget=mcGetById('systemAuditRows');
       let auditRowsCache=[],auditVisibleCount=30;
       const renderAdminAuditBatch=()=>{
