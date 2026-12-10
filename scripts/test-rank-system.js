@@ -161,3 +161,10 @@ assert.ok(server.includes("app.get('/api/settings',auth,featureAllowed('account_
 assert.ok(server.includes("app.put('/api/settings',auth,featureAllowed('account_settings')"),"account settings writes must enforce the account_settings grant");
 
 assert.ok(server.includes("app.get('/api/shop',auth,featureAllowed('vip_access')"),"rank shop catalogue must enforce the central vip_access grant");
+
+assert.ok(server.includes('"profile_badges"'),"profile badge customization must be in the central feature-grant catalog");
+assert.ok(server.includes('if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))'),"legacy /api/me badge updates must enforce profile_badges");
+assert.ok(server.includes("if(req.body.badge!==undefined&&!featureGrantAllowed(u,'profile_badges'))"),"/api/profile badge updates must enforce profile_badges");
+assert.ok(server.includes("if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))"),"/api/profile birthday updates must enforce account_modifications");
+assert.ok(server.includes("if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))"),"/api/profile bio updates must enforce change_bio");
+assert.ok(server.includes("if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))"),"/api/profile theme updates must enforce account_settings");
