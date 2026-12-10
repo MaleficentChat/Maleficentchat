@@ -6839,6 +6839,8 @@ function accountModificationAccess(req,res,next){
 app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req,res)=>{
   const {profileActor:actor,profileTarget:target}=req;
   const body=req.body||{};
+  if(body.banner!==undefined&&!featureGrantAllowed(actor,'profile_backgrounds'))return res.status(403).json({error:'Profile background management has not been granted to your rank.'});
+  if(body.pronouns!==undefined&&!featureGrantAllowed(actor,'profile_pronouns'))return res.status(403).json({error:'Profile pronoun management has not been granted to your rank.'});
   const limits={displayName:32,gender:50,mood:80,bio:500,pronouns:60,birthday:40,location:120,website:240,banner:500,country:80,relationship:80};
   const updates={};
   for(const [key,max] of Object.entries(limits))if(body[key]!==undefined)updates[key]=cleanText(body[key]).trim().slice(0,max);
@@ -6867,6 +6869,7 @@ app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req
 });
 app.post('/api/staff/user/:id/avatar',auth,accountModificationAccess,upload.single('file'),async(req,res)=>{
   const file=req.file;
+  if(!featureGrantAllowed(req.profileActor,'manage_avatar')){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'Staff avatar management has not been granted to your rank.'});}
   if(!file)return res.status(400).json({error:'Choose an image to upload.'});
   if(await checkRestrictedMediaUpload(req,res,current(req),file))return;
   if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile pictures must be PNG, JPG, GIF, WebP or AVIF images.'});}
@@ -6874,10 +6877,12 @@ app.post('/api/staff/user/:id/avatar',auth,accountModificationAccess,upload.sing
   res.json({ok:true,user:safeUser(target)});
 });
 app.delete('/api/staff/user/:id/avatar',auth,accountModificationAccess,(req,res)=>{
+  if(!featureGrantAllowed(req.profileActor,'manage_avatar'))return res.status(403).json({error:'Staff avatar management has not been granted to your rank.'});
   const target=req.profileTarget;target.avatar='';save();log(req.profileActor,'ACCOUNT_AVATAR_MODIFY',target.username,{operation:'remove'});res.json({ok:true,user:safeUser(target)});
 });
 app.post('/api/staff/user/:id/banner',auth,accountModificationAccess,upload.single('file'),async(req,res)=>{
   const file=req.file;
+  if(!featureGrantAllowed(req.profileActor,'profile_backgrounds')){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'Staff background management has not been granted to your rank.'});}
   if(!file)return res.status(400).json({error:'Choose an image to upload.'});
   if(await checkRestrictedMediaUpload(req,res,current(req),file))return;
   if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Profile backgrounds must be PNG, JPG, GIF, WebP or AVIF images.'});}
@@ -6887,6 +6892,7 @@ app.post('/api/staff/user/:id/banner',auth,accountModificationAccess,upload.sing
 
 
 app.delete('/api/staff/user/:id/banner',auth,accountModificationAccess,(req,res)=>{
+  if(!featureGrantAllowed(req.profileActor,'profile_backgrounds'))return res.status(403).json({error:'Staff background management has not been granted to your rank.'});
   const target=req.profileTarget;target.banner='';save();log(req.profileActor,'ACCOUNT_BANNER_MODIFY',target.username,{operation:'remove'});res.json({ok:true,user:safeUser(target)});
 });
 
@@ -8188,6 +8194,7 @@ app.post('/api/users/:id/gifts',auth,async(req,res)=>{
 });
 app.patch('/api/users/me/gift-visibility',auth,(req,res)=>{
   const u=current(req);
+  if(!featureGrantAllowed(u,'gold_catalogue'))return res.status(403).json({error:'Gift visibility settings have not been granted to your rank.'});
   if(typeof req.body?.showGifts!=='boolean')return res.status(400).json({error:'Choose whether profile gifts should be visible.'});
   u.privacy={...(u.privacy||{}),showGifts:req.body.showGifts};
   save();
