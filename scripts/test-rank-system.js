@@ -168,3 +168,5 @@ assert.ok(server.includes("if(req.body.badge!==undefined&&!featureGrantAllowed(u
 assert.ok(server.includes("if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))"),"/api/profile birthday updates must enforce account_modifications");
 assert.ok(server.includes("if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))"),"/api/profile bio updates must enforce change_bio");
 assert.ok(server.includes("if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))"),"/api/profile theme updates must enforce account_settings");
+
+assert.ok(server.includes("app.get('/api/rooms/:id/pinned',auth,featureAllowed('view_pinned')"),"pinned-message retrieval must enforce the central view_pinned grant");
