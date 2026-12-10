@@ -139,3 +139,10 @@ for(const route of [
   "app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments')",
   "app.delete('/api/moments/:id',auth,featureAllowed('mc_moments')"
 ])assert.ok(server.includes(route),route+" must enforce the central mc_moments rank grant");
+
+for(const [route,grant] of [
+ ["app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue')","gold_catalogue"],
+ ["app.post('/api/economy/purchase',auth,featureAllowed('gold_purchase')","gold_purchase"],
+ ["app.post('/api/economy/equip',auth,featureAllowed('gold_equip')","gold_equip"],
+ ["app.get('/api/economy/history',auth,featureAllowed('gold_transaction_history')","gold_transaction_history"]
+])assert.ok(server.includes(route),route+" must enforce the "+grant+" rank grant");
