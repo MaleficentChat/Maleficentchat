@@ -578,7 +578,6 @@ const auditHistoryStart=server.indexOf('app.get("/api/staff/system-center/audit"
 assert.ok(auditHistoryStart>=0,"staff audit-history route must exist");
 const auditHistoryRoute=server.slice(auditHistoryStart,auditHistoryStart+500);
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),"staff audit-history must use the central audit_log_access rank grant");
-  "staff audit-history must retain its Admin minimum rank");
 assert.ok(auditHistoryRoute.includes('featureGrantAllowed(actor,"audit_log_access")'),
   "staff audit-history must enforce audit_log_access");
 console.log("Dedicated audit-log access grant check passed.");
