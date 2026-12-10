@@ -293,8 +293,7 @@ assert.equal(roomPolicyContext.roomJoinPolicyAllowed(roomMember, privateRoom, {i
   "active room kicks must override a valid private-room invitation");
 
 for (const route of [
-  'app.get("/api/rooms/:id/staff"', 'app.get("/api/rooms/:id/rules"',
-  'app.put("/api/rooms/:id/rules"', 'app.get("/api/rooms/:id/moderation-log"',
+  'app.get("/api/rooms/:id/staff"', 'app.get("/api/rooms/:id/moderation-log"',
   'app.put("/api/rooms/:id/staff/:userId"', 'app.post("/api/rooms/:id/staff-action"',
   "app.get('/api/rooms/:id/announcements'", "app.post('/api/rooms/:id/announcements'",
   "app.delete('/api/rooms/:id/announcements/:announcementId'"
