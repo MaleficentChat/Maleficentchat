@@ -1209,7 +1209,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const newestLoadedTime=Number((Array.isArray(state.messages)?state.messages:[]).at(-1)?.time||0);
     for(const changedMessage of incoming){
       const key=String(changedMessage.id);
-      if(changedMessage.deleted){
+      if(changedMessage.deleted||changedMessage.expiresAt&&Number(changedMessage.expiresAt)<=Date.now()){
         merged.delete(key);
       }else if(merged.has(key)||Number(changedMessage.time||0)>=newestLoadedTime){
         // Update loaded cards in place; don't append an old edited message to
@@ -1226,7 +1226,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     }
   }
   const reconciled=[...merged.values()]
-    .filter(message=>!message.deleted)
+    .filter(message=>!message.deleted&&!(message.expiresAt&&Number(message.expiresAt)<=Date.now()))
     .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
   const deletedIds=incoming.filter(message=>message.deleted).map(message=>String(message.id));
   const cacheMeta={
