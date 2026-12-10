@@ -6503,7 +6503,7 @@ app.get('/api/shop',auth,async(req,res)=>{
     user:safeUser(current(req))
   });
 });
-app.post('/api/shop/premium/buy-diamonds',auth,async(req,res)=>{
+app.post('/api/shop/premium/buy-diamonds',auth,featureAllowed('vip_access'),async(req,res)=>{
   const actor=current(req),blockedRanks=['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
   if(blockedRanks.includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
   const cost=50000,client=await pool.connect();let updated;
@@ -6551,7 +6551,7 @@ app.post('/api/premium/cancel',auth,featureAllowed('grant_premium'),async(req,re
   const userId=Number(req.body.userId||0); const v=findUser(userId); if(!v)return res.status(404).json({error:'User not found'}); if(String(v.rank).toUpperCase()==='DEVELOPER')return res.status(403).json({error:'Cannot change Developer'});
   v.rank='MEMBER';v.isPremium=false;v.is_premium=false;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='member',is_premium=false,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`DELETE FROM premium_requests WHERE user_id=$1`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
-app.post(['/api/shop/verified','/api/shop/vip'],auth,async(req,res)=>{
+app.post(['/api/shop/verified','/api/shop/vip'],auth,featureAllowed('vip_access'),async(req,res)=>{
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
@@ -7406,7 +7406,8 @@ app.post('/api/news/:id/report',auth,featureAllowed('news_report'),async(req,res
 app.patch('/api/news/:id',auth,(req,res)=>{
   const u=current(req),n=(db.news||[]).find(x=>String(x.id)===String(req.params.id));
   if(!n)return res.status(404).json({error:'News item not found.'});
-  if(String(n.authorId)!==String(u.id)&&!featureGrantAllowed(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
+  if(String(n.authorId)===String(u.id)){if(!featureGrantAllowed(u,'publish_news'))return res.status(403).json({error:'News editing has not been granted to your rank.'});}
+  else if(!featureGrantAllowed(u,'delete_news'))return res.status(403).json({error:'You may only edit your own News posts.'});
   const body=cleanText(req.body.body||'').trim().slice(0,3000);
   if(!body)return res.status(400).json({error:'News post cannot be empty.'});
   n.body=body;
