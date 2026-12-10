@@ -4119,8 +4119,9 @@ app.get("/api/staff/cleared-room-evidence/:id",auth,requireClearedRoomEvidenceAc
     res.json({evidence:{...row,id:String(row.id),room_id:row.room_id===null?null:String(row.room_id),cleared_by:row.cleared_by===null?null:String(row.cleared_by),messages:Array.isArray(row.messages)?row.messages:[]}});
   }catch(error){console.error("Cleared-room evidence detail failed:",error);res.status(500).json({error:"Could not open this evidence record."});}
 });
-app.delete("/api/staff/cleared-room-evidence/:id",auth,requireClearedRoomEvidenceAccess,async(req,res)=>{
+app.delete("/api/staff/cleared-room-evidence/:id",auth,async(req,res)=>{
   const viewer=current(req);
+  if(!featureGrantAllowed(viewer,"delete_cleared_room_evidence"))return res.status(403).json({error:"Deleting cleared-room evidence has not been granted to your rank."});
   try{
     const deleted=await pool.query("DELETE FROM room_clear_evidence WHERE id=$1 RETURNING id,room_name,message_count",[req.params.id]);
     if(!deleted.rowCount)return res.status(404).json({error:"Cleared-room evidence record not found."});
