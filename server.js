@@ -552,6 +552,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_profile_borders",
   "manage_name_stickers",
   "delete_staff_applications",
+  "delete_cleared_room_evidence",
   "manage_username_studio"
 ].map(key=>[key,true])));
 
