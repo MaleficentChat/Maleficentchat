@@ -7988,6 +7988,9 @@ app.put('/api/profile',auth,(req,res)=>{
   const oldDisplay=u.displayName;
   const oldUsername=u.username;
   if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
+  if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
+  if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,'profile_pronouns'))return res.status(403).json({error:'Profile pronouns have not been granted to your rank.'});
+  if(req.body.banner!==undefined&&!featureGrantAllowed(u,'profile_backgrounds'))return res.status(403).json({error:'Profile background changes have not been granted to your rank.'});
   if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
   if(req.body.username!==undefined){
     const nu=String(req.body.username).trim();
