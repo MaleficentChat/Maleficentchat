@@ -517,6 +517,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "profile_colors",
   "profile_pronouns",
   "profile_showcase",
+  "profile_guestbook",
   "room_staff_list",
   "room_mute_users",
   "room_kick_users",
@@ -8362,6 +8363,8 @@ app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
 });
 
 app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
+    if(!featureGrantAllowed(author,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
+
   try{
     const author=current(req),target=findUser(req.params.id);
     if(!target||(target.hideMode&&String(target.id)!==String(author.id)))return res.status(404).json({error:'User not found'});
@@ -8377,6 +8380,8 @@ app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
 });
 
 app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
+    if(!featureGrantAllowed(owner,'profile_guestbook'))return res.status(403).json({error:'Guestbook management has not been granted to your rank.'});
+
   try{
     const owner=current(req),target=findUser(req.params.id),status=String(req.body?.status||'').toUpperCase();
     if(!target||String(target.id)!==String(owner.id))return res.status(403).json({error:'Only the profile owner can manage guestbook messages.'});
@@ -8388,6 +8393,8 @@ app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
 });
 
 app.delete('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
+    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
+
   try{
     const viewer=current(req),target=findUser(req.params.id);
     if(!target)return res.status(404).json({error:'User not found'});
