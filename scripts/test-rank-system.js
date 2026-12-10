@@ -41,7 +41,10 @@ assert.match(ensure,/delete db\.settings\.user_feature_blocks/,"legacy account-s
 assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank settings must be discarded");
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
-assert.doesNotMatch(ensure,/if\(Number\(db\.settings\.feature_grant_policy_version[\s\S]{0,250}db\.settings\.feature_grants=\{\}/,"policy upgrades must preserve manually configured rank assignments");
+const policyUpgradeStart=ensure.indexOf("if(Number(db.settings.feature_grant_policy_version");
+const policyUpgradeEnd=ensure.indexOf("\n  }",policyUpgradeStart);
+assert.ok(policyUpgradeStart>=0&&policyUpgradeEnd>policyUpgradeStart,"feature-grant policy upgrade block must exist");
+assert.doesNotMatch(ensure.slice(policyUpgradeStart,policyUpgradeEnd),/feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
 assert.match(ensure,/if\(!db\.settings\.feature_grants\|\|typeof db\.settings\.feature_grants!=="object"\|\|Array\.isArray\(db\.settings\.feature_grants\)\)db\.settings\.feature_grants=\{\}/,"only missing or malformed grant storage may initialize an empty map");
 assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
