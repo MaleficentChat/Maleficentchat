@@ -2802,7 +2802,7 @@ app.put("/api/owner/room-role-permissions",auth,featureAllowed("manage_room_staf
     res.json({ok:true,permissions:clean});
   }catch(error){console.error("Room role permission save failed:",error);res.status(500).json({error:"Could not save room-role permissions."});}
 });
-app.get("/api/rooms/:id/staff",auth,(req,res)=>{
+app.get("/api/rooms/:id/staff",auth,featureAllowed("room_staff_list"),(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id));if(!room)return res.status(404).json({error:"Room not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
   const store=roomStaffStore().room_staff[String(room.id)]||{};
@@ -2825,6 +2825,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.params.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
+  if(!featureGrantAllowed(actor,"manage_room_staff"))return res.status(403).json({error:"Room staff management has not been granted to your rank."});
   const role=String(req.body.role||"USER").toUpperCase();
   if(!["USER","ROOM_MODERATOR","ROOM_ADMIN"].includes(role))return res.status(400).json({error:"Invalid room rank. Choose User, Room Moderator, or Room Admin."});
   const permissionNeeded=role==="USER"?"manage_staff":"assign_ranks";
