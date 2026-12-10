@@ -7666,7 +7666,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-space-parallel-load-20261209-1";
+      script.src="/staff-space.js?v=feature-grant-dropdown-20261210-1";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
