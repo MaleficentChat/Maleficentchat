@@ -2858,6 +2858,11 @@ function avatar(u, cls = "avatar") {
 
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
+  const knownRank=value=>{
+    const raw=String(value??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+    return Object.prototype.hasOwnProperty.call(rankSystem.aliases,raw)||Object.prototype.hasOwnProperty.call(rankSystem.order,raw);
+  };
+  if(!knownRank(state.user.rank)||!knownRank(user.rank))return false;
   const actorRank=rankSystem.normalize(state.user.rank),targetRank=rankSystem.normalize(user.rank);
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
