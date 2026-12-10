@@ -776,7 +776,10 @@ async function notify(userId,type,title,text,url="/"){
     );
     const notificationId=inserted.rows?.[0]?.id;
     io.to("user:"+userId).emit("notification",{id:notificationId,type:String(type),title:String(title||type),message:String(text)});
-    await sendWebPushToUser(userId,{title:String(title||type||"Maleficent Chat"),body:String(text||"You have a new notification").slice(0,180),url:String(url||"/"),tag:"mc-alert-"+String(type||"notification"),kind:type==="private-message"?"private-message":"site-notification"});
+    // Use one stable browser-notification tag across Socket.IO and Web Push.
+    // Both channels carry the same database notification ID, so the OS replaces
+    // the first delivery instead of displaying the same alert twice.
+    await sendWebPushToUser(userId,{id:notificationId,title:String(title||type||"Maleficent Chat"),body:String(text||"You have a new notification").slice(0,180),url:String(url||"/"),tag:"mc-notification-"+String(notificationId),kind:type==="private-message"?"private-message":"site-notification"});
     return notificationId;
   }catch(err){console.error("Notification insert failed:",err);}
 }
