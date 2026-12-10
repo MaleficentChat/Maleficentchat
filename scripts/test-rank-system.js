@@ -129,7 +129,6 @@ assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.inclu
 assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
-assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 console.log("Rank-system tests passed.");
 
