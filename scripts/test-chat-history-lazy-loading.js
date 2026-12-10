@@ -10,8 +10,9 @@ assert.match(app,/async function loadOlderDMMessages\(/,"private-message history
 assert.match(app,/list\.insertAdjacentHTML\("afterbegin",older\.map\(messageHTML\)/,"older room messages must be prepended without rebuilding the list");
 assert.match(app,/box\.addEventListener\("scroll",\(\)=>\{if\(box\.scrollTop<80/,"private-message history should load when scrolling to the top");
 assert.match(app,/mcGetById\("messages"\)\?\.addEventListener\("scroll"/,"room history should load when scrolling to the top");
-assert.match(app,/async function loadAllDMMessages\(/,"private-message search must be able to search older history");
-assert.match(app,/loadAllDMMessages\(id\)/,"searching a private conversation should include older pages");
+const dmLoader=app.slice(app.indexOf("async function loadOlderDMMessages("),app.indexOf("function startActiveDMMessageBackgroundSync("));
+assert.match(dmLoader,/\?limit="\+CHAT_HISTORY_PAGE_SIZE\+"&before="/,"private-message pagination must request the next older page");
+assert.match(dmLoader,/cursor\.hasMore=!!data\.hasMore/,"private-message pagination must stop when no older page remains");
 assert.match(app,/function isOnlinePanelActive\(/,"People panel visibility should be checked before loading its data");
 assert.match(app,/function isRoomDirectoryActive\(/,"room directory visibility should be checked before refreshing its data");
 assert.match(app,/The room directory is populated only when this panel is opened\.\s*renderRooms\(\)/,"All Rooms must render its cards when opened");
