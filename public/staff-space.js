@@ -575,7 +575,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     mcGetById('saveAllFeatureGrants')?.addEventListener('click',async event=>{
       const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
       try{
-        const grants={};keys.forEach(key=>{grants[key]=mcGetById('[data-grant-rank="'+key+'"]')?.value||'OFF';});
+        const grants={};keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'"]')?.value||'OFF';});
         const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
         state.featureGrants=saved?.grants||grants;
         applyFeatureVisibility();
