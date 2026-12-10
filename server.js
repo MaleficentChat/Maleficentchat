@@ -2634,14 +2634,25 @@ function roomAgeAllowed(user,room){
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
-  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||"";
-  if(!raw)return false;
-  const birth=new Date(String(raw).slice(0,10)+"T00:00:00");
-  if(Number.isNaN(birth.getTime()))return false;
-  const today=new Date();
-  let age=today.getFullYear()-birth.getFullYear();
-  if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
-  if(age<0||age>120)return false;
+  // A narrowly scoped environment override may correct one account's effective age.
+  // It changes only age-range evaluation; it does not bypass rank, room, or moderation checks.
+  const overrideAccountId=String(process.env.AGE_OVERRIDE_ACCOUNT_ID||"").trim();
+  const overrideAgeRaw=String(process.env.AGE_OVERRIDE_VALUE??"").trim();
+  const overrideAgeValid=/^(?:0|[1-9]\\d{0,2})$/.test(overrideAgeRaw);
+  let age;
+  if(overrideAccountId&&String(user?.id)===overrideAccountId&&overrideAgeValid){
+    age=Number(overrideAgeRaw);
+    if(age>120)return false;
+  }else{
+    const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||"";
+    if(!raw)return false;
+    const birth=new Date(String(raw).slice(0,10)+"T00:00:00");
+    if(Number.isNaN(birth.getTime()))return false;
+    const today=new Date();
+    age=today.getFullYear()-birth.getFullYear();
+    if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
+    if(age<0||age>120)return false;
+  }
   return age>=minAge&&age<=maxAge;
 }
 function roomFriendsOnly(room){
