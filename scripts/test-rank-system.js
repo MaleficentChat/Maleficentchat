@@ -75,6 +75,7 @@ assert.match(client,/const canRequestFriends=canFeature\("friend_requests"\),can
 assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
 assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
+assert.match(client,/function canAccessStaffTarget\(user\)\{[\s\S]{0,500}if\(!knownRank\(state\.user\.rank\)\|\|!knownRank\(user\.rank\)\)return false/,"unknown ranks must not gain staff-target controls");
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
 assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibility must be applied");
 const visibilityStart=client.indexOf("function applyFeatureVisibility(){");
