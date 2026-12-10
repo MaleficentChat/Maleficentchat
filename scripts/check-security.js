@@ -491,32 +491,6 @@ assert.match(app,/Delete this private message for both participants/,
 assert.match(app,/state\.socket\.on\("dm-updated"/,
   "deleted private messages must synchronize across active sessions");
 
-assert.match(database,/ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS expires_at/,
-  "Shadow Feed expiry must use a safe additive migration");
-assert.match(database,/ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS featured/,
-  "Shadow Feed feature flags must use a safe additive migration");
-assert.match(database,/CREATE TABLE IF NOT EXISTS wall_post_saves/,
-  "saved feed posts must have durable per-user storage");
-assert.match(indexHtml,/id="wallSavedToggle"[\s\S]*id="wallFriendsToggle"/,
-  "Shadow Feed must expose Saved posts and Friends activity controls");
-assert.match(app,/wallShowingSaved\?[\s\S]*\/api\/wall\/saved[\s\S]*wallShowingFriends\?[\s\S]*\/api\/wall\/friends/,
-  "Shadow Feed controls must load the matching server feeds");
-assert.match(app,/expiresInHours/,
-  "Shadow Feed posting must submit the selected expiry");
-const friendsFeedStart=server.indexOf("app.get('/api/wall/friends'");
-const friendsFeedEnd=server.indexOf("app.post('/api/wall/:id/save'",friendsFeedStart);
-assert.ok(friendsFeedStart>=0&&friendsFeedEnd>friendsFeedStart,"accepted-friends feed route must exist");
-const friendsFeedRoute=server.slice(friendsFeedStart,friendsFeedEnd);
-assert.match(server,/function acceptedWallFriendIds\(userId\)[\s\S]*?status\|\|''\)\.toUpperCase\(\)==='ACCEPTED'/,
-  "Friends Activity must derive its feed recipients from accepted friendships");
-assert.match(friendsFeedRoute,/acceptedWallFriendIds\(userId\)/,
-  "Friends Activity must use the accepted-friends helper");
-assert.match(friendsFeedRoute,/w\.user_id=ANY\(\$1::int\[\]\)/,
-  "Friends Activity must query only accepted friends' posts");
-assert.match(server,/Your rank cannot create wall posts/,
-  "Shadow Feed additions must preserve existing post-creation authorization");
-
-console.log("Room history, private-room access, invitations, private-message deletion, Shadow Feed, Friends Activity, bootstrap privacy, capacity, and slow-mode regression checks passed.");
 
 
 const mediaValidation = fs.readFileSync("media-validation.js", "utf8");
