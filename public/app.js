@@ -850,15 +850,20 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 
+// Backward-compatible profile decoration hook for older profile markup.
+if(typeof window.setAccountButterflies!=="function")window.setAccountButterflies=function(){};
+if(typeof window.SetAccountButterflies!=="function")window.SetAccountButterflies=window.setAccountButterflies;
+
 function applyFeatureVisibility(){
   const root=arguments[0]||document;
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
     ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard|management space/i],
+    ["media_access",/^upload$/i],["doodle_studio",/^doodle$/i],["gif_search|gif_sending",/^gif$/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
     ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
-    ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
+    ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice (note|message)/i],
     ["private_messages",/private messages|send pm|message privately/i],
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
@@ -878,7 +883,7 @@ function applyFeatureVisibility(){
   if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
   scope.querySelectorAll("button,a,[role='button'],.quick-user-row,.nav[data-view]").forEach(el=>candidates.push(el));
   candidates.forEach(el=>{
-    const label=String(el.textContent||el.getAttribute("aria-label")||el.title||"").replace(/\\s+/g," ").trim();
+    const label=String(el.getAttribute("aria-label")||el.title||el.textContent||"").replace(/\\s+/g," ").trim();
     if(!label||el.dataset.mcFeature)return;
     const rule=labelRules.find(([,pattern])=>pattern.test(label));
     if(rule)el.dataset.mcFeature=rule[0];
@@ -894,6 +899,8 @@ function applyFeatureVisibility(){
     const allowed=keys.every(group=>group.split("|").map(key=>key.trim()).filter(Boolean).some(canFeature));
     el.classList.toggle("hidden",!allowed);
     el.setAttribute("aria-hidden",String(!allowed));
+    if(!allowed)el.style.setProperty("display","none","important");
+    else el.style.removeProperty("display");
     if("disabled" in el)el.disabled=!allowed;
   });
   const pmAllowed=canFeature("private_messages");
