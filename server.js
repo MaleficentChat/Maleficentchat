@@ -926,7 +926,8 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(!bypassRestrictions&&state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
   if(!bypassRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return false;
-  if(!featureGrantAllowed(user,"join_rooms"))return false;
+  // Developer bypasses only the general room-entry grant; room moderation, age, rank, and privacy policies remain enforced.
+  if(rankSystem.normalize(user.rank)!=="DEVELOPER"&&!featureGrantAllowed(user,"join_rooms"))return false;
   if(!bypassRestrictions&&!roomRankCanEnter(user,room))return false;
   if(!bypassRestrictions&&!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
@@ -2600,7 +2601,7 @@ async function ensureSystemRooms(){
         ["Adult Chat","🌒","Age-appropriate community chat for members aged 20 and above.",20,120,"adult-chat",false]
       ];
       await pool.query(
-        "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET min_age=EXCLUDED.min_age,max_age=EXCLUDED.max_age",
+        "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=EXCLUDED.min_age,max_age=EXCLUDED.max_age",
         systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
       );
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
