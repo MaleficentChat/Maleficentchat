@@ -2638,7 +2638,7 @@ function roomAgeAllowed(user,room){
   // It changes only age-range evaluation; it does not bypass rank, room, or moderation checks.
   const overrideAccountId=String(process.env.AGE_OVERRIDE_ACCOUNT_ID||"").trim();
   const overrideAgeRaw=String(process.env.AGE_OVERRIDE_VALUE??"").trim();
-  const overrideAgeValid=/^(?:0|[1-9]\\d{0,2})$/.test(overrideAgeRaw);
+  const overrideAgeValid=/^(?:0|[1-9]\d{0,2})$/.test(overrideAgeRaw);
   let age;
   if(overrideAccountId&&String(user?.id)===overrideAccountId&&overrideAgeValid){
     age=Number(overrideAgeRaw);
