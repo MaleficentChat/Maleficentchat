@@ -516,6 +516,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "profile_backgrounds",
   "profile_colors",
   "profile_pronouns",
+  "manage_profile_privacy",
   "profile_showcase",
   "profile_guestbook",
   "room_staff_list",
@@ -8266,8 +8267,7 @@ app.patch('/api/staff/aurora-profile',auth,(req,res)=>{
 });
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
-  const actorRank=rankSystem.normalize(actor.rank);
-  if(!['OWNER','DEVELOPER'].includes(actorRank))return res.status(403).json({error:'Owner or Developer only.'});
+  if(!featureGrantAllowed(actor,'manage_profile_privacy'))return res.status(403).json({error:'Profile privacy management has not been granted to your rank.'});
   if(String(req.params.id)==="system-bot"){
     const allowedKeys=['accountTab','aboutTab','friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab','rankBadge','levelXp','wallet','song','profileCustomization','onlineStatus','lastSeen','bio','country','pronouns','website'];
     const incoming=req.body?.controls;if(!incoming||typeof incoming!=='object')return res.status(400).json({error:'Privacy controls are required.'});
