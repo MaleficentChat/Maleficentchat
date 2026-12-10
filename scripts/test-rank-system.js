@@ -51,6 +51,8 @@ assert.match(access,/rankSystem\.normalize\(rawRank\)/,"feature access must use 
 assert.match(access,/if\(!Object\.prototype\.hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must fail closed instead of inheriting Member grants");
 assert.match(access,/canonicalRankGrantList\(configured\)\.includes\(rankName\)/,"configured rank lists must be the sole feature access authority");
 assert.doesNotMatch(access,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"feature access must not have account overrides or built-in rank bypasses");
+assert.match(server,/app\.post\(['"]\/api\/games\/quick['"],auth,featureAllowed\(['"]games_access['"]\)/,"quick games API must enforce the games_access rank grant");
+assert.match(server,/app\.get\(['"]\/api\/youtube\/search['"],auth,featureAllowed\(['"]use_youtube['"]\)/,"YouTube search API must enforce the use_youtube rank grant");
 assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"room join policy must enforce the join grant for every rank");
 assert.match(server,/if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant for every rank");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
