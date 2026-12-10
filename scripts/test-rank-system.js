@@ -24,6 +24,7 @@ assert.ok(ranks.order.VERIFIED>ranks.order.VIP&&ranks.order.VERIFIED<ranks.order
 assert.ok(ranks.order.EMERALD>ranks.order.PREMIUM&&ranks.order.EMERALD<ranks.order.MOD);
 const server=fs.readFileSync("server.js","utf8");
 const client=fs.readFileSync("public/app.js","utf8");
+const staffSpace=fs.readFileSync("public/staff-space.js","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 assert.doesNotMatch(server,/\bRANK_TIERS\b|REQUESTED_MODE_RANKS|modeRankAllowed|mode_management|REQUESTED_COMMAND_RANKS|commandAllowed\(/,
   "legacy rank-tier, mode, and command permission systems must be removed");
@@ -74,6 +75,11 @@ assert.match(client,/const canRequestFriends=canFeature\("friend_requests"\),can
 assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
 assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
+assert.match(staffSpace,/const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature\(key\)/,"staff dashboard visibility must use the central feature-grant helper");
+for(const key of ["view_cleared_room_messages","manage_site_refresh","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_filter_words","audit_log_access"]){
+  assert.ok(staffSpace.includes("hasFeatureGrant('"+key+"')"),"staff dashboard must use the configured "+key+" grant");
+}
+assert.doesNotMatch(staffSpace,/const canUseAdminPanel=\[|const canHardRefreshSite=staffRankOrder/,"staff dashboard feature visibility must not use hardcoded rank lists");
 assert.match(client,/function canAccessStaffTarget\(user\)\{[\s\S]{0,500}if\(!knownRank\(state\.user\.rank\)\|\|!knownRank\(user\.rank\)\)return false/,"unknown ranks must not gain staff-target controls");
 assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks|modeRankAllowed|REQUESTED_MODE_RANKS/,"client must not retain account-specific or legacy mode permissions");
 assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibility must be applied");
