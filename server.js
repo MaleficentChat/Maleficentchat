@@ -8363,10 +8363,9 @@ app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
 });
 
 app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
-    if(!featureGrantAllowed(author,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
-
   try{
     const author=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(author,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(author.id)))return res.status(404).json({error:'User not found'});
     if(String(target.id)===String(author.id))return res.status(400).json({error:'You cannot leave a message on your own guestbook.'});
     const message=cleanText(String(req.body?.message||'')).trim().slice(0,500);
@@ -8380,10 +8379,9 @@ app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
 });
 
 app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
-    if(!featureGrantAllowed(owner,'profile_guestbook'))return res.status(403).json({error:'Guestbook management has not been granted to your rank.'});
-
   try{
     const owner=current(req),target=findUser(req.params.id),status=String(req.body?.status||'').toUpperCase();
+    if(!featureGrantAllowed(owner,'profile_guestbook'))return res.status(403).json({error:'Guestbook management has not been granted to your rank.'});
     if(!target||String(target.id)!==String(owner.id))return res.status(403).json({error:'Only the profile owner can manage guestbook messages.'});
     if(!['APPROVED','HIDDEN'].includes(status))return res.status(400).json({error:'Choose approve or hide.'});
     const result=await pool.query("UPDATE profile_guestbook SET status=$1,updated_at=NOW() WHERE id=$2 AND target_user_id=$3 RETURNING id",[status,req.params.entryId,Number(target.id)]);
@@ -8393,10 +8391,9 @@ app.patch('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
 });
 
 app.delete('/api/users/:id/guestbook/:entryId',auth,async(req,res)=>{
-    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
-
   try{
     const viewer=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target)return res.status(404).json({error:'User not found'});
     const result=await pool.query("DELETE FROM profile_guestbook WHERE id=$1 AND target_user_id=$2 AND (author_id=$3 OR $4::boolean) RETURNING id",[req.params.entryId,Number(target.id),Number(viewer.id),String(target.id)===String(viewer.id)]);
     if(!result.rowCount)return res.status(404).json({error:'Guestbook message not found or you cannot delete it.'});
