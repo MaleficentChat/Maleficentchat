@@ -3245,6 +3245,15 @@ app.post(
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
     if(!isAgeRoom&&!isStaffAccount&&!hasFeature(u,"join_rooms")){
+      console.warn("[ROOM_JOIN_PERMISSION_DENIED]",JSON.stringify({
+        userId:String(u.id||""),
+        rank:String(u.rank??""),
+        normalizedRank:rankSystem.normalize(u.rank),
+        roomId:String(r.id||""),
+        roomName:String(r.name||""),
+        isAgeRoom,
+        isStaffAccount
+      }));
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
