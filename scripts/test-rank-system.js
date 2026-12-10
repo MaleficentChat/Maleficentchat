@@ -41,6 +41,7 @@ assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank se
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
 assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
+assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
 assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
@@ -101,6 +102,7 @@ assert.match(server,/api\/me\/avatar[\s\S]{0,180}featureGrantAllowed\(current\(r
 assert.match(server,/api\/me\/avatar[\s\S]{0,700}featureGrantAllowed\(u,"manage_avatar"\)/,"avatar removal must enforce the central avatar-management grant");
 assert.match(server,/api\/me\/banner[\s\S]{0,220}featureGrantAllowed\(u,"profile_backgrounds"\)/,"profile background removal must enforce the central background grant");
 assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
+assert.match(client,/function canFeature\(key\)\{[\s\S]{0,260}hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must not inherit Member feature visibility");
 assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);
