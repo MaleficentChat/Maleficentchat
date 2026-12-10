@@ -6477,6 +6477,7 @@ app.post('/api/name-stickers/buy',auth,featureAllowed('animated_name_stickers'),
   actor.diamonds=balance;io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,diamonds:balance,gold:actor.gold});res.json({ok:true,diamonds:balance,stickerId});
 });
 app.post('/api/name-stickers/equip',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_equip'))return res.status(403).json({error:'Equipping name stickers has not been granted to your rank.'});
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(stickerId&&!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const client=await pool.connect();
