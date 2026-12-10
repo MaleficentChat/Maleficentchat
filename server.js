@@ -3107,7 +3107,7 @@ app.post(
   }
 );
 
-app.get('/api/rooms/:id/pinned',auth,(req,res)=>{
+app.get('/api/rooms/:id/pinned',auth,featureAllowed('view_pinned'),(req,res)=>{
   const room=db.rooms.find(x=>String(x.id)===String(req.params.id)),actor=current(req); if(!room)return res.status(404).json({error:'Room not found'});
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:'Join this room before viewing pinned messages.'});
   if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:'You no longer have access to this room.'});
