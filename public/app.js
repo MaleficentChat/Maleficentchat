@@ -408,9 +408,9 @@ async function registerSiteNotificationWorker(){
     return null;
   }
 }
-async function showSiteNotification(title,body,targetView,targetUrl){
+async function showSiteNotification(title,body,targetView,targetUrl,notificationTag){
   if(!("Notification" in window)||Notification.permission!=="granted")return;
-  const options={body,icon:"/favicon.svg",badge:"/favicon.svg",tag:"mc-"+String(title).slice(0,32),data:{url:targetUrl||("/"+(targetView==="messages"?"#messages":"#rooms"))},actions:targetView==="messages"?[{action:"reply",title:"Reply"},{action:"open",title:"Open chat"}]:[]};
+  const options={body,icon:"/favicon.svg",badge:"/favicon.svg",tag:String(notificationTag||("mc-"+String(title).slice(0,32))).slice(0,100),renotify:false,data:{url:targetUrl||("/"+(targetView==="messages"?"#messages":"#rooms"))},actions:targetView==="messages"?[{action:"reply",title:"Reply"},{action:"open",title:"Open chat"}]:[]};
   try{const registration=siteNotificationRegistration||await registerSiteNotificationWorker();if(registration?.showNotification)await registration.showNotification(title,options);else new Notification(title,options);}catch(e){console.warn("Could not show notification",e);}
 }
 function decodePushKey(value){
@@ -1718,7 +1718,7 @@ async function start() {
 
   state.socket.on("notification", data => {
     loadNotifications();
-    if(document.hidden)showSiteNotification(data?.title||"Maleficent Chat",String(data?.message||data?.body||"You have a new notification").slice(0,180),"notifications");
+    if(document.hidden)showSiteNotification(data?.title||"Maleficent Chat",String(data?.message||data?.body||"You have a new notification").slice(0,180),"notifications",undefined,data?.id!=null?"mc-notification-"+String(data.id):undefined);
   });
   state.socket.on("room:announcement",()=>{if(state.currentRoom)loadRoomAnnouncements(state.currentRoom)});
   state.socket.on("room:announcement-delete",()=>{if(state.currentRoom)loadRoomAnnouncements(state.currentRoom)});
