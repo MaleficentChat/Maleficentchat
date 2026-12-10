@@ -170,3 +170,12 @@ assert.ok(server.includes("if(req.body.bio!==undefined&&!featureGrantAllowed(u,'
 assert.ok(server.includes("if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))"),"/api/profile theme updates must enforce account_settings");
 
 assert.ok(server.includes("app.get('/api/rooms/:id/pinned',auth,featureAllowed('view_pinned')"),"pinned-message retrieval must enforce the central view_pinned grant");
+
+
+// Regression guard: rank grants are the only authority for feature access.
+assert.doesNotMatch(server,/\\bhasFeature\\s*\\(/,"legacy hasFeature permission checks must not return");
+assert.doesNotMatch(server,/\\buserFeatureGrant\\s*\\(|\\bisUserFeatureBlocked\\s*\\(/,"individual account grants and blocks must not override rank grants");
+assert.doesNotMatch(server,/FEATURE_GRANT_DEFAULTS|FEATURE_GRANT_DEFAULT/,"automatic default feature grants must not be introduced");
+assert.match(server,/function featureGrantAllowed\\(u,key\\)\\{[\\s\\S]{0,1200}canonicalRankGrantList\\(configured\\)\\.includes\\(rankName\\)/,"feature access must be decided by the configured rank list");
+assert.match(server,/function featureAllowed\\(key\\)\\{[\\s\\S]{0,350}featureGrantAllowed\\(u,key\\)/,"route middleware must delegate to the central rank-grant check");
+assert.match(server,/delete db\\.settings\\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");
