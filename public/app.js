@@ -2864,8 +2864,11 @@ function canAccessStaffTarget(user){
 }
 function canFeature(key){
   if(!state.user)return false;
+  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
+  const currentRank=rankSystem.normalize(rawRank);
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
-  const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
+  const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(currentRank);
   const roomOwnedFeature={
     edit_room:["ROOM_OWNER","ROOM_ADMIN"].includes(roomRole)&&hasRoomRankGrant("room_edit_own"),
     edit_rooms:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_edit_own"),
@@ -2878,7 +2881,7 @@ function canFeature(key){
   const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_users:"moderate_users"};
   const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
-  return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(state.user.rank));
+  return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(currentRank);
 }
 /* ---------------- AUTH ---------------- */
 
