@@ -6325,6 +6325,7 @@ app.post('/api/profile-borders/purchase',auth,featureAllowed('profile_frames'),a
  finally{client.release();}
 });
 app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_equip'))return res.status(403).json({error:'Equipping profile frames has not been granted to your rank.'});
  const u=current(req),borderId=String(req.body.borderId||"default"),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  if(!PROFILE_BORDER_CATALOG.some(x=>x.id===borderId))return res.status(400).json({error:"Invalid border."});
  const client=await pool.connect();
