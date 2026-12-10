@@ -2629,7 +2629,8 @@ app.get("/api/rooms",auth,async(req,res)=>{
 });
 
 function roomAgeAllowed(user,room){
-  // Room-age exceptions are explicitly granted, never inferred from global rank.
+  // Only this room-age gate is bypassed for Developer; all other room policies still run.
+  if(rankSystem.normalize(user?.rank)==="DEVELOPER")return true;
   if(featureGrantAllowed(user,"bypass_room_restrictions"))return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
