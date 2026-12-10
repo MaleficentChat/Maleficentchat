@@ -10,7 +10,7 @@ assert.match(server, /app\.get\("\/api\/owner\/users",auth,featureAllowed\("mana
 assert.match(server, /hasMore:offset\+users\.length<total/);
 assert.match(server, /if\(total===0&&Array\.isArray\(db\.users\)&&db\.users\.length\)/);
 const overviewStart = server.indexOf('"/api/owner/overview"');
-const overviewEnd = server.indexOf('const COMMAND_SETTING_DEFS', overviewStart);
+const overviewEnd = server.indexOf('app.patch("/api/owner/settings"', overviewStart);
 assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
 assert.doesNotMatch(server.slice(overviewStart, overviewEnd), /db\.users\.map\(u=>\(\{\.\.\.safeUser/);
 console.log('Owner account and Admin Logs batching checks passed.');
