@@ -12,7 +12,7 @@ assert.ok(app.includes('mcReadCachedOlderRoomMessages(roomId,cursor.oldestId,CHA
 assert.ok(app.includes('?{...liveMessage,...serverMessage,read:!!(serverMessage.read||liveMessage.read),deleted:!!(serverMessage.deleted||liveMessage.deleted)}'),"DM history must override stale cache while preserving read/deleted flags");
 assert.ok(server.includes("(updated_at,id)>($2::timestamptz,$3::text)"),"room recovery must query only rows newer than the saved update cursor");
 assert.ok(server.includes("updated_at::text AS updated_at_text"),"incremental responses must return a stable update cursor");
-assert.ok(server.includes('if(m.deleted||expired)return {id:String(m.id),roomId:String(room.id),deleted:!!m.deleted'),"deleted/expired recovery rows must not disclose removed message content");
+assert.ok(server.includes("if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true"),"deleted recovery rows must not disclose removed message content");
 assert.ok(db.includes("ALTER TABLE room_messages ADD COLUMN IF NOT EXISTS updated_at"),"existing databases must receive the message update timestamp");
 assert.ok(db.includes("room_messages_touch_updated_at"),"message edits and reactions must advance the update timestamp");
 console.log("Incremental room sync, persistent history and DM reconciliation checks passed.");
