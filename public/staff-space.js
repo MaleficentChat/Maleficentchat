@@ -11,7 +11,6 @@ window.loadStaffSpace = async function loadStaffSpace() {
   if(ownerRoot){ownerRoot.innerHTML='';ownerRoot.classList.add('hidden');}
   try {
     const data=await api('/api/staff/dashboard');
-    const staffRank=rankSystem.normalize(state.user?.rank);
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
 
     // These independent dashboard datasets were previously fetched one after another.
