@@ -6995,6 +6995,7 @@ app.patch(
       });
     }
 
+    if(rankSystem.normalize(v.rank)==="DEVELOPER")return res.status(403).json({error:"The permanent Developer account is protected."});
     const previousRank=rankSystem.normalize(v.rank);
     v.rank=requestedRank;
 
