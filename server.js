@@ -8132,6 +8132,7 @@ app.delete('/api/users/:id/profile-photos/:photoId',auth,async(req,res)=>{
 
 // Gold-funded profile gifts. The sender pays once; received gifts remain visible on the recipient profile.
 app.get('/api/gifts/catalog',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_catalogue'))return res.status(403).json({error:'Gift catalogue access has not been granted to your rank.'});
   try{
     let {rows}=await pool.query('SELECT id,name,image,price FROM gifts ORDER BY price,id');
     if(!rows.length){
@@ -8144,6 +8145,7 @@ app.get('/api/gifts/catalog',auth,async(req,res)=>{
 });
 app.get('/api/users/:id/gifts',auth,async(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(viewer,'gold_catalogue'))return res.status(403).json({error:'Profile gift access has not been granted to your rank.'});
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   if(String(target.id)!==String(viewer.id)&&(target.privacy?.showGifts===false||target.profilePrivacyControls?.giftsTab===false))return res.json({hidden:true,gifts:[]});
   try{
@@ -8153,6 +8155,7 @@ app.get('/api/users/:id/gifts',auth,async(req,res)=>{
 });
 app.post('/api/users/:id/gifts',auth,async(req,res)=>{
   const sender=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(sender,'gold_purchase'))return res.status(403).json({error:'Gift purchases have not been granted to your rank.'});
   if(!target||String(target.id)===String(sender.id))return res.status(400).json({error:'Choose another user to send a gift to.'});
   const giftId=Number(req.body?.giftId),message=String(req.body?.message||'').trim().slice(0,180);
   if(!Number.isSafeInteger(giftId)||giftId<1)return res.status(400).json({error:'Choose a valid gift.'});
