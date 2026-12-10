@@ -517,6 +517,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "block_users",
   "profile_backgrounds",
   "profile_colors",
+  "profile_badges",
   "profile_pronouns",
   "manage_profile_privacy",
   "profile_showcase",
@@ -2106,6 +2107,7 @@ app.patch(
     if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))return res.status(403).json({error:"Profile background changes have not been granted to your rank."});
     if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))return res.status(403).json({error:"Account settings have not been granted to your rank."});
     if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
+    if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))return res.status(403).json({error:"Profile badge changes have not been granted to your rank."});
 
     if((req.body.username&&req.body.username!==u.username&&restrictedNameMatch(req.body.username))||
        (req.body.displayName!==undefined&&restrictedNameMatch(req.body.displayName))){
@@ -8023,6 +8025,10 @@ app.put('/api/profile',auth,(req,res)=>{
   const oldUsername=u.username;
   if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
   if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
+  if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
+  if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
+  if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))return res.status(403).json({error:'Account theme changes have not been granted to your rank.'});
+  if(req.body.badge!==undefined&&!featureGrantAllowed(u,'profile_badges'))return res.status(403).json({error:'Profile badge changes have not been granted to your rank.'});
   if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,'profile_pronouns'))return res.status(403).json({error:'Profile pronouns have not been granted to your rank.'});
   if(req.body.banner!==undefined&&!featureGrantAllowed(u,'profile_backgrounds'))return res.status(403).json({error:'Profile background changes have not been granted to your rank.'});
   if(req.body.settings&&typeof req.body.settings==='object'&&['usernameColor','usernameEffect','usernameColorGradient','usernameColorEffect','usernameDecorationEffect','usernameColorIntensity','usernameColorSpeed'].some(key=>req.body.settings[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
