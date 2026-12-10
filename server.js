@@ -7996,12 +7996,12 @@ app.get('/api/features',(req,res)=>{
   res.json({total:features.length,categories:[...new Set(features.map(f=>f.category))],features});
 });
 
-app.get('/api/settings',auth,(req,res)=>{
+app.get('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   ensureUserSchema(current(req));
   res.json({settings:current(req).settings,status:current(req).status});
 });
 
-app.put('/api/settings',auth,(req,res)=>{
+app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   if(req.body.usernameDecorationEffect!==undefined){
     const validDecorationEffects=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"];
