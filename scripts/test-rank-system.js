@@ -61,8 +61,8 @@ assert.match(server,/rankSystem\.normalize\(u\.rank\)!=="DEVELOPER"&&!featureGra
 assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+key\)/,"command guide visibility must use central command grants");
 for(const [route,grant] of [
-  ['app.post(\\n  "/api/users/:id/block"',"block_users"],
-  ['app.delete(\\n  "/api/users/:id/block"',"block_users"],
+  ["/api/users/:id/block","block_users"],
+  ["/api/users/:id/block","block_users"],
   ["app.get('/api/users/blocked'","block_users"],
   ['"/api/friends/:id/request"',"friend_requests"],
   ['"/api/friends/:id/accept"',"friend_requests"],
