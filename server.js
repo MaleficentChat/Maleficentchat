@@ -501,6 +501,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dead_mode",
   "manage_settings",
   "manage_gold",
+  "delete_user_history",
   "manage_diamonds",
   "save_message",
   "manage_owner_space",
