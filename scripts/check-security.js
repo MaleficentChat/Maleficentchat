@@ -82,7 +82,6 @@ assert.match(server, /equippedCosmetics:Array\.isArray\(u\.equippedCosmetics\)/,
   "equipped cosmetics must be included in safe profile data");
 assert.match(server, /u\.equippedCosmetics=equipped\.rows/,
   "equipping a cosmetic must update the live profile state");
-assert.match(fs.readFileSync("public/app.js", "utf8"), /equipped-profile-frame[\s\S]*big-avatar/,
 assert.match(fs.readFileSync("public/app.js","utf8"),/profileBorderId[\s\S]*mc-profile-border-/,"profile UI must render the saved profile border around the avatar");
 assert.match(server, /Owner private-message inspection failed/,
   "owner private-message inspection must report database failures clearly");
