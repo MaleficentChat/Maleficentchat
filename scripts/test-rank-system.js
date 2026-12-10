@@ -51,7 +51,7 @@ assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\
 assert.doesNotMatch(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 // Policy-version migration must preserve explicit Owner Space customizations.
-const grantInitializer=server.slice(server.indexOf("function ensureFeatureGrants(){"),server.indexOf("\\nfunction ensureFeaturePermissions"));
+const grantInitializer=server.slice(server.indexOf("function ensureFeatureGrants(){"),server.indexOf("\nfunction ensureFeaturePermissions"));
 assert.doesNotMatch(grantInitializer,/FEATURE_GRANT_DEFAULTS/,"missing grants must not be seeded from a default mapping");
 assert.doesNotMatch(grantInitializer,/rank_catalog_migration_version/,"rank migrations must not silently add feature access");
 const migration=server.slice(server.indexOf("if(Number(db.settings.feature_grant_policy_version"),server.indexOf("function ensureFeaturePermissions"));
