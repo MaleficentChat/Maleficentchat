@@ -566,12 +566,13 @@ function ensureFeatureGrants(){
   // Feature access is configured only in the central rank-grant screen.
   // Missing feature entries remain ungranted; never seed rank defaults.
   db.settings ||= {};
+  // Policy-version upgrades must never erase manually configured rank grants.
+  // The catalog cleanup below removes retired keys without resetting valid assignments.
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    db.settings.feature_grants={};
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     save();
   }
-  db.settings.feature_grants ||= {};
+  if(!db.settings.feature_grants||typeof db.settings.feature_grants!=="object"||Array.isArray(db.settings.feature_grants))db.settings.feature_grants={};
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
     const legacy=canonicalRankGrantList(db.settings.feature_grants[legacyKey]);
