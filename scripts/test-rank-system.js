@@ -41,7 +41,6 @@ assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank se
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
 assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
-assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
 assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
