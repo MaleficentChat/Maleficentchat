@@ -3037,7 +3037,8 @@ app.post(
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    if(!featureGrantAllowed(u,"join_rooms")){
+    // Developer bypasses only the general room-entry grant; all other feature grants remain rank-configured.
+    if(rankSystem.normalize(u.rank)!=="DEVELOPER"&&!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
