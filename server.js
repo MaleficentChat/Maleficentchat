@@ -6428,6 +6428,7 @@ app.get("/api/sticker-packs/shop",auth,featureAllowed("emojis_stickers"),async(r
  res.json({packs:MC_STICKER_PACKS.map(pack=>({...pack,owned:ownedMap.has(pack.id),purchasedAt:ownedMap.get(pack.id)||null})),diamonds:Number(actor.diamonds||0)});
 });
 app.post("/api/sticker-packs/shop/purchase",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),"gold_purchase"))return res.status(403).json({error:"Sticker pack purchases have not been granted to your rank."});
  const actor=current(req),pack=MC_STICKER_PACKS.find(item=>item.id===String(req.body?.packId||""));
  if(!pack)return res.status(400).json({error:"Invalid sticker pack."});
  if(!pack.available)return res.status(409).json({error:"This collection is not available for purchase yet."});
