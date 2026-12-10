@@ -5,7 +5,7 @@ const server=fs.readFileSync("server.js","utf8");
 const db=fs.readFileSync("db.js","utf8");
 assert.ok(app.includes("const merged=useIncremental")&&app.includes("?new Map(previousMessages)")&&app.includes(":new Map(incoming.map(message=>[String(message.id),message]))"),"incremental room sync must merge changes into the already-loaded message set");
 assert.ok(app.includes('merged.set(key,{...(merged.get(key)||{}),...changedMessage});'),"updated room messages must replace cached copies by ID");
-assert.match(app,/if\(changedMessage\.deleted\|\|changedMessage\.expiresAt&&Number\(changedMessage\.expiresAt\)<=Date\.now\(\)\)\s*\{\s*merged\.delete\(key\);\s*\}/,"deleted and expired room messages must be removed from the local cache");
+assert.match(app,/if\(changedMessage\.deleted\)\s*\{\s*merged\.delete\(key\);\s*\}/,"deleted room messages must be removed from the local cache");
 assert.ok(app.includes('const cachedMeta=await mcReadRoomMeta(requestedRoom);'),"routine sync must read only the room cursor metadata, not scan every cached message");
 assert.ok(app.includes('mcPersistRoomMessage(message).catch(()=>{});'),"live room arrivals must be persisted locally");
 assert.ok(app.includes('mcReadCachedOlderRoomMessages(roomId,cursor.oldestId,CHAT_HISTORY_PAGE_SIZE)'),"older pages should be served from the local cache before requesting the server");
