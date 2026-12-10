@@ -534,104 +534,33 @@ function inheritPremiumTierToEmerald(values){
   return ranks;
 }
 function ensureFeatureGrants(){
-  db.settings ||= {}; db.settings.feature_grants ||= {}; delete db.settings.feature_grants.gift_sending; delete db.settings.feature_grants.gift_receiving; delete db.settings.feature_grants.gift_share;
-  for(const [k,v] of Object.entries(FEATURE_GRANT_DEFAULTS)) if(!Array.isArray(db.settings.feature_grants[k])) db.settings.feature_grants[k]=inheritPremiumTierToEmerald(v);
-  for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)) db.settings.feature_grants[key]=canonicalRankGrantList(values);
-  // One-time rank catalog migration: Verified inherits existing VIP grants.
-  // Custom grant lists are retained; only the missing tier inheritance is added.
-  if(Number(db.settings.rank_catalog_migration_version||0)<1){
-    for(const [key,values] of Object.entries(db.settings.feature_grants)) if(Array.isArray(values)&&values.includes("VIP")&&!values.includes("VERIFIED")) db.settings.feature_grants[key]=[...values,"VERIFIED"];
-    db.settings.rank_catalog_migration_version=1;
-    pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Rank catalog grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(1)]).catch(e=>console.error("Rank catalog migration marker failed:",e));
+  // The central rank mapping is the only source of feature access.
+  // Never seed, upgrade, or infer grants from built-in defaults.
+  db.settings ||= {};
+  let changed=false;
+  if(!db.settings.feature_grants||typeof db.settings.feature_grants!=="object"||Array.isArray(db.settings.feature_grants)){
+    db.settings.feature_grants={};
+    changed=true;
   }
-  // One-time Emerald inheritance repair for already-persisted grants. This is
-  // additive: no saved rank is removed, and Emerald is added only where Premium
-  // already had access. It never adds staff-only ranks or resets custom arrays.
-  if(Number(db.settings.rank_catalog_migration_version||0)<2){
-    let changed=false;
-    for(const [key,values] of Object.entries(db.settings.feature_grants)){
-      if(!Array.isArray(values))continue;
-      const canonical=canonicalRankGrantList(values);
-      if(canonical.includes("PREMIUM")&&!canonical.includes("EMERALD")){
-        canonical.splice(canonical.indexOf("PREMIUM")+1,0,"EMERALD");
-        db.settings.feature_grants[key]=canonical;
-        changed=true;
-      }
+  for(const key of Object.keys(db.settings.feature_grants)){
+    if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_DEFAULTS,key)){
+      delete db.settings.feature_grants[key];
+      changed=true;
+      continue;
     }
-    db.settings.rank_catalog_migration_version=2;
-    if(changed)pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)]).catch(e=>console.error("Emerald grant migration failed:",e));
-    pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
+    const current=db.settings.feature_grants[key];
+    if(!Array.isArray(current)){
+      delete db.settings.feature_grants[key];
+      changed=true;
+      continue;
+    }
+    const canonical=canonicalRankGrantList(current);
+    if(JSON.stringify(canonical)!==JSON.stringify(current)){
+      db.settings.feature_grants[key]=canonical;
+      changed=true;
+    }
   }
-  if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    // Policy version updates must not overwrite owner-customized feature grants,
-    // command ranks, or mode permissions. Missing entries are initialized above
-    // (feature grants) or below (command/mode management) from safe defaults.
-    db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
-    db.settings.command_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
-      if(!db.settings.command_management[key]){
-        db.settings.command_management[key]={name:key,ranks:[...ranks]};
-      }else if(!Array.isArray(db.settings.command_management[key].ranks)){
-        db.settings.command_management[key].ranks=[...ranks];
-      }
-    }
-    db.settings.mode_management ||= {};
-    for(const [key,ranks] of Object.entries(REQUESTED_MODE_RANKS)){
-      if(!Array.isArray(db.settings.mode_management[key])) db.settings.mode_management[key]=[...ranks];
-    }
-    // Guardian is the Instructor tier. Add it only to features explicitly
-    // configured for Guardian, preserving every owner-customized grant.
-    let guardianGrantsChanged=false;
-    let memberRestrictionsChanged=false;
-    for(const key of MEMBER_RESTRICTED_FEATURE_KEYS){
-      const saved=db.settings.feature_grants[key];
-      if(!Array.isArray(saved))continue;
-      const canonical=canonicalRankGrantList(saved);
-      const filtered=canonical.filter(rank=>rank!=="MEMBER");
-      if(filtered.length!==canonical.length){db.settings.feature_grants[key]=filtered;memberRestrictionsChanged=true;}
-    }
-    // Tighten only untouched legacy all-rank defaults to their intended rank tiers.
-    const allRanks=GRANT_RANKS,allNonMemberRanks=GRANT_RANKS.filter(rank=>rank!=="MEMBER");
-    const tierDefaults={
-      private_messages:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,
-      edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
-      delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
-      profile_frames:RANK_TIERS.premium,username_studio:RANK_TIERS.premium,animated_name_stickers:RANK_TIERS.premium,
-      message_effects:RANK_TIERS.premium,insect_garden:RANK_TIERS.premium,fireworks_wish:RANK_TIERS.premium,
-      reels_access:RANK_TIERS.vip,shadow_feed_access:RANK_TIERS.vip,snow_effect:RANK_TIERS.vip,
-      voice_note:RANK_TIERS.vip,media_access:RANK_TIERS.vip,translate_messages:RANK_TIERS.vip,
-      staff_application_submit:RANK_TIERS.vip,view_staff_dashboard:RANK_TIERS.mod
-    };
-    for(const [key,allowed] of Object.entries(tierDefaults)){
-      const saved=canonicalRankGrantList(db.settings.feature_grants[key]);
-      const matchesLegacy=(saved.length===allRanks.length&&allRanks.every(rank=>saved.includes(rank)))||
-        (saved.length===allNonMemberRanks.length&&allNonMemberRanks.every(rank=>saved.includes(rank)));
-      if(matchesLegacy){db.settings.feature_grants[key]=[...allowed];memberRestrictionsChanged=true;}
-    }
-    const oldAudit=canonicalRankGrantList(db.settings.feature_grants.audit_log_access);
-    const oldAuditDefaults=[
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","COOWNER","OWNER"],
-      ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"]
-    ];
-    if(oldAuditDefaults.some(expected=>oldAudit.length===expected.length&&expected.every(rank=>oldAudit.includes(rank)))){
-      db.settings.feature_grants.audit_log_access=[...RANK_TIERS.admin];memberRestrictionsChanged=true;
-    }
-    for(const [key,allowedRanks] of Object.entries(REQUESTED_FEATURE_GRANTS_EXPLICIT)){
-      if(!allowedRanks.includes("GUARDIAN"))continue;
-      const saved=db.settings.feature_grants[key];
-      if(Array.isArray(saved)&&!canonicalRankGrantList(saved).includes("GUARDIAN")){
-        db.settings.feature_grants[key]=[...canonicalRankGrantList(saved),"GUARDIAN"];
-        guardianGrantsChanged=true;
-      }
-    }
-    Promise.all([
-      pool.query(`INSERT INTO settings(key,value) VALUES('feature_grant_policy_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(FEATURE_GRANT_POLICY_VERSION)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('command_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.command_management)]),
-      pool.query(`INSERT INTO settings(key,value) VALUES('mode_management',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.mode_management)]),
-      ...(guardianGrantsChanged||memberRestrictionsChanged?[pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(db.settings.feature_grants)])]:[])
-    ]).catch(e=>console.error("Feature grant policy migration failed:",e));
-  }
+  if(changed)save();
 }
 function ensureFeaturePermissions(){
   db.featurePermissions ||= {};
