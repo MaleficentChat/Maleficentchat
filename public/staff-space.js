@@ -14,32 +14,13 @@ window.loadStaffSpace = async function loadStaffSpace() {
     const staffRank=rankSystem.normalize(state.user?.rank);
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
 
-    // Moderators are intentionally limited to the Statistics card in their staff space.
-    // Return before requesting Admin-only endpoints, which previously rejected MOD and
-    // caused the entire dashboard to stay blank.
-    if(staffRank==='MOD'){
-      const stats=data.stats||{};
-      mcGetById('staff').innerHTML=`
-        <section class="card moderator-statistics-card">
-          <h3>📊 Moderator Statistics</h3>
-          <p class="muted">Read-only community overview for Moderators.</p>
-          <div class="grid2">
-            <div class="card"><h3>👥 Users</h3><p>${Number(stats.users||0)}</p></div>
-            <div class="card"><h3>🟢 Online</h3><p>${Number(stats.online||0)}</p></div>
-            <div class="card"><h3>💬 Messages</h3><p>${Number(stats.messages||0)}</p></div>
-            <div class="card"><h3>🚩 Open Reports</h3><p>${Number(stats.reportsOpen||0)}</p></div>
-          </div>
-        </section>`;
-      mcGetById('owner')?.classList.add('hidden');
-      return;
-    }
-
     // These independent dashboard datasets were previously fetched one after another.
     // Fetch them together so network latency is paid once instead of three times.
+    const canManageGuidesAndFilters=hasFeatureGrant('manage_filter_words');
     const [bootstrapData,filterWords,systemCenter]=await Promise.all([
       api('/api/bootstrap'),
-      api('/api/staff/filter-word'),
-      api('/api/staff/system-center').catch(()=>null)
+      canManageGuidesAndFilters?api('/api/staff/filter-word').catch(()=>({words:[]})):Promise.resolve({words:[]}),
+      hasFeatureGrant('view_system_center')?api('/api/staff/system-center').catch(()=>null):Promise.resolve(null)
     ]);
     const canUseAdminPanel=hasFeatureGrant('audit_log_access');
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
@@ -71,7 +52,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       </details>` : ''}
       <div class="grid2">
         <div class="card developer-statistics-card"><h3 hidden>Statistics</h3><p>Users: ${data.stats.users}<br>Online: ${data.stats.online}<br>Messages: ${data.stats.messages}<br>Open reports: ${data.stats.reportsOpen}</p></div>
-        <div class="card filtered-words-card"><div class="filtered-words-head"><h3>Filtered Words</h3><button class="mini" onclick="addFilterWord()">＋ Add Word</button></div><details class="filter-words-details"><summary>Filter Words (${(filterWords.words||[]).length})</summary><div class="filter-word-list">${(filterWords.words||[]).map(w=>`<div class="filter-word-row"><span class="muted">${/^p\s*:/i.test(w)?'Restricted Media':(/^r\s*:/i.test(w)?'Auto Report':(/^u\s*:/i.test(w)?'Restricted Username':'Filter'))}</span> <code>${esc(w)}</code><button class="mini danger" onclick="deleteFilterWord(decodeURIComponent('${encodeURIComponent(w)}'))">×</button></div>`).join('')||'<span class="muted">No filter words configured.</span>'}</div></details></div>
+        ${canManageGuidesAndFilters ? `<div class="card filtered-words-card"><div class="filtered-words-head"><h3>Filtered Words</h3><button class="mini" onclick="addFilterWord()">＋ Add Word</button></div><details class="filter-words-details"><summary>Filter Words (${(filterWords.words||[]).length})</summary><div class="filter-word-list">${(filterWords.words||[]).map(w=>`<div class="filter-word-row"><span class="muted">${/^p\s*:/i.test(w)?'Restricted Media':(/^r\s*:/i.test(w)?'Auto Report':(/^u\s*:/i.test(w)?'Restricted Username':'Filter'))}</span> <code>${esc(w)}</code><button class="mini danger" onclick="deleteFilterWord(decodeURIComponent('${encodeURIComponent(w)}'))">×</button></div>`).join('')||'<span class="muted">No filter words configured.</span>'}</div></details></div>` : ''}
       ${canUseAdminPanel ? `<details class="staff-compact-dropdown admin-activity-logs" id="adminActivityLogsDropdown">
         <summary>📋 Admin Logs</summary>
         <section class="card admin-activity-logs-card">
@@ -129,7 +110,6 @@ window.loadStaffSpace = async function loadStaffSpace() {
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
     if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
     staffRoot?.querySelector("#staffFilterManagementDropdown")?.remove();
-    const canManageGuidesAndFilters=hasFeatureGrant('manage_filter_words');
     const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     if(canManageGuidesAndFilters&&staffRoot){
       const clearedSection=staffRoot.querySelector(".cleared-room-evidence-card")?.closest("details");
@@ -596,7 +576,11 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
       try{
         const grants={};keys.forEach(key=>{grants[key]=[...document.querySelectorAll('[data-grant-rank="'+key+'"]:checked')].map(input=>input.value);});
-        await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
+        const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
+        state.featureGrants=saved?.grants||grants;
+        applyFeatureVisibility();
+        const staffView=mcGetById('staff')?.closest('.view');
+        if(staffView&&!staffView.classList.contains('hidden')&&typeof window.loadStaffSpace==='function')await window.loadStaffSpace();
         toast('All feature access settings saved.');await ownerFeatureGrants();
       }catch(error){toast(error.message||'Could not save feature access.');button.disabled=false;button.textContent='Save all changes';}
     });
