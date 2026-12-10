@@ -4286,37 +4286,21 @@ app.get(
   auth,
   (req,res)=>{
     const u=current(req);
-    if(!featureGrantAllowed(u,"manage_friends")&&!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend access has not been granted to your rank."});
-
-    const ids=
-      db.friends
-        .filter(
-          f=>
-            (
-              f.a===u.id||
-              f.b===u.id
-            )&&
-            f.status==="ACCEPTED"
-        )
-        .map(
-          f=>
-            f.a===u.id
-              ?f.b
-              :f.a
-        );
-
-    const incoming=db.friends
-      .filter(f=>f.status==="PENDING"&&f.b===u.id)
-      .map(f=>findUser(f.a))
-      .filter(Boolean)
-      .map(safeUser);
-    const outgoing=db.friends
-      .filter(f=>f.status==="PENDING"&&f.a===u.id)
-      .map(f=>findUser(f.b))
-      .filter(Boolean)
-      .map(safeUser);
+    const canManageFriends=featureGrantAllowed(u,"manage_friends");
+    const canManageRequests=featureGrantAllowed(u,"friend_requests");
+    if(!canManageFriends&&!canManageRequests)return res.status(403).json({error:"Friend access has not been granted to your rank."});
 
     const visibleToViewer=user=>user&&!user.hideMode;
+    const ids=canManageFriends?db.friends
+      .filter(f=>(f.a===u.id||f.b===u.id)&&f.status==="ACCEPTED")
+      .map(f=>f.a===u.id?f.b:f.a):[];
+    const incoming=canManageRequests?db.friends
+      .filter(f=>f.status==="PENDING"&&f.b===u.id)
+      .map(f=>findUser(f.a)).filter(Boolean).map(safeUser):[];
+    const outgoing=canManageRequests?db.friends
+      .filter(f=>f.status==="PENDING"&&f.a===u.id)
+      .map(f=>findUser(f.b)).filter(Boolean).map(safeUser):[];
+
     res.json({
       users:ids.map(findUser).filter(visibleToViewer).map(safeUser),
       incoming:incoming.filter(user=>visibleToViewer(findUser(user.id))),
