@@ -6503,7 +6503,7 @@ app.post('/api/name-stickers/equip',auth,featureAllowed('animated_name_stickers'
     await client.query('COMMIT');actor.equippedNameSticker=stickerId||'';io.emit('presence');res.json({ok:true,equipped:updated.rows[0].equipped_name_sticker||''});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Name sticker equip failed:',e);res.status(500).json({error:'Could not equip sticker. Please try again.'});}finally{client.release();}
 });
-app.get('/api/shop',auth,async(req,res)=>{
+app.get('/api/shop',auth,featureAllowed('vip_access'),async(req,res)=>{
   res.json({
     premium:{price:6,lifetime:true},
     verified:[
