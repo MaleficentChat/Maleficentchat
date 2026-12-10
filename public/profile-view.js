@@ -117,7 +117,7 @@ function renderUserProfileModalImpl(user,data={}){
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
       // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
-      {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null')));}catch{}}setAccountButterflies(box,enabled,selected);}
+      {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=typeof mcAccountInsectSelection==='function'?mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null'))):[];}catch{}}if(typeof setAccountButterflies==='function')setAccountButterflies(box,enabled,selected);}
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
