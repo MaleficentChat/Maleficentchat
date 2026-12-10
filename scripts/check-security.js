@@ -673,7 +673,7 @@ assert.ok(directGoldGiftSource.includes('featureAllowed("share_gold")'),"direct 
 const walletShareStart=server.indexOf("async function walletTransferHandler(req,res){");
 const walletShareEnd=server.indexOf("app.post('/api/users/:id/wallet/share'",walletShareStart);
 const walletShareSource=server.slice(walletShareStart,walletShareEnd);
-assert.ok(walletShareSource.includes("currency==='GOLD'&&!featureGrantAllowed(u,'share_gold')"),"Gold wallet transfers must enforce the configured share_gold grant");
+assert.ok(walletShareSource.includes("const sharePermission=currency==='DIAMONDS'?'share_diamonds':'share_gold'")&&walletShareSource.includes("featureGrantAllowed(u,sharePermission)"),"wallet transfers must enforce the central currency-specific sharing grant");
 console.log("Gold sharing permission and durable history regression checks passed.");
 
 // Currency sharing must cap recipient balances and write Gold ledger history.
