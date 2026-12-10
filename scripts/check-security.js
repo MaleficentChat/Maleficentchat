@@ -563,11 +563,12 @@ assert.ok(clientIpSource.includes('req.headers["x-real-ip"]'),"Railway edge X-Re
 assert.ok(clientIpSource.includes("req.socket?.remoteAddress"),"resolver must fall back to the socket peer when no verified edge IP exists");
 assert.ok(!clientIpSource.includes("x-forwarded-for")&&!clientIpSource.includes("cf-connecting-ip")&&!clientIpSource.includes("req.ip"),"resolver must not trust raw forwarded-IP headers");
 
+const developerNetworkClient=fs.readFileSync("public/staff-space.js","utf8");
 const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPolicyForm","devNetworkAccountForm","devIpLookupForm"];
 for(const id of developerNetworkHandlerIds){
   const singleQuoteNeedle="mcGetById('"+id+"')?.addEventListener(";
   const doubleQuoteNeedle='mcGetById("'+id+'")?.addEventListener(';
-  const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(activeClient.split(needle).length-1),0);
+  const listenerCount=[singleQuoteNeedle,doubleQuoteNeedle].reduce((total,needle)=>total+(developerNetworkClient.split(needle).length-1),0);
   assert.equal(listenerCount,1,"Developer network control "+id+" must have exactly one event handler");
 }
 
