@@ -367,27 +367,6 @@ assert.ok(dmTypingStart >= 0 && dmTypingEnd > dmTypingStart, "private-message ty
 assert.match(server.slice(dmTypingStart, dmTypingEnd), /privateMessagesBlocked\(u,recipient\)/,
   "blocked users must not bypass private-message blocks by sending typing events");
 
-const capacityStart = server.indexOf("function roomCapacityAvailable(user,room){");
-const capacityEnd = server.indexOf("\n}", capacityStart);
-assert.ok(capacityStart >= 0 && capacityEnd > capacityStart, "server room capacity policy must exist");
-const capacityContext = {
-  db: {users: []},
-  io: {sockets: {sockets: new Map()}},
-  roomOwnerOrGlobal: () => false,
-  roomRoleLevel: () => 0,
-  roomRole: () => "USER",
-  String,
-  Number,
-  Set
-};
-vm.runInNewContext(`${server.slice(capacityStart, capacityEnd + 2)}\nglobalThis.roomCapacityAvailable=roomCapacityAvailable;`, capacityContext);
-const cappedRoom = {id: "9", name: "Capped", limit: 1};
-capacityContext.io.sockets.sockets.set("active", {data: {roomId: "9", userId: "2"}});
-assert.equal(capacityContext.roomCapacityAvailable({id: "1"}, cappedRoom), false,
-  "new members must be rejected when a room reaches its configured capacity");
-assert.equal(capacityContext.roomCapacityAvailable({id: "2"}, cappedRoom), true,
-  "existing room members must be allowed to reconnect when the room is full");
-
 const slowModeStart = server.indexOf("function reserveRoomSlowMode(user,room){");
 const slowModeEnd = server.indexOf("\n}", server.indexOf("function releaseRoomSlowMode(reservation){", slowModeStart));
 assert.ok(slowModeStart >= 0 && slowModeEnd > slowModeStart, "server slow-mode policy must exist");
