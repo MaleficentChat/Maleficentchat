@@ -6510,6 +6510,7 @@ app.get('/api/shop',auth,async(req,res)=>{
   });
 });
 app.post('/api/shop/premium/buy-diamonds',auth,featureAllowed('vip_access'),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Premium purchases have not been granted to your rank.'});
   const actor=current(req),blockedRanks=['PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
   if(blockedRanks.includes(rankSystem.normalize(actor.rank)))return res.status(403).json({error:'Your current rank cannot purchase Premium.'});
   const cost=50000,client=await pool.connect();let updated;
