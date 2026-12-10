@@ -8044,6 +8044,7 @@ app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
 
 app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(viewer,'profile_showcase'))return res.status(403).json({error:'Profile photo gallery has not been granted to your rank.'});
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found.'});
   const isOwner=String(viewer.id)===String(target.id);
   if(!isOwner&&(target.privacy?.photos===false||target.profilePrivacyControls?.photosTab===false))return res.json({hidden:true,photos:[]});
@@ -8347,6 +8348,7 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
 app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
   try{
     const viewer=current(req),target=findUser(req.params.id);
+    if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
     const isOwner=String(viewer.id)===String(target.id);
     const hidden=target.privacy?.showGuestbook===false||target.profilePrivacyControls?.guestbookTab===false;
