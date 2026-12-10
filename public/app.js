@@ -855,15 +855,24 @@ function applyFeatureVisibility(){
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
-    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard/i],
+    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard|management space/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
     ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
     ["emojis_stickers",/^stickers?$/i],["snow_effect",/snow effect/i],["voice_note",/voice note/i],
-    ["private_messages",/private messages/i],
+    ["private_messages",/private messages|send pm|message privately/i],
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
     ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
-    ["message_effects",/message effects/i]
+    ["message_effects",/message effects/i],
+    ["ghost_mode",/ghost mode/i],["dead_mode",/dead mode/i],["invisible_mode",/invisible mode/i],
+    ["party_mode",/party mode/i],["manage_reports",/^reports?$/i],
+    ["manage_filter_words",/filter management|filter words/i],["audit_log_settings",/clear logs|audit log settings/i],
+    ["pin_rooms",/pin room/i],["create_rooms",/create (a )?room/i],
+    ["publish_news",/publish( brand)? news|create update/i],
+    ["friend_requests|manage_friends",/^friends?( & requests| requests)?$/i],
+    ["block_users",/blocked users/i],["suggestions_submit|suggestions_review",/^suggestions$/i],
+    ["games_access",/^games$/i],["leaderboard_access",/leaderboards?/i],
+    ["view_rules",/^rules$/i],["saved_messages",/saved messages/i],["advanced_search",/advanced search/i]
   ];
   const candidates=[];
   if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
@@ -880,7 +889,9 @@ function applyFeatureVisibility(){
   featureNodes.forEach(el=>{
     const keys=String(el.dataset.mcFeature||"").split(",").map(key=>key.trim()).filter(Boolean);
     if(!keys.length)return;
-    const allowed=keys.every(canFeature);
+    // Commas mean every listed capability is required; "|" means any one
+    // capability in that group is sufficient (e.g. a Suggestions entry).
+    const allowed=keys.every(group=>group.split("|").map(key=>key.trim()).filter(Boolean).some(canFeature));
     el.classList.toggle("hidden",!allowed);
     el.setAttribute("aria-hidden",String(!allowed));
     if("disabled" in el)el.disabled=!allowed;
@@ -4866,16 +4877,16 @@ function openPresenceModes(){
   modal(`<div class="mode-control-panel" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;min-width:0;box-sizing:border-box;padding:14px">
     <h2 style="margin:0;font-size:18px;line-height:1.25">🕶️ Presence Modes</h2>
     <p class="muted" style="margin:0;font-size:13px;line-height:1.5;white-space:normal;overflow-wrap:anywhere">Select one mode. Read the description before applying it.</p>
-    <label class="mode-control-row" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
-      <input type="checkbox" id="modePopupHide" style="margin:3px 0 0" ${state.user?.hideMode&&!state.user?.deadMode?'checked':''} ${canUsePresenceMode("ghost")?'':'disabled title="Not granted to your rank"'}>
+    <label class="mode-control-row ${canUsePresenceMode("ghost")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+      <input type="checkbox" id="modePopupHide" style="margin:3px 0 0" ${state.user?.hideMode&&!state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">👻 Ghost Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Your account is hidden from all user lists, search, profiles, and presence—including from staff. You can still chat; your messages appear as Aurora and no join announcement is sent.</small></span>
     </label>
-    <label class="mode-control-row" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
-      <input type="checkbox" id="modePopupDead" style="margin:3px 0 0" ${state.user?.deadMode?'checked':''} ${canUsePresenceMode("dead")?'':'disabled title="Not granted to your rank"'}>
+    <label class="mode-control-row ${canUsePresenceMode("dead")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+      <input type="checkbox" id="modePopupDead" style="margin:3px 0 0" ${state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">💀 Dead Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Your account stays visible in online/offline lists and profiles. Aurora announces when you join, but all messages you send appear as Aurora.</small></span>
     </label>
-    <label class="mode-control-row" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
-      <input type="checkbox" id="modePopupInvisible" style="margin:3px 0 0" ${state.user?.invisible&&!state.user?.deadMode?'checked':''} ${canUsePresenceMode("invisible")?'':'disabled title="Not granted to your rank"'}>
+    <label class="mode-control-row ${canUsePresenceMode("invisible")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+      <input type="checkbox" id="modePopupInvisible" style="margin:3px 0 0" ${state.user?.invisible&&!state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">😈 Invisible Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Hidden from online and offline user lists for everyone except higher-ranked staff. Your room joins are not announced; eligible staff see a green indicator.</small></span>
     </label>
     <div class="mode-control-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px">
