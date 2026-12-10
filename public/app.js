@@ -2872,6 +2872,8 @@ function canFeature(key){
   const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   const currentRank=rankSystem.normalize(rawRank);
+  // Developer may open and configure Feature Granting; this does not grant any other feature.
+  if(String(key||"").toLowerCase()==="manage_feature_granting"&&currentRank==="DEVELOPER")return true;
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
   const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(currentRank);
   const roomOwnedFeature={
