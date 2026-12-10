@@ -5954,7 +5954,7 @@ async function openDM(id) {
       }
 
       <form id="dmForm" class="composer dm-composer">
-        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach">📎 Upload</button><button type="button" data-dm-tool="voice">🎤 Voice message</button><button type="button" data-dm-tool="sticker">🩷 Stickers</button><button type="button" data-dm-tool="youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle">✏️ Doodle</button><button type="button" data-dm-tool="gif">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
+        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
