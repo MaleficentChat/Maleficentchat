@@ -6303,6 +6303,7 @@ app.get('/api/profile-borders',auth,featureAllowed('profile_frames'),async(req,r
  const u=current(req);res.json({catalog:PROFILE_BORDER_CATALOG,owned:u.ownedProfileBorders||u.profile_data?.ownedProfileBorders||[],equipped:u.profile_data?.profileBorderId||u.profileBorderId||"default",frameEquipped:u.profile_data?.profileFrameId||u.profileFrameId||"default",gold:Number(u.gold||0)});
 });
 app.post('/api/profile-borders/purchase',auth,featureAllowed('profile_frames'),async(req,res)=>{
+ if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Profile frame purchases have not been granted to your rank.'});
  const u=current(req),borderId=String(req.body.borderId||""),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
  const item=PROFILE_BORDER_CATALOG.find(x=>x.id===borderId&&x.id!=="default");
  if(!item)return res.status(400).json({error:"Invalid border."});
