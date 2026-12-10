@@ -8621,7 +8621,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   }catch(e){console.error("YouTube share failed:",e);res.status(500).json({error:"Could not share this video."});}
 });
 
-app.get('/api/youtube/search',auth,async(req,res)=>{
+app.get('/api/youtube/search',auth,featureAllowed('use_youtube'),async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,100); if(!q)return res.json({results:[]});
   if(process.env.YOUTUBE_API_KEY){
     try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(process.env.YOUTUBE_API_KEY));const d=await r.json();return res.json({results:(d.items||[]).map(x=>({id:x.id.videoId,title:x.snippet.title,channel:x.snippet.channelTitle,thumbnail:x.snippet.thumbnails?.medium?.url||`https://i.ytimg.com/vi/${x.id.videoId}/mqdefault.jpg`}))});}catch{}
@@ -8695,7 +8695,7 @@ app.delete('/api/rooms/:id/announcements/:announcementId',auth,async(req,res)=>{
   }catch(error){console.error("Room announcement delete failed:",error);res.status(500).json({error:"Could not delete the announcement."});}
 });
 
-app.post('/api/games/quick',auth,(req,res)=>{
+app.post('/api/games/quick',auth,featureAllowed('games_access'),(req,res)=>{
   const u=current(req), type=String(req.body.type||'').toLowerCase();
   const gameStats=()=>{ensureUserSchema(u);u.gameStats.played=(u.gameStats.played||0)+1;};
   let title='',message='',result='draw';
