@@ -6824,7 +6824,7 @@ app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   if(!featureGrantAllowed(actor,"manage_username_studio"))return res.status(403).json({error:"Managing another account’s Username Studio has not been granted to your rank."});
   if(String(target.id)===String(actor.id))return res.status(400).json({error:'Use your own Username Studio for your account.'});
   if(target.username===DEFAULT_OWNER||rankSystem.normalize(target.rank)==='DEVELOPER')return res.status(403).json({error:'The protected account cannot be modified.'});
-  if((rankOrder[rankSystem.normalize(target.rank)]??999)>=(rankOrder[rank]??-1))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify an equal or higher rank.'});
   const body=req.body||{},validDecorations=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"],validAnimations=["none","glow","pulse","rainbow","shimmer","sparkle","stardust","electric","fire","frost","heartbeat","orbit","glitch","aurora","gold","shadow"];
   const color=String(body.usernameColor||body.profileColor||'').trim();
   if(color&&!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:'Choose a valid color.'});
