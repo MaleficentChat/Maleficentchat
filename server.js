@@ -336,9 +336,11 @@ function canAccessStaffTarget(actor,target){
   };
   // Unknown rank values must fail closed instead of normalizing to Member.
   if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
+  const actorRank=rankSystem.normalize(actor.rank);
   const targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
-  return true;
+  const actorLevel=rankSystem.order[actorRank],targetLevel=rankSystem.order[targetRank];
+  return Number.isInteger(actorLevel)&&Number.isInteger(targetLevel)&&actorLevel>targetLevel;
 }
 
 const FEATURE_GRANT_ALIASES=Object.freeze({
