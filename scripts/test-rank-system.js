@@ -41,7 +41,11 @@ assert.match(ensure,/delete db\.settings\.user_feature_blocks/,"legacy account-s
 assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank settings must be discarded");
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
-assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
+const policyUpgradeStart=ensure.indexOf("if(Number(db.settings.feature_grant_policy_version");
+const policyUpgradeEnd=ensure.indexOf("\n  }",policyUpgradeStart);
+assert.ok(policyUpgradeStart>=0&&policyUpgradeEnd>policyUpgradeStart,"feature-grant policy upgrade block must exist");
+assert.doesNotMatch(ensure.slice(policyUpgradeStart,policyUpgradeEnd),/feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
+assert.match(ensure,/if\(!db\.settings\.feature_grants\|\|typeof db\.settings\.feature_grants!=="object"\|\|Array\.isArray\(db\.settings\.feature_grants\)\)db\.settings\.feature_grants=\{\}/,"only missing or malformed grant storage may initialize an empty map");
 assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
@@ -53,13 +57,13 @@ assert.match(access,/canonicalRankGrantList\(configured\)\.includes\(rankName\)/
 assert.doesNotMatch(access,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"feature access must not have account overrides or built-in rank bypasses");
 assert.match(server,/app\.post\(['"]\/api\/games\/quick['"],auth,featureAllowed\(['"]games_access['"]\)/,"quick games API must enforce the games_access rank grant");
 assert.match(server,/app\.get\(['"]\/api\/youtube\/search['"],auth,featureAllowed\(['"]use_youtube['"]\)/,"YouTube search API must enforce the use_youtube rank grant");
-assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"room join policy must enforce the join grant for every rank");
-assert.match(server,/if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant for every rank");
+assert.match(server,/if\(rankSystem\.normalize\(user\.rank\)!=="DEVELOPER"&&!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"only the explicitly permitted Developer room-join bypass may skip the join grant");
+assert.match(server,/if\(rankSystem\.normalize\(u\.rank\)!=="DEVELOPER"&&!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant except for the narrow Developer bypass");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+key\)/,"command guide visibility must use central command grants");
 for(const [route,grant] of [
-  ['app.post(\\n  "/api/users/:id/block"',"block_users"],
-  ['app.delete(\\n  "/api/users/:id/block"',"block_users"],
+  ['app.post(\n  "/api/users/:id/block"',"block_users"],
+  ['app.delete(\n  "/api/users/:id/block"',"block_users"],
   ["app.get('/api/users/blocked'","block_users"],
   ['"/api/friends/:id/request"',"friend_requests"],
   ['"/api/friends/:id/accept"',"friend_requests"],
@@ -126,7 +130,7 @@ assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.inclu
 assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
-assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
+assert.match(server,/const allowedTargets=\[\x27ALL\x27,\x27MEMBER\x27,\x27VIP\x27,\x27VERIFIED\x27/,"rank-targeted system notifications must support both VIP and Verified ranks");
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 console.log("Rank-system tests passed.");
 
@@ -173,9 +177,9 @@ assert.ok(server.includes("app.get('/api/rooms/:id/pinned',auth,featureAllowed('
 
 
 // Regression guard: rank grants are the only authority for feature access.
-assert.doesNotMatch(server,/\\bhasFeature\\s*\\(/,"legacy hasFeature permission checks must not return");
-assert.doesNotMatch(server,/\\buserFeatureGrant\\s*\\(|\\bisUserFeatureBlocked\\s*\\(/,"individual account grants and blocks must not override rank grants");
+assert.doesNotMatch(server,/\bhasFeature\s*\(/,"legacy hasFeature permission checks must not return");
+assert.doesNotMatch(server,/\buserFeatureGrant\s*\(|\bisUserFeatureBlocked\s*\(/,"individual account grants and blocks must not override rank grants");
 assert.doesNotMatch(server,/FEATURE_GRANT_DEFAULTS|FEATURE_GRANT_DEFAULT/,"automatic default feature grants must not be introduced");
-assert.match(server,/function featureGrantAllowed\\(u,key\\)\\{[\\s\\S]{0,1200}canonicalRankGrantList\\(configured\\)\\.includes\\(rankName\\)/,"feature access must be decided by the configured rank list");
-assert.match(server,/function featureAllowed\\(key\\)\\{[\\s\\S]{0,350}featureGrantAllowed\\(u,key\\)/,"route middleware must delegate to the central rank-grant check");
-assert.match(server,/delete db\\.settings\\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");
+assert.match(server,/function featureGrantAllowed\(u,key\)\{[\s\S]{0,1200}canonicalRankGrantList\(configured\)\.includes\(rankName\)/,"feature access must be decided by the configured rank list");
+assert.match(server,/function featureAllowed\(key\)\{[\s\S]{0,350}featureGrantAllowed\(u,key\)/,"route middleware must delegate to the central rank-grant check");
+assert.match(server,/delete db\.settings\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");

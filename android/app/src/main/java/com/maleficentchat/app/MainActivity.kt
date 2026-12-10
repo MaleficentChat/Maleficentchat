@@ -29,12 +29,12 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                 val target = request.url
-                return target.scheme != "https" || target.host != "maleficentchat.up.railway.app"
+                return target.scheme != "https" || target.host != "www.malchat.dpdns.org"
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (!url.startsWith("https://maleficentchat.up.railway.app")) return
+                if (!url.startsWith("https://www.malchat.dpdns.org")) return
                 FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                     val safeToken = org.json.JSONObject.quote(token)
                     val script = """
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        web.loadUrl("https://maleficentchat.up.railway.app/")
+        web.loadUrl("https://www.malchat.dpdns.org/")
         setContentView(web)
     }
 

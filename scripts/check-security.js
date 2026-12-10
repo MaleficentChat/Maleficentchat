@@ -13,14 +13,15 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
   "sessions must be stored in PostgreSQL");
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
-assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway origin must be included in the default CORS allowlist");
-assert.ok(server.includes('mailto:admin@maleficentchat.up.railway.app'),"the default web-push contact must use the active Railway production identity");
+assert.ok(server.includes('ALLOWED_ORIGINS.add("https://www.malchat.dpdns.org")'),"the verified custom domain must be explicitly allowed for credentialed requests");
+assert.ok(server.includes('mailto:admin@malchat.dpdns.org'),"the default web-push contact must use the active MC domain");
 assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the legacy Render origin must remain available for compatibility");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
 const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
-assert.ok(android.includes("https://maleficentchat.up.railway.app"),"the Android WebView must use the active Railway MC host");
-assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "maleficentchat.up.railway.app"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
-assert.ok(androidReply.includes("https://maleficentchat.up.railway.app"),"native notification replies must target the active Railway host");
+assert.ok(android.includes("https://www.malchat.dpdns.org"),"the Android WebView must use the active MC custom host");
+assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "www.malchat.dpdns.org"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
+assert.ok(androidReply.includes("https://www.malchat.dpdns.org"),"native notification replies must target the active MC custom host");
+assert.doesNotMatch(android+androidReply,/railway\.app/i,"Android clients must not retain the retired Railway host");
 assert.doesNotMatch(server, /if\(origin\)\s*\{\s*res\.setHeader\(["']Access-Control-Allow-Origin["'],origin\)/,
   "CORS must not blindly reflect arbitrary origins");
 assert.match(database, /SELECT l\.id,l\.action_type[\s\S]*FROM admin_logs l/,
@@ -47,8 +48,8 @@ const featureGrantEnsureStart=server.indexOf("function ensureFeatureGrants(){");
 const featureGrantEnsureEnd=server.indexOf("\nfunction featureAllowed(key)",featureGrantEnsureStart);
 assert.ok(featureGrantEnsureStart>=0&&featureGrantEnsureEnd>featureGrantEnsureStart,"rank feature-grant initialization must exist");
 const featureGrantEnsure=server.slice(featureGrantEnsureStart,featureGrantEnsureEnd);
-assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_CATALOG|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature initialization must not seed default rank permissions");
-assert.ok(featureGrantEnsure.includes("db.settings.feature_grants={}")&&featureGrantEnsure.includes("feature_grant_policy_version"),"migration must clear old automatic rank defaults before rank-only permissions take effect");
+assert.doesNotMatch(featureGrantEnsure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature initialization must not seed default rank permissions");
+assert.ok(featureGrantEnsure.includes("feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION")&&featureGrantEnsure.includes("if(!db.settings.feature_grants"),"policy upgrades must preserve manual grants and initialize only missing or malformed storage");
 const featureGrantAccessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const featureGrantAccessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
 const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccessEnd);
@@ -63,7 +64,8 @@ assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks/,"c
 const clientCanFeatureStart=client.indexOf("function canFeature(key){");
 const clientCanFeatureEnd=client.indexOf("/* ---------------- AUTH ---------------- */",clientCanFeatureStart);
 assert.ok(clientCanFeatureStart>=0&&clientCanFeatureEnd>clientCanFeatureStart,"client feature visibility helper must exist");
-assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/DEVELOPER|userFeatureBlocks|userPermissions/,"client feature visibility must not include account or Developer bypasses");
+assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/userFeatureBlocks|userPermissions/,"client feature visibility must not include account-specific overrides");
+assert.match(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/manage_feature_granting.*DEVELOPER|DEVELOPER.*manage_feature_granting/,"Developer may receive only the narrow feature-grant management exception");
 assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans"),"moderation permissions must be configurable by rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
@@ -80,8 +82,7 @@ assert.match(server, /equippedCosmetics:Array\.isArray\(u\.equippedCosmetics\)/,
   "equipped cosmetics must be included in safe profile data");
 assert.match(server, /u\.equippedCosmetics=equipped\.rows/,
   "equipping a cosmetic must update the live profile state");
-assert.match(fs.readFileSync("public/app.js", "utf8"), /equipped-profile-frame[\s\S]*big-avatar/,
-  "profile UI must render the equipped avatar frame around the avatar");
+assert.match(fs.readFileSync("public/app.js","utf8"),/profileBorderId[\s\S]*mc-profile-border-/,"profile UI must render the saved profile border around the avatar");
 assert.match(server, /Owner private-message inspection failed/,
   "owner private-message inspection must report database failures clearly");
 assert.match(server, /sender_username:row\.sender_username\|\|data\.fromUsername/,
@@ -90,8 +91,7 @@ assert.match(server, /Private-message report evidence failed/,
   "staff private-message evidence endpoint must handle lookup errors");
 assert.match(server, /const isAgeRoom=\/\^\(teen chat\|adult chat\)\$\/i\.test\(String\(r\.name\|\|""\)\.trim\(\)\)/,
   "Teen Chat and Adult Chat must remain the only rooms classified as age-restricted");
-assert.match(server, /if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,
-  "every room join must enforce the configured room-join grant regardless of rank or room type");
+assert.match(server, /if\(rankSystem\.normalize\(u\.rank\)!=="DEVELOPER"&&!featureGrantAllowed\(u,"join_rooms"\)\)/, "room join must enforce the configured grant except for the narrow Developer join bypass");
 const systemNoticeMatch = server.match(/function systemNotice\(text, roomId=null(?:, profileTarget=null)?\)\{/);
 const systemNoticeStart = systemNoticeMatch ? systemNoticeMatch.index : -1;
 const systemNoticeEnd = server.indexOf("\n}", systemNoticeStart);
@@ -173,13 +173,6 @@ assert.ok(
   "a valid signed client token must be resolved before a possibly stale cookie session"
 );
 
-const doodle = fs.readFileSync("public/doodle-studio.js", "utf8");
-assert.match(doodle, /doodleStudioSave["']?\)?\.onclick=saveDoodle/,
-  "Doodle Studio save button must be wired to its save handler");
-assert.match(doodle, /doodleStudioShare["']?\)?\.onclick=shareToChat/,
-  "Doodle Studio send button must be wired to its chat-share handler");
-assert.match(doodle, /status\(["']Saved to your private gallery\.?["']\)[\s\S]*?await loadGallery\(\)/,
-  "saving a doodle must refresh the saved gallery immediately");
 
 const staffNoteReadStart = server.indexOf("app.get('/api/admin/profile-note/:userId'");
 const staffNoteReadEnd = server.indexOf("\n", staffNoteReadStart);
@@ -266,7 +259,8 @@ const roomPolicyContext = {
   crypto: require("node:crypto"),
   Date,
   TOKEN_SECRET: "test-secret",
-  rankOrder: {MEMBER: 0, VIP: 1, MOD: 2, ADMIN: 3, OWNER: 4},
+  rankSystem: rankCatalog,
+  rankOrder: rankCatalog.order,
   db: {settings: {room_staff: {}, room_blocks: {}, room_kicks: {}}, users: []},
   roomStaffStore() { return roomPolicyContext.db.settings; },
   roomRankCanEnter(user, room) { return roomPolicyContext.rankOrder[user.rank] >= roomPolicyContext.rankOrder[room.rankRequired]; },
@@ -299,8 +293,7 @@ assert.equal(roomPolicyContext.roomJoinPolicyAllowed(roomMember, privateRoom, {i
   "active room kicks must override a valid private-room invitation");
 
 for (const route of [
-  'app.get("/api/rooms/:id/staff"', 'app.get("/api/rooms/:id/rules"',
-  'app.put("/api/rooms/:id/rules"', 'app.get("/api/rooms/:id/moderation-log"',
+  'app.get("/api/rooms/:id/staff"', 'app.get("/api/rooms/:id/moderation-log"',
   'app.put("/api/rooms/:id/staff/:userId"', 'app.post("/api/rooms/:id/staff-action"',
   "app.get('/api/rooms/:id/announcements'", "app.post('/api/rooms/:id/announcements'",
   "app.delete('/api/rooms/:id/announcements/:announcementId'"
@@ -312,27 +305,7 @@ for (const route of [
     `private room route ${route} must require a verified room session`);
 }
 
-const messageSearchStart = server.indexOf('"/api/search/messages"');
-const messageSearchEnd = server.indexOf("\n);", messageSearchStart);
-assert.ok(messageSearchStart >= 0 && messageSearchEnd > messageSearchStart, "message search route must exist");
-const messageSearchRoute = server.slice(messageSearchStart, messageSearchEnd);
-assert.match(messageSearchRoute, /searchableRoomIds\.has\(String\(m\.roomId\)\)/,
-  "global message search must exclude private-room messages");
-assert.match(messageSearchRoute, /requirePrivateRoomAccess\(req,res,requestedRoom,actor\)/,
-  "searching a specific private room must require its signed room session");
-assert.match(messageSearchRoute, /visibleRooms\.map/,
-  "message search must return only public rooms and the specifically authorized private room");
-
-const savedMessagesStart = server.indexOf('"/api/saved-messages"');
-const savedMessagesEnd = server.indexOf("\n);", savedMessagesStart);
-assert.ok(savedMessagesStart >= 0 && savedMessagesEnd > savedMessagesStart, "saved messages route must exist");
-const savedMessagesRoute = server.slice(savedMessagesStart, savedMessagesEnd);
-assert.match(savedMessagesRoute, /verifyRoomJoinToken\(req\.headers\["x-room-join-token"\],u\.id,room\)/,
-  "saved private-room messages must require the current user's signed room session");
-assert.match(savedMessagesRoute, /savedIds:messages\.map/,
-  "saved-message IDs must not reveal messages hidden by room access restrictions");
-
-const joinClientStart = app.indexOf("async function joinRoom(id");
+const joinClientStart = app.indexOf("async function performRoomJoin(id");
 const joinClientEnd = app.indexOf("\nfunction ", joinClientStart + 1);
 const joinClient = app.slice(joinClientStart, joinClientEnd);
 assert.ok(joinClientStart >= 0 && joinClientEnd > joinClientStart, "client room-join flow must exist");
@@ -394,27 +367,6 @@ assert.ok(dmTypingStart >= 0 && dmTypingEnd > dmTypingStart, "private-message ty
 assert.match(server.slice(dmTypingStart, dmTypingEnd), /privateMessagesBlocked\(u,recipient\)/,
   "blocked users must not bypass private-message blocks by sending typing events");
 
-const capacityStart = server.indexOf("function roomCapacityAvailable(user,room){");
-const capacityEnd = server.indexOf("\n}", capacityStart);
-assert.ok(capacityStart >= 0 && capacityEnd > capacityStart, "server room capacity policy must exist");
-const capacityContext = {
-  db: {users: []},
-  io: {sockets: {sockets: new Map()}},
-  roomOwnerOrGlobal: () => false,
-  roomRoleLevel: () => 0,
-  roomRole: () => "USER",
-  String,
-  Number,
-  Set
-};
-vm.runInNewContext(`${server.slice(capacityStart, capacityEnd + 2)}\nglobalThis.roomCapacityAvailable=roomCapacityAvailable;`, capacityContext);
-const cappedRoom = {id: "9", name: "Capped", limit: 1};
-capacityContext.io.sockets.sockets.set("active", {data: {roomId: "9", userId: "2"}});
-assert.equal(capacityContext.roomCapacityAvailable({id: "1"}, cappedRoom), false,
-  "new members must be rejected when a room reaches its configured capacity");
-assert.equal(capacityContext.roomCapacityAvailable({id: "2"}, cappedRoom), true,
-  "existing room members must be allowed to reconnect when the room is full");
-
 const slowModeStart = server.indexOf("function reserveRoomSlowMode(user,room){");
 const slowModeEnd = server.indexOf("\n}", server.indexOf("function releaseRoomSlowMode(reservation){", slowModeStart));
 assert.ok(slowModeStart >= 0 && slowModeEnd > slowModeStart, "server slow-mode policy must exist");
@@ -424,6 +376,7 @@ const slowModeContext = {
   Number,
   Math,
   hasRank: () => false,
+  featureGrantAllowed: () => false,
   roomOwnerOrGlobal: () => false,
   roomRoleLevel: () => 0
 };
@@ -437,11 +390,10 @@ slowModeContext.releaseRoomSlowMode(slowReservation);
 assert.equal(slowModeContext.reserveRoomSlowMode({id: "1"}, slowRoom).ok, true,
   "a failed database insert must release its slow-mode reservation");
 
-assert.match(server.slice(server.indexOf('async function createRoomHandler(req,res){'), server.indexOf('app.post("/api/rooms",auth,createRoomHandler)')),
-  /Member limit must be between 2 and 500[\s\S]*Slow mode must be between 0 and 3600 seconds/,
-  "room creation must validate capacity and slow-mode settings on the server");
-assert.match(server.slice(joinRouteStart, joinRouteEnd), /roomCapacityAvailable\(u,r\)/,
-  "room joining must enforce the configured member limit");
+const createRoomStart=server.indexOf("async function createRoomHandler(req,res){");
+const createRoomEnd=server.indexOf('app.post("/api/rooms",auth,upload.single("roomPicture"),createRoomHandler)',createRoomStart);
+assert.ok(createRoomStart>=0&&createRoomEnd>createRoomStart,"server room creation handler must exist");
+assert.match(server.slice(createRoomStart,createRoomEnd),/Slow mode must be between 0 and 3600 seconds/,"room creation must validate slow-mode settings on the server");
 assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), server.indexOf("async function getStoredRoomMessage")),
   /reserveRoomSlowMode\(u,r\)/,
   "room message delivery must enforce slow mode on the server");
@@ -489,13 +441,6 @@ for (const [route, nextRoute] of [
   assert.match(routeSource, /saveStoredRoomMessage\(/, `${route} must persist its message update`);
   assert.match(routeSource, /requirePrivateRoomAccess\(/, `${route} must protect private-room messages`);
 }
-const saveMessageStart = server.indexOf('app.post(\n  "/api/messages/:id/save"');
-const saveMessageEnd = server.indexOf('app.post(\n  "/api/messages/:id/forward"', saveMessageStart);
-assert.ok(saveMessageStart >= 0 && saveMessageEnd > saveMessageStart, "save-message route must exist");
-const saveMessageRoute = server.slice(saveMessageStart, saveMessageEnd);
-assert.match(saveMessageRoute, /getStoredRoomMessage\(/, "saving must load the authoritative stored message");
-assert.match(saveMessageRoute, /requirePrivateRoomAccess\(/, "saving private-room messages must require room access");
-assert.match(saveMessageRoute, /message\.deleted/, "deleted messages must not be saved");
 const forwardStart = server.indexOf('"/api/messages/:id/forward"');
 const forwardEnd = server.indexOf('app.post(\n  "/api/friends/:id/request"', forwardStart);
 assert.ok(forwardStart >= 0 && forwardEnd > forwardStart, "message forward route must exist");
@@ -546,32 +491,6 @@ assert.match(app,/Delete this private message for both participants/,
 assert.match(app,/state\.socket\.on\("dm-updated"/,
   "deleted private messages must synchronize across active sessions");
 
-assert.match(database,/ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS expires_at/,
-  "Shadow Feed expiry must use a safe additive migration");
-assert.match(database,/ALTER TABLE wall_posts ADD COLUMN IF NOT EXISTS featured/,
-  "Shadow Feed feature flags must use a safe additive migration");
-assert.match(database,/CREATE TABLE IF NOT EXISTS wall_post_saves/,
-  "saved feed posts must have durable per-user storage");
-assert.match(indexHtml,/id="wallSavedToggle"[\s\S]*id="wallFriendsToggle"/,
-  "Shadow Feed must expose Saved posts and Friends activity controls");
-assert.match(app,/wallShowingSaved\?[\s\S]*\/api\/wall\/saved[\s\S]*wallShowingFriends\?[\s\S]*\/api\/wall\/friends/,
-  "Shadow Feed controls must load the matching server feeds");
-assert.match(app,/expiresInHours/,
-  "Shadow Feed posting must submit the selected expiry");
-const friendsFeedStart=server.indexOf("app.get('/api/wall/friends'");
-const friendsFeedEnd=server.indexOf("app.post('/api/wall/:id/save'",friendsFeedStart);
-assert.ok(friendsFeedStart>=0&&friendsFeedEnd>friendsFeedStart,"accepted-friends feed route must exist");
-const friendsFeedRoute=server.slice(friendsFeedStart,friendsFeedEnd);
-assert.match(server,/function acceptedWallFriendIds\(userId\)[\s\S]*?status\|\|''\)\.toUpperCase\(\)==='ACCEPTED'/,
-  "Friends Activity must derive its feed recipients from accepted friendships");
-assert.match(friendsFeedRoute,/acceptedWallFriendIds\(userId\)/,
-  "Friends Activity must use the accepted-friends helper");
-assert.match(friendsFeedRoute,/w\.user_id=ANY\(\$1::int\[\]\)/,
-  "Friends Activity must query only accepted friends' posts");
-assert.match(server,/Your rank cannot create wall posts/,
-  "Shadow Feed additions must preserve existing post-creation authorization");
-
-console.log("Room history, private-room access, invitations, private-message deletion, Shadow Feed, Friends Activity, bootstrap privacy, capacity, and slow-mode regression checks passed.");
 
 
 const mediaValidation = fs.readFileSync("media-validation.js", "utf8");

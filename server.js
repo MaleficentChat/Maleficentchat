@@ -8,7 +8,7 @@ const net=require("net");
 const webPush=require("web-push");
 const VAPID_PUBLIC_KEY=String(process.env.VAPID_PUBLIC_KEY||"").trim();
 const VAPID_PRIVATE_KEY=String(process.env.VAPID_PRIVATE_KEY||"").trim();
-const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"mailto:admin@maleficentchat.up.railway.app").trim();
+const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"mailto:admin@malchat.dpdns.org").trim();
 const webPushConfigured=()=>Boolean(VAPID_PUBLIC_KEY&&VAPID_PRIVATE_KEY&&VAPID_SUBJECT.startsWith("mailto:"));
 if(webPushConfigured())webPush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
 const bcrypt=require("bcryptjs");
@@ -336,9 +336,11 @@ function canAccessStaffTarget(actor,target){
   };
   // Unknown rank values must fail closed instead of normalizing to Member.
   if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
+  const actorRank=rankSystem.normalize(actor.rank);
   const targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
-  return true;
+  const actorLevel=rankSystem.order[actorRank],targetLevel=rankSystem.order[targetRank];
+  return Number.isInteger(actorLevel)&&Number.isInteger(targetLevel)&&actorLevel>targetLevel;
 }
 
 const FEATURE_GRANT_ALIASES=Object.freeze({
@@ -1409,7 +1411,6 @@ async function ensureDeveloper(){
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
-  "https://maleficentchat.up.railway.app",
   "https://maleficentchat-74cd.onrender.com",
   "https://maleficentchat.onrender.com",
   "https://maleficent-chat.onrender.com",
@@ -1423,6 +1424,7 @@ const ALLOWED_ORIGINS = new Set(
 // Explicitly trust the verified MC custom domain without replacing or weakening
 // the existing ALLOWED_ORIGINS environment allowlist.
 ALLOWED_ORIGINS.add("https://www.malchat.dpdns.org");
+ALLOWED_ORIGINS.add("https://malchat.dpdns.org");
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
   const safeMethods=["GET","HEAD","OPTIONS"];
@@ -1444,17 +1446,17 @@ app.use((req,res,next)=>{
 });
 
 
-// Railway/other reverse proxies must be trusted so secure session
+// Render and other reverse proxies must be trusted so secure session
 // cookies work correctly over HTTPS.
 app.set("trust proxy", true);
 app.disable("x-powered-by");
 
-// Keep the indexed site on one hostname so www and non-www copies cannot
-// compete in search results. Railway terminates HTTPS before requests reach us.
+// Keep the indexed site on the verified custom hostname so duplicate
+// Render hostnames cannot compete in search results.
 app.use((req,res,next)=>{
   const host=String(req.headers.host||"").toLowerCase().split(":")[0];
   if(host==="www.maleficentchat.onrender.com"){
-    return res.redirect(301,"https://maleficentchat.up.railway.app"+req.originalUrl);
+    return res.redirect(301,"https://www.malchat.dpdns.org"+req.originalUrl);
   }
   next();
 });
