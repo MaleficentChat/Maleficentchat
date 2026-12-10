@@ -1509,6 +1509,17 @@ async function start() {
   state.socket.io.opts.reconnectionDelay = 500;
   state.socket.io.opts.reconnectionDelayMax = 5000;
   // Socket.IO handles all live room and private-message delivery.
+  state.socket.on("feature-grants:update",payload=>{
+    if(!state.user||!payload?.grants||typeof payload.grants!=="object")return;
+    state.featureGrants=payload.grants;
+    applyFeatureVisibility();
+    // If the staff dashboard is currently open, rebuild its grant-controlled sections.
+    const staffView=mcGetById("staff")?.closest(".view");
+    if(staffView&&!staffView.classList.contains("hidden")&&typeof window.loadStaffSpace==="function"){
+      window.loadStaffSpace().catch(error=>console.warn("Live feature-grant dashboard refresh failed:",error?.message||error));
+    }
+    toast("Your feature permissions were updated.");
+  });
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
