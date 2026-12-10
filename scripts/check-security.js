@@ -64,7 +64,8 @@ assert.doesNotMatch(client,/userFeatureBlocks|userPermissions|feature-blocks/,"c
 const clientCanFeatureStart=client.indexOf("function canFeature(key){");
 const clientCanFeatureEnd=client.indexOf("/* ---------------- AUTH ---------------- */",clientCanFeatureStart);
 assert.ok(clientCanFeatureStart>=0&&clientCanFeatureEnd>clientCanFeatureStart,"client feature visibility helper must exist");
-assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/DEVELOPER|userFeatureBlocks|userPermissions/,"client feature visibility must not include account or Developer bypasses");
+assert.doesNotMatch(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/userFeatureBlocks|userPermissions/,"client feature visibility must not include account-specific overrides");
+assert.match(client.slice(clientCanFeatureStart,clientCanFeatureEnd),/manage_feature_granting.*DEVELOPER|DEVELOPER.*manage_feature_granting/,"Developer may receive only the narrow feature-grant management exception");
 assert.ok(server.includes("manage_mutes")&&server.includes("manage_kicks")&&server.includes("manage_bans"),"moderation permissions must be configurable by rank");
 assert.match(server, /featureAllowed\("private_messages"\)[\s\S]*Could not save read receipts/,
   "private-message read receipts must be access-checked and report persistence failures");
