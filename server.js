@@ -8203,7 +8203,7 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   const isOwner=String(viewer.id)===String(target.id);
-  if(!isOwner&&target.privacy?.friends===false)return res.json({hidden:true,users:[]});
+  if(!isOwner&&(target.privacy?.friends===false||target.profilePrivacyControls?.friendsTab===false))return res.json({hidden:true,users:[]});
   const ids=db.friends.filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(target.id)||String(f.b)===String(target.id))).map(f=>String(f.a)===String(target.id)?f.b:f.a);
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
 });
