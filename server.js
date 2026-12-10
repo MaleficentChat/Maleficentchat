@@ -7983,7 +7983,9 @@ app.put('/api/settings',auth,(req,res)=>{
     const validDecorationEffects=["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"];
     if(!validDecorationEffects.includes(String(req.body.usernameDecorationEffect))) return res.status(400).json({error:'Invalid username decoration effect.'});
   }
-  const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs','usernameColor','usernameColorGradient','usernameColorEffect','usernameColorIntensity','usernameColorSpeed','usernameDecorationEffect','chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor'];
+  const usernameStudioKeys=['usernameColor','usernameColorGradient','usernameColorEffect','usernameColorIntensity','usernameColorSpeed','usernameDecorationEffect'];
+  if(usernameStudioKeys.some(key=>req.body[key]!==undefined)&&!featureGrantAllowed(u,'username_studio'))return res.status(403).json({error:'Username Studio is not available for your rank.'});
+  const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs',...usernameStudioKeys,'chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor'];
   for(const k of allowed) if(req.body[k]!==undefined) u.settings[k]=req.body[k];
   if(req.body.theme!==undefined){ u.theme=String(req.body.theme); u.settings.theme=u.theme; }
   if(req.body.status && ['online','offline','away','busy','invisible'].includes(req.body.status)) u.status=req.body.status;
