@@ -2100,6 +2100,12 @@ app.patch(
   auth,
   (req,res)=>{
     const u=current(req);
+    if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))return res.status(403).json({error:"Account modifications have not been granted to your rank."});
+    if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))return res.status(403).json({error:"Bio changes have not been granted to your rank."});
+    if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))return res.status(403).json({error:"Profile pronoun changes have not been granted to your rank."});
+    if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))return res.status(403).json({error:"Profile background changes have not been granted to your rank."});
+    if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))return res.status(403).json({error:"Account settings have not been granted to your rank."});
+    if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
 
     if((req.body.username&&req.body.username!==u.username&&restrictedNameMatch(req.body.username))||
        (req.body.displayName!==undefined&&restrictedNameMatch(req.body.displayName))){
