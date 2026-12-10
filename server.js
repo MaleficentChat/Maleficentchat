@@ -7102,7 +7102,7 @@ app.patch(
 );
 
 app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),async(req,res)=>{
- const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
+ const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
  const client=await pool.connect();let previous=0,committed=0;
  try{
