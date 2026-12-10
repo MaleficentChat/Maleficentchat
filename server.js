@@ -6558,6 +6558,7 @@ app.post('/api/premium/cancel',auth,featureAllowed('grant_premium'),async(req,re
   v.rank='MEMBER';v.isPremium=false;v.is_premium=false;v.vipExpiresAt=null; await pool.query(`UPDATE users SET rank='member',is_premium=false,vip_expires_at=NULL WHERE id=$1`,[userId]); await pool.query(`DELETE FROM premium_requests WHERE user_id=$1`,[userId]); save(); res.json({ok:true,user:safeUser(v),requests:(await pool.query(`SELECT pr.id,pr.user_id,pr.status,pr.created_at,u.username,u.rank FROM premium_requests pr JOIN users u ON u.id=pr.user_id WHERE pr.status='pending' ORDER BY pr.created_at DESC`)).rows});
 });
 app.post(['/api/shop/verified','/api/shop/vip'],auth,featureAllowed('vip_access'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Verified rank purchases have not been granted to your rank.'});
   const u=current(req), options={7:{price:200,interval:"7 days",days:7},30:{price:2000,interval:"1 month",days:30},90:{price:5000,interval:"3 months",days:90},365:{price:10000,interval:"1 year",days:365}};
   const key=String(req.body.plan||""); const plan=options[key] || Object.values(options).find(x=>x.interval===key);
   if(!plan) return res.status(400).json({error:"Invalid Verified rank plan."});
