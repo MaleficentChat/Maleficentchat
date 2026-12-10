@@ -7046,6 +7046,7 @@ app.patch(
       });
     }
     if(String(v.rank).toUpperCase()==="DEVELOPER"||v.username===DEFAULT_OWNER) return res.status(403).json({error:"Permanent owner account is protected."});
+    if(!canAccessStaffTarget(current(req),v))return res.status(403).json({error:"You cannot modify the wallet of an equal or higher-rank account."});
 
     const amount=
       Number(req.body.amount);
