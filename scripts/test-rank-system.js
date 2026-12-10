@@ -40,11 +40,14 @@ assert.match(ensure,/delete db\.settings\.user_feature_blocks/,"legacy account-s
 assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank settings must be discarded");
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
+assert.doesNotMatch(ensure,/db\.settings\.feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
+assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
 assert.ok(accessStart>=0&&accessEnd>accessStart,"single central feature access helper must exist");
 const access=server.slice(accessStart,accessEnd);
-assert.match(access,/rankSystem\.normalize\(u\.rank\)/,"feature access must use the user's current canonical rank");
+assert.match(access,/rankSystem\.normalize\(rawRank\)/,"feature access must use the user's current canonical rank");
+assert.match(access,/if\(!Object\.prototype\.hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must fail closed instead of inheriting Member grants");
 assert.match(access,/canonicalRankGrantList\(configured\)\.includes\(rankName\)/,"configured rank lists must be the sole feature access authority");
 assert.doesNotMatch(access,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"feature access must not have account overrides or built-in rank bypasses");
 assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"room join policy must enforce the join grant for every rank");
