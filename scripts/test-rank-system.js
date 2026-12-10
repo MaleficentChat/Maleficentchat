@@ -24,8 +24,8 @@ assert.ok(ranks.order.VERIFIED>ranks.order.VIP&&ranks.order.VERIFIED<ranks.order
 assert.ok(ranks.order.EMERALD>ranks.order.PREMIUM&&ranks.order.EMERALD<ranks.order.MOD);
 const server=fs.readFileSync("server.js","utf8");
 assert.match(server,/const RANK_TIERS=\{all:\[\.\.\.GRANT_RANKS\],vip:GRANT_RANKS\.slice\(1\),premium:GRANT_RANKS\.slice\(3\),emerald:GRANT_RANKS\.slice\(4\),mod:GRANT_RANKS\.slice\(5\),admin:GRANT_RANKS\.slice\(6\),superAdmin:GRANT_RANKS\.slice\(7\),elite:GRANT_RANKS\.slice\(8\),guardian:GRANT_RANKS\.slice\(9\),coowner:GRANT_RANKS\.slice\(10\),owner:GRANT_RANKS\.slice\(11\)\}/);
-assert.match(server,/rank_catalog_migration_version/);
-assert.match(server,/canonical\.includes\("PREMIUM"\)&&!canonical\.includes\("EMERALD"\)/);
+assert.doesNotMatch(server,/rank_catalog_migration_version/);
+assert.doesNotMatch(server,/canonical\.includes\("PREMIUM"\)&&!canonical\.includes\("EMERALD"\)/);
 assert.match(server,/Only the permanent Developer account can grant Developer rank/);
 assert.match(server,/coownerPower\?"GUARDIAN":"MOD"/);
 assert.match(server,/Your permissions allow granting .*coownerPower\?'Guardian'/);
@@ -48,9 +48,12 @@ assert.match(fs.readFileSync("public/app.js","utf8"),/\['GUARDIAN','ELITE','COOW
 assert.doesNotMatch(fs.readFileSync("public/app.js","utf8"),/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(fs.readFileSync("public/app.js","utf8"),/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
-assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
+assert.doesNotMatch(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 // Policy-version migration must preserve explicit Owner Space customizations.
+const grantInitializer=server.slice(server.indexOf("function ensureFeatureGrants(){"),server.indexOf("\\nfunction ensureFeaturePermissions"));
+assert.doesNotMatch(grantInitializer,/FEATURE_GRANT_DEFAULTS/,"missing grants must not be seeded from a default mapping");
+assert.doesNotMatch(grantInitializer,/rank_catalog_migration_version/,"rank migrations must not silently add feature access");
 const migration=server.slice(server.indexOf("if(Number(db.settings.feature_grant_policy_version"),server.indexOf("function ensureFeaturePermissions"));
 assert.doesNotMatch(migration,/db\.settings\.feature_grants\[key\]=\[\.\.\.ranks\]/);
 assert.match(migration,/if\(!db\.settings\.command_management\[key\]\)/);
