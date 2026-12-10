@@ -6840,6 +6840,9 @@ app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting
   try{
     await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(staged)]);
     db.settings.feature_grants=staged;
+    // Broadcast the public rank-to-feature map so already-open sessions can
+    // update their controls immediately without a full page reload.
+    io.emit("feature-grants:update",{grants:staged});
     const actor=current(req);auroraRecordVerifiedFeatureConfiguration(actor,'feature_grant_change').catch(()=>{});log(actor,'FEATURE_ACCESS_BULK_SAVE','site',{features:Object.keys(incoming).map(key=>({key,allowedRanks:staged[key]||[]}))});
     res.json({ok:true,grants:staged});
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
