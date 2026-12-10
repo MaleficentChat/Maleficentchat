@@ -364,6 +364,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
   "command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
+  "mc_moments",
   "private_messages",
   "gif_sending",
   "profile_note",
@@ -4866,7 +4867,7 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
 app.post('/api/rewards/daily',auth,(req,res)=>res.redirect(307,'/api/daily/claim'));
 
 require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,auth,featureAllowed});
-app.post('/api/chat-effects/activate',auth,async(req,res)=>{
+app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects'),async(req,res)=>{
   const actor=current(req),effect=String(req.body?.effect||'').trim().toLowerCase();
   const prices={
     snow:{currency:'DIAMONDS',amount:20,name:'Snowfall'},
@@ -6149,7 +6150,7 @@ function canViewMcMoment(viewer,owner,moment){
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
 }
-app.get('/api/moments',auth,async(req,res)=>{
+app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
@@ -6167,7 +6168,7 @@ app.get('/api/moments',auth,async(req,res)=>{
     res.json({stories});
   }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
 });
-app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
+app.post('/api/moments',auth,featureAllowed('mc_moments'),upload.single('file'),async(req,res)=>{
   const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
   if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
   if(!['photo','video','text'].includes(type)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
@@ -6198,7 +6199,7 @@ app.post('/api/moments',auth,upload.single('file'),async(req,res)=>{
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
-app.post('/api/moments/:id/view',auth,async(req,res)=>{
+app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -6209,7 +6210,7 @@ app.post('/api/moments/:id/view',auth,async(req,res)=>{
     res.json({ok:true});
   }catch(error){res.status(500).json({error:'Could not record Moment view.'});}
 });
-app.get('/api/moments/:id/views',auth,async(req,res)=>{
+app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -6219,7 +6220,7 @@ app.get('/api/moments/:id/views',auth,async(req,res)=>{
   }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
 });
 setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC Moments cleanup failed:',error?.message||error)),5*60*1000);
-app.delete('/api/moments/:id',auth,async(req,res)=>{
+app.delete('/api/moments/:id',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url",[req.params.id,Number(viewer.id)]);
