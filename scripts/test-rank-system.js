@@ -130,7 +130,7 @@ assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.inclu
 assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
-assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
+assert.match(server,/const allowedTargets=\[\x27ALL\x27,\x27MEMBER\x27,\x27VIP\x27,\x27VERIFIED\x27/,"rank-targeted system notifications must support both VIP and Verified ranks");
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 console.log("Rank-system tests passed.");
 
