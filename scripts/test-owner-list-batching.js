@@ -6,7 +6,7 @@ assert.match(staff, /auditVisibleCount=30/);
 assert.match(staff, /Load 30 more/);
 assert.match(staff, /ownerLoadMoreUsers/);
 assert.match(staff, /\/api\/owner\/users\?limit=30/);
-assert.match(server, /app\.get\("\/api\/owner\/users",ownerOnly/);
+assert.match(server, /app\.get\("\/api\/owner\/users",auth,featureAllowed\("manage_owner_space"\)/);
 assert.match(server, /hasMore:offset\+users\.length<total/);
 assert.match(server, /if\(total===0&&Array\.isArray\(db\.users\)&&db\.users\.length\)/);
 const overviewStart = server.indexOf('"/api/owner/overview"');
