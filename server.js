@@ -3104,15 +3104,17 @@ app.post(
       roomPasswordAttemptWindows.delete(attemptKey);
     }
 
-    // Track the selected room as soon as the authenticated HTTP join succeeds.
-    // The profile's live-room field must not depend on the Socket.IO subscription
-    // succeeding; mobile clients can briefly have a disconnected/delayed socket.
+    // Update presence on every successful request, but announce only a real
+    // room transition. HTTP join requests may be retried by mobile clients; a
+    // repeated request for the room the user is already in is not a new entry.
+    const previousRoomId=String(u.roomId||"");
+    const isNewRoomEntry=previousRoomId!==String(r.id);
     u.roomId=String(r.id);
     u.lastSeen=Date.now();
     save();
     io.emit("presence");
 
-    if(!u.hideMode&&!u.invisible)systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
+    if(isNewRoomEntry&&!u.hideMode&&!u.invisible)systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
     res.json({
       ok:true,
       joinToken:makeRoomJoinToken(u.id,r),
@@ -7762,24 +7764,9 @@ io.on(
       u.lastSeen=Date.now();
       save();
       io.emit("presence");
-      // Aurora room-presence announcement: every successful room switch is announced
-      // to the destination room when Aurora is enabled.
-      if(db.aurora?.enabled !== false && !u.hideMode && !u.invisible){
-        io.to("room:"+roomId).emit("system-message", {
-          id:id(),
-          roomId,
-          system:true,
-          username:"Aurora",
-          displayName:"Aurora",
-          rank:"BOT",
-          bot:"Aurora",
-          text:`${u.displayName || u.username} has joined room`,
-          profileUserId:String(u.id),
-          profileDisplayName:String(u.displayName||u.username||"Member"),
-          profileAvatar:String(u.avatar||""),
-          time:Date.now()
-        });
-      }
+      // The authenticated HTTP join endpoint is the sole source of room-entry
+      // announcements. Socket reconnects/rejoins only restore delivery and must
+      // never create another visible join message or notification.
       // Confirm only after socket.join has completed.
       ack({ok:true,roomId:String(roomId)});
     });
