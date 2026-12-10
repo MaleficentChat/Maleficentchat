@@ -2859,7 +2859,7 @@ function avatar(u, cls = "avatar") {
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
   const knownRank=value=>{
-    const raw=String(value??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+    const raw=String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
     return Object.prototype.hasOwnProperty.call(rankSystem.aliases,raw)||Object.prototype.hasOwnProperty.call(rankSystem.order,raw);
   };
   if(!knownRank(state.user.rank)||!knownRank(user.rank))return false;
@@ -2869,7 +2869,7 @@ function canAccessStaffTarget(user){
 }
 function canFeature(key){
   if(!state.user)return false;
-  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   const currentRank=rankSystem.normalize(rawRank);
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
