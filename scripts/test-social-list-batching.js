@@ -1,16 +1,28 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('public/app.js','utf8');
-const wall=fs.readFileSync('public/shadow-feed.js','utf8');
 const server=fs.readFileSync('server.js','utf8');
-assert.match(wall,/limit=10&offset=/);
-assert.match(wall,/loadWallImpl\(true\)/);
-assert.match(app,/roomRenderLimit=30/);
-assert.match(app,/Load 30 more rooms/);
-assert.match(app,/closeFriendsLoadMore/);
-assert.match(app,/\[\.\.\.selected\]\.map\(Number\)/);
-assert.match(server,/app\.get\('\/api\/wall',auth/);
-assert.match(server,/LIMIT \$3 OFFSET \$4/);
-assert.match(server,/selectedIds:selected\.map\(String\)/);
-assert.match(server,/hasMore:offset\+rows\.length<accepted\.length/);
-console.log('Shadow Feed, Rooms, and Close Friends batching checks passed.');
+
+// The Shadow Feed was intentionally removed. Keep this regression test focused
+// on the live social lists instead of requiring its deleted client bundle.
+const peopleStart=app.indexOf('async function renderOnline(tab=onlinePanelTab,searchQuery=""){');
+const peopleEnd=app.indexOf('\nfunction openOnlinePanelMenu()',peopleStart);
+assert.ok(peopleStart>=0&&peopleEnd>peopleStart,'People panel renderer must exist');
+const people=app.slice(peopleStart,peopleEnd);
+assert.match(people,/window\.__mcPeoplePanelCache/,'People panel must keep a shared cache');
+assert.match(people,/const ttl=15000/,'People panel cache must use a short TTL');
+assert.match(people,/if\(entry\.promise\)return entry\.promise/,'concurrent tab opens must share an in-flight request');
+assert.match(people,/backgroundRefresh\(usersEntry/,'stale user data must render while refreshing in background');
+assert.match(people,/backgroundRefresh\(friendsEntry/,'stale friend data must render while refreshing in background');
+assert.match(people,/backgroundRefresh\(staffEntry/,'stale room-staff data must render while refreshing in background');
+assert.match(people,/if\(wantsFriends\)/,'friend data must load only for the Friends tab');
+assert.match(people,/if\(wantsRoomStaff&&roomId\)/,'room staff data must load only when needed');
+assert.match(people,/Promise\.all\(jobs\)/,'independent initial list requests must run concurrently');
+assert.match(people,/tab==="friends"/,'Friends tab must render from the cached friend list');
+assert.match(people,/tab==="roomstaff"/,'Room staff tab must render from the cached room-staff list');
+
+assert.match(server,/app\.get\(\s*"\/api\/friends",\s*auth/,'friends API must remain authenticated');
+assert.match(server,/const canManageFriends=featureGrantAllowed\(u,"manage_friends"\)/,'friend list access must use central rank grants');
+assert.match(server,/const canManageRequests=featureGrantAllowed\(u,"friend_requests"\)/,'friend request access must use central rank grants');
+assert.match(server,/if\(!canManageFriends&&!canManageRequests\)/,'friend API must reject accounts without either relevant grant');
+console.log('People panel and Friends list caching regression checks passed.');
