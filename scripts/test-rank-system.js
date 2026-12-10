@@ -149,3 +149,10 @@ for(const [route,grant] of [
 
 assert.ok(server.includes('app.get("/api/rooms/:id/staff",auth,featureAllowed("room_staff_list")'),"room staff listing must enforce the room_staff_list grant");
 assert.ok(server.includes('if(!featureGrantAllowed(actor,"manage_room_staff"))return res.status(403)'),"room staff changes must require the central manage_room_staff grant even for local room owners");
+
+assert.ok(server.includes('if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))'),"legacy /api/me profile edits must enforce account_modifications");
+assert.ok(server.includes('if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))'),"legacy /api/me bio edits must enforce change_bio");
+assert.ok(server.includes('if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))'),"legacy /api/me pronoun edits must enforce profile_pronouns");
+assert.ok(server.includes('if(req.body.banner!==undefined&&!featureGrantAllowed(u,"profile_backgrounds"))'),"legacy /api/me banner edits must enforce profile_backgrounds");
+assert.ok(server.includes('if(req.body.theme!==undefined&&!featureGrantAllowed(u,"account_settings"))'),"legacy /api/me theme edits must enforce account_settings");
+assert.ok(server.includes('if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))'),"legacy /api/me color edits must enforce profile_colors");
