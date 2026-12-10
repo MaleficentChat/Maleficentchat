@@ -552,18 +552,19 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       manage_name_stickers:'Accounts & profiles',
       manage_username_studio:'Accounts & profiles'
     };
-    const ranks=d.ranks||['MEMBER','VIP','PREMIUM','MOD','ADMIN','SUPER_ADMIN','ELITE','COOWNER','OWNER'];
+    const ranks=d.ranks||['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const rankLabels={MEMBER:'User',VIP:'VIP',VERIFIED:'Verified',PREMIUM:'Premium',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'};
     const keys=Object.keys(d.features||{}), categories={};
     keys.forEach(key=>{const category=categoryFor[key]||'Other site features';if(!categories[category])categories[category]=[];categories[category].push(key);});
     function renderRow(key){
       const allowed=d.grants?.[key]||[];
+      const selectedRank=ranks.find(rank=>allowed.includes(rank))||'OFF';
       const name=labels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
-      const description=descriptions[key]||'Select exactly which ranks can use this feature.';
-      return '<div class="feature-grant-row" data-feature-row="'+esc(key)+'" data-feature-search="'+esc((name+' '+key+' '+description).toLowerCase())+'"><div><b>'+esc(name)+'</b><small>'+esc(description)+'</small></div><div class="feature-grant-rank-checks">'+ranks.map(rank=>'<label><input type="checkbox" data-grant-rank="'+esc(key)+'" value="'+rank+'" '+(allowed.includes(rank)?'checked':'')+'> '+esc(rankLabels[rank]||rank)+'</label>').join('')+'</div></div>';
+      const description=descriptions[key]||'';
+      return '<div class="feature-grant-row" data-feature-row="'+esc(key)+'" data-feature-search="'+esc((name+' '+key+' '+description).toLowerCase())+'"><b class="feature-grant-name">'+esc(name)+'</b><select class="feature-grant-rank-select" data-grant-rank="'+esc(key)+'" aria-label="Minimum rank for '+esc(name)+'"><option value="OFF" '+(selectedRank==='OFF'?'selected':'')+'>Disabled</option>'+ranks.map(rank=>'<option value="'+esc(rank)+'" '+(selectedRank===rank?'selected':'')+'>'+esc(rankLabels[rank]||rank)+'</option>').join('')+'</select></div>';
     }
     const grouped=Object.entries(categories).map(([name,items])=>'<details class="grant-category" '+(name==='Chat & media'?'open':'')+'><summary>'+esc(name)+' <span class="muted">('+items.length+')</span></summary>'+items.map(renderRow).join('')+'</details>').join('');
-    modal('<div class="feature-grant-modal feature-grant-simple"><h2>🧩 Feature Access</h2><p class="muted">Choose exactly which ranks can use each feature. Every rank, including Developer, follows these selections.</p><label class="feature-grant-search-label">🔎 Find a feature<input id="featureGrantSearch" type="search" placeholder="Search messages, rooms, gold, reports…"></label><div class="feature-grant-summary">'+keys.length+' feature controls · Changes are saved together</div><div id="featureGrantCategories">'+(grouped||'<p class="muted">No feature controls are available.</p>')+'</div><div class="toolbar feature-grant-footer"><button class="primary" id="saveAllFeatureGrants">Save all changes</button><button class="mini" id="closeFeatureGrants">Close</button></div><p class="muted feature-grant-note">These rank selections are the sole authority for feature access across all accounts.</p></div>');
+    modal('<div class="feature-grant-modal feature-grant-simple"><h2>🧩 Feature Access</h2><p class="muted">Choose the minimum rank required for each feature. All higher ranks automatically receive access.</p><label class="feature-grant-search-label">🔎 Find a feature<input id="featureGrantSearch" type="search" placeholder="Search messages, rooms, gold, reports…"></label><div class="feature-grant-summary">'+keys.length+' feature controls · Changes are saved together</div><div id="featureGrantCategories">'+(grouped||'<p class="muted">No feature controls are available.</p>')+'</div><div class="toolbar feature-grant-footer"><button class="primary" id="saveAllFeatureGrants">Save all changes</button><button class="mini" id="closeFeatureGrants">Close</button></div><p class="muted feature-grant-note">The selected minimum rank controls access across all accounts.</p></div>');
     const search=mcGetById('featureGrantSearch');
     search?.addEventListener('input',()=>{
       const query=search.value.trim().toLowerCase();
@@ -574,7 +575,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     mcGetById('saveAllFeatureGrants')?.addEventListener('click',async event=>{
       const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
       try{
-        const grants={};keys.forEach(key=>{grants[key]=[...document.querySelectorAll('[data-grant-rank="'+key+'"]:checked')].map(input=>input.value);});
+        const grants={};keys.forEach(key=>{grants[key]=mcGetById('[data-grant-rank="'+key+'"]')?.value||'OFF';});
         const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
         state.featureGrants=saved?.grants||grants;
         applyFeatureVisibility();
