@@ -6457,6 +6457,7 @@ app.get('/api/name-stickers',auth,featureAllowed('animated_name_stickers'),async
   res.json({catalog:NAME_STICKER_CATALOG.map(id=>({id})),owned:ownedQ.rows.map(x=>x.sticker_id),equipped:q.rows[0]?.equipped_name_sticker||'',diamonds:Number(u.diamonds||0)});
 });
 app.post('/api/name-stickers/buy',auth,featureAllowed('animated_name_stickers'),async(req,res)=>{
+  if(!featureGrantAllowed(current(req),'gold_purchase'))return res.status(403).json({error:'Purchasing name stickers has not been granted to your rank.'});
   const actor=current(req),stickerId=String(req.body?.stickerId||'');
   if(!isValidNameSticker(stickerId))return res.status(400).json({error:'Invalid sticker.'});
   const cost=10,client=await pool.connect();let balance;
