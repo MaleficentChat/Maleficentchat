@@ -2,12 +2,14 @@ name: Rank system rebuild checks
 on:
   push:
     branches:
+      - audit-fixes-render-host-and-checks
       - rank-system-rebuild-2026
       - emerald-developer-rank-fix-2026-11-29
       - production-rollback-stable
   pull_request:
     branches:
       - main
+      - production-rollback-stable
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -17,4 +19,5 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
