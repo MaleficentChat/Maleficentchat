@@ -8413,6 +8413,8 @@ app.get('/api/friends/:id/nickname',auth,(req,res)=>{
   const u=current(req);
   if(!featureGrantAllowed(u,"manage_friends"))return res.status(403).json({error:"Friend management has not been granted to your rank."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:'User not found'});
+  const friendship=db.friends.find(x=>x.status==='ACCEPTED'&&((x.a===u.id&&x.b===v.id)||(x.a===v.id&&x.b===u.id)));
+  if(!friendship)return res.status(403).json({error:'You must be friends to view personalized nicknames.'});
   u.nicknames ||= {}; v.nicknames ||= {}; res.json({nickname:u.nicknames[v.id]||'',nicknameFromOther:v.nicknames[u.id]||''});
 });
 app.put('/api/friends/:id/nickname',auth,(req,res)=>{
