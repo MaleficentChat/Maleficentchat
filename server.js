@@ -6349,7 +6349,7 @@ app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),asyn
  finally{client.release();}
 });
 
-app.get('/api/economy/catalog',auth,async(req,res)=>{
+app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue'),async(req,res)=>{
   const u=current(req), userId=Number(u.id);
   const [items,inventory,ledger]=await Promise.all([
     pool.query(`SELECT id,name,description,category,icon,price FROM cosmetic_items WHERE enabled=true ORDER BY category,price,name`),
@@ -6361,7 +6361,7 @@ app.get('/api/economy/catalog',auth,async(req,res)=>{
   ]);
   res.json({gold:Number(u.gold||0),items:items.rows,inventory:inventory.rows,transactions:ledger.rows});
 });
-app.post('/api/economy/purchase',auth,async(req,res)=>{
+app.post('/api/economy/purchase',auth,featureAllowed('gold_purchase'),async(req,res)=>{
   const u=current(req), userId=Number(u.id), itemId=String(req.body.itemId||'').trim().slice(0,80);
   const client=await pool.connect();
   try{
@@ -6384,7 +6384,7 @@ app.post('/api/economy/purchase',auth,async(req,res)=>{
   }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Gold cosmetic purchase failed:',err);res.status(500).json({error:'Could not complete the purchase. Your Gold was not charged.'});}
   finally{client.release();}
 });
-app.post('/api/economy/equip',auth,async(req,res)=>{
+app.post('/api/economy/equip',auth,featureAllowed('gold_equip'),async(req,res)=>{
   const u=current(req), userId=Number(u.id), itemId=String(req.body.itemId||'').trim().slice(0,80);
   const client=await pool.connect();
   try{
@@ -6402,7 +6402,7 @@ app.post('/api/economy/equip',auth,async(req,res)=>{
   }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Cosmetic equip failed:',err);res.status(500).json({error:'Could not equip this cosmetic.'});}
   finally{client.release();}
 });
-app.get('/api/economy/history',auth,async(req,res)=>{
+app.get('/api/economy/history',auth,featureAllowed('gold_transaction_history'),async(req,res)=>{
   const q=await pool.query(`SELECT id,entry_type AS type,amount,balance_after AS "balanceAfter",item_id AS "itemId",description,created_at AS time
     FROM gold_ledger WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100`,[Number(current(req).id)]);
   res.json({transactions:q.rows});
