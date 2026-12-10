@@ -391,7 +391,7 @@ assert.equal(slowModeContext.reserveRoomSlowMode({id: "1"}, slowRoom).ok, true,
   "a failed database insert must release its slow-mode reservation");
 
 const createRoomStart=server.indexOf("async function createRoomHandler(req,res){");
-const createRoomEnd=server.indexOf('app.post("/api/rooms",auth,createRoomHandler)',createRoomStart);
+const createRoomEnd=server.indexOf('app.post("/api/rooms",auth,upload.single("roomPicture"),createRoomHandler)',createRoomStart);
 assert.ok(createRoomStart>=0&&createRoomEnd>createRoomStart,"server room creation handler must exist");
 assert.match(server.slice(createRoomStart,createRoomEnd),/Slow mode must be between 0 and 3600 seconds/,"room creation must validate slow-mode settings on the server");
 assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), server.indexOf("async function getStoredRoomMessage")),
