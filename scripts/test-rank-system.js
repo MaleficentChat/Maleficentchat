@@ -57,8 +57,8 @@ assert.match(access,/canonicalRankGrantList\(configured\)\.includes\(rankName\)/
 assert.doesNotMatch(access,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"feature access must not have account overrides or built-in rank bypasses");
 assert.match(server,/app\.post\(['"]\/api\/games\/quick['"],auth,featureAllowed\(['"]games_access['"]\)/,"quick games API must enforce the games_access rank grant");
 assert.match(server,/app\.get\(['"]\/api\/youtube\/search['"],auth,featureAllowed\(['"]use_youtube['"]\)/,"YouTube search API must enforce the use_youtube rank grant");
-assert.match(server,/if\(!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"room join policy must enforce the join grant for every rank");
-assert.match(server,/if\(!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant for every rank");
+assert.match(server,/if\(rankSystem\.normalize\(user\.rank\)!=="DEVELOPER"&&!featureGrantAllowed\(user,"join_rooms"\)\)return false/,"only the explicitly permitted Developer room-join bypass may skip the join grant");
+assert.match(server,/if\(rankSystem\.normalize\(u\.rank\)!=="DEVELOPER"&&!featureGrantAllowed\(u,"join_rooms"\)\)/,"room join endpoint must enforce the join grant except for the narrow Developer bypass");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+commandKey\)/,"command execution must use central command grants");
 assert.match(server,/featureGrantAllowed\(u,"command_"\+key\)/,"command guide visibility must use central command grants");
 for(const [route,grant] of [
