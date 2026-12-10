@@ -595,11 +595,15 @@ function ensureFeatureGrants(){
   db.settings.command_management ||= {};
   for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
 }
+function canManageFeatureGranting(user){
+  return !!user&&(rankSystem.normalize(user.rank)==="DEVELOPER"||featureGrantAllowed(user,"manage_feature_granting"));
+}
 function featureAllowed(key){
   return (req,res,next)=>{
     const u=current(req);
     if(!u) return res.status(401).json({error:"Login required"});
-    if(!featureGrantAllowed(u,key)) return res.status(403).json({error:"This feature has not been granted to your rank."});
+    const allowed=key==="manage_feature_granting"?canManageFeatureGranting(u):featureGrantAllowed(u,key);
+    if(!allowed) return res.status(403).json({error:"This feature has not been granted to your rank."});
     next();
   };
 }
@@ -6786,7 +6790,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
   }
-  if(b.featureGrants&&!featureGrantAllowed(current(req),'manage_feature_granting'))return res.status(403).json({error:'Feature-grant management has not been granted to your rank.'});
+  if(b.featureGrants&&!canManageFeatureGranting(current(req)))return res.status(403).json({error:'Feature-grant management has not been granted to your rank.'});
   if(b.featureGrants) {
     ensureFeatureGrants();
     const stagedFeatureGrants={...db.settings.feature_grants};
