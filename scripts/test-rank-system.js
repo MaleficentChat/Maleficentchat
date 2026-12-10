@@ -159,3 +159,5 @@ assert.ok(server.includes('if(req.body.profileColor!==undefined&&!featureGrantAl
 
 assert.ok(server.includes("app.get('/api/settings',auth,featureAllowed('account_settings')"),"account settings reads must enforce the account_settings grant");
 assert.ok(server.includes("app.put('/api/settings',auth,featureAllowed('account_settings')"),"account settings writes must enforce the account_settings grant");
+
+assert.ok(server.includes("app.get('/api/shop',auth,featureAllowed('vip_access')"),"rank shop catalogue must enforce the central vip_access grant");
