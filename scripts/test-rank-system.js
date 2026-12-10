@@ -129,3 +129,13 @@ assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankO
 assert.match(server,/values\.includes\("VIP"\)&&!values\.includes\("VERIFIED"\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 console.log("Rank-system tests passed.");
+
+assert.ok(server.includes("app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects')"),"chat-effect activation must enforce the message_effects rank grant");
+assert.ok(server.includes('"mc_moments"'),"MC Moments must be configurable in the central feature-grant catalog");
+for(const route of [
+  "app.get('/api/moments',auth,featureAllowed('mc_moments')",
+  "app.post('/api/moments',auth,featureAllowed('mc_moments')",
+  "app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments')",
+  "app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments')",
+  "app.delete('/api/moments/:id',auth,featureAllowed('mc_moments')"
+])assert.ok(server.includes(route),route+" must enforce the central mc_moments rank grant");
