@@ -4807,8 +4807,8 @@ async function auroraRoomAIReply(user, room, promptText){
   auroraRoomCooldowns.set(userKey,now);
   try{
     const answer=await auroraGenerateRoomReply(user,room,promptText);
-    const gifMarker=answer.match(/\\[\\[GIF:([^\\]]{1,60})\\]\\]/i);
-    const replyText=answer.replace(/\\s*\\[\\[GIF:[^\\]]{1,60}\\]\\]/ig,"").trim();
+    const gifMarker=answer.match(/\[\[GIF:([^\]]{1,60})\]\]/i);
+    const replyText=answer.replace(/\s*\[\[GIF:[^\]]{1,60}\]\]/ig,"").trim();
     const selectedGif=gifMarker?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
     const auroraProfile=db.settings?.aurora_profile||{};const bot={id:id(),system:false,isBot:true,userId:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",bot:"Aurora",avatar:auroraProfile.avatar||"",text:replyText,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false,...(selectedGif?{gifUrl:selectedGif.url}: {})};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
