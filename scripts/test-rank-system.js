@@ -146,3 +146,6 @@ for(const [route,grant] of [
  ["app.post('/api/economy/equip',auth,featureAllowed('gold_equip')","gold_equip"],
  ["app.get('/api/economy/history',auth,featureAllowed('gold_transaction_history')","gold_transaction_history"]
 ])assert.ok(server.includes(route),route+" must enforce the "+grant+" rank grant");
+
+assert.ok(server.includes('app.get("/api/rooms/:id/staff",auth,featureAllowed("room_staff_list")'),"room staff listing must enforce the room_staff_list grant");
+assert.ok(server.includes('if(!featureGrantAllowed(actor,"manage_room_staff"))return res.status(403)'),"room staff changes must require the central manage_room_staff grant even for local room owners");
