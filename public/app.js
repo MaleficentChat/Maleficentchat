@@ -2885,7 +2885,7 @@ function canFeature(key){
     delete_message:roomRole==="ROOM_OWNER"&&hasRoomRankGrant("room_delete_messages")
   };
   if(roomOwnedFeature[key])return true;
-  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",moderate_users:"moderate_users"};
+  const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",staff_dashboard_access:"view_staff_dashboard",moderate_users:"moderate_users"};
   const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(currentRank);
