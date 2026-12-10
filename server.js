@@ -6916,6 +6916,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
   if(target.id===actor.id) return res.status(400).json({error:'Use your own account settings for your account.'});
   if(!canAccessStaffTarget(actor,target)) return res.status(403).json({error:'You cannot manage your own account or the protected Developer/owner account.'});
   if(req.body.username!==undefined){
+    if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Changing another account’s username has not been granted to your rank.'});
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
     if(db.users.some(x=>x.id!==target.id && x.username.toLowerCase()===nu.toLowerCase())) return res.status(409).json({error:'Username already exists.'});
