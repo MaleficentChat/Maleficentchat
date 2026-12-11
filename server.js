@@ -2649,7 +2649,7 @@ app.get(
     const viewer=current(req);
     const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&canAccessStaffTarget(viewer,target);
     let arr=db.users
-      .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
+      .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id)||viewerCanSeeInvisible(u))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
           u.username
             .toLowerCase()
@@ -8995,7 +8995,8 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
   const v=findUser(req.params.id);
-  if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
+  const staffCanInspectHidden=!!v&&staff(u.rank)&&canAccessStaffTarget(u,v);
+  if(!v || (v.hideMode && String(v.id)!==String(u.id) && !staffCanInspectHidden)) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
