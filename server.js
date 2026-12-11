@@ -557,27 +557,7 @@ function ensureFeatureGrants(){
     pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
   }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    // Tighten only legacy, untouched all-rank defaults. Custom grant lists are retained.
-    const tightenedDefaults={
-      private_messages:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,
-      edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
-      delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
-      staff_application_submit:RANK_TIERS.vip,profile_frames:RANK_TIERS.premium
-    };
-    for(const [key,ranks] of Object.entries(tightenedDefaults)){
-      const current=db.settings.feature_grants[key];
-      if(Array.isArray(current)){
-        const normalized=canonicalRankGrantList(current);
-        if(normalized.length===GRANT_RANKS.length&&GRANT_RANKS.every(rank=>normalized.includes(rank))){
-          db.settings.feature_grants[key]=[...ranks];
-        }
-      }
-    }
-    // Guardian is a first-class staff rank and inherits the existing Mod+ dashboard grant.
-    const dashboardRanks=db.settings.feature_grants.staff_dashboard_access;
-    if(Array.isArray(dashboardRanks)&&dashboardRanks.includes("MOD")&&!dashboardRanks.includes("GUARDIAN")){
-      dashboardRanks.push("GUARDIAN");
-    }
+    // Feature grants are owner-configured policy. Never rewrite saved rank lists during migration.
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     db.settings.command_management ||= {};
     for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
@@ -2649,7 +2629,7 @@ app.get(
     const viewer=current(req);
     const viewerCanSeeInvisible=(target)=>!!viewer&&staff(viewer.rank)&&canAccessStaffTarget(viewer,target);
     let arr=db.users
-      .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
+      .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id)||viewerCanSeeInvisible(u))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
           u.username
             .toLowerCase()
@@ -6336,7 +6316,7 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
+  if(!hasRank(u,"MOD")&&rankSystem.normalize(u?.rank)!=="DEVELOPER")return res.status(403).json({error:"Staff only"});
   try{
     const [stored,messageCountResult]=await Promise.all([
       pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"),
@@ -8995,7 +8975,8 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
   const v=findUser(req.params.id);
-  if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
+  const staffCanInspectHidden=!!v&&staff(u.rank)&&canAccessStaffTarget(u,v);
+  if(!v || (v.hideMode && String(v.id)!==String(u.id) && !staffCanInspectHidden)) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
