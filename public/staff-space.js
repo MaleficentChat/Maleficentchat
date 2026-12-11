@@ -25,7 +25,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     // Resolve this before the staff dashboard template references it below.
     const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
-    const canViewDashboardOverview=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||hasFeatureGrant('view_staff_dashboard');
+    const canViewDashboardOverview=hasFeatureGrant('view_staff_dashboard');
     const canHardRefreshSite=hasFeatureGrant('manage_site_refresh');
 
 
