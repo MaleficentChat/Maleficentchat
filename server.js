@@ -5390,7 +5390,7 @@ app.get("/api/users/:id/action-history",auth,(req,res)=>{
 
 app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
   const actor=current(req);
-  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"delete_user_history")) return res.status(403).json({error:"Deleting user history has not been granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
@@ -5404,7 +5404,7 @@ app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
 
 app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   const actor=current(req);
-  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"delete_user_history")) return res.status(403).json({error:"Deleting user history has not been granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
