@@ -6085,10 +6085,12 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
   // The permanent Developer account must never be locked out of its own Developer Space by a missing or misconfigured dashboard grant.
   const fullDashboard=rankSystem.normalize(u?.rank)==="DEVELOPER"||featureGrantAllowed(u,"view_staff_dashboard");
-  const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
-  if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
-  req.reportManagementOnly=reportsOnly;
+  const canOpenStaffSpace=rankSystem.isStaff(u?.rank)||fullDashboard||featureGrantAllowed(u,"manage_reports");
+  if(!canOpenStaffSpace)return res.status(403).json({error:"Staff Space is available to staff accounts."});
+  req.canViewDashboardOverview=fullDashboard;
   req.canManageReports=featureGrantAllowed(u,"manage_reports");
+  req.canViewUserHistory=featureGrantAllowed(u,"view_user_history");
+  req.canViewActiveModeration=["manage_mutes","manage_kicks","manage_bans","moderation_actions"].some(key=>featureGrantAllowed(u,key));
   next();
 },async(req,res)=>{
 
@@ -6106,7 +6108,8 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports:req.canManageReports?reports:[],history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}});
+      const activeActions=req.canViewActiveModeration?db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})):[];
+      res.json({reports:req.canManageReports?reports:[],history:req.canViewUserHistory?db.moderationHistory.slice(-500).reverse():[],activeActions,stats:req.canViewDashboardOverview?{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}:null});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
