@@ -2289,7 +2289,7 @@ function organizeOwnerSpace(){
   }
   const layout=document.createElement("div");
   layout.className="owner-space-master-layout";
-  layout.setAttribute("aria-hidden","true");
+  // Keep the live management tools available to assistive technology.
 
   const categoryDefs=[
     ["config","⚙️ Site Configuration",/site settings|developer controls|site refresh|hard refresh|database information|gold|diamonds|xp|daily rewards|gif costs|mute settings|feature grant|mode management|economy|configuration/],
@@ -2366,7 +2366,8 @@ function organizeOwnerSpace(){
 
 async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
-  if(state.view==="management"&&!canFeature("view_staff_dashboard")){state.view="rooms";toast("Staff dashboard access is not available for your rank.");return renderView();}
+  // The authenticated /api/staff/dashboard endpoint is the authority for this view.
+  // Do not reject from a possibly stale client-side grant snapshot before the server can decide.
   if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
@@ -5576,7 +5577,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=profile-tabs-delegation-fix-20261211-3";
+      script.src="/profile-view.js?v=profile-tabs-capture-20261211-1";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
@@ -7685,7 +7686,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=active-moderation-init-fix-20261211-2";
+      script.src="/staff-space.js?v=developer-space-load-errors-20261211-1";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
