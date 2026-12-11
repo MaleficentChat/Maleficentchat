@@ -305,7 +305,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         </details>
       </div>
 
-      <div class="card owner-user-controls-card">
+      <div class="card owner-user-controls-card" ${canManageOwnerSpace?"":"hidden"}>
         <h3 ${canManageOwnerSpace?"":"hidden"}>👥 User controls</h3>
         <details class="filter-words-details owner-user-controls-dropdown" ${canManageOwnerSpace?"":"hidden"}>
           <summary>Manage accounts</summary>
