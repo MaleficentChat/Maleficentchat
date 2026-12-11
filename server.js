@@ -1808,6 +1808,7 @@ app.post(
     const emailTaken=await pool.query(`SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1`,[normalizedEmail]);
     if(emailTaken.rows.length) return res.status(409).json({error:"Email is already registered."});
 
+    if(String(username).trim().toLowerCase()==="aurora")return res.status(409).json({error:"That username is reserved for the official Aurora AI companion."});
     if(findUser(username)){
       return res.status(409).json({
         error:"Username already exists."
@@ -2474,9 +2475,10 @@ app.get(
     ).toLowerCase();
 
     const viewer=current(req);
-    const viewerCanSeeInvisible=(target)=>!!viewer&&featureGrantAllowed(viewer,"view_invisible_users")&&canAccessStaffTarget(viewer,target);
+    const viewerCanManageHidden=(target)=>!!viewer&&featureGrantAllowed(viewer,"manage_staff_accounts")&&canAccessStaffTarget(viewer,target);
+    const viewerCanSeeInvisible=(target)=>!!viewer&&(featureGrantAllowed(viewer,"view_invisible_users")||featureGrantAllowed(viewer,"manage_staff_accounts"))&&canAccessStaffTarget(viewer,target);
     let arr=db.users
-      .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
+       .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id)||viewerCanManageHidden(u))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
           !q||
           u.username
             .toLowerCase()
@@ -7053,6 +7055,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
     if(!featureGrantAllowed(actor,'account_modifications'))return res.status(403).json({error:'Changing another account’s username has not been granted to your rank.'});
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Invalid username.'});
+    if(nu.toLowerCase()==="aurora"&&String(target.username||"").toLowerCase()!=="aurora")return res.status(409).json({error:"That username is reserved for the official Aurora AI companion."});
     if(db.users.some(x=>x.id!==target.id && x.username.toLowerCase()===nu.toLowerCase())) return res.status(409).json({error:'Username already exists.'});
     if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username===DEFAULT_OWNER) return res.status(403).json({error:'Developer account is protected.'});
     const previousUsername=target.username;
@@ -8144,6 +8147,7 @@ app.put('/api/profile',auth,(req,res)=>{
     const nu=String(req.body.username).trim();
     if(!/^[A-Za-z0-9_]{3,24}$/.test(nu)) return res.status(400).json({error:'Username must be 3–24 letters, numbers or underscores.'});
     const taken=db.users.some(x=>x.id!==u.id && x.username.toLowerCase()===nu.toLowerCase());
+    if(nu.toLowerCase()==="aurora"&&String(u.username||"").toLowerCase()!=="aurora")return res.status(409).json({error:"That username is reserved for the official Aurora AI companion."});
     if(taken) return res.status(409).json({error:'Username already exists.'});
     if(u.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER) return res.status(403).json({error:'The permanent owner username cannot be changed.'});
     u.username=nu;
@@ -8452,7 +8456,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
   const v=findUser(req.params.id);
-  if(!v || (v.hideMode && String(v.id)!==String(u.id))) return res.status(404).json({error:"User not found"});
+  if(!v || (v.hideMode && String(v.id)!==String(u.id) && !(featureGrantAllowed(u,"manage_staff_accounts")&&canAccessStaffTarget(u,v)))) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
