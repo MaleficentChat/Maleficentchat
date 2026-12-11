@@ -6827,12 +6827,12 @@ app.get(
   "/api/owner/overview",
   auth,
   (req,res)=>{
-    const u=current(req),canManageOwnerSpace=featureGrantAllowed(u,"manage_owner_space"),canManageSettings=featureGrantAllowed(u,"manage_settings");
-    if(!canManageOwnerSpace&&!canManageSettings)return res.status(403).json({error:"Owner tools or site settings have not been granted to your rank."});
+    const u=current(req),canManageOwnerSpace=featureGrantAllowed(u,"manage_owner_space"),canManageSettings=featureGrantAllowed(u,"manage_settings"),canInspectPrivateMessages=featureGrantAllowed(u,"inspect_private_messages");
+    if(!canManageOwnerSpace&&!canManageSettings&&!canInspectPrivateMessages)return res.status(403).json({error:"Owner tools, site settings or private-message inspection have not been granted to your rank."});
     res.json({
       rooms:canManageOwnerSpace?db.rooms.map(r=>({...r,passwordHash:undefined})):[],
       settings:canManageSettings?db.settings:{},
-      privateMessages:canManageOwnerSpace&&featureGrantAllowed(u,"inspect_private_messages")?db.privateMessages:[],
+      privateMessages:canInspectPrivateMessages?db.privateMessages:[],
       goldTransactions:canManageOwnerSpace?db.goldTransactions:[]
     });
   }
