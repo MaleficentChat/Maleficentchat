@@ -6085,7 +6085,8 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
   // The permanent Developer account must never be locked out of its own Developer Space by a missing or misconfigured dashboard grant.
   const fullDashboard=rankSystem.normalize(u?.rank)==="DEVELOPER"||featureGrantAllowed(u,"view_staff_dashboard");
-  const canOpenStaffSpace=rankSystem.isStaff(u?.rank)||fullDashboard||featureGrantAllowed(u,"manage_reports");
+  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions"];
+  const canOpenStaffSpace=rankSystem.isStaff(u?.rank)||staffSpaceFeatureKeys.some(key=>featureGrantAllowed(u,key));
   if(!canOpenStaffSpace)return res.status(403).json({error:"Staff Space is available to staff accounts."});
   req.canViewDashboardOverview=fullDashboard;
   req.canManageReports=featureGrantAllowed(u,"manage_reports");
