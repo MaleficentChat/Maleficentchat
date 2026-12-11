@@ -131,7 +131,7 @@ assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
 assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 assert.equal((server.match(/if\\(requestedEffectId&&!featureGrantAllowed\\(u,"message_effects"\\)\\)return res\\.status\\(403\\)/g)||[]).length,0,"an unavailable optional message effect must never block a plain message send");
-assert.equal((server.match(/if\\(requestedEffectId&&!featureGrantAllowed\\(u,"message_effects"\\)\\)requestedEffectId="";/g)||[]).length,3,"unavailable optional message effects must be stripped on room and private-message sends");
+assert.equal((server.match(/if\\(requestedEffectId&&!featureGrantAllowed\\(u,"message_effects"\\)\\)requestedEffectId="";/g)||[]).length,6,"unavailable optional message effects must be stripped on every message send route");
 
 console.log("Rank-system tests passed.");
 
