@@ -557,27 +557,7 @@ function ensureFeatureGrants(){
     pool.query(`INSERT INTO settings(key,value) VALUES('rank_catalog_migration_version',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(2)]).catch(e=>console.error("Emerald migration marker failed:",e));
   }
   if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    // Tighten only legacy, untouched all-rank defaults. Custom grant lists are retained.
-    const tightenedDefaults={
-      private_messages:RANK_TIERS.vip,emojis_stickers:RANK_TIERS.vip,chat_file_upload:RANK_TIERS.vip,
-      edit_message:RANK_TIERS.emerald,reply_messages:RANK_TIERS.vip,quote_messages:RANK_TIERS.vip,
-      delete_own_messages:RANK_TIERS.premium,use_youtube:RANK_TIERS.vip,wall_read:RANK_TIERS.vip,
-      staff_application_submit:RANK_TIERS.vip,profile_frames:RANK_TIERS.premium
-    };
-    for(const [key,ranks] of Object.entries(tightenedDefaults)){
-      const current=db.settings.feature_grants[key];
-      if(Array.isArray(current)){
-        const normalized=canonicalRankGrantList(current);
-        if(normalized.length===GRANT_RANKS.length&&GRANT_RANKS.every(rank=>normalized.includes(rank))){
-          db.settings.feature_grants[key]=[...ranks];
-        }
-      }
-    }
-    // Guardian is a first-class staff rank and inherits the existing Mod+ dashboard grant.
-    const dashboardRanks=db.settings.feature_grants.staff_dashboard_access;
-    if(Array.isArray(dashboardRanks)&&dashboardRanks.includes("MOD")&&!dashboardRanks.includes("GUARDIAN")){
-      dashboardRanks.push("GUARDIAN");
-    }
+    // Feature grants are owner-configured policy. Never rewrite saved rank lists during migration.
     db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
     db.settings.command_management ||= {};
     for(const [key,ranks] of Object.entries(REQUESTED_COMMAND_RANKS)){
