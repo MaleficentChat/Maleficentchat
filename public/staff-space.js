@@ -25,6 +25,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     // Resolve this before the staff dashboard template references it below.
     const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
+    const canViewDashboardOverview=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||hasFeatureGrant('view_staff_dashboard');
     const canHardRefreshSite=hasFeatureGrant('manage_site_refresh');
 
 
@@ -52,7 +53,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
         </div>
       </details>` : ''}
       <div class="grid2">
-        <div class="card developer-statistics-card"><h3 hidden>Statistics</h3><p>Users: ${data.stats.users}<br>Online: ${data.stats.online}<br>Messages: ${data.stats.messages}<br>Open reports: ${data.stats.reportsOpen}</p></div>
+        ${canViewDashboardOverview?`<div class="card developer-statistics-card"><h3 hidden>Statistics</h3><p>Users: ${data.stats?.users??0}<br>Online: ${data.stats?.online??0}<br>Messages: ${data.stats?.messages??0}<br>Open reports: ${data.stats?.reportsOpen??0}</p></div>`:""}
         ${canManageGuidesAndFilters ? `<div class="card filtered-words-card"><div class="filtered-words-head"><h3>Filtered Words</h3><button class="mini" onclick="addFilterWord()">＋ Add Word</button></div><details class="filter-words-details"><summary>Filter Words (${(filterWords.words||[]).length})</summary><div class="filter-word-list">${(filterWords.words||[]).map(w=>`<div class="filter-word-row"><span class="muted">${/^p\s*:/i.test(w)?'Restricted Media':(/^r\s*:/i.test(w)?'Auto Report':(/^u\s*:/i.test(w)?'Restricted Username':'Filter'))}</span> <code>${esc(w)}</code><button class="mini danger" onclick="deleteFilterWord(decodeURIComponent('${encodeURIComponent(w)}'))">×</button></div>`).join('')||'<span class="muted">No filter words configured.</span>'}</div></details></div>` : ''}
       ${canUseAdminPanel ? `<details class="staff-compact-dropdown admin-activity-logs" id="adminActivityLogsDropdown">
         <summary>📋 Admin Logs</summary>
