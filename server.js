@@ -8592,6 +8592,7 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
  let requestedEffectId=String(req.body.effectId||"").trim();
  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
@@ -8609,6 +8610,7 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   let requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
@@ -8641,6 +8643,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
   let requestedEffectId=String(req.body.effectId||"").trim();
   if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
