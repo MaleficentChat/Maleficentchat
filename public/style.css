@@ -11846,10 +11846,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .rank-check-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 .rank-check-grid label{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;text-align:left!important}
 .rank-check-grid input[type=checkbox]{width:auto!important;min-width:0!important;margin:0!important}
-.owner-space-master-layout{border-top:0!important}
-.owner-space-category{border-top:0!important;border-bottom:1px solid var(--border,#39536e)!important}
-.owner-space-category-content>*,.owner-space-category-content .card{border-top:0!important;box-shadow:none!important}
-.owner-space-category-content{border-top:0!important}
 .developer-network-security-dropdown>summary{padding:12px!important;border:1px solid var(--border-strong,var(--border))!important;border-radius:12px!important;background:var(--panel-2)!important;font-weight:700!important}
 
 

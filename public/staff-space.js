@@ -8,7 +8,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     staffRoot.setAttribute('aria-busy','true');
     staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff space…</p></section>';
   }
-  if(ownerRoot){ownerRoot.innerHTML='';ownerRoot.classList.add('hidden');}
+  if(ownerRoot)ownerRoot.innerHTML='';
   try {
     const data=await api('/api/staff/dashboard');
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
@@ -265,7 +265,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
   }finally{mcGetById('staff')?.removeAttribute('aria-busy');}
 };
 
-window.loadOwnerSpace = async function loadOwnerSpace() {
+window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
   try {
     // Owner overview and premium requests are independent; don't serialize their latency.
     const [data,premiumRequests] = await Promise.all([
@@ -320,10 +320,10 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
 
     
     
-    // Owner is also a staff space: start all its dropdowns collapsed.
+    // Owner/developer tools are rendered as an additional section of this same Staff Space.
     mcGetById('owner')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
 
-    // Keep these management tools exclusively in Staff Dashboard, never Owner Space.
+    // Avoid duplicate guide/filter sections; these tools are already rendered in the main Staff Space section.
     const ownerRoot=mcGetById("owner");
     ownerRoot?.querySelectorAll("details").forEach(section=>{
       const heading=String(section.querySelector("summary")?.textContent||"").toLowerCase();
@@ -407,8 +407,8 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
     ownerUserSearch?.addEventListener('input',()=>{ownerUserQuery=ownerUserSearch.value.trim();loadOwnerUsers(true);});
     ownerLoadMore?.addEventListener('click',()=>loadOwnerUsers(false));
     loadOwnerUsers(true);
-    if(mcGetById('addBulkFilter')) mcGetById('addBulkFilter').onclick=async()=>{try{await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:mcGetById('bulkFilterWords').value})});mcGetById('bulkFilterWords').value='';toast('Filter entries saved.');await loadOwner();}catch(e){toast(e.message)}};
-    const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await loadOwner();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
+    if(mcGetById('addBulkFilter')) mcGetById('addBulkFilter').onclick=async()=>{try{await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:mcGetById('bulkFilterWords').value})});mcGetById('bulkFilterWords').value='';toast('Filter entries saved.');await window.loadAdditionalStaffTools();}catch(e){toast(e.message)}};
+    const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await window.loadAdditionalStaffTools();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
     if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
 
     const commandKeys=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"],commandLabels={rose:"Rose",bread:"Bread",brain:"Brain",welcome:"Welcome",ship:"Ship",bank:"Bank",convert:"Convert",steal:"Steal",roast:"Roast",aura:"Aura",anonymous:"Anonymous message",abrakadabra:"Abrakadabra",clear:"Clear room"};
@@ -416,14 +416,14 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
     const commandData=commandResult.commands||{},commandHost=mcGetById("ownerCommandManagementRows");
     if(commandHost)commandHost.innerHTML=commandKeys.map(key=>{const item=commandData[key]||{name:key};return '<div class="card" style="margin:8px 0"><b>'+esc(commandLabels[key]||key)+'</b><label>Command name<input data-command-name="'+key+'" maxlength="24" value="'+esc(item.name||key)+'"></label></div>';}).join('');
     mcGetById("saveOwnerCommandManagement")?.addEventListener("click",async()=>{const commands={};commandKeys.forEach(key=>commands[key]={name:mcGetById('[data-command-name="'+key+'"]')?.value||key});const status=mcGetById("ownerCommandManagementStatus");try{await api("/api/owner/settings",{method:"PATCH",body:JSON.stringify({commandManagement:commands})});if(status)status.textContent="Saved.";toast("Command names saved. Configure access in Feature Granting.");}catch(e){if(status)status.textContent=e.message;toast(e.message);}});
-    document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});loadOwner()}catch(e){toast(e.message)}});
-    document.querySelectorAll('[data-grant-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/owner/premium-requests/'+b.dataset.grantPremium+'/grant',{method:'POST'});toast('Premium granted.');loadOwner()}catch(e){toast(e.message)}});
+    document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
+    document.querySelectorAll('[data-grant-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/owner/premium-requests/'+b.dataset.grantPremium+'/grant',{method:'POST'});toast('Premium granted.');window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
 document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/premium/cancel',{method:'POST',body:JSON.stringify({userId:b.dataset.cancelPremium})});b.closest('.hub-row')?.remove();toast('Premium cancelled.');}catch(e){toast(e.message)}});
-    organizeOwnerSpace();
+    
   } catch (error) {
     const root=mcGetById("owner");
     if(root)root.innerHTML='<section class="card" role="alert"><h3>Owner tools could not load</h3><p class="error">'+esc(error.message||"Please try again.")+'</p><button type="button" class="mini primary" id="retryOwnerSpaceLoad">↻ Retry</button></section>';
-    mcGetById("retryOwnerSpaceLoad")?.addEventListener("click",()=>window.loadOwnerSpace());
+    mcGetById("retryOwnerSpaceLoad")?.addEventListener("click",()=>window.loadAdditionalStaffTools());
     toast(error.message||"Could not load Owner tools.");
   }
 };

@@ -1744,29 +1744,7 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewManagement .management-space-topbar h2{font-size:clamp(20px,5vw,25px);letter-spacing:-.025em;margin:0 0 4px;}
 #viewManagement .management-space-topbar p{font-size:12px;margin:0;max-width:45ch;}
 #viewManagement .management-space-back{border-radius:999px!important;padding:8px 12px!important;}
-#viewManagement .owner-space-master-layout{border:1px solid var(--dev-line);border-radius:16px;overflow:hidden;background:var(--dev-surface);}
-#viewManagement details.owner-space-category{padding:0 12px!important;border-bottom:1px solid var(--dev-line)!important;}
-#viewManagement details.owner-space-category:last-child{border-bottom:0!important;}
-#viewManagement details.owner-space-category>summary{padding:15px 3px!important;display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.005em;}
-#viewManagement details.owner-space-category>summary::marker,#viewManagement details.owner-space-category>summary::-webkit-details-marker{display:none;content:"";}
-#viewManagement details.owner-space-category>summary:after{content:"⌄";margin-left:auto;color:var(--dev-accent);font-size:17px;transition:transform .18s ease;}
-#viewManagement details.owner-space-category[open]>summary:after{transform:rotate(180deg);}
-#viewManagement .owner-space-category-content{padding:0 0 8px!important;}
-#viewManagement .owner-space-category-content>*{padding:11px 10px!important;margin:0!important;border:0!important;border-bottom:1px solid rgba(122,170,205,.12)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;}
-#viewManagement .owner-space-category-content>*:last-child{border-bottom:0!important;}
-#viewManagement .owner-space-category-content h3,#viewManagement .owner-space-category-content h4{font-size:14px;margin:0 0 8px;}
-#viewManagement .owner-space-category-content .card,#viewManagement .owner-space-category-content .panel,#viewManagement .owner-space-category-content .staff-card{border-radius:12px!important;border:1px solid var(--dev-line)!important;background:rgba(15,31,51,.58)!important;padding:13px!important;margin:8px 0!important;}
-#viewManagement .owner-space-category-content .toolbar{display:flex;flex-wrap:wrap;gap:7px;}
-#viewManagement .owner-space-category-content button{min-height:36px;border-radius:10px;}
-#viewManagement .owner-space-category-content input:not([type=checkbox]):not([type=radio]),#viewManagement .owner-space-category-content select,#viewManagement .owner-space-category-content textarea{border-radius:10px;max-width:100%;}
-#viewManagement .owner-space-category-content textarea{min-height:90px;}
-#viewManagement .owner-space-category-content table{width:100%;border-collapse:collapse;}
-#viewManagement .owner-space-category-content th,#viewManagement .owner-space-category-content td{padding:8px 6px;border-bottom:1px solid var(--dev-line);text-align:left;}
-#viewManagement .owner-space-category-content details:not(.owner-space-category){border:1px solid var(--dev-line);border-radius:11px;background:rgba(16,34,54,.4);margin:7px 0;overflow:hidden;}
-#viewManagement .owner-space-category-content details:not(.owner-space-category)>summary{padding:11px 12px;cursor:pointer;font-size:13px;font-weight:600;}
-#viewManagement .owner-space-category-content details:not(.owner-space-category)>:not(summary){padding:10px 12px;}
-#viewManagement .owner-space-category-content .owner-statistics-card{display:grid;gap:8px;}
-@media(max-width:600px){#viewManagement .management-space-topbar{align-items:flex-start!important;}#viewManagement .owner-space-category-content>*{padding:9px 6px!important;}#viewManagement .owner-space-category-content .card,#viewManagement .owner-space-category-content .panel{padding:10px!important;}#viewManagement .owner-space-category-content .toolbar button{flex:1 1 auto;}}
+@media(max-width:600px){#viewManagement .management-space-topbar{align-items:flex-start!important;}}
 .shadow-add-picker,.shadow-composer{display:flex;flex-direction:column;gap:14px;}
 .shadow-add-header{display:flex;align-items:center;gap:12px;}
 .shadow-add-header h2{margin:0 0 4px;}
@@ -1777,27 +1755,12 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .shadow-add-choice>span:nth-child(2){display:grid;gap:3px;flex:1;}.shadow-add-choice small{font-size:12px;color:var(--muted,#9bb0c4);}.shadow-add-arrow{font-size:22px;color:#69cde0;}
 .shadow-composer textarea{min-height:110px;resize:vertical;}.shadow-upload-control{display:block;padding:12px;border:1px dashed rgba(104,202,222,.4);border-radius:12px;}.shadow-upload-control input{display:block;margin-top:8px;width:100%;}
 .shadow-composer-actions{display:flex;justify-content:flex-end;gap:8px;}
-
-/* Developer Space: compact navy-and-gold layout */
-.developer-space-topbar-hidden{display:none!important}
-.developer-space-summary{display:flex;flex-direction:column;gap:8px;padding:8px 10px;margin:6px 0 10px;border:1px solid #b99a52;border-radius:12px;background:#101b2c;color:#e8edf5}
-.developer-space-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.developer-space-actions button{flex:1;min-width:120px;background:#17263b!important;color:#e8edf5!important;border:1px solid #b99a52!important;padding:8px 10px!important;border-radius:9px!important}
-.developer-space-stat-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;padding:2px 0 5px;font-size:13px}
-.developer-space-stat-lines>div{padding:2px 0;color:#d8e0ed}
 .developer-storage-compact-card{margin:0!important;padding:8px 0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 .developer-storage-compact-card .grid2,.developer-storage-compact-card #databaseUsageBar,.developer-storage-compact-card #databaseUsageFootnote{display:none!important}
 .developer-storage-compact{display:flex;flex-direction:column;gap:4px}
 .developer-storage-compact>div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
 .developer-storage-hidden{display:none!important}
-.developer-space-summary h3,.developer-space-summary p{margin:0!important}
 .developer-compact-action{padding:4px 0!important;margin:0!important;background:transparent!important;border:0!important}
-.developer-compact-action button,.developer-space-summary button{background:#17263b!important;border-color:#b99a52!important;color:#f0d78e!important}
-.developer-space-summary .danger{color:#ffb4b4!important;border-color:#9b5555!important}
-#viewManagement .owner-space-master-layout{margin-top:0!important}
-#viewManagement .owner-space-category{border-bottom-color:rgba(185,154,82,.35)!important}
-#viewManagement .owner-space-category>summary{color:#e1c16e;padding:9px 4px!important}
-#viewManagement .owner-space-category-content>section,#viewManagement .owner-space-category-content>.card{border:0!important;border-bottom:1px solid rgba(185,154,82,.2)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:7px 0!important;margin:0!important}
 #viewManagement .owner-settings-content{padding-top:4px!important}
 #viewManagement .owner-settings-grid{display:flex!important;flex-direction:column!important;gap:3px!important}
 #viewManagement .owner-settings-grid label{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
@@ -1810,19 +1773,13 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewManagement .developer-network-console h3{color:#e1c16e;margin:8px 0!important}
 #viewManagement .developer-network-console details{border-bottom:1px solid rgba(185,154,82,.2);padding:7px 0}
 #viewManagement .developer-network-console summary{color:#e6d19b;font-weight:600;cursor:pointer}
-#viewManagement .developer-admin-logs-standalone{margin-top:12px;border:1px solid #b99a52!important;border-radius:12px!important;background:#101b2c!important;padding:8px!important}
-#viewManagement .developer-admin-logs-standalone summary{color:#e1c16e;font-weight:700;padding:8px;cursor:pointer}
-#viewManagement .developer-admin-logs-standalone .admin-activity-logs-card{background:#17263b!important;border:0!important}
 #viewManagement .under-construction-admin-card{padding:8px!important}
 #viewManagement .under-construction-admin-card .construction-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #viewManagement .under-construction-admin-card .construction-switch{margin-left:auto}
 #viewManagement .construction-status-pill{padding:3px 8px;border-radius:20px;border:1px solid #b99a52;color:#e1c16e;font-size:12px}
 #viewManagement .construction-message-box,#viewManagement .construction-code-box{margin-top:8px}
 #viewManagement .under-construction-admin-card textarea,#viewManagement .under-construction-admin-card input{margin:3px 0!important}
-@media(max-width:600px){.developer-space-actions{display:grid;grid-template-columns:1fr 1fr}.developer-space-actions button{min-width:0;font-size:12px}.developer-space-stat-lines{grid-template-columns:1fr 1fr}}
-
-#viewManagement .owner-space-category-content input:not([type=checkbox]),#viewManagement .owner-space-category-content select,#viewManagement .owner-space-category-content textarea{background:#17263b!important;color:#e8edf5!important;border-color:#526783!important}
-#viewManagement .owner-space-category-content button{background:#17263b!important;color:#e1c16e!important;border:1px solid #b99a52!important}
+@media(max-width:600px){}
 #viewManagement .under-construction-admin-card .construction-switch-row{flex-direction:row;align-items:center}
 #viewManagement .under-construction-admin-card .construction-status-pill{margin-left:auto;order:1}
 #viewManagement .under-construction-admin-card .construction-switch{order:2}
@@ -1911,79 +1868,4 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 }
 .profile-modal.kp-public-profile .profile-action-drawer-layer .quick-user-row i{
   font-size:18px!important;
-}
-
-
-/* Staff drawer submenu: mirror the main chat's individual .nav controls. */
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content{
-  display:flex!important;flex-direction:column!important;gap:7px!important;padding:4px 0 10px!important;
-}
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content>*{
-  display:block!important;width:100%!important;box-sizing:border-box!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
-  background:transparent!important;color:inherit!important;box-shadow:none!important;
-}
-/* Actual actionable controls are the buttons; never render options as plain text rows. */
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content button,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content a,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content [role=button]{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  gap:9px!important;width:100%!important;min-width:0!important;min-height:42px!important;height:auto!important;
-  box-sizing:border-box!important;margin:0!important;padding:10px 12px!important;
-  border:1px solid rgba(119,166,207,.24)!important;border-radius:10px!important;
-  background:rgba(30,65,99,.58)!important;color:#edf5ff!important;
-  font-size:13px!important;font-weight:650!important;line-height:1.25!important;
-  text-align:left!important;text-decoration:none!important;white-space:normal!important;
-  box-shadow:none!important;cursor:pointer!important;
-}
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content button:hover,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content a:hover,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content [role=button]:hover{
-  background:rgba(47,100,145,.82)!important;border-color:rgba(133,197,224,.55)!important;
-  color:#fff!important;
-}
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content button *,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content a *{
-  color:inherit!important;
-}
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content .primary,
-#viewManagement .owner-space-navigation-drawer .owner-space-category-content .danger{
-  color:#edf5ff!important;
-}
-
-
-/* Correct staff navigation styling: the navigation is the category content itself,
-   not a .owner-space-navigation-drawer wrapper. Style nested actions too. */
-#viewManagement .owner-space-category-content{
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;
-  gap:7px!important;padding:5px 0 10px!important;min-width:0!important;
-}
-#viewManagement .owner-space-category-content>*{
-  box-sizing:border-box!important;max-width:100%!important;min-width:0!important;
-}
-#viewManagement .owner-space-category-content button,
-#viewManagement .owner-space-category-content a,
-#viewManagement .owner-space-category-content [role=button]{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;
-  min-height:42px!important;height:auto!important;box-sizing:border-box!important;
-  margin:0!important;padding:10px 12px!important;
-  border:1px solid rgba(119,166,207,.28)!important;border-radius:10px!important;
-  background:rgba(30,65,99,.72)!important;color:#edf5ff!important;
-  font-size:13px!important;font-weight:650!important;line-height:1.3!important;
-  text-align:left!important;text-decoration:none!important;white-space:normal!important;
-  overflow-wrap:anywhere!important;box-shadow:none!important;cursor:pointer!important;
-}
-#viewManagement .owner-space-category-content button:hover,
-#viewManagement .owner-space-category-content a:hover,
-#viewManagement .owner-space-category-content [role=button]:hover{
-  background:rgba(47,100,145,.88)!important;border-color:rgba(133,197,224,.6)!important;color:#fff!important;
-}
-#viewManagement .owner-space-category-content button *,
-#viewManagement .owner-space-category-content a *{color:inherit!important;}
-#viewManagement .owner-space-category-content .card,
-#viewManagement .owner-space-category-content .panel,
-#viewManagement .owner-space-category-content .staff-card{
-  width:100%!important;max-width:100%!important;min-width:0!important;
-  box-sizing:border-box!important;
 }
