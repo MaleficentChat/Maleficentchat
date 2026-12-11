@@ -1986,7 +1986,7 @@ function updateNav() {
   const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
   const staffSpaceLabels=Object.fromEntries(staffRanks.map(rank=>[rank,"Staff Space"]));
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
-  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions"];
+  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions","manage_settings","inspect_private_messages","premium_granting"];
   const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||staffSpaceFeatureKeys.some(canFeature);
   document.querySelectorAll(".staff-only").forEach(el =>
     el.classList.toggle("hidden", !canOpenStaffSpace)
