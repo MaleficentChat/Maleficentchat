@@ -6,7 +6,8 @@ function profileAccountStateRows(user){
     const parsed=Date.parse(value||'');
     return Number.isFinite(parsed)?parsed:0;
   };
-  const remaining=ms=>{
+  const remaining=(ms,prefix)=>{
+    if(prefix==='account has been kicked'){const totalHours=Math.max(1,Math.ceil(ms/3600000));return totalHours+' hour'+(totalHours===1?'':'s')+' remaining';}
     const total=Math.max(1,Math.ceil(ms/60000)),days=Math.floor(total/1440),hours=Math.floor((total%1440)/60),minutes=total%60,parts=[];
     if(days)parts.push(days+' day'+(days===1?'':'s'));
     if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
@@ -22,7 +23,7 @@ function profileAccountStateRows(user){
   }
   if(deletion>now)rows.push({label:'🗑️ Account',prefix:'account is on deletion',until:deletion});
   return rows.map(item=>{
-    const detail=item.until?remaining(item.until-now):'Permanent';
+    const detail=item.until?remaining(item.until-now,item.prefix):'Permanent';
     return '<div class="profile-info-row mc-profile-account-state" data-state-prefix="'+esc(item.prefix)+'" data-state-until="'+(item.until||'')+'"><b>'+esc(item.label)+'</b><span>'+esc(item.prefix)+' · '+esc(detail)+'</span></div>';
   }).join('');
 }
@@ -163,14 +164,12 @@ function renderUserProfileModalImpl(user,data={}){
           if(!until)return;
           if(until<=current){row.remove();return;}
           const prefix=row.dataset.statePrefix||'Account status';
-          const totalMinutes=Math.max(1,Math.ceil((until-current)/60000));
-          const days=Math.floor(totalMinutes/1440),hours=Math.floor((totalMinutes%1440)/60),minutes=totalMinutes%60;
-          const parts=[];
-          if(days)parts.push(days+' day'+(days===1?'':'s'));
-          if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
-          if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));
+          const remainingMs=until-current;
+          let detail='';
+          if(prefix==='account has been kicked'){const hours=Math.max(1,Math.ceil(remainingMs/3600000));detail=hours+' hour'+(hours===1?'':'s')+' remaining';}
+          else{const totalMinutes=Math.max(1,Math.ceil(remainingMs/60000)),days=Math.floor(totalMinutes/1440),hours=Math.floor((totalMinutes%1440)/60),minutes=totalMinutes%60,parts=[];if(days)parts.push(days+' day'+(days===1?'':'s'));if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));detail=parts.join(' ')+' remaining';}
           const span=row.querySelector('span');
-          if(span)span.textContent=prefix+' · '+parts.join(' ')+' remaining';
+          if(span)span.textContent=prefix+' · '+detail;
         });
       };
       if(box._profileStateCountdown)clearInterval(box._profileStateCountdown);
