@@ -5576,7 +5576,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=lazy-profile-view-20261206-1";
+      script.src="/profile-view.js?v=profile-account-status-20261211-1";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
