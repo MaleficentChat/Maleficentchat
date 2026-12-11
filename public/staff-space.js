@@ -269,24 +269,28 @@ window.loadStaffSpace = async function loadStaffSpace() {
 window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
   try {
     // Owner overview and premium requests are independent; don't serialize their latency.
+    const canManageOwnerSpace=canFeature("manage_owner_space");
+    const canManageSettings=canFeature("manage_settings");
+    const canInspectPrivateMessages=canFeature("inspect_private_messages");
+    const canViewPremiumRequests=canFeature("premium_granting");
     const [data,premiumRequests] = await Promise.all([
-      api("/api/owner/overview"),
-      api("/api/owner/premium-requests").catch(()=>({requests:[]}))
+      canManageOwnerSpace||canManageSettings?api("/api/owner/overview"):Promise.resolve({settings:{}}),
+      canViewPremiumRequests?api("/api/owner/premium-requests").catch(()=>({requests:[]})):Promise.resolve({requests:[]})
     ]);
 
     mcGetById("owner").innerHTML = `
-        <section class="card owner-inspect-dms-card" style="margin-top:14px">
+        <section class="card owner-inspect-dms-card" ${canInspectPrivateMessages?"":"hidden"} style="margin-top:14px">
           
           <button class="primary" type="button" onclick="inspectDMs()">💬 Inspect private messages</button>
         </section>
-        <section class="card owner-message-refresh-card" style="margin-top:14px;border-color:var(--danger,#646464)">
+        <section class="card owner-message-refresh-card" ${canManageOwnerSpace?"":"hidden"} style="margin-top:14px;border-color:var(--danger,#646464)">
           
           <button class="danger" type="button" id="ownerClearAllMessages">🧹 Clear Messages</button>
           <p class="muted" id="ownerClearAllMessagesStatus" aria-live="polite"></p>
         </section>
 
 
-      <details class="staff-compact-dropdown premium-requests-dropdown" ${hasFeatureGrant("premium_requests")?"":"hidden"}><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span>${hasFeatureGrant("grant_premium")?'<button class="mini" data-grant-premium="'+r.id+'">Grant Premium</button><button class="mini danger" data-cancel-premium="'+(r.user_id||r.id)+'">Cancel Premium</button>':''}</div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card" ${hasFeatureGrant("manage_settings")?"":"hidden"}>
+      <details class="staff-compact-dropdown premium-requests-dropdown" ${canViewPremiumRequests?"":"hidden"}><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span>${hasFeatureGrant("grant_premium")?'<button class="mini" data-grant-premium="'+r.id+'">Grant Premium</button><button class="mini danger" data-cancel-premium="'+(r.user_id||r.id)+'">Cancel Premium</button>':''}</div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card" ${canManageSettings?"":"hidden"}>
         <h3>⚙️ Site Settings</h3>
         <details class="filter-words-details owner-settings-dropdown">
           <summary hidden>Site settings</summary>
@@ -302,8 +306,8 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       </div>
 
       <div class="card owner-user-controls-card">
-        <h3>👥 User controls</h3>
-        <details class="filter-words-details owner-user-controls-dropdown">
+        <h3 ${canManageOwnerSpace?"":"hidden"}>👥 User controls</h3>
+        <details class="filter-words-details owner-user-controls-dropdown" ${canManageOwnerSpace?"":"hidden"}>
           <summary>Manage accounts</summary>
           <div class="owner-user-controls-content">
             <div class="owner-user-search">
