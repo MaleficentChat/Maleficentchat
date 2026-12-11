@@ -6336,7 +6336,7 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,featureAllowed("view_staff_dashboard"),async(req,res)=>{
   const u=current(req);
-  if(!hasRank(u,"MOD"))return res.status(403).json({error:"Staff only"});
+  if(!hasRank(u,"MOD")&&rankSystem.normalize(u?.rank)!=="DEVELOPER")return res.status(403).json({error:"Staff only"});
   try{
     const [stored,messageCountResult]=await Promise.all([
       pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"),
