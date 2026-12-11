@@ -8,6 +8,35 @@ function renderUserProfileModalImpl(user,data={}){
   const frame=cosmetics.find(x=>x.category==='frame');
   const profileBadge=cosmetics.find(x=>x.category==='badge');
   const memberSince=user.createdAt?new Date(user.createdAt).toLocaleDateString():'Unknown';
+  const expiryValue=value=>{
+    const numeric=Number(value);
+    if(Number.isFinite(numeric)&&numeric>0)return numeric;
+    const parsed=Date.parse(value||'');
+    return Number.isFinite(parsed)?parsed:0;
+  };
+  const remainingLabel=milliseconds=>{
+    const totalMinutes=Math.max(1,Math.ceil(milliseconds/60000));
+    const days=Math.floor(totalMinutes/1440),hours=Math.floor((totalMinutes%1440)/60),minutes=totalMinutes%60;
+    const parts=[];
+    if(days)parts.push(days+' day'+(days===1?'':'s'));
+    if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
+    if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));
+    return parts.join(' ')+' remaining';
+  };
+  const stateRows=[];
+  const now=Date.now();
+  const muteUntil=expiryValue(user.mutedUntil),kickUntil=expiryValue(user.kickedUntil),deletionUntil=expiryValue(user.deletionScheduledFor);
+  if(muteUntil>now)stateRows.push({label:'🛡️ Moderation',prefix:'account has been muted',until:muteUntil});
+  if(kickUntil>now)stateRows.push({label:'🛡️ Moderation',prefix:'account has been kicked',until:kickUntil});
+  if(user.banned===true||user.banned==='true'){
+    const banUntil=expiryValue(user.bannedUntil);
+    stateRows.push({label:'🛡️ Moderation',prefix:'account has been banned',until:banUntil>now?banUntil:0});
+  }
+  if(deletionUntil>now)stateRows.push({label:'🗑️ Account',prefix:'account is on deletion',until:deletionUntil});
+  const stateRowsHtml=stateRows.map(item=>{
+    const detail=item.until?remainingLabel(item.until-now):'Permanent';
+    return '<div class="profile-info-row mc-profile-account-state" data-state-prefix="'+esc(item.prefix)+'" data-state-until="'+(item.until||'')+'"><b>'+esc(item.label)+'</b><span>'+esc(item.prefix)+' · '+esc(detail)+'</span></div>';
+  }).join('');
   const lastSeen=user.privacy?.lastSeen!==false&&user.lastSeen?new Date(user.lastSeen).toLocaleString():'Hidden';
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
@@ -111,11 +140,32 @@ function renderUserProfileModalImpl(user,data={}){
         <div class="profile-info-row"><b>🪙 Gold</b><span>${Number(user.gold||0).toLocaleString()}</span></div>
         <div class="profile-info-row"><b>📅 Member since</b><span>${esc(memberSince)}</span></div>
         <div class="profile-info-row"><b>🏠 Status</b><span class="profile-live-status">${user.online?'Online':'Offline'}</span></div>
+        ${stateRowsHtml}
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${user.online&&user.currentRoom?(user.currentRoom.icon?esc(user.currentRoom.icon)+' ':'')+esc(user.currentRoom.name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
+      const updateProfileStateCountdowns=()=>{
+        const current=Date.now();
+        box.querySelectorAll('.mc-profile-account-state[data-state-until]').forEach(row=>{
+          const until=Number(row.dataset.stateUntil||0);
+          if(!until)return;
+          if(until<=current){row.remove();return;}
+          const prefix=row.dataset.statePrefix||'Account status';
+          const totalMinutes=Math.max(1,Math.ceil((until-current)/60000));
+          const days=Math.floor(totalMinutes/1440),hours=Math.floor((totalMinutes%1440)/60),minutes=totalMinutes%60;
+          const parts=[];
+          if(days)parts.push(days+' day'+(days===1?'':'s'));
+          if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
+          if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));
+          const span=row.querySelector('span');
+          if(span)span.textContent=prefix+' · '+parts.join(' ')+' remaining';
+        });
+      };
+      if(box._profileStateCountdown)clearInterval(box._profileStateCountdown);
+      box._profileStateCountdown=setInterval(updateProfileStateCountdowns,15000);
+      updateProfileStateCountdowns();
       // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
       {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=typeof mcAccountInsectSelection==='function'?mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null'))):[];}catch{}}if(typeof setAccountButterflies==='function')setAccountButterflies(box,enabled,selected);}
     }
