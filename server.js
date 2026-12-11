@@ -2406,6 +2406,7 @@ app.delete(
         scheduledFor:result.rows[0].scheduled_for,
         reason:"User requested account deletion; permanent deletion scheduled after three days"
       });
+      io.emit("presence");
       return res.json({ok:true,pending:true,requestedAt:result.rows[0].requested_at,scheduledFor:result.rows[0].scheduled_for});
     }catch(error){
       console.error("Account deletion scheduling failed:",error);
@@ -2426,6 +2427,7 @@ app.delete("/api/me/deletion",auth,async(req,res)=>{
       userId:String(u.id),
       reason:"User cancelled their scheduled account deletion"
     });
+    io.emit("presence");
     return res.json({ok:true,cancelled:true});
   }catch(error){
     console.error("Account deletion cancellation failed:",error);
