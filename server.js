@@ -6083,7 +6083,7 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
-  // The permanent Developer account must never be locked out of its own Developer Space by a missing or misconfigured dashboard grant.
+  // Staff Space access is separate from the overview grant; individual tools are filtered below.
   const fullDashboard=featureGrantAllowed(u,"view_staff_dashboard");
   const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions","manage_settings","inspect_private_messages","premium_granting"];
   const canOpenStaffSpace=rankSystem.isStaff(u?.rank)||staffSpaceFeatureKeys.some(key=>featureGrantAllowed(u,key));
