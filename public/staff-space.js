@@ -25,6 +25,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     // Resolve this before the staff dashboard template references it below.
     const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
+    const canViewDashboardOverview=hasFeatureGrant('view_staff_dashboard');
     const canHardRefreshSite=hasFeatureGrant('manage_site_refresh');
 
 
@@ -52,7 +53,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
         </div>
       </details>` : ''}
       <div class="grid2">
-        <div class="card developer-statistics-card"><h3 hidden>Statistics</h3><p>Users: ${data.stats.users}<br>Online: ${data.stats.online}<br>Messages: ${data.stats.messages}<br>Open reports: ${data.stats.reportsOpen}</p></div>
+        ${canViewDashboardOverview?`<div class="card developer-statistics-card"><h3 hidden>Statistics</h3><p>Users: ${data.stats?.users??0}<br>Online: ${data.stats?.online??0}<br>Messages: ${data.stats?.messages??0}<br>Open reports: ${data.stats?.reportsOpen??0}</p></div>`:""}
         ${canManageGuidesAndFilters ? `<div class="card filtered-words-card"><div class="filtered-words-head"><h3>Filtered Words</h3><button class="mini" onclick="addFilterWord()">＋ Add Word</button></div><details class="filter-words-details"><summary>Filter Words (${(filterWords.words||[]).length})</summary><div class="filter-word-list">${(filterWords.words||[]).map(w=>`<div class="filter-word-row"><span class="muted">${/^p\s*:/i.test(w)?'Restricted Media':(/^r\s*:/i.test(w)?'Auto Report':(/^u\s*:/i.test(w)?'Restricted Username':'Filter'))}</span> <code>${esc(w)}</code><button class="mini danger" onclick="deleteFilterWord(decodeURIComponent('${encodeURIComponent(w)}'))">×</button></div>`).join('')||'<span class="muted">No filter words configured.</span>'}</div></details></div>` : ''}
       ${canUseAdminPanel ? `<details class="staff-compact-dropdown admin-activity-logs" id="adminActivityLogsDropdown">
         <summary>📋 Admin Logs</summary>
@@ -237,9 +238,9 @@ window.loadStaffSpace = async function loadStaffSpace() {
         if(x.kickedUntil)states.push("Kicked until "+fmt(x.kickedUntil));
         if(x.mutedUntil)states.push("Muted until "+fmt(x.mutedUntil));
         const actions=[];
-        if(x.banned)actions.push('<button class="mini danger" type="button" data-reverse-moderation="REVOKE_BAN" data-user-id="'+esc(x.id)+'">Unban</button>');
-        if(x.kickedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="REVOKE_KICK" data-user-id="'+esc(x.id)+'">Unkick</button>');
-        if(x.mutedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="UNMUTE" data-user-id="'+esc(x.id)+'">Unmute</button>');
+        if(x.banned&&hasFeatureGrant("manage_bans"))actions.push('<button class="mini danger" type="button" data-reverse-moderation="REVOKE_BAN" data-user-id="'+esc(x.id)+'">Unban</button>');
+        if(x.kickedUntil&&hasFeatureGrant("manage_kicks"))actions.push('<button class="mini" type="button" data-reverse-moderation="REVOKE_KICK" data-user-id="'+esc(x.id)+'">Unkick</button>');
+        if(x.mutedUntil&&hasFeatureGrant("manage_mutes"))actions.push('<button class="mini" type="button" data-reverse-moderation="UNMUTE" data-user-id="'+esc(x.id)+'">Unmute</button>');
         return '<div class="user-card active-moderation-user"><div style="flex:1;min-width:0"><b>'+esc(x.displayName||x.username)+'</b> @'+esc(x.username)+'<div class="muted">'+rank(x.rank)+' · '+states.join(' · ')+'</div><div class="muted">'+esc(x.reason||"")+'</div></div><div class="toolbar active-moderation-actions">'+actions.join("")+'<button class="mini" type="button" data-open-moderation-user="'+esc(x.id)+'">Profile</button></div></div>';
       }).join("")||'<p class="muted">No users currently have this action.</p>';
     };
@@ -268,24 +269,28 @@ window.loadStaffSpace = async function loadStaffSpace() {
 window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
   try {
     // Owner overview and premium requests are independent; don't serialize their latency.
+    const canManageOwnerSpace=canFeature("manage_owner_space");
+    const canManageSettings=canFeature("manage_settings");
+    const canInspectPrivateMessages=canFeature("inspect_private_messages");
+    const canViewPremiumRequests=canFeature("premium_granting");
     const [data,premiumRequests] = await Promise.all([
-      api("/api/owner/overview"),
-      api("/api/owner/premium-requests").catch(()=>({requests:[]}))
+      canManageOwnerSpace||canManageSettings||canInspectPrivateMessages?api("/api/owner/overview"):Promise.resolve({settings:{}}),
+      canViewPremiumRequests?api("/api/owner/premium-requests").catch(()=>({requests:[]})):Promise.resolve({requests:[]})
     ]);
 
     mcGetById("owner").innerHTML = `
-        <section class="card owner-inspect-dms-card" style="margin-top:14px">
+        <section class="card owner-inspect-dms-card" ${canInspectPrivateMessages?"":"hidden"} style="margin-top:14px">
           
           <button class="primary" type="button" onclick="inspectDMs()">💬 Inspect private messages</button>
         </section>
-        <section class="card owner-message-refresh-card" style="margin-top:14px;border-color:var(--danger,#646464)">
+        <section class="card owner-message-refresh-card" ${canManageOwnerSpace?"":"hidden"} style="margin-top:14px;border-color:var(--danger,#646464)">
           
           <button class="danger" type="button" id="ownerClearAllMessages">🧹 Clear Messages</button>
           <p class="muted" id="ownerClearAllMessagesStatus" aria-live="polite"></p>
         </section>
 
 
-      <details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card">
+      <details class="staff-compact-dropdown premium-requests-dropdown" ${canViewPremiumRequests?"":"hidden"}><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span>${hasFeatureGrant("grant_premium")?'<button class="mini" data-grant-premium="'+r.id+'">Grant Premium</button><button class="mini danger" data-cancel-premium="'+(r.user_id||r.id)+'">Cancel Premium</button>':''}</div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card" ${canManageSettings?"":"hidden"}>
         <h3>⚙️ Site Settings</h3>
         <details class="filter-words-details owner-settings-dropdown">
           <summary hidden>Site settings</summary>
@@ -300,9 +305,9 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         </details>
       </div>
 
-      <div class="card owner-user-controls-card">
-        <h3>👥 User controls</h3>
-        <details class="filter-words-details owner-user-controls-dropdown">
+      <div class="card owner-user-controls-card" ${canManageOwnerSpace?"":"hidden"}>
+        <h3 ${canManageOwnerSpace?"":"hidden"}>👥 User controls</h3>
+        <details class="filter-words-details owner-user-controls-dropdown" ${canManageOwnerSpace?"":"hidden"}>
           <summary>Manage accounts</summary>
           <div class="owner-user-controls-content">
             <div class="owner-user-search">

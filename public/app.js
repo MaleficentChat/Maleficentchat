@@ -1986,7 +1986,8 @@ function updateNav() {
   const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
   const staffSpaceLabels=Object.fromEntries(staffRanks.map(rank=>[rank,"Staff Space"]));
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
-  const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||canFeature("view_staff_dashboard");
+  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions","manage_settings","inspect_private_messages","premium_granting"];
+  const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||staffSpaceFeatureKeys.some(canFeature);
   document.querySelectorAll(".staff-only").forEach(el =>
     el.classList.toggle("hidden", !canOpenStaffSpace)
   );
@@ -2387,7 +2388,7 @@ async function renderView() {
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
       if(description)description.textContent="One shared Staff Space. Every tool is shown only when your rank has permission.";
-      const ownerEligible=["OWNER","DEVELOPER"].includes(rank);
+      const ownerEligible=canFeature("manage_owner_space")||canFeature("manage_settings")||canFeature("inspect_private_messages")||canFeature("premium_granting");
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
       const managementView=mcGetById("viewManagement");

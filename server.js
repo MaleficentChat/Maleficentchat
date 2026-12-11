@@ -5390,7 +5390,7 @@ app.get("/api/users/:id/action-history",auth,(req,res)=>{
 
 app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
   const actor=current(req);
-  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"delete_user_history")) return res.status(403).json({error:"Deleting user history has not been granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
@@ -5404,7 +5404,7 @@ app.delete("/api/users/:id/action-history/:actionId",auth,(req,res)=>{
 
 app.post("/api/users/:id/action-history/clear",auth,(req,res)=>{
   const actor=current(req);
-  if(!featureGrantAllowed(actor,"view_user_history")) return res.status(403).json({error:"User history access is not granted to your rank."});
+  if(!featureGrantAllowed(actor,"delete_user_history")) return res.status(403).json({error:"Deleting user history has not been granted to your rank."});
   const target=findUser(req.params.id);
   if(!target) return res.status(404).json({error:"User not found"});
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot change your own history or the protected Developer/owner account's history."});
@@ -6083,12 +6083,18 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
-  // The permanent Developer account must never be locked out of its own Developer Space by a missing or misconfigured dashboard grant.
-  const fullDashboard=rankSystem.normalize(u?.rank)==="DEVELOPER"||featureGrantAllowed(u,"view_staff_dashboard");
-  const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
-  if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
-  req.reportManagementOnly=reportsOnly;
+  // Staff Space access is separate from the overview grant; individual tools are filtered below.
+  const fullDashboard=featureGrantAllowed(u,"view_staff_dashboard");
+  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions","manage_settings","inspect_private_messages","premium_granting"];
+  const canOpenStaffSpace=rankSystem.isStaff(u?.rank)||staffSpaceFeatureKeys.some(key=>featureGrantAllowed(u,key));
+  if(!canOpenStaffSpace)return res.status(403).json({error:"Staff Space is available to staff accounts."});
+  req.canViewDashboardOverview=fullDashboard;
   req.canManageReports=featureGrantAllowed(u,"manage_reports");
+  req.canViewUserHistory=featureGrantAllowed(u,"view_user_history");
+  req.canManageMutes=featureGrantAllowed(u,"manage_mutes");
+  req.canManageKicks=featureGrantAllowed(u,"manage_kicks");
+  req.canManageBans=featureGrantAllowed(u,"manage_bans");
+  req.canViewActiveModeration=req.canManageMutes||req.canManageKicks||req.canManageBans||featureGrantAllowed(u,"moderation_actions");
   next();
 },async(req,res)=>{
 
@@ -6106,7 +6112,15 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      res.json(req.reportManagementOnly?{reports,stats:{reportsOpen}}:{reports:req.canManageReports?reports:[],history:db.moderationHistory.slice(-500).reverse(),activeActions:db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})),stats:{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}});
+      const activeActions=req.canViewActiveModeration?db.users.flatMap(x=>{
+        const banned=req.canManageBans&&x.banned===true;
+        const kickedUntil=req.canManageKicks&&x.kickedUntil&&x.kickedUntil>Date.now()?x.kickedUntil:null;
+        const mutedUntil=req.canManageMutes&&x.mutedUntil&&x.mutedUntil>Date.now()?x.mutedUntil:null;
+        if(!banned&&!kickedUntil&&!mutedUntil)return [];
+        const reason=banned?x.banReason:kickedUntil?x.kickReason:mutedUntil?x.muteReason:"";
+        return [{id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,banned,kickedUntil,mutedUntil,reason:reason||""}];
+      }):[];
+      res.json({reports:req.canManageReports?reports:[],history:req.canViewUserHistory?db.moderationHistory.slice(-500).reverse():[],activeActions,stats:req.canViewDashboardOverview?{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}:null});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
@@ -6812,27 +6826,16 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
 app.get(
   "/api/owner/overview",
   auth,
-  featureAllowed("manage_owner_space"),
-  (req,res)=>
+  (req,res)=>{
+    const u=current(req),canManageOwnerSpace=featureGrantAllowed(u,"manage_owner_space"),canManageSettings=featureGrantAllowed(u,"manage_settings"),canInspectPrivateMessages=featureGrantAllowed(u,"inspect_private_messages");
+    if(!canManageOwnerSpace&&!canManageSettings&&!canInspectPrivateMessages)return res.status(403).json({error:"Owner tools, site settings or private-message inspection have not been granted to your rank."});
     res.json({
-      rooms:
-        db.rooms.map(
-          r=>({
-            ...r,
-            passwordHash:undefined
-          })
-        ),
-
-      settings:
-        db.settings,
-
-      privateMessages:
-        db.privateMessages,
-
-      goldTransactions:
-        db.goldTransactions,
-
-    })
+      rooms:canManageOwnerSpace?db.rooms.map(r=>({...r,passwordHash:undefined})):[],
+      settings:canManageSettings?db.settings:{},
+      privateMessages:canInspectPrivateMessages?db.privateMessages:[],
+      goldTransactions:canManageOwnerSpace?db.goldTransactions:[]
+    });
+  }
 );
 
 
