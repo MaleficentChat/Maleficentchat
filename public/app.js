@@ -2019,7 +2019,7 @@ function updateNav() {
     );
 
   // News publishing follows the actual feature-grant policy, not a hard-coded
-  // ADMIN class. This keeps the button in sync with Owner Space grants.
+  // ADMIN class. This keeps the button in sync with Staff Space grants.
   const newsPublishButton=mcGetById("publishNews");
   if(newsPublishButton)newsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
   const brandNewsPublishButton=mcGetById("publishBrandNews");
@@ -7853,7 +7853,7 @@ async function ownerEdit(id) {
     const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(String(id)));
     const user = (data.users || []).find(u => String(u.id) === String(id));
     if (!user) {
-      toast("This account could not be found in the account database. Refresh Owner Space and try again.");
+      toast("This account could not be found in the account database. Refresh Staff Space and try again.");
       return;
     }
 
