@@ -447,5 +447,4 @@ function renderUserProfileModalImpl(user,data={}){
   renderTab(user.profilePrivacyControls?.accountTab===false&&!isSelf?'more':'info');
 }
 
-async
 window.renderUserProfileModalImpl=renderUserProfileModalImpl;
