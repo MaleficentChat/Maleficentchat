@@ -140,6 +140,12 @@ assert.ok(server.includes("inlineData:{mimeType:item.mimeType,data:item.data}"),
 assert.ok(server.includes('type:"image_url",image_url:{url:"data:"+item.mimeType+";base64,"+item.data}'),"OpenAI-compatible Aurora replies must receive attached images");
 assert.ok(server.includes("const mediaMessages=[quotedMessage,m].filter(Boolean)"),"Aurora must receive both quoted-message media and media attached to the new message");
 assert.ok(server.includes('String(quoted.roomId||quoted.room_id)===String(r.id)'),"Aurora quote context must be restricted to the current room");
+assert.ok(server.includes('const gifUrl=String(message?.gifUrl||"")'),"Aurora must load GIF messages as visual media");
+assert.ok(server.includes('loadRemoteImage(url,attachment.name||"Sticker")'),"Aurora must inspect remote animated and static sticker media");
+assert.ok(server.includes('/sticker-assets/'),"Aurora must load built-in local sticker and doodle artwork");
+assert.ok(server.includes('["media.giphy.com","i.giphy.com","fonts.gstatic.com"]'),"remote sticker/GIF loading must be restricted to trusted media hosts");
+assert.ok(server.includes('bytes.length>5*1024*1024'),"Aurora media loading must keep the five-megabyte safety limit");
+
 
 console.log("Rank-system tests passed.");
 
