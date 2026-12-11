@@ -34,7 +34,13 @@ function refreshProfileAccountStateRows(user){
   if(!list)return;
   list.querySelectorAll('.mc-profile-account-state').forEach(row=>row.remove());
   const rows=profileAccountStateRows(user||{});
-  if(rows)list.insertAdjacentHTML('beforeend',rows);
+  if(rows){
+    // Keep moderation/account state directly above Rank on every refresh,
+    // matching the initial Account-tab render.
+    const rankRow=Array.from(list.children).find(row=>row.matches('.profile-info-row')&&!row.classList.contains('mc-profile-account-state'));
+    if(rankRow)rankRow.insertAdjacentHTML('beforebegin',rows);
+    else list.insertAdjacentHTML('beforeend',rows);
+  }
 }
 function renderUserProfileModalImpl(user,data={}){
   // Resolve equipped cosmetics locally for the viewed user's profile. These variables
