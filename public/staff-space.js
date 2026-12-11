@@ -257,7 +257,12 @@ window.loadStaffSpace = async function loadStaffSpace() {
       catch(err){toast(err.message||"Could not reverse moderation action.");reverse.disabled=false;}
     });
     renderActiveActions();
-  }catch(e){toast(e.message)}finally{mcGetById('staff')?.removeAttribute('aria-busy');}
+  }catch(e){
+    const root=mcGetById('staff');
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(e.message||'Please try again.')+'</p><button type="button" class="mini primary" id="retryStaffSpaceLoad">↻ Retry</button></section>';
+    mcGetById('retryStaffSpaceLoad')?.addEventListener('click',()=>window.loadStaffSpace());
+    toast(e.message||'Could not load Staff Space.');
+  }finally{mcGetById('staff')?.removeAttribute('aria-busy');}
 };
 
 window.loadOwnerSpace = async function loadOwnerSpace() {
@@ -416,7 +421,10 @@ window.loadOwnerSpace = async function loadOwnerSpace() {
 document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/premium/cancel',{method:'POST',body:JSON.stringify({userId:b.dataset.cancelPremium})});b.closest('.hub-row')?.remove();toast('Premium cancelled.');}catch(e){toast(e.message)}});
     organizeOwnerSpace();
   } catch (error) {
-    toast(error.message);
+    const root=mcGetById("owner");
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>Owner tools could not load</h3><p class="error">'+esc(error.message||"Please try again.")+'</p><button type="button" class="mini primary" id="retryOwnerSpaceLoad">↻ Retry</button></section>';
+    mcGetById("retryOwnerSpaceLoad")?.addEventListener("click",()=>window.loadOwnerSpace());
+    toast(error.message||"Could not load Owner tools.");
   }
 };
 
