@@ -5334,14 +5334,13 @@ app.post(
     // moderation history. systemAudit() also appends there, which duplicated
     // every manual WARN/KICK/MUTE/BAN row (the second copy had no expiry).
     save();
-    // Only successful account-level MUTE, KICK, and BAN actions are announced in Main Chat.
+    // Broadcast successful MUTE, KICK, and BAN announcements to the main chat UI.
+    // There is no room literally named "Main Chat" in the current room setup;
+    // the global system-message channel renders in the chat for connected members.
     // Reversal actions (unmute, unkick, unban) deliberately remain silent.
     if(["MUTE","KICK","BAN"].includes(action)){
-      const mainRoom=(db.rooms||[]).find(room=>String(room.name||"").trim().toLowerCase()==="main chat");
-      if(mainRoom){
-        const verb={MUTE:"muted",KICK:"kicked",BAN:"banned"}[action];
-        systemNotice(String(target.username||"A user")+" has been "+verb+".",mainRoom.id);
-      }
+      const verb={MUTE:"muted",KICK:"kicked",BAN:"banned"}[action];
+      systemNotice(String(target.username||"A user")+" has been "+verb+".");
     }
     // Warnings are private account-level notices, never public room announcements.
     if(action!=="WARN"){
