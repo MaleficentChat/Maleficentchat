@@ -2475,7 +2475,7 @@ app.get(
     ).toLowerCase();
 
     const viewer=current(req);
-    const viewerCanManageHidden=(target)=>!!viewer&&featureGrantAllowed(viewer,"manage_staff_accounts")&&canAccessStaffTarget(viewer,target);
+    const viewerCanManageHidden=(target)=>!!viewer&&(rankSystem.isStaff(viewer.rank)||featureGrantAllowed(viewer,"manage_staff_accounts"))&&canAccessStaffTarget(viewer,target);
     const viewerCanSeeInvisible=(target)=>!!viewer&&(featureGrantAllowed(viewer,"view_invisible_users")||featureGrantAllowed(viewer,"manage_staff_accounts"))&&canAccessStaffTarget(viewer,target);
     let arr=db.users
        .filter(u=>(!u.hideMode||String(u.id)===String(viewer?.id)||viewerCanManageHidden(u))&&(!u.invisible||viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))&&(
@@ -8456,7 +8456,8 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
   const v=findUser(req.params.id);
-  if(!v || (v.hideMode && String(v.id)!==String(u.id) && !(featureGrantAllowed(u,"manage_staff_accounts")&&canAccessStaffTarget(u,v)))) return res.status(404).json({error:"User not found"});
+  const staffCanInspectHidden=!!v&&rankSystem.isStaff(u.rank)&&canAccessStaffTarget(u,v);
+  if(!v || (v.hideMode && String(v.id)!==String(u.id) && !staffCanInspectHidden && !(featureGrantAllowed(u,"manage_staff_accounts")&&canAccessStaffTarget(u,v)))) return res.status(404).json({error:"User not found"});
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
