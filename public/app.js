@@ -2266,105 +2266,6 @@ function returnToMainChat(){
   renderView();
 }
 
-function organizeOwnerSpace(){
-  const rank=rankSystem.normalize(state.user?.rank);
-  if(!["OWNER","DEVELOPER"].includes(rank))return;
-  const root=mcGetById("viewManagement"),staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
-  if(!root||!staffRoot||!ownerRoot)return;
-  // Remove the legacy Overview entry wherever the staff/owner navigation renders it.
-  root.querySelectorAll("button,a,[role=button]").forEach(control=>{
-    const label=String(control.innerText||control.textContent||"").replace(/\\s+/g," ").trim();
-    if(/^(?:[\\p{Emoji}\\p{Extended_Pictographic}\\s]*|←\\s*)overview$/iu.test(label))control.remove();
-  });
-  const oldLayout=root.querySelector(".owner-space-master-layout");
-  if(oldLayout){
-    oldLayout.querySelectorAll(".owner-space-category-content").forEach(container=>{
-      Array.from(container.children).forEach(node=>{
-        const source=node.dataset.ownerSpaceSource==="owner"?ownerRoot:staffRoot;
-        source.appendChild(node);
-      });
-    });
-    const oldStats=oldLayout.querySelector(".owner-statistics-card");
-    if(oldStats)staffRoot.appendChild(oldStats);
-    oldLayout.remove();
-  }
-  const layout=document.createElement("div");
-  layout.className="owner-space-master-layout";
-  // Keep the live management tools available to assistive technology.
-
-  const categoryDefs=[
-    ["config","⚙️ Site Configuration",/site settings|developer controls|site refresh|hard refresh|database information|gold|diamonds|xp|daily rewards|gif costs|mute settings|feature grant|mode management|economy|configuration/],
-    ["users","👥 User Management",/ip inspection|personalized ip|similar ip|matching ip|ip history|ip lookup|user investigation|user controls|private message inspection|inspect private messages|previous usernames|user history|cleared messages inspection/],
-    ["staff","👮 Staff Management",/staff application|premium requests|rank management|rank assignment|staff accounts|grant premium|staff management|staff permissions/],
-    ["security","🛡️ Moderation & Security",/filter management|filter words|cleared room|moderation|ip ban|vpn|proxy|risk signals|security|filtered words|link filter/],
-  ];
-  const groups=new Map();
-  categoryDefs.forEach(([key,label,matcher],index)=>{
-    const section=document.createElement("details");
-    section.className="owner-space-category owner-space-continuous";
-    section.open=true;
-
-    const summary=document.createElement("summary");
-    summary.textContent=label;
-
-    const content=document.createElement("div");
-    content.className="owner-space-category-content";
-
-    section.append(summary,content);
-    layout.appendChild(section);
-    groups.set(key,{content,matcher});
-  });
-  const classify=node=>{
-    if(node.classList?.contains("owner-statistics-card"))return "config";
-    const text=String(node.innerText||node.textContent||"").toLowerCase();
-    for(const [key,{matcher}] of groups)if(matcher.test(text))return key;
-    return "config";
-  };
-  [staffRoot,ownerRoot].forEach(source=>{
-    Array.from(source.children).forEach(node=>{
-      const ownLabel=String(node.innerText||node.textContent||"").trim().replace(/\s+/g," ").toLowerCase();
-      if(node.matches("button,a,[role=button]")&&ownLabel==="overview"){node.remove();return;}
-      node.dataset.ownerSpaceSource=source===ownerRoot?"owner":"staff";
-      const group=groups.get(classify(node))||groups.get("config");
-      if(group?.content)group.content.appendChild(node);
-
-    });
-  });
-  root.insertBefore(layout,staffRoot);
-  staffRoot.classList.add("hidden");
-  ownerRoot.classList.add("hidden");
-  if(rank==="DEVELOPER"){
-    const topbar=root.querySelector(".management-space-topbar");topbar?.classList.add("developer-space-topbar-hidden");
-    const back=topbar?.querySelector(".management-space-back"),hardRefresh=layout.querySelector("#hardRefreshSiteButton"),siteRenew=layout.querySelector("#siteRenewButton"),clearMessages=layout.querySelector("#ownerClearAllMessages");
-    const actions=document.createElement("div");actions.className="developer-space-actions";
-    if(back)actions.appendChild(back);
-    if(hardRefresh){actions.appendChild(hardRefresh);hardRefresh.closest(".site-hard-refresh-card")?.remove();}
-    if(siteRenew){actions.appendChild(siteRenew);siteRenew.closest(".site-renew-card")?.remove();}
-    if(clearMessages){actions.appendChild(clearMessages);const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)actions.appendChild(status);clearMessages.closest(".owner-message-refresh-card")?.remove();}
-    const dmCard=layout.querySelector(".owner-inspect-dms-card"),dmButton=dmCard?.querySelector("button");
-    if(dmButton){dmButton.textContent="💬 Private Message Inspection";dmButton.className="primary developer-top-action";dmButton.type="button";actions.appendChild(dmButton);dmCard.remove();}
-    const actionButtons=[back,hardRefresh,siteRenew,dmButton,clearMessages].filter(Boolean);
-    actions.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;";
-    actionButtons.forEach(button=>{button.classList.add("developer-top-action");button.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;height:auto;box-sizing:border-box;padding:10px 8px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;white-space:normal;";});
-    if(back){back.textContent="← Back to Main Chat";back.className="primary developer-top-action";}
-    if(hardRefresh){hardRefresh.textContent="⟳ Hard Refresh";hardRefresh.className="primary developer-top-action";hardRefresh.closest(".site-hard-refresh-card")?.remove();}
-    if(clearMessages){clearMessages.textContent="🧹 Clear Messages";clearMessages.className="primary developer-top-action";const status=clearMessages.closest(".owner-message-refresh-card")?.querySelector("#ownerClearAllMessagesStatus");if(status)status.remove();clearMessages.closest(".owner-message-refresh-card")?.remove();}
-    const summary=document.createElement("section");summary.className="developer-space-summary";summary.append(actions);
-    const ipDetails=layout.querySelector(".ip-inspection-card")?.closest("details");
-    const userGroup=groups.get("users")?.content;
-    if(ipDetails&&userGroup){ipDetails.style.margin="8px 0";ipDetails.style.padding="0";userGroup.prepend(ipDetails);}
-    const stats=layout.querySelector(".developer-statistics-card");if(stats){const lines=(stats.querySelector("p")?.innerHTML||"").split("<br>").filter(Boolean);const list=document.createElement("div");list.className="developer-space-stat-lines";lines.forEach(line=>{const row=document.createElement("div");row.innerHTML=line;list.appendChild(row);});stats.replaceWith(list);summary.appendChild(list);}
-    layout.querySelector("#developerDatabaseUsageCard")?.remove();
-    root.insertBefore(summary,layout);layout.querySelector(".owner-space-master-layout-title")?.remove();layout.querySelector(".owner-controls-heading-card")?.remove();
-    const network=layout.querySelector("#developerNetworkConsole"),security=groups.get("security")?.content;if(network&&security)security.appendChild(network);
-    /* Keep every categorized section intact so all Developer tools remain accessible. */
-    const dm=layout.querySelector(".owner-inspect-dms-card");if(dm){const btn=dm.querySelector("button");if(btn)btn.textContent="💬 Inspect Private Messages";}
-    const settings=layout.querySelector(".owner-settings-dropdown");if(settings){settings.open=true;settings.querySelector("summary")?.remove();}
-    const rankGrid=layout.querySelector(".rank-check-grid");if(rankGrid){const ranks=Array.from(rankGrid.querySelectorAll("[data-filter-rank]")).map(box=>box.value);const selector=document.createElement("select");selector.className="developer-rank-start";ranks.forEach(rank=>{const option=document.createElement("option");option.value=rank;option.textContent=rank.replaceAll("_"," ");selector.appendChild(option);});rankGrid.insertAdjacentElement("beforebegin",selector);rankGrid.classList.add("developer-hidden-rank-checkboxes");const sync=()=>{const idx=ranks.indexOf(selector.value);rankGrid.querySelectorAll("[data-filter-rank]").forEach(box=>box.checked=ranks.indexOf(box.value)<=idx);};selector.addEventListener("change",sync);sync();}
-    const logs=layout.querySelector("#adminActivityLogsDropdown");if(logs){logs.remove();logs.classList.add("developer-admin-logs-standalone");const logsView=mcGetById("viewAdminLogs");if(logsView)logsView.appendChild(logs);}/* Keep the full seven-menu Developer Space structure, including currently empty menus. */
-  }
-}
-
 async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
   // The authenticated /api/staff/dashboard endpoint is the authority for this view.
@@ -2476,33 +2377,24 @@ async function renderView() {
 
     case "management": {
       const rank=rankSystem.normalize(state.user?.rank);
-      const labels={
-        MOD:["🛡️","Staff Space"], ADMIN:["🛡️","Staff Space"],
-        SUPER_ADMIN:["🛡️","Staff Space"], ELITE:["🛡️","Staff Space"],
-        GUARDIAN:["🛡️","Staff Space"], COOWNER:["🛡️","Staff Space"],
-        OWNER:["🛡️","Staff Space"], DEVELOPER:["🛡️","Staff Space"]
-      };
-      if(!Object.prototype.hasOwnProperty.call(labels,rank)){
+      const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+      if(!staffRanks.includes(rank)){
         toast("Management Spaces are available only to staff ranks.");
         state.view="rooms";
         return loadRooms();
       }
-      const [icon,label]=labels[rank];
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
-      if(title)title.textContent=icon+" "+label;
-      if(navLabel)navLabel.textContent=label;
+      if(title)title.textContent="🛡️ Staff Space";
+      if(navLabel)navLabel.textContent="Staff Space";
       if(description)description.textContent="One shared Staff Space. Every tool is shown only when your rank has permission.";
       const ownerEligible=["OWNER","DEVELOPER"].includes(rank);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
-      // Do not expose the original/static staff markup while the live space is
-      // being fetched and reorganized. This prevents the old layout flashing
-      // before the current rank-specific space is ready.
+      // Load the shared Staff Space and its extra owner/developer tools together.
       const managementView=mcGetById("viewManagement");
       managementView?.classList.add("hidden");
       try{
         await loadStaff();
-        if(ownerEligible) await loadOwner();
-        if(ownerEligible) organizeOwnerSpace();
+        if(ownerEligible) await loadAdditionalStaffTools();
       }finally{
         managementView?.classList.remove("hidden");
       }
@@ -7942,14 +7834,14 @@ async function loadCommunityRules(){
  }catch(e){host.innerHTML='<div class="card"><p class="muted">Could not load community rules: '+esc(e.message)+'</p></div>';}
 }
 
-async function loadOwner(){
+async function loadAdditionalStaffTools(){
   try{
     await ensureStaffSpaceLoaded();
-    return await window.loadOwnerSpace();
+    return await window.loadAdditionalStaffTools();
   }catch(error){
     const root=mcGetById("owner");
     if(root)root.innerHTML='<section class="card" role="alert"><h3>Additional Staff Space tools could not load</h3><p class="error">'+esc(error?.message||"Please try again.")+'</p><button class="mini primary" type="button" id="retryOwnerSpaceBundle">↻ Retry</button></section>';
-    mcGetById("retryOwnerSpaceBundle")?.addEventListener("click",()=>loadOwner());
+    mcGetById("retryOwnerSpaceBundle")?.addEventListener("click",()=>loadAdditionalStaffTools());
     toast(error?.message||"Could not load additional Staff Space tools.");
   }
 }
@@ -8062,7 +7954,7 @@ async function saveOwnerUser(id) {
 
     if(id===state.user?.id){const refreshed=await api("/api/me");if(refreshed.user){state.user=refreshed.user;updateNav();}}
     closeModal();
-    await loadOwner();
+    await loadAdditionalStaffTools();
     toast("User updated.");
   } catch (error) {
     toast(error.message);
@@ -8088,7 +7980,7 @@ async function ownerDelete(id) {
 
     closeModal();
 
-    await loadOwner();
+    await loadAdditionalStaffTools();
   } catch (error) {
     toast(error.message);
   }
@@ -8150,8 +8042,8 @@ async function openBotManagementBot(botId){
     const d=await api('/api/bots'); const bot=(d.bots||[]).find(x=>String(x.id)===String(botId));
     if(bot){
       modal(`<div class="bot-management"><h2>🤖 ${esc(bot.name)} Management</h2><label>Name<input id="editBotName" value="${esc(bot.name)}"></label><label>Avatar<input id="editBotAvatar" value="${esc(bot.avatar||'')}"></label><label>Auto reply<textarea id="editBotReply">${esc(bot.auto_reply||'')}</textarea></label><label class="check-row"><input id="editBotActive" type="checkbox" ${bot.is_active?'checked':''}> Active</label><div class="toolbar"><button class="primary" id="saveBotEdit">Save</button><button class="mini danger" id="deleteBotEdit">Delete</button></div></div>`);
-      mcGetById('saveBotEdit').onclick=async()=>{try{await api('/api/bots/'+bot.id,{method:'PUT',body:JSON.stringify({name:mcGetById('editBotName').value,avatar:mcGetById('editBotAvatar').value,auto_reply:mcGetById('editBotReply').value,is_active:mcGetById('editBotActive').checked})});closeModal();loadOwner();toast('Bot updated.')}catch(e){toast(e.message)}};
-      mcGetById('deleteBotEdit').onclick=async()=>{if(!confirm('Delete this bot?'))return;try{await api('/api/bots/'+bot.id,{method:'DELETE'});closeModal();loadOwner();toast('Bot deleted.')}catch(e){toast(e.message)}};
+      mcGetById('saveBotEdit').onclick=async()=>{try{await api('/api/bots/'+bot.id,{method:'PUT',body:JSON.stringify({name:mcGetById('editBotName').value,avatar:mcGetById('editBotAvatar').value,auto_reply:mcGetById('editBotReply').value,is_active:mcGetById('editBotActive').checked})});closeModal();loadAdditionalStaffTools();toast('Bot updated.')}catch(e){toast(e.message)}};
+      mcGetById('deleteBotEdit').onclick=async()=>{if(!confirm('Delete this bot?'))return;try{await api('/api/bots/'+bot.id,{method:'DELETE'});closeModal();loadAdditionalStaffTools();toast('Bot deleted.')}catch(e){toast(e.message)}};
       return;
     }
   }catch(e){toast(e.message)}
