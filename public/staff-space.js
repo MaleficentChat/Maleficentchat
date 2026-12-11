@@ -10,14 +10,18 @@ window.loadStaffSpace = async function loadStaffSpace() {
   }
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
-    const data=await api('/api/staff/dashboard');
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
+    const staffFeatureKeys=['view_staff_dashboard','manage_filter_words','view_system_center','audit_log_access','manage_site_refresh','view_cleared_room_messages','manage_owner_space','inspect_ip_details','staff_application_review','system_notifications','manage_bans','manage_kicks','manage_mutes','grant_premium'];
+    const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
+    if(!hasAnyStaffTool){
+      if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open Staff Space; tools appear here when access is granted.</p></section>';
+      return;
+    }
+    const data=await api('/api/staff/dashboard');
 
-    // These independent dashboard datasets were previously fetched one after another.
-    // Fetch them together so network latency is paid once instead of three times.
+    // Fetch only datasets required by the features granted to this rank.
     const canManageGuidesAndFilters=hasFeatureGrant('manage_filter_words');
-    const [bootstrapData,filterWords,systemCenter]=await Promise.all([
-      api('/api/bootstrap'),
+    const [filterWords,systemCenter]=await Promise.all([
       canManageGuidesAndFilters?api('/api/staff/filter-word').catch(()=>({words:[]})):Promise.resolve({words:[]}),
       hasFeatureGrant('view_system_center')?api('/api/staff/system-center').catch(()=>null):Promise.resolve(null)
     ]);
