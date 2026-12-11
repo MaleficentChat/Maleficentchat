@@ -70,7 +70,8 @@ function renderUserProfileModalImpl(user,data={}){
 
 
     </div>
-    <div class="profile-tabs">
+    <div class="profile-tabs${user.isAuroraBot?' profile-tabs-aurora':''}" ${user.isAuroraBot?'style="display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin"':''}>
+      ${user.isAuroraBot?'<button class="profile-tab" data-tab="more" style="display:inline-flex;visibility:visible;opacity:1;flex:0 0 auto">More</button>':''}
       ${isSelf||user.profilePrivacyControls?.accountTab!==false?'<button class="profile-tab active" data-tab="info">Account</button>':''}
       ${(isSelf||user.profilePrivacyControls?.aboutTab!==false)&&(user.privacy?.bio!==false||user.privacy?.country!==false||user.privacy?.location!==false||user.privacy?.pronouns!==false||user.privacy?.website!==false||user.privacy?.interests!==false)?'<button class="profile-tab" data-tab="about">About Me</button>':''}
       ${isSelf||(user.profilePrivacyControls?.friendsTab!==false&&user.privacy?.friends!==false)?'<button class="profile-tab" data-tab="friends">Friends</button>':''}
@@ -78,7 +79,7 @@ function renderUserProfileModalImpl(user,data={}){
       ${isSelf||(user.profilePrivacyControls?.guestbookTab!==false&&user.privacy?.showGuestbook!==false)?'<button class="profile-tab" data-tab="guestbook">📖 Guestbook</button>':''}
       ${isSelf||(user.profilePrivacyControls?.giftsTab!==false&&user.privacy?.showGifts!==false)?'<button class="profile-tab" data-tab="gifts">🎁 Gifts</button>':''}
       ${isSelf||(user.profilePrivacyControls?.photosTab!==false&&user.privacy?.photos!==false)?'<button class="profile-tab" data-tab="photos">📷 Photos</button>':''}
-      <button class="profile-tab" data-tab="more">More</button>
+      ${user.isAuroraBot?'':'<button class="profile-tab" data-tab="more">More</button>'}
     </div>
     <div id="profileTabContent" class="profile-info"></div>
   </div>`);
