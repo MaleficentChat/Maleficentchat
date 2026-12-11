@@ -1,4 +1,40 @@
 /* Public profile renderer. Loaded on first profile open. */
+function profileAccountStateRows(user){
+  const expiry=value=>{
+    const numeric=Number(value);
+    if(Number.isFinite(numeric)&&numeric>0)return numeric;
+    const parsed=Date.parse(value||'');
+    return Number.isFinite(parsed)?parsed:0;
+  };
+  const remaining=ms=>{
+    const total=Math.max(1,Math.ceil(ms/60000)),days=Math.floor(total/1440),hours=Math.floor((total%1440)/60),minutes=total%60,parts=[];
+    if(days)parts.push(days+' day'+(days===1?'':'s'));
+    if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
+    if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));
+    return parts.join(' ')+' remaining';
+  };
+  const now=Date.now(),rows=[],mute=expiry(user.mutedUntil),kick=expiry(user.kickedUntil),deletion=expiry(user.deletionScheduledFor);
+  if(mute>now)rows.push({label:'🛡️ Moderation',prefix:'account has been muted',until:mute});
+  if(kick>now)rows.push({label:'🛡️ Moderation',prefix:'account has been kicked',until:kick});
+  if(user.banned===true||user.banned==='true'){
+    const ban=expiry(user.bannedUntil);
+    rows.push({label:'🛡️ Moderation',prefix:'account has been banned',until:ban>now?ban:0});
+  }
+  if(deletion>now)rows.push({label:'🗑️ Account',prefix:'account is on deletion',until:deletion});
+  return rows.map(item=>{
+    const detail=item.until?remaining(item.until-now):'Permanent';
+    return '<div class="profile-info-row mc-profile-account-state" data-state-prefix="'+esc(item.prefix)+'" data-state-until="'+(item.until||'')+'"><b>'+esc(item.label)+'</b><span>'+esc(item.prefix)+' · '+esc(detail)+'</span></div>';
+  }).join('');
+}
+function refreshProfileAccountStateRows(user){
+  const modal=document.querySelector('#modal .profile-modal');
+  const box=modal?.querySelector('#profileTabContent');
+  const list=box?.querySelector('.public-profile-account-list');
+  if(!list)return;
+  list.querySelectorAll('.mc-profile-account-state').forEach(row=>row.remove());
+  const rows=profileAccountStateRows(user||{});
+  if(rows)list.insertAdjacentHTML('beforeend',rows);
+}
 function renderUserProfileModalImpl(user,data={}){
   // Resolve equipped cosmetics locally for the viewed user's profile. These variables
   // previously existed only inside loadProfile(), causing a ReferenceError here.
@@ -8,35 +44,8 @@ function renderUserProfileModalImpl(user,data={}){
   const frame=cosmetics.find(x=>x.category==='frame');
   const profileBadge=cosmetics.find(x=>x.category==='badge');
   const memberSince=user.createdAt?new Date(user.createdAt).toLocaleDateString():'Unknown';
-  const expiryValue=value=>{
-    const numeric=Number(value);
-    if(Number.isFinite(numeric)&&numeric>0)return numeric;
-    const parsed=Date.parse(value||'');
-    return Number.isFinite(parsed)?parsed:0;
-  };
-  const remainingLabel=milliseconds=>{
-    const totalMinutes=Math.max(1,Math.ceil(milliseconds/60000));
-    const days=Math.floor(totalMinutes/1440),hours=Math.floor((totalMinutes%1440)/60),minutes=totalMinutes%60;
-    const parts=[];
-    if(days)parts.push(days+' day'+(days===1?'':'s'));
-    if(hours)parts.push(hours+' hour'+(hours===1?'':'s'));
-    if(minutes&&!days)parts.push(minutes+' minute'+(minutes===1?'':'s'));
-    return parts.join(' ')+' remaining';
-  };
-  const stateRows=[];
-  const now=Date.now();
-  const muteUntil=expiryValue(user.mutedUntil),kickUntil=expiryValue(user.kickedUntil),deletionUntil=expiryValue(user.deletionScheduledFor);
-  if(muteUntil>now)stateRows.push({label:'🛡️ Moderation',prefix:'account has been muted',until:muteUntil});
-  if(kickUntil>now)stateRows.push({label:'🛡️ Moderation',prefix:'account has been kicked',until:kickUntil});
-  if(user.banned===true||user.banned==='true'){
-    const banUntil=expiryValue(user.bannedUntil);
-    stateRows.push({label:'🛡️ Moderation',prefix:'account has been banned',until:banUntil>now?banUntil:0});
-  }
-  if(deletionUntil>now)stateRows.push({label:'🗑️ Account',prefix:'account is on deletion',until:deletionUntil});
-  const stateRowsHtml=stateRows.map(item=>{
-    const detail=item.until?remainingLabel(item.until-now):'Permanent';
-    return '<div class="profile-info-row mc-profile-account-state" data-state-prefix="'+esc(item.prefix)+'" data-state-until="'+(item.until||'')+'"><b>'+esc(item.label)+'</b><span>'+esc(item.prefix)+' · '+esc(detail)+'</span></div>';
-  }).join('');
+  const stateRowsHtml=profileAccountStateRows(user);
+
   const lastSeen=user.privacy?.lastSeen!==false&&user.lastSeen?new Date(user.lastSeen).toLocaleString():'Hidden';
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
@@ -147,6 +156,7 @@ function renderUserProfileModalImpl(user,data={}){
       <div class="profile-actions">${!isSelf&&canFeature('profile_note')?`<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>${canFeature('profile_note')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}`:''}</div>`;
       bindProfileMusic();
       const updateProfileStateCountdowns=()=>{
+        if(!box.isConnected){clearInterval(box._profileStateCountdown);box._profileStateCountdown=null;return;}
         const current=Date.now();
         box.querySelectorAll('.mc-profile-account-state[data-state-until]').forEach(row=>{
           const until=Number(row.dataset.stateUntil||0);
