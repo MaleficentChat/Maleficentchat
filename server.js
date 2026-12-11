@@ -6081,7 +6081,8 @@ app.get("/api/developer/database-usage",auth,async(req,res)=>{
 
 app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   const u=current(req);
-  const fullDashboard=featureGrantAllowed(u,"view_staff_dashboard");
+  // The permanent Developer account must never be locked out of its own Developer Space by a missing or misconfigured dashboard grant.
+  const fullDashboard=rankSystem.normalize(u?.rank)==="DEVELOPER"||featureGrantAllowed(u,"view_staff_dashboard");
   const reportsOnly=!fullDashboard&&featureGrantAllowed(u,"manage_reports");
   if(!fullDashboard&&!reportsOnly)return res.status(403).json({error:"Staff dashboard or report management has not been granted to your rank."});
   req.reportManagementOnly=reportsOnly;
