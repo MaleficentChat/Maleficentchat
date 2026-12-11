@@ -238,9 +238,9 @@ window.loadStaffSpace = async function loadStaffSpace() {
         if(x.kickedUntil)states.push("Kicked until "+fmt(x.kickedUntil));
         if(x.mutedUntil)states.push("Muted until "+fmt(x.mutedUntil));
         const actions=[];
-        if(x.banned)actions.push('<button class="mini danger" type="button" data-reverse-moderation="REVOKE_BAN" data-user-id="'+esc(x.id)+'">Unban</button>');
-        if(x.kickedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="REVOKE_KICK" data-user-id="'+esc(x.id)+'">Unkick</button>');
-        if(x.mutedUntil)actions.push('<button class="mini" type="button" data-reverse-moderation="UNMUTE" data-user-id="'+esc(x.id)+'">Unmute</button>');
+        if(x.banned&&hasFeatureGrant("manage_bans"))actions.push('<button class="mini danger" type="button" data-reverse-moderation="REVOKE_BAN" data-user-id="'+esc(x.id)+'">Unban</button>');
+        if(x.kickedUntil&&hasFeatureGrant("manage_kicks"))actions.push('<button class="mini" type="button" data-reverse-moderation="REVOKE_KICK" data-user-id="'+esc(x.id)+'">Unkick</button>');
+        if(x.mutedUntil&&hasFeatureGrant("manage_mutes"))actions.push('<button class="mini" type="button" data-reverse-moderation="UNMUTE" data-user-id="'+esc(x.id)+'">Unmute</button>');
         return '<div class="user-card active-moderation-user"><div style="flex:1;min-width:0"><b>'+esc(x.displayName||x.username)+'</b> @'+esc(x.username)+'<div class="muted">'+rank(x.rank)+' · '+states.join(' · ')+'</div><div class="muted">'+esc(x.reason||"")+'</div></div><div class="toolbar active-moderation-actions">'+actions.join("")+'<button class="mini" type="button" data-open-moderation-user="'+esc(x.id)+'">Profile</button></div></div>';
       }).join("")||'<p class="muted">No users currently have this action.</p>';
     };
@@ -286,7 +286,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         </section>
 
 
-      <details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests</summary><div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details><div class="card owner-settings-card">
+      ${hasFeatureGrant("premium_requests")?'<details class="staff-compact-dropdown premium-requests-dropdown"><summary>💎 Premium Requests</summary>' : ''}<div class="premium-requests-content">${(premiumRequests.requests||[]).map(r=>`<div class="hub-row"><span>@${esc(r.username||'Unknown')} · ${esc(r.created_at||'')}</span><button class="mini" data-grant-premium="${r.id}">Grant Premium</button><button class="mini danger" data-cancel-premium="${r.user_id||r.id}">Cancel Premium</button></div>`).join('')||'<p class="muted">No requests.</p>'}</div></details>'+(canFeature("manage_settings")?'<div class="card owner-settings-card">' : '')+'
         <h3>⚙️ Site Settings</h3>
         <details class="filter-words-details owner-settings-dropdown">
           <summary hidden>Site settings</summary>
