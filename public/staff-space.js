@@ -274,7 +274,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
     const canInspectPrivateMessages=canFeature("inspect_private_messages");
     const canViewPremiumRequests=canFeature("premium_granting");
     const [data,premiumRequests] = await Promise.all([
-      canManageOwnerSpace||canManageSettings?api("/api/owner/overview"):Promise.resolve({settings:{}}),
+      canManageOwnerSpace||canManageSettings||canInspectPrivateMessages?api("/api/owner/overview"):Promise.resolve({settings:{}}),
       canViewPremiumRequests?api("/api/owner/premium-requests").catch(()=>({requests:[]})):Promise.resolve({requests:[]})
     ]);
 
