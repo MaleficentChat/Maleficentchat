@@ -422,7 +422,13 @@ function renderUserProfileModalImpl(user,data={}){
     mcGetById('viewFriendsBtn')?.addEventListener('click',()=>{closeModal();state.view='friends';renderView();});
     mcGetById('profileReportBtn')?.addEventListener('click',()=>{modal('<div class="profile-report-form"><div class="section-title"><div><h2>🚩 Report @'+esc(user.username||'User')+'</h2><p class="muted">Tell us why you are reporting this user.</p></div></div><form id="profileReportForm"><textarea id="profileReportReason" rows="6" maxlength="1000" placeholder="Write your report here…" required></textarea><div class="profile-report-counter muted" id="profileReportCounter">0/1000</div><div class="toolbar"><button type="button" class="mini" id="profileReportCancel">Cancel</button><button type="submit" class="mini primary">Submit Report</button></div></form></div>');const input=mcGetById('profileReportReason'),counter=mcGetById('profileReportCounter');input?.addEventListener('input',()=>{if(counter)counter.textContent=(input.value.length)+'/1000';});mcGetById('profileReportCancel')?.addEventListener('click',closeModal);mcGetById('profileReportForm')?.addEventListener('submit',async e=>{e.preventDefault();const reason=input?.value.trim();if(!reason)return toast('Please write your report.');const submit=e.currentTarget.querySelector('[type="submit"]');if(submit)submit.disabled=true;try{await api('/api/reports',{method:'POST',body:JSON.stringify({target:user.id,reason})});closeModal();toast('Report submitted to staff.');}catch(err){toast(err.message);if(submit)submit.disabled=false;}});});
   }
-  document.querySelectorAll('.profile-tab').forEach(b=>b.addEventListener('click',()=>renderTab(b.dataset.tab)));
+  const profileTabBar=document.querySelector('#modal .profile-modal .profile-tabs');
+  profileTabBar?.addEventListener('click',event=>{
+    const button=event.target.closest('.profile-tab[data-tab]');
+    if(!button||!profileTabBar.contains(button))return;
+    event.preventDefault();
+    renderTab(button.dataset.tab);
+  });
   const privacyDetails=mcGetById('profileMorePrivacyControls');
   const privacyDefaults={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true};
   privacyDetails?.querySelectorAll('[data-profile-privacy-control]').forEach(input=>input.addEventListener('change',async()=>{
