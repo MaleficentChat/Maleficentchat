@@ -424,11 +424,12 @@ function renderUserProfileModalImpl(user,data={}){
   }
   const profileTabBar=document.querySelector('#modal .profile-modal .profile-tabs');
   profileTabBar?.addEventListener('click',event=>{
-    const button=event.target.closest('.profile-tab[data-tab]');
+    const target=event.target instanceof Element?event.target:event.target?.parentElement;
+    const button=target?.closest('.profile-tab[data-tab]');
     if(!button||!profileTabBar.contains(button))return;
     event.preventDefault();
     renderTab(button.dataset.tab);
-  });
+  },true);
   const privacyDetails=mcGetById('profileMorePrivacyControls');
   const privacyDefaults={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true};
   privacyDetails?.querySelectorAll('[data-profile-privacy-control]').forEach(input=>input.addEventListener('change',async()=>{
