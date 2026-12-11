@@ -8420,7 +8420,7 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   res.json({ok:true,controls:target.profilePrivacyControls});
 });
 
-app.get('/api/users/:id/profile',auth,(req,res)=>{
+app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="bot-bot"){
     const p=db.settings?.bot_bot_profile||{};
@@ -8484,6 +8484,13 @@ app.get('/api/users/:id/profile',auth,(req,res)=>{
       const isPrivate=room.public===false;
       profile.currentRoom={name:isPrivate?'Private room':String(room.name||'Chat'),icon:isPrivate?'🔒':String(room.icon||'💬'),isPrivate};
     }
+  }
+  try{
+    const deletion=await pool.query("SELECT scheduled_for FROM account_deletion_requests WHERE user_id=$1 AND status='pending' AND scheduled_for>NOW()",[Number(v.id)]);
+    profile.deletionScheduledFor=deletion.rows[0]?.scheduled_for||null;
+  }catch(error){
+    console.warn("Profile deletion status lookup failed:",error?.message||error);
+    profile.deletionScheduledFor=null;
   }
   res.json({user:profile,email:(featureGrantAllowed(u,'view_emails')&&canAccessStaffTarget(u,v))?(v.email||''):'',likedByMe:liked,friendship:friendship?friendship.status:null,profileLikes:v.profileLikes||0});
 });
