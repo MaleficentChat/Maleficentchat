@@ -2388,7 +2388,7 @@ async function renderView() {
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
       if(description)description.textContent="One shared Staff Space. Every tool is shown only when your rank has permission.";
-      const ownerEligible=canFeature("manage_owner_space");
+      const ownerEligible=canFeature("manage_owner_space")||canFeature("manage_settings")||canFeature("inspect_private_messages")||canFeature("premium_granting");
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
       const managementView=mcGetById("viewManagement");
