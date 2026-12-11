@@ -91,7 +91,7 @@ assert.match(client,/function applyFeatureVisibility\(\)/,"client feature visibi
 const visibilityStart=client.indexOf("function applyFeatureVisibility(){");
 const visibilityEnd=client.indexOf("\nfunction ",visibilityStart+10);
 const visibility=client.slice(visibilityStart,visibilityEnd>visibilityStart?visibilityEnd:visibilityStart+5000);
-assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(canFeature\)/,"multi-feature controls must require every configured grant");
+assert.match(visibility,/split\(","\)[\s\S]*keys\.every\(group=>group\.split\("\|"\)[\s\S]*\.some\(canFeature\)/,"multi-feature controls must require every comma-separated grant while allowing explicit alternatives within a group");
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/,"media upload UI must require both media and file-upload grants");
 assert.match(html,/id="roomVoiceBtn" data-mc-feature="voice_note,chat_file_upload"/,"voice-note UI must require both voice and file-upload grants");
 for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
