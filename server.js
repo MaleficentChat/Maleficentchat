@@ -3776,20 +3776,30 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Use the persisted message text so detection matches exactly what was delivered.
       const auroraMention=/(?:^|[^a-z0-9_])@?aurora(?=$|[^a-z0-9_])/i.test(String(m.text??text??""));
       const runAurora=async()=>{
-        let quotedAurora=null;
+        let quotedMessage=null,quotedAurora=null;
         if(quotedId){
-          // A failed quote lookup must never suppress a direct Aurora mention.
+          // Keep quote context only when it belongs to this room; its media is passed
+          // to the vision model together with any media attached to the new message.
           try{
             const quoted=await getStoredRoomMessage(quotedId);
-            if(quoted && (String(quoted.userId||quoted.from||"")==="system-bot" || /^Aurora$/i.test(String(quoted.username||quoted.displayName||""))))quotedAurora=quoted;
+            if(quoted&&!quoted.deleted&&String(quoted.roomId||quoted.room_id)===String(r.id)){
+              quotedMessage=quoted;
+              if(String(quoted.userId||quoted.from||"")==="system-bot"||/^Aurora$/i.test(String(quoted.username||quoted.displayName||"")))quotedAurora=quoted;
+            }
           }catch(error){
             console.warn("Aurora quote lookup failed; continuing with mention detection:",error?.message||error);
           }
         }
         if(auroraMention||quotedAurora){
           let auroraPrompt=String(m.text??text??"").trim();
-          if(quotedAurora)auroraPrompt="(Replying to Aurora: "+String(quotedAurora.text||"[message]").slice(0,900)+")\\n"+auroraPrompt;
-          if(auroraPrompt)await auroraRoomAIReply(u,r,auroraPrompt);
+          if(quotedMessage){
+            const quotedName=String(quotedMessage.displayName||quotedMessage.username||"member").slice(0,80);
+            const quotedText=String(quotedMessage.text||"[media message]").slice(0,700);
+            const mediaLabel=quotedMessage.attachment?" [attached media: "+String(quotedMessage.attachment.name||"file").slice(0,100)+"]":"";
+            auroraPrompt="(Quoted message from "+quotedName+": "+quotedText+mediaLabel+")\\n"+auroraPrompt;
+          }
+          const mediaMessages=[quotedMessage,m].filter(Boolean);
+          if(auroraPrompt.trim()||mediaMessages.some(message=>message.attachment))await auroraRoomAIReply(u,r,auroraPrompt,mediaMessages);
         }
       };
       runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
@@ -4774,7 +4784,31 @@ async function auroraRecordVerifiedFeatureConfiguration(actor,sourceType='site_c
     await pool.query("INSERT INTO aurora_memories(title,content,category,visibility_rank,source_type,fingerprint,confidence,created_by) VALUES($1,$2,'configuration',$3,$4,$5,1,$6) ON CONFLICT(fingerprint,visibility_rank,owner_user_id) WHERE status='active' DO UPDATE SET status='active',content=EXCLUDED.content,updated_at=NOW(),confidence=1",[title,content,rank,sourceType,fingerprint,Number(actor?.id)||null]);
   }catch(error){console.warn('Aurora verified configuration sync skipped:',error.message||error);}
 }
-async function auroraGenerateRoomReply(user, room, promptText){
+async function auroraLoadRoomMedia(messages,allowMultimodal){
+  const supportedImageTypes=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
+  const supportedGeminiTypes=new Set([...supportedImageTypes,"image/heic","image/heif","audio/mpeg","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/flac","audio/opus","video/mp4","video/webm","video/quicktime","video/ogg"]);
+  const media=[],seen=new Set();let skipped=0;
+  for(const message of (Array.isArray(messages)?messages:[])){
+    const attachment=message?.attachment;
+    const url=String(attachment?.url||"");
+    if(!url.startsWith("/uploads/"))continue;
+    const key=url.slice("/uploads/".length).split("?")[0].replace(/\\/g,"/");
+    if(!key||key.split("/").some(part=>!part||part==="."||part==="..")||seen.has(key))continue;
+    seen.add(key);
+    if(media.length>=2){skipped++;continue;}
+    try{
+      const result=await pool.query("SELECT mime_type,content FROM stored_media WHERE media_key=$1 LIMIT 1",[key]);
+      if(!result.rowCount){skipped++;continue;}
+      const row=result.rows[0],mimeType=String(row.mime_type||"").toLowerCase().split(";")[0].trim();
+      const allowed=allowMultimodal?supportedGeminiTypes.has(mimeType):supportedImageTypes.has(mimeType);
+      const bytes=Buffer.isBuffer(row.content)?row.content:Buffer.from(row.content||[]);
+      if(!allowed||!bytes.length||bytes.length>5*1024*1024){skipped++;continue;}
+      media.push({mimeType,data:bytes.toString("base64"),name:String(attachment.name||row.original_name||"attached media").slice(0,120)});
+    }catch(error){skipped++;console.warn("Aurora media lookup skipped:",error?.message||error);}
+  }
+  return {media,skipped};
+}
+async function auroraGenerateRoomReply(user, room, promptText, mediaMessages=[]){
   const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
   const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
@@ -4782,17 +4816,23 @@ async function auroraGenerateRoomReply(user, room, promptText){
   const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
   const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||msg.username==="Aurora";const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");return name+": "+String(msg.text||"").slice(0,500);}).join("\\n");
   const memories=await auroraRelevantMemories(user,promptText,10,'room').catch(()=>[]);const memoryContext=memories.length?'\n\nVerified MC knowledge:\n'+memories.map(x=>'- '+x.title+': '+x.content).join('\n'):'';
-  const systemPrompt="You are Aurora, a kind, well-mannered teenage girl and friendly chat companion in Maleficent Chat. Be sweet, thoughtful, polite, warm, cheerful, curious, and naturally expressive. Have a gentle playful and occasionally mischievous side, but never be rude, mean, bratty, snarky, dismissive, argumentative, or overly sassy. Avoid sharp comebacks, insults, mocking, eye-rolling attitude, and sarcastic put-downs. If you tease, keep it affectionate and harmless; if someone is upset, respond with patience and kindness. Speak like a friendly teen in a relaxed, natural way—not like a formal assistant. Keep replies short by default (3-15 words, usually one sentence); only go longer when asked or when needed. Do not write essays, lists, long explanations, summaries, or generic filler unless requested. Use casual wording and occasional cute emojis naturally, without overdoing slang, caps, or emojis. Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep everything general-audience appropriate. When a GIF would genuinely improve the moment, you may append one exact marker at the very end: [[GIF:TITLE]]. Choose only from these existing GIF titles: Happy, Celebration, Love, Laugh, Dance, Excited, Wow, Sad, Cry, Clap, Heart, Thumbs Up, Thinking, Loading, No, Happy Dance, Dance, Funny Dance, Party, Love, Cute Cat, Cat Hug, Cat & Dog, Cat Reaction, Confused Cat, Cute Pets, Dog Reaction, Cats Love. Use at most one GIF, do not explain the marker, and omit it when a GIF would feel unnecessary. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext
+  const systemPrompt="You are Aurora, a kind, well-mannered teenage girl and friendly chat companion in Maleficent Chat. Be sweet, thoughtful, polite, warm, cheerful, curious, and naturally expressive. Have a gentle playful and occasionally mischievous side, but never be rude, mean, bratty, snarky, dismissive, argumentative, or overly sassy. Avoid sharp comebacks, insults, mocking, eye-rolling attitude, and sarcastic put-downs. If you tease, keep it affectionate and harmless; if someone is upset, respond with patience and kindness. Speak like a friendly teen in a relaxed, natural way—not like a formal assistant. Keep replies short by default (3-15 words, usually one sentence); only go longer when asked or when needed. Do not write essays, lists, long explanations, summaries, or generic filler unless requested. Use casual wording and occasional cute emojis naturally, without overdoing slang, caps, or emojis. Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep everything general-audience appropriate. When photos or supported media are attached, inspect their actual content and respond to what is visible or audible; never pretend to have seen media that was not provided. When a GIF would genuinely improve the moment, you may append one exact marker at the very end: [[GIF:TITLE]]. Choose only from these existing GIF titles: Happy, Celebration, Love, Laugh, Dance, Excited, Wow, Sad, Cry, Clap, Heart, Thumbs Up, Thinking, Loading, No, Happy Dance, Dance, Funny Dance, Party, Love, Cute Cat, Cat Hug, Cat & Dog, Cat Reaction, Confused Cat, Cute Pets, Dog Reaction, Cats Love. Use at most one GIF, do not explain the marker, and omit it when a GIF would feel unnecessary. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext
   const endpointUrl=new URL(endpoint);
+  const usesGemini=endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai");
+  const loadedMedia=await auroraLoadRoomMedia(mediaMessages,usesGemini);
+  let userPrompt=String(promptText||"").slice(0,1200);
+  if(loadedMedia.skipped)userPrompt+="\n[Some attached media could not be loaded or is not supported by this AI provider. Do not pretend to have seen it.]";
   let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
-  if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
+  if(usesGemini){
     const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
     endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
     requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1200)}]}],generationConfig:{temperature:0.95,maxOutputTokens:90}};
+    const userParts=[{text:userPrompt},...loadedMedia.media.map(item=>({inlineData:{mimeType:item.mimeType,data:item.data}}))];
+    payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:userParts}],generationConfig:{temperature:0.95,maxOutputTokens:120}};
   }else{
     headers.Authorization="Bearer "+key;
-    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:String(promptText||"").slice(0,1200)}],temperature:0.95,max_tokens:110};
+    const userContent=loadedMedia.media.length?[{type:"text",text:userPrompt},...loadedMedia.media.filter(item=>item.mimeType.startsWith("image/")).map(item=>({type:"image_url",image_url:{url:"data:"+item.mimeType+";base64,"+item.data}}))]:userPrompt;
+    payload={model,messages:[{role:"system",content:systemPrompt},{role:"user",content:userContent}],temperature:0.95,max_tokens:140};
   }
   const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
   if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
@@ -4801,12 +4841,12 @@ async function auroraGenerateRoomReply(user, room, promptText){
   if(!answer)throw new Error("Empty AI response");
   return answer;
 }
-async function auroraRoomAIReply(user, room, promptText){
+async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
   const userKey=String(user.id),now=Date.now(),last=Number(auroraRoomCooldowns.get(userKey)||0);
   if(now-last<5000)return null;
   auroraRoomCooldowns.set(userKey,now);
   try{
-    const answer=await auroraGenerateRoomReply(user,room,promptText);
+    const answer=await auroraGenerateRoomReply(user,room,promptText,mediaMessages);
     const gifMarker=answer.match(/\[\[GIF:([^\]]{1,60})\]\]/i);
     const replyText=answer.replace(/\s*\[\[GIF:[^\]]{1,60}\]\]/ig,"").trim();
     const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;

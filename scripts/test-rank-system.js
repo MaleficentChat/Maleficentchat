@@ -135,6 +135,12 @@ assert.equal(server.split('if(requestedEffectId&&!featureGrantAllowed(u,"message
 
 assert.match(server,/const recentAuroraReplies=.*\.slice\(-14\);const gifCooldownActive=recentAuroraReplies\.some\(msg=>Boolean\(msg\.gifUrl\)\);const selectedGif=gifMarker&&!gifCooldownActive\?/,"Aurora GIFs must be suppressed when one appeared in her previous fourteen room replies");
 
+assert.ok(server.includes("async function auroraLoadRoomMedia(messages,allowMultimodal)"),"Aurora must load attached room media before generating a reply");
+assert.ok(server.includes("inlineData:{mimeType:item.mimeType,data:item.data}"),"Gemini Aurora replies must receive attached media bytes");
+assert.ok(server.includes('type:"image_url",image_url:{url:"data:"+item.mimeType+";base64,"+item.data}'),"OpenAI-compatible Aurora replies must receive attached images");
+assert.ok(server.includes("const mediaMessages=[quotedMessage,m].filter(Boolean)"),"Aurora must receive both quoted-message media and media attached to the new message");
+assert.ok(server.includes('String(quoted.roomId||quoted.room_id)===String(r.id)'),"Aurora quote context must be restricted to the current room");
+
 console.log("Rank-system tests passed.");
 
 assert.ok(server.includes("app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects')"),"chat-effect activation must enforce the message_effects rank grant");
