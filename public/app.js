@@ -1637,6 +1637,7 @@ async function start() {
         if(room)room.textContent=liveUser.online&&liveUser.currentRoom
           ?((liveUser.currentRoom.icon?liveUser.currentRoom.icon+" ":"")+(liveUser.currentRoom.name||"Chat"))
           :"Not in a room";
+        if(typeof refreshProfileAccountStateRows==="function")refreshProfileAccountStateRows(liveUser);
       }).catch(()=>{});
     }
     // Room occupancy affects both the room list and the horizontal room shortcuts,
