@@ -133,7 +133,7 @@ assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 assert.ok(!server.includes('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403)'),"an unavailable optional message effect must never block a plain message send");
 assert.equal(server.split('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";').length-1,6,"unavailable optional message effects must be stripped on every message send route");
 
-assert.match(server,/const recentAuroraReplies=.*\.slice\(-3\);const gifCooldownActive=recentAuroraReplies\.some\(msg=>Boolean\(msg\.gifUrl\)\);const selectedGif=gifMarker&&!gifCooldownActive\?/,"Aurora GIFs must be suppressed when one appeared in her previous three room replies");
+assert.match(server,/const recentAuroraReplies=.*\.slice\(-9\);const gifCooldownActive=recentAuroraReplies\.some\(msg=>Boolean\(msg\.gifUrl\)\);const selectedGif=gifMarker&&!gifCooldownActive\?/,"Aurora GIFs must be suppressed when one appeared in her previous nine room replies");
 
 console.log("Rank-system tests passed.");
 
