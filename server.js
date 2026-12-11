@@ -6826,27 +6826,16 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
 app.get(
   "/api/owner/overview",
   auth,
-  featureAllowed("manage_owner_space"),
-  (req,res)=>
+  (req,res)=>{
+    const u=current(req),canManageOwnerSpace=featureGrantAllowed(u,"manage_owner_space"),canManageSettings=featureGrantAllowed(u,"manage_settings");
+    if(!canManageOwnerSpace&&!canManageSettings)return res.status(403).json({error:"Owner tools or site settings have not been granted to your rank."});
     res.json({
-      rooms:
-        db.rooms.map(
-          r=>({
-            ...r,
-            passwordHash:undefined
-          })
-        ),
-
-      settings:
-        db.settings,
-
-      privateMessages:
-        db.privateMessages,
-
-      goldTransactions:
-        db.goldTransactions,
-
-    })
+      rooms:canManageOwnerSpace?db.rooms.map(r=>({...r,passwordHash:undefined})):[],
+      settings:canManageSettings?db.settings:{},
+      privateMessages:canManageOwnerSpace&&featureGrantAllowed(u,"inspect_private_messages")?db.privateMessages:[],
+      goldTransactions:canManageOwnerSpace?db.goldTransactions:[]
+    });
+  }
 );
 
 
