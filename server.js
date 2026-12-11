@@ -4788,23 +4788,66 @@ async function auroraLoadRoomMedia(messages,allowMultimodal){
   const supportedImageTypes=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
   const supportedGeminiTypes=new Set([...supportedImageTypes,"image/heic","image/heif","audio/mpeg","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/flac","audio/opus","video/mp4","video/webm","video/quicktime","video/ogg"]);
   const media=[],seen=new Set();let skipped=0;
+  const addBuffer=(buffer,mimeType,name)=>{
+    const type=String(mimeType||"").toLowerCase().split(";")[0].trim();
+    const allowed=allowMultimodal?supportedGeminiTypes.has(type):supportedImageTypes.has(type);
+    const bytes=Buffer.isBuffer(buffer)?buffer:Buffer.from(buffer||[]);
+    if(!allowed||!bytes.length||bytes.length>5*1024*1024)return false;
+    const fingerprint=crypto.createHash("sha256").update(bytes).digest("hex");
+    if(seen.has(fingerprint))return true;
+    seen.add(fingerprint);
+    media.push({mimeType:type,data:bytes.toString("base64"),name:String(name||"attached media").slice(0,120)});
+    return true;
+  };
+  const loadRemoteImage=async(rawUrl,name)=>{
+    let parsed;try{parsed=new URL(String(rawUrl||""));}catch{return false;}
+    if(parsed.protocol!=="https:"||!["media.giphy.com","i.giphy.com","fonts.gstatic.com"].includes(parsed.hostname.toLowerCase()))return false;
+    try{
+      const response=await fetch(parsed.href,{redirect:"manual",signal:AbortSignal.timeout(5000)});
+      if(!response.ok||response.status>=300)return false;
+      const type=String(response.headers.get("content-type")||"").toLowerCase().split(";")[0].trim();
+      const declaredSize=Number(response.headers.get("content-length")||0);
+      if(declaredSize>5*1024*1024)return false;
+      const bytes=Buffer.from(await response.arrayBuffer());
+      return addBuffer(bytes,type,name);
+    }catch(error){console.warn("Aurora remote sticker/GIF lookup skipped:",error?.message||error);return false;}
+  };
   for(const message of (Array.isArray(messages)?messages:[])){
+    if(media.length>=2){if(message?.attachment||message?.gifUrl)skipped++;continue;}
     const attachment=message?.attachment;
     const url=String(attachment?.url||"");
-    if(!url.startsWith("/uploads/"))continue;
-    const key=url.slice("/uploads/".length).split("?")[0].replace(/\\/g,"/");
-    if(!key||key.split("/").some(part=>!part||part==="."||part==="..")||seen.has(key))continue;
-    seen.add(key);
-    if(media.length>=2){skipped++;continue;}
-    try{
-      const result=await pool.query("SELECT mime_type,content FROM stored_media WHERE media_key=$1 LIMIT 1",[key]);
-      if(!result.rowCount){skipped++;continue;}
-      const row=result.rows[0],mimeType=String(row.mime_type||"").toLowerCase().split(";")[0].trim();
-      const allowed=allowMultimodal?supportedGeminiTypes.has(mimeType):supportedImageTypes.has(mimeType);
-      const bytes=Buffer.isBuffer(row.content)?row.content:Buffer.from(row.content||[]);
-      if(!allowed||!bytes.length||bytes.length>5*1024*1024){skipped++;continue;}
-      media.push({mimeType,data:bytes.toString("base64"),name:String(attachment.name||row.original_name||"attached media").slice(0,120)});
-    }catch(error){skipped++;console.warn("Aurora media lookup skipped:",error?.message||error);}
+    if(url.startsWith("/uploads/")){
+      const key=url.slice("/uploads/".length).split("?")[0].replace(/\\\\/g,"/");
+      if(!key||key.split("/").some(part=>!part||part==="."||part==="..")||seen.has("upload:"+key))continue;
+      seen.add("upload:"+key);
+      try{
+        const result=await pool.query("SELECT mime_type,content,original_name FROM stored_media WHERE media_key=$1 LIMIT 1",[key]);
+        if(!result.rowCount){skipped++;continue;}
+        const row=result.rows[0];
+        if(!addBuffer(row.content,row.mime_type,attachment.name||row.original_name)){skipped++;continue;}
+      }catch(error){skipped++;console.warn("Aurora uploaded media lookup skipped:",error?.message||error);}
+      continue;
+    }
+    if(/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(url)){
+      try{
+        const filePath=path.resolve(__dirname,"public",url.slice(1));
+        const stickerRoot=path.resolve(__dirname,"public","sticker-assets")+path.sep;
+        if(!filePath.startsWith(stickerRoot)){skipped++;continue;}
+        const bytes=await fs.promises.readFile(filePath);
+        if(!addBuffer(bytes,"image/webp",attachment.name||"Doodle sticker"))skipped++;
+      }catch(error){skipped++;console.warn("Aurora local sticker lookup skipped:",error?.message||error);}
+      continue;
+    }
+    if(url){
+      const loaded=await loadRemoteImage(url,attachment.name||"Sticker");
+      if(!loaded)skipped++;
+      continue;
+    }
+    const gifUrl=String(message?.gifUrl||"");
+    if(gifUrl){
+      const loaded=await loadRemoteImage(gifUrl,"GIF");
+      if(!loaded)skipped++;
+    }
   }
   return {media,skipped};
 }
