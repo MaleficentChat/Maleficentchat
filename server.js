@@ -6091,7 +6091,10 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   req.canViewDashboardOverview=fullDashboard;
   req.canManageReports=featureGrantAllowed(u,"manage_reports");
   req.canViewUserHistory=featureGrantAllowed(u,"view_user_history");
-  req.canViewActiveModeration=["manage_mutes","manage_kicks","manage_bans","moderation_actions"].some(key=>featureGrantAllowed(u,key));
+  req.canManageMutes=featureGrantAllowed(u,"manage_mutes");
+  req.canManageKicks=featureGrantAllowed(u,"manage_kicks");
+  req.canManageBans=featureGrantAllowed(u,"manage_bans");
+  req.canViewActiveModeration=req.canManageMutes||req.canManageKicks||req.canManageBans||featureGrantAllowed(u,"moderation_actions");
   next();
 },async(req,res)=>{
 
@@ -6109,7 +6112,14 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
       const totalUsers=Number(userCountResult.rows[0]?.total||0);
       const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
       const onlineUsers=liveUserIds.size;
-      const activeActions=req.canViewActiveModeration?db.users.filter(x=>(x.banned===true)||(x.kickedUntil&&x.kickedUntil>Date.now())||(x.mutedUntil&&x.mutedUntil>Date.now())).map(x=>({id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,gold:x.gold||0,banned:!!x.banned,kickedUntil:x.kickedUntil||null,mutedUntil:x.mutedUntil||null,reason:x.banReason||x.kickReason||x.muteReason||""})):[];
+      const activeActions=req.canViewActiveModeration?db.users.flatMap(x=>{
+        const banned=req.canManageBans&&x.banned===true;
+        const kickedUntil=req.canManageKicks&&x.kickedUntil&&x.kickedUntil>Date.now()?x.kickedUntil:null;
+        const mutedUntil=req.canManageMutes&&x.mutedUntil&&x.mutedUntil>Date.now()?x.mutedUntil:null;
+        if(!banned&&!kickedUntil&&!mutedUntil)return [];
+        const reason=banned?x.banReason:kickedUntil?x.kickReason:mutedUntil?x.muteReason:"";
+        return [{id:x.id,username:x.username,displayName:x.displayName,rank:x.rank,banned,kickedUntil,mutedUntil,reason:reason||""}];
+      }):[];
       res.json({reports:req.canManageReports?reports:[],history:req.canViewUserHistory?db.moderationHistory.slice(-500).reverse():[],activeActions,stats:req.canViewDashboardOverview?{users:totalUsers,online:onlineUsers,messages:db.messages.length,reportsOpen:req.canManageReports?reportsOpen:0}:null});
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
