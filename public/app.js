@@ -1983,14 +1983,15 @@ function updateNav() {
     mcGetById("topProfile").innerHTML = avatar(state.user, "top-avatar");
   }
 
-  const staffSpaceLabels={MOD:"Mod Space",ADMIN:"Admin Space",SUPER_ADMIN:"Super Admin Space",ELITE:"Elite Space",GUARDIAN:"Guardian Space",COOWNER:"CoOwner Space",OWNER:"Owner Space",DEVELOPER:"Developer Space"};
+  const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+  const staffSpaceLabels=Object.fromEntries(staffRanks.map(rank=>[rank,"Staff Space"]));
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
   const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||canFeature("view_staff_dashboard");
   document.querySelectorAll(".staff-only").forEach(el =>
     el.classList.toggle("hidden", !canOpenStaffSpace)
   );
   const managementLabel=mcGetById("managementSpaceNavLabel");
-  if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
+  if(managementLabel) managementLabel.textContent="Staff Space";
   const reportButton=mcGetById("topFlag");
   if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
@@ -2476,10 +2477,10 @@ async function renderView() {
     case "management": {
       const rank=rankSystem.normalize(state.user?.rank);
       const labels={
-        MOD:["🛡️","Moderator Space"], ADMIN:["⭐","Admin Space"],
-        SUPER_ADMIN:["🌟","Superadmin Space"], ELITE:["🔥","Elite Space"],
-        GUARDIAN:["🪽","Guardian Space"], COOWNER:["🦉","Coowner Space"],
-        OWNER:["👑","Owner Space"], DEVELOPER:["🛠️","Developer Space"]
+        MOD:["🛡️","Staff Space"], ADMIN:["🛡️","Staff Space"],
+        SUPER_ADMIN:["🛡️","Staff Space"], ELITE:["🛡️","Staff Space"],
+        GUARDIAN:["🛡️","Staff Space"], COOWNER:["🛡️","Staff Space"],
+        OWNER:["🛡️","Staff Space"], DEVELOPER:["🛡️","Staff Space"]
       };
       if(!Object.prototype.hasOwnProperty.call(labels,rank)){
         toast("Management Spaces are available only to staff ranks.");
@@ -2490,7 +2491,7 @@ async function renderView() {
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
       if(title)title.textContent=icon+" "+label;
       if(navLabel)navLabel.textContent=label;
-      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
+      if(description)description.textContent="One shared Staff Space. Every tool is shown only when your rank has permission.";
       const ownerEligible=["OWNER","DEVELOPER"].includes(rank);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Do not expose the original/static staff markup while the live space is
@@ -7697,10 +7698,14 @@ function ensureStaffSpaceLoaded(){
   return mcStaffSpaceLoadPromise;
 }
 async function loadStaff(){
+  const root=mcGetById("staff");
   try{
     await ensureStaffSpaceLoaded();
     return await window.loadStaffSpace();
   }catch(error){
+    const message=esc(error?.message||"Could not load the staff dashboard.");
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+message+'</p><button class="mini primary" type="button" id="retryStaffSpaceBundle">↻ Retry</button></section>';
+    mcGetById("retryStaffSpaceBundle")?.addEventListener("click",()=>loadStaff());
     toast(error?.message||"Could not load the staff dashboard.");
   }
 }
@@ -7942,7 +7947,10 @@ async function loadOwner(){
     await ensureStaffSpaceLoaded();
     return await window.loadOwnerSpace();
   }catch(error){
-    toast(error?.message||"Could not load Owner Space.");
+    const root=mcGetById("owner");
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>Additional Staff Space tools could not load</h3><p class="error">'+esc(error?.message||"Please try again.")+'</p><button class="mini primary" type="button" id="retryOwnerSpaceBundle">↻ Retry</button></section>';
+    mcGetById("retryOwnerSpaceBundle")?.addEventListener("click",()=>loadOwner());
+    toast(error?.message||"Could not load additional Staff Space tools.");
   }
 }
 
