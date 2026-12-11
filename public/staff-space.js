@@ -22,6 +22,8 @@ window.loadStaffSpace = async function loadStaffSpace() {
       hasFeatureGrant('view_system_center')?api('/api/staff/system-center').catch(()=>null):Promise.resolve(null)
     ]);
     const canUseAdminPanel=hasFeatureGrant('audit_log_access');
+    // Resolve this before the staff dashboard template references it below.
+    const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const canHardRefreshSite=hasFeatureGrant('manage_site_refresh');
 
@@ -109,7 +111,6 @@ window.loadStaffSpace = async function loadStaffSpace() {
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
     if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
     staffRoot?.querySelector("#staffFilterManagementDropdown")?.remove();
-    const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     if(canManageGuidesAndFilters&&staffRoot){
       const clearedSection=staffRoot.querySelector(".cleared-room-evidence-card")?.closest("details");
       const filterDropdown=document.createElement("details");
