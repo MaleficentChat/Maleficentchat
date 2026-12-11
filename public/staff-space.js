@@ -323,7 +323,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
     // Owner/developer tools are rendered as an additional section of this same Staff Space.
     mcGetById('owner')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
 
-    // Keep these management tools exclusively in Staff Dashboard, never Owner Space.
+    // Keep these management tools exclusively in Staff Dashboard, never in the shared Staff Space.
     const ownerRoot=mcGetById("owner");
     ownerRoot?.querySelectorAll("details").forEach(section=>{
       const heading=String(section.querySelector("summary")?.textContent||"").toLowerCase();
