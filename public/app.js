@@ -2384,14 +2384,9 @@ async function renderView() {
         return loadRooms();
       }
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
-      const labels={MOD:["🛡️","Moderator Space"],ADMIN:["⭐","Admin Space"],
-        SUPER_ADMIN:["🌟","Superadmin Space"],ELITE:["🔥","Elite Space"],
-        GUARDIAN:["🪽","Guardian Space"],COOWNER:["🦉","Coowner Space"],
-        OWNER:["👑","Owner Space"],DEVELOPER:["🛠️","Developer Space"]};
-      const [icon,label]=labels[rank]||["🛡️","Staff Dashboard"];
-      if(title)title.textContent=icon+" "+label;
-      if(navLabel)navLabel.textContent=label;
-      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
+      if(title)title.textContent="🛡️ Staff Space";
+      if(navLabel)navLabel.textContent="Staff Space";
+      if(description)description.textContent="Choose a section from the navigation panel to view its available tools.";
       const ownerEligible=canFeature("manage_owner_space")||canFeature("manage_settings")||canFeature("inspect_private_messages")||canFeature("premium_granting");
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
@@ -2400,6 +2395,7 @@ async function renderView() {
       try{
         await loadStaff();
         if(ownerEligible) await loadAdditionalStaffTools();
+        if(typeof window.buildStaffDashboardNavigation==="function")window.buildStaffDashboardNavigation();
       }finally{
         managementView?.classList.remove("hidden");
       }
@@ -7584,7 +7580,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-space-lazy-permissions-20261212-2";
+      script.src="/staff-space.js?v=staff-space-navigation-20261212-1";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
