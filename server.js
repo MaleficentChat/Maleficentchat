@@ -7102,14 +7102,14 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id),botId=String(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
-  if(botId==="system-bot"||botId==="mal-bot"){
+  if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"){
     if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-    const key=botId==="system-bot"?"aurora_profile":"mal_bot_profile",profile=db.settings[key]||{};
+    const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{};
     const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();
-    log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":"Mal",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
+    log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
     io.emit("user:rank:update",{userId:botId,rank:nr,previousRank});io.emit("presence");
-    return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":"Mal",rank:nr}});
+    return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",rank:nr}});
   }
   if(!target)return res.status(404).json({error:'User not found'});
   if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
@@ -7133,15 +7133,15 @@ app.patch(
   async(req,res)=>{
     const actor=current(req);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
-    if(botId==="system-bot"||botId==="mal-bot"){
+    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
-      const key=botId==="system-bot"?"aurora_profile":"mal_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
+      const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();
-      log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":"Mal",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
+      log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
       io.emit("user:rank:update",{userId:botId,rank:profile.rank,previousRank});io.emit("presence");
-      return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":"Mal",rank:profile.rank}});
+      return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",rank:profile.rank}});
     }
     const v=findUser(req.params.id);
     if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
@@ -8459,7 +8459,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="bot-bot"){
     const p=db.settings?.bot_bot_profile||{};
-    const v={id:"bot-bot",username:"Bot",displayName:p.displayName||"Bot",rank:"BOT",avatar:p.avatar||"",bio:p.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",isBotBot:true,settings:{},profileMusicTitle:p.profileMusicTitle||"",profileMusicUrl:p.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:p.createdAt||Date.now()};
+    const v={id:"bot-bot",username:"Bot",displayName:p.displayName||"Bot",rank:p.rank||"BOT",avatar:p.avatar||"",bio:p.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",isBotBot:true,settings:{},profileMusicTitle:p.profileMusicTitle||"",profileMusicUrl:p.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:p.createdAt||Date.now()};
     const profile=safeUser(v);profile.isBotBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }

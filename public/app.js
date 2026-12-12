@@ -6571,17 +6571,10 @@ async function openProfileActionDrawer(user,data={}){
   };
   const isSelf=String(user.id)===String(state.user.id);
 
-  if(user.isAuroraBot||user.isMalBot){
-    const botKind=user.isAuroraBot?"aurora":"mal";
-    const botName=user.isAuroraBot?"Aurora":"Mal";
-    const canEditBot=canFeature("manage_owner_space");
-    const canGiveBotRank=canFeature("staff_rank_assignment");
-    const editButton=canEditBot?'<button class="quick-user-row" id="managedBotProfileEdit"><span>✏️</span><b>Edit profile</b><i>›</i></button>':"";
-    const grantRankButton=canGiveBotRank?'<button class="quick-user-row" id="drawerGrantBotRank"><span>🏅</span><b>Grant Rank</b><i>›</i></button>':"";
-    const chatButton=user.isAuroraBot?'<button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button>':'<p class="muted">Mal is a community bot.</p>';
-    mountProfileActionDrawer('<div class="profile-drawer"><h2>🤖 '+botName+'</h2>'+grantRankButton+editButton+chatButton+'<p class="muted">Profile editing is available to authorized staff.</p></div>');
-    mcGetById("managedBotProfileEdit")?.addEventListener("click",()=>window.openManagedBotEditor?.(botKind));
-    mcGetById("drawerGrantBotRank")?.addEventListener("click",()=>rankFromProfile(user));
+  if(user.isAuroraBot||user.isMalBot||user.isBotBot){
+    const botName=user.isAuroraBot?"Aurora":user.isMalBot?"Mal":"Bot";
+    const chatButton=user.isAuroraBot?'<button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button>':"";
+    mountProfileActionDrawer('<div class="profile-drawer"><h2>🤖 '+botName+'</h2>'+chatButton+'<p class="muted">'+esc(botName)+' is a community bot.</p></div>');
     mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
     return;
   }
