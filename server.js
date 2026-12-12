@@ -2129,7 +2129,7 @@ app.get(
 app.patch(
   "/api/me",
   auth,
-  (req,res)=>{
+  async(req,res)=>{
     const u=current(req);
     if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))return res.status(403).json({error:"Account modifications have not been granted to your rank."});
     if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))return res.status(403).json({error:"Bio changes have not been granted to your rank."});
