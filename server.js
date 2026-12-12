@@ -3311,7 +3311,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   // existing authenticated moderation endpoint. That endpoint performs the
   // rank-grant checks, protected-target checks, persistence, notifications,
   // and records the human instructor as the audit actor.
-  const auroraModerationMatch=!req.file&&text.match(/^Aurora\s+\/?(warn|mute|kick|ban)\b(?:\s+([\s\S]*))?$/i);
+  const auroraModerationMatch=!req.file&&text.match(/^@?Aurora\s+\/?(warn|mute|kick|ban)\b(?:\s+([\s\S]*))?$/i);
   if(auroraModerationMatch){
     const action=String(auroraModerationMatch[1]||"").toUpperCase();
     const commandArgs=String(auroraModerationMatch[2]||"").trim();
