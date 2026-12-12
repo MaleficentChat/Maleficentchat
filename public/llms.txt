@@ -21,3 +21,5 @@ Some areas and actions require an account or specific rank-based permissions. Us
 - https://www.malchat.dpdns.org/
 - https://www.malchat.dpdns.org/robots.txt
 - https://www.malchat.dpdns.org/sitemap.xml
+
+- https://www.malchat.dpdns.org/about.html (About Mal Chat)
