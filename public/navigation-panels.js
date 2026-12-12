@@ -335,6 +335,8 @@
         groupItems.forEach(function(item){
           var link=document.createElement("button");link.type="button";link.className="mc-staff-nav-link";link.textContent=item.label;
           link.addEventListener("click",function(){
+            if(typeof item.action==="function"){closePanel();item.action();return;}
+            if(item.node?.id==="featureGrantingNav"){closePanel();item.node.click();return;}
             var content=ensureContent(root);
             restoreSelected(content);
             content.appendChild(item.node);
@@ -361,7 +363,12 @@
     if(!root||!staffRoot||!ownerRoot||staffRoot.getAttribute("aria-busy")==="true")return;
     var items=[];
     collect(staffRoot,"staff",items);
+    // Keep Feature Granting inside the single Staff Space navigation.
+    var featureGrantButton=document.getElementById("featureGrantingNav");
+    if(featureGrantButton&&featureGrantButton.parentElement!==ownerRoot)ownerRoot.appendChild(featureGrantButton);
     collect(ownerRoot,"owner",items);
+    items.push({group:"quick",label:"✨ Edit Aurora",action:function(){window.openManagedBotEditor?.("aurora");}});
+    items.push({group:"quick",label:"🖤 Edit Mal",action:function(){window.openManagedBotEditor?.("mal");}});
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(content)Array.from(content.children).slice(1).forEach(function(node){
       if(node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
