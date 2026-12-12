@@ -5269,6 +5269,13 @@ app.post(
       });
     }
 
+    // Prevent duplicate BAN history entries and repeated linked-account checks.
+    if(action==="BAN"&&target.banned){
+      return res.status(409).json({
+        error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."
+      });
+    }
+
     let until=null;
 
     if(action==="MUTE"||action==="KICK"){
