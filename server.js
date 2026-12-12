@@ -2488,10 +2488,10 @@ app.get(
       );
 
     const auroraProfile=db.settings?.aurora_profile||{};
-    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
+    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     const malBotProfile=db.settings?.mal_bot_profile||{};
-    const malBot={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    const malBot={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:malBotProfile.rank||"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"mal bot".includes(q)||"malbot".includes(q)||"chat assistant".includes(q))arr.push(malBot);
     const botBotProfile=db.settings?.bot_bot_profile||{};
     const botBot={id:"bot-bot",username:"Bot",displayName:botBotProfile.displayName||"Bot",rank:"BOT",avatar:botBotProfile.avatar||"",bio:botBotProfile.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",lastActive:Date.now(),isBotBot:true,settings:{},profileMusicTitle:botBotProfile.profileMusicTitle||"",profileMusicUrl:botBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
@@ -4593,7 +4593,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
     const auroraProfile=db.settings?.aurora_profile||{};
-    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
+    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
     db.privateMessages.push(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
@@ -7101,7 +7101,16 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 });
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
+  const actor=current(req),target=findUser(req.params.id),botId=String(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
+  if(botId==="system-bot"||botId==="mal-bot"){
+    if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
+    if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
+    const key=botId==="system-bot"?"aurora_profile":"mal_bot_profile",profile=db.settings[key]||{};
+    const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();
+    log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":"Mal",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
+    io.emit("user:rank:update",{userId:botId,rank:nr,previousRank});io.emit("presence");
+    return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":"Mal",rank:nr}});
+  }
   if(!target)return res.status(404).json({error:'User not found'});
   if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
   if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
@@ -7122,13 +7131,20 @@ app.patch(
   "/api/owner/user/:id/rank",
   auth,
   async(req,res)=>{
-    const v=findUser(
-      req.params.id
-    );
-
     const actor=current(req);
+    const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+    if(botId==="system-bot"||botId==="mal-bot"){
+      if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
+      const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
+      if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
+      const key=botId==="system-bot"?"aurora_profile":"mal_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
+      profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();
+      log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":"Mal",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
+      io.emit("user:rank:update",{userId:botId,rank:profile.rank,previousRank});io.emit("presence");
+      return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":"Mal",rank:profile.rank}});
+    }
+    const v=findUser(req.params.id);
     if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
-    const requestedRank=String(req.body.rank||"").trim().toUpperCase();
     const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
     if(
       !v||
@@ -8449,13 +8465,13 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   }
   if(String(req.params.id)==="mal-bot"){
     const malBotProfile=db.settings?.mal_bot_profile||{};
-    const v={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",isMalBot:true,settings:{},nameSticker:malBotProfile.nameSticker||"",profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:malBotProfile.createdAt||Date.now()};
+    const v={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:malBotProfile.rank||"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",isMalBot:true,settings:{},nameSticker:malBotProfile.nameSticker||"",profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:malBotProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isMalBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
-    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
+    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:false,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
