@@ -224,12 +224,24 @@
     document.querySelector(".mc-staff-nav-overlay")?.remove();
     document.getElementById("staffDashboardNavToggle")?.setAttribute("aria-expanded","false");
   }
+  function restoreSelected(content){
+    if(!content)return;
+    Array.from(content.children).slice(1).forEach(function(node){
+      var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
+      if(origin)origin.appendChild(node);
+      node.hidden=false;
+    });
+    content.hidden=true;
+  }
   function ensureContent(root){
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(!content){
       content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;
       var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";
-      back.addEventListener("click",function(){content.hidden=true;document.getElementById("staffDashboardNavToggle")?.click();});
+      back.addEventListener("click",function(){
+        restoreSelected(content);
+        document.getElementById("staffDashboardNavToggle")?.click();
+      });
       content.appendChild(back);root.appendChild(content);
     }
     return content;
@@ -237,13 +249,14 @@
   function reset(){
     var root=document.getElementById("viewManagement");
     var content=root?.querySelector(".mc-staff-dashboard-content");
-    if(content){
-      Array.from(content.children).slice(1).forEach(function(node){
-        var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
-        if(origin)origin.appendChild(node);
-      });
-      content.remove();
-    }
+    if(content){restoreSelected(content);content.remove();}
+    ["staff","owner"].forEach(function(id){
+      var source=document.getElementById(id);
+      if(source&&source.__mcStaffNavOriginalHidden!==undefined){
+        source.hidden=source.__mcStaffNavOriginalHidden;
+        delete source.__mcStaffNavOriginalHidden;
+      }
+    });
     if(root)root.__mcStaffNavItems=[];
     closePanel();
   }
@@ -286,6 +299,8 @@
     toggle.addEventListener("click",function(event){
       event.preventDefault();
       if(document.querySelector(".mc-staff-nav-overlay")){closePanel();return;}
+      var content=ensureContent(root);
+      restoreSelected(content);
       var items=root.__mcStaffNavItems||[];
       var overlay=document.createElement("div");overlay.className="mc-staff-nav-overlay";
       var panel=document.createElement("aside");panel.className="sidebar open mc-staff-nav-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
@@ -304,8 +319,14 @@
           var link=document.createElement("button");link.type="button";link.className="mc-staff-nav-link";link.textContent=item.label;
           link.addEventListener("click",function(){
             var content=ensureContent(root);
-            Array.from(content.children).slice(1).forEach(function(child){child.hidden=true;});
-            content.appendChild(item.node);item.node.hidden=false;content.hidden=false;closePanel();
+            restoreSelected(content);
+            content.appendChild(item.node);
+            item.node.hidden=false;
+            if(item.node.tagName==="DETAILS")item.node.open=true;
+            var primaryDropdown=item.node.querySelector(":scope > details, .owner-settings-dropdown, .owner-user-controls-dropdown");
+            if(primaryDropdown)primaryDropdown.open=true;
+            content.hidden=false;
+            closePanel();
           });
           children.appendChild(link);
         });
@@ -330,6 +351,10 @@
     });
     root.__mcStaffNavItems=items;
     ensureContent(root);
+    [staffRoot,ownerRoot].forEach(function(source){
+      if(source.__mcStaffNavOriginalHidden===undefined)source.__mcStaffNavOriginalHidden=source.hidden;
+      source.hidden=true;
+    });
     installPanel(root);
   }
   window.refreshStaffDashboardNavigation=apply;
