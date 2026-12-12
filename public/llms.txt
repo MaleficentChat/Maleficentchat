@@ -1,0 +1,23 @@
+# Maleficent Chat
+
+> Maleficent Chat (also called Mal Chat or MC) is an online community chat application.
+
+## About
+
+Maleficent Chat provides a place for people to discover community chat rooms, talk in real time, connect with other members, and share updates. The application includes public room discovery, private messaging, member profiles, friend connections, community announcements, and moderation tools.
+
+## Main areas
+
+- Chat rooms: discover available rooms and participate in real-time conversations.
+- Private messages: communicate directly with other members.
+- Profiles and friends: view member profiles and manage connections.
+- Community updates: read announcements and news published by the team.
+- Community safety: moderation tools and published community rules help maintain a safer environment.
+
+Some areas and actions require an account or specific rank-based permissions. User-generated content reflects its authors and is not necessarily an official statement from Maleficent Chat.
+
+## Primary website
+
+- https://www.malchat.dpdns.org/
+- https://www.malchat.dpdns.org/robots.txt
+- https://www.malchat.dpdns.org/sitemap.xml
