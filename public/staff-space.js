@@ -11,13 +11,14 @@ window.loadStaffSpace = async function loadStaffSpace() {
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
-    const staffFeatureKeys=['view_staff_dashboard','manage_filter_words','view_system_center','audit_log_access','manage_site_refresh','view_cleared_room_messages','manage_owner_space','inspect_ip_details','staff_application_review','system_notifications','manage_bans','manage_kicks','manage_mutes','grant_premium'];
+    const staffFeatureKeys=['view_staff_dashboard','manage_reports','view_user_history','manage_filter_words','view_system_center','audit_log_access','manage_site_refresh','view_cleared_room_messages','manage_owner_space','inspect_ip_details','staff_application_review','system_notifications','manage_bans','manage_kicks','manage_mutes','moderation_actions','grant_premium'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
     if(!hasAnyStaffTool){
       if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open Staff Space; tools appear here when access is granted.</p></section>';
       return;
     }
-    const data=await api('/api/staff/dashboard');
+    const needsDashboardData=['view_staff_dashboard','manage_reports','view_user_history','manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
+    const data=needsDashboardData?await api('/api/staff/dashboard'):{stats:null,activeActions:[]};
 
     // Fetch only datasets required by the features granted to this rank.
     const canManageGuidesAndFilters=hasFeatureGrant('manage_filter_words');
@@ -146,7 +147,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       loadClearedRoomEvidence();
     }
     document.querySelectorAll("[data-assign-report]").forEach(button=>button.onclick=()=>assignReport(button.dataset.assignReport));
-    await renderStaffApplications();
+    if(hasFeatureGrant('staff_application_review'))await renderStaffApplications();
     mcGetById('systemNotificationForm')?.addEventListener('submit',async e=>{
       e.preventDefault();
       const button=mcGetById('sendSystemNotification'),status=mcGetById('systemNotificationStatus');
