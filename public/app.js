@@ -3931,7 +3931,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}</small>
         </div>
-        ${rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot||user.isMalBot||user.isBotBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
