@@ -1414,9 +1414,6 @@ app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://maleficentchat.up.railway.app",
-  "https://maleficentchat-74cd.onrender.com",
-  "https://maleficentchat.onrender.com",
-  "https://maleficent-chat.onrender.com",
   "https://maleficent-chat-4cce7c68.base44.app",
   "https://6a9a41c01dd11f3876fff7f9--maleficent-chat.netlify.app"
 ];
@@ -1452,16 +1449,6 @@ app.use((req,res,next)=>{
 // cookies work correctly over HTTPS.
 app.set("trust proxy", true);
 app.disable("x-powered-by");
-
-// Keep the indexed site on one hostname so www and non-www copies cannot
-// compete in search results. Railway terminates HTTPS before requests reach us.
-app.use((req,res,next)=>{
-  const host=String(req.headers.host||"").toLowerCase().split(":")[0];
-  if(host==="www.maleficentchat.onrender.com"){
-    return res.redirect(301,"https://maleficentchat.up.railway.app"+req.originalUrl);
-  }
-  next();
-});
 
 const PgSession = require("connect-pg-simple")(session);
 app.use(session({
