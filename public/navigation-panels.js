@@ -332,6 +332,7 @@
     ensureContent(root);
     installPanel(root);
   }
+  window.refreshStaffDashboardNavigation=apply;
   var observer=new MutationObserver(apply);
   observer.observe(document.body,{childList:true,subtree:true});
   apply();
