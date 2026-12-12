@@ -4,6 +4,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
   // This prevents an old staff-space preview flashing while the new one loads.
   const staffRoot=mcGetById('staff');
   const ownerRoot=mcGetById('owner');
+  window.resetStaffDashboardNavigation?.();
   if(staffRoot){
     staffRoot.setAttribute('aria-busy','true');
     staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff space…</p></section>';
@@ -268,10 +269,14 @@ window.loadStaffSpace = async function loadStaffSpace() {
     if(root)root.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(e.message||'Please try again.')+'</p><button type="button" class="mini primary" id="retryStaffSpaceLoad">↻ Retry</button></section>';
     mcGetById('retryStaffSpaceLoad')?.addEventListener('click',()=>window.loadStaffSpace());
     toast(e.message||'Could not load Staff Space.');
-  }finally{mcGetById('staff')?.removeAttribute('aria-busy');}
+  }finally{
+    mcGetById('staff')?.removeAttribute('aria-busy');
+    window.refreshStaffDashboardNavigation?.();
+  }
 };
 
 window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
+  window.resetStaffDashboardNavigation?.();
   try {
     // Owner overview and premium requests are independent; don't serialize their latency.
     const canManageOwnerSpace=canFeature("manage_owner_space");
@@ -429,6 +434,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
     document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
     document.querySelectorAll('[data-grant-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/owner/premium-requests/'+b.dataset.grantPremium+'/grant',{method:'POST'});toast('Premium granted.');window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
 document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/premium/cancel',{method:'POST',body:JSON.stringify({userId:b.dataset.cancelPremium})});b.closest('.hub-row')?.remove();toast('Premium cancelled.');}catch(e){toast(e.message)}});
+    window.refreshStaffDashboardNavigation?.();
     
   } catch (error) {
     const root=mcGetById("owner");
@@ -605,3 +611,4 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     });
   }catch(error){toast(error.message||'Could not load feature access.');}
 }
+
