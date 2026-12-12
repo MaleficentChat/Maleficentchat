@@ -1983,8 +1983,7 @@ function updateNav() {
     mcGetById("topProfile").innerHTML = avatar(state.user, "top-avatar");
   }
 
-  const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-  const staffSpaceLabels=Object.fromEntries(staffRanks.map(rank=>[rank,"Staff Space"]));
+  const staffSpaceLabels={MOD:"Mod Space",ADMIN:"Admin Space",SUPER_ADMIN:"Super Admin Space",ELITE:"Elite Space",GUARDIAN:"Guardian Space",COOWNER:"CoOwner Space",OWNER:"Owner Space",DEVELOPER:"Developer Space"};
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
   const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","manage_filter_words","view_system_center","audit_log_access","manage_site_refresh","view_cleared_room_messages","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_mutes","manage_kicks","manage_bans","moderation_actions","manage_settings","inspect_private_messages","premium_granting"];
   const canOpenStaffSpace=Object.prototype.hasOwnProperty.call(staffSpaceLabels,currentStaffRank)||staffSpaceFeatureKeys.some(canFeature);
@@ -1992,7 +1991,7 @@ function updateNav() {
     el.classList.toggle("hidden", !canOpenStaffSpace)
   );
   const managementLabel=mcGetById("managementSpaceNavLabel");
-  if(managementLabel) managementLabel.textContent="Staff Space";
+  if(managementLabel) managementLabel.textContent=staffSpaceLabels[currentStaffRank]||"Staff Dashboard";
   const reportButton=mcGetById("topFlag");
   if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
@@ -2385,9 +2384,14 @@ async function renderView() {
         return loadRooms();
       }
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
-      if(title)title.textContent="🛡️ Staff Space";
-      if(navLabel)navLabel.textContent="Staff Space";
-      if(description)description.textContent="One shared Staff Space. Every tool is shown only when your rank has permission.";
+      const labels={MOD:["🛡️","Moderator Space"],ADMIN:["⭐","Admin Space"],
+        SUPER_ADMIN:["🌟","Superadmin Space"],ELITE:["🔥","Elite Space"],
+        GUARDIAN:["🪽","Guardian Space"],COOWNER:["🦉","Coowner Space"],
+        OWNER:["👑","Owner Space"],DEVELOPER:["🛠️","Developer Space"]};
+      const [icon,label]=labels[rank]||["🛡️","Staff Dashboard"];
+      if(title)title.textContent=icon+" "+label;
+      if(navLabel)navLabel.textContent=label;
+      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
       const ownerEligible=canFeature("manage_owner_space")||canFeature("manage_settings")||canFeature("inspect_private_messages")||canFeature("premium_granting");
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
@@ -7580,7 +7584,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-space-lazy-permissions-20261212-1";
+      script.src="/staff-space.js?v=staff-space-lazy-permissions-20261212-2";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
@@ -7851,7 +7855,7 @@ async function ownerEdit(id) {
   try {
     // The Owner Users list is PostgreSQL-backed; do not look up the selected
     // account in /api/owner/overview, whose legacy in-memory user cache may be stale.
-    const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(String(id)));
+    const data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
     const user = (data.users || []).find(u => String(u.id) === String(id));
     if (!user) {
       toast("This account could not be found in the account database. Refresh Staff Space and try again.");

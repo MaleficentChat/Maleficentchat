@@ -997,13 +997,14 @@ function clientIp(req){
     const ip=normalize(value);
     return ip&&net.isIP(ip)?ip:"";
   };
-  // Railway's public HTTP edge overwrites X-Real-IP with the observed client
-  // address. Do not select arbitrary client-supplied XFF/CF headers for
-  // security-sensitive rate limits or IP-history matching.
+  // Render's Cloudflare edge overwrites CF-Connecting-IP with the observed
+  // visitor address. Prefer it over X-Forwarded-For, which Render appends to
+  // and which may contain caller-supplied values.
+  const cloudflareIp=valid(req.headers["cf-connecting-ip"]);
+  if(cloudflareIp)return cloudflareIp;
   const edgeIp=valid(req.headers["x-real-ip"]);
   if(edgeIp)return edgeIp;
-  // Without a verified edge header, fall back to the actual socket peer.
-  // Private-network callers cannot establish identity by supplying headers.
+  // Never trust arbitrary X-Forwarded-For values for account/IP security.
   return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){
@@ -6777,21 +6778,25 @@ app.put('/api/owner/community-rules',auth,featureAllowed('edit_site_rules'),asyn
 
 app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,res)=>{
   const q=String(req.query.q||"").trim().slice(0,100);
+  const exactId=String(req.query.id||"").trim().slice(0,100);
   const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||30));
   const offset=Math.max(0,Number.parseInt(req.query.offset,10)||0);
   try{
     // PostgreSQL is the source of truth for accounts; db.users can be stale
     // after account writes or when the legacy in-memory cache has not hydrated.
-    const filter="($1='' OR u.username ILIKE '%'||$1||'%' OR COALESCE(u.profile_data->>'displayName','') ILIKE '%'||$1||'%' OR COALESCE(u.rank,'') ILIKE '%'||$1||'%' OR u.id::text ILIKE '%'||$1||'%')";
+    // The edit dialog uses an exact ID lookup so large partial-match result
+    // sets can never hide the selected account beyond the first page.
+    const filter=exactId?"u.id::text=$1":"($1='' OR u.username ILIKE '%'||$1||'%' OR COALESCE(u.profile_data->>'displayName','') ILIKE '%'||$1||'%' OR COALESCE(u.rank,'') ILIKE '%'||$1||'%' OR u.id::text ILIKE '%'||$1||'%')";
+    const filterValues=[exactId||q];
     const [countResult,userResult]=await Promise.all([
-      pool.query("SELECT COUNT(*)::int AS total FROM users u WHERE "+filter,[q]),
-      pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[q,limit,offset])
+      pool.query("SELECT COUNT(*)::int AS total FROM users u WHERE "+filter,filterValues),
+      pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[...filterValues,limit,offset])
     ]);
     let total=Number(countResult.rows[0]?.total||0);
     let sourceRows=userResult.rows;
     if(total===0&&Array.isArray(db.users)&&db.users.length){
-      const needle=q.toLowerCase();
-      const cached=db.users.filter(user=>!needle||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(needle)));
+      const needle=(exactId||q).toLowerCase();
+      const cached=db.users.filter(user=>exactId?String(user.id)===exactId:(!needle||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(needle))));
       if(cached.length){
         total=cached.length;
         sourceRows=cached.slice(offset,offset+limit).map(user=>({
