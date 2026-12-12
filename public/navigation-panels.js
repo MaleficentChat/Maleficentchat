@@ -326,7 +326,7 @@
     collect(ownerRoot,"owner",items);
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(content)Array.from(content.children).slice(1).forEach(function(node){
-      if(node.hidden===false&&node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
+      if(node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
     });
     root.__mcStaffNavItems=items;
     ensureContent(root);
