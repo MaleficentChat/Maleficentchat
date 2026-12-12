@@ -367,8 +367,10 @@
     var featureGrantButton=document.getElementById("featureGrantingNav");
     if(featureGrantButton&&featureGrantButton.parentElement!==ownerRoot)ownerRoot.appendChild(featureGrantButton);
     collect(ownerRoot,"owner",items);
-    items.push({group:"quick",label:"✨ Edit Aurora",action:function(){window.openManagedBotEditor?.("aurora");}});
-    items.push({group:"quick",label:"🖤 Edit Mal",action:function(){window.openManagedBotEditor?.("mal");}});
+    if(typeof canFeature==="function"&&canFeature("manage_owner_space")){
+      items.push({group:"quick",label:"✨ Edit Aurora",action:function(){window.openManagedBotEditor?.("aurora");}});
+      items.push({group:"quick",label:"🖤 Edit Mal",action:function(){window.openManagedBotEditor?.("mal");}});
+    }
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(content)Array.from(content.children).slice(1).forEach(function(node){
       if(node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
