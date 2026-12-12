@@ -605,3 +605,82 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     });
   }catch(error){toast(error.message||'Could not load feature access.');}
 }
+
+// One shared Staff Space with category navigation. Individual tools remain
+// governed by the central feature grants; this panel only organizes the view.
+window.buildStaffDashboardNavigation=function buildStaffDashboardNavigation(){
+  const view=mcGetById("viewManagement"),staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
+  const toggle=mcGetById("staffDashboardNavToggle");
+  if(!view||!staffRoot||!ownerRoot)return;
+  let shell=mcGetById("staffDashboardLayout"),nav=mcGetById("staffDashboardNavigation"),content=mcGetById("staffDashboardContent");
+  if(!shell){
+    shell=document.createElement("div");shell.id="staffDashboardLayout";
+    nav=document.createElement("aside");nav.id="staffDashboardNavigation";nav.setAttribute("aria-label","Staff Space sections");
+    content=document.createElement("div");content.id="staffDashboardContent";
+    shell.append(nav,content);
+    view.insertBefore(shell,staffRoot);
+    content.append(staffRoot,ownerRoot);
+    shell.style.cssText="display:grid;grid-template-columns:minmax(155px,205px) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px;min-width:0";
+    nav.style.cssText="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:14px;background:var(--panel,rgba(255,255,255,.035));position:sticky;top:12px";
+    content.style.cssText="min-width:0;display:flex;flex-direction:column;gap:10px";
+    let responsive=mcGetById("staffDashboardNavigationResponsive");
+    if(!responsive){
+      responsive=document.createElement("style");responsive.id="staffDashboardNavigationResponsive";
+      responsive.textContent="@media(max-width:680px){#staffDashboardLayout{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}#staffDashboardNavigation{position:static!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}#staffDashboardNavigation .staff-nav-heading{grid-column:1/-1}}";
+      document.head.appendChild(responsive);
+    }
+  }
+  const categories=[
+    {id:"site",label:"Site Configuration",icon:"⚙️"},
+    {id:"users",label:"User Management",icon:"👥"},
+    {id:"staff",label:"Staff Management",icon:"🛡️"},
+    {id:"security",label:"Moderation & Security",icon:"🔐"},
+    {id:"quick",label:"Quick Access",icon:"⚡"}
+  ];
+  const classify=node=>{
+    if(node.matches("#systemNotificationsDropdown,.owner-settings-card,.site-hard-refresh-card,.site-renew-card")||node.querySelector(".owner-settings-card"))return "site";
+    if(node.matches(".developer-statistics-card")||node.querySelector("#ownerUserSearch,#ownerUserRows,[data-owner-edit-user]"))return "users";
+    if(node.matches("#staffApplicationsDropdown,.admin-activity-logs")||node.querySelector("#staffApplicationsDropdown,#adminActivityLogsDropdown"))return "staff";
+    if(node.matches("#activeModerationActionsDropdown,#staffFilterManagementDropdown")||
+       node.querySelector("#activeModerationActionsDropdown,#staffFilterManagementDropdown,.ip-inspection-card,.cleared-room-evidence-card,#developerNetworkConsole"))return "security";
+    return "quick";
+  };
+  const groups=new Map(categories.map(category=>[category.id,[]]));
+  [staffRoot,ownerRoot].forEach(root=>{
+    if(root.classList.contains("hidden"))return;
+    [...root.children].forEach(node=>{
+      if(node.hidden||node.classList.contains("hidden"))return;
+      groups.get(classify(node))?.push(node);
+    });
+  });
+  const available=categories.filter(category=>groups.get(category.id).length);
+  const heading=document.createElement("div");heading.className="staff-nav-heading";
+  heading.innerHTML='<b style="font-size:13px;letter-spacing:.04em">STAFF NAVIGATION</b><small class="muted" style="display:block;margin-top:3px">Choose a section</small>';
+  nav.replaceChildren(heading);
+  let active=nav.dataset.activeCategory;
+  if(!available.some(category=>category.id===active))active=available[0]?.id||"quick";
+  const selectCategory=id=>{
+    nav.dataset.activeCategory=id;
+    available.forEach(category=>{
+      const button=nav.querySelector('[data-staff-nav-category="'+category.id+'"]');
+      if(button){button.setAttribute("aria-current",category.id===id?"page":"false");button.style.background=category.id===id?"var(--surface-2,rgba(255,255,255,.10))":"transparent";button.style.borderColor=category.id===id?"var(--accent,rgba(255,255,255,.25))":"transparent";}
+      groups.get(category.id).forEach(node=>{node.hidden=category.id!==id;});
+    });
+  };
+  available.forEach(category=>{
+    const button=document.createElement("button");button.type="button";button.dataset.staffNavCategory=category.id;
+    button.textContent=category.icon+"  "+category.label;
+    button.style.cssText="width:100%;min-height:42px;text-align:left;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer";
+    button.addEventListener("click",()=>selectCategory(category.id));
+    nav.appendChild(button);
+  });
+  selectCategory(active);
+  if(toggle){
+    toggle.setAttribute("aria-expanded","true");
+    toggle.onclick=()=>{
+      const expanded=toggle.getAttribute("aria-expanded")==="true";
+      nav.style.display=expanded?"none":"flex";
+      toggle.setAttribute("aria-expanded",expanded?"false":"true");
+    };
+  }
+};
