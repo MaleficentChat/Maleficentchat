@@ -284,8 +284,8 @@
       if(node.classList.contains("grid2")){
         Array.from(node.children).forEach(function(child){
           if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card"))return;
-          var childText=String(child.innerText||child.textContent||"").replace(/\\s+/g," ").trim();
-          if(/\\bfiltered\\s+words\\b/i.test(childText)&&!child.id)return;
+          var childText=String(child.innerText||child.textContent||"").replace(/\s+/g," ").trim();
+          if(/\bfiltered\s+words\b/i.test(childText)&&!child.id)return;
           var childGroup=classify(child);
           child.dataset.mcStaffNavGroup=childGroup;
           child.dataset.mcStaffNavOrigin=origin;
