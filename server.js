@@ -6100,17 +6100,17 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
 
   const u=current(req);
   try{
-    const stored=await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500");
+    const stored=req.canManageReports?await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"):{rows:[]};
     const pgReports=stored.rows.map(row=>{
       const d=row.data&&typeof row.data==="object"?row.data:{};
       return {...d,id:String(row.id),reporter:d.reporter??row.reporter_id,reporterUsername:d.reporterUsername||row.reporter_username||"Unknown",reportedUserId:d.reportedUserId??row.reported_id,reportedUserUsername:d.reportedUserUsername||row.reported_username||"Unknown",conversationUserId:d.conversationUserId??row.conversation_user_id??null,conversationUsername:d.conversationUsername||row.conversation_username||"",reason:d.reason||row.reason||"No reason supplied",time:d.time||new Date(row.created_at).getTime(),kind:d.kind||(row.conversation_user_id?"private_message":d.messageId?"message":"profile"),category:d.category||(row.conversation_user_id?"Private message report":d.messageId?"Message report":"Profile report"),status:d.status||"OPEN"};
     });
     const ids=new Set(pgReports.map(r=>String(r.id)));
     const reports=[...pgReports,...(db.reports||[]).filter(r=>!ids.has(String(r.id)))].sort((a,b)=>Number(b.time||0)-Number(a.time||0));
-     const reportsOpen=reports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length;
-     const userCountResult=await pool.query("SELECT COUNT(*)::int AS total FROM users");
-      const totalUsers=Number(userCountResult.rows[0]?.total||0);
-      const liveUserIds=new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean));
+     const reportsOpen=req.canManageReports?reports.filter(r=>String(r.status||"OPEN").toUpperCase()==="OPEN").length:0;
+      const userCountResult=req.canViewDashboardOverview?await pool.query("SELECT COUNT(*)::int AS total FROM users"):null;
+      const totalUsers=Number(userCountResult?.rows?.[0]?.total||0);
+      const liveUserIds=req.canViewDashboardOverview?new Set([...io.sockets.sockets.values()].map(socket=>String(socket.data?.userId||"")).filter(Boolean)):new Set();
       const onlineUsers=liveUserIds.size;
       const activeActions=req.canViewActiveModeration?db.users.flatMap(x=>{
         const banned=req.canManageBans&&x.banned===true;
@@ -8202,7 +8202,7 @@ app.get('/api/staff/user/:id/wallet',auth,async(req,res)=>{
 
 app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
-  if(!featureGrantAllowed(viewer,'profile_showcase'))return res.status(403).json({error:'Profile photo gallery has not been granted to your rank.'});
+  // Viewing another member's public gallery is independent of upload permission.
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found.'});
   const isOwner=String(viewer.id)===String(target.id);
   if(!isOwner&&(target.privacy?.photos===false||target.profilePrivacyControls?.photosTab===false))return res.json({hidden:true,photos:[]});
