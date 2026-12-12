@@ -6791,7 +6791,7 @@ function openProfileEditMenu(targetUser=null){
   ]:isAuroraTarget?[
     {id:'editUpload',icon:'📤',title:'Profile Picture',desc:'Upload or replace Aurora’s avatar',show:canFeature('manage_owner_space')},
     {id:'profileMusic',icon:'🎵',title:'Profile Music',desc:'Upload or remove Aurora’s profile music',show:canFeature('manage_owner_space')},
-    {id:'editAuroraAbout',icon:'📝',title:'Bio',desc:'Edit Aurora’s profile bio',show:['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))}
+    {id:'editAuroraAbout',icon:'📝',title:'Bio',desc:'Edit Aurora’s profile bio',show:canFeature('manage_owner_space')}
   ]:[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
     {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
