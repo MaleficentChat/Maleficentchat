@@ -226,7 +226,7 @@
   }
   function restoreSelected(content){
     if(!content)return;
-    Array.from(content.children).slice(1).forEach(function(node){
+    Array.from(content.children).forEach(function(node){
       var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
       if(origin)origin.appendChild(node);
       node.hidden=false;
@@ -237,12 +237,7 @@
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(!content){
       content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;
-      var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";
-      back.addEventListener("click",function(){
-        restoreSelected(content);
-        document.getElementById("staffDashboardNavToggle")?.click();
-      });
-      content.appendChild(back);root.appendChild(content);
+      root.appendChild(content);
     }
     return content;
   }
@@ -267,7 +262,7 @@
        node.querySelector(".owner-settings-card"))return "site";
     if(node.classList.contains("developer-statistics-card")||
        node.querySelector("#ownerUserSearch,#ownerUserRows,[data-owner-edit-user]"))return "users";
-    if(node.id==="staffApplicationsDropdown"||node.classList.contains("admin-activity-logs"))return "staff";
+    if(node.id==="staffApplicationsDropdown")return "staff";
     if(node.id==="activeModerationActionsDropdown"||node.id==="staffFilterManagementDropdown"||
        node.querySelector(".ip-inspection-card,.cleared-room-evidence-card,#developerNetworkConsole,#activeModerationActionsDropdown,#staffFilterManagementDropdown"))return "security";
     return "quick";
@@ -275,7 +270,7 @@
   function collect(rootNode,origin,items){
     if(!rootNode||rootNode.classList.contains("hidden"))return;
     Array.from(rootNode.children).forEach(function(node){
-      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
+      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card")||node.classList.contains("admin-activity-logs"))return;
       var labelText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
       if(/\bfiltered\s+words\b/i.test(labelText)&&!node.id)return;
       // Treat layout-only wrappers as containers, not destinations.
@@ -283,7 +278,7 @@
       // as one item makes the old dashboard appear all at once.
       if(node.classList.contains("grid2")){
         Array.from(node.children).forEach(function(child){
-          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card"))return;
+          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card")||child.classList.contains("admin-activity-logs"))return;
           var childText=String(child.innerText||child.textContent||"").replace(/\s+/g," ").trim();
           if(/\bfiltered\s+words\b/i.test(childText)&&!child.id)return;
           var childGroup=classify(child);
@@ -367,12 +362,8 @@
     var featureGrantButton=document.getElementById("featureGrantingNav");
     if(featureGrantButton&&featureGrantButton.parentElement!==ownerRoot)ownerRoot.appendChild(featureGrantButton);
     collect(ownerRoot,"owner",items);
-    if(typeof canFeature==="function"&&canFeature("manage_owner_space")){
-      items.push({group:"quick",label:"✨ Edit Aurora",action:function(){window.openManagedBotEditor?.("aurora");}});
-      items.push({group:"quick",label:"🖤 Edit Mal",action:function(){window.openManagedBotEditor?.("mal");}});
-    }
     var content=root.querySelector(".mc-staff-dashboard-content");
-    if(content)Array.from(content.children).slice(1).forEach(function(node){
+    if(content)Array.from(content.children).forEach(function(node){
       if(node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
     });
     root.__mcStaffNavItems=items;
