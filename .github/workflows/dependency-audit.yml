@@ -32,7 +32,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "26"
-      - name: Resolve dependency tree without running install scripts
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies without running package scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Report dependency vulnerabilities
         run: npm audit --audit-level=high
