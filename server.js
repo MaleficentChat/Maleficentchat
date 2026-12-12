@@ -3893,7 +3893,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(!anonymousMode && /^@Mal\s+/i.test(text)){
         const reply=malReply(u,text);
         if(reply){
-          const bot={id:id(),system:false,isBot:true,userId:"bot-mal",username:"Mal",displayName:"Mal",rank:"BOT",text:reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+          const bot={id:id(),system:false,isBot:true,userId:"mal-bot",username:"Mal",displayName:"Mal",rank:"BOT",text:reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
           db.messages.push(bot);
           io.to("room:"+r.id).emit("message",bot);
