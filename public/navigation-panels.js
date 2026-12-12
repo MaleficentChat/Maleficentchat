@@ -178,7 +178,8 @@
 })();
 
 
-/* Developer Staff Space: full-width grouped navigation panel. */
+
+/* One shared Staff Space with the existing grouped slide-out navigation. */
 (function(){
   "use strict";
   if(window.__mcDeveloperSpaceNavigationInstalled)return;
@@ -186,8 +187,6 @@
   var css=document.createElement("style");
   css.id="mc-developer-space-navigation-layout";
   css.textContent=[
-    "#viewManagement.mc-owner-two-column-space{display:block!important;width:100%!important;min-width:0!important}",
-    "#viewManagement.mc-owner-two-column-space>.owner-space-master-layout,#viewManagement.mc-owner-two-column-space>.developer-space-summary{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0}",
     "#viewManagement .mc-staff-dashboard-content[hidden]{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content>*{width:100%;min-width:0;box-sizing:border-box}",
@@ -210,11 +209,11 @@
   ].join("");
   document.head.appendChild(css);
   var groupDefs=[
-    {key:"site",label:"⚙️ Site Configuration",test:/site configuration/i},
-    {key:"users",label:"👥 User Management",test:/user management/i},
-    {key:"staff",label:"👮 Staff Management",test:/staff management/i},
-    {key:"security",label:"🛡️ Moderation & Security",test:/moderation|security/i},
-    {key:"quick",label:"Quick Accesss"}
+    {key:"site",label:"⚙️ Site Configuration"},
+    {key:"users",label:"👥 User Management"},
+    {key:"staff",label:"👮 Staff Management"},
+    {key:"security",label:"🛡️ Moderation & Security"},
+    {key:"quick",label:"⚡ Quick Access"}
   ];
   function textLabel(node){
     var heading=node.querySelector("summary,h2,h3,h4")||node.querySelector("button");
@@ -222,19 +221,72 @@
     return value.slice(0,90)||"Open section";
   }
   function closePanel(){
-    var overlay=document.querySelector(".mc-staff-nav-overlay");
-    if(overlay)overlay.remove();
-    var toggle=document.getElementById("staffDashboardNavToggle");
-    if(toggle)toggle.setAttribute("aria-expanded","false");
+    document.querySelector(".mc-staff-nav-overlay")?.remove();
+    document.getElementById("staffDashboardNavToggle")?.setAttribute("aria-expanded","false");
   }
-  function installPanel(root,items){
+  function ensureContent(root){
+    var content=root.querySelector(".mc-staff-dashboard-content");
+    if(!content){
+      content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;
+      var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";
+      back.addEventListener("click",function(){content.hidden=true;document.getElementById("staffDashboardNavToggle")?.click();});
+      content.appendChild(back);root.appendChild(content);
+    }
+    return content;
+  }
+  function reset(){
+    var root=document.getElementById("viewManagement");
+    var content=root?.querySelector(".mc-staff-dashboard-content");
+    if(content){
+      Array.from(content.children).slice(1).forEach(function(node){
+        var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
+        if(origin)origin.appendChild(node);
+      });
+      content.remove();
+    }
+    if(root)root.__mcStaffNavItems=[];
+    closePanel();
+  }
+  window.resetStaffDashboardNavigation=reset;
+  function classify(node){
+    if(node.id==="systemNotificationsDropdown"||node.classList.contains("owner-settings-card")||
+       node.classList.contains("site-hard-refresh-card")||node.classList.contains("site-renew-card")||
+       node.querySelector(".owner-settings-card"))return "site";
+    if(node.classList.contains("developer-statistics-card")||
+       node.querySelector("#ownerUserSearch,#ownerUserRows,[data-owner-edit-user]"))return "users";
+    if(node.id==="staffApplicationsDropdown"||node.classList.contains("admin-activity-logs"))return "staff";
+    if(node.id==="activeModerationActionsDropdown"||node.id==="staffFilterManagementDropdown"||
+       node.querySelector(".ip-inspection-card,.cleared-room-evidence-card,#developerNetworkConsole,#activeModerationActionsDropdown,#staffFilterManagementDropdown"))return "security";
+    return "quick";
+  }
+  function collect(rootNode,origin,items){
+    if(!rootNode||rootNode.classList.contains("hidden"))return;
+    Array.from(rootNode.children).forEach(function(node){
+      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
+      var labelText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
+      if(/\bfiltered\s+words\b/i.test(labelText)&&!node.id)return;
+      var group=classify(node);
+      node.dataset.mcStaffNavGroup=group;
+      node.dataset.mcStaffNavOrigin=origin;
+      var label=textLabel(node);
+      if(group==="site"){
+        if(node.id==="systemNotificationsDropdown")label="🔔 System Notification";
+        else if(node.classList.contains("owner-settings-card")||node.querySelector(".owner-settings-card"))label="⚙️ Site Settings";
+        else if(node.classList.contains("site-hard-refresh-card"))label="⟳ Hard Refresh";
+        else if(node.classList.contains("site-renew-card"))label="♻️ Renew Site";
+      }
+      if(group==="users"&&node.classList.contains("developer-statistics-card"))label="📊 Dashboard Overview";
+      items.push({group:group,label:label,node:node});
+    });
+  }
+  function installPanel(root){
     var toggle=document.getElementById("staffDashboardNavToggle");
     if(!toggle||toggle.dataset.mcNavBound==="true")return;
     toggle.dataset.mcNavBound="true";
     toggle.addEventListener("click",function(event){
       event.preventDefault();
-      var existing=document.querySelector(".mc-staff-nav-overlay");
-      if(existing){closePanel();return;}
+      if(document.querySelector(".mc-staff-nav-overlay")){closePanel();return;}
+      var items=root.__mcStaffNavItems||[];
       var overlay=document.createElement("div");overlay.className="mc-staff-nav-overlay";
       var panel=document.createElement("aside");panel.className="sidebar open mc-staff-nav-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
       var head=document.createElement("header");head.className="mc-staff-nav-head";
@@ -243,20 +295,15 @@
       head.append(title,close);
       var body=document.createElement("nav");body.className="mc-staff-nav-body";
       groupDefs.forEach(function(def){
+        var groupItems=items.filter(function(item){return item.group===def.key;});
+        if(!groupItems.length)return;
         var group=document.createElement("section");group.className="mc-staff-nav-group"+(def.key==="quick"?" quick-access":"");
         var heading=document.createElement("button");heading.type="button";heading.className="mc-staff-nav-group-toggle";heading.textContent=def.label;heading.setAttribute("aria-expanded","false");
         var children=document.createElement("div");children.className="mc-staff-nav-children";
-        items.filter(function(item){return item.group===def.key;}).forEach(function(item){
+        groupItems.forEach(function(item){
           var link=document.createElement("button");link.type="button";link.className="mc-staff-nav-link";link.textContent=item.label;
           link.addEventListener("click",function(){
-            if(item.action){closePanel();item.action.click();return;}
-            var content=root.querySelector(".mc-staff-dashboard-content");
-            if(!content){
-              content=document.createElement("div");content.className="mc-staff-dashboard-content";
-              var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";
-              back.addEventListener("click",function(){content.hidden=true;openAgain();});
-              content.appendChild(back);root.appendChild(content);
-            }
+            var content=ensureContent(root);
             Array.from(content.children).slice(1).forEach(function(child){child.hidden=true;});
             content.appendChild(item.node);item.node.hidden=false;content.hidden=false;closePanel();
           });
@@ -266,70 +313,24 @@
         group.append(heading,children);body.appendChild(group);
       });
       panel.append(head,body);overlay.appendChild(panel);document.body.appendChild(overlay);
-      function openAgain(){toggle.click();}
       close.addEventListener("click",closePanel);
       overlay.addEventListener("click",function(e){if(e.target===overlay)closePanel();});
       toggle.setAttribute("aria-expanded","true");
     });
   }
   function apply(){
-    var root=document.getElementById("viewManagement");
-    var layout=root&&root.querySelector(".owner-space-master-layout");
-    var summary=root&&root.querySelector(".developer-space-summary");
-    if(!root||!layout||!summary||layout.dataset.mcGroupedNavigation==="true")return;
-    layout.dataset.mcGroupedNavigation="true";
-    root.classList.add("mc-owner-two-column-space");
-    /* The Developer topbar is hidden by organizeOwnerSpace(). Move its hamburger
-       into a visible toolbar before the legacy layout and summary are hidden. */
-    var toggle=document.getElementById("staffDashboardNavToggle");
-    if(toggle){
-      var toolbar=root.querySelector(":scope > .mc-staff-dashboard-toolbar");
-      if(!toolbar){
-        toolbar=document.createElement("div");
-        toolbar.className="mc-staff-dashboard-toolbar";
-        toolbar.style.cssText="display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 12px;padding:4px 2px;box-sizing:border-box;";
-        var heading=document.createElement("div");
-        heading.textContent="🛡️ Staff Dashboard";
-        heading.style.cssText="font-size:17px;font-weight:750;color:var(--text,#f4f8ff);";
-        toolbar.appendChild(heading);
-        root.insertBefore(toolbar,root.firstChild);
-      }
-      if(toggle.parentNode!==toolbar){
-        toggle.style.cssText="display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;min-width:46px;min-height:46px;border-radius:12px;";
-        toolbar.insertBefore(toggle,toolbar.firstChild);
-      }
-    }
+    var root=document.getElementById("viewManagement"),staffRoot=document.getElementById("staff"),ownerRoot=document.getElementById("owner");
+    if(!root||!staffRoot||!ownerRoot||staffRoot.getAttribute("aria-busy")==="true")return;
     var items=[];
-    Array.from(layout.querySelectorAll(":scope > .owner-space-category")).forEach(function(category){
-      var label=String(category.querySelector(":scope > summary")?.textContent||"");
-      var key=/site configuration/i.test(label)?"site":/user management/i.test(label)?"users":/staff management/i.test(label)?"staff":"security";
-      var source=category.querySelector(".owner-space-category-content");
-      if(!source)return;
-      Array.from(source.children).forEach(function(node){
-        if(node.classList.contains("mc-owner-space-nav-items"))return;
-        var itemText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
-        /* Remove the standalone Filtered Words panel, but keep Filter Management. */
-        if(/\bfiltered\s+words\b/i.test(itemText))return;
-        if(key==="site"){
-          var siteLabel=/system\s+notification/i.test(itemText)?"🔔 System Notification":/site\s+settings/i.test(itemText)?"⚙️ Site Settings":"";
-          if(!siteLabel)return;
-          items.push({group:key,label:siteLabel,node:node});
-          return;
-        }
-        items.push({group:key,label:textLabel(node),node:node});
-      });
-    });
-    var actionWrap=summary.querySelector(".developer-space-actions");
-    if(actionWrap)Array.from(actionWrap.children).forEach(function(node){
-      var actionLabel=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
-      if(/back\s+to\s+main\s+chat/i.test(actionLabel))return;
-      if(node.tagName==="BUTTON")items.push({group:"quick",label:textLabel(node),action:node});
-      else items.push({group:"quick",label:textLabel(node),node:node});
-    });
+    collect(staffRoot,"staff",items);
+    collect(ownerRoot,"owner",items);
     var content=root.querySelector(".mc-staff-dashboard-content");
-    if(!content){content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;var back=document.createElement("button");back.type="button";back.className="mini primary mc-staff-dashboard-back";back.textContent="← Back to navigation";back.addEventListener("click",function(){content.hidden=true;document.getElementById("staffDashboardNavToggle")?.click();});content.appendChild(back);root.appendChild(content);}
-    layout.hidden=true;summary.hidden=true;
-    installPanel(root,items);
+    if(content)Array.from(content.children).slice(1).forEach(function(node){
+      if(node.hidden===false&&node.dataset.mcStaffNavGroup)items.push({group:node.dataset.mcStaffNavGroup,label:textLabel(node),node:node});
+    });
+    root.__mcStaffNavItems=items;
+    ensureContent(root);
+    installPanel(root);
   }
   var observer=new MutationObserver(apply);
   observer.observe(document.body,{childList:true,subtree:true});
