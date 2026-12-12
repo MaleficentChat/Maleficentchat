@@ -1201,13 +1201,20 @@ function cleanText(s){
   return String(s??"").slice(0,4000);
 }
 
-function restrictedNameMatch(value){
-  const candidate=String(value??"").trim().toLowerCase();
+async function restrictedNameMatch(value){
+  const candidate=String(value??"").normalize("NFKC").trim().toLowerCase();
   if(!candidate)return null;
-  for(const raw of db.bannedWords||[]){
+  let storedWords=[];
+  try{
+    const {rows}=await pool.query("SELECT word FROM filter_words");
+    storedWords=rows.map(row=>row.word);
+  }catch(err){
+    console.error("Could not load PostgreSQL username filter words:",err?.message||err);
+  }
+  for(const raw of [...(db.bannedWords||[]),...storedWords]){
     const entry=String(raw||"").trim();
     if(!/^u\s*:\s*/i.test(entry))continue;
-    const word=entry.replace(/^u\s*:\s*/i,"").trim().toLowerCase();
+    const word=entry.replace(/^u\s*:\s*/i,"").normalize("NFKC").trim().toLowerCase();
     if(word&&candidate.includes(word))return word;
   }
   return null;
@@ -1747,7 +1754,7 @@ app.post(
       deviceFingerprint
     }=req.body;
 
-    if(restrictedNameMatch(username)||restrictedNameMatch(displayName)){
+    if(await restrictedNameMatch(username)||await restrictedNameMatch(displayName)){
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
     }
 
@@ -2132,8 +2139,8 @@ app.patch(
     if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
     if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))return res.status(403).json({error:"Profile badge changes have not been granted to your rank."});
 
-    if((req.body.username&&req.body.username!==u.username&&restrictedNameMatch(req.body.username))||
-       (req.body.displayName!==undefined&&restrictedNameMatch(req.body.displayName))){
+    if((req.body.username&&req.body.username!==u.username&&await restrictedNameMatch(req.body.username))||
+       (req.body.displayName!==undefined&&await restrictedNameMatch(req.body.displayName))){
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
     }
 
