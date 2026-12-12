@@ -5646,7 +5646,9 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
       return res.status(403).json({error:'Staff permission required to view these insights.'});
     }
     const targetIps=await pool.query('SELECT DISTINCT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1',[Number(target.id)]);
-    const ips=targetIps.rows.map(r=>r.ip_address).filter(Boolean);
+    // Never treat a shared proxy, LAN, loopback, link-local, or carrier-grade
+    // NAT address as evidence that separate accounts share an identity.
+    const ips=targetIps.rows.map(r=>r.ip_address).filter(isPublicNetworkIp);
     let matches=[];
     if(ips.length){
       const found=await pool.query(`SELECT u.id,u.username,u.created_at,MIN(h.recorded_at) AS first_seen,MAX(h.recorded_at) AS last_seen,COUNT(h.id)::int AS shared_ip_events
@@ -5768,6 +5770,17 @@ function developerNetworkAccess(req,res){
  return {actor,cfg};
 }
 function networkIpNorm(ip){return String(ip||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"").replace(/\/\d{1,3}$/,"");}
+function isPublicNetworkIp(ip){
+ const value=networkIpNorm(ip).toLowerCase(),version=net.isIP(value);
+ if(!version)return false;
+ if(version===4){
+  const parts=value.split(".").map(Number),a=parts[0],b=parts[1],c=parts[2];
+  if(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&b===168||a===100&&b>=64&&b<=127)return false;
+  if(a===192&&b===0&&c===0||a===192&&b===0&&c===2||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113)return false;
+  return true;
+ }
+ return value!=="::"&&value!=="::1"&&!value.startsWith("fc")&&!value.startsWith("fd")&&!value.startsWith("fe80:")&&!value.startsWith("ff")&&!value.startsWith("2001:db8:");
+}
 function networkIpv4Number(ip){return ipv4Integer(networkIpNorm(ip));}
 function networkRuleMatches(ip,pattern){
  const value=networkIpNorm(ip),rule=String(pattern||"").trim();if(!value||!rule)return false;
