@@ -1250,8 +1250,23 @@ async function recognizeRestrictedMediaText(imageInput){
     restrictedMediaOcrWorkerPromise=createWorker("eng").catch(err=>{restrictedMediaOcrWorkerPromise=null;throw err;});
   }
   const worker=await restrictedMediaOcrWorkerPromise;
-  const result=await worker.recognize(imageInput);
-  return normalizeRestrictedOcrText(result?.data?.text||"");
+  // Different segmentation modes help Tesseract find text in varied layouts:
+  // decorative captions, short lines, scattered labels, and multi-line blocks.
+  // Run sequentially because a Tesseract worker's parameters are stateful.
+  const pageSegmentationModes=["3","6","11","7"];
+  const recognized=[];
+  for(const mode of pageSegmentationModes){
+    await worker.setParameters({
+      tessedit_pageseg_mode:mode,
+      preserve_interword_spaces:"1"
+    });
+    const result=await worker.recognize(imageInput);
+    const text=normalizeRestrictedOcrText(result?.data?.text||"");
+    if(text)recognized.push(text);
+  }
+  // Keep every pass: a phrase missed by one layout assumption may be found
+  // by another. Deduplicate identical OCR output without discarding variants.
+  return [...new Set(recognized)].join(" ");
 }
 async function restrictedMediaPhrases(){
   // The current Filter Management screen stores words in PostgreSQL's
