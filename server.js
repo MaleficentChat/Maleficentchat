@@ -3719,10 +3719,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   }
   const roomRank=roomRole(r.id,u.id);
   const anonymousMode=!!(u.hideMode||u.deadMode);
-  const anonymousBotName=u.hideMode?"Bot":"Aurora";
-  const anonymousBotProfile=db.settings?.[u.hideMode?"bot_bot_profile":"aurora_profile"]||{};
-  const anonymousBotId=u.hideMode?"bot-bot":"system-bot";
-  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:!!u.hideMode,isAuroraBot:!!u.deadMode,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
+  const anonymousBotName="Bot";
+  const anonymousBotProfile=db.settings?.bot_bot_profile||{};
+  const anonymousBotId="bot-bot";
+  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
     nameSticker:anonymousMode?"":(u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||""),
     usernameColor:u.settings?.usernameColor||"",profileColor:u.profileColor||u.settings?.profileColor||"",usernameColorGradient:u.settings?.usernameColorGradient||"",usernameColorEffect:u.settings?.usernameColorEffect||"none",usernameDecorationEffect:u.settings?.usernameDecorationEffect||"",usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),chatFont:u.settings?.chatFont||"",text,
     effectId:requestedEffectId||undefined,
@@ -7917,7 +7917,7 @@ io.on(
       const roomSettings=roomStaffStore(),userKey=String(u.id),bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
       if(!bypassRoomRestrictions&&(roomSettings.room_blocks[roomId]?.[userKey]||(Number(roomSettings.room_kicks[roomId]?.[userKey]?.until)>Date.now())))return;
       socket.to("room:"+roomId).emit("typing",{
-        roomId,user:u.hideMode?"Bot":u.deadMode?"Aurora":(u.displayName||u.username),userId:u.hideMode?"bot-bot":u.deadMode?"system-bot":String(u.id),typing:!!d.typing
+        roomId,user:anonymousMode?"Bot":(u.displayName||u.username),userId:anonymousMode?"bot-bot":String(u.id),typing:!!d.typing
       });
     });
 
