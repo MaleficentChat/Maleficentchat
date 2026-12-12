@@ -3296,6 +3296,51 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }
   }
 
+  // Aurora moderation commands are handled server-side and delegated to the
+  // existing authenticated moderation endpoint. That endpoint performs the
+  // rank-grant checks, protected-target checks, persistence, notifications,
+  // and records the human instructor as the audit actor.
+  const auroraModerationMatch=!req.file&&text.match(/^Aurora\s+\/?(warn|mute|kick|ban)\b(?:\s+([\s\S]*))?$/i);
+  if(auroraModerationMatch){
+    const action=String(auroraModerationMatch[1]||"").toUpperCase();
+    const commandArgs=String(auroraModerationMatch[2]||"").trim();
+    const targetMatch=commandArgs.match(/^@?([a-z0-9_]{2,24})(?:\s+([\s\S]*))?$/i);
+    if(!targetMatch)return res.status(400).json({error:"Use Aurora "+action.toLowerCase()+" username"+(["MUTE","KICK"].includes(action)?" minutes":"")+" [reason]."});
+    const target=db.users.find(user=>String(user.username||"").toLowerCase()===targetMatch[1].toLowerCase());
+    if(!target)return res.status(404).json({error:"I couldn't find that username."});
+    let reason=String(targetMatch[2]||"").trim();
+    let minutes=null;
+    if(action==="MUTE"||action==="KICK"){
+      const durationMatch=reason.match(/^(\d{1,5})(?:\s+([\s\S]*))?$/);
+      if(!durationMatch)return res.status(400).json({error:"Aurora "+action.toLowerCase()+" requires a duration in minutes. Example: Aurora "+action.toLowerCase()+" "+target.username+" 5 reason"});
+      minutes=Number(durationMatch[1]);
+      reason=String(durationMatch[2]||"").trim();
+      if(!Number.isSafeInteger(minutes)||minutes<1||minutes>10080)return res.status(400).json({error:"Choose a duration from 1 to 10080 minutes."});
+    }
+    reason=cleanText(reason).slice(0,240);
+    const headers={"content-type":"application/json"};
+    for(const key of ["cookie","authorization","x-auth-token","x-forwarded-for","x-real-ip","user-agent"]){
+      if(req.headers[key])headers[key]=req.headers[key];
+    }
+    let moderationResponse,moderationData;
+    try{
+      moderationResponse=await fetch("http://127.0.0.1:"+String(PORT)+"/api/moderation/"+action,{
+        method:"POST",headers,
+        body:JSON.stringify({userId:String(target.id),minutes,reason,auroraCommand:true}),
+        signal:AbortSignal.timeout(15000)
+      });
+      moderationData=await moderationResponse.json().catch(()=>({error:"The moderation service returned an invalid response."}));
+    }catch(error){
+      console.error("[AURORA_MODERATION] Existing moderation endpoint could not be reached:",error?.message||error);
+      return res.status(503).json({error:"I couldn't reach the moderation service. No action was applied."});
+    }
+    if(!moderationResponse.ok)return res.status(moderationResponse.status).json({error:moderationData.error||"The moderation action was not authorized or could not be completed."});
+    const durationText=minutes?" for "+minutes+" minute"+(minutes===1?"":"s"):"";
+    const successText="Done — @"+target.username+" has been "+({WARN:"warned",MUTE:"muted",KICK:"kicked",BAN:"banned"}[action])+durationText+".";
+    const notice=await auroraRoomMessage(successText,r.id);
+    return res.json({command:true,moderation:true,action,target:target.username,minutes,message:notice});
+  }
+
   // Slash commands execute on the server so permission checks cannot be bypassed in the browser.
   const commandMatch=!req.file&&text.match(/^\/([a-z0-9]+)(?:\s+([\s\S]*))?$/i);
   if(commandMatch){
@@ -5218,7 +5263,9 @@ app.post(
     if(action==="MUTE"||action==="KICK"){
       const minutes=Number(req.body.minutes);
       const allowedDurations=action==="MUTE"?[1,2,5,10,15]:[2,5,15,30,60,180,300,1440];
-      if(!allowedDurations.includes(minutes))return res.status(400).json({error:"Choose one of the allowed moderation durations."});
+      if(req.body.auroraCommand===true){
+        if(!Number.isSafeInteger(minutes)||minutes<1||minutes>10080)return res.status(400).json({error:"Choose a duration from 1 to 10080 minutes."});
+      }else if(!allowedDurations.includes(minutes))return res.status(400).json({error:"Choose one of the allowed moderation durations."});
       until=Date.now()+minutes*60000;
     }
 
