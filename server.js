@@ -5275,6 +5275,26 @@ app.post(
         error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."
       });
     }
+    // Atomically claim the ban in PostgreSQL as well as in memory. This prevents
+    // parallel Render instances from each accepting the same BAN before their
+    // local state snapshots have synchronized.
+    if(action==="BAN"){
+      const banReason=cleanText(req.body.reason)||"BAN";
+      const claim=await pool.query(
+        "UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",
+        [Number(target.id),banReason]
+      );
+      if(!claim.rowCount){
+        const existing=await pool.query("SELECT COALESCE((profile_data->>'banned')::boolean,false) AS banned FROM users WHERE id=$1",[Number(target.id)]);
+        if(!existing.rowCount)return res.status(404).json({error:"User account not found."});
+        if(existing.rows[0].banned){
+          target.banned=true;
+          target.banReason=banReason;
+          return res.status(409).json({error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."});
+        }
+        return res.status(409).json({error:"The ban could not be safely applied. Please try again."});
+      }
+    }
 
     let until=null;
 
