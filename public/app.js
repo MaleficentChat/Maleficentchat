@@ -6814,6 +6814,15 @@ function openProfileEditMenu(targetUser=null){
   mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
   mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
 }
+window.openManagedBotEditor=async function(kind){
+  const id=kind==="aurora"?"system-bot":kind==="mal"?"mal-bot":"";
+  if(!id)return;
+  try{
+    const data=await mcFetchPeopleProfile(id);
+    if(!data?.user)throw new Error("The bot profile could not be loaded.");
+    openProfileEditMenu(data.user);
+  }catch(error){toast(error?.message||"Could not open the bot editor.");}
+};
 async function pickManagedBotMediaUpload(bot,kind,user){const picker=document.createElement('input');picker.type='file';picker.accept=kind==='avatar'?'image/png,image/jpeg,image/gif,image/webp,image/avif':'.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*';picker.style.display='none';document.body.appendChild(picker);picker.onchange=async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;if(kind==='music'&&file.size>15*1024*1024){toast('Profile music must be 15 MB or smaller.');return;}const fd=new FormData();fd.append('file',file);try{const r=await api('/api/staff/bot-profile/'+bot+'/'+kind,{method:'POST',body:fd,uploadProgress:true});Object.assign(user||{},kind==='avatar'?{avatar:r.profile?.avatar||''}:{profileMusicTitle:r.profile?.profileMusicTitle||'',profileMusicUrl:r.profile?.profileMusicUrl||''});closeModal();await openUser(bot==='bot'?'bot-bot':'mal-bot');toast((bot==='bot'?'Bot':'Mal')+(kind==='avatar'?' profile picture updated.':' profile music uploaded.'));}catch(error){toast(error.message||'Upload failed.');}};picker.click();}
 async function removeManagedBotMedia(bot,kind){const label=bot==='bot'?'Bot':'Mal';if(!confirm('Remove '+label+' '+(kind==='avatar'?'profile picture':'profile music')+'?'))return;try{await api('/api/staff/bot-profile/'+bot+'/'+kind,{method:'DELETE'});toast(label+' '+kind+' removed.');closeModal();openUser(bot==='bot'?'bot-bot':'mal-bot');}catch(error){toast(error.message||'Could not remove '+label+' media.');}}
 function openManagedBotProfileMusicMenu(bot,user){const label=bot==='bot'?'Bot':'Mal',hasMusic=!!user?.profileMusicUrl;modal('<div class="profile-edit-menu"><h2>🎵 '+label+' Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="managedBotMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace '+label+'’s profile music</small><strong>›</strong></button>'+(hasMusic?'<button class="settings-row danger-row" id="managedBotMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear the current music</small><strong>›</strong></button>':'')+'</div></div>');addProfileEditPanelClose();mcGetById('managedBotMusicUpload')?.addEventListener('click',()=>pickManagedBotMediaUpload(bot,'music',user));mcGetById('managedBotMusicRemove')?.addEventListener('click',()=>removeManagedBotMedia(bot,'music'));}
