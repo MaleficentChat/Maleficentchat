@@ -7975,7 +7975,7 @@ io.on(
       const roomSettings=roomStaffStore(),userKey=String(u.id),bypassRoomRestrictions=featureGrantAllowed(u,"bypass_room_restrictions");
       if(!bypassRoomRestrictions&&(roomSettings.room_blocks[roomId]?.[userKey]||(Number(roomSettings.room_kicks[roomId]?.[userKey]?.until)>Date.now())))return;
       socket.to("room:"+roomId).emit("typing",{
-        roomId,user:anonymousMode?"Bot":(u.displayName||u.username),userId:anonymousMode?"bot-bot":String(u.id),typing:!!d.typing
+        roomId,user:u.displayName||u.username,userId:String(u.id),typing:!!d.typing
       });
     });
 
