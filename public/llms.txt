@@ -16,10 +16,14 @@ Maleficent Chat provides a place for people to discover community chat rooms, ta
 
 Some areas and actions require an account or specific rank-based permissions. User-generated content reflects its authors and is not necessarily an official statement from Maleficent Chat.
 
+## Public information
+
+- https://www.malchat.dpdns.org/about.html (About Mal Chat)
+- https://www.malchat.dpdns.org/privacy.html (Privacy Policy)
+- https://www.malchat.dpdns.org/terms.html (Terms of Use)
+
 ## Primary website
 
 - https://www.malchat.dpdns.org/
 - https://www.malchat.dpdns.org/robots.txt
 - https://www.malchat.dpdns.org/sitemap.xml
-
-- https://www.malchat.dpdns.org/about.html (About Mal Chat)
