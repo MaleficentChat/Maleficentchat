@@ -247,7 +247,6 @@
   <details class="nav-group"><summary>♜ <span>Staff tools</span><i>⌄</i></summary>
     <button type="button" class="nav" data-view="staffApplications" data-mc-feature="staff_application_submit">📝 <span>Staff Application</span></button>
     <button type="button" class="nav staff-only hidden" data-view="management" id="managementSpaceNav" data-mc-feature="view_staff_dashboard">🛡️ <span id="managementSpaceNavLabel">Staff Space</span><i id="reportDot"></i></button>
-    <button type="button" class="nav staff-only hidden" data-view="adminLogs" id="adminLogsNav" data-mc-feature="audit_log_access">📋 <span>Admin Logs</span></button>
     <button type="button" class="nav owner-developer-only hidden" id="featureGrantingNav">⚙️ <span>Feature Granting</span></button>
   </details>
   <div class="side-spacer"></div>
@@ -373,7 +372,6 @@
     <div class="topbar management-space-topbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <button class="mini primary" type="button" id="staffDashboardNavToggle" aria-label="Open staff navigation" aria-expanded="false" title="Staff navigation">☰</button>
       <div><h2 id="managementSpaceTitle">🛡️ Staff Space</h2><p class="muted" id="managementSpaceDescription">Choose a section from the navigation panel to view its available tools.</p></div>
-      <button class="mini primary management-space-back" type="button" onclick="returnToMainChat()">← Back to Main Chat</button>
     </div>
     <div id="staff"></div>
     <div id="owner"></div>
