@@ -6476,21 +6476,25 @@ function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
   const isOwner=actorRank==="OWNER" || isDeveloperActor;
-  const isCoowner=actorRank==="COOWNER";
-  const isElite=actorRank==="ELITE";
-  const isStaff=canFeature("staff_rank_assignment");
-  if(!isOwner && !isStaff){toast("You do not have permission to change ranks.");return;}
+  if(!canFeature("staff_rank_assignment")){toast("You do not have permission to change ranks.");return;}
   if(user.username==="Maleficent" && !isOwner){toast("The permanent owner is protected.");return;}
-  const ceiling=isOwner?rankOrder.OWNER:(isElite?rankOrder.COOWNER:(isCoowner?rankOrder.GUARDIAN:rankOrder.MOD));
-  const allowed=isDeveloperActor ? ranks.filter(r=>rankOrder[r]<=rankOrder.DEVELOPER) : (isOwner ? ranks.filter(r=>rankOrder[r]<=rankOrder.OWNER) : ranks.filter(r=>rankOrder[r]<=ceiling));
-  const grantCopy=isDeveloperActor?"Developer control: you may assign any rank, including Developer.":(isOwner?"Owner control: you may assign any rank up to OWNER.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Guardian or below.":"Staff control: you may assign Mod or below.")));
+  // The central feature-grant mapping is the sole authority for rank assignment.
+  // Only the permanent Developer account may grant the protected Developer rank.
+  const allowed=ranks.filter(r=>isDeveloperActor||rankSystem.normalize(r)!=="DEVELOPER");
+  const grantCopy=isDeveloperActor
+    ?"Developer control: you may assign any rank."
+    :"Available ranks are controlled by your configured staff-rank permission.";
   modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
   mcGetById('saveProfileRank').onclick=async()=>{
+    const button=mcGetById('saveProfileRank');if(button)button.disabled=true;
     try{
       const endpoint=isOwner?`/api/owner/user/${encodeURIComponent(user.id)}/rank`:`/api/staff/user/${encodeURIComponent(user.id)}/rank`;
-      const r=await api(endpoint,{method:"PATCH",body:JSON.stringify({rank:mcGetById('profileRankSelect').value})});
-      closeModal(); toast(`@${user.username} is now ${r.user.rank}.`);
-    }catch(e){toast(e.message)}
+      const result=await api(endpoint,{method:"PATCH",body:JSON.stringify({rank:mcGetById('profileRankSelect').value})});
+      user.rank=result.user.rank;
+      if(Array.isArray(onlinePanelCache))onlinePanelCache=onlinePanelCache.map(item=>String(item.id)===String(user.id)?{...item,rank:user.rank}:item);
+      closeModal();toast(`@${user.username} is now ${result.user.rank}.`);
+      if(user.id)openUser(user.id);
+    }catch(error){toast(error.message||"Could not change this rank.");if(button)button.disabled=false;}
   };
 }
 
@@ -6797,7 +6801,7 @@ function openProfileEditMenu(targetUser=null){
     {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
-    {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&['OWNER','DEVELOPER'].includes(rankSystem.normalize(state.user?.rank))},
+    {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&canFeature('manage_owner_space')},
     {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
     {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
