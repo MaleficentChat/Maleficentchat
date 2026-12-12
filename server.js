@@ -5803,18 +5803,14 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
   let stage="prepare-query";
   try{
-    const search=String(req.query.q||"").trim().slice(0,100).replace(/^@/,"");
+    const search=String(req.query.q||"").trim().replace(/^@/,"").slice(0,100);
     const limit=Math.min(200,Math.max(1,Number(req.query.limit)||100));
-    const params=[];
-    let where="";
-    if(search){
-      params.push("%"+search+"%");
-      where="WHERE u.username ILIKE $1 OR COALESCE(u.email,'') ILIKE $1 OR COALESCE(h.ip_address::text,'') ILIKE $1";
-    }
-    params.push(limit);
-    const limitPlaceholder="$"+params.length;
+    // Matching-IP inspection is scoped to one explicitly selected account.
+    // A partial username/email/IP search can match many unrelated accounts;
+    // merging their IP sets makes the result look like every account is linked.
+    if(!search)return res.json({accessProfile:viewerRank,accessFields:viewerRank==="GUARDIAN"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],vpnAccounts:[],sameIpAccounts:[],records:[],limit,geolocationNote:"Search for an exact username to inspect that account's recorded IP history."});
     stage="query-ip-history";
-    const q=await pool.query(`SELECT h.id,h.user_id,u.username,u.email,h.ip_address::text AS ip_address,h.event_type,h.user_agent,h.recorded_at,u.created_at AS registered_at FROM users u LEFT JOIN user_ip_history h ON h.user_id=u.id ${where} ORDER BY h.recorded_at DESC NULLS LAST,u.username LIMIT ${limitPlaceholder}`,params);
+    const q=await pool.query(`SELECT h.id,h.user_id,u.username,u.email,h.ip_address::text AS ip_address,h.event_type,h.user_agent,h.recorded_at,u.created_at AS registered_at FROM users u LEFT JOIN user_ip_history h ON h.user_id=u.id WHERE LOWER(u.username)=LOWER($1) ORDER BY h.recorded_at DESC NULLS LAST LIMIT $2`,[search,limit]);
     const permittedRows=q.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.user_id))?.hideMode&&canInspectTarget({id:row.user_id,rank:db.users.find(u=>String(u.id)===String(row.user_id))?.rank}));
     stage="lookup-network-details";
     const normalizeIp=ip=>String(ip||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"").replace(/\/\d{1,3}$/,"");
@@ -5829,14 +5825,14 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
         value.startsWith("198.51.100.")||value.startsWith("203.0.113.");
     };
     const uniqueIps=[...new Set(permittedRows.map(x=>normalizeIp(x.ip_address)))].filter(ip=>!isPrivateOrLocal(ip));
-    const sourceUserIds=[...new Set(permittedRows.filter(row=>row.ip_address&&!isPrivateOrLocal(normalizeIp(row.ip_address))).map(row=>Number(row.user_id)).filter(Number.isFinite))];
+    const sourceUserId=Number(permittedRows[0]?.user_id);
     const matchedIps=[...new Set(permittedRows.map(row=>normalizeIp(row.ip_address)).filter(ip=>ip&&!isPrivateOrLocal(ip)))];
     let sameIpAccounts=[];
-    if(matchedIps.length&&sourceUserIds.length){
+    if(matchedIps.length&&Number.isFinite(sourceUserId)){
       const matches=await pool.query(`SELECT DISTINCT u.id,u.username,u.email,u.created_at,host(h.ip_address) AS ip_address,h.event_type,h.recorded_at,h.user_agent
         FROM users u JOIN user_ip_history h ON h.user_id=u.id
-        WHERE host(h.ip_address)=ANY($1::text[]) AND NOT (u.id=ANY($2::int[]))
-        ORDER BY u.username,h.recorded_at DESC`,[matchedIps,sourceUserIds]);
+        WHERE host(h.ip_address)=ANY($1::text[]) AND u.id<>$2
+        ORDER BY u.username,h.recorded_at DESC`,[matchedIps,sourceUserId]);
       const seen=new Set();
       sameIpAccounts=matches.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.id))?.hideMode&&canInspectTarget({id:row.id,rank:db.users.find(u=>String(u.id)===String(row.id))?.rank})).filter(row=>{const key=String(row.id)+'|'+row.ip_address;if(seen.has(key))return false;seen.add(key);return true;});
     }
