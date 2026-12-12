@@ -6571,9 +6571,15 @@ async function openProfileActionDrawer(user,data={}){
   };
   const isSelf=String(user.id)===String(state.user.id);
 
-  if(user.isAuroraBot){
-    mountProfileActionDrawer(`<div class="profile-drawer"><h2>🤖 Aurora</h2><button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button><p class="muted">Aurora is an AI companion. Friendship and user moderation actions aren't available for her.</p></div>`);
-    mcGetById('auroraDrawerChat')?.addEventListener('click',()=>{closeModal();openDM('system-bot');});
+  if(user.isAuroraBot||user.isMalBot){
+    const botKind=user.isAuroraBot?"aurora":"mal";
+    const botName=user.isAuroraBot?"Aurora":"Mal";
+    const canEditBot=canFeature("manage_owner_space");
+    const editButton=canEditBot?'<button class="quick-user-row" id="managedBotProfileEdit"><span>✏️</span><b>Edit profile</b><i>›</i></button>':"";
+    const chatButton=user.isAuroraBot?'<button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button>':'<p class="muted">Mal is a community bot.</p>';
+    mountProfileActionDrawer('<div class="profile-drawer"><h2>🤖 '+botName+'</h2>'+editButton+chatButton+'<p class="muted">Profile editing is available to authorized staff.</p></div>');
+    mcGetById("managedBotProfileEdit")?.addEventListener("click",()=>window.openManagedBotEditor?.(botKind));
+    mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
     return;
   }
   if(isSelf){
@@ -6606,11 +6612,13 @@ async function openProfileActionDrawer(user,data={}){
   mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
      ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
+     ${canGiveRank?'<button class="quick-user-row" id="drawerGrantRank"><span>🏅</span><b>Grant Rank</b><i>›</i></button>':''}
      <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
      ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
      ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
       
    </div>`);
+  mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeModal();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeModal();}catch(e){toast(e.message)}});
   mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
