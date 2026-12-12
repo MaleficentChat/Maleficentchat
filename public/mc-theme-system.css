@@ -4,7 +4,7 @@
 :root {
   --bg:#101114; --bg-deep:#090a0d; --panel:#17191f; --panel-2:#20232b; --panel-3:#2a2e38;
   --text:#f4f5f8; --muted:#a4a8b3; --accent:#858b9a; --accent-2:#c0c5d0; --accent-soft:rgba(133,139,154,.18);
-  --border:rgba(192,197,208,.15); --border-strong:rgba(192,197,208,.27); --bubble:#292c33; --mine:#424958;
+  --border:rgba(192,197,208,.15); --border-strong:rgba(192,197,208,.27); --border-color:var(--border); --bubble:#292c33; --mine:#424958;
   --pink:#d58aa8; --purple:#9b8acb; --green:#65b98b; --danger:#e27676; --success:#65b98b;
   --shadow:0 24px 70px rgba(0,0,0,.38);
 }
@@ -61,3 +61,24 @@ a {color:var(--accent-2)}
 .mc-site-theme-picker .room-theme-card-footer button {min-width:82px}
 @media(max-width:520px){.mc-site-theme-section{align-items:flex-start;flex-direction:column}.mc-site-theme-section button{width:100%}.mc-site-theme-picker .room-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 /* Keep semantic indicators and rank-specific badge colors intact. */
+
+/* Common People, profile, settings and staff surfaces across older panels. */
+.people-list,.people-card,.people-user-card,.user-card,.person-card,.user-row,.people-row,
+.staff-card,.staff-section,.staff-nav,.staff-dashboard,.settings-card,.settings-section,.settings-row,
+.feature-card,.friend-card,.member-card,.profile-card,.profile-panel,.profile-modal,.profile-info-card,
+#peoplePanel .card,#peoplePanel .panel,#staffDashboard .card,#staffDashboard .panel,
+#settings>.panel,#settings>.grid2>.panel {
+ background-color:var(--panel)!important;color:var(--text);border-color:var(--border)!important;
+}
+.people-list,.people-card,.people-user-card,.user-card,.person-card,.user-row,.people-row,
+.staff-card,.settings-card,.settings-row,.feature-card,.friend-card,.member-card,
+.profile-card,.profile-panel,.profile-info-card {
+ box-shadow:0 8px 26px rgba(0,0,0,.16);
+}
+.people-card:hover,.people-user-card:hover,.user-card:hover,.person-card:hover,.friend-card:hover,.member-card:hover {
+ border-color:var(--accent-2)!important;background:var(--panel-2)!important;
+}
+.staff-nav button,.staff-section button,.settings-row button {border-color:var(--border-strong)!important}
+#settings .theme-chip {background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important}
+#settings .theme-chip.active {background:var(--accent-soft)!important;border-color:var(--accent-2)!important}
+#settings .theme-dot {background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;box-shadow:0 0 12px var(--accent-soft)!important}
