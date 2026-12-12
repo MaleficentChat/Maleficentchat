@@ -278,6 +278,23 @@
       if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
       var labelText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
       if(/\bfiltered\s+words\b/i.test(labelText)&&!node.id)return;
+      // Treat layout-only wrappers as containers, not destinations.
+      // The legacy .grid2 wrapper holds several unrelated tools; exposing it
+      // as one item makes the old dashboard appear all at once.
+      if(node.classList.contains("grid2")){
+        Array.from(node.children).forEach(function(child){
+          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card"))return;
+          var childText=String(child.innerText||child.textContent||"").replace(/\s+/g," ").trim();
+          if(/\bfiltered\s+words\b/i.test(childText)&&!child.id)return;
+          var childGroup=classify(child);
+          child.dataset.mcStaffNavGroup=childGroup;
+          child.dataset.mcStaffNavOrigin=origin;
+          var childLabel=textLabel(child);
+          if(childGroup==="users"&&child.classList.contains("developer-statistics-card"))childLabel="📊 Dashboard Overview";
+          items.push({group:childGroup,label:childLabel,node:child});
+        });
+        return;
+      }
       var group=classify(node);
       node.dataset.mcStaffNavGroup=group;
       node.dataset.mcStaffNavOrigin=origin;
