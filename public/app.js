@@ -2395,7 +2395,6 @@ async function renderView() {
       try{
         await loadStaff();
         if(ownerEligible) await loadAdditionalStaffTools();
-        if(typeof window.buildStaffDashboardNavigation==="function")window.buildStaffDashboardNavigation();
       }finally{
         managementView?.classList.remove("hidden");
       }
