@@ -1450,6 +1450,17 @@ app.use((req,res,next)=>{
 app.set("trust proxy", true);
 app.disable("x-powered-by");
 
+// Baseline browser security headers. Keep same-origin camera/microphone access
+// available for profile media and voice notes; browser geolocation is not used.
+app.use((req,res,next)=>{
+  res.setHeader("Strict-Transport-Security","max-age=31536000; includeSubDomains");
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.setHeader("X-Frame-Options","SAMEORIGIN");
+  res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy","camera=(self), microphone=(self), geolocation=(), payment=()");
+  next();
+});
+
 const PgSession = require("connect-pg-simple")(session);
 app.use(session({
   store: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true }),
