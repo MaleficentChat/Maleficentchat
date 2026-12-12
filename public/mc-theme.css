@@ -76,3 +76,40 @@ a{color:#c3c3c3}
  .room,.nav,.primary,.send,.top-icon{transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
  .primary:hover,.send:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(121, 121, 121, .28)}
 }
+
+
+/* Room options — inherit the Maleficent Chat theme instead of legacy grey button styling. */
+.room-menu-panel,
+.room-menu-panel > h2,
+.room-menu-section > b {
+  color: var(--text) !important;
+}
+.room-menu-panel > h2 {
+  border-bottom-color: var(--border-strong) !important;
+}
+.room-menu-section {
+  border-top-color: var(--border) !important;
+}
+.room-menu-action,
+.room-menu-action:visited {
+  background: linear-gradient(145deg, var(--panel-3), var(--panel-2)) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  color: var(--text) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035) !important;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease !important;
+}
+.room-menu-action:hover,
+.room-menu-action:focus-visible {
+  background: linear-gradient(145deg, var(--accent-soft), var(--panel-3)) !important;
+  border-color: var(--accent-2) !important;
+  color: var(--text) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft) !important;
+}
+.room-menu-action:active {
+  transform: translateY(1px);
+}
+.room-menu-action.danger {
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+}
