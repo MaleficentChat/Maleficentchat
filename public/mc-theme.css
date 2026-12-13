@@ -2963,10 +2963,6 @@ button,input,select,textarea { max-width:100%; }
 }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stats { gap:5px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stat { padding:4px 7px!important; font-size:11px!important; }
-#modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-#modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {
-  width:58px!important;height:58px!important;
-}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-rank { margin-top:7px!important;font-size:11px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-name { font-size:18px!important; margin-top:4px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-handle { font-size:12px!important; margin-top:2px!important; }
@@ -3103,10 +3099,6 @@ button,input,select,textarea { max-width:100%; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-banner {
   min-height:190px!important;padding:18px 14px 16px!important;
 }
-#modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-#modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {
-  width:96px!important;height:96px!important;
-}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stat {padding:5px 9px!important;font-size:12px!important}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-name {font-size:23px!important;margin-top:7px!important}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-handle {font-size:14px!important}
@@ -3120,10 +3112,7 @@ button,input,select,textarea { max-width:100%; }
     max-height:76dvh!important;margin:0 auto calc(48px + env(safe-area-inset-bottom,0px))!important;
   }
   #modal .modal-card:has(#modalBody .profile-modal) .profile-banner {min-height:160px!important}
-  #modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-  #modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {width:88px!important;height:88px!important}
-}
-/* Restore navigation icon presence while keeping the People rows compact. */
+  /* Restore navigation icon presence while keeping the People rows compact. */
 .sidebar .nav {
   font-size:19px!important;
   min-height:38px!important;height:38px!important;
@@ -3964,15 +3953,13 @@ button:focus-visible{outline:2px solid #c5c5c5;outline-offset:2px}
   max-width: 100%;
   box-sizing: border-box;
 }
-#viewProfile .profile-settings-head .big-avatar,
-#viewProfile .profile-settings-head img.avatar,
 #viewProfile .photo-preview,
 #viewProfile .photo-preview img,
 #viewProfile .account-avatar-preview,
 #viewProfile .account-avatar-preview img {
-  position: relative !important;
-  inset: auto !important;
-  float: none !important;
+  position: relative;
+  inset: auto;
+  float: none;
   display: block;
   max-width: 100%;
   object-fit: cover;
@@ -17600,10 +17587,6 @@ button,input,select,textarea { max-width:100%; }
 }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stats { gap:5px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stat { padding:4px 7px!important; font-size:11px!important; }
-#modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-#modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {
-  width:58px!important;height:58px!important;
-}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-rank { margin-top:7px!important;font-size:11px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-name { font-size:18px!important; margin-top:4px!important; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-handle { font-size:12px!important; margin-top:2px!important; }
@@ -17740,10 +17723,6 @@ button,input,select,textarea { max-width:100%; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-banner {
   min-height:190px!important;padding:18px 14px 16px!important;
 }
-#modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-#modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {
-  width:96px!important;height:96px!important;
-}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-stat {padding:5px 9px!important;font-size:12px!important}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-name {font-size:23px!important;margin-top:7px!important}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-handle {font-size:14px!important}
@@ -17757,10 +17736,7 @@ button,input,select,textarea { max-width:100%; }
     max-height:76dvh!important;margin:0 auto calc(48px + env(safe-area-inset-bottom,0px))!important;
   }
   #modal .modal-card:has(#modalBody .profile-modal) .profile-banner {min-height:160px!important}
-  #modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar,
-  #modal .modal-card:has(#modalBody .profile-modal) .profile-banner .big-avatar {width:88px!important;height:88px!important}
-}
-/* Restore navigation icon presence while keeping the People rows compact. */
+  /* Restore navigation icon presence while keeping the People rows compact. */
 .sidebar .nav {
   font-size:19px!important;
   min-height:38px!important;height:38px!important;

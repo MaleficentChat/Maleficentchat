@@ -1436,17 +1436,21 @@ async function ensureDeveloper(){
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
-  "https://maleficentchat.up.railway.app",
-  "https://maleficent-chat-4cce7c68.base44.app",
-  "https://6a9a41c01dd11f3876fff7f9--maleficent-chat.netlify.app"
+  // Current Render production service and verified custom-domain origins.
+  "https://maleficentchat-74cd.onrender.com",
+  "https://malchat.dpdns.org",
+  "https://www.malchat.dpdns.org",
+  // Keep the previous Railway host temporarily for already-installed clients.
+  "https://maleficentchat.up.railway.app"
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
     .split(",").map(value => value.trim()).filter(Boolean)
 );
-// Explicitly trust the verified MC custom domain without replacing or weakening
-// the existing ALLOWED_ORIGINS environment allowlist.
-ALLOWED_ORIGINS.add("https://www.malchat.dpdns.org");
+// Always include verified production origins even when ALLOWED_ORIGINS is supplied.
+for (const origin of ["https://maleficentchat-74cd.onrender.com","https://malchat.dpdns.org","https://www.malchat.dpdns.org"]) {
+  ALLOWED_ORIGINS.add(origin);
+}
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
   const safeMethods=["GET","HEAD","OPTIONS"];

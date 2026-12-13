@@ -135,28 +135,3 @@
 #modal .profile-banner:has(>.avatar.mc-avatar-decoration-shadow-monarch){
   position:relative!important;z-index:1!important;
 }
-
-/* Keep the avatar itself circular while allowing its larger square frame
-   to extend through every layout wrapper that may otherwise clip it. */
-.avatar.mc-avatar-decoration-shadow-monarch{
-  border-radius:50%!important;
-  overflow:visible!important;
-  z-index:2!important;
-}
-.avatar.mc-avatar-decoration-shadow-monarch>img{
-  border-radius:50%!important;
-  clip-path:circle(50% at 50% 50%)!important;
-}
-.msg:has(.mc-avatar-decoration-shadow-monarch),
-.message-avatar-button:has(.mc-avatar-decoration-shadow-monarch),
-.online-user:has(.mc-avatar-decoration-shadow-monarch),
-.online-user-grid:has(.mc-avatar-decoration-shadow-monarch),
-.user-card:has(.mc-avatar-decoration-shadow-monarch),
-.user-grid:has(.mc-avatar-decoration-shadow-monarch),
-#modal:has(.mc-avatar-decoration-shadow-monarch),
-#modal .modal-card:has(.mc-avatar-decoration-shadow-monarch),
-#modal .profile-modal:has(.mc-avatar-decoration-shadow-monarch),
-#modal .profile-banner:has(.mc-avatar-decoration-shadow-monarch),
-#modal .profile-settings-head:has(.mc-avatar-decoration-shadow-monarch){
-  overflow:visible!important;
-}
