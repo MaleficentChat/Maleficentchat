@@ -4441,10 +4441,7 @@ body{position:relative}
   gap:10px!important;
   overflow:hidden!important;
 }
-#profile .profile-settings-head .big-avatar{
-  flex:0 0 auto!important;
-  margin:0 auto 6px!important;
-}
+#profile .profile-settings-head .big-avatar{}
 #profile .profile-media-actions{
   display:flex!important;
   flex-wrap:wrap!important;
@@ -7230,20 +7227,7 @@ body { background:var(--bg)!important; color:var(--text)!important; }
   position:relative;
   z-index:1;
 }
-#profile .profile-settings-head .big-avatar{
-  left:auto!important;
-  right:auto!important;
-  transform:none!important;
-  align-self:center!important;
-  margin-left:auto!important;
-  margin-right:auto!important;
-  flex:0 0 104px!important;
-  aspect-ratio:1/1!important;
-  border-radius:50%!important;
-  display:grid!important;
-  place-items:center!important;
-  box-sizing:border-box!important;
-}
+#profile .profile-settings-head .big-avatar{}
 #profile .profile-settings-head .big-avatar img{
   display:block!important;
   width:100%!important;
@@ -7258,9 +7242,7 @@ body { background:var(--bg)!important; color:var(--text)!important; }
   margin:0!important;
 }
 @media(max-width:700px){
-  #profile .profile-settings-head .big-avatar{
-    min-width:84px!important;
-  }
+  #profile .profile-settings-head .big-avatar{}
 }
 
 
@@ -19010,10 +18992,7 @@ body{position:relative}
   gap:10px!important;
   overflow:hidden!important;
 }
-#profile .profile-settings-head .big-avatar{
-  flex:0 0 auto!important;
-  margin:0 auto 6px!important;
-}
+#profile .profile-settings-head .big-avatar{}
 #profile .profile-media-actions{
   display:flex!important;
   flex-wrap:wrap!important;
@@ -21804,20 +21783,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   position:relative;
   z-index:1;
 }
-#profile .profile-settings-head .big-avatar{
-  left:auto!important;
-  right:auto!important;
-  transform:none!important;
-  align-self:center!important;
-  margin-left:auto!important;
-  margin-right:auto!important;
-  flex:0 0 104px!important;
-  aspect-ratio:1/1!important;
-  border-radius:50%!important;
-  display:grid!important;
-  place-items:center!important;
-  box-sizing:border-box!important;
-}
+#profile .profile-settings-head .big-avatar{}
 #profile .profile-settings-head .big-avatar img{
   display:block!important;
   width:100%!important;
@@ -21832,9 +21798,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   margin:0!important;
 }
 @media(max-width:700px){
-  #profile .profile-settings-head .big-avatar{
-    min-width:84px!important;
-  }
+  #profile .profile-settings-head .big-avatar{}
 }
 
 

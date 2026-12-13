@@ -46,7 +46,7 @@ const featureGrantEnsureEnd=server.indexOf("\nfunction featureAllowed(key)",feat
 assert.ok(featureGrantEnsureStart>=0&&featureGrantEnsureEnd>featureGrantEnsureStart,"rank feature-grant initialization must exist");
 const featureGrantEnsure=server.slice(featureGrantEnsureStart,featureGrantEnsureEnd);
 assert.doesNotMatch(featureGrantEnsure,/REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=|FEATURE_GRANT_CATALOG\[[^\]]+\]\s*=/,"feature initialization must not seed automatic rank permissions");
-assert.ok(featureGrantEnsure.includes("db.settings.feature_grants={}")&&featureGrantEnsure.includes("feature_grant_policy_version")&&featureGrantEnsure.includes("never seed rank defaults")&&featureGrantEnsure.includes("preserve manually configured rank grants"),"feature initialization must preserve manual rank grants and leave missing grants disabled");
+assert.ok(featureGrantEnsure.includes("db.settings.feature_grants={}")&&featureGrantEnsure.includes("feature_grant_policy_version")&&featureGrantEnsure.includes("never seed rank defaults")&&featureGrantEnsure.includes("never erase manually configured rank grants"),"feature initialization must preserve manual rank grants and leave missing grants disabled");
 const featureGrantAccessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const featureGrantAccessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",featureGrantAccessStart);
 const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccessEnd);
