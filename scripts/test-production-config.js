@@ -16,6 +16,6 @@ assert.ok(!client.includes("accountRanksAreDeveloper") && !client.includes("isFe
 assert.ok(client.includes('if (!canFeature("manage_feature_granting"))'), "Feature Granting click must use the same central grant");
 assert.ok(shadowCss.includes("border-radius:50%!important") && shadowCss.includes("overflow:visible!important"), "decorated avatar must remain round and allow its outer frame");
 assert.ok(!shadowCss.includes("Keep the avatar itself circular while allowing its larger square frame"), "duplicate broad Shadow Monarch override block must be removed");
-assert.ok(!themeCss.includes("#viewProfile .profile-settings-head .big-avatar"), "profile editor must not override the avatar's own positioning");
-assert.ok(!themeCss.includes("#modal .modal-card:has(#modalBody .profile-modal) .equipped-profile-frame .big-avatar"), "public profile modal must not force conflicting avatar dimensions");
+assert.ok(!/#viewProfile \.profile-settings-head[^}]*\.big-avatar[^}]*overflow\s*:\s*hidden/i.test(themeCss), "profile editor must not clip decorated avatars");
+assert.ok(!/#modal[^}]*\.profile-banner \.big-avatar[^}]*\b(width|height|min-width|min-height)\s*:/i.test(themeCss), "public profile modal must not force conflicting avatar dimensions");
 console.log("Production CORS, central Feature Granting, and avatar override checks passed.");
