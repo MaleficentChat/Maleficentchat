@@ -326,3 +326,130 @@ html[data-theme] #modal:has(.profile-modal) .profile-actions>a:not(.danger) {
   border-color:var(--border-strong)!important;
   color:var(--bg-deep)!important;
 }
+
+
+/* Main chat composer + primary navigation: follow the selected global palette.
+   Keep geometry, spacing, icon sizing and message/tool behavior unchanged. */
+html[data-theme] #sidebar {
+  background:linear-gradient(180deg,var(--panel),var(--bg-deep))!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group {
+  background:transparent!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group>summary {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border:1px solid var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group>summary:hover,
+html[data-theme] #sidebar .nav-group[open]>summary {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #sidebar .nav,
+html[data-theme] #sidebar .rooms-nav-toggle {
+  background:transparent!important;
+  color:var(--muted)!important;
+  border-color:transparent!important;
+}
+html[data-theme] #sidebar .nav:hover,
+html[data-theme] #sidebar .nav.active,
+html[data-theme] #sidebar .rooms-nav-toggle:hover,
+html[data-theme] #sidebar .rooms-nav-toggle[aria-expanded="true"] {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:inset 3px 0 0 var(--accent)!important;
+}
+html[data-theme] #sidebar .rooms-nav-list {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .rooms-nav-list button,
+html[data-theme] #sidebar .rooms-nav-list .room-list-item {
+  background:transparent!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .rooms-nav-list button:hover,
+html[data-theme] #sidebar .rooms-nav-list .room-list-item:hover,
+html[data-theme] #sidebar .rooms-nav-list .active {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #sidebar #logout {
+  color:var(--muted)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar #logout:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
+
+/* Composer shell, text field, tool drawer and action buttons. */
+html[data-theme] #composer,
+html[data-theme] form#composer.composer {
+  background:linear-gradient(135deg,var(--panel),var(--panel-2))!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.2)!important;
+}
+html[data-theme] #composer #message,
+html[data-theme] #composer input#message {
+  background:var(--bg-deep)!important;
+  color:var(--text)!important;
+  border:1px solid var(--border-strong)!important;
+  caret-color:var(--accent-2)!important;
+}
+html[data-theme] #composer #message::placeholder {
+  color:var(--muted)!important;
+  opacity:.9!important;
+}
+html[data-theme] #composer #message:focus {
+  background:var(--panel-2)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
+html[data-theme] #composer .chat-tools-toggle,
+html[data-theme] #composer .composer-voice-btn,
+html[data-theme] #composer #chatToolsDrawer>button,
+html[data-theme] #composer .icon-btn {
+  background:var(--panel-3)!important;
+  color:var(--text)!important;
+  border:1px solid var(--border-strong)!important;
+}
+html[data-theme] #composer .chat-tools-toggle:hover,
+html[data-theme] #composer .composer-voice-btn:hover,
+html[data-theme] #composer #chatToolsDrawer>button:hover,
+html[data-theme] #composer .icon-btn:hover {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #composer #chatToolsDrawer {
+  background:linear-gradient(155deg,var(--panel),var(--bg-deep))!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:var(--shadow)!important;
+}
+html[data-theme] #composer #chatToolsDrawer .chat-tools-heading {
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #composer #chatToolsDrawer button span,
+html[data-theme] #composer #chatToolsDrawer button b {
+  color:inherit!important;
+}
+html[data-theme] #composer .send {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  color:var(--bg-deep)!important;
+  border-color:transparent!important;
+}
+html[data-theme] #composer .composer-file-name {
+  color:var(--muted)!important;
+}
