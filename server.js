@@ -672,6 +672,7 @@ function safeUser(u){
     banner:u.banner||"",
     profilePhotos:Array.isArray(u.profilePhotos)?u.profilePhotos.slice(0,10).map(p=>({id:String(p.id),url:String(p.url)})):[],
     theme:u.settings?.theme||u.theme||"obsidian",
+    avatarDecoration:u.settings?.avatarDecoration==='shadow-monarch'?'shadow-monarch':'',
     settings:{avatarDecoration:u.settings?.avatarDecoration==='shadow-monarch'?'shadow-monarch':'',usernameColor:u.settings?.usernameColor||'',usernameEffect:u.settings?.usernameEffect||'none',usernameColorGradient:u.settings?.usernameColorGradient||'',usernameColorEffect:u.settings?.usernameColorEffect||'none',usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),usernameColorSpeed:Number(u.settings?.usernameColorSpeed||50),usernameDecorationEffect:["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"].includes(u.settings?.usernameDecorationEffect)?(u.settings?.usernameDecorationEffect||''):'',chatFont:u.settings?.chatFont||'',messageEffects:u.settings?.messageEffects||'',fontSize:u.settings?.fontSize||'medium',compactMode:!!u.settings?.compactMode},
     profileColor:u.profileColor||"",
     profileMusicTitle:u.profileMusicTitle||"",
