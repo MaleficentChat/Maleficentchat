@@ -1,5 +1,5 @@
-const CACHE="maleficent-chat-v41-global-panel-theme-20261213";
-const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme-system.css?v=20261213-5"];
+const CACHE="maleficent-chat-v42-global-panel-surfaces-20261213";
+const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme-system.css?v=20261213-6"];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
