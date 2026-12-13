@@ -2770,7 +2770,7 @@ function avatar(u, cls = "avatar") {
   // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
-  const decorationId=String(u?.settings?.avatarDecoration||u?.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
+  const decorationId=String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
   const decorationClass=decorationId==="shadow-monarch"?" mc-avatar-decoration-shadow-monarch":"";
   return `
     <div class="${cls}${borderClass}${decorationClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
