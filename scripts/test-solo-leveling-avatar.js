@@ -1,0 +1,20 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const app=fs.readFileSync("public/app.js","utf8");
+const view=fs.readFileSync("public/profile-view.js","utf8");
+const server=fs.readFileSync("server.js","utf8");
+const html=fs.readFileSync("public/index.html","utf8");
+const css=fs.readFileSync("public/solo-leveling-avatar.css","utf8");
+
+assert.ok(app.includes('u?.profileFrameId||u?.profile_data?.profileFrameId'),"shared avatar renderer must read profileFrameId");
+assert.ok(app.includes('cachedUser.profileFrameId||cachedUser.profile_data?.profileFrameId'),"People-panel cache fallback must resolve equipped frames");
+assert.ok(app.includes('profileFrameId==="frame-solo-leveling"?" mc-avatar-solo-leveling":""'),"shared avatar renderer must apply the Solo Leveling class");
+assert.ok(app.includes('chosen.id==="frame-solo-leveling"?"mc-avatar-solo-leveling":""'),"live selector preview must use the same frame class");
+assert.ok(view.includes("avatar(user,'avatar big-avatar mc-public-profile-avatar')"),"public profile must use the shared avatar renderer");
+assert.ok(server.includes('id:"frame-solo-leveling"'),"server must accept and persist the Solo Leveling frame ID");
+assert.ok(html.includes('/solo-leveling-avatar.css?v=20261213-1'),"Solo Leveling stylesheet must load on the live site");
+assert.ok(css.includes("@keyframes mcSoloLevelingFrameSpin"),"square frame animation must be defined");
+assert.ok(css.includes("pointer-events:none"),"decoration must not block avatar clicks");
+assert.ok(css.includes("prefers-reduced-motion:reduce"),"animation must respect reduced-motion preferences");
+assert.ok(css.includes(".equipped-profile-frame:has(>.mc-avatar-solo-leveling)"),"public profile wrapper must allow the square frame to extend beyond the circular image");
+console.log("Solo Leveling avatar integration regression checks passed.");
