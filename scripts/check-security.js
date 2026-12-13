@@ -741,12 +741,7 @@ assert.match(ownerFeatureGrantRoute,/staged\[key\]=\[\.\.\.new Set\(selected\)\]
 assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settings\.feature_grants=staged/,"live grants update only after successful database write");
 assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,"invalid later entries must not leave partial permission changes active");
 assert.ok(!server.includes("/api/owner/feature-permissions/"),"retired wall-posting feature-permission endpoint must remain removed");
-const ownerSettingsStart=server.indexOf("app.post('/api/settings/save',ownerOnly");
-const ownerSettingsEnd=server.indexOf("\n});",ownerSettingsStart);
-assert.ok(ownerSettingsStart>=0&&ownerSettingsEnd>ownerSettingsStart,"owner settings save route must exist");
-const ownerSettingsRoute=server.slice(ownerSettingsStart,ownerSettingsEnd);
-assert.match(ownerSettingsRoute,/const stagedFeatureGrants=\{\.\.\.db\.settings\.feature_grants\}/,"settings save must stage feature grants");
-assert.match(ownerSettingsRoute,/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"settings save must publish feature grants only after persistence");
+assert.ok(!server.includes("app.post('/api/settings/save',ownerOnly"),"legacy owner settings save route must not own feature-grant updates");
 console.log("Dedicated staff feature-grant and atomic bulk-update checks passed.");
 
  
