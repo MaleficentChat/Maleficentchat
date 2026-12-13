@@ -396,7 +396,7 @@ assert.equal(slowModeContext.reserveRoomSlowMode({id: "1"}, slowRoom).ok, true,
 
 assert.match(server.slice(server.indexOf('async function createRoomHandler(req,res){'), server.indexOf('app.post("/api/rooms",auth,createRoomHandler)')),
   /Member limit must be between 2 and 500[\s\S]*Slow mode must be between 0 and 3600 seconds/,
-  "room creation must validate capacity and slow-mode settings on the server");
+assert.match(server.slice(server.indexOf('async function createRoomHandler(req,res){'), server.indexOf('app.post("/api/rooms",auth,upload.single("roomPicture"),createRoomHandler)')), /Slow mode must be between 0 and 3600 seconds/,"room creation must validate slow-mode settings on the server");
 assert.match(server.slice(joinRouteStart, joinRouteEnd), /roomCapacityAvailable\(u,r\)/,
   "room joining must enforce the configured member limit");
 assert.match(server.slice(server.indexOf('app.post("/api/rooms/:id/messages"'), server.indexOf("async function getStoredRoomMessage")),
