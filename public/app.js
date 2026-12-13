@@ -2249,7 +2249,7 @@ document
             }
           } catch (error) {
             console.error("My Profile navigation recovery failed", error);
-            if (profileRoot) profileRoot.innerHTML = '<section class="card profile-load-message" style="display:block!important;padding:20px;color:#f0f0f0;background:#141414"><h2>My Profile could not load</h2><p>Please refresh the page and try again. If this message remains, the browser console has the loading error.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
+            if (profileRoot) profileRoot.innerHTML = '<section class="card profile-load-message" style="display:block!important;padding:20px"><h2>My Profile could not load</h2><p>Please refresh the page and try again. If this message remains, the browser console has the loading error.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
           }
         }
       }
@@ -3214,9 +3214,9 @@ function openFireworksWish(){
   const roomId=String(state.currentRoom||"");
   if(!roomId){toast("Join a room before using Fireworks.");return;}
   modal(`<div class="fireworks-wish-panel" style="max-width:420px;margin:0 auto;padding:4px">
-    <section style="text-align:center;padding:12px;border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(255,190,90,.2),transparent 65%),linear-gradient(145deg,#21152d,#100d19);border:1px solid rgba(255,205,120,.25);margin-bottom:14px">
+    <section class="fireworks-wish-feature-card" style="text-align:center;padding:12px;border-radius:14px;margin-bottom:14px">
       <div style="font-size:28px;letter-spacing:6px">🎆 ✨ 🎇</div>
-      <h2 style="margin:6px 0;color:#ffd98a">Send a Firework Wish</h2>
+      <h2 style="margin:6px 0">Send a Firework Wish</h2>
     </section>
     <label for="fireworksRecipient">Recipient username</label>
     <input id="fireworksRecipient" maxlength="32" autocomplete="off" placeholder="Enter username">
@@ -3224,13 +3224,13 @@ function openFireworksWish(){
     <textarea id="fireworksMessage" rows="3" maxlength="240" placeholder="Write your own wish…"></textarea>
     <button type="button" id="sendFireworksWish" class="primary" style="width:100%;margin-top:12px">🎆 Send Firework Wish</button>
     <div style="margin:16px 0 12px;border-top:1px solid rgba(255,255,255,.12)"></div>
-    <section class="fireworks-only-panel" style="padding:12px;border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(255,105,210,.18),transparent 70%),linear-gradient(145deg,#21152d,#100d19);border:1px solid rgba(255,120,210,.28);text-align:center">
-      <h2 style="margin:2px 0 8px;color:#ffb8ee">🎇 Fireworks</h2>
+    <section class="fireworks-only-panel" style="padding:12px;border-radius:14px;text-align:center">
+      <h2 style="margin:2px 0 8px">🎇 Fireworks</h2>
       <p style="font-size:12px;opacity:.78;margin:0 0 12px">Just the celebration — no wish, no popup.</p>
       <button type="button" id="launchFireworksOnly" class="primary" style="width:100%">🎇 START FIREWORKS</button>
     </section>
-    <section style="margin-top:14px;padding:13px;border-radius:14px;background:linear-gradient(145deg,#251333,#100d19);border:1px solid rgba(130,255,220,.35);text-align:center">
-      <h2 style="margin:2px 0 8px;color:#8fffe0">🎈 Holi Color Balloons</h2>
+    <section class="fireworks-holi-panel" style="margin-top:14px;padding:13px;border-radius:14px;text-align:center">
+      <h2 style="margin:2px 0 8px">🎈 Holi Color Balloons</h2>
       <p style="font-size:12px;opacity:.82;margin:0 0 12px">Tap anywhere on the screen to throw a color balloon!</p>
       <button type="button" id="startHoliMode" class="primary" style="width:100%">🎨 START HOLI</button>
     </section>
@@ -4778,19 +4778,19 @@ function openPresenceModes(){
   modal(`<div class="mode-control-panel" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;min-width:0;box-sizing:border-box;padding:14px">
     <h2 style="margin:0;font-size:18px;line-height:1.25">🕶️ Presence Modes</h2>
     <p class="muted" style="margin:0;font-size:13px;line-height:1.5;white-space:normal;overflow-wrap:anywhere">Select one mode. Read the description before applying it.</p>
-    <label class="mode-control-row ${canUsePresenceMode("ghost")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+    <label class="mode-control-row ${canUsePresenceMode("ghost")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:10px;white-space:normal">
       <input type="checkbox" id="modePopupHide" style="margin:3px 0 0" ${state.user?.hideMode&&!state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">👻 Ghost Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Your account is hidden from all user lists, search, profiles, and presence—including from staff. You can still chat; your messages appear as the existing Bot profile and no join announcement is sent.</small></span>
     </label>
-    <label class="mode-control-row ${canUsePresenceMode("dead")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+    <label class="mode-control-row ${canUsePresenceMode("dead")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:10px;white-space:normal">
       <input type="checkbox" id="modePopupDead" style="margin:3px 0 0" ${state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">💀 Dead Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Your account stays visible in online/offline lists and profiles. Aurora announces when you join, but all messages you send appear as the existing Bot profile.</small></span>
     </label>
-    <label class="mode-control-row ${canUsePresenceMode("invisible")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px;white-space:normal">
+    <label class="mode-control-row ${canUsePresenceMode("invisible")?'':'hidden'}" style="display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:10px;white-space:normal">
       <input type="checkbox" id="modePopupInvisible" style="margin:3px 0 0" ${state.user?.invisible&&!state.user?.deadMode?'checked':''}>
       <span style="display:block;min-width:0;white-space:normal;overflow-wrap:anywhere"><b style="display:block;margin-bottom:4px">😈 Invisible Mode</b><small style="display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45">Hidden from online and offline user lists for everyone except higher-ranked staff. Your room joins are not announced; eligible staff see a green indicator.</small></span>
     </label>
-    <div class="mode-control-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border-color,#353535);border-radius:10px">
+    <div class="mode-control-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border);border-radius:10px">
       <span><b>🎉 Party Mode</b><small style="display:block;line-height:1.45;margin-top:4px">Full-screen glow, drifting sparkles, rainbow usernames, moving media and party sound. This affects your current browser only.</small></span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="mini" id="togglePartyMode">🎉 Turn Party Mode On</button><button type="button" class="mini" id="togglePartySound">🔊 Sound On</button></div>
     </div>
@@ -5032,7 +5032,7 @@ if(composer && !composer.dataset.submitBound){
     try{
       const result=await api("/api/rooms/"+encodeURIComponent(state.currentRoom)+"/messages",{method:"POST",body:form,uploadProgress:!!file});
       if(result.guide){
-        const rows=(result.commands||[]).map(item=>'<div style="padding:10px 12px;border:1px solid var(--border,#2a2a2a);border-radius:10px;background:rgba(117, 117, 117, .07);margin:7px 0"><b style="color:#c1c1c1">'+esc(item.usage||("/"+item.name))+'</b><div style="font-size:13px;margin-top:4px">'+esc(item.description||"")+'</div></div>').join("");
+        const rows=(result.commands||[]).map(item=>'<div class="guide-command-row" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:7px 0"><b>'+esc(item.usage||("/"+item.name))+'</b><div style="font-size:13px;margin-top:4px">'+esc(item.description||"")+'</div></div>').join("");
         modal('<div class="guide-command-dialog"><h2>📖 Your Command Guide</h2><p class="muted">Commands available to your <b>'+esc(result.rank||state.user.rank||"MEMBER")+'</b> rank only.</p><div style="max-height:55vh;overflow:auto;padding-right:3px">'+(rows||'<p class="muted">No commands are currently available for your rank.</p>')+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="primary" onclick="closeModal()">Close</button></div></div>');
         if(input)input.value="";
         input?.focus();
@@ -6975,7 +6975,7 @@ function uploadAvatar(targetUser = null) {
       '<h2>Profile photo</h2>' +
       '<p class="muted">Drag to reposition and use the zoom bar to adjust your photo.</p>' +
       '<label class="avatar-crop-choose">Choose photo<input type="file" id="avatarCropFile" accept="image/*"></label>' +
-      '<div id="avatarCropViewport" style="display:none;position:relative;width:240px;height:240px;max-width:100%;margin:14px auto;overflow:hidden;border-radius:14px;background:#07182b;touch-action:none;cursor:grab;">' +
+      '<div id="avatarCropViewport" class="avatar-crop-viewport" style="display:none;position:relative;width:240px;height:240px;max-width:100%;margin:14px auto;overflow:hidden;border-radius:14px;touch-action:none;cursor:grab;">' +
         '<img id="avatarCropImage" alt="Photo preview" draggable="false" style="position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;">' +
       '</div>' +
       '<div id="avatarCropZoomWrap" style="display:none;margin:12px 0;">' +
