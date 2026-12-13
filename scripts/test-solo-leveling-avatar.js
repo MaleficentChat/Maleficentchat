@@ -16,5 +16,5 @@ assert.ok(html.includes('/solo-leveling-avatar.css?v=20261213-1'),"Solo Leveling
 assert.ok(css.includes("@keyframes mcSoloLevelingFrameSpin"),"square frame animation must be defined");
 assert.ok(css.includes("pointer-events:none"),"decoration must not block avatar clicks");
 assert.ok(css.includes("prefers-reduced-motion:reduce"),"animation must respect reduced-motion preferences");
-assert.ok(css.includes(".equipped-profile-frame:has(>.mc-avatar-solo-leveling)"),"public profile wrapper must allow the square frame to extend beyond the circular image");
+assert.ok(css.includes("#modal:has(.profile-modal) .equipped-profile-frame:has(>.mc-avatar-solo-leveling)"),"public profile wrapper must allow the square frame to extend beyond the circular image");
 console.log("Solo Leveling avatar integration regression checks passed.");
