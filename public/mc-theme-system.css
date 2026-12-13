@@ -1,25 +1,36 @@
 /* Maleficent Chat — full-site theme system.
    Loaded last so selected palettes replace legacy default surface colors.
    User-specific profile colors, rank badges and status semantics stay independent. */
-:root {
-  --bg:#101114; --bg-deep:#090a0d; --panel:#17191f; --panel-2:#20232b; --panel-3:#2a2e38;
-  --text:#f4f5f8; --muted:#a4a8b3; --accent:#858b9a; --accent-2:#c0c5d0; --accent-soft:rgba(133,139,154,.18);
-  --border:rgba(192,197,208,.15); --border-strong:rgba(192,197,208,.27); --border-color:var(--border); --bubble:#292c33; --mine:#424958;
-  --pink:#d58aa8; --purple:#9b8acb; --green:#65b98b; --danger:#e27676; --success:#65b98b;
-  --shadow:0 24px 70px rgba(0,0,0,.38);
-}
-html[data-theme="midnight"] {--bg:#0b1424;--bg-deep:#060d19;--panel:#111e32;--panel-2:#172740;--panel-3:#203451;--text:#edf4ff;--muted:#9eafc8;--accent:#6198df;--accent-2:#9bc4f5;--accent-soft:rgba(97,152,223,.2);--border:rgba(155,196,245,.16);--border-strong:rgba(155,196,245,.3);--bubble:#1d2b43;--mine:#31547e}
-html[data-theme="forest"] {--bg:#0d1b16;--bg-deep:#07110d;--panel:#13251c;--panel-2:#1a3024;--panel-3:#254332;--text:#effaf3;--muted:#a2c1ad;--accent:#58ad7d;--accent-2:#91d7ae;--accent-soft:rgba(88,173,125,.2);--border:rgba(145,215,174,.16);--border-strong:rgba(145,215,174,.3);--bubble:#1e382b;--mine:#2f6447}
-html[data-theme="rose"] {--bg:#211018;--bg-deep:#13090e;--panel:#2c1721;--panel-2:#3a202d;--panel-3:#4b2a39;--text:#fff1f5;--muted:#d0a6b4;--accent:#cf6f91;--accent-2:#f0a9bf;--accent-soft:rgba(207,111,145,.2);--border:rgba(240,169,191,.16);--border-strong:rgba(240,169,191,.3);--bubble:#452332;--mine:#754057}
-html[data-theme="lavender"] {--bg:#171326;--bg-deep:#0d0919;--panel:#201a32;--panel-2:#2a2240;--panel-3:#382d52;--text:#f6f1ff;--muted:#b9aecf;--accent:#9b7bd5;--accent-2:#c7b4f2;--accent-soft:rgba(155,123,213,.2);--border:rgba(199,180,242,.16);--border-strong:rgba(199,180,242,.3);--bubble:#302746;--mine:#55417b}
-html[data-theme="sunset"] {--bg:#21150f;--bg-deep:#130b07;--panel:#2c1b12;--panel-2:#3a2417;--panel-3:#4c301e;--text:#fff5ec;--muted:#d1b09a;--accent:#d88a43;--accent-2:#f2bd83;--accent-soft:rgba(216,138,67,.2);--border:rgba(242,189,131,.16);--border-strong:rgba(242,189,131,.3);--bubble:#432a1c;--mine:#754625}
-html[data-theme="ocean"] {--bg:#0b1b22;--bg-deep:#061116;--panel:#102630;--panel-2:#17343f;--panel-3:#204652;--text:#edfbff;--muted:#9fc4cd;--accent:#45aabd;--accent-2:#86d8e5;--accent-soft:rgba(69,170,189,.2);--border:rgba(134,216,229,.16);--border-strong:rgba(134,216,229,.3);--bubble:#173641;--mine:#276071}
-html[data-theme="cyberpunk"] {--bg:#170d20;--bg-deep:#0c0612;--panel:#21122c;--panel-2:#30183d;--panel-3:#41204f;--text:#fff0ff;--muted:#c9a5ce;--accent:#df4fd6;--accent-2:#ff8af4;--accent-soft:rgba(223,79,214,.2);--border:rgba(255,138,244,.17);--border-strong:rgba(255,138,244,.32);--bubble:#351b3d;--mine:#672b70}
-html[data-theme="aurora"] {--bg:#0c1c20;--bg-deep:#061114;--panel:#12272b;--panel-2:#1a3438;--panel-3:#25474a;--text:#effffc;--muted:#a5c9c5;--accent:#4dbda7;--accent-2:#8ce6d3;--accent-soft:rgba(77,189,167,.2);--border:rgba(140,230,211,.16);--border-strong:rgba(140,230,211,.3);--bubble:#1d3538;--mine:#2b625c}
-html[data-theme="sakura"] {--bg:#24151e;--bg-deep:#150b11;--panel:#301d29;--panel-2:#402737;--panel-3:#533447;--text:#fff3f8;--muted:#d2adbd;--accent:#e582aa;--accent-2:#f7b9d0;--accent-soft:rgba(229,130,170,.2);--border:rgba(247,185,208,.16);--border-strong:rgba(247,185,208,.3);--bubble:#49303e;--mine:#79445f}
-html[data-theme="ember"] {--bg:#21110e;--bg-deep:#130805;--panel:#2d1712;--panel-2:#3c1e17;--panel-3:#50271d;--text:#fff3ef;--muted:#d1a69b;--accent:#df6749;--accent-2:#f69a7f;--accent-soft:rgba(223,103,73,.2);--border:rgba(246,154,127,.16);--border-strong:rgba(246,154,127,.3);--bubble:#45221a;--mine:#793b2c}
-html[data-theme="ice"] {--bg:#101d2a;--bg-deep:#08121c;--panel:#172838;--panel-2:#20374b;--panel-3:#2b465e;--text:#f1f9ff;--muted:#a9c1d4;--accent:#6bb4e6;--accent-2:#a9dcfa;--accent-soft:rgba(107,180,230,.2);--border:rgba(169,220,250,.16);--border-strong:rgba(169,220,250,.3);--bubble:#20384d;--mine:#355f80}
+:root,html[data-theme] { --bg:#101114 !important; --bg-deep:#090a0d !important; --panel:#17191f !important; --panel-2:#20232b !important; --panel-3:#2a2e38 !important; --text:#f4f5f8 !important; --muted:#a4a8b3 !important; --accent:#858b9a !important; --accent-2:#c0c5d0 !important; --accent-soft:rgba(133,139,154,.18) !important; --border:rgba(192,197,208,.15) !important; --border-strong:rgba(192,197,208,.27) !important; --border-color:var(--border) !important; --bubble:#292c33 !important; --mine:#424958 !important; --pink:#d58aa8 !important; --purple:#9b8acb !important; --green:#65b98b !important; --danger:#e27676 !important; --success:#65b98b !important; --shadow:0 24px 70px rgba(0,0,0,.38) !important; }
+html[data-theme="midnight"] { --bg:#0b1424 !important; --bg-deep:#060d19 !important; --panel:#111e32 !important; --panel-2:#172740 !important; --panel-3:#203451 !important; --text:#edf4ff !important; --muted:#9eafc8 !important; --accent:#6198df !important; --accent-2:#9bc4f5 !important; --accent-soft:rgba(97,152,223,.2) !important; --border:rgba(155,196,245,.16) !important; --border-strong:rgba(155,196,245,.3) !important; --bubble:#1d2b43 !important; --mine:#31547e !important; }
+html[data-theme="forest"] { --bg:#0d1b16 !important; --bg-deep:#07110d !important; --panel:#13251c !important; --panel-2:#1a3024 !important; --panel-3:#254332 !important; --text:#effaf3 !important; --muted:#a2c1ad !important; --accent:#58ad7d !important; --accent-2:#91d7ae !important; --accent-soft:rgba(88,173,125,.2) !important; --border:rgba(145,215,174,.16) !important; --border-strong:rgba(145,215,174,.3) !important; --bubble:#1e382b !important; --mine:#2f6447 !important; }
+html[data-theme="rose"] { --bg:#211018 !important; --bg-deep:#13090e !important; --panel:#2c1721 !important; --panel-2:#3a202d !important; --panel-3:#4b2a39 !important; --text:#fff1f5 !important; --muted:#d0a6b4 !important; --accent:#cf6f91 !important; --accent-2:#f0a9bf !important; --accent-soft:rgba(207,111,145,.2) !important; --border:rgba(240,169,191,.16) !important; --border-strong:rgba(240,169,191,.3) !important; --bubble:#452332 !important; --mine:#754057 !important; }
+html[data-theme="lavender"] { --bg:#171326 !important; --bg-deep:#0d0919 !important; --panel:#201a32 !important; --panel-2:#2a2240 !important; --panel-3:#382d52 !important; --text:#f6f1ff !important; --muted:#b9aecf !important; --accent:#9b7bd5 !important; --accent-2:#c7b4f2 !important; --accent-soft:rgba(155,123,213,.2) !important; --border:rgba(199,180,242,.16) !important; --border-strong:rgba(199,180,242,.3) !important; --bubble:#302746 !important; --mine:#55417b !important; }
+html[data-theme="sunset"] { --bg:#21150f !important; --bg-deep:#130b07 !important; --panel:#2c1b12 !important; --panel-2:#3a2417 !important; --panel-3:#4c301e !important; --text:#fff5ec !important; --muted:#d1b09a !important; --accent:#d88a43 !important; --accent-2:#f2bd83 !important; --accent-soft:rgba(216,138,67,.2) !important; --border:rgba(242,189,131,.16) !important; --border-strong:rgba(242,189,131,.3) !important; --bubble:#432a1c !important; --mine:#754625 !important; }
+html[data-theme="ocean"] { --bg:#0b1b22 !important; --bg-deep:#061116 !important; --panel:#102630 !important; --panel-2:#17343f !important; --panel-3:#204652 !important; --text:#edfbff !important; --muted:#9fc4cd !important; --accent:#45aabd !important; --accent-2:#86d8e5 !important; --accent-soft:rgba(69,170,189,.2) !important; --border:rgba(134,216,229,.16) !important; --border-strong:rgba(134,216,229,.3) !important; --bubble:#173641 !important; --mine:#276071 !important; }
+html[data-theme="cyberpunk"] { --bg:#170d20 !important; --bg-deep:#0c0612 !important; --panel:#21122c !important; --panel-2:#30183d !important; --panel-3:#41204f !important; --text:#fff0ff !important; --muted:#c9a5ce !important; --accent:#df4fd6 !important; --accent-2:#ff8af4 !important; --accent-soft:rgba(223,79,214,.2) !important; --border:rgba(255,138,244,.17) !important; --border-strong:rgba(255,138,244,.32) !important; --bubble:#351b3d !important; --mine:#672b70 !important; }
+html[data-theme="aurora"] { --bg:#0c1c20 !important; --bg-deep:#061114 !important; --panel:#12272b !important; --panel-2:#1a3438 !important; --panel-3:#25474a !important; --text:#effffc !important; --muted:#a5c9c5 !important; --accent:#4dbda7 !important; --accent-2:#8ce6d3 !important; --accent-soft:rgba(77,189,167,.2) !important; --border:rgba(140,230,211,.16) !important; --border-strong:rgba(140,230,211,.3) !important; --bubble:#1d3538 !important; --mine:#2b625c !important; }
+html[data-theme="sakura"] { --bg:#24151e !important; --bg-deep:#150b11 !important; --panel:#301d29 !important; --panel-2:#402737 !important; --panel-3:#533447 !important; --text:#fff3f8 !important; --muted:#d2adbd !important; --accent:#e582aa !important; --accent-2:#f7b9d0 !important; --accent-soft:rgba(229,130,170,.2) !important; --border:rgba(247,185,208,.16) !important; --border-strong:rgba(247,185,208,.3) !important; --bubble:#49303e !important; --mine:#79445f !important; }
+html[data-theme="ember"] { --bg:#21110e !important; --bg-deep:#130805 !important; --panel:#2d1712 !important; --panel-2:#3c1e17 !important; --panel-3:#50271d !important; --text:#fff3ef !important; --muted:#d1a69b !important; --accent:#df6749 !important; --accent-2:#f69a7f !important; --accent-soft:rgba(223,103,73,.2) !important; --border:rgba(246,154,127,.16) !important; --border-strong:rgba(246,154,127,.3) !important; --bubble:#45221a !important; --mine:#793b2c !important; }
+html[data-theme="ice"] { --bg:#101d2a !important; --bg-deep:#08121c !important; --panel:#172838 !important; --panel-2:#20374b !important; --panel-3:#2b465e !important; --text:#f1f9ff !important; --muted:#a9c1d4 !important; --accent:#6bb4e6 !important; --accent-2:#a9dcfa !important; --accent-soft:rgba(107,180,230,.2) !important; --border:rgba(169,220,250,.16) !important; --border-strong:rgba(169,220,250,.3) !important; --bubble:#20384d !important; --mine:#355f80 !important; }
 
+
+/* Compatibility bridge: the consolidated KnightPulse layer defined these
+   tokens with !important. Remap them to the active MC palette, not navy/gold. */
+html[data-theme] {
+  --kp-void:var(--bg-deep)!important;
+  --kp-night:var(--bg)!important;
+  --kp-surface:var(--panel)!important;
+  --kp-raised:var(--panel-2)!important;
+  --kp-raised2:var(--panel-3)!important;
+  --kp-line:var(--border)!important;
+  --kp-line-hot:var(--border-strong)!important;
+  --kp-ink:var(--text)!important;
+  --kp-muted:var(--muted)!important;
+  --kp-blue:var(--accent)!important;
+  --kp-blue2:var(--accent-2)!important;
+  --kp-gold:var(--accent-2)!important;
+}
 /* Replace legacy site-wide defaults with the active palette. */
 html,body {background:var(--bg)!important;color:var(--text)}
 body {background-image:radial-gradient(ellipse at 78% -12%,var(--accent-soft),transparent 48%)!important}
@@ -267,4 +278,51 @@ html[data-theme] textarea:focus,
 html[data-theme] select:focus {
   border-color:var(--accent-2)!important;
   box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
+
+/* Theme legacy component skins that used literal KnightPulse blue/gold values. */
+html[data-theme] .mc-sticker-picker {
+  background:linear-gradient(155deg,var(--panel),var(--bg-deep))!important;
+  border-color:var(--border-strong)!important;
+  color:var(--text)!important;
+}
+html[data-theme] .mc-sticker-picker header {
+  background:linear-gradient(100deg,var(--accent-soft),var(--panel-2))!important;
+  border-bottom-color:var(--border)!important;
+}
+html[data-theme] .mc-sticker-picker header b,
+html[data-theme] .mc-sticker-pack-top b {color:var(--text)!important}
+html[data-theme] .mc-sticker-tabs button,
+html[data-theme] .mc-sticker-categories button,
+html[data-theme] .mc-sticker-sound,
+html[data-theme] .mc-sticker-fav,
+html[data-theme] .mc-sticker-pack {
+  background:var(--panel-2)!important;
+  border-color:var(--border)!important;
+  color:var(--muted)!important;
+}
+html[data-theme] .mc-sticker-tabs button.active,
+html[data-theme] .mc-sticker-picker .mc-sticker-shop-balance,
+html[data-theme] .mc-sticker-shop-featured {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  border-color:var(--border-strong)!important;
+  color:var(--bg-deep)!important;
+}
+html[data-theme] .mc-sticker-art {
+  background:linear-gradient(145deg,var(--accent-soft),var(--panel-2))!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .mc-sticker-pack p,
+html[data-theme] .mc-sticker-empty,
+html[data-theme] .mc-sticker-shop-note {color:var(--muted)!important}
+html[data-theme] .mc-sticker-picker footer {
+  background:var(--panel)!important;
+  border-top-color:var(--border)!important;
+}
+html[data-theme] .profile-modal.kp-public-profile .profile-actions>button:not(.danger),
+html[data-theme] #modal:has(.profile-modal) .profile-actions>button:not(.danger),
+html[data-theme] #modal:has(.profile-modal) .profile-actions>a:not(.danger) {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  border-color:var(--border-strong)!important;
+  color:var(--bg-deep)!important;
 }
