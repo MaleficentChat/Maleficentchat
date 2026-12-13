@@ -4245,7 +4245,8 @@ function messageHTML(message) {
     username: message.username,
     displayName: message.displayName,
     rank: message.rank,
-    avatar: message.avatar || ""
+    avatar: message.avatar || "",
+    settings:{avatarDecoration:message.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(message.userId))?.settings?.avatarDecoration||""}
   };
 
   let attachment = "";
@@ -4315,7 +4316,8 @@ function messageHTML(message) {
           id: quoted.userId,
           username: quoted.username || "Member",
           displayName: quoted.displayName || quoted.username || "Member",
-          avatar: quoted.avatar || ""
+          avatar: quoted.avatar || "",
+          settings:{avatarDecoration:quoted.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(quoted.userId))?.settings?.avatarDecoration||""}
         };
         return `
           <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
