@@ -307,7 +307,7 @@ for (const route of [
 assert.ok(!server.includes("/api/search/messages")&&!server.includes("/api/saved-messages"),"retired Advanced Search and Saved Messages routes must remain removed");
 assert.ok(!app.includes("savedMessages")&&!app.includes("advancedSearch"),"retired Saved Messages and Advanced Search client code must remain removed");
 
-const joinClientStart = app.indexOf("async function joinRoom(id");
+const joinClientStart = app.indexOf("async function performRoomJoin(id");
 const joinClientEnd = app.indexOf("\nfunction ", joinClientStart + 1);
 const joinClient = app.slice(joinClientStart, joinClientEnd);
 assert.ok(joinClientStart >= 0 && joinClientEnd > joinClientStart, "client room-join flow must exist");
