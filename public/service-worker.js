@@ -1,5 +1,5 @@
-const CACHE="maleficent-chat-v36-message-effects-20261208";
-const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml"];
+const CACHE="maleficent-chat-v37-global-theme-20261213";
+const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme-system.css?v=20261213-2"];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
