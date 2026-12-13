@@ -45,18 +45,18 @@ document.addEventListener("click", event => {
 
 // Room theme data must exist before early socket events or room rendering can apply it.
 const ROOM_THEMES = [
-{id:"obsidian",name:"Obsidian",emoji:"🌑",bg:"#0c0c0c",bubble:"#282828",accent:"#9d9d9d"},
-{id:"midnight",name:"Midnight",emoji:"🌌",bg:"#0d0d0d",bubble:"#252525",accent:"#969696"},
-{id:"lavender",name:"Lavender",emoji:"💜",bg:"#131313",bubble:"#3b3b3b",accent:"#b5b5b5"},
-{id:"rose",name:"Rose",emoji:"🌹",bg:"#141414",bubble:"#3a3a3a",accent:"#aaaaaa"},
-{id:"forest",name:"Forest",emoji:"🌲",bg:"#161616",bubble:"#373737",accent:"#bbbbbb"},
-{id:"sunset",name:"Sunset",emoji:"🌇",bg:"#161616",bubble:"#3e3e3e",accent:"#b9b9b9"},
-{id:"ocean",name:"Ocean",emoji:"🌊",bg:"#171717",bubble:"#3d3d3d",accent:"#c2c2c2"},
-{id:"cyberpunk",name:"Cyberpunk",emoji:"⚡",bg:"#0c0c0c",bubble:"#2a2a2a",accent:"#7e7e7e"},
-{id:"aurora",name:"Aurora",emoji:"✨",bg:"#171717",bubble:"#3a3a3a",accent:"#d4d4d4"},
-{id:"sakura",name:"Sakura",emoji:"🌸",bg:"#151515",bubble:"#3c3c3c",accent:"#bebebe"},
-{id:"ember",name:"Ember",emoji:"🔥",bg:"#131313",bubble:"#2f2f2f",accent:"#919191"},
-{id:"ice",name:"Ice Palace",emoji:"🧊",bg:"#151515",bubble:"#3a3a3a",accent:"#dedede"}
+{id:"obsidian",name:"Obsidian",emoji:"🌑",bg:"#101114",bubble:"#292c33",accent:"#a7aab4",palette:{bg:"#101114",deep:"#090a0d",panel:"#17191f",panel2:"#20232b",panel3:"#2a2e38",text:"#f4f5f8",muted:"#a4a8b3",accent:"#858b9a",accent2:"#c0c5d0",soft:"rgba(133,139,154,.18)",border:"rgba(192,197,208,.15)",borderStrong:"rgba(192,197,208,.27)",bubble:"#292c33",mine:"#424958"}},
+{id:"midnight",name:"Midnight",emoji:"🌌",bg:"#0b1424",bubble:"#1d2b43",accent:"#78a9e8",palette:{bg:"#0b1424",deep:"#060d19",panel:"#111e32",panel2:"#172740",panel3:"#203451",text:"#edf4ff",muted:"#9eafc8",accent:"#6198df",accent2:"#9bc4f5",soft:"rgba(97,152,223,.2)",border:"rgba(155,196,245,.16)",borderStrong:"rgba(155,196,245,.3)",bubble:"#1d2b43",mine:"#31547e"}},
+{id:"forest",name:"Forest",emoji:"🌲",bg:"#0d1b16",bubble:"#1e382b",accent:"#70c49a",palette:{bg:"#0d1b16",deep:"#07110d",panel:"#13251c",panel2:"#1a3024",panel3:"#254332",text:"#effaf3",muted:"#a2c1ad",accent:"#58ad7d",accent2:"#91d7ae",soft:"rgba(88,173,125,.2)",border:"rgba(145,215,174,.16)",borderStrong:"rgba(145,215,174,.3)",bubble:"#1e382b",mine:"#2f6447"}},
+{id:"rose",name:"Rose",emoji:"🌹",bg:"#211018",bubble:"#452332",accent:"#e28aa8",palette:{bg:"#211018",deep:"#13090e",panel:"#2c1721",panel2:"#3a202d",panel3:"#4b2a39",text:"#fff1f5",muted:"#d0a6b4",accent:"#cf6f91",accent2:"#f0a9bf",soft:"rgba(207,111,145,.2)",border:"rgba(240,169,191,.16)",borderStrong:"rgba(240,169,191,.3)",bubble:"#452332",mine:"#754057"}},
+{id:"lavender",name:"Lavender",emoji:"💜",bg:"#171326",bubble:"#302746",accent:"#b39ae8",palette:{bg:"#171326",deep:"#0d0919",panel:"#201a32",panel2:"#2a2240",panel3:"#382d52",text:"#f6f1ff",muted:"#b9aecf",accent:"#9b7bd5",accent2:"#c7b4f2",soft:"rgba(155,123,213,.2)",border:"rgba(199,180,242,.16)",borderStrong:"rgba(199,180,242,.3)",bubble:"#302746",mine:"#55417b"}},
+{id:"sunset",name:"Sunset",emoji:"🌇",bg:"#21150f",bubble:"#432a1c",accent:"#e5a05e",palette:{bg:"#21150f",deep:"#130b07",panel:"#2c1b12",panel2:"#3a2417",panel3:"#4c301e",text:"#fff5ec",muted:"#d1b09a",accent:"#d88a43",accent2:"#f2bd83",soft:"rgba(216,138,67,.2)",border:"rgba(242,189,131,.16)",borderStrong:"rgba(242,189,131,.3)",bubble:"#432a1c",mine:"#754625"}},
+{id:"ocean",name:"Ocean",emoji:"🌊",bg:"#0b1b22",bubble:"#173641",accent:"#62c3d6",palette:{bg:"#0b1b22",deep:"#061116",panel:"#102630",panel2:"#17343f",panel3:"#204652",text:"#edfbff",muted:"#9fc4cd",accent:"#45aabd",accent2:"#86d8e5",soft:"rgba(69,170,189,.2)",border:"rgba(134,216,229,.16)",borderStrong:"rgba(134,216,229,.3)",bubble:"#173641",mine:"#276071"}},
+{id:"cyberpunk",name:"Cyberpunk",emoji:"⚡",bg:"#170d20",bubble:"#351b3d",accent:"#ed5ce6",palette:{bg:"#170d20",deep:"#0c0612",panel:"#21122c",panel2:"#30183d",panel3:"#41204f",text:"#fff0ff",muted:"#c9a5ce",accent:"#df4fd6",accent2:"#ff8af4",soft:"rgba(223,79,214,.2)",border:"rgba(255,138,244,.17)",borderStrong:"rgba(255,138,244,.32)",bubble:"#351b3d",mine:"#672b70"}},
+{id:"aurora",name:"Aurora",emoji:"✨",bg:"#0c1c20",bubble:"#1d3538",accent:"#65d5bd",palette:{bg:"#0c1c20",deep:"#061114",panel:"#12272b",panel2:"#1a3438",panel3:"#25474a",text:"#effffc",muted:"#a5c9c5",accent:"#4dbda7",accent2:"#8ce6d3",soft:"rgba(77,189,167,.2)",border:"rgba(140,230,211,.16)",borderStrong:"rgba(140,230,211,.3)",bubble:"#1d3538",mine:"#2b625c"}},
+{id:"sakura",name:"Sakura",emoji:"🌸",bg:"#24151e",bubble:"#49303e",accent:"#f19abd",palette:{bg:"#24151e",deep:"#150b11",panel:"#301d29",panel2:"#402737",panel3:"#533447",text:"#fff3f8",muted:"#d2adbd",accent:"#e582aa",accent2:"#f7b9d0",soft:"rgba(229,130,170,.2)",border:"rgba(247,185,208,.16)",borderStrong:"rgba(247,185,208,.3)",bubble:"#49303e",mine:"#79445f"}},
+{id:"ember",name:"Ember",emoji:"🔥",bg:"#21110e",bubble:"#45221a",accent:"#ed795b",palette:{bg:"#21110e",deep:"#130805",panel:"#2d1712",panel2:"#3c1e17",panel3:"#50271d",text:"#fff3ef",muted:"#d1a69b",accent:"#df6749",accent2:"#f69a7f",soft:"rgba(223,103,73,.2)",border:"rgba(246,154,127,.16)",borderStrong:"rgba(246,154,127,.3)",bubble:"#45221a",mine:"#793b2c"}},
+{id:"ice",name:"Ice Palace",emoji:"🧊",bg:"#101d2a",bubble:"#20384d",accent:"#8ac8f2",palette:{bg:"#101d2a",deep:"#08121c",panel:"#172838",panel2:"#20374b",panel3:"#2b465e",text:"#f1f9ff",muted:"#a9c1d4",accent:"#6bb4e6",accent2:"#a9dcfa",soft:"rgba(107,180,230,.2)",border:"rgba(169,220,250,.16)",borderStrong:"rgba(169,220,250,.3)",bubble:"#20384d",mine:"#355f80"}}
 ];
 
 
@@ -8570,13 +8570,18 @@ window.__MC_ROOM_MENU_HANDLER_READY__ = true;
 function applyRoomTheme(){
  const root=mcGetById("viewRooms");if(root){root.removeAttribute("data-room-theme");root.style.removeProperty("--room-theme-bg");root.style.removeProperty("--room-theme-bubble");root.style.removeProperty("--room-theme-accent");}
 }
-async function openRoomThemePicker(){
+function openRoomThemePicker(){
  const selected=String(state.user?.settings?.theme||state.user?.theme||"obsidian").toLowerCase();
- modal(`<div class="room-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose your personal site appearance. It applies across every section and chat room for your account only.</p><div class="room-theme-grid">${ROOM_THEMES.filter(t=>["obsidian","midnight","forest","rose","lavender","sunset","ocean"].includes(t.id)).map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.bg};--preview-bubble:${t.bubble};--preview-accent:${t.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"Selected":"Select"}</button></div></article>`).join("")}</div></div>`);
+ modal(`<div class="room-theme-picker mc-site-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose a complete Maleficent Chat color palette. This replaces the interface colors across login, chat, people, profiles, staff tools, menus and settings for your account.</p><div class="room-theme-grid">${ROOM_THEMES.map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.palette.bg};--preview-bubble:${t.palette.bubble};--preview-accent:${t.palette.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"✓ Selected":"Apply theme"}</button></div></article>`).join("")}</div></div>`);
  document.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
   const themeId=button.dataset.applySiteTheme;button.disabled=true;
-  try{const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({theme:themeId})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),theme:themeId};state.user.theme=themeId;applyTheme(themeId);applyRoomTheme();closeModal();toast("Site theme saved for your account.");}
-  catch(e){toast(e.message||"Could not save site theme.");button.disabled=false;}
+  try{
+   const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({theme:themeId})});
+   state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),theme:themeId};state.user.theme=themeId;
+   applyTheme(themeId);applyRoomTheme();
+   const current=mcGetById("siteThemeCurrent");if(current)current.textContent=ROOM_THEMES.find(t=>t.id===themeId)?.name||"Obsidian";
+   closeModal();toast("Your full-site theme has been saved.");
+  }catch(e){toast(e.message||"Could not save site theme.");button.disabled=false;}
  }));
 }
 
@@ -8842,14 +8847,20 @@ function openRoomCreationModal() {
 /* ---------------- V3 SETTINGS / FEATURE CENTER ---------------- */
 
 function applyTheme(theme){
-  const allowedThemes=['obsidian','midnight','forest','rose','lavender','sunset','ocean'];
+  const allowedThemes=ROOM_THEMES.map(item=>item.id);
   theme=String(theme||state.user?.settings?.theme||state.user?.theme||'obsidian').toLowerCase();
   theme=allowedThemes.includes(theme)?theme:'obsidian';
   document.documentElement.dataset.theme=theme;
   document.body.dataset.theme=theme;
-  const st=state.user?.settings||{}; document.documentElement.style.setProperty('--username-color',st.usernameColor||'#757575');
-  document.documentElement.style.setProperty('--profile-color',state.user?.profileColor||'#757575');
-  document.documentElement.style.setProperty('--profile-accent',state.user?.profileAccentColor||st.profileAccentColor||'#7e7e7e'); document.documentElement.style.setProperty('--bubble-color',st.bubbleColor||'#2a2a2a'); document.documentElement.style.setProperty('--chat-font',st.chatFont||'Inter'); document.documentElement.style.setProperty('--chat-size',st.fontSize==='large'?'1.08em':st.fontSize==='small'?'.94em':'1em'); document.documentElement.classList.toggle('compact-chat',!!st.compactMode); document.documentElement.dataset.effects=st.messageEffects||'none';
+  const st=state.user?.settings||{};
+  document.documentElement.style.setProperty('--username-color',st.usernameColor||'');
+  document.documentElement.style.setProperty('--profile-color',state.user?.profileColor||'');
+  document.documentElement.style.setProperty('--profile-accent',state.user?.profileAccentColor||st.profileAccentColor||'');
+  document.documentElement.style.setProperty('--bubble-color',st.bubbleColor||'');
+  document.documentElement.style.setProperty('--chat-font',st.chatFont||'Inter');
+  document.documentElement.style.setProperty('--chat-size',st.fontSize==='large'?'1.08em':st.fontSize==='small'?'.94em':'1em');
+  document.documentElement.classList.toggle('compact-chat',!!st.compactMode);
+  document.documentElement.dataset.effects=st.messageEffects||'none';
 }
 
 async function loadSettings(){
@@ -8863,6 +8874,7 @@ async function loadSettings(){
   const np=s.notificationPrefs||{};
   const sessions=sessionData.sessions||[];
   mcGetById('settings').innerHTML=`
+    <section class="panel mc-site-theme-section"><div><h3>🎨 Site Theme</h3><p class="muted">Change the complete color palette used throughout Maleficent Chat.</p><strong id="siteThemeCurrent">${esc(ROOM_THEMES.find(t=>t.id===String(s.theme||state.user?.theme||"obsidian").toLowerCase())?.name||"Obsidian")}</strong></div><button type="button" class="primary" id="openSiteThemePicker">Choose theme</button></section>
     <div class="grid2">
       <div class="panel"><h3>🔒 Privacy & visibility</h3><label><input type="checkbox" id="setLastSeen" ${s.lastSeen!==false?'checked':''}> Show last seen</label><label><input type="checkbox" id="setOnline" ${s.online!==false?'checked':''}> Show online status</label><button class="primary" id="savePrivacy">Save privacy</button></div>
     </div>
@@ -8871,6 +8883,7 @@ async function loadSettings(){
 <div class="panel danger-panel"><h3>⚠️ Account actions</h3><p class="muted">Deleting your account removes your account and personal conversations permanently.</p><button class="mini danger" onclick="deleteAccount()">Delete my account</button></div>
 `;
   applyTheme(s.theme||state.user?.theme||'obsidian');
+  mcGetById('openSiteThemePicker')?.addEventListener('click',openRoomThemePicker);
    mcGetById('savePrivacy').onclick=async()=>{try{await api('/api/profile',{method:'PUT',body:JSON.stringify({privacy:{lastSeen:mcGetById('setLastSeen').checked,online:mcGetById('setOnline').checked}})});toast('Privacy saved.');}catch(e){toast(e.message)}};
   mcGetById('saveNotifications').onclick=async()=>{await api('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({messages:mcGetById('nMessages').checked,mentions:mcGetById('nMentions').checked,replies:mcGetById('nReplies').checked,security:mcGetById('nSecurity').checked,staff:mcGetById('nStaff').checked,gamification:mcGetById('nGamification').checked,other:mcGetById('nOther').checked})});toast('Notification preferences saved.');};
   mcGetById('viewLoginHistory').onclick=async()=>{const h=await api('/api/security/login-history');modal(`<h2>Login history</h2>${(h.history||[]).map(x=>`<div class="card"><b>${fmt(x.time)}</b><div class="muted">${esc(x.ip||'Unknown device')}</div></div>`).join('')||'<p class="muted">No login history.</p>'}`);};
