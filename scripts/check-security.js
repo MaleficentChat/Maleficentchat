@@ -171,13 +171,8 @@ assert.ok(
   "a valid signed client token must be resolved before a possibly stale cookie session"
 );
 
-const doodle = fs.readFileSync("public/doodle-studio.js", "utf8");
-assert.match(doodle, /doodleStudioSave["']?\)?\.onclick=saveDoodle/,
-  "Doodle Studio save button must be wired to its save handler");
-assert.match(doodle, /doodleStudioShare["']?\)?\.onclick=shareToChat/,
-  "Doodle Studio send button must be wired to its chat-share handler");
-assert.match(doodle, /status\(["']Saved to your private gallery\.?["']\)[\s\S]*?await loadGallery\(\)/,
-  "saving a doodle must refresh the saved gallery immediately");
+assert.ok(!fs.existsSync("public/doodle-studio.js"),"retired standalone Doodle Studio script must not be referenced as a separate asset");
+assert.doesNotMatch(client,/doodleStudioSave|saveDoodle|shareToChat/,"removed standalone Doodle Studio handlers must not remain in the client");
 
 const staffNoteReadStart = server.indexOf("app.get('/api/admin/profile-note/:userId'");
 const staffNoteReadEnd = server.indexOf("\n", staffNoteReadStart);
