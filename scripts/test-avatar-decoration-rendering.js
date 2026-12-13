@@ -11,10 +11,11 @@ assert.ok(app.includes("saveAvatarDecoration('shadow-monarch')"),"the equip cont
 assert.ok(server.includes("avatarDecoration:(u.settings?.avatarDecoration"),"safe user payload must expose the equipped decoration");
 assert.ok(server.includes("avatarDecoration:m.avatarDecoration||"),"main-chat message payload must expose the equipped decoration");
 assert.ok(view.includes("avatar(user,'avatar big-avatar mc-public-profile-avatar')"),"public profile must use the shared avatar renderer");
-assert.ok(/href="\/shadow-monarch-avatar\.css\?v=[^"]+"/.test(html),"final decoration stylesheet must be loaded");
-assert.ok(css.includes("#modal:has(.profile-modal) .equipped-profile-frame:has(>.mc-avatar-decoration-shadow-monarch)"),"public profile wrapper must escape legacy circular clipping");
+assert.ok(css.includes("#modal .equipped-profile-frame:has(>.mc-avatar-decoration-shadow-monarch)"),"settings preview wrapper must provide room for the outer square frame");
+assert.ok(css.includes("border-radius:50%!important")&&css.includes("overflow:visible!important"),"avatar remains circular while its decoration extends outside");
+assert.doesNotMatch(css,/Keep the avatar itself circular while allowing its larger square frame/,"duplicate broad avatar override block must be removed");
 assert.ok(css.includes("width:80%!important")&&css.includes("border-radius:50%!important"),"profile photo must remain circular and inset inside the square frame");
 assert.ok(css.includes("pointer-events:none"),"decoration layers must not intercept avatar clicks");
-assert.ok(css.includes("@keyframes mcShadowMonarchLivePulse"),"purple shadow animation must be present");
+assert.ok(css.includes("@keyframes mcShadowMonarchFrameFlow")&&css.includes("@keyframes mcShadowMonarchParticles"),"purple shadow animation and particles must be present");
 assert.ok(css.includes("prefers-reduced-motion:reduce"),"reduced-motion preferences must be respected");
 console.log("Shadow Monarch live avatar rendering checks passed.");

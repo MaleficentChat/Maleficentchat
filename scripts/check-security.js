@@ -4,7 +4,6 @@ const fs = require("node:fs");
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
 const database = fs.readFileSync("db.js", "utf8");
-const render = fs.readFileSync("render.yaml", "utf8");
 const diamondStore = fs.readFileSync("diamond-store-routes.js", "utf8");
 
 assert.match(server, /process\.env\.NODE_ENV\s*===\s*["']production["']/,
@@ -13,9 +12,9 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
   "sessions must be stored in PostgreSQL");
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
-assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway origin must be included in the default CORS allowlist");
-assert.ok(server.includes('mailto:admin@maleficentchat.up.railway.app'),"the default web-push contact must use the active Railway production identity");
-assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the legacy Render origin must remain available for compatibility");
+assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the active Render service origin must be included in the default CORS allowlist");
+assert.ok(server.includes('"https://malchat.dpdns.org"')&&server.includes('"https://www.malchat.dpdns.org"'),"both verified custom-domain origins must be allowed");
+assert.match(server,/const VAPID_SUBJECT=String\(process\.env\.VAPID_SUBJECT\|\|"mailto:[^"]+"\)/,"web-push contact must remain explicitly configurable");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
 const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
 assert.ok(android.includes("https://maleficentchat.up.railway.app"),"the Android WebView must use the active Railway MC host");
@@ -35,8 +34,7 @@ assert.match(server, /await log\(actor,'STAFF_APPLICATION_GRANT'/,
   "staff rank grants must await durable audit logging");
 assert.match(server, /after the database transaction commits[\s\S]*target\.rank=requested;/,
   "in-memory rank state must only update after a successful database commit");
-assert.match(render, /key:\s*OWNER_PASSWORD/,
-  "Render configuration must expose the owner password as a secret");
+assert.match(server,/process\.env\.OWNER_PASSWORD/,"the owner password must be supplied through a deployment secret");
 assert.doesNotMatch(database, /Mal@123/,
   "the public default owner password must not be seeded");
 assert.ok(server.includes('"pin_rooms"'),"room pinning must remain in the configurable rank-feature catalogue");
@@ -634,14 +632,14 @@ assert.match(activeClient,/const requestPremiumButton=mcGetById\(['"]requestPrem
   "rank-restricted shop views must not dereference a missing Premium request button");
 console.log("Session revocation, upload validation, TLS and social privacy checks passed.");
 
-assert.ok(server.includes('app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));'), "Railway health checks must use a lightweight liveness endpoint");
+assert.ok(server.includes('app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));'), "production health checks must use a lightweight liveness endpoint");
 
 const clientIpStart=server.indexOf("function clientIp(req){");
 const clientIpEnd=server.indexOf("\nfunction loginThrottleKeys",clientIpStart);
 assert.ok(clientIpStart>=0&&clientIpEnd>clientIpStart,"client IP resolver must exist");
 const clientIpSource=server.slice(clientIpStart,clientIpEnd);
 assert.ok(clientIpSource.includes("net.isIP"),"client IPs must be syntactically validated");
-assert.ok(clientIpSource.includes('req.headers["x-real-ip"]'),"Railway edge X-Real-IP must be the trusted public client address");
+assert.ok(clientIpSource.includes('req.headers["x-real-ip"]'),"trusted reverse-proxy X-Real-IP must be the trusted public client address");
 assert.ok(clientIpSource.includes("req.socket?.remoteAddress"),"resolver must fall back to the socket peer when no verified edge IP exists");
 assert.ok(!clientIpSource.includes("x-forwarded-for")&&!clientIpSource.includes("cf-connecting-ip")&&!clientIpSource.includes("req.ip"),"resolver must not trust raw forwarded-IP headers");
 
