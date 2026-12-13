@@ -7259,11 +7259,8 @@ body { background:var(--bg)!important; color:var(--text)!important; }
 }
 @media(max-width:700px){
   #profile .profile-settings-head .big-avatar{
-    flex-basis:84px!important;
     width:84px!important;
-    height:84px!important;
     min-width:84px!important;
-    min-height:84px!important;
   }
 }
 
@@ -21837,11 +21834,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 @media(max-width:700px){
   #profile .profile-settings-head .big-avatar{
-    flex-basis:84px!important;
     width:84px!important;
-    height:84px!important;
     min-width:84px!important;
-    min-height:84px!important;
   }
 }
 
@@ -30126,7 +30120,7 @@ body.kp-rooms-panel-open{overflow:hidden!important}
 }
 #viewProfile .profile-settings-head>.big-avatar{
   display:grid!important;place-items:center!important;flex:0 0 106px!important;margin-left:auto!important;margin-right:auto!important;
-  padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  padding:0!important;box-sizing:border-box!important;
 }
 .bot-join-chat-message{
   display:flex!important;align-items:center!important;justify-content:center!important;
@@ -33234,7 +33228,7 @@ body.kp-rooms-panel-open{overflow:hidden!important}
 }
 #viewProfile .profile-settings-head>.big-avatar{
   display:grid!important;place-items:center!important;flex:0 0 106px!important;margin-left:auto!important;margin-right:auto!important;
-  padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  padding:0!important;box-sizing:border-box!important;
 }
 .bot-join-chat-message{
   display:flex!important;align-items:center!important;justify-content:center!important;
