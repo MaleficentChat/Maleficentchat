@@ -6833,8 +6833,7 @@ const PROFILE_BORDER_CATALOG=[
  {id:"frame-gold",name:"Gold Border",price:0,description:"Static gold profile border"},
  {id:"frame-orange",name:"Orange Border",price:0,description:"Static orange profile border"},
  {id:"frame-crimson",name:"Crimson Border",price:0,description:"Static red profile border"},
- {id:"frame-silver",name:"Silver Border",price:0,description:"Static silver profile border"},
- {id:"frame-solo-leveling",name:"Solo Leveling — Shadow Monarch",price:0,description:"Animated violet shadow frame around the circular avatar"}
+ {id:"frame-silver",name:"Silver Border",price:0,description:"Static silver profile border"}
 ];
 // Staff-controlled profile borders and animated name stickers. Targets must be strictly lower-ranked.
 app.get('/api/staff/user/:id/profile-borders',auth,(req,res)=>{
