@@ -818,3 +818,127 @@ html[data-theme] body #app .send:hover {
   color:var(--text)!important;
   border-color:var(--accent-2)!important;
 }
+
+
+/* Selected site palette — actual legacy chat selectors (no wrapper assumptions).
+   These override the hard-coded sapphire/champagne theme blocks without touching
+   sizing, spacing, layout, animations, rank badges, or feature behavior. */
+html[data-theme] body,
+html[data-theme] #app,
+html[data-theme] #viewRooms,
+html[data-theme] #viewRooms.chatting,
+html[data-theme] #viewRooms.chatting .chat-wrap,
+html[data-theme] #viewRooms.chatting .messages,
+html[data-theme] #viewRooms.chatting #messages {
+  background-color:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #viewRooms.chatting .chat-card,
+html[data-theme] #viewRooms.chatting .online-panel,
+html[data-theme] #viewRooms.chatting #onlinePanel,
+html[data-theme] #viewRooms.chatting .chat-head,
+html[data-theme] #viewRooms.chatting .panel-head,
+html[data-theme] #viewRooms.chatting .composer,
+html[data-theme] #viewRooms.chatting form#composer {
+  background:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #viewRooms.chatting .composer #message,
+html[data-theme] #viewRooms.chatting .composer input#message,
+html[data-theme] #viewRooms.chatting .msg .msg-body,
+html[data-theme] #viewRooms.chatting .msg .message-bubble,
+html[data-theme] #viewRooms.chatting .message-bubble,
+html[data-theme] #viewRooms.chatting .quoted,
+html[data-theme] #viewRooms.chatting .reply-preview {
+  background:var(--bubble)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #viewRooms.chatting .msg.mine .msg-body,
+html[data-theme] #viewRooms.chatting .msg.mine .message-bubble,
+html[data-theme] #viewRooms.chatting .message.mine .message-bubble {
+  background:var(--mine)!important;
+  background-image:none!important;
+}
+html[data-theme] #viewRooms.chatting .chat-tools-toggle,
+html[data-theme] #viewRooms.chatting .composer-voice-btn,
+html[data-theme] #viewRooms.chatting .composer .icon-btn,
+html[data-theme] #viewRooms.chatting .composer .send,
+html[data-theme] #viewRooms.chatting .online-tabs button,
+html[data-theme] #viewRooms.chatting .online-user,
+html[data-theme] #viewRooms.chatting .online-status-control {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #viewRooms.chatting .composer .send,
+html[data-theme] #viewRooms.chatting .online-tabs button.active {
+  background:var(--accent)!important;
+  background-image:none!important;
+  color:var(--bg-deep)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #viewRooms.chatting .msg .msg-text,
+html[data-theme] #viewRooms.chatting .msg .msg-body,
+html[data-theme] #viewRooms.chatting .chat-head,
+html[data-theme] #viewRooms.chatting .panel-head {
+  color:var(--text)!important;
+}
+html[data-theme] #sidebar,
+html[data-theme] #sidebar.sidebar,
+html[data-theme] #sidebar .nav-group>summary,
+html[data-theme] #sidebar .nav-group .nav,
+html[data-theme] #sidebar>.nav,
+html[data-theme] #sidebar #roomsNavToggle,
+html[data-theme] #sidebar #roomsNavList button,
+html[data-theme] #sidebar #logout {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar.sidebar {background:var(--panel)!important;}
+html[data-theme] #sidebar .nav-group .nav:is(:hover,.active),
+html[data-theme] #sidebar>.nav:is(:hover,.active),
+html[data-theme] #sidebar #roomsNavToggle:is(:hover,[aria-expanded="true"]),
+html[data-theme] #sidebar #roomsNavList button:hover,
+html[data-theme] #sidebar #logout:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #app .panel,
+html[data-theme] #app .card,
+html[data-theme] #app .settings-card,
+html[data-theme] #app .room-card,
+html[data-theme] #app .online-user,
+html[data-theme] #app .profile-settings-card {
+  background-color:var(--panel)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #app button.primary,
+html[data-theme] #app button.send,
+html[data-theme] #app .primary,
+html[data-theme] #app .send {
+  background:var(--accent)!important;
+  background-image:none!important;
+  color:var(--bg-deep)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #app button:not(.primary):not(.send):not(.danger),
+html[data-theme] #app a.button:not(.danger) {
+  border-color:var(--border)!important;
+}
+html[data-theme] #app input,
+html[data-theme] #app textarea,
+html[data-theme] #app select {
+  background-color:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
