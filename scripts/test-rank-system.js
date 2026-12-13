@@ -128,7 +128,7 @@ assert.match(client,/const allowed=ranks\.filter\(r=>isDeveloperActor\|\|rankSys
 assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
 assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
-assert.match(client,/isDeveloperActor \? ranks\.filter\(r=>rankOrder\[r\]<=rankOrder\.DEVELOPER\)/);
+assert.match(client,/const allowed=ranks\.filter\(r=>isDeveloperActor\|\|rankSystem\.normalize\(r\)!=="DEVELOPER"\)/,"only the permanent Developer account may assign Developer rank");
 assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 assert.ok(!server.includes('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403)'),"an unavailable optional message effect must never block a plain message send");
 assert.equal(server.split('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";').length-1,6,"unavailable optional message effects must be stripped on every message send route");
