@@ -82,3 +82,189 @@ a {color:var(--accent-2)}
 #settings .theme-chip {background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important}
 #settings .theme-chip.active {background:var(--accent-soft)!important;border-color:var(--accent-2)!important}
 #settings .theme-dot {background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;box-shadow:0 0 12px var(--accent-soft)!important}
+
+
+/* Production fix: replace legacy hard-coded navy/gold surfaces and accents.
+   Keep rank badges, user-selected profile colors and semantic status colors intact. */
+html[data-theme] body,
+html[data-theme] #app,
+html[data-theme] .app-shell,
+html[data-theme] .main,
+html[data-theme] .main-content,
+html[data-theme] .content,
+html[data-theme] .view,
+html[data-theme] .view-container,
+html[data-theme] .page,
+html[data-theme] .workspace,
+html[data-theme] .chat-wrap,
+html[data-theme] .chat-card,
+html[data-theme] .online-panel,
+html[data-theme] .sidebar,
+html[data-theme] .top-header,
+html[data-theme] .topbar,
+html[data-theme] .room-grid,
+html[data-theme] .people-panel,
+html[data-theme] .staff-dashboard,
+html[data-theme] .staff-panel,
+html[data-theme] .settings-panel {
+  background-color:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-theme] .sidebar,
+html[data-theme] .top-header,
+html[data-theme] .topbar,
+html[data-theme] .chat-head,
+html[data-theme] .panel-head,
+html[data-theme] .composer,
+html[data-theme] .replybar,
+html[data-theme] .typing,
+html[data-theme] .online-panel,
+html[data-theme] .modal-card,
+html[data-theme] .profile-settings-card,
+html[data-theme] .profile-modal,
+html[data-theme] .profile-tabs,
+html[data-theme] .settings-card,
+html[data-theme] .settings-section,
+html[data-theme] .staff-section,
+html[data-theme] .staff-nav,
+html[data-theme] .staff-card,
+html[data-theme] .feature-row,
+html[data-theme] .feature-card,
+html[data-theme] .news-card,
+html[data-theme] .wallet-redesign,
+html[data-theme] .wallet-compact-balances,
+html[data-theme] .room,
+html[data-theme] .room-list-item,
+html[data-theme] .room-icon-wrap,
+html[data-theme] .online-user,
+html[data-theme] .user-card,
+html[data-theme] .person-card,
+html[data-theme] .people-card,
+html[data-theme] .friend-card,
+html[data-theme] .member-card,
+html[data-theme] .profile-hero,
+html[data-theme] .profile-info-card,
+html[data-theme] .profile-panel,
+html[data-theme] .about-card,
+html[data-theme] .tag,
+html[data-theme] .search-result-text,
+html[data-theme] .filter-word-row,
+html[data-theme] .report-message,
+html[data-theme] .community-rule-card,
+html[data-theme] .staff-note-entry,
+html[data-theme] .profile-music-card {
+  background-color:var(--panel)!important;
+  background-image:none;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .room:hover,
+html[data-theme] .room.selected,
+html[data-theme] .room-list-item:hover,
+html[data-theme] .room-list-item.selected,
+html[data-theme] .online-user:hover,
+html[data-theme] .nav:hover,
+html[data-theme] .nav.active,
+html[data-theme] .top-menu:hover,
+html[data-theme] .top-icon:hover,
+html[data-theme] .online-tabs button.active,
+html[data-theme] .profile-tabs span.active,
+html[data-theme] .theme-chip.active,
+html[data-theme] .staff-nav button.active,
+html[data-theme] .settings-row:hover,
+html[data-theme] .people-card:hover,
+html[data-theme] .user-card:hover,
+html[data-theme] .friend-card:hover {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
+  box-shadow:inset 3px 0 0 var(--accent)!important;
+}
+html[data-theme] .primary,
+html[data-theme] .send,
+html[data-theme] button.primary,
+html[data-theme] .online-badge,
+html[data-theme] .brand-avatar,
+html[data-theme] .rail-logo,
+html[data-theme] .room-icon-wrap,
+html[data-theme] .online-tabs button.active,
+html[data-theme] .profile-tabs span.active,
+html[data-theme] .theme-dot,
+html[data-theme] .wallet-refresh,
+html[data-theme] .wallet-action,
+html[data-theme] .staff-nav button.active {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  border-color:transparent!important;
+  color:var(--bg-deep)!important;
+  box-shadow:0 8px 24px var(--accent-soft)!important;
+}
+html[data-theme] button.mini,
+html[data-theme] .mini,
+html[data-theme] .icon-btn,
+html[data-theme] .action,
+html[data-theme] .room-menu-action,
+html[data-theme] .panel-more,
+html[data-theme] .modal-close {
+  background-color:var(--panel-3)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-theme] input,
+html[data-theme] textarea,
+html[data-theme] select,
+html[data-theme] .composer input,
+html[data-theme] .field input,
+html[data-theme] .field textarea,
+html[data-theme] .field select,
+html[data-theme] .profile-music-upload input {
+  background-color:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-theme] .msg-text,
+html[data-theme] .message-bubble,
+html[data-theme] .quoted,
+html[data-theme] .announcement,
+html[data-theme] .dm-replybar {
+  background-color:var(--bubble)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .msg.mine .msg-text,
+html[data-theme] .message.mine .message-bubble {
+  background-color:var(--mine)!important;
+  color:var(--text)!important;
+}
+html[data-theme] .nav,
+html[data-theme] .top-menu,
+html[data-theme] .top-icon,
+html[data-theme] .room-meta,
+html[data-theme] .muted,
+html[data-theme] .field-label,
+html[data-theme] .room-desc,
+html[data-theme] .room-subrow,
+html[data-theme] .profile-handle,
+html[data-theme] .profile-current-room,
+html[data-theme] .online-empty,
+html[data-theme] .room-empty {
+  color:var(--muted)!important;
+}
+html[data-theme] .primary,
+html[data-theme] .send,
+html[data-theme] .nav.active,
+html[data-theme] .topbar h2,
+html[data-theme] .chat-head,
+html[data-theme] .panel h3,
+html[data-theme] .modal-card h2,
+html[data-theme] .profile-name,
+html[data-theme] .settings-card h3,
+html[data-theme] .staff-section h3 {
+  color:var(--text)!important;
+}
+html[data-theme] a {color:var(--accent-2)!important}
+html[data-theme] input:focus,
+html[data-theme] textarea:focus,
+html[data-theme] select:focus {
+  border-color:var(--accent-2)!important;
+  box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
