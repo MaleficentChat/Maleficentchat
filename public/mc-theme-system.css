@@ -82,3 +82,117 @@ a {color:var(--accent-2)}
 #settings .theme-chip {background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important}
 #settings .theme-chip.active {background:var(--accent-soft)!important;border-color:var(--accent-2)!important}
 #settings .theme-dot {background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;box-shadow:0 0 12px var(--accent-soft)!important}
+
+
+/* Site Theme completion — People panel and navigation drawer.
+   These components had higher-specificity legacy color rules. Keep geometry,
+   typography, badges, avatar art and online/offline semantics unchanged. */
+#sidebar.sidebar {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+#sidebar .nav-group {
+  background:var(--panel-2)!important;
+  border-color:var(--border)!important;
+}
+#sidebar .nav-group>summary {
+  background:transparent!important;
+  color:var(--text)!important;
+}
+#sidebar .nav-group>summary:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+}
+#sidebar .nav-group .nav,
+#sidebar>.nav:not(#roomsNavToggle),
+#sidebar #roomsNavToggle,
+#sidebar .rooms-nav-list .rooms-nav-item,
+#sidebar .rooms-nav-list .rooms-nav-more {
+  background:transparent!important;
+  color:var(--muted)!important;
+  border-color:transparent!important;
+}
+#sidebar .nav-group .nav:hover,
+#sidebar>.nav:not(#roomsNavToggle):hover,
+#sidebar #roomsNavToggle:hover,
+#sidebar #roomsNavToggle.expanded,
+#sidebar #roomsNavToggle.active,
+#sidebar .rooms-nav-list .rooms-nav-item:hover,
+#sidebar .rooms-nav-list .rooms-nav-more:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
+#sidebar .nav-group .nav.active,
+#sidebar>.nav:not(#roomsNavToggle).active,
+#sidebar .rooms-nav-list .rooms-nav-item.active {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:inset 3px 0 0 var(--accent)!important;
+}
+#sidebar .rooms-nav-list .rooms-nav-item-count {color:var(--muted)!important}
+#sidebar .rail-brand b,
+#sidebar .rail-brand span {color:var(--text)!important}
+
+/* People panel outer shell, title bar, category tabs and user cards. */
+#onlinePanel.online-panel {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+#onlinePanel .chat-side-topbar,
+#onlinePanel .online-tabs {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+#onlinePanel #onlinePanelTitle,
+#onlinePanel .chat-side-topbar b,
+#onlinePanel .chat-side-topbar strong {
+  color:var(--text)!important;
+}
+#onlinePanel .online-tabs button {
+  background:var(--panel-2)!important;
+  color:var(--muted)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:none!important;
+}
+#onlinePanel .online-tabs button:hover,
+#onlinePanel .online-tabs button.active {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:0 0 0 1px var(--accent-soft)!important;
+}
+#onlinePanel .online-user {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+  box-shadow:none!important;
+}
+#onlinePanel .online-user:hover {
+  background:var(--panel-3)!important;
+  border-color:var(--accent-2)!important;
+}
+#onlinePanel .online-user-copy b,
+#onlinePanel .online-user-copy>small,
+#onlinePanel .online-user-copy .room-user-rank {
+  color:var(--text)!important;
+}
+#onlinePanel .online-user-copy>small {opacity:.78}
+#onlinePanel .people-rank-capsule,
+#onlinePanel .people-rank-groups .people-rank-capsule {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:none!important;
+}
+#onlinePanel .people-rank-capsule span,
+#onlinePanel .people-rank-capsule b {color:inherit!important}
+#onlinePanel .online-empty {
+  background:var(--panel-2)!important;
+  color:var(--muted)!important;
+  border-color:var(--border)!important;
+}
