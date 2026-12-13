@@ -8854,6 +8854,28 @@ function applyTheme(theme){
   document.body.dataset.theme=theme;
   // Keep the browser status/navigation chrome aligned with the selected palette.
   const selectedPalette=ROOM_THEMES.find(item=>item.id===theme)?.palette;
+  // Publish the selected palette directly on the root element. Legacy
+  // KnightPulse components consume --kp-* tokens, so keep both token sets
+  // synchronized at the point the account theme is applied.
+  if(selectedPalette){
+    const root=document.documentElement;
+    const tokenMap={
+      "--bg":selectedPalette.bg,"--bg-deep":selectedPalette.deep,
+      "--panel":selectedPalette.panel,"--panel-2":selectedPalette.panel2,
+      "--panel-3":selectedPalette.panel3,"--text":selectedPalette.text,
+      "--muted":selectedPalette.muted,"--accent":selectedPalette.accent,
+      "--accent-2":selectedPalette.accent2,"--accent-soft":selectedPalette.soft,
+      "--border":selectedPalette.border,"--border-strong":selectedPalette.borderStrong,
+      "--bubble":selectedPalette.bubble,"--mine":selectedPalette.mine,
+      "--kp-void":selectedPalette.deep,"--kp-night":selectedPalette.bg,
+      "--kp-surface":selectedPalette.panel,"--kp-raised":selectedPalette.panel2,
+      "--kp-raised2":selectedPalette.panel3,"--kp-line":selectedPalette.border,
+      "--kp-line-hot":selectedPalette.borderStrong,"--kp-ink":selectedPalette.text,
+      "--kp-muted":selectedPalette.muted,"--kp-blue":selectedPalette.accent,
+      "--kp-blue2":selectedPalette.accent2,"--kp-gold":selectedPalette.accent2
+    };
+    for(const [name,value] of Object.entries(tokenMap)) root.style.setProperty(name,value,"important");
+  }
   const browserThemeColor=document.querySelector('meta[name="theme-color"]');
   if(browserThemeColor&&selectedPalette?.bg) browserThemeColor.setAttribute("content",selectedPalette.bg);
   const st=state.user?.settings||{};
