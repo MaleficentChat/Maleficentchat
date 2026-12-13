@@ -1731,7 +1731,7 @@ async function start() {
     const indicator=mcGetById("typing");
     if(!indicator)return;
     clearTimeout(state.roomTypingResetTimer);
-    indicator.textContent=data?.typing? `${esc(data.user)} is typing…`:"";
+    indicator.textContent=data?.typing? `${esc(data?.isBotBot||String(data?.userId||"")==="bot-bot"?"Bot":data.user)} is typing…`:"";
     if(data?.typing)state.roomTypingResetTimer=setTimeout(()=>{if(indicator.isConnected)indicator.textContent="";},3500);
   });
 
@@ -2770,7 +2770,7 @@ function avatar(u, cls = "avatar") {
   // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
-  const decorationId=String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
+  const decorationId=(u?.isBotBot||u?.anonymous)?"":String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
   const decorationClass=decorationId==="shadow-monarch"?" mc-avatar-decoration-shadow-monarch":"";
   return `
     <div class="${cls}${borderClass}${decorationClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
@@ -4246,7 +4246,8 @@ function messageHTML(message) {
     displayName: message.displayName,
     rank: message.rank,
     avatar: message.avatar || "",
-    settings:{avatarDecoration:message.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(message.userId))?.settings?.avatarDecoration||""}
+    settings:{avatarDecoration:(message.isBotBot||message.anonymous)?"":(message.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(message.userId))?.settings?.avatarDecoration||"")},
+    isBotBot:!!message.isBotBot,anonymous:!!message.anonymous
   };
 
   let attachment = "";
