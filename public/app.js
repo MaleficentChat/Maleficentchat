@@ -6568,10 +6568,10 @@ function rankFromProfile(user){
   const isElite=actorRank==="ELITE";
   const isStaff=canFeature("staff_rank_assignment");
   if(!isOwner && !isStaff){toast("You do not have permission to change ranks.");return;}
-  if(user.username==="Maleficent" && !isOwner){toast("The permanent owner is protected.");return;}
+  if(!canAccessStaffTarget(user)){toast("You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected.");return;}
   const ceiling=isOwner?rankOrder.OWNER:(isElite?rankOrder.COOWNER:(isCoowner?rankOrder.ELITE:rankOrder.MOD));
-  const allowed=isDeveloperActor ? ranks.filter(r=>rankOrder[r]<=rankOrder.DEVELOPER) : (isOwner ? ranks.filter(r=>rankOrder[r]<=rankOrder.OWNER) : ranks.filter(r=>rankOrder[r]<=ceiling && rankOrder[r]<rankOrder[actorRank]));
-  const grantCopy=isDeveloperActor?"Developer control: you may assign any rank, including Developer.":(isOwner?"Owner control: you may assign any rank up to OWNER.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Elite or below.":"Staff control: you may assign Mod or below.")));
+  const allowed=isOwner ? ranks.filter(r=>r!=="DEVELOPER" && rankOrder[r]<=rankOrder.OWNER) : ranks.filter(r=>rankOrder[r]<=ceiling && rankOrder[r]<rankOrder[actorRank]);
+  const grantCopy=isDeveloperActor?"Developer control: you may assign ranks up to Owner to accounts strictly below you.":(isOwner?"Owner control: you may assign ranks up to Owner to accounts strictly below you.":(isElite?"Elite control: you may assign CoOwner or below.":(isCoowner?"Co-owner control: you may assign Elite or below.":"Staff control: you may assign Mod or below.")));
   modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
   mcGetById('saveProfileRank').onclick=async()=>{
     try{
