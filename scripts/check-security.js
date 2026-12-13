@@ -854,7 +854,7 @@ assert.ok(passwordChangeSource.includes('DELETE FROM user_sessions'),"successful
 assert.ok(passwordChangeSource.includes('disconnectSockets(true)'),"successful password changes must disconnect sockets");
 
 // Room menu must HTML-escape the stored room name before rendering.
-assert.ok(client.includes('body.innerHTML = \'<div class="room-menu-panel"><h2>\'+esc(roomName)+\' · Room options'),"room menu must escape the stored room name before rendering");
+assert.ok(client.includes('title.textContent=roomName+" · Room options"')&&!client.includes('innerHTML = \'<div class="room-menu-panel"><h2>\'+roomName'),"room names must be inserted as text, not HTML");
 
 assert.match(server,/viewerCanSeeInvisible\s*=\s*\(target\)=>!!viewer&&staff\(viewer\.rank\)&&canAccessStaffTarget\(viewer,target\)/,
   "invisible users must only be revealed to staff who pass the strict target-rank policy");
