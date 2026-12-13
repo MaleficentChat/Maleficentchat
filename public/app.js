@@ -2795,10 +2795,12 @@ function canAccessStaffTarget(user){
 function canFeature(key){
   if(!state.user)return false;
   const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+  // Developer is a protected system-level exception for Feature Granting only.
+  // Check it before the configurable rank table so a missing legacy rank entry
+  // cannot hide the control or deny the Developer's dedicated access.
+  if(String(key||"").toLowerCase()==="manage_feature_granting"&&rawRank==="DEVELOPER")return true;
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   const currentRank=rankSystem.normalize(rawRank);
-  // Developer may open and configure Feature Granting; this does not grant any other feature.
-  if(String(key||"").toLowerCase()==="manage_feature_granting"&&currentRank==="DEVELOPER")return true;
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
   const hasRoomRankGrant=featureKey=>Array.isArray(state.featureGrants?.[featureKey])&&state.featureGrants[featureKey].map(x=>rankSystem.normalize(x)).includes(currentRank);
   const roomOwnedFeature={
