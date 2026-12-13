@@ -11,7 +11,7 @@ assert.ok(app.includes("saveAvatarDecoration('shadow-monarch')"),"the equip cont
 assert.ok(server.includes("avatarDecoration:(u.settings?.avatarDecoration"),"safe user payload must expose the equipped decoration");
 assert.ok(server.includes("avatarDecoration:m.avatarDecoration||"),"main-chat message payload must expose the equipped decoration");
 assert.ok(view.includes("avatar(user,'avatar big-avatar mc-public-profile-avatar')"),"public profile must use the shared avatar renderer");
-assert.ok(html.includes('/shadow-monarch-avatar.css?v=20261213-2'),"final decoration stylesheet must be loaded");
+assert.ok(/href="\/shadow-monarch-avatar\.css\?v=[^"]+"/.test(html),"final decoration stylesheet must be loaded");
 assert.ok(css.includes("#modal:has(.profile-modal) .equipped-profile-frame:has(>.mc-avatar-decoration-shadow-monarch)"),"public profile wrapper must escape legacy circular clipping");
 assert.ok(css.includes("width:80%!important")&&css.includes("border-radius:50%!important"),"profile photo must remain circular and inset inside the square frame");
 assert.ok(css.includes("pointer-events:none"),"decoration layers must not intercept avatar clicks");
