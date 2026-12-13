@@ -1,5 +1,5 @@
-const CACHE="maleficent-chat-v42-global-panel-surfaces-20261213";
-const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme-system.css?v=20261213-6"];
+const CACHE="maleficent-chat-v43-theme-css-network-first-20261213";
+const ASSETS=["/","/style.css","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme.css?v=theme-lock-clean-20261213-6","/mc-theme-system.css?v=full-palette-bridge-20261213-6"];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
@@ -21,7 +21,7 @@ self.addEventListener("fetch",event=>{
   // messages appear to disappear after a reload even when PostgreSQL had them.
   if(url.origin===self.location.origin && url.pathname.startsWith("/api/")) return;
   const refreshable=event.request.mode==="navigate" ||
-    ["/","/index.html","/app.js","/style.css","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml"].includes(url.pathname);
+    ["/","/index.html","/app.js","/style.css","/mc-theme.css","/mc-theme-system.css","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml"].includes(url.pathname);
 
   if(refreshable){
     // Network-first for application code and the page shell prevents a
