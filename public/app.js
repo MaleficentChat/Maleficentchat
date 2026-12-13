@@ -8872,7 +8872,18 @@ function applyTheme(theme){
       "--kp-raised2":selectedPalette.panel3,"--kp-line":selectedPalette.border,
       "--kp-line-hot":selectedPalette.borderStrong,"--kp-ink":selectedPalette.text,
       "--kp-muted":selectedPalette.muted,"--kp-blue":selectedPalette.accent,
-      "--kp-blue2":selectedPalette.accent2,"--kp-gold":selectedPalette.accent2
+      "--kp-blue2":selectedPalette.accent2,"--kp-gold":selectedPalette.accent2,
+      "--kp-gold-soft":selectedPalette.soft,"--kp-mint":selectedPalette.accent2,
+      "--kp-red":selectedPalette.accent2,"--button-accent":selectedPalette.accent,
+      "--bubble-own":selectedPalette.mine,"--bubble-other":selectedPalette.bubble,
+      "--ml-accent":selectedPalette.accent,"--ml-glow":selectedPalette.soft,
+      "--ml-line":selectedPalette.border,"--ml-panel":selectedPalette.panel,
+      "--ml-panel2":selectedPalette.panel2,"--panel-bg":selectedPalette.panel,
+      "--card-bg":selectedPalette.panel2,"--panel-head-bg":selectedPalette.panel,
+      "--surface-2":selectedPalette.panel3,"--surface":selectedPalette.panel2,
+      "--effect-bg":selectedPalette.panel2,"--accent-border":selectedPalette.borderStrong,
+      "--mc-glass-bg":selectedPalette.panel,"--mc-glass-hover":selectedPalette.panel2,
+      "--mc-glass-line":selectedPalette.borderStrong
     };
     for(const [name,value] of Object.entries(tokenMap)) root.style.setProperty(name,value,"important");
   }
