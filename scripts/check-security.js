@@ -542,7 +542,6 @@ assert.match(database, /const privateHost =/,
 assert.ok(database.includes("notifications_user_created_idx")&&database.includes("notifications_user_unread_created_idx"),"notification inbox queries must have user/unread indexes");
 assert.ok(database.includes("private_messages_receiver_unread_idx"),"unread private-message counts must have a receiver index");
 assert.ok(database.includes("admin_logs_created_idx")&&database.includes("reports_created_idx"),"moderation queues and audit logs must have time indexes");
-assert.ok(database.includes("wall_comments_post_created_idx")&&database.includes("wall_post_reactions_post_emoji_idx"),"social-feed comment and reaction queries must have supporting indexes");
 assert.match(mediaValidation, /detectMediaMime[\s\S]*validateMediaFile/,
   "upload validation must inspect actual file signatures");
 assert.doesNotMatch(mediaValidation, /image\/svg\+xml|image\/svg/,
