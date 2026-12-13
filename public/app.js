@@ -1475,10 +1475,10 @@ async function start() {
         list.scrollTop=list.scrollHeight;
       }
     }
-    loadDMList().catch(()=>{});
+    scheduleDMRefresh();
   });
   state.socket.on("dm", message => {
-    refreshTopDMUnreadBadge();
+    scheduleDMRefresh();
     const from=String(message?.from??message?.senderId??message?.fromId??"");
     const to=String(message?.to??message?.receiverId??message?.toId??"");
     const myId=String(state.user?.id??"");
@@ -1500,9 +1500,8 @@ async function start() {
         }
       }
       if(from!==myId) api("/api/dm/"+encodeURIComponent(from)+"/read",{method:"POST"}).catch(()=>{});
-      loadDMList().catch(()=>{});
+      // Inbox and unread counts are refreshed once after a burst of messages.
     }else{
-      loadDMList().catch(()=>{});
       toast("New private message");
     }
   });
@@ -5510,6 +5509,16 @@ async function removeFriend(id){
 function dmPrefs(){try{return JSON.parse(safeStorage.getItem("mc_dm_prefs_"+String(state.user?.id||"guest"))||"{}")}catch{return {}}}
 function saveDMPrefs(p){safeStorage.setItem("mc_dm_prefs_"+String(state.user?.id||"guest"),JSON.stringify(p))}
 function dmSetPref(kind,id,value){const p=dmPrefs();p[kind]=p[kind]||{};if(value)p[kind][String(id)]=true;else delete p[kind][String(id)];saveDMPrefs(p)}
+let dmRefreshDebounceTimer = null;
+function scheduleDMRefresh() {
+  clearTimeout(dmRefreshDebounceTimer);
+  dmRefreshDebounceTimer = setTimeout(() => {
+    refreshTopDMUnreadBadge();
+    const inbox = mcGetById("dmList");
+    if (inbox && !inbox.closest(".hidden")) loadDMList().catch(() => {});
+  }, 700);
+}
+
 async function loadDMList() {
   if(!mcGetById("dmList")){
     if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden")) await toggleMessagesDropdown(true);
@@ -6073,20 +6082,40 @@ function replyDMMsg(messageId, userId) {
     message.text ||
     (message.attachment ? "📎 Attachment" : "Message");
 
-  openDM(userId);
+  // Update the reply strip in the existing PM panel. Recalling openDM()
+  // rebuilt the entire modal, refetched history and could create a second
+  // stacked panel on mobile.
+  updateDMReplyBar();
+}
+
+function updateDMReplyBar() {
+  const form = mcGetById("dmForm");
+  if (!form) return;
+  form.parentElement?.querySelectorAll(":scope > .dm-replybar").forEach(node => node.remove());
+  if (!state.dmReplyTo) return;
+  const quoted = (state.dmMessages || []).find(m => String(m.id) === String(state.dmReplyTo));
+  const preview = quoted && !quoted.deleted
+    ? quotedMessagePreviewHTML(quoted)
+    : esc(state.dmReplyText || "Original message");
+  form.insertAdjacentHTML("beforebegin", `
+    <div class="dm-replybar">
+      <div class="dm-reply-content">
+        <div>
+          <strong>↪ Replying to ${esc(state.dmReplyAuthor || state.dmPeerUser?.displayName || "User")}</strong>
+          <div class="dm-reply-preview">${preview}</div>
+        </div>
+        <button type="button" class="mini danger" onclick="cancelDMReply()" aria-label="Cancel reply">✕</button>
+      </div>
+    </div>
+  `);
 }
 
 function cancelDMReply() {
-  const userId = state.dmReplyUser || state.dmUserId;
-
   state.dmReplyTo = null;
   state.dmReplyUser = null;
   state.dmReplyAuthor = null;
   state.dmReplyText = null;
-
-  if (userId) {
-    openDM(userId);
-  }
+  updateDMReplyBar();
 }
 
 async function jumpToDMMessage(id) {
