@@ -717,3 +717,104 @@ html[data-theme] #onlinePanel .online-empty>b,
 html[data-theme] #onlinePanel .online-empty>span {
   color:var(--text)!important;
 }
+
+
+/* FINAL FIX: legacy KnightPulse surfaces used literal background gradients.
+   Override the shorthand (not only background-color) so the selected account
+   palette controls the actual painted surface. Keep all dimensions unchanged. */
+html[data-theme] body #app .topbar,
+html[data-theme] body #app .top-header,
+html[data-theme] body #app .top-header-actions,
+html[data-theme] body #app .chat-head,
+html[data-theme] body #app .panel-head,
+html[data-theme] body #app .replybar,
+html[data-theme] body #app .typing,
+html[data-theme] body #app .composer,
+html[data-theme] body #app form#composer,
+html[data-theme] body #app .chat-card,
+html[data-theme] body #app .online-panel,
+html[data-theme] body #app #onlinePanel,
+html[data-theme] body #app #sidebar,
+html[data-theme] body #app .nav-group,
+html[data-theme] body #app .nav-group>summary,
+html[data-theme] body #app .nav-group .nav,
+html[data-theme] body #app #sidebar>.nav,
+html[data-theme] body #app #roomsNavToggle,
+html[data-theme] body #app #roomsNavList,
+html[data-theme] body #app #roomsNavList button,
+html[data-theme] body #app #logout {
+  background:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app .messages,
+html[data-theme] body #app #messages,
+html[data-theme] body #app #viewRooms.chatting,
+html[data-theme] body #app #viewRooms.chatting .chat-wrap,
+html[data-theme] body #app #viewRooms.chatting .chat-card {
+  background:var(--bg)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+}
+html[data-theme] body #app .chat-head,
+html[data-theme] body #app .panel-head,
+html[data-theme] body #app .nav-group>summary,
+html[data-theme] body #app .nav-group .nav,
+html[data-theme] body #app #sidebar>.nav,
+html[data-theme] body #app #roomsNavToggle,
+html[data-theme] body #app #roomsNavList button,
+html[data-theme] body #app #logout {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+}
+html[data-theme] body #app .top-icon,
+html[data-theme] body #app .top-menu,
+html[data-theme] body #app .top-profile,
+html[data-theme] body #app .chat-tools-toggle,
+html[data-theme] body #app .composer-voice-btn,
+html[data-theme] body #app #composer button,
+html[data-theme] body #app .send,
+html[data-theme] body #app .primary {
+  background:var(--panel-3)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app #composer #message,
+html[data-theme] body #app #composer input#message {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-theme] body #app .msg-text,
+html[data-theme] body #app .message-bubble,
+html[data-theme] body #app .quoted,
+html[data-theme] body #app .announcement {
+  background:var(--bubble)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app .msg.mine .msg-text,
+html[data-theme] body #app .message.mine .message-bubble {
+  background:var(--mine)!important;
+  background-image:none!important;
+}
+html[data-theme] body #app .nav-group .nav:hover,
+html[data-theme] body #app .nav-group .nav.active,
+html[data-theme] body #app #sidebar>.nav:hover,
+html[data-theme] body #app #sidebar>.nav.active,
+html[data-theme] body #app #roomsNavToggle:hover,
+html[data-theme] body #app #logout:hover,
+html[data-theme] body #app .top-icon:hover,
+html[data-theme] body #app .top-menu:hover,
+html[data-theme] body #app .primary:hover,
+html[data-theme] body #app .send:hover {
+  background:var(--accent-soft)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
