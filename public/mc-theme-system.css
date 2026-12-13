@@ -453,3 +453,120 @@ html[data-theme] #composer .send {
 html[data-theme] #composer .composer-file-name {
   color:var(--muted)!important;
 }
+
+
+/* Global surface normalization.
+   The legacy consolidated sheet contains many panel skins with literal colors
+   (and some !important declarations). These selectors normalize actual surface
+   components to the active palette tokens, without recoloring rank/status badges,
+   avatars, usernames, media, or user-selected profile colors. */
+html[data-theme] :is(
+  [class~="card"],[class$="-card"],[class*="-card "],
+  [class~="panel"],[class$="-panel"],[class*="-panel "],
+  [class$="-drawer"],[class*="-drawer "],
+  [class$="-menu"],[class*="-menu "],
+  [class$="-dropdown"],[class*="-dropdown "],
+  [class$="-popover"],[class*="-popover "],
+  [class$="-picker"],[class*="-picker "],
+  [class~="composer"],[class$="-composer"],[class*="-composer "],
+  [class$="-modal"],[class*="-modal "],
+  [class~="list"],[class$="-list"],[class*="-list "],
+  [class$="-section"],[class*="-section "],
+  [class~="toolbar"],[class$="-toolbar"],[class*="-toolbar "],
+  [class$="-tile"],[class*="-tile "],
+  [class$="-dialog"],[class*="-dialog "],
+  [class$="-widget"],[class*="-widget "],
+  [class$="-package"],[class*="-package "]
+) {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+
+/* Nested rows, headers and list entries use the secondary panel surface. */
+html[data-theme] :is(
+  [class~="panel-head"],[class$="-head"],[class*="-head "],
+  [class$="-row"],[class*="-row "],
+  [class$="-item"],[class*="-item "]
+) {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] :is(
+  [class$="-row"],[class*="-row "],
+  [class$="-item"],[class*="-item "],
+  [class$="-card"],[class*="-card "],
+  [class$="-panel"],[class*="-panel "]
+):is(:hover,.active,.selected,[aria-selected="true"]) {
+  background:var(--panel-3)!important;
+  border-color:var(--border-strong)!important;
+}
+
+/* Inputs and neutral controls inside themed surfaces stay on palette surfaces.
+   Primary/danger actions and semantic status controls retain their own meaning. */
+html[data-theme] :is(
+  [class~="card"],[class$="-card"],[class*="-card "],
+  [class~="panel"],[class$="-panel"],[class*="-panel "],
+  [class$="-drawer"],[class*="-drawer "],
+  [class$="-menu"],[class*="-menu "],
+  [class$="-dropdown"],[class*="-dropdown "],
+  [class$="-popover"],[class*="-popover "],
+  [class$="-picker"],[class*="-picker "],
+  [class~="composer"],[class$="-composer"],[class*="-composer "],
+  [class$="-modal"],[class*="-modal "],
+  [class$="-dialog"],[class*="-dialog "]
+) :is(input,textarea,select) {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] :is(
+  [class~="card"],[class$="-card"],[class*="-card "],
+  [class~="panel"],[class$="-panel"],[class*="-panel "],
+  [class$="-drawer"],[class*="-drawer "],
+  [class$="-menu"],[class*="-menu "],
+  [class$="-dropdown"],[class*="-dropdown "],
+  [class$="-popover"],[class*="-popover "],
+  [class$="-picker"],[class*="-picker "],
+  [class~="composer"],[class$="-composer"],[class*="-composer "],
+  [class$="-modal"],[class*="-modal "],
+  [class$="-dialog"],[class*="-dialog "]
+) button:not(.primary):not(.send):not(.danger):not(.rank-badge):not(.status):not(.online-badge) {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] :is(
+  [class~="card"],[class$="-card"],[class*="-card "],
+  [class~="panel"],[class$="-panel"],[class*="-panel "],
+  [class$="-drawer"],[class*="-drawer "],
+  [class$="-menu"],[class*="-menu "],
+  [class$="-dropdown"],[class*="-dropdown "],
+  [class$="-popover"],[class*="-popover "],
+  [class$="-picker"],[class*="-picker "],
+  [class~="composer"],[class$="-composer"],[class*="-composer "],
+  [class$="-modal"],[class*="-modal "],
+  [class$="-dialog"],[class*="-dialog "]
+) button:not(.primary):not(.send):not(.danger):not(.rank-badge):not(.status):not(.online-badge):is(:hover,.active,.selected) {
+  background:var(--panel-3)!important;
+  border-color:var(--border-strong)!important;
+}
+
+/* Theme-specific inline-template surfaces now use the same panel tokens. */
+html[data-theme] .profile-load-message,
+html[data-theme] .fireworks-wish-feature-card,
+html[data-theme] .fireworks-only-panel,
+html[data-theme] .fireworks-holi-panel,
+html[data-theme] .guide-command-row,
+html[data-theme] .avatar-crop-viewport {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .guide-command-row b,
+html[data-theme] .fireworks-wish-feature-card h2,
+html[data-theme] .fireworks-only-panel h2,
+html[data-theme] .fireworks-holi-panel h2 {
+  color:var(--text)!important;
+}
