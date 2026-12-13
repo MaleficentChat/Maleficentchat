@@ -202,3 +202,5 @@ assert.doesNotMatch(server,/FEATURE_GRANT_DEFAULTS|FEATURE_GRANT_DEFAULT/,"autom
 assert.match(server,/function featureGrantAllowed\(u,key\)\{[\s\S]{0,1200}canonicalRankGrantList\(configured\)\.includes\(rankName\)/,"feature access must be decided by the configured rank list");
 assert.match(server,/function featureAllowed\(key\)\{[\s\S]{0,350}featureGrantAllowed\(u,key\)/,"route middleware must delegate to the central rank-grant check");
 assert.match(server,/delete db\.settings\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");
+
+assert.match(server,/function canManageFeatureGranting\(user\)\{\s*return featureGrantAllowed\(user,"manage_feature_granting"\);\s*\}/,"server Feature Granting access must have no hard-coded Developer bypass");

@@ -596,7 +596,7 @@ function ensureFeatureGrants(){
   for(const key of COMMAND_KEYS){if(!db.settings.command_management[key])db.settings.command_management[key]={name:key};else delete db.settings.command_management[key].ranks;}
 }
 function canManageFeatureGranting(user){
-  return !!user&&(rankSystem.normalize(user.rank)==="DEVELOPER"||featureGrantAllowed(user,"manage_feature_granting"));
+  return featureGrantAllowed(user,"manage_feature_granting");
 }
 function featureAllowed(key){
   return (req,res,next)=>{
