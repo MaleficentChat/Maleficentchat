@@ -6481,13 +6481,13 @@ function rankFromProfile(user){
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
   const isOwner=actorRank==="OWNER" || isDeveloperActor;
   if(!canFeature("staff_rank_assignment")){toast("You do not have permission to change ranks.");return;}
-  if(user.username==="Maleficent" && !isOwner){toast("The permanent owner is protected.");return;}
-  // The central feature-grant mapping is the sole authority for rank assignment.
-  // Only the permanent Developer account may grant the protected Developer rank.
-  const allowed=ranks.filter(r=>isDeveloperActor||rankSystem.normalize(r)!=="DEVELOPER");
+  if(!canAccessStaffTarget(user)){toast("You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected.");return;}
+  // The central feature-grant mapping remains the sole authority for rank assignment.
+  // The protected Developer rank cannot be granted to another account.
+  const allowed=ranks.filter(r=>rankSystem.normalize(r)!=="DEVELOPER");
   const grantCopy=isDeveloperActor
-    ?"Developer control: you may assign any rank."
-    :"Available ranks are controlled by your configured staff-rank permission.";
+    ?"Developer control: you may assign any non-Developer rank to accounts strictly below you."
+    :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
   modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
   mcGetById('saveProfileRank').onclick=async()=>{
     const button=mcGetById('saveProfileRank');if(button)button.disabled=true;
