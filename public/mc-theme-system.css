@@ -570,3 +570,44 @@ html[data-theme] .fireworks-only-panel h2,
 html[data-theme] .fireworks-holi-panel h2 {
   color:var(--text)!important;
 }
+
+
+/* Explicit legacy surfaces that do not use a -card/-panel class suffix. */
+html[data-theme] :is(
+  .topbar,.top-header,.me-mini,.profile-info,.profile-stat,
+  .profile-current-room,.room,.online-user,.chat-side-topbar,
+  .room-switch,.mobile-users-head,.feature-row,.report-message,
+  .filter-word-row,.room-quick-nav
+) {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] :is(
+  .online-tabs,.profile-tabs,.settings-tabs,.rooms-more-header,
+  .nav-group>summary,.chat-side-topbar,.room-switch,
+  .mobile-users-head,.feature-row,.report-message,
+  .filter-word-row
+) {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav:hover,
+html[data-theme] #sidebar .nav.active,
+html[data-theme] #sidebar .rooms-nav-toggle:hover,
+html[data-theme] #sidebar .rooms-nav-toggle[aria-expanded="true"],
+html[data-theme] .settings-row:hover,
+html[data-theme] .people-card:hover,
+html[data-theme] .user-card:hover,
+html[data-theme] .friend-card:hover {
+  background:var(--panel-3)!important;
+  border-color:var(--border-strong)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #sidebar,
+html[data-theme] #composer,
+html[data-theme] #composer #chatToolsDrawer {
+  background:var(--panel)!important;
+}
