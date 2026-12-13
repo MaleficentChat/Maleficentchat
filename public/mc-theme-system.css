@@ -548,3 +548,96 @@ html[data-theme] body .mc-nav-panel .room-menu-action:focus-visible {
 html[data-theme] body .mc-nav-panel .room-menu-action.danger {
   color:var(--danger)!important;
 }
+
+
+/* FINAL CASCADE BRIDGE — override legacy KnightPulse selectors by specificity.
+   These rules change colors only; panel geometry and behavior remain untouched. */
+html[data-theme] body #app #onlinePanel,
+html[data-theme] body #app .online-panel,
+html[data-theme] body #app .people-panel {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app #onlinePanel .online-user,
+html[data-theme] body #app #onlinePanel .online-user-grid .online-user,
+html[data-theme] body #app #onlinePanel .user-card,
+html[data-theme] body #app #onlinePanel .person-card {
+  background:var(--panel-2)!important;
+  background-color:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app #onlinePanel .online-user:hover,
+html[data-theme] body #app #onlinePanel .user-card:hover,
+html[data-theme] body #app #onlinePanel .person-card:hover {
+  background:var(--accent-soft)!important;
+  background-image:none!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
+}
+html[data-theme] body #app #onlinePanel .online-tabs,
+html[data-theme] body #app #onlinePanel .online-tabs button,
+html[data-theme] body #app #onlinePanel .online-tabs .online-tab,
+html[data-theme] body #app #onlinePanel .online-section-heading,
+html[data-theme] body #app #onlinePanel .online-group-title {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app #onlinePanel .online-tabs button.active,
+html[data-theme] body #app #onlinePanel .online-tabs button[aria-selected="true"] {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  color:var(--bg-deep)!important;
+  border-color:transparent!important;
+}
+html[data-theme] body #app #sidebar,
+html[data-theme] body #app #sidebar.sidebar,
+html[data-theme] body #app #sidebar.sidebar.open,
+html[data-theme] body #app #sidebar.sidebar.mobile-open {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app #sidebar .nav-group>summary,
+html[data-theme] body #app #sidebar .nav,
+html[data-theme] body #app #sidebar .rooms-nav-toggle,
+html[data-theme] body #app #sidebar .rooms-nav-list,
+html[data-theme] body #app #sidebar .rooms-nav-list button,
+html[data-theme] body #app #sidebar #logout {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app #sidebar .nav:hover,
+html[data-theme] body #app #sidebar .nav.active,
+html[data-theme] body #app #sidebar .nav-group[open]>summary,
+html[data-theme] body #app #sidebar .rooms-nav-toggle:hover,
+html[data-theme] body #app #sidebar .rooms-nav-list button:hover,
+html[data-theme] body #app #sidebar #logout:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] body #app #composer,
+html[data-theme] body #app form#composer.composer,
+html[data-theme] body #app #viewRooms.chatting .composer {
+  background:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body #app #composer #message,
+html[data-theme] body #app #composer input#message {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
