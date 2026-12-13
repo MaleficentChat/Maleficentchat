@@ -1000,13 +1000,10 @@ function clientIp(req){
     return ip&&net.isIP(ip)?ip:"";
   };
   // Render's Cloudflare edge overwrites CF-Connecting-IP with the observed
-  // visitor address. Prefer it over X-Forwarded-For, which Render appends to
-  // and which may contain caller-supplied values.
+  // visitor address. Trust only that verified edge header; never fall back to
+  // caller-supplied forwarding headers for account/IP security.
   const cloudflareIp=valid(req.headers["cf-connecting-ip"]);
   if(cloudflareIp)return cloudflareIp;
-  const edgeIp=valid(req.headers["x-real-ip"]);
-  if(edgeIp)return edgeIp;
-  // Never trust arbitrary X-Forwarded-For values for account/IP security.
   return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){

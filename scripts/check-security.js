@@ -562,9 +562,9 @@ const clientIpEnd=server.indexOf("\nfunction loginThrottleKeys",clientIpStart);
 assert.ok(clientIpStart>=0&&clientIpEnd>clientIpStart,"client IP resolver must exist");
 const clientIpSource=server.slice(clientIpStart,clientIpEnd);
 assert.ok(clientIpSource.includes("net.isIP"),"client IPs must be syntactically validated");
-assert.ok(clientIpSource.includes('req.headers["x-real-ip"]'),"trusted reverse-proxy X-Real-IP must be the trusted public client address");
+assert.ok(clientIpSource.includes('req.headers["cf-connecting-ip"]'),"Render Cloudflare edge CF-Connecting-IP must be the trusted public client address");
 assert.ok(clientIpSource.includes("req.socket?.remoteAddress"),"resolver must fall back to the socket peer when no verified edge IP exists");
-assert.ok(!clientIpSource.includes("x-forwarded-for")&&!clientIpSource.includes("cf-connecting-ip")&&!clientIpSource.includes("req.ip"),"resolver must not trust raw forwarded-IP headers");
+assert.ok(!clientIpSource.includes("x-forwarded-for")&&!clientIpSource.includes("x-real-ip")&&!clientIpSource.includes("req.ip"),"resolver must not trust caller-controlled forwarding headers");
 
 const developerNetworkHandlerIds=["devIpRuleForm","devIpRulesList","devNetworkPolicyForm","devNetworkAccountForm","devIpLookupForm"];
 for(const id of developerNetworkHandlerIds){
