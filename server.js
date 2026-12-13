@@ -3198,7 +3198,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       if(!m||typeof m!=="object")return null;
       // Deleted messages are returned as minimal tombstones during cache recovery.
       if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true,time:Number(m.time||0),updatedAt:row.updated_at_text};
-      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),avatarDecoration:m.avatarDecoration||(db.users.find(user=>String(user.id)===String(m.userId))?.settings?.avatarDecoration||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
     res.json({
@@ -3226,7 +3226,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const messages=rows.reverse().map(row=>{
     const m=row.data;
     if(!m||typeof m!=="object")return null;
-    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),avatarDecoration:m.avatarDecoration||(db.users.find(user=>String(user.id)===String(m.userId))?.settings?.avatarDecoration||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
   }).filter(m=>m&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
@@ -3800,7 +3800,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const anonymousBotName="Bot";
   const anonymousBotProfile=db.settings?.bot_bot_profile||{};
   const anonymousBotId="bot-bot";
-  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
+  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),avatarDecoration:anonymousMode?"":(u.settings?.avatarDecoration||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
     nameSticker:anonymousMode?"":(u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||""),
     usernameColor:u.settings?.usernameColor||"",profileColor:u.profileColor||u.settings?.profileColor||"",usernameColorGradient:u.settings?.usernameColorGradient||"",usernameColorEffect:u.settings?.usernameColorEffect||"none",usernameDecorationEffect:u.settings?.usernameDecorationEffect||"",usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),chatFont:u.settings?.chatFont||"",text,
     effectId:requestedEffectId||undefined,
