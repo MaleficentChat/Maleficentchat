@@ -611,3 +611,112 @@ html[data-theme] #composer,
 html[data-theme] #composer #chatToolsDrawer {
   background:var(--panel)!important;
 }
+
+
+/* Site Theme coverage for the People drawer and navigation drawer.
+   Keep existing layout and semantic rank/status colors; only surface colors
+   and neutral text/borders follow the selected global palette. */
+html[data-theme] #sidebar.sidebar,
+html[data-theme] #onlinePanel.online-panel {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group {
+  background:var(--panel-2)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group>summary {
+  background:transparent!important;
+  color:var(--text)!important;
+}
+html[data-theme] #sidebar .nav-group>summary:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #sidebar .nav,
+html[data-theme] #sidebar #roomsNavToggle,
+html[data-theme] #sidebar .rooms-nav-list .rooms-nav-item,
+html[data-theme] #sidebar .rooms-nav-list .rooms-nav-more {
+  background:transparent!important;
+  color:var(--muted)!important;
+  border-color:transparent!important;
+}
+html[data-theme] #sidebar .nav:hover,
+html[data-theme] #sidebar .nav.active,
+html[data-theme] #sidebar #roomsNavToggle:hover,
+html[data-theme] #sidebar #roomsNavToggle.expanded,
+html[data-theme] #sidebar #roomsNavToggle[aria-expanded="true"],
+html[data-theme] #sidebar .rooms-nav-list .rooms-nav-item:hover,
+html[data-theme] #sidebar .rooms-nav-list .rooms-nav-item.active,
+html[data-theme] #sidebar .rooms-nav-list .rooms-nav-more:hover {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #sidebar .rail-brand b,
+html[data-theme] #sidebar .rail-brand span {
+  color:var(--text)!important;
+}
+
+/* People panel title/header and tab buttons. */
+html[data-theme] #onlinePanel .chat-side-topbar,
+html[data-theme] #onlinePanel .online-tabs {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #onlinePanel #onlinePanelTitle,
+html[data-theme] #onlinePanel .chat-side-topbar b,
+html[data-theme] #onlinePanel .chat-side-topbar strong {
+  color:var(--text)!important;
+}
+html[data-theme] #onlinePanel .online-tabs button {
+  background:var(--panel-2)!important;
+  color:var(--muted)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #onlinePanel .online-tabs button:hover,
+html[data-theme] #onlinePanel .online-tabs button.active {
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+  box-shadow:0 0 0 1px var(--accent-soft)!important;
+}
+
+/* User cards and rank-group capsules. Avatar art, username colors, rank
+   badges, online/offline indicators and mood/status dots are intentionally
+   excluded so their personal/semantic colors remain intact. */
+html[data-theme] #onlinePanel .online-user {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #onlinePanel .online-user:hover {
+  background:var(--panel-3)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #onlinePanel .online-user-copy b,
+html[data-theme] #onlinePanel .online-user-copy>small,
+html[data-theme] #onlinePanel .online-user-copy .room-user-rank {
+  color:var(--text)!important;
+}
+html[data-theme] #onlinePanel .online-user-copy>small {opacity:.78}
+html[data-theme] #onlinePanel .people-rank-capsule {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #onlinePanel .people-rank-capsule span,
+html[data-theme] #onlinePanel .people-rank-capsule b {
+  color:inherit!important;
+}
+html[data-theme] #onlinePanel .online-empty {
+  background:var(--panel-2)!important;
+  color:var(--muted)!important;
+  border-color:var(--border)!important;
+}
