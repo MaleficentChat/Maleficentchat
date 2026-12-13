@@ -380,6 +380,7 @@ const slowModeContext = {
   Number,
   Math,
   hasRank: () => false,
+  featureGrantAllowed: () => false,
   roomOwnerOrGlobal: () => false,
   roomRoleLevel: () => 0
 };
