@@ -116,3 +116,22 @@
   .avatar.mc-avatar-decoration-shadow-monarch::before,
   .avatar.mc-avatar-decoration-shadow-monarch::after{animation:none!important}
 }
+
+/* Let the outer square frame escape the circular avatar's clipping ancestors. */
+.message-avatar-button:has(>.avatar.mc-avatar-decoration-shadow-monarch),
+.online-user:has(>.avatar.mc-avatar-decoration-shadow-monarch),
+.user-card:has(>.avatar.mc-avatar-decoration-shadow-monarch),
+#modal .profile-banner:has(>.avatar.mc-avatar-decoration-shadow-monarch),
+#modal .profile-settings-head:has(>.avatar.mc-avatar-decoration-shadow-monarch){
+  overflow:visible!important;
+}
+.message-avatar-button:has(>.avatar.mc-avatar-decoration-shadow-monarch){
+  position:relative!important;z-index:2!important;
+}
+.online-user:has(>.avatar.mc-avatar-decoration-shadow-monarch),
+.user-card:has(>.avatar.mc-avatar-decoration-shadow-monarch){
+  position:relative!important;z-index:2!important;
+}
+#modal .profile-banner:has(>.avatar.mc-avatar-decoration-shadow-monarch){
+  position:relative!important;z-index:1!important;
+}
