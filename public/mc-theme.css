@@ -1598,7 +1598,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   }
   #viewRooms.chatting .online-panel.mobile-open{display:block!important}
   #viewRooms.chatting .online-panel .mobile-users-head{display:flex!important;position:sticky;top:0;z-index:4;background:#1c1c1c;padding:12px!important}
-  #viewRooms.chatting .online-tabs{position:sticky;top:44px;z-index:3;background:#181818}
+  #viewRooms.chatting .online-tabs{position:sticky;top:44px;z-index:3;background:var(--panel-2)!important}
   #viewRooms.chatting .online-user-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #viewRooms.chatting .chat-games-panel{display:none!important}
   #viewRooms.chatting:not(.hidden)~.anything{display:none}
@@ -8589,7 +8589,7 @@ html{scroll-behavior:smooth;}
     visibility:visible!important;
     opacity:1!important;
     overflow:visible!important;
-    color:inherit!important;
+    color:var(--muted)!important;
     font-size:13px!important;
     line-height:1.25!important;
     text-align:left!important;
@@ -8624,7 +8624,7 @@ html{scroll-behavior:smooth;}
     display:inline!important;
     visibility:visible!important;
     opacity:1!important;
-    color:inherit!important;
+    color:var(--muted)!important;
     font-size:13px!important;
   }
 }
@@ -16240,7 +16240,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   }
   #viewRooms.chatting .online-panel.mobile-open{display:block!important}
   #viewRooms.chatting .online-panel .mobile-users-head{display:flex!important;position:sticky;top:0;z-index:4;background:#1c1c1c;padding:12px!important}
-  #viewRooms.chatting .online-tabs{position:sticky;top:44px;z-index:3;background:#181818}
+  #viewRooms.chatting .online-tabs{position:sticky;top:44px;z-index:3;background:var(--panel-2)!important}
   #viewRooms.chatting .online-user-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #viewRooms.chatting .chat-games-panel{display:none!important}
   #viewRooms.chatting:not(.hidden)~.anything{display:none}
@@ -23231,7 +23231,7 @@ html{scroll-behavior:smooth;}
     visibility:visible!important;
     opacity:1!important;
     overflow:visible!important;
-    color:inherit!important;
+    color:var(--muted)!important;
     font-size:13px!important;
     line-height:1.25!important;
     text-align:left!important;
@@ -23266,7 +23266,7 @@ html{scroll-behavior:smooth;}
     display:inline!important;
     visibility:visible!important;
     opacity:1!important;
-    color:inherit!important;
+    color:var(--muted)!important;
     font-size:13px!important;
   }
 }
@@ -30859,8 +30859,8 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewNews .news-compose-v2,#viewNews .brand-news-composer,
 #viewGames .game-card,#viewSettings .settings-card,#viewStaff .staff-card,
 #viewFriends .card,#viewUsers .card,#viewPM .card,#viewProfile .profile-card){
- background-color:#102541!important;background-image:none!important;color:#f3f6fc!important;
- border-color:rgba(130,177,220,.2)!important;box-shadow:none!important;
+ background-color:var(--panel-2)!important;background-image:none!important;color:var(--text)!important;
+ border-color:var(--border)!important;box-shadow:none!important;
 }
 #app :is(.room,.card,.user-card,.friend-card,.game-card,.settings-row,
 .profile-social-stat,.profile-info-row,.feature-grant-row,.filter-word-row,.hub-row,
@@ -30926,9 +30926,9 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #onlinePanel .online-user .my-status-toggle{flex:0 0 auto!important;width:auto!important;max-width:100px!important;height:27px!important;padding:0 6px!important;font-size:9px!important}
 #onlinePanel .online-user:hover,#onlinePanel .online-user:focus,#onlinePanel .online-user:active{background:var(--panel-3)!important;border-color:var(--accent-2)!important;box-shadow:none!important;transform:none!important}
 #app :is(.top-header,.topbar){background:linear-gradient(105deg,#102b49,#173b5e 58%,#102541)!important;border-bottom:1px solid rgba(229,189,99,.32)!important}
-#app :is(#sidebar,.sidebar){background:linear-gradient(180deg,#0d2440,#08182c)!important;border-color:rgba(229,189,99,.2)!important}
-#app :is(#sidebar .nav,.sidebar .nav){color:#a9c6e4!important;background:transparent!important}
-#app :is(#sidebar .nav.active,#sidebar .nav:hover,.sidebar .nav.active,.sidebar .nav:hover){background:linear-gradient(100deg,rgba(57,126,190,.42),rgba(229,189,99,.12))!important;color:#f6d991!important;border-color:rgba(229,189,99,.36)!important}
+#app :is(#sidebar,.sidebar){background:var(--panel)!important;border-color:var(--border)!important}
+#app :is(#sidebar .nav,.sidebar .nav){color:var(--muted)!important;background:transparent!important}
+#app :is(#sidebar .nav.active,#sidebar .nav:hover,.sidebar .nav.active,.sidebar .nav:hover){background:var(--accent-soft)!important;color:var(--text)!important;border-color:var(--accent-2)!important}
 #app :is(#viewRooms,.room-grid,#rooms,#roomsAllSection,#kpRoomsPanel,.room-directory,.room-list,.room-browser){background-color:#091a2e!important;color:#f3f6fc!important}
 #app :is(.room,.room-card,.room-list-item,.discover-room,.room-directory-card){background:linear-gradient(145deg,#173654,#10243c)!important;color:#f3f6fc!important;border:1px solid rgba(130,177,220,.22)!important}
 #app :is(.room:hover,.room.selected,.room-card:hover,.room-list-item:hover,.room-list-item.selected,.discover-room:hover,.room-directory-card:hover){background:linear-gradient(145deg,#20517b,#173654)!important;border-color:rgba(229,189,99,.55)!important}
@@ -32175,7 +32175,7 @@ body:has(#viewRooms.chatting){
     gap:5px!important;
     overflow-y:auto!important;
     overflow-x:hidden!important;
-    background:rgba(18, 18, 18, .98)!important;
+    background:var(--panel)!important;
   }
   #sidebar .logo{
     display:flex!important;
@@ -32186,8 +32186,8 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .rail-logo{width:38px!important;height:38px!important;flex:0 0 38px!important}
   #sidebar .rail-brand{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.15!important}
-  #sidebar .rail-brand b{font-size:18px!important;letter-spacing:-.35px!important;color:#ffffff!important}
-  #sidebar .rail-brand span{font-size:10px!important;letter-spacing:1.5px!important;text-transform:uppercase!important;color:#9b9b9b!important;margin-top:3px!important}
+  #sidebar .rail-brand b{font-size:18px!important;letter-spacing:-.35px!important;color:var(--text)!important}
+  #sidebar .rail-brand span{font-size:10px!important;letter-spacing:1.5px!important;text-transform:uppercase!important;color:var(--muted)!important;margin-top:3px!important}
 
   /* Do not restyle the MC Rooms toggle or its room list. */
   #sidebar #roomsNavToggle{
@@ -32202,14 +32202,14 @@ body:has(#viewRooms.chatting){
   #sidebar .nav-group{
     width:100%!important;margin:2px 0!important;padding:3px!important;
     border:1px solid rgba(169, 169, 169, .14)!important;
-    border-radius:12px!important;background:rgba(255, 255, 255, .018)!important;
+    border-radius:12px!important;background:transparent!important;
     align-items:stretch!important;gap:2px!important;
   }
   #sidebar .nav-group>summary{
     display:flex!important;align-items:center!important;justify-content:flex-start!important;
     width:100%!important;min-height:34px!important;padding:7px 9px!important;
     gap:10px!important;border-radius:8px!important;
-    color:#d2d2d2!important;font-size:12px!important;font-weight:750!important;
+    color:var(--muted)!important;font-size:12px!important;font-weight:750!important;
     letter-spacing:.04em!important;text-transform:none!important;
   }
   #sidebar .nav-group>summary>span{display:inline!important;flex:1 1 auto!important;min-width:0!important}
@@ -32221,7 +32221,7 @@ body:has(#viewRooms.chatting){
     flex:0 0 auto!important;padding:9px 11px!important;margin:1px 0!important;
     gap:12px!important;border:1px solid transparent!important;border-radius:10px!important;
     text-align:left!important;font-size:20px!important;line-height:1.2!important;
-    color:#d6d6d6!important;
+    color:var(--muted)!important;
   }
   #sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{
@@ -32231,13 +32231,13 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(128, 128, 128, .13)!important;border-color:rgba(169, 169, 169, .18)!important;color:#ffffff!important;
+    background:var(--accent-soft)!important;border-color:var(--accent-2)!important;color:var(--text)!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:linear-gradient(100deg,rgba(128, 128, 128, .22),rgba(196, 196, 196, .055))!important;
-    border-color:rgba(169, 169, 169, .2)!important;color:#ffffff!important;
-    box-shadow:inset 3px 0 0 #a4a4a4!important;
+    background:var(--accent-soft)!important;
+    border-color:var(--accent-2)!important;color:var(--text)!important;
+    box-shadow:inset 3px 0 0 var(--accent)!important;
   }
   #sidebar .nav-group .nav i,
   #sidebar>.nav:not(#roomsNavToggle) i{margin-left:auto!important;flex:0 0 7px!important}
@@ -32258,7 +32258,7 @@ body:has(#viewRooms.chatting){
   #sidebar .nav-group>summary{
     min-height:32px!important;padding:6px 10px!important;border:0!important;
     border-radius:0!important;background:transparent!important;
-    color:#acacac!important;font-size:11px!important;font-weight:650!important;
+    color:var(--muted)!important;font-size:11px!important;font-weight:650!important;
     letter-spacing:.07em!important;
   }
   #sidebar .nav-group .nav,
@@ -32266,7 +32266,7 @@ body:has(#viewRooms.chatting){
     min-height:36px!important;padding:7px 10px!important;margin:0!important;
     gap:11px!important;border:0!important;border-radius:7px!important;
     background:transparent!important;box-shadow:none!important;
-    color:#cbcbcb!important;font-size:18px!important;
+    color:var(--muted)!important;font-size:18px!important;
     transition:color .12s ease,background-color .12s ease!important;
   }
   #sidebar .nav-group .nav>span,
@@ -32275,21 +32275,21 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(255, 255, 255, .045)!important;
-    border:0!important;color:#ffffff!important;
+    background:var(--accent-soft)!important;
+    border:0!important;color:var(--text)!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:rgba(255, 255, 255, .075)!important;
-    border:0!important;color:#ffffff!important;font-weight:600!important;
-    box-shadow:none!important;
+    background:var(--accent-soft)!important;
+    border:0!important;color:var(--text)!important;font-weight:600!important;
+    box-shadow:inset 3px 0 0 var(--accent)!important;
   }
   #sidebar .nav-group .nav.active>span,
   #sidebar>.nav:not(#roomsNavToggle).active>span{font-weight:600!important}
-  #sidebar .nav-group>summary:hover{background:rgba(255, 255, 255, .035)!important}
+  #sidebar .nav-group>summary:hover{background:var(--accent-soft)!important}
   #sidebar .nav-group>summary>span{font-weight:650!important}
   #sidebar .me-mini{background:transparent!important;border:0!important;box-shadow:none!important}
-  #sidebar .me-mini:hover{background:rgba(255, 255, 255, .045)!important}
+  #sidebar .me-mini:hover{background:var(--accent-soft)!important}
 }
 
 
@@ -32311,7 +32311,7 @@ body:has(#viewRooms.chatting){
   border-radius:7px!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:#cbcbcb!important;
+  color:var(--muted)!important;
   text-align:left!important;
   font-size:18px!important;
   line-height:1.2!important;
@@ -32338,9 +32338,9 @@ body:has(#viewRooms.chatting){
 #sidebar #roomsNavToggle:hover,
 #sidebar #roomsNavToggle.expanded,
 #sidebar #roomsNavToggle.active{
-  background:rgba(255,255,255,.055)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
 }
 #sidebar .rooms-nav-list{
   display:flex!important;
@@ -32371,7 +32371,7 @@ body:has(#viewRooms.chatting){
   border-radius:7px!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:#cbcbcb!important;
+  color:var(--muted)!important;
   text-align:left!important;
   font-size:18px!important;
   line-height:1.2!important;
@@ -32396,7 +32396,7 @@ body:has(#viewRooms.chatting){
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
-  color:inherit!important;
+  color:var(--muted)!important;
   font-size:13px!important;
   font-weight:450!important;
   letter-spacing:0!important;
@@ -32405,7 +32405,7 @@ body:has(#viewRooms.chatting){
   flex:0 0 auto!important;
   min-width:16px!important;
   margin-left:auto!important;
-  color:#999!important;
+  color:var(--muted)!important;
   font-size:10px!important;
   font-weight:500!important;
   text-align:right!important;
@@ -32416,14 +32416,14 @@ body:has(#viewRooms.chatting){
 }
 #sidebar .rooms-nav-list .rooms-nav-item:hover,
 #sidebar .rooms-nav-list .rooms-nav-more:hover{
-  background:rgba(255,255,255,.045)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
 }
 #sidebar .rooms-nav-list .rooms-nav-item.active{
-  background:rgba(255,255,255,.075)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
   font-weight:600!important;
 }
 #sidebar .rooms-nav-list .rooms-nav-item.active .rooms-nav-item-name{
@@ -32431,7 +32431,7 @@ body:has(#viewRooms.chatting){
 }
 #sidebar .rooms-nav-list .rooms-nav-empty{
   padding:8px 10px!important;
-  color:#999!important;
+  color:var(--muted)!important;
   font-size:12px!important;
 }
 @media(max-width:800px){
@@ -32642,12 +32642,12 @@ button:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible{
   outline-offset:2px!important;
 }
 #sidebar .nav-group{border:0!important;background:transparent!important}
-#sidebar .nav-group>summary{border-color:rgba(200, 200, 200, .16)!important}
+#sidebar .nav-group>summary{border-color:var(--border)!important}
 #sidebar .nav-group .nav,
 #sidebar>.nav:not(#roomsNavToggle){
   display:flex!important;align-items:center!important;justify-content:flex-start!important;
   width:100%!important;min-width:0!important;gap:12px!important;
-  border-color:rgba(200, 200, 200, .18)!important;
+  border-color:var(--border)!important;
   text-align:left!important;
 }
 #sidebar .nav-group .nav>span,
@@ -34001,21 +34001,21 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
   border-color:rgba(229,189,99,.2)!important;color:#dce9f7!important;
 }
 #app :is(#sidebar .nav,.sidebar .nav,.navigation .nav,.side-navigation button){
-  background:transparent!important;color:#a9c6e4!important;border-color:transparent!important;
+  background:transparent!important;color:var(--muted)!important;border-color:var(--border)!important;
 }
 #app :is(#sidebar .nav:hover,#sidebar .nav.active,.sidebar .nav:hover,.sidebar .nav.active,.navigation .nav.active){
-  background:linear-gradient(100deg,rgba(57,126,190,.42),rgba(229,189,99,.12))!important;
-  color:#f6d991!important;border-color:rgba(229,189,99,.36)!important;
-  box-shadow:inset 3px 0 0 #e5bd63!important;
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;border-color:var(--accent-2)!important;
+  box-shadow:inset 3px 0 0 var(--accent)!important;
 }
-#app :is(#sidebar .nav i,#sidebar .nav svg,.sidebar .nav i,.sidebar .nav svg){color:#83b8ef!important;stroke:currentColor!important}
-#app :is(#sidebar .nav.active i,#sidebar .nav.active svg,.sidebar .nav.active i,.sidebar .nav.active svg){color:#e5bd63!important}
+#app :is(#sidebar .nav i,#sidebar .nav svg,.sidebar .nav i,.sidebar .nav svg){color:var(--muted)!important;stroke:currentColor!important}
+#app :is(#sidebar .nav.active i,#sidebar .nav.active svg,.sidebar .nav.active i,.sidebar .nav.active svg){color:var(--accent-2)!important}
 #app :is(.nav-group,.nav-group>summary,.nav-section,.sidebar .section-label){color:#c2d4e8!important;border-color:rgba(160,193,224,.18)!important}
 #app :is(#onlinePanel,.online-panel,.people-panel,.people-list,.online-users,.user-grid,.user-list){
-  background:#0d2038!important;color:#f3f6fc!important;border-color:rgba(130,177,220,.2)!important;
+  background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important;
 }
 #app :is(#onlinePanel .panel-head,#onlinePanel .online-tabs,.online-panel .panel-head,.people-panel .panel-head){
-  background:linear-gradient(100deg,#173b5e,#102541)!important;color:#f3f6fc!important;border-color:rgba(229,189,99,.22)!important;
+  background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important;
 }
 #app :is(.online-user,.user-card,.friend-card,.people-card,.person-card,.user-list-item){
   background:linear-gradient(110deg,#142f4c,#10243c)!important;
@@ -34026,7 +34026,7 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 }
 #app :is(.online-user-copy>b,.user-card b,.friend-card b,.people-card b,.person-card b){color:#f3f6fc!important}
 #app :is(.online-user-copy>small,.user-card small,.friend-card small,.people-card small,.person-card small){color:#a9bdd4!important}
-#app :is(.online-user .status.on,#onlinePanel .online-user .status.on){background:#72c9a3!important;box-shadow:0 0 0 3px rgba(114,201,163,.13)!important}
+#app :is(.online-user .status.on,#onlinePanel .online-user .status.on){background:var(--panel-2)!important;box-shadow:0 0 0 3px rgba(114,201,163,.13)!important}
 #app :is(#viewRooms,.room-grid,#rooms,#roomsAllSection,#kpRoomsPanel,.room-directory,.room-list,.room-browser){
   background-color:#091a2e!important;color:#f3f6fc!important;
 }
@@ -34697,8 +34697,8 @@ body [data-room-filter]:active{
 #sidebar .nav.active,
 #sidebar .nav-group>summary:hover,
 #sidebar #roomsNavToggle:hover{
-  background:rgba(210, 210, 210, .075)!important;
-  border-color:var(--mc-outline,rgba(210, 210, 210, .35))!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
 }
 @media(max-width:800px){
   #sidebar.sidebar,#sidebar.sidebar.open,#sidebar.sidebar.mobile-open{
@@ -38702,8 +38702,8 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #viewNews .news-compose-v2,#viewNews .brand-news-composer,
 #viewGames .game-card,#viewSettings .settings-card,#viewStaff .staff-card,
 #viewFriends .card,#viewUsers .card,#viewPM .card,#viewProfile .profile-card){
- background-color:#102541!important;background-image:none!important;color:#f3f6fc!important;
- border-color:rgba(130,177,220,.2)!important;box-shadow:none!important;
+ background-color:var(--panel-2)!important;background-image:none!important;color:var(--text)!important;
+ border-color:var(--border)!important;box-shadow:none!important;
 }
 #app :is(.room,.card,.user-card,.friend-card,.game-card,.settings-row,
 .profile-social-stat,.profile-info-row,.feature-grant-row,.filter-word-row,.hub-row,
@@ -38769,9 +38769,9 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #onlinePanel .online-user .my-status-toggle{flex:0 0 auto!important;width:auto!important;max-width:100px!important;height:27px!important;padding:0 6px!important;font-size:9px!important}
 #onlinePanel .online-user:hover,#onlinePanel .online-user:focus,#onlinePanel .online-user:active{background:var(--panel-3)!important;border-color:var(--accent-2)!important;box-shadow:none!important;transform:none!important}
 #app :is(.top-header,.topbar){background:linear-gradient(105deg,#102b49,#173b5e 58%,#102541)!important;border-bottom:1px solid rgba(229,189,99,.32)!important}
-#app :is(#sidebar,.sidebar){background:linear-gradient(180deg,#0d2440,#08182c)!important;border-color:rgba(229,189,99,.2)!important}
-#app :is(#sidebar .nav,.sidebar .nav){color:#a9c6e4!important;background:transparent!important}
-#app :is(#sidebar .nav.active,#sidebar .nav:hover,.sidebar .nav.active,.sidebar .nav:hover){background:linear-gradient(100deg,rgba(57,126,190,.42),rgba(229,189,99,.12))!important;color:#f6d991!important;border-color:rgba(229,189,99,.36)!important}
+#app :is(#sidebar,.sidebar){background:var(--panel)!important;border-color:var(--border)!important}
+#app :is(#sidebar .nav,.sidebar .nav){color:var(--muted)!important;background:transparent!important}
+#app :is(#sidebar .nav.active,#sidebar .nav:hover,.sidebar .nav.active,.sidebar .nav:hover){background:var(--accent-soft)!important;color:var(--text)!important;border-color:var(--accent-2)!important}
 #app :is(#viewRooms,.room-grid,#rooms,#roomsAllSection,#kpRoomsPanel,.room-directory,.room-list,.room-browser){background-color:#091a2e!important;color:#f3f6fc!important}
 #app :is(.room,.room-card,.room-list-item,.discover-room,.room-directory-card){background:linear-gradient(145deg,#173654,#10243c)!important;color:#f3f6fc!important;border:1px solid rgba(130,177,220,.22)!important}
 #app :is(.room:hover,.room.selected,.room-card:hover,.room-list-item:hover,.room-list-item.selected,.discover-room:hover,.room-directory-card:hover){background:linear-gradient(145deg,#20517b,#173654)!important;border-color:rgba(229,189,99,.55)!important}
@@ -40018,7 +40018,7 @@ body:has(#viewRooms.chatting){
     gap:5px!important;
     overflow-y:auto!important;
     overflow-x:hidden!important;
-    background:rgba(18, 18, 18, .98)!important;
+    background:var(--panel)!important;
   }
   #sidebar .logo{
     display:flex!important;
@@ -40029,8 +40029,8 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .rail-logo{width:38px!important;height:38px!important;flex:0 0 38px!important}
   #sidebar .rail-brand{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.15!important}
-  #sidebar .rail-brand b{font-size:18px!important;letter-spacing:-.35px!important;color:#ffffff!important}
-  #sidebar .rail-brand span{font-size:10px!important;letter-spacing:1.5px!important;text-transform:uppercase!important;color:#9b9b9b!important;margin-top:3px!important}
+  #sidebar .rail-brand b{font-size:18px!important;letter-spacing:-.35px!important;color:var(--text)!important}
+  #sidebar .rail-brand span{font-size:10px!important;letter-spacing:1.5px!important;text-transform:uppercase!important;color:var(--muted)!important;margin-top:3px!important}
 
   /* Do not restyle the MC Rooms toggle or its room list. */
   #sidebar #roomsNavToggle{
@@ -40045,14 +40045,14 @@ body:has(#viewRooms.chatting){
   #sidebar .nav-group{
     width:100%!important;margin:2px 0!important;padding:3px!important;
     border:1px solid rgba(169, 169, 169, .14)!important;
-    border-radius:12px!important;background:rgba(255, 255, 255, .018)!important;
+    border-radius:12px!important;background:transparent!important;
     align-items:stretch!important;gap:2px!important;
   }
   #sidebar .nav-group>summary{
     display:flex!important;align-items:center!important;justify-content:flex-start!important;
     width:100%!important;min-height:34px!important;padding:7px 9px!important;
     gap:10px!important;border-radius:8px!important;
-    color:#d2d2d2!important;font-size:12px!important;font-weight:750!important;
+    color:var(--muted)!important;font-size:12px!important;font-weight:750!important;
     letter-spacing:.04em!important;text-transform:none!important;
   }
   #sidebar .nav-group>summary>span{display:inline!important;flex:1 1 auto!important;min-width:0!important}
@@ -40064,7 +40064,7 @@ body:has(#viewRooms.chatting){
     flex:0 0 auto!important;padding:9px 11px!important;margin:1px 0!important;
     gap:12px!important;border:1px solid transparent!important;border-radius:10px!important;
     text-align:left!important;font-size:20px!important;line-height:1.2!important;
-    color:#d6d6d6!important;
+    color:var(--muted)!important;
   }
   #sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{
@@ -40074,13 +40074,13 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(128, 128, 128, .13)!important;border-color:rgba(169, 169, 169, .18)!important;color:#ffffff!important;
+    background:var(--accent-soft)!important;border-color:var(--accent-2)!important;color:var(--text)!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:linear-gradient(100deg,rgba(128, 128, 128, .22),rgba(196, 196, 196, .055))!important;
-    border-color:rgba(169, 169, 169, .2)!important;color:#ffffff!important;
-    box-shadow:inset 3px 0 0 #a4a4a4!important;
+    background:var(--accent-soft)!important;
+    border-color:var(--accent-2)!important;color:var(--text)!important;
+    box-shadow:inset 3px 0 0 var(--accent)!important;
   }
   #sidebar .nav-group .nav i,
   #sidebar>.nav:not(#roomsNavToggle) i{margin-left:auto!important;flex:0 0 7px!important}
@@ -40101,7 +40101,7 @@ body:has(#viewRooms.chatting){
   #sidebar .nav-group>summary{
     min-height:32px!important;padding:6px 10px!important;border:0!important;
     border-radius:0!important;background:transparent!important;
-    color:#acacac!important;font-size:11px!important;font-weight:650!important;
+    color:var(--muted)!important;font-size:11px!important;font-weight:650!important;
     letter-spacing:.07em!important;
   }
   #sidebar .nav-group .nav,
@@ -40109,7 +40109,7 @@ body:has(#viewRooms.chatting){
     min-height:36px!important;padding:7px 10px!important;margin:0!important;
     gap:11px!important;border:0!important;border-radius:7px!important;
     background:transparent!important;box-shadow:none!important;
-    color:#cbcbcb!important;font-size:18px!important;
+    color:var(--muted)!important;font-size:18px!important;
     transition:color .12s ease,background-color .12s ease!important;
   }
   #sidebar .nav-group .nav>span,
@@ -40118,21 +40118,21 @@ body:has(#viewRooms.chatting){
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(255, 255, 255, .045)!important;
-    border:0!important;color:#ffffff!important;
+    background:var(--accent-soft)!important;
+    border:0!important;color:var(--text)!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:rgba(255, 255, 255, .075)!important;
-    border:0!important;color:#ffffff!important;font-weight:600!important;
-    box-shadow:none!important;
+    background:var(--accent-soft)!important;
+    border:0!important;color:var(--text)!important;font-weight:600!important;
+    box-shadow:inset 3px 0 0 var(--accent)!important;
   }
   #sidebar .nav-group .nav.active>span,
   #sidebar>.nav:not(#roomsNavToggle).active>span{font-weight:600!important}
-  #sidebar .nav-group>summary:hover{background:rgba(255, 255, 255, .035)!important}
+  #sidebar .nav-group>summary:hover{background:var(--accent-soft)!important}
   #sidebar .nav-group>summary>span{font-weight:650!important}
   #sidebar .me-mini{background:transparent!important;border:0!important;box-shadow:none!important}
-  #sidebar .me-mini:hover{background:rgba(255, 255, 255, .045)!important}
+  #sidebar .me-mini:hover{background:var(--accent-soft)!important}
 }
 
 
@@ -40154,7 +40154,7 @@ body:has(#viewRooms.chatting){
   border-radius:7px!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:#cbcbcb!important;
+  color:var(--muted)!important;
   text-align:left!important;
   font-size:18px!important;
   line-height:1.2!important;
@@ -40181,9 +40181,9 @@ body:has(#viewRooms.chatting){
 #sidebar #roomsNavToggle:hover,
 #sidebar #roomsNavToggle.expanded,
 #sidebar #roomsNavToggle.active{
-  background:rgba(255,255,255,.055)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
 }
 #sidebar .rooms-nav-list{
   display:flex!important;
@@ -40214,7 +40214,7 @@ body:has(#viewRooms.chatting){
   border-radius:7px!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:#cbcbcb!important;
+  color:var(--muted)!important;
   text-align:left!important;
   font-size:18px!important;
   line-height:1.2!important;
@@ -40239,7 +40239,7 @@ body:has(#viewRooms.chatting){
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
-  color:inherit!important;
+  color:var(--muted)!important;
   font-size:13px!important;
   font-weight:450!important;
   letter-spacing:0!important;
@@ -40248,7 +40248,7 @@ body:has(#viewRooms.chatting){
   flex:0 0 auto!important;
   min-width:16px!important;
   margin-left:auto!important;
-  color:#999!important;
+  color:var(--muted)!important;
   font-size:10px!important;
   font-weight:500!important;
   text-align:right!important;
@@ -40259,14 +40259,14 @@ body:has(#viewRooms.chatting){
 }
 #sidebar .rooms-nav-list .rooms-nav-item:hover,
 #sidebar .rooms-nav-list .rooms-nav-more:hover{
-  background:rgba(255,255,255,.045)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
 }
 #sidebar .rooms-nav-list .rooms-nav-item.active{
-  background:rgba(255,255,255,.075)!important;
-  border-color:transparent!important;
-  color:#fff!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
   font-weight:600!important;
 }
 #sidebar .rooms-nav-list .rooms-nav-item.active .rooms-nav-item-name{
@@ -40274,7 +40274,7 @@ body:has(#viewRooms.chatting){
 }
 #sidebar .rooms-nav-list .rooms-nav-empty{
   padding:8px 10px!important;
-  color:#999!important;
+  color:var(--muted)!important;
   font-size:12px!important;
 }
 @media(max-width:800px){
@@ -40485,12 +40485,12 @@ button:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible{
   outline-offset:2px!important;
 }
 #sidebar .nav-group{border:0!important;background:transparent!important}
-#sidebar .nav-group>summary{border-color:rgba(200, 200, 200, .16)!important}
+#sidebar .nav-group>summary{border-color:var(--border)!important}
 #sidebar .nav-group .nav,
 #sidebar>.nav:not(#roomsNavToggle){
   display:flex!important;align-items:center!important;justify-content:flex-start!important;
   width:100%!important;min-width:0!important;gap:12px!important;
-  border-color:rgba(200, 200, 200, .18)!important;
+  border-color:var(--border)!important;
   text-align:left!important;
 }
 #sidebar .nav-group .nav>span,
@@ -41844,21 +41844,21 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
   border-color:rgba(229,189,99,.2)!important;color:#dce9f7!important;
 }
 #app :is(#sidebar .nav,.sidebar .nav,.navigation .nav,.side-navigation button){
-  background:transparent!important;color:#a9c6e4!important;border-color:transparent!important;
+  background:transparent!important;color:var(--muted)!important;border-color:var(--border)!important;
 }
 #app :is(#sidebar .nav:hover,#sidebar .nav.active,.sidebar .nav:hover,.sidebar .nav.active,.navigation .nav.active){
-  background:linear-gradient(100deg,rgba(57,126,190,.42),rgba(229,189,99,.12))!important;
-  color:#f6d991!important;border-color:rgba(229,189,99,.36)!important;
-  box-shadow:inset 3px 0 0 #e5bd63!important;
+  background:var(--accent-soft)!important;
+  color:var(--text)!important;border-color:var(--accent-2)!important;
+  box-shadow:inset 3px 0 0 var(--accent)!important;
 }
-#app :is(#sidebar .nav i,#sidebar .nav svg,.sidebar .nav i,.sidebar .nav svg){color:#83b8ef!important;stroke:currentColor!important}
-#app :is(#sidebar .nav.active i,#sidebar .nav.active svg,.sidebar .nav.active i,.sidebar .nav.active svg){color:#e5bd63!important}
+#app :is(#sidebar .nav i,#sidebar .nav svg,.sidebar .nav i,.sidebar .nav svg){color:var(--muted)!important;stroke:currentColor!important}
+#app :is(#sidebar .nav.active i,#sidebar .nav.active svg,.sidebar .nav.active i,.sidebar .nav.active svg){color:var(--accent-2)!important}
 #app :is(.nav-group,.nav-group>summary,.nav-section,.sidebar .section-label){color:#c2d4e8!important;border-color:rgba(160,193,224,.18)!important}
 #app :is(#onlinePanel,.online-panel,.people-panel,.people-list,.online-users,.user-grid,.user-list){
-  background:#0d2038!important;color:#f3f6fc!important;border-color:rgba(130,177,220,.2)!important;
+  background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important;
 }
 #app :is(#onlinePanel .panel-head,#onlinePanel .online-tabs,.online-panel .panel-head,.people-panel .panel-head){
-  background:linear-gradient(100deg,#173b5e,#102541)!important;color:#f3f6fc!important;border-color:rgba(229,189,99,.22)!important;
+  background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important;
 }
 #app :is(.online-user,.user-card,.friend-card,.people-card,.person-card,.user-list-item){
   background:linear-gradient(110deg,#142f4c,#10243c)!important;
@@ -41869,7 +41869,7 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 }
 #app :is(.online-user-copy>b,.user-card b,.friend-card b,.people-card b,.person-card b){color:#f3f6fc!important}
 #app :is(.online-user-copy>small,.user-card small,.friend-card small,.people-card small,.person-card small){color:#a9bdd4!important}
-#app :is(.online-user .status.on,#onlinePanel .online-user .status.on){background:#72c9a3!important;box-shadow:0 0 0 3px rgba(114,201,163,.13)!important}
+#app :is(.online-user .status.on,#onlinePanel .online-user .status.on){background:var(--panel-2)!important;box-shadow:0 0 0 3px rgba(114,201,163,.13)!important}
 #app :is(#viewRooms,.room-grid,#rooms,#roomsAllSection,#kpRoomsPanel,.room-directory,.room-list,.room-browser){
   background-color:#091a2e!important;color:#f3f6fc!important;
 }
@@ -42540,8 +42540,8 @@ body [data-room-filter]:active{
 #sidebar .nav.active,
 #sidebar .nav-group>summary:hover,
 #sidebar #roomsNavToggle:hover{
-  background:rgba(210, 210, 210, .075)!important;
-  border-color:var(--mc-outline,rgba(210, 210, 210, .35))!important;
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
 }
 @media(max-width:800px){
   #sidebar.sidebar,#sidebar.sidebar.open,#sidebar.sidebar.mobile-open{
