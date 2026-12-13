@@ -113,7 +113,11 @@ assert.match(server,/api\/me\/avatar[\s\S]{0,180}featureGrantAllowed\(current\(r
 assert.match(server,/api\/me\/avatar[\s\S]{0,700}featureGrantAllowed\(u,"manage_avatar"\)/,"avatar removal must enforce the central avatar-management grant");
 assert.match(server,/api\/me\/banner[\s\S]{0,220}featureGrantAllowed\(u,"profile_backgrounds"\)/,"profile background removal must enforce the central background grant");
 assert.match(client,/async function acceptFriend\(id\)\{\s*if\(!canFeature\("friend_requests"\)\)/,"accept request UI must respect central grants");
-assert.match(client,/function canFeature\(key\)\{[\s\S]{0,260}hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must not inherit Member feature visibility");
+assert.match(client,/function canFeature\(key\)[\s\S]{0,520}hasOwnProperty\.call\(rankSystem\.aliases,rawRank\)/,"unknown ranks must not inherit Member feature visibility");
+assert.match(client,/const canManageFeatureGrants = canFeature\("manage_feature_granting"\)/,"Feature Granting visibility must use the central rank grant");
+assert.doesNotMatch(client,/accountRanksAreDeveloper|isFeatureGrantManager|manage_feature_granting.{0,100}DEVELOPER/,"Feature Granting must not have a hard-coded Developer bypass");
+assert.match(client,/if \(!canFeature\("manage_feature_granting"\)\)/,"Feature Granting click handler must enforce the same central grant");
+assert.match(server,/function featureGrantAllowed\(u,key\)[\s\S]{0,520}feature_grants\?\.\[grantKey\]/,"server feature access must come only from the configured rank grant map");
 assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);
