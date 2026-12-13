@@ -934,8 +934,7 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   if(!bypassRestrictions&&state.room_blocks[roomKey]?.[userKey])return false;
   const roomKick=state.room_kicks[roomKey]?.[userKey];
   if(!bypassRestrictions&&roomKick&&Number(roomKick.until)>Date.now())return false;
-  // Developer bypasses only the general room-entry grant; room moderation, age, rank, and privacy policies remain enforced.
-  if(rankSystem.normalize(user.rank)!=="DEVELOPER"&&!featureGrantAllowed(user,"join_rooms"))return false;
+  if(!featureGrantAllowed(user,"join_rooms"))return false;
   if(!bypassRestrictions&&!roomRankCanEnter(user,room))return false;
   if(!bypassRestrictions&&!isAgeRoom&&roomFriendsOnly(room)&&!areAcceptedFriends(user,db.users.find(x=>String(x.id)===String(room.ownerId||room.created_by||room.createdBy))))return false;
   if(!roomIsPrivate(room))return true;
@@ -3075,8 +3074,7 @@ app.post(
     if(kicked&&Number(kicked.until)>Date.now())return res.status(403).json({error:"You were removed from this room temporarily. Reason: "+String(kicked.reason||"Room moderation").slice(0,240)});
     if(kicked&&Number(kicked.until)<=Date.now())delete roomState.room_kicks[roomKey][uid];
     const isAgeRoom=/^(teen chat|adult chat)$/i.test(String(r.name||"").trim());
-    // Developer bypasses only the general room-entry grant; all other feature grants remain rank-configured.
-    if(rankSystem.normalize(u.rank)!=="DEVELOPER"&&!featureGrantAllowed(u,"join_rooms")){
+    if(!featureGrantAllowed(u,"join_rooms")){
       return res.status(403).json({error:"Your account does not have permission to join rooms."});
     }
 
