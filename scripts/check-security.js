@@ -740,11 +740,7 @@ assert.match(ownerFeatureGrantRoute,/const staged=\{\.\.\.db\.settings\.feature_
 assert.match(ownerFeatureGrantRoute,/staged\[key\]=\[\.\.\.new Set\(selected\)\]/,"rank-list updates must modify staged grants");
 assert.match(ownerFeatureGrantRoute,/JSON\.stringify\(staged\)[\s\S]*?db\.settings\.feature_grants=staged/,"live grants update only after successful database write");
 assert.doesNotMatch(ownerFeatureGrantRoute,/db\.settings\.feature_grants\[key\]=/,"invalid later entries must not leave partial permission changes active");
-const wallStart=server.indexOf("app.patch('/api/owner/feature-permissions/:key'");
-const wallEnd=server.indexOf("\n});",wallStart);
-assert.ok(wallStart>=0&&wallEnd>wallStart,"owner feature-permission route must exist");
-assert.match(server.slice(wallStart,wallEnd),/stagedFeatureGrants=\{\.\.\.\(db\.settings\.feature_grants\|\|\{\}\)\}/,"wall-posting grant changes must be staged");
-assert.match(server.slice(wallStart,wallEnd),/JSON\.stringify\(stagedFeatureGrants\)[\s\S]*?db\.settings\.feature_grants=stagedFeatureGrants/,"wall-posting grants update live state only after persistence");
+assert.ok(!server.includes("/api/owner/feature-permissions/"),"retired wall-posting feature-permission endpoint must remain removed");
 const ownerSettingsStart=server.indexOf("app.post('/api/settings/save',ownerOnly");
 const ownerSettingsEnd=server.indexOf("\n});",ownerSettingsStart);
 assert.ok(ownerSettingsStart>=0&&ownerSettingsEnd>ownerSettingsStart,"owner settings save route must exist");
