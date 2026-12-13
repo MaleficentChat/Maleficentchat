@@ -611,3 +611,76 @@ html[data-theme] #composer,
 html[data-theme] #composer #chatToolsDrawer {
   background:var(--panel)!important;
 }
+
+
+/* Final cascade layer: explicit app-shell and navigation-panel surfaces.
+   These components are created by older inline templates and must inherit the
+   same selected account palette as the People panel. Layout is intentionally untouched. */
+html[data-theme] body,
+html[data-theme] #app,
+html[data-theme] .app,
+html[data-theme] #viewRooms,
+html[data-theme] #viewRooms.chatting,
+html[data-theme] #viewRooms.chatting .chat-wrap,
+html[data-theme] #viewRooms.chatting .chat-card,
+html[data-theme] #viewRooms.chatting #messages,
+html[data-theme] #viewRooms.chatting .messages {
+  background-color:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #viewRooms.chatting .chat-head,
+html[data-theme] #viewRooms.chatting .panel-head,
+html[data-theme] #viewRooms.chatting #composer,
+html[data-theme] #viewRooms.chatting form#composer,
+html[data-theme] #viewRooms.chatting .replybar,
+html[data-theme] #viewRooms.chatting .typing,
+html[data-theme] #viewRooms.chatting .online-panel,
+html[data-theme] #viewRooms.chatting #onlinePanel,
+html[data-theme] #sidebar {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .mc-nav-panel-overlay,
+html[data-theme] .mc-room-options-overlay {
+  background:transparent!important;
+  color:var(--text)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-theme] .mc-nav-panel,
+html[data-theme] .mc-room-options-drawer,
+html[data-theme] .mc-nav-panel-head,
+html[data-theme] .mc-nav-panel-body {
+  background:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .mc-nav-panel :is(h1,h2,h3,h4,p,label,small,strong,span),
+html[data-theme] .mc-room-options-drawer :is(h1,h2,h3,h4,p,label,small,strong,span) {
+  color:inherit;
+}
+html[data-theme] .mc-nav-panel button:not(.primary):not(.send):not(.danger),
+html[data-theme] .mc-room-options-drawer button:not(.primary):not(.send):not(.danger) {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] .mc-nav-panel button:not(.primary):not(.send):not(.danger):is(:hover,.active,[aria-expanded="true"]),
+html[data-theme] .mc-room-options-drawer button:not(.primary):not(.send):not(.danger):is(:hover,.active,[aria-expanded="true"]) {
+  background:var(--panel-3)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-theme] #composer input#message,
+html[data-theme] #composer textarea#message {
+  background:var(--bg-deep)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-theme] #composer .send,
+html[data-theme] #composer button.primary {
+  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
+  color:var(--bg-deep)!important;
+  border-color:transparent!important;
+}
