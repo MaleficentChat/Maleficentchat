@@ -455,170 +455,10 @@ html[data-theme] #composer .composer-file-name {
 }
 
 
-/* Global surface normalization.
-   The legacy consolidated sheet contains many panel skins with literal colors
-   (and some !important declarations). These selectors normalize actual surface
-   components to the active palette tokens, without recoloring rank/status badges,
-   avatars, usernames, media, or user-selected profile colors. */
-html[data-theme] :is(
-  [class~="card"],[class$="-card"],[class*="-card "],
-  [class~="panel"],[class$="-panel"],[class*="-panel "],
-  [class$="-drawer"],[class*="-drawer "],
-  [class$="-menu"],[class*="-menu "],
-  [class$="-dropdown"],[class*="-dropdown "],
-  [class$="-popover"],[class*="-popover "],
-  [class$="-picker"],[class*="-picker "],
-  [class~="composer"],[class$="-composer"],[class*="-composer "],
-  [class$="-modal"],[class*="-modal "],
-  [class~="list"],[class$="-list"],[class*="-list "],
-  [class$="-section"],[class*="-section "],
-  [class~="toolbar"],[class$="-toolbar"],[class*="-toolbar "],
-  [class$="-tile"],[class*="-tile "],
-  [class$="-dialog"],[class*="-dialog "],
-  [class$="-widget"],[class*="-widget "],
-  [class$="-package"],[class*="-package "]
-) {
-  background:var(--panel)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-
-/* Nested rows, headers and list entries use the secondary panel surface. */
-html[data-theme] :is(
-  [class~="panel-head"],[class$="-head"],[class*="-head "],
-  [class$="-row"],[class*="-row "],
-  [class$="-item"],[class*="-item "]
-) {
-  background:var(--panel-2)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] :is(
-  [class$="-row"],[class*="-row "],
-  [class$="-item"],[class*="-item "],
-  [class$="-card"],[class*="-card "],
-  [class$="-panel"],[class*="-panel "]
-):is(:hover,.active,.selected,[aria-selected="true"]) {
-  background:var(--panel-3)!important;
-  border-color:var(--border-strong)!important;
-}
-
-/* Inputs and neutral controls inside themed surfaces stay on palette surfaces.
-   Primary/danger actions and semantic status controls retain their own meaning. */
-html[data-theme] :is(
-  [class~="card"],[class$="-card"],[class*="-card "],
-  [class~="panel"],[class$="-panel"],[class*="-panel "],
-  [class$="-drawer"],[class*="-drawer "],
-  [class$="-menu"],[class*="-menu "],
-  [class$="-dropdown"],[class*="-dropdown "],
-  [class$="-popover"],[class*="-popover "],
-  [class$="-picker"],[class*="-picker "],
-  [class~="composer"],[class$="-composer"],[class*="-composer "],
-  [class$="-modal"],[class*="-modal "],
-  [class$="-dialog"],[class*="-dialog "]
-) :is(input,textarea,select) {
-  background:var(--panel-2)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] :is(
-  [class~="card"],[class$="-card"],[class*="-card "],
-  [class~="panel"],[class$="-panel"],[class*="-panel "],
-  [class$="-drawer"],[class*="-drawer "],
-  [class$="-menu"],[class*="-menu "],
-  [class$="-dropdown"],[class*="-dropdown "],
-  [class$="-popover"],[class*="-popover "],
-  [class$="-picker"],[class*="-picker "],
-  [class~="composer"],[class$="-composer"],[class*="-composer "],
-  [class$="-modal"],[class*="-modal "],
-  [class$="-dialog"],[class*="-dialog "]
-) button:not(.primary):not(.send):not(.danger):not(.rank-badge):not(.status):not(.online-badge) {
-  background:var(--panel-2)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] :is(
-  [class~="card"],[class$="-card"],[class*="-card "],
-  [class~="panel"],[class$="-panel"],[class*="-panel "],
-  [class$="-drawer"],[class*="-drawer "],
-  [class$="-menu"],[class*="-menu "],
-  [class$="-dropdown"],[class*="-dropdown "],
-  [class$="-popover"],[class*="-popover "],
-  [class$="-picker"],[class*="-picker "],
-  [class~="composer"],[class$="-composer"],[class*="-composer "],
-  [class$="-modal"],[class*="-modal "],
-  [class$="-dialog"],[class*="-dialog "]
-) button:not(.primary):not(.send):not(.danger):not(.rank-badge):not(.status):not(.online-badge):is(:hover,.active,.selected) {
-  background:var(--panel-3)!important;
-  border-color:var(--border-strong)!important;
-}
-
-/* Theme-specific inline-template surfaces now use the same panel tokens. */
-html[data-theme] .profile-load-message,
-html[data-theme] .fireworks-wish-feature-card,
-html[data-theme] .fireworks-only-panel,
-html[data-theme] .fireworks-holi-panel,
-html[data-theme] .guide-command-row,
-html[data-theme] .avatar-crop-viewport {
-  background:var(--panel)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] .guide-command-row b,
-html[data-theme] .fireworks-wish-feature-card h2,
-html[data-theme] .fireworks-only-panel h2,
-html[data-theme] .fireworks-holi-panel h2 {
-  color:var(--text)!important;
-}
-
-
-/* Explicit legacy surfaces that do not use a -card/-panel class suffix. */
-html[data-theme] :is(
-  .topbar,.top-header,.me-mini,.profile-info,.profile-stat,
-  .profile-current-room,.room,.online-user,.chat-side-topbar,
-  .room-switch,.mobile-users-head,.feature-row,.report-message,
-  .filter-word-row,.room-quick-nav
-) {
-  background:var(--panel)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] :is(
-  .online-tabs,.profile-tabs,.settings-tabs,.rooms-more-header,
-  .nav-group>summary,.chat-side-topbar,.room-switch,
-  .mobile-users-head,.feature-row,.report-message,
-  .filter-word-row
-) {
-  background:var(--panel-2)!important;
-  color:var(--text)!important;
-  border-color:var(--border)!important;
-}
-html[data-theme] #sidebar .nav:hover,
-html[data-theme] #sidebar .nav.active,
-html[data-theme] #sidebar .rooms-nav-toggle:hover,
-html[data-theme] #sidebar .rooms-nav-toggle[aria-expanded="true"],
-html[data-theme] .settings-row:hover,
-html[data-theme] .people-card:hover,
-html[data-theme] .user-card:hover,
-html[data-theme] .friend-card:hover {
-  background:var(--panel-3)!important;
-  border-color:var(--border-strong)!important;
-  color:var(--text)!important;
-  box-shadow:none!important;
-}
-html[data-theme] #sidebar,
-html[data-theme] #composer,
-html[data-theme] #composer #chatToolsDrawer {
-  background:var(--panel)!important;
-}
-
-
-/* Final cascade layer: explicit app-shell and navigation-panel surfaces.
-   These components are created by older inline templates and must inherit the
-   same selected account palette as the People panel. Layout is intentionally untouched. */
+/* Targeted theme surfaces.
+   Keep selectors tied to real application components: no class-name suffix
+   matching, no global recoloring of every card/row/item, and no layout rules. */
 html[data-theme] body,
-html[data-theme] #app,
-html[data-theme] .app,
 html[data-theme] #viewRooms,
 html[data-theme] #viewRooms.chatting,
 html[data-theme] #viewRooms.chatting .chat-wrap,
@@ -630,36 +470,28 @@ html[data-theme] #viewRooms.chatting .messages {
 }
 html[data-theme] #viewRooms.chatting .chat-head,
 html[data-theme] #viewRooms.chatting .panel-head,
-html[data-theme] #viewRooms.chatting #composer,
-html[data-theme] #viewRooms.chatting form#composer,
 html[data-theme] #viewRooms.chatting .replybar,
 html[data-theme] #viewRooms.chatting .typing,
 html[data-theme] #viewRooms.chatting .online-panel,
-html[data-theme] #viewRooms.chatting #onlinePanel,
-html[data-theme] #sidebar {
+html[data-theme] #viewRooms.chatting #onlinePanel {
   background:var(--panel)!important;
   color:var(--text)!important;
   border-color:var(--border)!important;
 }
-html[data-theme] .mc-nav-panel-overlay,
-html[data-theme] .mc-room-options-overlay {
-  background:transparent!important;
-  color:var(--text)!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
-}
+
+/* Navigation drawers share the account palette without changing their geometry. */
 html[data-theme] .mc-nav-panel,
-html[data-theme] .mc-room-options-drawer,
-html[data-theme] .mc-nav-panel-head,
-html[data-theme] .mc-nav-panel-body {
+html[data-theme] .mc-room-options-drawer {
   background:var(--panel)!important;
   background-image:none!important;
   color:var(--text)!important;
   border-color:var(--border)!important;
 }
-html[data-theme] .mc-nav-panel :is(h1,h2,h3,h4,p,label,small,strong,span),
-html[data-theme] .mc-room-options-drawer :is(h1,h2,h3,h4,p,label,small,strong,span) {
-  color:inherit;
+html[data-theme] .mc-nav-panel-head,
+html[data-theme] .mc-nav-panel-body {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
 }
 html[data-theme] .mc-nav-panel button:not(.primary):not(.send):not(.danger),
 html[data-theme] .mc-room-options-drawer button:not(.primary):not(.send):not(.danger) {
@@ -671,16 +503,4 @@ html[data-theme] .mc-nav-panel button:not(.primary):not(.send):not(.danger):is(:
 html[data-theme] .mc-room-options-drawer button:not(.primary):not(.send):not(.danger):is(:hover,.active,[aria-expanded="true"]) {
   background:var(--panel-3)!important;
   border-color:var(--border-strong)!important;
-}
-html[data-theme] #composer input#message,
-html[data-theme] #composer textarea#message {
-  background:var(--bg-deep)!important;
-  color:var(--text)!important;
-  border-color:var(--border-strong)!important;
-}
-html[data-theme] #composer .send,
-html[data-theme] #composer button.primary {
-  background:linear-gradient(120deg,var(--accent),var(--accent-2))!important;
-  color:var(--bg-deep)!important;
-  border-color:transparent!important;
 }
