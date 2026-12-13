@@ -8124,7 +8124,8 @@ async function ownerFeatureGrants(){
 mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
   event.preventDefault();
   event.stopPropagation();
-  if (!["OWNER", "DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))) {
+  const actorRank=String(state.user?.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  if (!["OWNER", "DEVELOPER"].includes(actorRank)) {
     toast("Owner or Developer access required.");
     return;
   }
