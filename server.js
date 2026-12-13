@@ -7708,10 +7708,12 @@ app.patch(
     const actor=current(req);
     const requestedRank=String(req.body.rank||"").trim().toUpperCase();
     const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
+    if(!v)return res.status(404).json({error:"User not found."});
+    if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected."});
     if(
       !v||
       !ranks.includes(requestedRank)||
-      (requestedRank==="DEVELOPER"&&!developerGrantAllowed)
+      requestedRank==="DEVELOPER"
     ){
       return res.status(400).json({
         error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid"
