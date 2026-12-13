@@ -745,7 +745,7 @@ assert.ok(!server.includes("app.post('/api/settings/save',ownerOnly"),"legacy ow
 console.log("Dedicated staff feature-grant and atomic bulk-update checks passed.");
 
  
-const privateReportStart=server.indexOf('app.post("/api/report",auth,async(req,res)=>{');
+const privateReportStart=server.indexOf('app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{');
 const privateReportEnd=server.indexOf('app.get("/api/staff/reports/:id/private-messages"',privateReportStart);
 assert.ok(privateReportStart>=0&&privateReportEnd>privateReportStart,"private-message report route must exist");
 const privateReportRoute=server.slice(privateReportStart,privateReportEnd);
