@@ -50,7 +50,7 @@
 
 /* Give the public-profile avatar its own square frame area. The photo remains
    circular and slightly inset so it never touches or gets painted over by it. */
-.profile-modal .equipped-profile-frame:has(>.mc-avatar-solo-leveling){
+#modal:has(.profile-modal) .equipped-profile-frame:has(>.mc-avatar-solo-leveling){
   display:grid!important;
   place-items:center!important;
   width:90px!important;
@@ -66,15 +66,15 @@
   background:transparent!important;
   box-shadow:none!important;
 }
-.profile-modal .equipped-profile-frame>.mc-avatar-solo-leveling{
+#modal:has(.profile-modal) .equipped-profile-frame>.mc-avatar-solo-leveling{
   width:68px!important;
   height:68px!important;
   min-width:68px!important;
   min-height:68px!important;
   flex:none!important;
 }
-.profile-modal .equipped-profile-frame>.mc-avatar-solo-leveling::before{inset:-6px}
-.profile-modal .equipped-profile-frame>.mc-avatar-solo-leveling::after{inset:-5px}
+#modal:has(.profile-modal) .equipped-profile-frame>.mc-avatar-solo-leveling::before{inset:-6px}
+#modal:has(.profile-modal) .equipped-profile-frame>.mc-avatar-solo-leveling::after{inset:-5px}
 
 /* Live preview in the existing Profile Border selector. */
 .mc-border-style-preview{
