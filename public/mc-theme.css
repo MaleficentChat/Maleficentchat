@@ -33997,8 +33997,8 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 #app :is(.top-brand-copy b,.topbar h1,.topbar h2,.topbar h3){color:#f5f7fc!important}
 #app :is(.top-brand-copy span,.topbar p,.topbar small){color:#e5bd63!important}
 #app :is(#sidebar,.sidebar,.left-sidebar,.navigation,.side-navigation){
-  background:linear-gradient(180deg,#0d2440,#08182c)!important;
-  border-color:rgba(229,189,99,.2)!important;color:#dce9f7!important;
+  background:var(--panel)!important;
+  border-color:var(--border)!important;color:var(--text)!important;
 }
 #app :is(#sidebar .nav,.sidebar .nav,.navigation .nav,.side-navigation button){
   background:transparent!important;color:var(--muted)!important;border-color:var(--border)!important;
@@ -41840,8 +41840,8 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
 #app :is(.top-brand-copy b,.topbar h1,.topbar h2,.topbar h3){color:#f5f7fc!important}
 #app :is(.top-brand-copy span,.topbar p,.topbar small){color:#e5bd63!important}
 #app :is(#sidebar,.sidebar,.left-sidebar,.navigation,.side-navigation){
-  background:linear-gradient(180deg,#0d2440,#08182c)!important;
-  border-color:rgba(229,189,99,.2)!important;color:#dce9f7!important;
+  background:var(--panel)!important;
+  border-color:var(--border)!important;color:var(--text)!important;
 }
 #app :is(#sidebar .nav,.sidebar .nav,.navigation .nav,.side-navigation button){
   background:transparent!important;color:var(--muted)!important;border-color:var(--border)!important;
