@@ -1190,7 +1190,7 @@ async function auth(req,res,next){
 
 function developerOnly(req,res,next){
   const u=current(req);
-  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER"){
+  if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER" || String(u.username||"").toLowerCase()!==String(DEFAULT_OWNER||"").toLowerCase()){
     return res.status(403).json({error:"Permanent Developer account only"});
   }
   next();
