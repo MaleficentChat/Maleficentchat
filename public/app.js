@@ -2006,10 +2006,11 @@ function updateNav() {
     );
 
   // Feature Granting visibility follows the same central rank grant enforced by the API.
-  const canManageFeatureGrants = canFeature("manage_feature_granting");
-  document.querySelectorAll(".owner-developer-only").forEach(el =>
-    el.classList.toggle("hidden", !canManageFeatureGrants)
-  );
+  const canManageFeatureGrants = isFeatureGrantManager() && canFeature("manage_feature_granting");
+  document.querySelectorAll(".owner-developer-only").forEach(el => {
+    el.classList.toggle("hidden", !canManageFeatureGrants);
+    el.setAttribute("aria-hidden", canManageFeatureGrants ? "false" : "true");
+  });
 
   document
     .querySelectorAll(".admin-only")
@@ -2792,13 +2793,20 @@ function canAccessStaffTarget(user){
   if(targetRank==="DEVELOPER"||user.username==="Maleficent")return false;
   return (rankOrder[targetRank]??999)<(rankOrder[actorRank]??-1);
 }
+function isFeatureGrantManager(){
+  if(!state.user)return false;
+  // The authenticated account payload can expose its canonical authority as
+  // either rank or role. Accept only the server-provided Developer/Owner values.
+  const accountRanks=[state.user.rank,state.user.role].map(value=>String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_"));
+  return accountRanks.some(value=>value==="DEVELOPER"||value==="OWNER");
+}
+function accountRanksAreDeveloper(){return [state.user?.rank,state.user?.role].some(value=>String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_")==="DEVELOPER");}
 function canFeature(key){
   if(!state.user)return false;
-  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
+  const rawRank=String(state.user.rank??state.user.role??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   // Developer is a protected system-level exception for Feature Granting only.
-  // Check it before the configurable rank table so a missing legacy rank entry
-  // cannot hide the control or deny the Developer's dedicated access.
-  if(String(key||"").toLowerCase()==="manage_feature_granting"&&rawRank==="DEVELOPER")return true;
+  // Check both canonical server-provided authority fields before the grant table.
+  if(String(key||"").toLowerCase()==="manage_feature_granting"&&accountRanksAreDeveloper())return true;
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   const currentRank=rankSystem.normalize(rawRank);
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
@@ -8124,8 +8132,8 @@ async function ownerFeatureGrants(){
 mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
   event.preventDefault();
   event.stopPropagation();
-  const actorRank=String(state.user?.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
-  if (!["OWNER", "DEVELOPER"].includes(actorRank)) {
+  const actorRanks=[state.user?.rank,state.user?.role].map(value=>String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_"));
+  if (!actorRanks.some(value=>["OWNER","DEVELOPER"].includes(value))) {
     toast("Owner or Developer access required.");
     return;
   }
