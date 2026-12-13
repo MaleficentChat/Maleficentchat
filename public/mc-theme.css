@@ -36704,8 +36704,9 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   animation:mcShadowMonarchParticles 3.6s linear infinite;
 }
 .avatar.mc-avatar-decoration-shadow-monarch>img{
-  position:relative!important;z-index:2!important;display:block!important;
-  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  position:absolute!important;z-index:2!important;display:block!important;
+  width:80%!important;height:80%!important;max-width:none!important;max-height:none!important;
+  left:10%!important;top:10%!important;margin:0!important;
   border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;object-fit:cover!important;
 }
 @keyframes mcShadowMonarchPulse{
