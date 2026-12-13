@@ -504,3 +504,47 @@ html[data-theme] .mc-room-options-drawer button:not(.primary):not(.send):not(.da
   background:var(--panel-3)!important;
   border-color:var(--border-strong)!important;
 }
+
+/* Room options and shared navigation drawers: eliminate the legacy purple skin. */
+html[data-theme] body .mc-nav-panel-overlay {
+  background:transparent!important;
+  color:var(--text)!important;
+}
+html[data-theme] body .mc-nav-panel,
+html[data-theme] body .mc-nav-panel.mc-room-options-drawer {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body .mc-nav-panel .mc-nav-panel-head,
+html[data-theme] body .mc-nav-panel .mc-nav-panel-body,
+html[data-theme] body .mc-nav-panel .room-menu-panel {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body .mc-nav-panel .mc-nav-panel-title,
+html[data-theme] body .mc-nav-panel .room-menu-panel>h2 {
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] body .mc-nav-panel .mc-nav-panel-close,
+html[data-theme] body .mc-nav-panel .room-menu-action {
+  background:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border:1px solid var(--border)!important;
+}
+html[data-theme] body .mc-nav-panel .room-menu-action:hover,
+html[data-theme] body .mc-nav-panel .room-menu-action:focus-visible {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
+}
+html[data-theme] body .mc-nav-panel .room-menu-action.danger {
+  color:var(--danger)!important;
+}
