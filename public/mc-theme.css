@@ -7259,7 +7259,6 @@ body { background:var(--bg)!important; color:var(--text)!important; }
 }
 @media(max-width:700px){
   #profile .profile-settings-head .big-avatar{
-    width:84px!important;
     min-width:84px!important;
   }
 }
@@ -21834,7 +21833,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 @media(max-width:700px){
   #profile .profile-settings-head .big-avatar{
-    width:84px!important;
     min-width:84px!important;
   }
 }
