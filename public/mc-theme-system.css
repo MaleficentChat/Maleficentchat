@@ -641,3 +641,79 @@ html[data-theme] body #app #composer input#message {
   color:var(--text)!important;
   border-color:var(--border-strong)!important;
 }
+
+
+/* Theme authority for legacy mobile navigation and People panel.
+   Geometry is deliberately untouched; these are color-only bindings. */
+html[data-theme] #sidebar.sidebar,
+html[data-theme] #sidebar.sidebar.open,
+html[data-theme] #sidebar.sidebar.mobile-open {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #sidebar .nav-group,
+html[data-theme] #sidebar .nav-group>summary,
+html[data-theme] #sidebar .nav-group .nav,
+html[data-theme] #sidebar>.nav:not(#roomsNavToggle),
+html[data-theme] #sidebar #roomsNavToggle,
+html[data-theme] #sidebar #roomsNavList,
+html[data-theme] #sidebar #roomsNavList button,
+html[data-theme] #sidebar #logout {
+  background:var(--panel-2)!important;
+  background-color:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #sidebar .nav-group .nav:hover,
+html[data-theme] #sidebar>.nav:not(#roomsNavToggle):hover,
+html[data-theme] #sidebar .nav-group .nav.active,
+html[data-theme] #sidebar>.nav:not(#roomsNavToggle).active,
+html[data-theme] #sidebar #roomsNavToggle:hover,
+html[data-theme] #sidebar #roomsNavList button:hover,
+html[data-theme] #sidebar #logout:hover {
+  background:var(--accent-soft)!important;
+  background-color:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #onlinePanel {
+  background:var(--panel)!important;
+  background-color:var(--panel)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #onlinePanel>.mobile-users-head,
+html[data-theme] #onlinePanel .online-tabs button,
+html[data-theme] #onlinePanel .online-status-control,
+html[data-theme] #onlinePanel .online-user,
+html[data-theme] #onlinePanel .online-empty,
+html[data-theme] #onlinePanel .online-badge {
+  background:var(--panel-2)!important;
+  background-color:var(--panel-2)!important;
+  background-image:none!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #onlinePanel .online-tabs button.active,
+html[data-theme] #onlinePanel .online-user:hover {
+  background:var(--accent-soft)!important;
+  background-color:var(--accent-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--accent-2)!important;
+}
+html[data-theme] #onlinePanel .online-user-copy>b,
+html[data-theme] #onlinePanel .online-user-copy>small,
+html[data-theme] #onlinePanel .online-user-copy .room-user-rank,
+html[data-theme] #onlinePanel #onlinePanelTitle,
+html[data-theme] #onlinePanel .kp-people-intro b,
+html[data-theme] #onlinePanel .kp-people-intro small,
+html[data-theme] #onlinePanel .online-empty>b,
+html[data-theme] #onlinePanel .online-empty>span {
+  color:var(--text)!important;
+}
