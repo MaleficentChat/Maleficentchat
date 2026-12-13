@@ -336,9 +336,11 @@ function canAccessStaffTarget(actor,target){
   };
   // Unknown rank values must fail closed instead of normalizing to Member.
   if(!isKnownRank(actor.rank)||!isKnownRank(target.rank))return false;
-  const targetRank=rankSystem.normalize(target.rank);
+  const actorRank=rankSystem.normalize(actor.rank),targetRank=rankSystem.normalize(target.rank);
   if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER)return false;
-  return true;
+  // Staff actions are strictly hierarchical: an actor can only manage
+  // accounts below their own rank, never peers or higher-ranked staff.
+  return (rankSystem.order[targetRank]??999)<(rankSystem.order[actorRank]??-1);
 }
 
 const FEATURE_GRANT_ALIASES=Object.freeze({
