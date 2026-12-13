@@ -36729,3 +36729,79 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 .mc-avatar-decoration-note{font-size:12px;margin:0}
 @media(max-width:480px){.mc-avatar-decoration-choice{grid-template-columns:64px minmax(0,1fr);gap:9px}.mc-avatar-decoration-choice>.primary{grid-column:1/-1;width:100%}.mc-avatar-decoration-heading{display:grid}}
 @media(prefers-reduced-motion:reduce){.avatar.mc-avatar-decoration-shadow-monarch::before,.avatar.mc-avatar-decoration-shadow-monarch::after{animation:none!important}}
+
+
+/* Shadow Monarch final geometry fix: keep the square energy frame outside a centered circular photo.
+   This intentionally overrides legacy public-profile avatar rules that turned avatar pseudo-elements
+   into circular rings and displaced the photo. */
+.avatar.mc-avatar-decoration-shadow-monarch{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  aspect-ratio:1/1!important;
+  box-sizing:border-box!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+  border-radius:0!important;
+  padding:0!important;
+  transform:none!important;
+}
+.avatar.mc-avatar-decoration-shadow-monarch::before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:auto!important;height:auto!important;
+  margin:0!important;padding:0!important;
+  transform:none!important;
+  border-radius:2px!important;
+  box-sizing:border-box!important;
+  z-index:0!important;
+}
+.avatar.mc-avatar-decoration-shadow-monarch::after{
+  position:absolute!important;
+  inset:0!important;
+  left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:auto!important;height:auto!important;
+  margin:0!important;padding:0!important;
+  transform:none!important;
+  border-radius:2px!important;
+  box-sizing:border-box!important;
+  z-index:1!important;
+}
+.avatar.mc-avatar-decoration-shadow-monarch>img{
+  position:absolute!important;
+  inset:11%!important;
+  left:11%!important;top:11%!important;right:11%!important;bottom:11%!important;
+  display:block!important;
+  width:78%!important;height:78%!important;
+  min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;
+  margin:auto!important;padding:0!important;
+  transform:none!important;float:none!important;
+  box-sizing:border-box!important;
+  object-fit:cover!important;
+  border-radius:50%!important;
+  clip-path:circle(50% at 50% 50%)!important;
+  z-index:2!important;
+}
+/* Public-profile legacy overrides previously forced the square effects back into circular rings. */
+#modal:has(.profile-modal) .avatar.mc-avatar-decoration-shadow-monarch::before,
+#modal:has(.profile-modal) .avatar.mc-avatar-decoration-shadow-monarch::after{
+  inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:auto!important;height:auto!important;transform:none!important;border-radius:2px!important;
+}
+#modal:has(.profile-modal) .avatar.mc-avatar-decoration-shadow-monarch>img{
+  inset:11%!important;left:11%!important;top:11%!important;right:11%!important;bottom:11%!important;
+  width:78%!important;height:78%!important;margin:auto!important;transform:none!important;
+  border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
+}
+#onlinePanel .avatar.mc-avatar-decoration-shadow-monarch::before,
+#onlinePanel .avatar.mc-avatar-decoration-shadow-monarch::after{
+  inset:0!important;left:0!important;top:0!important;transform:none!important;border-radius:2px!important;
+}
+#onlinePanel .avatar.mc-avatar-decoration-shadow-monarch>img{
+  inset:11%!important;left:11%!important;top:11%!important;right:11%!important;bottom:11%!important;
+  width:78%!important;height:78%!important;margin:auto!important;transform:none!important;
+  border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
+}
