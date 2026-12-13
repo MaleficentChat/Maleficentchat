@@ -710,6 +710,7 @@ function safeUser(u){
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
     profileBorderId:u.profile_data?.profileBorderId||u.profileBorderId||"default",
     profileFrameId:u.profile_data?.profileFrameId||u.profileFrameId||"default",
+    avatarDecorationId:u.profile_data?.avatarDecorationId||"",
     ownedProfileBorders:Array.isArray(u.ownedProfileBorders)?u.ownedProfileBorders:(Array.isArray(u.profile_data?.ownedProfileBorders)?u.profile_data.ownedProfileBorders:[]),
     displayName:u.displayName,
     rank:u.rank,
@@ -6898,6 +6899,16 @@ app.post('/api/profile-borders/purchase',auth,async(req,res)=>{
   res.json({ok:true,gold:balance,owned:u.ownedProfileBorders,equipped:borderId,effectSlot});
  }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Profile border purchase failed:",err);res.status(500).json({error:"Could not purchase border. Gold was not charged."});}
  finally{client.release();}
+});
+app.post('/api/profile-avatar-decoration',auth,async(req,res)=>{
+ const u=current(req),decorationId=String(req.body?.decorationId||"");
+ if(!["","default","shadow-monarch"].includes(decorationId))return res.status(400).json({error:"Invalid avatar decoration."});
+ const value=decorationId==="shadow-monarch"?"shadow-monarch":"";
+ try{
+  await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({avatarDecorationId:value}),Number(u.id)]);
+  u.profile_data={...(u.profile_data||{}),avatarDecorationId:value};u.avatarDecorationId=value;
+  save();io.emit("presence");res.json({ok:true,avatarDecorationId:value,user:safeUser(u)});
+ }catch(error){console.error("Avatar decoration update failed:",error);res.status(500).json({error:"Could not save avatar decoration."});}
 });
 app.post('/api/profile-borders/equip',auth,async(req,res)=>{
  const u=current(req),borderId=String(req.body.borderId||"default"),effectSlot=req.body.effectSlot==="frame"?"frame":"ring";
