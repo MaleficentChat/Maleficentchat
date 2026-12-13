@@ -760,8 +760,7 @@ async function openProfileEffects(targetUser=null){
   {id:"frame-gold",name:"Golden Prestige",color:"#ffbf57"},
   {id:"frame-orange",name:"Orange Glow",color:"#ff9d4d"},
   {id:"frame-crimson",name:"Royal Blaze",color:"#ff718e"},
-  {id:"frame-silver",name:"Silver Sovereign",color:"#f2f5ff"},
-  {id:"frame-solo-leveling",name:"Solo Leveling — Shadow Monarch",color:"#a855f7"}
+  {id:"frame-silver",name:"Silver Sovereign",color:"#f2f5ff"}
  ];
  let selected="";
  const owned=Array.isArray(target.ownedProfileBorders)?target.ownedProfileBorders.slice():Array.isArray(target.profile_data?.ownedProfileBorders)?target.profile_data.ownedProfileBorders.slice():[];
@@ -769,7 +768,7 @@ async function openProfileEffects(targetUser=null){
  const avatarMarkup=()=>{const src=String(target.avatar||"").trim();return src?'<img src="'+esc(src)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover" alt="">':esc((target.displayName||target.username||"You").slice(0,1).toUpperCase());};
  const draw=()=>{
   const chosen=items.find(x=>x.id===selected)||items.find(x=>x.id===frame)||items[0];
-  const preview='<div class="mc-border-style-preview mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'"><div class="mc-border-preview-top"><div class="mc-border-preview-avatar '+(chosen.id==="frame-solo-leveling"?"mc-avatar-solo-leveling":"")+'">'+avatarMarkup()+'</div><div><b>💎 VIP</b><strong>'+esc(target.displayName||target.username||"Member")+'</strong><small>Preview Mode</small></div></div><div class="mc-border-preview-tabs"><span>INFO</span><span>ABOUT</span><span>FRIENDS</span></div><div class="mc-border-preview-details"><span>🌍 Country <b>'+esc(target.country||"India")+'</b></span><span>⚧ Gender <b>'+esc(target.gender||"—")+'</b></span><span>💬 Language <b>English</b></span></div></div>';
+  const preview='<div class="mc-border-style-preview mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'"><div class="mc-border-preview-top"><div class="mc-border-preview-avatar">'+avatarMarkup()+'</div><div><b>💎 VIP</b><strong>'+esc(target.displayName||target.username||"Member")+'</strong><small>Preview Mode</small></div></div><div class="mc-border-preview-tabs"><span>INFO</span><span>ABOUT</span><span>FRIENDS</span></div><div class="mc-border-preview-details"><span>🌍 Country <b>'+esc(target.country||"India")+'</b></span><span>⚧ Gender <b>'+esc(target.gender||"—")+'</b></span><span>💬 Language <b>English</b></span></div></div>';
   const tiles=items.map(x=>'<button type="button" class="mc-effect-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'"><div class="mc-border-mini mc-border-preview-'+x.id+'" style="--frame-color:'+x.color+'"><span class="mc-border-mini-star">✦</span></div><b>'+x.name+'</b><small>Premium border</small></button>').join("");
   modal('<section class="mc-effects-simple"><div class="mc-effects-head"><div><h2>🖼️ Profile Border</h2><p>Premium ornamental profile borders.</p></div><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Border">×</button></div><div class="mc-effects-preview"><small>LIVE PREVIEW</small>'+preview+'<b>'+chosen.name+'</b></div><div class="mc-effects-grid">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove border</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply border</button></div></section>');
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
@@ -2725,12 +2724,8 @@ function avatar(u, cls = "avatar") {
   // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
-  // Frame effects are separate from the legacy border/ring slot. Resolve from the
-  // same live user object (or People-panel cache) used by every shared avatar.
-  const profileFrameId=String(u?.profileFrameId||u?.profile_data?.profileFrameId||cachedUser.profileFrameId||cachedUser.profile_data?.profileFrameId||"default").replace(/[^a-z0-9-]/gi,"");
-  const profileFrameClass=profileFrameId==="frame-solo-leveling"?" mc-avatar-solo-leveling":"";
   return `
-    <div class="${cls}${borderClass}${profileFrameClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-profile-frame="${esc(profileFrameId)}">
+    <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
       ${src
         ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
