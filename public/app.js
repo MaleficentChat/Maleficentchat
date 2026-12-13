@@ -2770,8 +2770,10 @@ function avatar(u, cls = "avatar") {
   // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
+  const decorationId=String(u?.settings?.avatarDecoration||u?.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
+  const decorationClass=decorationId==="shadow-monarch"?" mc-avatar-decoration-shadow-monarch":"";
   return `
-    <div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
+    <div class="${cls}${borderClass}${decorationClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
       ${src
         ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
         : initial}
@@ -4243,7 +4245,8 @@ function messageHTML(message) {
     username: message.username,
     displayName: message.displayName,
     rank: message.rank,
-    avatar: message.avatar || ""
+    avatar: message.avatar || "",
+    settings:{avatarDecoration:message.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(message.userId))?.settings?.avatarDecoration||""}
   };
 
   let attachment = "";
@@ -4313,7 +4316,8 @@ function messageHTML(message) {
           id: quoted.userId,
           username: quoted.username || "Member",
           displayName: quoted.displayName || quoted.username || "Member",
-          avatar: quoted.avatar || ""
+          avatar: quoted.avatar || "",
+          settings:{avatarDecoration:quoted.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(quoted.userId))?.settings?.avatarDecoration||""}
         };
         return `
           <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
@@ -8912,6 +8916,16 @@ async function loadSettings(){
   const sessions=sessionData.sessions||[];
   mcGetById('settings').innerHTML=`
     <section class="panel mc-site-theme-section"><div><h3>🎨 Site Theme</h3><p class="muted">Change the complete color palette used throughout Maleficent Chat.</p><strong id="siteThemeCurrent">${esc(ROOM_THEMES.find(t=>t.id===String(s.theme||state.user?.theme||"obsidian").toLowerCase())?.name||"Obsidian")}</strong></div><button type="button" class="primary" id="openSiteThemePicker">Choose theme</button></section>
+    <section class="panel mc-avatar-decoration-settings">
+      <div class="mc-avatar-decoration-heading"><div><h3>⚔️ Profile Avatar Decoration</h3><p class="muted">Solo Leveling · Shadow Monarch. Purple shadow aura and violet lighting around your circular avatar.</p></div><strong id="avatarDecorationStatus">${s.avatarDecoration==="shadow-monarch"?"Equipped":"Not equipped"}</strong></div>
+      <div class="mc-avatar-decoration-choice ${s.avatarDecoration==="shadow-monarch"?"selected":""}" id="avatarDecorationChoice">
+        <div class="mc-avatar-decoration-preview-stage" id="avatarDecorationPreview">${avatar({...state.user,settings:{...(state.user?.settings||{}),avatarDecoration:s.avatarDecoration||""}},"avatar mc-avatar-decoration-preview")}</div>
+        <div class="mc-avatar-decoration-choice-copy"><strong>Shadow Monarch</strong><span class="muted">Animated purple shadows · violet light · square frame</span></div>
+        <button type="button" class="primary" id="equipShadowMonarch">${s.avatarDecoration==="shadow-monarch"?"Equipped":"Equip"}</button>
+      </div>
+      <p class="muted mc-avatar-decoration-note">Shown only on public profiles, in the People panel and beside your messages in main chat. The animation stays in the square and never covers your circular photo.</p>
+      <button type="button" class="mini" id="removeAvatarDecoration" ${s.avatarDecoration==="shadow-monarch"?"":"disabled"}>Remove decoration</button>
+    </section>
     <div class="grid2">
       <div class="panel"><h3>🔒 Privacy & visibility</h3><label><input type="checkbox" id="setLastSeen" ${s.lastSeen!==false?'checked':''}> Show last seen</label><label><input type="checkbox" id="setOnline" ${s.online!==false?'checked':''}> Show online status</label><button class="primary" id="savePrivacy">Save privacy</button></div>
     </div>
@@ -8921,6 +8935,24 @@ async function loadSettings(){
 `;
   applyTheme(s.theme||state.user?.theme||'obsidian');
   mcGetById('openSiteThemePicker')?.addEventListener('click',openRoomThemePicker);
+  const saveAvatarDecoration=async decorationId=>{
+    const equip=mcGetById('equipShadowMonarch'),remove=mcGetById('removeAvatarDecoration');
+    if(equip)equip.disabled=true;if(remove)remove.disabled=true;
+    try{
+      const result=await api('/api/settings',{method:'PUT',body:JSON.stringify({avatarDecoration:decorationId})});
+      state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),avatarDecoration:decorationId};
+      const preview=mcGetById('avatarDecorationPreview');
+      if(preview)preview.innerHTML=avatar({...state.user,settings:{...(state.user.settings||{}),avatarDecoration:decorationId}},'avatar mc-avatar-decoration-preview');
+      const choice=mcGetById('avatarDecorationChoice');choice?.classList.toggle('selected',decorationId==='shadow-monarch');
+      const status=mcGetById('avatarDecorationStatus');if(status)status.textContent=decorationId==='shadow-monarch'?'Equipped':'Not equipped';
+      if(equip)equip.textContent=decorationId==='shadow-monarch'?'Equipped':'Equip';
+      if(remove)remove.disabled=decorationId!=='shadow-monarch';
+      if(window.__mcPeoplePanelCache?.users?.data)window.__mcPeoplePanelCache.users.data.users=(window.__mcPeoplePanelCache.users.data.users||[]).map(u=>String(u.id)===String(state.user.id)?{...u,settings:{...(u.settings||{}),avatarDecoration:decorationId}}:u);
+      toast(decorationId==='shadow-monarch'?'Shadow Monarch decoration equipped.':'Avatar decoration removed.');
+    }catch(error){toast(error.message||'Could not save avatar decoration.');if(equip)equip.disabled=false;if(remove)remove.disabled=false;}
+  };
+  mcGetById('equipShadowMonarch')?.addEventListener('click',()=>saveAvatarDecoration('shadow-monarch'));
+  mcGetById('removeAvatarDecoration')?.addEventListener('click',()=>saveAvatarDecoration(''));
    mcGetById('savePrivacy').onclick=async()=>{try{await api('/api/profile',{method:'PUT',body:JSON.stringify({privacy:{lastSeen:mcGetById('setLastSeen').checked,online:mcGetById('setOnline').checked}})});toast('Privacy saved.');}catch(e){toast(e.message)}};
   mcGetById('saveNotifications').onclick=async()=>{await api('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({messages:mcGetById('nMessages').checked,mentions:mcGetById('nMentions').checked,replies:mcGetById('nReplies').checked,security:mcGetById('nSecurity').checked,staff:mcGetById('nStaff').checked,gamification:mcGetById('nGamification').checked,other:mcGetById('nOther').checked})});toast('Notification preferences saved.');};
   mcGetById('viewLoginHistory').onclick=async()=>{const h=await api('/api/security/login-history');modal(`<h2>Login history</h2>${(h.history||[]).map(x=>`<div class="card"><b>${fmt(x.time)}</b><div class="muted">${esc(x.ip||'Unknown device')}</div></div>`).join('')||'<p class="muted">No login history.</p>'}`);};
