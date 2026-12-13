@@ -8852,6 +8852,10 @@ function applyTheme(theme){
   theme=allowedThemes.includes(theme)?theme:'obsidian';
   document.documentElement.dataset.theme=theme;
   document.body.dataset.theme=theme;
+  // Keep the browser status/navigation chrome aligned with the selected palette.
+  const selectedPalette=ROOM_THEMES.find(item=>item.id===theme)?.palette;
+  const browserThemeColor=document.querySelector('meta[name="theme-color"]');
+  if(browserThemeColor&&selectedPalette?.bg) browserThemeColor.setAttribute("content",selectedPalette.bg);
   const st=state.user?.settings||{};
   document.documentElement.style.setProperty('--username-color',st.usernameColor||'');
   document.documentElement.style.setProperty('--profile-color',state.user?.profileColor||'');
