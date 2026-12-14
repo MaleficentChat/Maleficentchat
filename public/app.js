@@ -2778,7 +2778,9 @@ function avatar(u, cls = "avatar") {
     ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
     : initial;
   if(hasDecoration){
-    return `<div class="${cls}${borderClass} mc-avatar-decoration-${decorationId} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="${decorationId}"><span class="mc-avatar-decoration-photo">${image}</span></div>`;
+    // Match Shadow Monarch's exact DOM structure: the image is a direct child
+    // above the outer animated square frame, not nested in another wrapper.
+    return `<div class="${cls}${borderClass} mc-avatar-decoration-${decorationId} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="${decorationId}">${image}</div>`;
   }
   return `<div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">${image}</div>`;
 }
