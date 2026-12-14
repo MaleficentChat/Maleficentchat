@@ -2772,14 +2772,16 @@ function avatar(u, cls = "avatar") {
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
   const decorationId=(u?.isBotBot||u?.anonymous)?"":String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
-  const decorationClass=decorationId==="shadow-monarch"?" mc-avatar-decoration-shadow-monarch":"";
-  return `
-    <div class="${cls}${borderClass}${decorationClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">
-      ${src
-        ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
-        : initial}
-    </div>
-  `;
+  const shadowMonarch=decorationId==="shadow-monarch";
+  const image=src
+    ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
+    : initial;
+  if(shadowMonarch){
+    // The outer square is the decoration frame; the photo remains a separate,
+    // centered circular layer so avatar overflow rules cannot crop the frame.
+    return `<div class="${cls}${borderClass} mc-avatar-decoration-shadow-monarch mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="shadow-monarch"><span class="mc-avatar-decoration-photo">${image}</span></div>`;
+  }
+  return `<div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">${image}</div>`;
 }
 
 function canAccessStaffTarget(user){
