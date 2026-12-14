@@ -1,0 +1,46 @@
+/* Anime-inspired avatar decorations. Square frame stays outside the circular photo. */
+.avatar.mc-avatar-decoration-infinity,.avatar.mc-avatar-decoration-cursed-king,.avatar.mc-avatar-decoration-nine-tails{
+ position:relative!important;display:grid!important;place-items:center!important;isolation:isolate!important;
+ box-sizing:border-box!important;padding:0!important;border:0!important;border-radius:50%!important;
+ overflow:visible!important;background:transparent!important;
+}
+.avatar.mc-avatar-decoration-infinity{--mc-frame-line:rgba(126,220,255,.98);--mc-frame-glow:rgba(35,157,255,.88);--mc-frame-soft:rgba(75,196,255,.55);--mc-frame-deep:rgba(7,48,117,.5)}
+.avatar.mc-avatar-decoration-cursed-king{--mc-frame-line:rgba(255,128,145,.98);--mc-frame-glow:rgba(255,42,76,.9);--mc-frame-soft:rgba(255,91,89,.58);--mc-frame-deep:rgba(99,5,25,.56)}
+.avatar.mc-avatar-decoration-nine-tails{--mc-frame-line:rgba(255,220,135,.98);--mc-frame-glow:rgba(255,151,35,.92);--mc-frame-soft:rgba(255,192,67,.62);--mc-frame-deep:rgba(116,48,4,.54)}
+.avatar.mc-avatar-decoration-infinity::before,.avatar.mc-avatar-decoration-cursed-king::before,.avatar.mc-avatar-decoration-nine-tails::before{
+ content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;box-sizing:border-box;border:1px solid var(--mc-frame-line);border-radius:2px;
+ background:radial-gradient(ellipse at 0 0,var(--mc-frame-soft),transparent 38%),radial-gradient(ellipse at 100% 100%,var(--mc-frame-glow),transparent 40%),radial-gradient(ellipse at 100% 0,var(--mc-frame-soft),transparent 32%),radial-gradient(ellipse at 0 100%,var(--mc-frame-glow),transparent 34%),linear-gradient(135deg,var(--mc-frame-deep),transparent 48%,var(--mc-frame-deep));
+ box-shadow:inset 0 0 10px var(--mc-frame-soft),0 0 7px var(--mc-frame-glow),0 0 18px var(--mc-frame-soft);animation:mcAvatarAnimeFrame 2.8s ease-in-out infinite alternate;
+}
+.avatar.mc-avatar-decoration-infinity::after,.avatar.mc-avatar-decoration-cursed-king::after,.avatar.mc-avatar-decoration-nine-tails::after{
+ content:"";position:absolute;inset:-6px;z-index:1;pointer-events:none;
+ background:radial-gradient(circle at 8% 12%,var(--mc-frame-line) 0 1.2px,transparent 2.8px),radial-gradient(circle at 92% 14%,var(--mc-frame-glow) 0 1.4px,transparent 3px),radial-gradient(circle at 88% 88%,var(--mc-frame-line) 0 1.1px,transparent 2.8px),radial-gradient(circle at 12% 86%,var(--mc-frame-glow) 0 1.4px,transparent 3px);
+ filter:drop-shadow(0 0 3px var(--mc-frame-glow));animation:mcAvatarAnimeParticles 2.2s ease-in-out infinite;
+}
+.avatar[class*="mc-avatar-decoration-"]>.mc-avatar-decoration-photo{
+ position:absolute!important;inset:0!important;z-index:2!important;display:grid!important;place-items:center!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
+ overflow:hidden!important;border:0!important;border-radius:50%!important;background:transparent!important;box-sizing:border-box!important;color:inherit!important;
+}
+.avatar[class*="mc-avatar-decoration-"]>.mc-avatar-decoration-photo>img{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;object-fit:cover!important;object-position:center!important;
+}
+@keyframes mcAvatarAnimeFrame{from{filter:brightness(.86) saturate(1.05);transform:scale(.985)}to{filter:brightness(1.28) saturate(1.35);transform:scale(1.015)}}
+@keyframes mcAvatarAnimeParticles{0%,100%{opacity:.38;transform:translateY(2px)}50%{opacity:1;transform:translateY(-2px)}}
+.mc-avatar-decoration-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mc-avatar-decoration-option{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--border-color,rgba(150,180,210,.2));border-radius:12px;background:rgba(120,150,190,.045)}
+.mc-avatar-decoration-option.selected{border-color:rgba(120,190,255,.7);background:rgba(90,155,220,.09)}
+.mc-avatar-decoration-option-preview{display:grid;place-items:center;width:48px;height:48px;overflow:visible}
+.avatar.mc-avatar-decoration-preview{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy strong{font-size:12px;line-height:1.2}
+.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy span{font-size:10px;line-height:1.25}
+.mc-avatar-decoration-option>button{grid-column:1/-1;width:100%;min-height:32px;padding:6px 8px;font-size:12px}
+.mc-avatar-decoration-option>button:disabled{opacity:.8;cursor:default}
+.mc-avatar-decoration-settings,.mc-avatar-decoration-option-grid{overflow:visible!important}
+.message-avatar-button:has(>.avatar[class*="mc-avatar-decoration-"]),.online-user:has(>.avatar[class*="mc-avatar-decoration-"]),.user-card:has(>.avatar[class*="mc-avatar-decoration-"]),#modal .profile-banner:has(>.avatar[class*="mc-avatar-decoration-"]),#modal .profile-settings-head:has(>.avatar[class*="mc-avatar-decoration-"]){overflow:visible!important}
+.message-avatar-button:has(>.avatar[class*="mc-avatar-decoration-"]),.online-user:has(>.avatar[class*="mc-avatar-decoration-"]),.user-card:has(>.avatar[class*="mc-avatar-decoration-"]){position:relative!important;z-index:2!important}
+@media(max-width:520px){.mc-avatar-decoration-option-grid{gap:7px}.mc-avatar-decoration-option{grid-template-columns:42px minmax(0,1fr);gap:7px;padding:8px}.mc-avatar-decoration-option-preview{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.avatar[class*="mc-avatar-decoration-"]::before,.avatar[class*="mc-avatar-decoration-"]::after{animation:none!important;filter:none!important}}
