@@ -1,22 +1,27 @@
-/* Anime-inspired avatar decorations. Square frame stays outside the circular photo. */
+/* Anime avatar effects share Shadow Monarch's layered square-frame animation.
+   The frame is outside the circular image; only the photo wrapper clips. */
 .avatar.mc-avatar-decoration-infinity,.avatar.mc-avatar-decoration-cursed-king,.avatar.mc-avatar-decoration-nine-tails{
  position:relative!important;display:grid!important;place-items:center!important;isolation:isolate!important;
  box-sizing:border-box!important;padding:0!important;border:0!important;border-radius:50%!important;
  overflow:visible!important;background:transparent!important;
 }
-.avatar.mc-avatar-decoration-infinity{--mc-frame-line:rgba(126,220,255,.98);--mc-frame-glow:rgba(35,157,255,.88);--mc-frame-soft:rgba(75,196,255,.55);--mc-frame-deep:rgba(7,48,117,.5)}
-.avatar.mc-avatar-decoration-cursed-king{--mc-frame-line:rgba(255,128,145,.98);--mc-frame-glow:rgba(255,42,76,.9);--mc-frame-soft:rgba(255,91,89,.58);--mc-frame-deep:rgba(99,5,25,.56)}
-.avatar.mc-avatar-decoration-nine-tails{--mc-frame-line:rgba(255,220,135,.98);--mc-frame-glow:rgba(255,151,35,.92);--mc-frame-soft:rgba(255,192,67,.62);--mc-frame-deep:rgba(116,48,4,.54)}
+.avatar.mc-avatar-decoration-infinity{--frame-border:rgba(174,232,255,.98);--frame-a:rgba(100,202,255,.82);--frame-b:rgba(22,116,255,.78);--frame-c:rgba(85,174,255,.46);--frame-d:rgba(34,106,255,.48);--frame-base:rgba(7,37,80,.32);--frame-mid:rgba(24,92,166,.36);--frame-glow:rgba(74,168,255,.95);--frame-glow2:rgba(37,125,255,.88);--particle:rgba(223,246,255,1);--particle2:rgba(130,207,255,1)}
+.avatar.mc-avatar-decoration-cursed-king{--frame-border:rgba(255,177,184,.98);--frame-a:rgba(255,105,122,.82);--frame-b:rgba(202,12,49,.78);--frame-c:rgba(255,84,94,.46);--frame-d:rgba(181,12,49,.48);--frame-base:rgba(69,5,20,.32);--frame-mid:rgba(132,12,38,.36);--frame-glow:rgba(255,89,112,.95);--frame-glow2:rgba(213,20,60,.88);--particle:rgba(255,232,235,1);--particle2:rgba(255,128,150,1)}
+.avatar.mc-avatar-decoration-nine-tails{--frame-border:rgba(255,226,164,.98);--frame-a:rgba(255,202,93,.82);--frame-b:rgba(255,126,23,.78);--frame-c:rgba(255,185,67,.46);--frame-d:rgba(255,145,29,.48);--frame-base:rgba(76,32,4,.32);--frame-mid:rgba(155,76,9,.36);--frame-glow:rgba(255,185,67,.95);--frame-glow2:rgba(255,119,24,.88);--particle:rgba(255,247,218,1);--particle2:rgba(255,194,105,1)}
 .avatar.mc-avatar-decoration-infinity::before,.avatar.mc-avatar-decoration-cursed-king::before,.avatar.mc-avatar-decoration-nine-tails::before{
- content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;box-sizing:border-box;border:1px solid var(--mc-frame-line);border-radius:2px;
- background:radial-gradient(ellipse at 0 0,var(--mc-frame-soft),transparent 38%),radial-gradient(ellipse at 100% 100%,var(--mc-frame-glow),transparent 40%),radial-gradient(ellipse at 100% 0,var(--mc-frame-soft),transparent 32%),radial-gradient(ellipse at 0 100%,var(--mc-frame-glow),transparent 34%),linear-gradient(135deg,var(--mc-frame-deep),transparent 48%,var(--mc-frame-deep));
- box-shadow:inset 0 0 10px var(--mc-frame-soft),0 0 7px var(--mc-frame-glow),0 0 18px var(--mc-frame-soft);animation:mcAvatarAnimeFrame 2.8s ease-in-out infinite alternate;
+ content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;box-sizing:border-box;border:1px solid var(--frame-border);border-radius:2px;
+ background:radial-gradient(ellipse at 5% 8%,var(--frame-a),transparent 35%),radial-gradient(ellipse at 95% 92%,var(--frame-b),transparent 38%),radial-gradient(ellipse at 100% 0%,var(--frame-c),transparent 32%),radial-gradient(ellipse at 0% 100%,var(--frame-d),transparent 34%),linear-gradient(135deg,var(--frame-base),var(--frame-mid),var(--frame-base));
+ background-size:180% 180%;
+ box-shadow:inset 0 0 8px var(--frame-glow),inset 0 0 17px var(--frame-glow2),0 0 5px var(--frame-glow),0 0 13px var(--frame-glow2),0 0 22px var(--frame-glow2);
+ animation:mcAnimeFrameFlow 3.2s ease-in-out infinite alternate;
 }
 .avatar.mc-avatar-decoration-infinity::after,.avatar.mc-avatar-decoration-cursed-king::after,.avatar.mc-avatar-decoration-nine-tails::after{
  content:"";position:absolute;inset:-6px;z-index:1;pointer-events:none;
- background:radial-gradient(circle at 8% 12%,var(--mc-frame-line) 0 1.2px,transparent 2.8px),radial-gradient(circle at 92% 14%,var(--mc-frame-glow) 0 1.4px,transparent 3px),radial-gradient(circle at 88% 88%,var(--mc-frame-line) 0 1.1px,transparent 2.8px),radial-gradient(circle at 12% 86%,var(--mc-frame-glow) 0 1.4px,transparent 3px);
- filter:drop-shadow(0 0 3px var(--mc-frame-glow));animation:mcAvatarAnimeParticles 2.2s ease-in-out infinite;
+ background:radial-gradient(circle at 8% 15%,var(--particle) 0 1.2px,transparent 2.6px),radial-gradient(circle at 91% 17%,var(--particle2) 0 1.2px,transparent 2.8px),radial-gradient(circle at 86% 86%,var(--particle) 0 1.1px,transparent 2.6px),radial-gradient(circle at 13% 88%,var(--particle2) 0 1.2px,transparent 2.8px),linear-gradient(115deg,transparent 0 42%,var(--frame-c) 49%,transparent 56%);
+ background-size:100% 100%,100% 100%,100% 100%,100% 100%,220% 220%;
+ filter:drop-shadow(0 0 3px var(--frame-glow));animation:mcAnimeParticles 2.7s ease-in-out infinite;
 }
+/* The photo wrapper is the circular clipping layer; it never clips the outer frame. */
 .avatar[class*="mc-avatar-decoration-"]>.mc-avatar-decoration-photo{
  position:absolute!important;inset:0!important;z-index:2!important;display:grid!important;place-items:center!important;
  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
@@ -27,20 +32,24 @@
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
  border:0!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;object-fit:cover!important;object-position:center!important;
 }
-@keyframes mcAvatarAnimeFrame{from{filter:brightness(.86) saturate(1.05);transform:scale(.985)}to{filter:brightness(1.28) saturate(1.35);transform:scale(1.015)}}
-@keyframes mcAvatarAnimeParticles{0%,100%{opacity:.38;transform:translateY(2px)}50%{opacity:1;transform:translateY(-2px)}}
-.mc-avatar-decoration-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-.mc-avatar-decoration-option{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--border-color,rgba(150,180,210,.2));border-radius:12px;background:rgba(120,150,190,.045)}
-.mc-avatar-decoration-option.selected{border-color:rgba(120,190,255,.7);background:rgba(90,155,220,.09)}
-.mc-avatar-decoration-option-preview{display:grid;place-items:center;width:48px;height:48px;overflow:visible}
-.avatar.mc-avatar-decoration-preview{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+@keyframes mcAnimeFrameFlow{
+ 0%{filter:brightness(.82) saturate(1.05);background-position:0% 30%;box-shadow:inset 0 0 6px var(--frame-glow),inset 0 0 12px var(--frame-glow2),0 0 5px var(--frame-glow),0 0 12px var(--frame-glow2)}
+ 100%{filter:brightness(1.32) saturate(1.3);background-position:100% 70%;box-shadow:inset 0 0 11px var(--frame-border),inset 0 0 19px var(--frame-glow2),0 0 9px var(--frame-border),0 0 22px var(--frame-glow2)}
+}
+@keyframes mcAnimeParticles{0%,100%{opacity:.42;transform:translate3d(0,2px,0)}50%{opacity:1;transform:translate3d(0,-2px,0)}}
+.mc-avatar-decoration-option-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.mc-avatar-decoration-option{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--border-color,rgba(150,180,210,.2));border-radius:12px;background:rgba(120,150,190,.045)}
+.mc-avatar-decoration-option.selected{border-color:rgba(160,130,255,.7);background:rgba(120,90,220,.09)}
+.mc-avatar-decoration-option-preview{display:grid;place-items:center;width:52px;height:52px;overflow:visible}
+.avatar.mc-avatar-decoration-preview{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
 .mc-avatar-decoration-option .mc-avatar-decoration-choice-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy strong{font-size:12px;line-height:1.2}
-.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy span{font-size:10px;line-height:1.25}
-.mc-avatar-decoration-option>button{grid-column:1/-1;width:100%;min-height:32px;padding:6px 8px;font-size:12px}
+.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy strong{font-size:13px;line-height:1.2}
+.mc-avatar-decoration-option .mc-avatar-decoration-choice-copy span{font-size:11px;line-height:1.25}
+.mc-avatar-decoration-option>button{grid-column:auto;min-width:76px;min-height:34px;padding:6px 10px;font-size:12px}
 .mc-avatar-decoration-option>button:disabled{opacity:.8;cursor:default}
 .mc-avatar-decoration-settings,.mc-avatar-decoration-option-grid{overflow:visible!important}
 .message-avatar-button:has(>.avatar[class*="mc-avatar-decoration-"]),.online-user:has(>.avatar[class*="mc-avatar-decoration-"]),.user-card:has(>.avatar[class*="mc-avatar-decoration-"]),#modal .profile-banner:has(>.avatar[class*="mc-avatar-decoration-"]),#modal .profile-settings-head:has(>.avatar[class*="mc-avatar-decoration-"]){overflow:visible!important}
 .message-avatar-button:has(>.avatar[class*="mc-avatar-decoration-"]),.online-user:has(>.avatar[class*="mc-avatar-decoration-"]),.user-card:has(>.avatar[class*="mc-avatar-decoration-"]){position:relative!important;z-index:2!important}
-@media(max-width:520px){.mc-avatar-decoration-option-grid{gap:7px}.mc-avatar-decoration-option{grid-template-columns:42px minmax(0,1fr);gap:7px;padding:8px}.mc-avatar-decoration-option-preview{width:42px;height:42px}}
+@media(max-width:520px){.mc-avatar-decoration-option{grid-template-columns:48px minmax(0,1fr) auto;gap:8px;padding:9px}.mc-avatar-decoration-option-preview{width:46px;height:46px}.avatar.mc-avatar-decoration-preview{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}.mc-avatar-decoration-option>button{min-width:64px;padding:6px 8px}}
+@media(max-width:360px){.mc-avatar-decoration-option{grid-template-columns:44px minmax(0,1fr);gap:7px}.mc-avatar-decoration-option>button{grid-column:1/-1;width:100%}}
 @media(prefers-reduced-motion:reduce){.avatar[class*="mc-avatar-decoration-"]::before,.avatar[class*="mc-avatar-decoration-"]::after{animation:none!important;filter:none!important}}
