@@ -14717,3 +14717,29 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   .mc-avatar-decoration-shadow-monarch::before,
   .mc-avatar-decoration-shadow-monarch::after{animation:none!important}
 }
+
+
+/* Shadow Monarch visibility correction: keep all glow inside the avatar's own
+   layout box so scroll/card containers cannot crop the square frame. */
+.mc-avatar-decoration-shadow-monarch{
+  overflow:visible!important;
+  border-radius:0!important;
+}
+.mc-avatar-decoration-shadow-monarch::before{
+  inset:0!important;
+  border-radius:12%!important;
+}
+.mc-avatar-decoration-shadow-monarch::after{
+  inset:0!important;
+  border-radius:12%!important;
+  animation:mcShadowMonarchFramePulse 2.8s ease-in-out infinite!important;
+}
+.online-user-grid .online-user{
+  overflow:visible!important;
+}
+.mc-avatar-decoration-photo{
+  width:72%!important;
+  height:72%!important;
+  left:14%!important;
+  top:14%!important;
+}
