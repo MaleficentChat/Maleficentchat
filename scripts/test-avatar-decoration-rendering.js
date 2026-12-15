@@ -5,6 +5,7 @@ const server=fs.readFileSync("server.js","utf8");
 const view=fs.readFileSync("public/profile-view.js","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 const css=fs.readFileSync("public/profile-avatar-effects.css","utf8");
+const themeCss=fs.readFileSync("public/mc-theme.css","utf8");
 assert.ok(app.includes('validAvatarDecorations=["shadow-monarch","infinity","cursed-king","nine-tails"]'),"all four decorations must be supported");
 assert.ok(app.includes('class="mc-avatar-placeholder"')&&app.includes('class="mc-avatar-decoration-frame"'),"placeholder and final frame nodes must render");
 assert.ok(app.includes('${image}<span class="mc-avatar-decoration-frame"'),"animated square must be final DOM child");
@@ -17,4 +18,5 @@ assert.ok(css.includes("z-index:2")&&css.includes("clip-path:circle(50% at 50% 5
 assert.ok(css.includes("grid-template-columns:minmax(0,1fr)!important"),"effect list must be one card per row");
 assert.ok(css.includes("@keyframes mcAvatarSquareEnergy")&&css.includes("@keyframes mcAvatarSquareParticles"),"energy animation and particles must exist");
 assert.ok(html.includes("avatar-layer-stack-20261215-1")&&!html.includes("shadow-monarch-avatar.css"),"only canonical avatar stylesheet must load");
+assert.ok(!themeCss.includes("Shadow Monarch avatar decoration: square-only animated energy")&&!themeCss.includes(".avatar.mc-avatar-decoration-shadow-monarch::before"),"legacy Shadow Monarch pseudo-element overrides must be removed");
 console.log("Avatar decoration layer-order and single-column checks passed.");
