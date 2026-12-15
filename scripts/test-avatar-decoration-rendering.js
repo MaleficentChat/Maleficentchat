@@ -10,7 +10,7 @@ assert.ok(app.includes('validAvatarDecorations=["shadow-monarch","infinity","cur
 assert.ok(app.includes('class="mc-avatar-placeholder"')&&app.includes('class="mc-avatar-decoration-frame"'),"placeholder and final frame nodes must render");
 assert.ok(app.includes('${image}<span class="mc-avatar-decoration-frame"'),"animated square must be final DOM child");
 assert.ok(app.includes("const saveAvatarDecoration=async decorationId=>")&&app.includes("saveAvatarDecoration(button.dataset.avatarDecorationEquip)"),"decoration equip controls must save the selected decoration");
-assert.ok(server.includes("avatarDecoration:(u.settings?.avatarDecoration"),"safe user payload must expose equipped decoration");
+assert.ok(server.includes("avatarDecoration:[\"shadow-monarch\",\"infinity\",\"cursed-king\",\"nine-tails\"].includes(u.settings?.avatarDecoration"),"safe user payload must expose equipped decoration");
 assert.ok(server.includes("avatarDecoration:m.avatarDecoration||"),"main-chat message payload must expose equipped decoration");
 assert.ok(view.includes("avatar(user,'avatar big-avatar mc-public-profile-avatar')"),"public profile must use shared avatar renderer");
 assert.ok(css.includes("z-index:3")&&css.includes("mask:radial-gradient(circle at center,transparent 0 48%,#000 51%)"),"top square must mask its centre");
