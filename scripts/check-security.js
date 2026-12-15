@@ -868,7 +868,7 @@ const ipInsightsEnd=server.indexOf("\n});",ipInsightsStart);
 assert.ok(ipInsightsStart>=0&&ipInsightsEnd>ipInsightsStart,"staff IP insights endpoint must exist");
 assert.match(server.slice(ipInsightsStart,ipInsightsEnd),/!canAccessStaffTarget\(actor,target\)/,
   "staff IP insights must fail closed for unknown or equal/higher-ranked targets");
-const profileEmailIndex=server.indexOf("email:(hasRank(u,'MOD')&&canAccessStaffTarget(u,v))");
+const profileEmailIndex=server.indexOf("email:(featureGrantAllowed(u,'view_emails')&&canAccessStaffTarget(u,v))");
 assert.ok(profileEmailIndex>=0,"profile email disclosure must use centralized strict staff-target access");
 console.log("Sensitive staff IP-insights and profile-email rank guard regression checks passed.");
 
