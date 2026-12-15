@@ -17,7 +17,7 @@ for (const origin of [
 ]) {
   assert.ok(corsConfig.includes(JSON.stringify(origin)), "production CORS allowlist must include " + origin);
 }
-assert.ok(!corsConfig.toLowerCase().includes(".onrender.com"), "deprecated Render origins must not remain in the production CORS allowlist");
+assert.ok(!corsConfig.includes("https://maleficentchat-74cd.onrender.com") && corsConfig.includes("endsWith(\".onrender.com\")"), "deprecated Render origins must be filtered from the production CORS allowlist");
 assert.ok(server.includes("const ALLOWED_ORIGINS = new Set"), "CORS must use an explicit allowlist");
 assert.ok(server.includes("!ALLOWED_ORIGINS.has(origin)") && server.includes("!safeMethods.includes(req.method)"), "untrusted origins must be blocked for state-changing requests");
 
