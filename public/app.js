@@ -2768,23 +2768,21 @@ function avatar(u, cls = "avatar") {
   const src = String(u?.avatar || "").trim();
   const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
   const savedBorderId=(u?.isBotBot||u?.anonymous)?"default":String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
-  // Legacy ring IDs are deliberately ignored; only actual profile borders remain.
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
   const decorationId=(u?.isBotBot||u?.anonymous)?"":String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
   const validAvatarDecorations=["shadow-monarch","infinity","cursed-king","nine-tails"];
   const hasDecoration=validAvatarDecorations.includes(decorationId);
   const image=src
-    ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.parentElement.textContent='${initial}'">`
-    : initial;
+    ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.previousElementSibling.textContent='${initial}'">`
+    : "";
   if(hasDecoration){
-    // Match Shadow Monarch's exact DOM structure: the image is a direct child
-    // above the outer animated square frame, not nested in another wrapper.
-    return `<div class="${cls}${borderClass} mc-avatar-decoration-${decorationId} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="${decorationId}">${image}</div>`;
+    // Explicit paint order: placeholder, circular photo, then transparent-centre
+    // animated square frame as the final DOM layer (topmost, never over the face).
+    return `<div class="${cls}${borderClass} mc-avatar-decoration-${decorationId} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="${decorationId}"><span class="mc-avatar-placeholder">${src?"":initial}</span>${image}<span class="mc-avatar-decoration-frame" aria-hidden="true"></span></div>`;
   }
-  return `<div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">${image}</div>`;
+  return `<div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">${src?image:initial}</div>`;
 }
-
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
   const knownRank=value=>{
