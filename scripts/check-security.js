@@ -12,7 +12,8 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
   "sessions must be stored in PostgreSQL");
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
-assert.ok(server.includes('"https://maleficentchat-74cd.onrender.com"'),"the active Render service origin must be included in the default CORS allowlist");
+assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway service origin must be included in the default CORS allowlist");
+assert.ok(!server.includes('"https://maleficentchat-74cd.onrender.com"'),"the deprecated Render service origin must not be trusted");
 assert.ok(server.includes('"https://malchat.dpdns.org"')&&server.includes('"https://www.malchat.dpdns.org"'),"both verified custom-domain origins must be allowed");
 assert.match(server,/const VAPID_SUBJECT=String\(process\.env\.VAPID_SUBJECT\|\|"mailto:[^"]+"\)/,"web-push contact must remain explicitly configurable");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
