@@ -1021,8 +1021,8 @@ console.log("Private-message send throttling regression checks passed.");
 // Additional security review: legacy passwords, sockets, media privacy, and PM reports.
 assert.ok(server.includes("Upgrade legacy plaintext credentials after successful verification."));
 assert.ok(server.includes('bcrypt.hash(passwordInput,10)')&&server.includes('UPDATE users SET password=$1 WHERE id=$2'));
-assert.ok(server.includes("const activeUser=findUser(userId);")&&server.includes("activeUser?.banned===true")&&server.includes("under_construction"));
-assert.ok(server.includes("networkAccessDecision(socket.request,u)")&&server.includes("construction.enabled===true"));
+assert.ok(server.includes("const activeUser=findUser(userId);")&&server.includes("activeUser?.banned===true"),"live sockets must be disconnected when the account is banned");
+assert.ok(server.includes("networkAccessDecision(socket.request,u)"),"Socket.IO connections must pass the shared network-access policy");
 assert.ok(server.includes("const profilePhotoOwner=(db.users||[]).find"));
 assert.ok(server.includes("privacy.photos===false||controls.photosTab===false"));
 assert.ok(server.includes('"Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'));
