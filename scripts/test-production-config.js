@@ -17,7 +17,7 @@ for (const origin of [
 ]) {
   assert.ok(corsConfig.includes(JSON.stringify(origin)), "production CORS allowlist must include " + origin);
 }
-assert.ok(!/onrender\\.com/i.test(corsConfig), "deprecated Render origins must not remain in the production CORS allowlist");
+assert.ok(!corsConfig.toLowerCase().includes(".onrender.com"), "deprecated Render origins must not remain in the production CORS allowlist");
 assert.ok(server.includes("const ALLOWED_ORIGINS = new Set"), "CORS must use an explicit allowlist");
 assert.ok(server.includes("!ALLOWED_ORIGINS.has(origin)") && server.includes("!safeMethods.includes(req.method)"), "untrusted origins must be blocked for state-changing requests");
 
@@ -35,14 +35,14 @@ assert.ok(avatarCss.includes("@keyframes mcAvatarSquareEnergy") && avatarCss.inc
 assert.ok(avatarCss.includes("prefers-reduced-motion:reduce"), "reduced-motion preferences must be respected");
 assert.ok(!themeCss.includes("Shadow Monarch avatar decoration: square-only animated energy") && !themeCss.includes(".avatar.mc-avatar-decoration-shadow-monarch::before"), "legacy Shadow Monarch pseudo-element overrides must be removed");
 
-const profileAvatarRules = themeCss.match(/[^{}]+\\{[^{}]*\\}/g) || [];
+const profileAvatarRules = themeCss.match(/[^{}]+\{[^{}]*\}/g) || [];
 for (const rule of profileAvatarRules) {
   const brace = rule.indexOf("{");
   const selector = rule.slice(0, brace).trim();
   const declarations = rule.slice(brace + 1, -1);
-  if ((selector.includes(".profile-banner") || selector.includes(".profile-settings-head")) && selector.includes(".big-avatar") && !/\\bimg\\b/i.test(selector)) {
-    assert.ok(!/(?:^|;)\\s*(?:width|height|min-width|min-height|max-width|max-height|overflow|position|inset|float|flex-basis)\\s*:/i.test(declarations), "profile avatar root must not have clipping or forced-size overrides");
+  if ((selector.includes(".profile-banner") || selector.includes(".profile-settings-head")) && selector.includes(".big-avatar") && !/\bimg\b/i.test(selector)) {
+    assert.ok(!/(?:^|;)\s*(?:width|height|min-width|min-height|max-width|max-height|overflow|position|inset|float|flex-basis)\s*:/i.test(declarations), "profile avatar root must not have clipping or forced-size overrides");
   }
 }
-assert.ok(!/#modal[^}]*\\.profile-banner \\.big-avatar[^}]*\\b(width|height|min-width|min-height)\\s*:/i.test(themeCss), "public profile modal must not force conflicting avatar dimensions");
+assert.ok(!/#modal[^}]*\.profile-banner \.big-avatar[^}]*\b(width|height|min-width|min-height)\s*:/i.test(themeCss), "public profile modal must not force conflicting avatar dimensions");
 console.log("Production CORS, central Feature Granting, and canonical avatar-layer checks passed.");
