@@ -1434,19 +1434,21 @@ async function ensureDeveloper(){
 app.use(express.json({limit:"2mb"}));
 app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
-  // Current Render production service and verified custom-domain origins.
-  "https://maleficentchat-74cd.onrender.com",
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  // Keep the previous Railway host temporarily for already-installed clients.
   "https://maleficentchat.up.railway.app"
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
-    .split(",").map(value => value.trim()).filter(Boolean)
+    .split(",").map(value => value.trim()).filter(value => value && !value.toLowerCase().endsWith(".onrender.com"))
 );
-// Always include verified production origins even when ALLOWED_ORIGINS is supplied.
-for (const origin of ["https://maleficentchat-74cd.onrender.com","https://malchat.dpdns.org","https://www.malchat.dpdns.org"]) {
+// Always include the verified Railway and custom-domain origins, even when
+// ALLOWED_ORIGINS is supplied. Deprecated Render origins are never trusted.
+for (const origin of [
+  "https://malchat.dpdns.org",
+  "https://www.malchat.dpdns.org",
+  "https://maleficentchat.up.railway.app"
+]) {
   ALLOWED_ORIGINS.add(origin);
 }
 app.use((req,res,next)=>{
