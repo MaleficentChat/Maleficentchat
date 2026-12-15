@@ -1440,7 +1440,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
-    .split(",").map(value => value.trim()).filter(value => value && !/\\.onrender\\.com$/i.test(value))
+    .split(",").map(value => value.trim()).filter(value => value && !value.toLowerCase().endsWith(".onrender.com"))
 );
 // Always include the verified Railway and custom-domain origins, even when
 // ALLOWED_ORIGINS is supplied. Deprecated Render origins are never trusted.
