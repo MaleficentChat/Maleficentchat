@@ -678,7 +678,6 @@ function safeUser(u){
     profileColor:u.profileColor||"",
     profileMusicTitle:u.profileMusicTitle||"",
     profileMusicUrl:u.profileMusicUrl||"",
-    accountInsects:{enabled:!!u.accountInsects?.enabled,selected:Array.isArray(u.accountInsects?.selected)?u.accountInsects.selected.filter(x=>["moth","butterfly","dragonfly","firefly","bee","cricket","spider","mosquito"].includes(x)):[]},
     badge:u.badge||"",
     equippedCosmetics:Array.isArray(u.equippedCosmetics)?u.equippedCosmetics.map(x=>({id:x.id,name:x.name,category:x.category,icon:x.icon,description:x.description})):[],
     verified:!!u.verified,
