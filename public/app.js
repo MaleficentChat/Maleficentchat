@@ -7593,16 +7593,69 @@ async function deleteClearedRoomEvidence(id){
 
 async function loadStaffFilterManagement(){
   const host=mcGetById("staffFilterManagement");if(!host)return;
-  let words=[];
-  const render=()=>{
-    const q=String(mcGetById("staffFilterSearch")?.value||"").trim().toLowerCase();
-    const shown=words.filter(x=>String(x.word||"").toLowerCase().includes(q));
-    host.innerHTML='<p class="muted"><label>Add entries<textarea id="staffFilterBulkWords" rows="3" placeholder="ordinaryword&#10;r: reportword&#10;u: restrictedname&#10;p: restricted text inside images"></textarea></label><div class="toolbar"><button type="button" class="primary" id="staffAddFilterEntries">＋ Add entries</button><input id="staffFilterSearch" type="search" placeholder="Search entries…" value="'+esc(q)+'"></div><p class="muted">Total: '+words.length+' · Showing: '+shown.length+'</p>'+shown.map(x=>'<div class="card toolbar" style="justify-content:space-between"><div><b>'+esc(/^r\s*:/i.test(x.word)?'Auto System Report Words':(/^u\s*:/i.test(x.word)?'Restricted Usernames & Display Names':(/^p\s*:/i.test(x.word)?'Restricted Media OCR Phrases':'Filter Words')))+'</b><br><code>'+esc(x.word)+'</code></div><button type="button" class="mini danger" data-staff-filter-delete="'+esc(x.id)+'">Delete</button></div>').join("");
-    mcGetById("staffFilterSearch")?.addEventListener("input",()=>render());
-    mcGetById("staffAddFilterEntries")?.addEventListener("click",async()=>{const input=mcGetById("staffFilterBulkWords"),text=String(input?.value||"").trim();if(!text){toast("Enter at least one filter entry.");return;}try{await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text})});toast("Filter entries saved.");await refresh();}catch(e){toast(e.message||"Could not save filter entries.");}});
-    host.querySelectorAll("[data-staff-filter-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this filter entry?"))return;try{await api("/api/filter-words/"+encodeURIComponent(b.dataset.staffFilterDelete),{method:"DELETE"});toast("Filter entry deleted.");await refresh();}catch(e){toast(e.message||"Could not delete filter entry.");}}));
+  const categories=[
+    {id:"word",label:"Filter Words",prefix:"",placeholder:"Enter a word to censor",help:"Matching messages are censored and may trigger the existing automatic mute settings."},
+    {id:"report",label:"Reporting Words",prefix:"R:",placeholder:"Enter a word to report",help:"Matching messages remain visible and create an automatic staff report."},
+    {id:"link",label:"Link Restrictions",prefix:"L:",placeholder:"Enter a domain, URL fragment or link keyword",help:"Only matching URLs are blocked. The sender sees a removal placeholder; staff moderation history retains the original message and URL."},
+    {id:"username",label:"Username Restrictions",prefix:"U:",placeholder:"Enter a restricted username pattern",help:"Prevents matching usernames and display names."},
+    {id:"picture",label:"Picture Restrictions",prefix:"P:",placeholder:"Enter text to detect in uploaded media",help:"OCR checks uploaded images for matching text."},
+    {id:"email",label:"Email Restrictions",prefix:"E:",placeholder:"Enter an email word or pattern",help:"Prevents registration with an email address containing this pattern."}
+  ];
+  let words=[],active="word",search="";
+  const categoryFor=word=>{
+    const value=String(word||"");
+    if(/^r\s*:/i.test(value))return "report";
+    if(/^l\s*:/i.test(value))return "link";
+    if(/^u\s*:/i.test(value))return "username";
+    if(/^p\s*:/i.test(value))return "picture";
+    if(/^e\s*:/i.test(value))return "email";
+    return "word";
   };
-  const refresh=async()=>{try{const d=await api("/api/filter-words");words=Array.isArray(d.words)?d.words:[];render();}catch(e){host.innerHTML='<p class="muted">'+esc(e.message||"Could not load filter management.")+'</p>';}};
+  const render=()=>{
+    const selected=categories.find(item=>item.id===active)||categories[0];
+    const shown=words.filter(item=>categoryFor(item.word)===active&&String(item.word||"").toLowerCase().includes(search.toLowerCase()));
+    const tabs=categories.map(item=>'<button type="button" class="mini '+(item.id===active?'primary':'')+'" data-filter-tab="'+item.id+'" aria-selected="'+(item.id===active?'true':'false')+'">'+esc(item.label)+'</button>').join("");
+    host.innerHTML=
+      '<div class="filter-management-tabs" role="tablist" aria-label="Filter categories" style="display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:4px 2px 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch">'+tabs+'</div>'+
+      '<section class="filter-management-panel" role="tabpanel" style="min-width:0">'+
+        '<h3 style="margin:8px 0 4px">'+esc(selected.label)+'</h3>'+
+        '<p class="muted" style="margin:0 0 12px">'+esc(selected.help)+'</p>'+
+        '<div class="toolbar" style="align-items:center;gap:8px;flex-wrap:nowrap">'+
+          (selected.prefix?'<span class="filter-prefix" aria-hidden="true" style="padding:10px 12px;border-radius:10px;background:var(--panel-2,rgba(127,127,127,.15));font-weight:700">'+esc(selected.prefix)+'</span>':'')+
+          '<input id="staffFilterEntryInput" maxlength="180" placeholder="'+esc(selected.placeholder)+'" aria-label="'+esc(selected.placeholder)+'" style="min-width:0;flex:1">'+
+          '<button type="button" class="mini primary" id="staffAddFilterEntry">＋ Add</button>'+
+        '</div>'+
+        '<div class="toolbar" style="justify-content:space-between;margin-top:12px"><span class="muted">Entries: '+shown.length+'</span><input id="staffFilterSearch" type="search" placeholder="Search this tab…" value="'+esc(search)+'" style="max-width:220px"></div>'+
+        '<div class="filter-management-entry-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+
+          (shown.map(item=>'<span class="filter-management-chip" style="display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;background:var(--panel-2,rgba(127,127,127,.14));border:1px solid var(--border,rgba(127,127,127,.25))"><code>'+esc(item.word.replace(/^\s*[r l u p e]\s*:\s*/i,""))+'</code><button type="button" class="mini danger" aria-label="Remove '+esc(item.word)+'" title="Remove entry" data-staff-filter-delete="'+esc(item.id)+'" style="padding:2px 7px;min-width:26px">×</button></span>').join("")||'<p class="muted">No entries in this category yet.</p>')+
+        '</div></section>';
+    host.querySelectorAll("[data-filter-tab]").forEach(button=>button.addEventListener("click",()=>{
+      active=button.dataset.filterTab;search="";render();
+    }));
+    mcGetById("staffFilterSearch")?.addEventListener("input",event=>{search=event.target.value;const position=event.target.selectionStart;render();const next=mcGetById("staffFilterSearch");next?.focus();next?.setSelectionRange(position,position);});
+    mcGetById("staffAddFilterEntry")?.addEventListener("click",async()=>{
+      const input=mcGetById("staffFilterEntryInput");
+      let value=String(input?.value||"").trim();
+      if(selected.prefix)value=value.replace(new RegExp("^"+selected.prefix.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*","i"),"").trim();
+      else value=value.replace(/^(?:r|l|u|p|e)\s*:\s*/i,"").trim();
+      if(!value){toast("Enter a filter entry first.");input?.focus();return;}
+      try{
+        await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:selected.prefix+value})});
+        toast(selected.label+" entry added.");search="";await refresh();
+      }catch(error){toast(error.message||"Could not add this filter entry.");}
+    });
+    host.querySelectorAll("[data-staff-filter-delete]").forEach(button=>button.addEventListener("click",async()=>{
+      if(!confirm("Remove this filter entry?"))return;
+      try{
+        await api("/api/filter-words/"+encodeURIComponent(button.dataset.staffFilterDelete),{method:"DELETE"});
+        toast("Filter entry removed.");await refresh();
+      }catch(error){toast(error.message||"Could not remove this entry.");}
+    }));
+  };
+  const refresh=async()=>{
+    try{const data=await api("/api/filter-words");words=Array.isArray(data.words)?data.words:[];render();}
+    catch(error){host.innerHTML='<p class="muted">'+esc(error.message||"Could not load filter management.")+'</p>';}
+  };
   await refresh();
 }
 let mcStaffSpaceLoadPromise = null;
