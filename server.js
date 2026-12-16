@@ -1216,9 +1216,10 @@ async function restrictedNameMatch(value){
   }
   return null;
 }
-function reportOnlyFilteredWord(text){
+async function reportOnlyFilteredWord(text){
   const low=cleanText(text).toLowerCase();
-  for(const raw of db.bannedWords||[]){
+  const entries=await storedFilterEntries();
+  for(const raw of entries){
     const entry=String(raw||"").trim();
     if(/^r\s*:\s*/i.test(entry)){
       const word=entry.replace(/^r\s*:\s*/i,"").trim();
@@ -1227,10 +1228,11 @@ function reportOnlyFilteredWord(text){
   }
   return null;
 }
-function filteredWord(text){
+async function filteredWord(text){
   const t=cleanText(text);
   const low=t.toLowerCase();
-  for(const raw of db.bannedWords||[]){
+  const entries=await storedFilterEntries();
+  for(const raw of entries){
     const entry=String(raw||"").trim();
     if(!entry||/^(?:r|u|p|l|e)\s*:\s*/i.test(entry)) continue;
     if(low.includes(entry.toLowerCase())) return entry;
@@ -1291,8 +1293,8 @@ async function applyRestrictedLinkRule(user,messageText,source){
   return match;
 }
 
-function filtered(text){
-  return !!filteredWord(text);
+async function filtered(text){
+  return !!(await filteredWord(text));
 }
 
 let restrictedMediaOcrWorkerPromise=null;
@@ -3829,7 +3831,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !featureGrantAllowed(u,"bypass_room_lock"))return res.status(403).json({error:"Your rank has not been granted access to locked rooms."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
-  const reportOnlyMatch=reportOnlyFilteredWord(text);
+  const reportOnlyMatch=await reportOnlyFilteredWord(text);
   if(reportOnlyMatch){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
@@ -3846,7 +3848,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       save();
     }catch(e){console.error("Report-only filter persistence failed:",e?.message||e);}
   }
-  const matchedFilter=filteredWord(text);
+  const matchedFilter=await filteredWord(text);
   const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
   let autoMuted=false;
   if(matchedFilter && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
