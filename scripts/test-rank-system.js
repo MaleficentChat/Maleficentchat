@@ -41,11 +41,13 @@ assert.match(ensure,/delete db\.settings\.user_feature_blocks/,"legacy account-s
 assert.match(ensure,/delete db\.settings\.command_ranks/,"legacy command rank settings must be discarded");
 assert.match(ensure,/delete db\.settings\.command_management\[key\]\.ranks/,"command-name settings must not retain rank permissions");
 assert.doesNotMatch(ensure,/FEATURE_GRANT_DEFAULTS|REQUESTED_FEATURE_GRANTS|feature_grants\[k\]=/,"feature migration must not seed default rank grants");
-const policyUpgradeStart=ensure.indexOf("if(Number(db.settings.feature_grant_policy_version");
-const policyUpgradeEnd=ensure.indexOf("\n  }",policyUpgradeStart);
+const policyUpgradeStart=ensure.indexOf("const featureGrantPolicyUpgrade=Number(db.settings.feature_grant_policy_version");
+const policyUpgradeEnd=ensure.indexOf("\n  if(!db.settings.feature_grants",policyUpgradeStart);
 assert.ok(policyUpgradeStart>=0&&policyUpgradeEnd>policyUpgradeStart,"policy-version upgrade block must exist");
 assert.doesNotMatch(ensure.slice(policyUpgradeStart,policyUpgradeEnd),/feature_grants\s*=\s*\{\}/,"policy upgrades must preserve manually configured rank assignments");
 assert.match(ensure,/feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION/,"policy version must advance without resetting manual grants");
+assert.match(ensure,/if\(featureGrantPolicyUpgrade\)save\(\)/,"normalized rank grants must be saved after the policy migration completes");
+assert.match(ensure,/FEATURE_GRANT_RANKS\.slice\(minimumIndex\)/,"legacy rank lists must normalize to a single minimum-rank threshold");
 const accessStart=server.indexOf("function featureGrantAllowed(u,key){");
 const accessEnd=server.indexOf("\napp.get('/api/owner/feature-grants'",accessStart);
 assert.ok(accessStart>=0&&accessEnd>accessStart,"single central feature access helper must exist");
