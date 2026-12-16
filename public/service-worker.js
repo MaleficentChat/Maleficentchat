@@ -1,4 +1,4 @@
-const CACHE="maleficent-chat-v43-theme-css-network-first-20261213";
+const CACHE="maleficent-chat-v44-avatar-effects-removed-20261216";
 const ASSETS=["/","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme.css?v=theme-lock-clean-20261213-6","/mc-theme-system.css?v=full-palette-bridge-20261213-6"];
 
 self.addEventListener("install",event=>{
