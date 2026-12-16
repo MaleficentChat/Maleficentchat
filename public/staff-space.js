@@ -12,7 +12,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
     const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
-    const staffFeatureKeys=['view_staff_dashboard','manage_reports','view_user_history','manage_filter_words','view_system_center','audit_log_access','manage_site_refresh','view_cleared_room_messages','manage_owner_space','inspect_ip_details','staff_application_review','system_notifications','manage_bans','manage_kicks','manage_mutes','moderation_actions','grant_premium'];
+    const staffFeatureKeys=['view_staff_dashboard','manage_reports','view_user_history','manage_filter_words','view_system_center','audit_log_access','manage_site_refresh','view_cleared_room_messages','manage_owner_space','manage_feature_granting','inspect_ip_details','staff_application_review','system_notifications','manage_bans','manage_kicks','manage_mutes','moderation_actions','grant_premium'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
     if(!hasAnyStaffTool){
       if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open Staff Space; tools appear here when access is granted.</p></section>';
@@ -73,6 +73,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
           <div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div>
         </section>
       </details>` : ''}
+      ${hasFeatureGrant('manage_feature_granting') ? `<details class="staff-compact-dropdown feature-granting-dashboard-entry" id="staffFeatureGrantingDropdown"><summary>⚙️ Feature Granting</summary><section class="card"><p class="muted">Set one minimum rank for each feature. That rank and every higher rank receive access.</p><button class="primary" type="button" id="openStaffFeatureGranting">Open Feature Granting</button></section></details>` : ''}
       ${canViewActiveModeration ? `<details class="staff-compact-dropdown active-moderation-actions-dropdown" id="activeModerationActionsDropdown">
         <summary>🛡️ Active Moderation <span class="muted" id="activeModerationCount">${(data.activeActions||[]).length} active</span></summary>
         <section class="card active-moderation-actions-card">
@@ -89,6 +90,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
 
     // Keep every staff-space dropdown collapsed until the user opens it.
     mcGetById('staff')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
+    mcGetById('openStaffFeatureGranting')?.addEventListener('click',()=>window.ownerFeatureGrantsSpace?.());
 
     // Developer-only storage monitor; the server enforces access independently.
     const databaseUsageCard=mcGetById("developerDatabaseUsageCard");
