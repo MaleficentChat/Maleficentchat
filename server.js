@@ -1487,18 +1487,16 @@ app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  "https://maleficentchat.up.railway.app"
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
     .split(",").map(value => value.trim()).filter(value => value && !value.toLowerCase().endsWith(".onrender.com"))
 );
-// Always include the verified Railway and custom-domain origins, even when
-// ALLOWED_ORIGINS is supplied. Deprecated Render origins are never trusted.
+// Always include the verified custom-domain origins, even when
+// ALLOWED_ORIGINS is supplied. Render service subdomains are not CORS origins.
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  "https://maleficentchat.up.railway.app"
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
@@ -1523,7 +1521,7 @@ app.use((req,res,next)=>{
 });
 
 
-// Railway/other reverse proxies must be trusted so secure session
+// Render/other reverse proxies must be trusted so secure session
 // cookies work correctly over HTTPS.
 app.set("trust proxy", true);
 app.disable("x-powered-by");
