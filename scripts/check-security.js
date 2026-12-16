@@ -33,6 +33,9 @@ assert.match(server,/async function filteredWord\(text\)[\s\S]*?const entries=aw
   "message filters must read durable PostgreSQL entries after restarts");
 assert.match(server,/const reportOnlyMatch=await reportOnlyFilteredWord\(text\)/,
   "room messages must await report-only filter matching");
+const roomPhotoStart=server.indexOf('app.put("/api/rooms/:id/picture"');
+const roomPhotoEnd=server.indexOf("\\napp.",roomPhotoStart);
+assert.ok(roomPhotoStart>=0&&roomPhotoEnd>roomPhotoStart&&server.slice(roomPhotoStart,roomPhotoEnd).includes("checkRestrictedMediaUpload"),"room photo uploads must enforce restricted-media filters");
 assert.match(server, /INSERT INTO admin_logs\(action_type,performed_by,target_user_id,details,created_at\)/,
   "staff audit events must be written to the durable PostgreSQL audit table");
 assert.match(server, /await log\(actor,'STAFF_APPLICATION_REJECT'/,
