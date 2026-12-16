@@ -1234,11 +1234,63 @@ function filteredWord(text){
   const low=t.toLowerCase();
   for(const raw of db.bannedWords||[]){
     const entry=String(raw||"").trim();
-    if(!entry||/^(?:r|u|p)\s*:\s*/i.test(entry)) continue;
+    if(!entry||/^(?:r|u|p|l|e)\s*:\s*/i.test(entry)) continue;
     if(low.includes(entry.toLowerCase())) return entry;
   }
   if(db.settings.linkFilter && /https?:\/\/|www\./i.test(t)) return "link";
   return null;
+}
+
+async function storedFilterEntries(){
+  try{
+    const {rows}=await pool.query("SELECT word FROM filter_words");
+    return [...new Set([...(db.bannedWords||[]),...rows.map(row=>row.word)].map(value=>String(value||"").trim()).filter(Boolean))];
+  }catch(error){
+    console.error("Could not read stored filter entries:",error?.message||error);
+    return (db.bannedWords||[]).map(value=>String(value||"").trim()).filter(Boolean);
+  }
+}
+async function restrictedLinkMatch(messageText){
+  const urls=String(messageText||"").match(/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi)||[];
+  const cleanUrls=urls.map(value=>value.replace(/[),.!?;:]+$/g,"")).filter(Boolean);
+  if(!cleanUrls.length)return null;
+  const entries=await storedFilterEntries();
+  const rules=entries.filter(raw=>/^l\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^l\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
+  for(const url of cleanUrls){
+    const normalized=url.toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"");
+    const matched=rules.find(rule=>normalized.includes(rule.replace(/^https?:\/\//,"").replace(/^www\./,"")));
+    if(matched)return {url,rule:matched};
+  }
+  return null;
+}
+async function restrictedEmailMatch(email){
+  const normalized=String(email||"").trim().toLowerCase();
+  if(!normalized)return null;
+  const entries=await storedFilterEntries();
+  const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
+  return rules.find(rule=>normalized.includes(rule))||null;
+}
+async function applyRestrictedLinkRule(user,messageText,source){
+  const match=await restrictedLinkMatch(messageText);
+  if(!match)return null;
+  const affected=(db.settings.filter_affected_ranks||[]).map(value=>rankSystem.normalize(value));
+  const shouldMute=affected.includes(rankSystem.normalize(user.rank));
+  const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
+  const reason="Restricted link rule L:"+match.rule+" matched URL "+match.url+" | Original message: "+String(messageText||"").slice(0,1200);
+  db.moderationHistory ||= [];
+  db.moderationHistory.push({
+    id:id(),time:Date.now(),target:user.id,actor:"SYSTEM",
+    action:shouldMute?"AUTO_MUTE":"FILTERED_LINK_BLOCK",
+    reason,minutes:shouldMute?minutes:0,source:"link_filter_"+String(source||"message"),
+    originalMessage:String(messageText||"").slice(0,1200),matchedUrl:match.url,matchedRule:match.rule
+  });
+  if(shouldMute){
+    user.mutedUntil=Date.now()+minutes*60000;
+    user.muteReason="Automatic restricted-link protection";
+    notify(user.id,"moderation","Auto-mute","Your message contained a restricted link. You were muted for "+minutes+" minute"+(minutes===1?"":"s")+".");
+  }
+  save();
+  return match;
 }
 
 function filtered(text){
@@ -1810,6 +1862,8 @@ app.post(
     }catch(e){console.error("[BANNED_ACCOUNT_LINK] Registration check failed:",e?.message||e);return res.status(503).json({error:"Account-link security check is temporarily unavailable. Please try again."});}
 
     const normalizedEmail=String(email||"").trim().toLowerCase();
+    const restrictedEmail=await restrictedEmailMatch(normalizedEmail);
+    if(restrictedEmail)return res.status(400).json({error:"This email address is not allowed. Please use another email."});
     const normalizedDob=String(dateOfBirth||"").trim();
     const normalizedGender=String(gender||"").trim();
 
@@ -3301,6 +3355,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(!allowedType){await discardUploadedMedia(req.file);return res.status(400).json({error:"Only image and audio files are allowed in chat."});}
   }
   let text=cleanText(req.body.text);
+  let filteredLinkMatch=null;
+  if(text){
+    filteredLinkMatch=await applyRestrictedLinkRule(u,text,"main_chat");
+    if(filteredLinkMatch)text="This message has been removed.";
+  }
   if(!text&&!req.file)return res.status(400).json({error:"Message is empty."});
   // Network-level burst guard: protect the message endpoint without treating shared IPs as proof of ban evasion.
   if(!req.file){
@@ -3809,7 +3868,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     usernameColor:anonymousMode?"":(u.settings?.usernameColor||""),profileColor:anonymousMode?"":(u.profileColor||u.settings?.profileColor||""),usernameColorGradient:anonymousMode?"":(u.settings?.usernameColorGradient||""),usernameColorEffect:anonymousMode?"none":(u.settings?.usernameColorEffect||"none"),usernameDecorationEffect:anonymousMode?"":(u.settings?.usernameDecorationEffect||""),usernameColorIntensity:anonymousMode?65:Number(u.settings?.usernameColorIntensity||65),chatFont:anonymousMode?"":(u.settings?.chatFont||""),text,
     effectId:requestedEffectId||undefined,
     attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:null,
-    replyTo:req.body.replyTo||null,forwardedFrom:req.body.forwardedFrom||null,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+    replyTo:req.body.replyTo||null,forwardedFrom:req.body.forwardedFrom||null,filteredLink:!!filteredLinkMatch,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
 
   // The database insert is the delivery guarantee. Update the in-memory index and
   // broadcast immediately, then acknowledge the sender before optional work.
@@ -4583,7 +4642,9 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked."});
     const rateWait=privateMessageSendRateWait(u.id);
     if(rateWait>0){res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
-    const m={id:id(),from:u.id,to:v.id,text:message.slice(0,4000),attachment:null,replyTo:null,time:Date.now(),read:false,delivered:true};
+    const linkMatch=await applyRestrictedLinkRule(u,message,"private_message");
+    const safeMessage=linkMatch?"This message has been removed.":message.slice(0,4000);
+    const m={id:id(),from:u.id,to:v.id,text:safeMessage,attachment:null,filteredLink:!!linkMatch,replyTo:null,time:Date.now(),read:false,delivered:true};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())",[m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
     db.privateMessages.push(m);
     notify(v.id,"private-message",`💌 @${u.username}`,`${u.displayName||u.username||"Someone"} has sent you a private message`,`/?dm=${encodeURIComponent(u.id)}`);
@@ -4604,7 +4665,12 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
     if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"")==="1";
-    const text=cleanText(req.body?.text||"").trim().slice(0,1200);
+    let text=cleanText(req.body?.text||"").trim().slice(0,1200);
+    let auroraPmLinkMatch=null;
+    if(!isGreeting&&text){
+      auroraPmLinkMatch=await applyRestrictedLinkRule(u,text,"private_message");
+      if(auroraPmLinkMatch)text="This message has been removed.";
+    }
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     let requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
     if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
@@ -4615,7 +4681,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     }
     let userMessage=null;
     if(!isGreeting){
-      userMessage={id:id(),from:String(u.id),to:"system-bot",text,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
+      userMessage={id:id(),from:String(u.id),to:"system-bot",text,filteredLink:!!auroraPmLinkMatch,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
@@ -4699,7 +4765,9 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
   let stickerAttachment=null;
   if(stickerMedia){const rawUrl=String(stickerMedia.url||"");const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const mediaType=String(stickerMedia.type||"");if((!localSticker&&(!parsed||parsed.protocol!=="https:"||!["media.giphy.com","fonts.gstatic.com"].includes(parsed.hostname)))||!["image/gif","image/png","image/webp"].includes(mediaType))return res.status(400).json({error:"Invalid sticker media."});stickerAttachment={url:localSticker?rawUrl:parsed.href,type:mediaType,name:String(stickerMedia.name||"Sticker").slice(0,80)};}
-  const m={id:id(),from:u.id,to:v.id,text:cleanText(req.body.text),attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
+  const originalDmText=cleanText(req.body.text);
+  const dmLinkMatch=originalDmText?await applyRestrictedLinkRule(u,originalDmText,"private_message"):null;
+  const m={id:id(),from:u.id,to:v.id,text:dmLinkMatch?"This message has been removed.":originalDmText,filteredLink:!!dmLinkMatch,attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
   if(!m.text&&!m.attachment&&!m.stickerEmoji)return res.status(400).json({error:"Empty message"});
   await pool.query(`INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())`,
     [m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
