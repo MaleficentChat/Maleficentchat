@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
-const app=read("public/app.js"),server=read("server.js"),db=read("db.js"),html=read("public/index.html"),css=read("public/style.css"),picker=read("public/sticker-picker.css");
+const app=read("public/app.js"),server=read("server.js"),db=read("db.js"),html=read("public/index.html"),css=read("public/mc-theme.css"),picker=read("public/sticker-picker.css");
 assert.doesNotMatch(app,/openParallelSplits|startParallelEmbed|parallelEmbed|createParallelSplit|joinParallelSplit|stickerReactionData|stickerReactions|handleStickerReactionTap|showStickerReactionList|mc-sticker-reaction|\/api\/messages\/[^\s]*sticker-reaction/);
 assert.doesNotMatch(app,/isLegacyDimensionRoom|parallelSplit|openParallelSplits/,"No Alternate Dimensions client code remains");
 assert.doesNotMatch(server,/ensureParallelSplitColumns|\/api\/splits|\/splits\/(create|join)|sticker-reaction|parallelSplit/);
