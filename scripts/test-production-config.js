@@ -3,7 +3,6 @@ const fs = require("node:fs");
 const server = fs.readFileSync("server.js", "utf8");
 const client = fs.readFileSync("public/app.js", "utf8");
 const html = fs.readFileSync("public/index.html", "utf8");
-const avatarCss = fs.readFileSync("public/profile-avatar-effects.css", "utf8");
 const themeCss = fs.readFileSync("public/mc-theme.css", "utf8");
 
 const corsStart = server.indexOf("const DEFAULT_ALLOWED_ORIGINS");
@@ -26,13 +25,10 @@ assert.ok(client.includes('const canManageFeatureGrants = canFeature("manage_fea
 assert.ok(!client.includes("accountRanksAreDeveloper") && !client.includes("isFeatureGrantManager"), "no special account/rank bypass may remain for Feature Granting");
 assert.ok(client.includes('if (!canFeature("manage_feature_granting"))'), "Feature Granting click must use the same central grant");
 
-assert.ok(html.includes("/profile-avatar-effects.css?v=avatar-layer-stack-20261215-1"), "the canonical avatar decoration stylesheet must load");
-assert.ok(!html.includes("shadow-monarch-avatar.css"), "the obsolete Shadow Monarch stylesheet must not load");
-assert.ok(avatarCss.includes(".mc-avatar-placeholder") && avatarCss.includes("z-index:2") && avatarCss.includes("z-index:3"), "avatar order must be placeholder, circular photo, then outer animated frame");
-assert.ok(avatarCss.includes("inset:-8px") && avatarCss.includes("pointer-events:none!important"), "animated square must sit outside the photo without intercepting clicks");
-assert.ok(avatarCss.includes("grid-template-columns:minmax(0,1fr)!important"), "effect list must be one card per row");
-assert.ok(avatarCss.includes("@keyframes mcAvatarSquareEnergy") && avatarCss.includes("@keyframes mcAvatarSquareParticles"), "energy animation and particles must exist");
-assert.ok(avatarCss.includes("prefers-reduced-motion:reduce"), "reduced-motion preferences must be respected");
+assert.ok(!html.includes("/profile-avatar-effects.css") && !html.includes("profile-effects-containment.css") && !html.includes("profile-frame-accent-final.css"), "removed avatar-effect stylesheets must not load");
+assert.ok(!client.includes("mc-avatar-decoration") && !client.includes("avatarDecoration"), "avatar decoration feature must be removed from the client");
+assert.ok(!server.includes("avatarDecoration:"), "avatar decoration must not be included in server payloads");
+assert.ok(client.includes("mc-profile-border-"), "separate profile-border functionality must remain available");
 assert.ok(!themeCss.includes("Shadow Monarch avatar decoration: square-only animated energy") && !themeCss.includes(".avatar.mc-avatar-decoration-shadow-monarch::before"), "legacy Shadow Monarch pseudo-element overrides must be removed");
 
 const profileAvatarRules = themeCss.match(/[^{}]+\{[^{}]*\}/g) || [];
@@ -45,4 +41,4 @@ for (const rule of profileAvatarRules) {
   }
 }
 assert.ok(!/#modal[^}]*\.profile-banner \.big-avatar[^}]*\b(width|height|min-width|min-height)\s*:/i.test(themeCss), "public profile modal must not force conflicting avatar dimensions");
-console.log("Production CORS, central Feature Granting, and canonical avatar-layer checks passed.");
+console.log("Production CORS, central Feature Granting, profile-border, and avatar-decoration removal checks passed.");
