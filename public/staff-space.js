@@ -128,11 +128,12 @@ window.loadStaffSpace = async function loadStaffSpace() {
     }
     const statsGrid=staffRoot?.querySelector(".grid2");
     const statsCard=statsGrid?.children[0], filterCard=statsGrid?.children[1];
+    // The legacy one-list Filtered Words card is replaced by the tabbed manager below.
+    filterCard?.remove();
     const orderedStaffSections=[
       [statsCard,"staff-order-1"],
       [staffRoot?.querySelector("#systemNotificationsDropdown"),"staff-order-2"],
       [staffRoot?.querySelector(".ip-inspection-card")?.closest("details"),"staff-order-3"],
-      [filterCard,"staff-order-4"],
       [staffRoot?.querySelector("#staffFilterManagementDropdown"),"staff-order-6"],
       [staffRoot?.querySelector(".cleared-room-evidence-card")?.closest("details"),"staff-order-7"],
       [staffRoot?.querySelector("#staffApplicationsDropdown"),"staff-order-9"],
