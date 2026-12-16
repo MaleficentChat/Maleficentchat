@@ -837,9 +837,6 @@ if(!window.__quickUserOutsideDismissBound){
 
 
 
-// Backward-compatible profile decoration hook for older profile markup.
-if(typeof window.setAccountButterflies!=="function")window.setAccountButterflies=function(){};
-if(typeof window.SetAccountButterflies!=="function")window.SetAccountButterflies=window.setAccountButterflies;
 
 function applyFeatureVisibility(){
   const root=arguments[0]||document;
@@ -2669,8 +2666,6 @@ function closeModal() {
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
   if(!overlay)return;
-  // Stop account insect timers before the profile DOM is detached; reopening creates a fresh animation layer.
-  body?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
   stopModalMedia(body);
   if(modalHistory.length&&body){
     const previousNodes=modalHistory.pop();
