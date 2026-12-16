@@ -560,7 +560,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=13;
+const FEATURE_GRANT_POLICY_VERSION=14;
 const COMMAND_KEYS=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -590,7 +590,11 @@ function ensureFeatureGrants(){
   delete db.settings.feature_grants.gift_share;
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)){delete db.settings.feature_grants[key];continue;}
-    if(Array.isArray(values))db.settings.feature_grants[key]=canonicalRankGrantList(values);
+    if(Array.isArray(values)){
+      const configured=canonicalRankGrantList(values);
+      const minimumIndex=FEATURE_GRANT_RANKS.findIndex(rank=>configured.includes(rank));
+      db.settings.feature_grants[key]=minimumIndex>=0?FEATURE_GRANT_RANKS.slice(minimumIndex):[];
+    }
   }
   // Command labels are customizable; command access is controlled only by central rank grants.
   delete db.settings.command_ranks;
