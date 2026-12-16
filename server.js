@@ -1490,7 +1490,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
-    .split(",").map(value => value.trim()).filter(value => value && !value.toLowerCase().endsWith(".onrender.com"))
+    .split(",").map(value => value.trim()).filter(value => value && ![".onrender.com",".up.railway.app"].some(suffix => value.toLowerCase().endsWith(suffix)))
 );
 // Always include the verified custom-domain origins, even when
 // ALLOWED_ORIGINS is supplied. Render service subdomains are not CORS origins.
