@@ -7025,6 +7025,7 @@ app.get(
 
 
 app.patch("/api/owner/settings",auth,featureAllowed("manage_settings"),async(req,res)=>{
+  if(req.body.featureGrants!==undefined)return res.status(400).json({error:"Use the dedicated minimum-rank Feature Granting settings."});
   if(req.body.commandManagement!==undefined){
     const incoming=req.body.commandManagement,commands={...(db.settings.command_management||{})};
     if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Invalid command settings."});
@@ -7082,17 +7083,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
   }
-  if(b.featureGrants&&!canManageFeatureGranting(current(req)))return res.status(403).json({error:'Feature-grant management has not been granted to your rank.'});
-  if(b.featureGrants) {
-    ensureFeatureGrants();
-    const stagedFeatureGrants={...db.settings.feature_grants};
-    for(const [k,v] of Object.entries(b.featureGrants)){
-      if(Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,k)&&Array.isArray(v))stagedFeatureGrants[k]=[...new Set(v.map(x=>String(x).toUpperCase()).filter(x=>FEATURE_GRANT_RANKS.includes(x)))];
-    }
-    await pool.query(`INSERT INTO settings(key,value) VALUES('feature_grants',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(stagedFeatureGrants)]);
-    db.settings.feature_grants=stagedFeatureGrants;
-    auroraRecordVerifiedFeatureConfiguration(current(req),'feature_grant_change').catch(()=>{});
-  }
+
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
   db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
   res.json({ok:true,settings:db.settings});
@@ -7118,12 +7109,7 @@ app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting
   const staged={...db.settings.feature_grants};
   for(const [key,value] of Object.entries(incoming)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key))return res.status(400).json({error:"Unknown feature: "+key});
-    if(Array.isArray(value)){
-      const selected=value.map(x=>String(x).toUpperCase());
-      if(selected.some(rank=>!FEATURE_GRANT_RANKS.includes(rank)))return res.status(400).json({error:"Invalid rank for feature "+key});
-      staged[key]=[...new Set(selected)];
-      continue;
-    }
+    if(Array.isArray(value))return res.status(400).json({error:"Choose one minimum rank for feature "+key+"."});
     const threshold=String(value||"").toUpperCase(),idx=FEATURE_GRANT_RANKS.indexOf(threshold);
     if(idx>=0) staged[key]=FEATURE_GRANT_RANKS.slice(idx);
     else if(value===null||threshold==="OFF"||threshold==="") staged[key]=[];
