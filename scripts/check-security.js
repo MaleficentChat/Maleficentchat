@@ -60,6 +60,12 @@ const featureGrantAccess=server.slice(featureGrantAccessStart,featureGrantAccess
 assert.ok(featureGrantAccess.includes("return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName)"),"feature access must depend on the user's current rank and configured rank list");
 assert.doesNotMatch(featureGrantAccess,/userFeatureGrant|isUserFeatureBlocked|DEFAULT_OWNER|DEVELOPER.*return true/,"no account override or built-in rank bypass may override configured feature grants");
 assert.ok(server.includes('const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"]'),"Developer must be selectable as an ordinary feature-grant rank");
+assert.match(server,/if\(Array\.isArray\(value\)\)return res\.status\(400\)\.json\(\{error:"Choose one minimum rank for feature /,"feature grant API must reject arbitrary per-rank lists and accept one minimum rank");
+assert.match(server,/FEATURE_GRANT_RANKS\.slice\(idx\)/,"a selected minimum rank must grant that rank and every higher rank");
+assert.match(server,/if\(req\.body\.featureGrants!==undefined\)return res\.status\(400\)/,"legacy owner settings must not bypass the single minimum-rank feature-grant API");
+const staffSpaceSource=fs.readFileSync(path.join(root,"public/staff-space.js"),"utf8");
+assert.ok(staffSpaceSource.includes("'manage_feature_granting'")&&staffSpaceSource.includes('id="staffFeatureGrantingDropdown"')&&staffSpaceSource.includes('id="openStaffFeatureGranting"'),"Feature Granting must appear inside Staff Space for ranks granted access");
+assert.ok(staffSpaceSource.indexOf('id="staffFeatureGrantingDropdown"')>staffSpaceSource.indexOf('id="adminActivityLogsDropdown"'),"Feature Granting must appear directly below Admin Logs in Staff Space");
 const featureCatalogStart=server.indexOf("const FEATURE_GRANT_CATALOG=");
 const featureCatalogEnd=server.indexOf("const FEATURE_GRANT_POLICY_VERSION",featureCatalogStart);
 assert.ok(featureCatalogStart>=0&&featureCatalogEnd>featureCatalogStart,"complete feature catalogue must exist");
