@@ -5,6 +5,7 @@ const app=fs.readFileSync("public/app.js","utf8");
 const server=fs.readFileSync("server.js","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 const worker=fs.readFileSync("public/service-worker.js","utf8");
+const theme=fs.readFileSync("public/mc-theme.css","utf8");
 
 assert.ok(!/avatarDecoration|mc-avatar-decoration|mc-avatar-profile-effect/.test(app),"avatar decoration rendering, controls and message metadata must be absent");
 assert.ok(!/avatarDecoration:/.test(server),"server payloads must not expose avatar decoration");
