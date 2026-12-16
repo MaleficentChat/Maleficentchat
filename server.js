@@ -3358,7 +3358,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   let filteredLinkMatch=null;
   if(text){
     filteredLinkMatch=await applyRestrictedLinkRule(u,text,"main_chat");
-    if(filteredLinkMatch)text="This message has been removed.";
+    if(filteredLinkMatch){
+      if(req.file){await discardUploadedMedia(req.file);req.file=null;}
+      text="This message has been removed.";
+    }
   }
   if(!text&&!req.file)return res.status(400).json({error:"Message is empty."});
   // Network-level burst guard: protect the message endpoint without treating shared IPs as proof of ban evasion.
@@ -4767,7 +4770,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(stickerMedia){const rawUrl=String(stickerMedia.url||"");const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const mediaType=String(stickerMedia.type||"");if((!localSticker&&(!parsed||parsed.protocol!=="https:"||!["media.giphy.com","fonts.gstatic.com"].includes(parsed.hostname)))||!["image/gif","image/png","image/webp"].includes(mediaType))return res.status(400).json({error:"Invalid sticker media."});stickerAttachment={url:localSticker?rawUrl:parsed.href,type:mediaType,name:String(stickerMedia.name||"Sticker").slice(0,80)};}
   const originalDmText=cleanText(req.body.text);
   const dmLinkMatch=originalDmText?await applyRestrictedLinkRule(u,originalDmText,"private_message"):null;
-  const m={id:id(),from:u.id,to:v.id,text:dmLinkMatch?"This message has been removed.":originalDmText,filteredLink:!!dmLinkMatch,attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment,stickerEmoji:stickerEmoji||undefined,stickerMedia:stickerMedia?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,stickerMotion:stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
+  if(dmLinkMatch&&req.file){await discardUploadedMedia(req.file);req.file=null;}
+  const m={id:id(),from:u.id,to:v.id,text:dmLinkMatch?"This message has been removed.":originalDmText,filteredLink:!!dmLinkMatch,attachment:dmLinkMatch?null:(req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:stickerAttachment),stickerEmoji:dmLinkMatch?undefined:(stickerEmoji||undefined),stickerMedia:dmLinkMatch?undefined:(stickerMedia?true:undefined),stickerPackId:dmLinkMatch?undefined:(stickerPackId||undefined),stickerId:dmLinkMatch?undefined:(stickerId||undefined),stickerMotion:!dmLinkMatch&&stickerEmoji?1+Math.floor(Math.random()*4):undefined,replyTo:req.body.replyTo||null,time:Date.now(),read:false,delivered:true};
   if(!m.text&&!m.attachment&&!m.stickerEmoji)return res.status(400).json({error:"Empty message"});
   await pool.query(`INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())`,
     [m.id,Number(u.id),Number(v.id),m.text,JSON.stringify(m)]);
