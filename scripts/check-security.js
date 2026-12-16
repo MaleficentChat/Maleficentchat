@@ -12,15 +12,15 @@ assert.match(server, /new PgSession\(\{\s*pool,\s*tableName:\s*["']user_sessions
   "sessions must be stored in PostgreSQL");
 assert.match(server, /const ALLOWED_ORIGINS = new Set/,
   "credentialed CORS must use an explicit origin allowlist");
-assert.ok(server.includes('"https://maleficentchat.up.railway.app"'),"the active Railway service origin must be included in the default CORS allowlist");
-assert.ok(!server.includes('"https://maleficentchat-74cd.onrender.com"'),"the deprecated Render service origin must not be trusted");
+assert.ok(!server.includes('"https://maleficentchat.up.railway.app"') && !server.includes('"https://maleficentchat-74cd.onrender.com"'),"retired hosting service origins must not be trusted");
+assert.ok(server.includes('"https://www.malchat.dpdns.org"'),"the verified Render custom domain must be trusted");
 assert.ok(server.includes('"https://malchat.dpdns.org"')&&server.includes('"https://www.malchat.dpdns.org"'),"both verified custom-domain origins must be allowed");
 assert.match(server,/const VAPID_SUBJECT=String\(process\.env\.VAPID_SUBJECT\|\|"mailto:[^"]+"\)/,"web-push contact must remain explicitly configurable");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
 const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
-assert.ok(android.includes("https://maleficentchat.up.railway.app"),"the Android WebView must use the active Railway MC host");
-assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "maleficentchat.up.railway.app"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
-assert.ok(androidReply.includes("https://maleficentchat.up.railway.app"),"native notification replies must target the active Railway host");
+assert.ok(android.includes("https://www.malchat.dpdns.org"),"the Android WebView must use the active Render custom domain");
+assert.ok(android.includes("shouldOverrideUrlLoading")&&android.includes('target.host != "www.malchat.dpdns.org"'),"the Android WebView must block navigation outside the trusted host before exposing its JavaScript bridge");
+assert.ok(androidReply.includes("https://www.malchat.dpdns.org"),"native notification replies must target the active Render custom domain");
 assert.doesNotMatch(server, /if\(origin\)\s*\{\s*res\.setHeader\(["']Access-Control-Allow-Origin["'],origin\)/,
   "CORS must not blindly reflect arbitrary origins");
 assert.match(database, /SELECT l\.id,l\.action_type[\s\S]*FROM admin_logs l/,
