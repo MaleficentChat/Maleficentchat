@@ -2770,18 +2770,10 @@ function avatar(u, cls = "avatar") {
   const savedBorderId=(u?.isBotBot||u?.anonymous)?"default":String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
-  const decorationId=(u?.isBotBot||u?.anonymous)?"":String(u?.avatarDecoration||u?.settings?.avatarDecoration||u?.profile_data?.avatarDecoration||u?.profile_data?.settings?.avatarDecoration||cachedUser.avatarDecoration||cachedUser.settings?.avatarDecoration||"").replace(/[^a-z0-9-]/gi,"");
-  const validAvatarDecorations=["shadow-monarch","infinity","cursed-king","nine-tails"];
-  const hasDecoration=validAvatarDecorations.includes(decorationId);
   const image=src
     ? `<img src="${esc(src)}" alt="" loading="${/(top-avatar|dm-peer-avatar|message-avatar)/.test(cls)?"eager":"lazy"}" decoding="async" fetchpriority="${/(top-avatar|dm-peer-avatar)/.test(cls)?"high":"auto"}" onerror="this.onerror=null;this.remove();this.parentElement.classList.add('avatar-image-failed');this.previousElementSibling.textContent='${initial}'">`
     : "";
-  if(hasDecoration){
-    // Explicit paint order: placeholder, circular photo, then transparent-centre
-    // animated square frame as the final DOM layer (topmost, never over the face).
-    return `<div class="${cls}${borderClass} mc-avatar-decoration-${decorationId} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}" data-avatar-decoration="${decorationId}"><span class="mc-avatar-placeholder">${src?"":initial}</span>${image}<span class="mc-avatar-decoration-frame" aria-hidden="true"></span></div>`;
-  }
-  return `<div class="${cls}${borderClass} mc-avatar-profile-effect" data-user-id="${esc(u?.id||"")}">${src?image:initial}</div>`;
+  return `<div class="${cls}${borderClass}" data-user-id="${esc(u?.id||"")}">${src?image:initial}</div>`;
 }
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
@@ -4246,7 +4238,6 @@ function messageHTML(message) {
     displayName: message.displayName,
     rank: message.rank,
     avatar: message.avatar || "",
-    settings:{avatarDecoration:(message.isBotBot||message.anonymous)?"":(message.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(message.userId))?.settings?.avatarDecoration||"")},
     isBotBot:!!message.isBotBot,anonymous:!!message.anonymous
   };
 
@@ -4318,7 +4309,6 @@ function messageHTML(message) {
           username: quoted.username || "Member",
           displayName: quoted.displayName || quoted.username || "Member",
           avatar: quoted.avatar || "",
-          settings:{avatarDecoration:quoted.avatarDecoration||onlinePanelCache.find(x=>String(x.id)===String(quoted.userId))?.settings?.avatarDecoration||""}
         };
         return `
           <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
@@ -8970,33 +8960,6 @@ async function loadSettings(){
   const sessions=sessionData.sessions||[];
   mcGetById('settings').innerHTML=`
     <section class="panel mc-site-theme-section"><div><h3>🎨 Site Theme</h3><p class="muted">Change the complete color palette used throughout Maleficent Chat.</p><strong id="siteThemeCurrent">${esc(ROOM_THEMES.find(t=>t.id===String(s.theme||state.user?.theme||"obsidian").toLowerCase())?.name||"Obsidian")}</strong></div><button type="button" class="primary" id="openSiteThemePicker">Choose theme</button></section>
-    <section class="panel mc-avatar-decoration-settings">
-      <div class="mc-avatar-decoration-heading"><div><h3>⚔️ Profile Avatar Decoration</h3><p class="muted">Anime-inspired animated square frames. Your circular profile photo stays centered and unobstructed.</p></div><strong id="avatarDecorationStatus">${({"shadow-monarch":"Shadow Monarch","infinity":"Infinity","cursed-king":"Cursed King","nine-tails":"Nine Tails"}[s.avatarDecoration]||"None equipped")}</strong></div>
-      <div class="mc-avatar-decoration-option-grid">
-        <article class="mc-avatar-decoration-option ${s.avatarDecoration==="shadow-monarch"?"selected":""}">
-          <div class="mc-avatar-decoration-option-preview">${avatar({...state.user,settings:{...(state.user?.settings||{}),avatarDecoration:"shadow-monarch"}},"avatar mc-avatar-decoration-preview")}</div>
-          <div class="mc-avatar-decoration-choice-copy"><strong>⚔️ Shadow Monarch</strong><span class="muted">Purple shadows · violet energy</span></div>
-          <button type="button" class="primary" data-avatar-decoration-equip="shadow-monarch" ${s.avatarDecoration==="shadow-monarch"?"disabled":""}>${s.avatarDecoration==="shadow-monarch"?"Equipped":"Equip"}</button>
-        </article>
-        <article class="mc-avatar-decoration-option ${s.avatarDecoration==="infinity"?"selected":""}">
-          <div class="mc-avatar-decoration-option-preview">${avatar({...state.user,settings:{...(state.user?.settings||{}),avatarDecoration:"infinity"}},"avatar mc-avatar-decoration-preview")}</div>
-          <div class="mc-avatar-decoration-choice-copy"><strong>♾️ Infinity</strong><span class="muted">Azure energy · electric blue</span></div>
-          <button type="button" class="primary" data-avatar-decoration-equip="infinity" ${s.avatarDecoration==="infinity"?"disabled":""}>${s.avatarDecoration==="infinity"?"Equipped":"Equip"}</button>
-        </article>
-        <article class="mc-avatar-decoration-option ${s.avatarDecoration==="cursed-king"?"selected":""}">
-          <div class="mc-avatar-decoration-option-preview">${avatar({...state.user,settings:{...(state.user?.settings||{}),avatarDecoration:"cursed-king"}},"avatar mc-avatar-decoration-preview")}</div>
-          <div class="mc-avatar-decoration-choice-copy"><strong>👹 Cursed King</strong><span class="muted">Crimson aura · ember sparks</span></div>
-          <button type="button" class="primary" data-avatar-decoration-equip="cursed-king" ${s.avatarDecoration==="cursed-king"?"disabled":""}>${s.avatarDecoration==="cursed-king"?"Equipped":"Equip"}</button>
-        </article>
-        <article class="mc-avatar-decoration-option ${s.avatarDecoration==="nine-tails"?"selected":""}">
-          <div class="mc-avatar-decoration-option-preview">${avatar({...state.user,settings:{...(state.user?.settings||{}),avatarDecoration:"nine-tails"}},"avatar mc-avatar-decoration-preview")}</div>
-          <div class="mc-avatar-decoration-choice-copy"><strong>🦊 Nine Tails</strong><span class="muted">Golden fire · foxfire glow</span></div>
-          <button type="button" class="primary" data-avatar-decoration-equip="nine-tails" ${s.avatarDecoration==="nine-tails"?"disabled":""}>${s.avatarDecoration==="nine-tails"?"Equipped":"Equip"}</button>
-        </article>
-      </div>
-      <p class="muted mc-avatar-decoration-note">Shown on Settings preview, People panel, public profile and main chat. The square frame sits outside the circular photo.</p>
-      <button type="button" class="mini" id="removeAvatarDecoration" ${s.avatarDecoration?"":"disabled"}>Remove decoration</button>
-    </section>
     <div class="grid2">
       <div class="panel"><h3>🔒 Privacy & visibility</h3><label><input type="checkbox" id="setLastSeen" ${s.lastSeen!==false?'checked':''}> Show last seen</label><label><input type="checkbox" id="setOnline" ${s.online!==false?'checked':''}> Show online status</label><button class="primary" id="savePrivacy">Save privacy</button></div>
     </div>
@@ -9006,26 +8969,6 @@ async function loadSettings(){
 `;
   applyTheme(s.theme||state.user?.theme||'obsidian');
   mcGetById('openSiteThemePicker')?.addEventListener('click',openRoomThemePicker);
-  const avatarDecorationNames={"shadow-monarch":"Shadow Monarch","infinity":"Infinity","cursed-king":"Cursed King","nine-tails":"Nine Tails"};
-  const saveAvatarDecoration=async decorationId=>{
-    const equipButtons=[...document.querySelectorAll('[data-avatar-decoration-equip]')],remove=mcGetById('removeAvatarDecoration');
-    equipButtons.forEach(button=>button.disabled=true);if(remove)remove.disabled=true;
-    try{
-      const result=await api('/api/settings',{method:'PUT',body:JSON.stringify({avatarDecoration:decorationId})});
-      state.user=state.user||{};state.user.avatarDecoration=decorationId;state.user.settings={...(state.user.settings||{}),...(result.settings||{}),avatarDecoration:decorationId};
-      document.querySelectorAll('[data-avatar-decoration-equip]').forEach(button=>{
-        const selected=button.dataset.avatarDecorationEquip===decorationId;
-        button.closest('.mc-avatar-decoration-option')?.classList.toggle('selected',selected);
-        button.textContent=selected?'Equipped':'Equip';button.disabled=selected;
-      });
-      const status=mcGetById('avatarDecorationStatus');if(status)status.textContent=avatarDecorationNames[decorationId]||'None equipped';
-      if(remove)remove.disabled=!decorationId;
-      if(window.__mcPeoplePanelCache?.users?.data)window.__mcPeoplePanelCache.users.data.users=(window.__mcPeoplePanelCache.users.data.users||[]).map(u=>String(u.id)===String(state.user.id)?{...u,avatarDecoration:decorationId,settings:{...(u.settings||{}),avatarDecoration:decorationId}}:u);
-      toast(decorationId?(avatarDecorationNames[decorationId]+' decoration equipped.'):'Avatar decoration removed.');
-    }catch(error){toast(error.message||'Could not save avatar decoration.');equipButtons.forEach(button=>button.disabled=button.dataset.avatarDecorationEquip===(state.user?.settings?.avatarDecoration||''));if(remove)remove.disabled=!(state.user?.settings?.avatarDecoration||'');}
-  };
-  document.querySelectorAll('[data-avatar-decoration-equip]').forEach(button=>button.addEventListener('click',()=>saveAvatarDecoration(button.dataset.avatarDecorationEquip)));
-  mcGetById('removeAvatarDecoration')?.addEventListener('click',()=>saveAvatarDecoration(''));
    mcGetById('savePrivacy').onclick=async()=>{try{await api('/api/profile',{method:'PUT',body:JSON.stringify({privacy:{lastSeen:mcGetById('setLastSeen').checked,online:mcGetById('setOnline').checked}})});toast('Privacy saved.');}catch(e){toast(e.message)}};
   mcGetById('saveNotifications').onclick=async()=>{await api('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({messages:mcGetById('nMessages').checked,mentions:mcGetById('nMentions').checked,replies:mcGetById('nReplies').checked,security:mcGetById('nSecurity').checked,staff:mcGetById('nStaff').checked,gamification:mcGetById('nGamification').checked,other:mcGetById('nOther').checked})});toast('Notification preferences saved.');};
   mcGetById('viewLoginHistory').onclick=async()=>{const h=await api('/api/security/login-history');modal(`<h2>Login history</h2>${(h.history||[]).map(x=>`<div class="card"><b>${fmt(x.time)}</b><div class="muted">${esc(x.ip||'Unknown device')}</div></div>`).join('')||'<p class="muted">No login history.</p>'}`);};
