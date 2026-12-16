@@ -3031,7 +3031,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
   if(!canEdit){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"You do not have permission to change this room photo."});}
   if(!req.file)return res.status(400).json({error:"Choose a room photo to upload."});
   if(await checkRestrictedMediaUpload(req,res,actor,req.file))return;
-  if(!/^image\\/(png|jpe?g|gif|webp|avif)$/i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Room photos must be PNG, JPG, GIF, WebP or AVIF images."});}
+  if(!/^image[/](png|jpe?g|gif|webp|avif)$/i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Room photos must be PNG, JPG, GIF, WebP or AVIF images."});}
   try{
     const photoUrl="/uploads/"+req.file.filename;
     const saved=await pool.query("UPDATE rooms SET banner=$1 WHERE id=$2 RETURNING banner",[photoUrl,Number(room.id)]);
