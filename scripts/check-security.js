@@ -130,7 +130,7 @@ assert.match(server, /app\.post\(["']\/api\/news["'][\s\S]*?io\.emit\(["']news["
   "publishing a News post must broadcast a live feed update");
 assert.match(activeClient, /state\.socket\.on\(["']news["'][\s\S]*?loadNews\(\)/,
   "the open News feed must refresh on live post events");
-const mobileStyles = fs.readFileSync("public/style.css", "utf8");
+const mobileStyles = fs.readFileSync("public/mc-theme.css", "utf8");
 assert.match(mobileStyles, /#viewRooms\.chatting \.composer\{[^}]*display:grid/s,
   "the mobile chat composer must use a real grid layout so its input and send button stay visible");
 assert.doesNotMatch(server + activeClient + fs.readFileSync("public/index.html", "utf8") + fs.readFileSync("package.json", "utf8"), /\bAbly\b|ably-live|@ably\//i,
