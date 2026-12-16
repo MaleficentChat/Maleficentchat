@@ -8,8 +8,8 @@ const net=require("net");
 const webPush=require("web-push");
 const VAPID_PUBLIC_KEY=String(process.env.VAPID_PUBLIC_KEY||"").trim();
 const VAPID_PRIVATE_KEY=String(process.env.VAPID_PRIVATE_KEY||"").trim();
-const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"mailto:admin@maleficentchat.up.railway.app").trim();
-const webPushConfigured=()=>Boolean(VAPID_PUBLIC_KEY&&VAPID_PRIVATE_KEY&&VAPID_SUBJECT.startsWith("mailto:"));
+const VAPID_SUBJECT=String(process.env.VAPID_SUBJECT||"https://www.malchat.dpdns.org").trim();
+const webPushConfigured=()=>Boolean(VAPID_PUBLIC_KEY&&VAPID_PRIVATE_KEY&&/^(mailto:|https:\/\/)/i.test(VAPID_SUBJECT));
 if(webPushConfigured())webPush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
 const bcrypt=require("bcryptjs");
 const session=require("express-session");
@@ -58,7 +58,7 @@ async function sendNativePushToUser(userId,payload){
 
 
 const app=express(), server=http.createServer(app), io=new Server(server);
-// Railway liveness check: lightweight and independent of user data.
+// Render liveness check: lightweight and independent of user data.
 app.get("/healthz",(req,res)=>res.status(200).json({ok:true}));
 // Compress text, JSON, CSS and JavaScript responses to reduce mobile transfer time.
 app.use(compression({threshold:1024}));
