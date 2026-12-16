@@ -572,10 +572,8 @@ function ensureFeatureGrants(){
   db.settings ||= {};
   // Policy-version upgrades must never erase manually configured rank grants.
   // The catalog cleanup below removes retired keys without resetting valid assignments.
-  if(Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION){
-    db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
-    save();
-  }
+  const featureGrantPolicyUpgrade=Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION;
+  if(featureGrantPolicyUpgrade)db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
   if(!db.settings.feature_grants||typeof db.settings.feature_grants!=="object"||Array.isArray(db.settings.feature_grants))db.settings.feature_grants={};
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
@@ -596,6 +594,7 @@ function ensureFeatureGrants(){
       db.settings.feature_grants[key]=minimumIndex>=0?FEATURE_GRANT_RANKS.slice(minimumIndex):[];
     }
   }
+  if(featureGrantPolicyUpgrade)save();
   // Command labels are customizable; command access is controlled only by central rank grants.
   delete db.settings.command_ranks;
   db.settings.command_management ||= {};
