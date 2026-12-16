@@ -15,6 +15,6 @@ for(const path of ["public/profile-avatar-effects.css","public/profile-effects-c
 }
 assert.ok(!worker.includes("/style.css"),"obsolete stylesheet must not be precached");
 assert.ok(app.includes("mc-profile-border-"),"independent profile-border styling must remain available");
-assert.equal((app.match(/async function openStaffNameStickerManager\\s*\\(/g)||[]).length,1,"staff sticker manager must have one implementation");
+assert.equal((app.match(/async function openStaffNameStickerManager\s*\(/g)||[]).length,1,"staff sticker manager must have one implementation");
 
 console.log("Avatar decoration removal and profile-border preservation checks passed.");
