@@ -3865,7 +3865,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const anonymousBotName="Bot";
   const anonymousBotProfile=db.settings?.bot_bot_profile||{};
   const anonymousBotId="bot-bot";
-  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),avatarDecoration:anonymousMode?"":(u.settings?.avatarDecoration||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
+  const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
     nameSticker:anonymousMode?"":(u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||""),
     usernameColor:anonymousMode?"":(u.settings?.usernameColor||""),profileColor:anonymousMode?"":(u.profileColor||u.settings?.profileColor||""),usernameColorGradient:anonymousMode?"":(u.settings?.usernameColorGradient||""),usernameColorEffect:anonymousMode?"none":(u.settings?.usernameColorEffect||"none"),usernameDecorationEffect:anonymousMode?"":(u.settings?.usernameDecorationEffect||""),usernameColorIntensity:anonymousMode?65:Number(u.settings?.usernameColorIntensity||65),chatFont:anonymousMode?"":(u.settings?.chatFont||""),text,
     effectId:requestedEffectId||undefined,
@@ -8318,7 +8318,8 @@ app.get('/api/features',(req,res)=>{
 
 app.get('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   ensureUserSchema(current(req));
-  res.json({settings:current(req).settings,status:current(req).status});
+  const settings={...(current(req).settings||{})}; delete settings.avatarDecoration;
+  res.json({settings,status:current(req).status});
 });
 
 app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
