@@ -15,7 +15,7 @@ assert.match(server, /const ALLOWED_ORIGINS = new Set/,
 assert.ok(!server.includes('"https://maleficentchat.up.railway.app"') && !server.includes('"https://maleficentchat-74cd.onrender.com"'),"retired hosting service origins must not be trusted");
 assert.ok(server.includes('"https://www.malchat.dpdns.org"'),"the verified Render custom domain must be trusted");
 assert.ok(server.includes('"https://malchat.dpdns.org"')&&server.includes('"https://www.malchat.dpdns.org"'),"both verified custom-domain origins must be allowed");
-assert.match(server,/const VAPID_SUBJECT=String\(process\.env\.VAPID_SUBJECT\|\|"mailto:[^"]+"\)/,"web-push contact must remain explicitly configurable");
+assert.match(server,/const VAPID_SUBJECT=String\(process\.env\.VAPID_SUBJECT\|\|"(?:mailto:[^"]+|https:\\/\\/[^"]+)"\)/,"web-push contact must remain explicitly configurable");
 const android=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/MainActivity.kt","utf8");
 const androidReply=fs.readFileSync("android/app/src/main/java/com/maleficentchat/app/NotificationReplyReceiver.kt","utf8");
 assert.ok(android.includes("https://www.malchat.dpdns.org"),"the Android WebView must use the active Render custom domain");
