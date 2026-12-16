@@ -57,7 +57,7 @@ function renderUserProfileModalImpl(user,data={}){
   const bannerStyle=user.banner?`style="--profile-cover:url('${esc(user.banner)}')"`:'';
   const isSelf=user.id===state.user.id;
   const liked=!!data.likedByMe;
-  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" style="${profileFrameId!=='default'?'--mc-full-frame:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';--mc-profile-frame-color:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';':''}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" data-account-insects-enabled="${user.accountInsects?.enabled?'true':'false'}" data-account-insects-saved="${user.accountInsects?'true':'false'}" data-account-insects="${esc(JSON.stringify(user.accountInsects?.selected||[]))}" >
+  modal(`<div class="profile-modal kp-public-profile mc-profile-frame-${esc(profileFrameId)}" style="${profileFrameId!=='default'?'--mc-full-frame:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';--mc-profile-frame-color:'+({'frame-azure':'#61dcff','frame-violet':'#df8cff','frame-emerald':'#61ffb1','frame-gold':'#ffbf57','frame-orange':'#ff9d4d','frame-crimson':'#ff718e','frame-silver':'#f2f5ff'}[profileFrameId]||'#61dcff')+';':''}" data-profile-ring="${esc(profileRingId)}" data-profile-frame="${esc(profileFrameId)}" data-sf-user-id="${esc(user.id)}" data-sf-is-self="${isSelf?'true':'false'}" >
     <div class="profile-banner" ${bannerStyle}>
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame mc-equipped-ring-${esc(profileRingId)}" title="Profile avatar">${avatar(user,'avatar big-avatar mc-public-profile-avatar')}</div>
@@ -147,7 +147,6 @@ function renderUserProfileModalImpl(user,data={}){
   const renderTab=(tab)=>{
     document.querySelectorAll('.profile-tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.scrollIntoView({block:'nearest',inline:'nearest'});});
     const box=mcGetById('profileTabContent');
-    if(tab!=='info')box?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
     if(tab==='info') { box.innerHTML=`
       ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
@@ -182,8 +181,6 @@ function renderUserProfileModalImpl(user,data={}){
       if(box._profileStateCountdown)clearInterval(box._profileStateCountdown);
       box._profileStateCountdown=setInterval(updateProfileStateCountdowns,15000);
       updateProfileStateCountdowns();
-      // Rebuild the insect layer on every Account-tab render so closing/reopening a profile restarts every movement.
-      {let enabled=!!user.accountInsects?.enabled,selected=Array.isArray(user.accountInsects?.selected)?user.accountInsects.selected:[];if(isSelf&&!user.accountInsects){try{enabled=localStorage.getItem('mc_account_butterflies_'+String(user.id))==='on';selected=typeof mcAccountInsectSelection==='function'?mcAccountInsectSelection(user.id,JSON.parse(localStorage.getItem('mc_account_insects_'+String(user.id)||'null'))):[];}catch{}}if(typeof setAccountButterflies==='function')setAccountButterflies(box,enabled,selected);}
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
