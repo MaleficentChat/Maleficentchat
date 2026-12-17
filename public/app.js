@@ -2370,7 +2370,7 @@ async function renderView() {
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
-      if(description)description.textContent="Choose a section from the navigation panel to view its available tools.";
+      if(description)description.textContent="";
       const ownerEligible=canFeature("manage_owner_space")||canFeature("manage_settings")||canFeature("inspect_private_messages")||canFeature("premium_granting");
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
