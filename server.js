@@ -5063,7 +5063,8 @@ function auroraAIProviderConfig(){
 }
 async function auroraGenerateRoomReply(user, room, promptText, mediaMessages=[]){
   const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
-  const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
+  const aiConfig=auroraAIProviderConfig();
+  const key=aiConfig.key;
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=aiConfig.endpoint;
   const model=aiConfig.model;
