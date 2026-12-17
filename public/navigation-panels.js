@@ -309,7 +309,7 @@
     });
   }
   function quickAccessLabel(label){
-    var value=String(label||"").replace(/^\\s*[\\p{Extended_Pictographic}\\uFE0F\\u200D]+\\s*/u,"").trim();
+    var value=String(label||"").replace(/^[^\\p{L}\\p{N}]+/u,"").replace(/\\s+/g," ").trim();
     var rules=[
       [/^hard\\s*refresh$/i,"🔄 Hard Refresh"],
       [/^admin\\s*logs$/i,"📋 Admin Logs"],
@@ -320,7 +320,7 @@
       [/^renew\\s*site$/i,"♻️ Renew Site"]
     ];
     for(var i=0;i<rules.length;i++)if(rules[i][0].test(value))return rules[i][1];
-    return /^[\\p{Extended_Pictographic}]/u.test(String(label||"").trim())?label:"📌 "+value;
+    return "📌 "+value;
   }
   function installPanel(root){
     var toggle=document.getElementById("staffDashboardNavToggle");
