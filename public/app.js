@@ -3934,7 +3934,7 @@ function formatMentions(text){
   const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
   if(!candidates.length)return raw;
   const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi");
-  return raw.replace(pattern,(match,prefix,name)=>prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue">@'+name+"</span>":prefix+'<span class="mention-blue">'+name+"</span>");
+  return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
 }
 
 
