@@ -1600,8 +1600,15 @@ async function start() {
     if(message?.roomId)mcPersistRoomMessage(message).catch(()=>{});
     const index=(state.messages||[]).findIndex(item=>String(item.id)===String(message.id));
     if(index>=0)state.messages[index]={...state.messages[index],...message};
-    const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
-    if(element)element.outerHTML=messageHTML(message);
+    const list=mcGetById("messages");
+    const current=state.messages?.find(item=>String(item.id)===String(message.id))||message;
+    const element=list?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
+    if(element)element.outerHTML=messageHTML(current);
+    // Refresh every already-rendered reply that quotes this edited original.
+    (state.messages||[]).filter(item=>String(item.replyTo||"")===String(message.id)).forEach(reply=>{
+      const replyNode=list?.querySelector(`[data-mid="${CSS.escape(String(reply.id))}"]`);
+      if(replyNode)replyNode.outerHTML=messageHTML(reply);
+    });
   });
 
   state.socket.on("message:delete", data => {
@@ -1698,17 +1705,12 @@ async function start() {
       if(updated.deleted&&String(state.dmReplyTo||"")===messageId){
         state.dmReplyTo=null;state.dmReplyText=null;state.dmReplyUser=null;state.dmReplyAuthor=null;
       }
-      if(updated.deleted&&list&&state.dmPeerUser){
+      if(list&&state.dmPeerUser){
+        // Re-render the active conversation so previews quoting an edited
+        // original update immediately, as well as the edited message itself.
+        const scrollTop=list.scrollTop,wasNearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
         list.innerHTML=(state.dmMessages||[]).map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("");
-      }else{
-        const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
-        if(existing&&state.dmPeerUser){
-          const message=state.dmMessages.find(item=>String(item.id)===messageId);
-          if(message){
-            const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
-            if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
-          }else existing.remove();
-        }
+        if(wasNearBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=scrollTop;
       }
     }
     loadDMList().catch(()=>{});
