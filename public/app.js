@@ -9071,6 +9071,13 @@ async function viewReportEvidence(reportId){
   try{
     const data=await api("/api/staff/dashboard"),report=(data.reports||[]).find(item=>String(item.id)===String(reportId));
     if(!report){toast("Report evidence could not be found.");return;}
+    if(report.kind==="profile"){
+      const reportedUserId=String(report.reportedUserId||"");
+      if(!reportedUserId){toast("The reported account is no longer available.");return;}
+      if(typeof openUser==="function"){openUser(reportedUserId);return;}
+      toast("Could not open the reported profile.");
+      return;
+    }
     const isNews=report.kind==="news",snap=isNews?(report.newsSnapshot||{}):(report.messageSnapshot||{}),attachment=snap.attachment||{},url=String(attachment.url||"");
     let media="";
     if((url.startsWith("http://")||url.startsWith("https://")||url.startsWith("/uploads/"))){
