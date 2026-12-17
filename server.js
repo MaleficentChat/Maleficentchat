@@ -3324,14 +3324,43 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
 });
 
-function malReply(user,rawText){
+const malTimezoneCache=new Map();
+async function malVisitorTimezone(req){
+  const ip=clientIp(req);
+  const headerTimezone=String(req.headers["x-client-timezone"]||"").trim();
+  const validTimezone=value=>{try{new Intl.DateTimeFormat("en",{timeZone:value});return value}catch{return ""}};
+  if(ip&&ip!=="unknown"){
+    const cached=malTimezoneCache.get(ip);
+    if(cached&&Date.now()-cached.at<30*60*1000)return cached.timezone;
+    const isPrivate=net.isIP(ip)===4&&(/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip));
+    const isLocalV6=net.isIP(ip)===6&&(/^(::1|fc|fd|fe80:)/i.test(ip));
+    if(!isPrivate&&!isLocalV6){
+      try{
+        const response=await fetch("https://ipapi.co/"+encodeURIComponent(ip)+"/json/",{signal:AbortSignal.timeout(2500),headers:{"Accept":"application/json"}});
+        if(response.ok){
+          const data=await response.json();
+          const timezone=validTimezone(data?.timezone);
+          if(timezone){
+            malTimezoneCache.set(ip,{timezone,at:Date.now()});
+            if(malTimezoneCache.size>5000)malTimezoneCache.delete(malTimezoneCache.keys().next().value);
+            return timezone;
+          }
+        }
+      }catch(error){console.warn("Mal IP timezone lookup unavailable:",error?.message||error);}
+    }
+  }
+  return validTimezone(headerTimezone)||"UTC";
+}
+async function malReply(user,rawText,req){
   const query=String(rawText||"").replace(/^@Mal\s*/i,"").trim().toLowerCase();
   if(!query)return "Hey @"+(user.displayName||user.username)+"! Try @Mal time, @Mal help, or ask me a question.";
   if(/^(time|what time is it|current time|clock)$/.test(query)){
-    return "🕒 Current India time: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"}).format(new Date())+".";
+    const timezone=await malVisitorTimezone(req);
+    return "🕒 Your local time ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"medium",timeStyle:"medium"}).format(new Date())+".";
   }
   if(/^(date|today|what is the date)$/.test(query)){
-    return "📅 Today is "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"full"}).format(new Date())+".";
+    const timezone=await malVisitorTimezone(req);
+    return "📅 Your local date ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"full"}).format(new Date())+".";
   }
   if(/^(help|commands|guide)$/.test(query)){
     return "✨ Mal commands: @Mal time · @Mal date · @Mal help. You can also ask me a general question.";
@@ -4013,7 +4042,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
 
       if(!anonymousMode && /^@Mal\s+/i.test(text)){
-        const reply=malReply(u,text);
+        const reply=await malReply(u,text,req);
         if(reply){
           const malProfile=db.settings?.mal_bot_profile||{};const bot={id:id(),system:false,isBot:true,isMalBot:true,userId:"mal-bot",username:"Mal",displayName:malProfile.displayName||"Mal",rank:rankSystem.normalize(malProfile.rank||"MEMBER"),avatar:malProfile.avatar||"",bio:malProfile.bio||"Your Maleficent Chat helper 🖤",profileMusicTitle:malProfile.profileMusicTitle||"",profileMusicUrl:malProfile.profileMusicUrl||"",nameSticker:malProfile.nameSticker||"",profileColor:malProfile.profileColor||"",profileBorderId:malProfile.profileBorderId||"default",text:reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
           await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[bot.id,Number(r.id),JSON.stringify(bot)]);
