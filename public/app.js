@@ -4126,7 +4126,7 @@ function messageHTML(message) {
       const profileName=String(message.profileDisplayName||announcement.slice(0,phraseAt>=0?phraseAt:announcement.length)||'Member');
       const profilePhoto=String(message.profileAvatar||message.avatar||'');
       systemAvatar=`<span class="system-message-profile-avatar">${avatar({displayName:profileName,avatar:profilePhoto})}</span>`;
-      systemBody=`<button class="system-message-user-link" type="button" onclick="openUser('${esc(message.profileUserId)}')" aria-label="Open ${esc(profileName)}'s profile">${esc(profileName)}</button>${esc(roomSuffix)}`;
+      systemBody=`<button class="system-message-user-link" type="button" onclick="openUser('${esc(message.profileUserId)}')" aria-label="Open ${esc(profileName)}'s profile">${esc(profileName)}</button>&nbsp;${esc(roomSuffix.trimStart())}`;
     }
     return `<div class="system-message${systemAvatar ? " system-message-with-avatar" : ""}" data-mid="${esc(message.id)}"><span>✦</span>${systemAvatar}<b>${systemBody}</b><small>${fmt(message.time)}</small></div>`;
   }
