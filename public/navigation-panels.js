@@ -190,6 +190,9 @@
     "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0}",
     "#viewManagement .mc-staff-dashboard-content[hidden]{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content>*{width:100%;min-width:0;box-sizing:border-box}",
+    "#viewManagement .mc-staff-dashboard-content details{display:block!important}",
+    "#viewManagement .mc-staff-dashboard-content details>summary{display:none!important}",
+    "#viewManagement .mc-staff-dashboard-content details:not([open])>:not(summary){display:block!important}",
     "#viewManagement .mc-staff-dashboard-back{align-self:flex-start;width:auto;margin:0 0 2px}",
     ".mc-staff-nav-overlay{position:fixed;inset:0;z-index:1800;background:rgba(4,9,20,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}",
     ".mc-staff-nav-panel{position:fixed!important;inset:0 0 0 auto!important;width:min(390px,92vw)!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-right:0!important;border-radius:18px 0 0 18px!important;background:var(--panel-bg,var(--card-bg,#171522))!important;box-shadow:-18px 0 55px rgba(0,0,0,.42)!important}",
@@ -337,6 +340,8 @@
             restoreSelected(content);
             content.appendChild(item.node);
             item.node.hidden=false;
+            // Staff navigation is the only accordion: selected content is fully expanded.
+            content.querySelectorAll("details").forEach(function(dropdown){dropdown.open=true;});
             if(item.node.tagName==="DETAILS")item.node.open=true;
             var primaryDropdown=item.node.querySelector(":scope > details, .owner-settings-dropdown, .owner-user-controls-dropdown");
             if(primaryDropdown)primaryDropdown.open=true;
