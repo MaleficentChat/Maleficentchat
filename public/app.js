@@ -289,6 +289,7 @@ async function api(url, opt = {}) {
     headers["Content-Type"] = "application/json";
   }
 
+  try{const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;if(timezone)headers["x-client-timezone"]=timezone;}catch{}
   const token=safeStorage.getItem("mc_token");
   if(token) headers["x-auth-token"]=token;
   // Attach the room access token to every room-scoped API call that needs it,
