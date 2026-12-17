@@ -3759,6 +3759,24 @@ function joinRoom(id,options={}){
 let onlinePanelTab="users";
 let onlinePanelCache=[];
 
+let mentionUsersLoaded=false,mentionUsersLoadPromise=null;
+function refreshVisibleMentionHighlights(){
+  document.querySelectorAll("#messages .msg[data-mid] .msg-text,#dmMessages .dm-msg[data-dmid] .msg-text").forEach(node=>{
+    const messageNode=node.closest(".msg"),id=String(messageNode?.dataset.mid||messageNode?.dataset.dmid||"");
+    const isDm=!!messageNode?.dataset.dmid;
+    const message=(isDm?state.dmMessages:state.messages)?.find(item=>String(item.id)===id);
+    if(message?.text)node.innerHTML=formatMentions(message.text,true);
+  });
+}
+function ensureMentionUsersLoaded(){
+  if(mentionUsersLoaded||mentionUsersLoadPromise)return;
+  mentionUsersLoadPromise=api("/api/users").then(data=>{
+    state.mentionUsers=Array.isArray(data?.users)?data.users:[];
+    mentionUsersLoaded=true;
+    refreshVisibleMentionHighlights();
+  }).catch(error=>console.warn("Mention user list unavailable:",error?.message||error)).finally(()=>{mentionUsersLoadPromise=null;});
+}
+
 function isStaffUser(user){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
 }
@@ -3926,9 +3944,10 @@ document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(btn=>{
 
 /* ---------------- MESSAGES ---------------- */
 
-function formatMentions(text){
+function formatMentions(text,skipLoad=false){
+  if(!skipLoad)ensureMentionUsersLoaded();
   const raw=esc(text||'');
-  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
+  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
   const names=new Map();
   users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
   const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&");
@@ -5614,7 +5633,7 @@ function dmMessageHTML(message, messages, user) {
 
         ${
           !message.deleted && message.text && !message.youtube?.videoId && !dmTextIsMedia(message.text)
-            ? `<div class="msg-text">${esc(message.text)}</div>`
+            ? `<div class="msg-text">${formatMentions(message.text)}</div>`
             : ""
         }
 
