@@ -192,19 +192,19 @@
     "#viewManagement .mc-staff-dashboard-content>*{width:100%;min-width:0;box-sizing:border-box}",
     "#viewManagement .mc-staff-dashboard-back{align-self:flex-start;width:auto;margin:0 0 2px}",
     ".mc-staff-nav-overlay{position:fixed;inset:0;z-index:1800;background:rgba(4,9,20,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}",
-    ".mc-staff-nav-panel{position:fixed!important;inset:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:18px 16px calc(78px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:linear-gradient(160deg,rgba(9,24,45,.99),rgba(8,15,30,.99))!important;box-shadow:0 18px 55px rgba(0,0,0,.48)!important}",
-    ".mc-staff-nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 4px 14px;border-bottom:1px solid rgba(151,190,230,.18);flex:0 0 auto}",
-    ".mc-staff-nav-title{color:#f4f8ff;font-size:17px;font-weight:750}",
-    ".mc-staff-nav-close{width:40px;height:40px;border:1px solid rgba(177,207,244,.2);border-radius:11px;background:rgba(255,255,255,.07);color:#fff;font-size:24px}",
+    ".mc-staff-nav-panel{position:fixed!important;inset:0 0 0 auto!important;width:min(390px,92vw)!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-right:0!important;border-radius:18px 0 0 18px!important;background:var(--panel-bg,var(--card-bg,#171522))!important;box-shadow:-18px 0 55px rgba(0,0,0,.42)!important}",
+    ".mc-staff-nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 4px 14px;border-bottom:1px solid var(--border,rgba(255,255,255,.14));flex:0 0 auto}",
+    ".mc-staff-nav-title{color:var(--text,#f4f8ff);font-size:16px;font-weight:750}",
+    ".mc-staff-nav-close{width:40px;height:40px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:11px;background:var(--card-bg,rgba(255,255,255,.07));color:var(--text,#fff);font-size:24px}",
     ".mc-staff-nav-body{width:100%;min-height:0;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:2px 2px 18px;overscroll-behavior:contain}",
-    ".mc-staff-nav-group{width:100%;display:flex;flex-direction:column;gap:4px;margin:0;padding:5px;border:1px solid rgba(151,190,230,.15);border-radius:13px;background:rgba(255,255,255,.045)}",
+    ".mc-staff-nav-group{width:100%;display:flex;flex-direction:column;gap:4px;margin:0;padding:5px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:13px;background:var(--surface-bg,rgba(255,255,255,.035))}",
     ".mc-staff-nav-group.quick-access{margin-top:auto}",
-    ".mc-staff-nav-group-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#edf5ff;text-align:left;font-size:14px;font-weight:700}",
+    ".mc-staff-nav-group-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--text,#edf5ff);text-align:left;font-size:13px;font-weight:700}",
     ".mc-staff-nav-group-toggle:after{content:'⌄';color:#b9d4f3;font-size:16px}",
     ".mc-staff-nav-group.is-open>.mc-staff-nav-group-toggle:after{content:'⌃'}",
-    ".mc-staff-nav-children{display:none;flex-direction:column;gap:5px;padding:4px 0 6px 10px;margin-left:8px;border-left:1px solid rgba(145,190,238,.25)}",
+    ".mc-staff-nav-children{display:none;flex-direction:column;gap:5px;padding:4px 0 6px 10px;margin-left:8px;border-left:1px solid var(--border,rgba(145,190,238,.25))}",
     ".mc-staff-nav-group.is-open>.mc-staff-nav-children{display:flex}",
-    ".mc-staff-nav-link{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 12px;border:1px solid rgba(151,190,230,.1);border-radius:9px;background:rgba(255,255,255,.04);color:#d9e7f7;text-align:left;font-size:13px;line-height:1.35;white-space:normal}",
+    ".mc-staff-nav-link{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text,#d9e7f7);text-align:left;font-size:13px;line-height:1.35;white-space:normal}.mc-staff-nav-link:hover{background:var(--hover-bg,rgba(255,255,255,.07));border-color:var(--border,rgba(255,255,255,.12))}",
     "#staffDashboardNavToggle{min-width:44px;min-height:44px}"
   ].join("");
   document.head.appendChild(css);
@@ -257,6 +257,7 @@
   }
   window.resetStaffDashboardNavigation=reset;
   function classify(node){
+    if(node.classList.contains("admin-activity-logs"))return "quick";
     if(node.id==="systemNotificationsDropdown"||node.classList.contains("owner-settings-card")||
        node.classList.contains("site-hard-refresh-card")||node.classList.contains("site-renew-card")||
        node.querySelector(".owner-settings-card"))return "site";
@@ -270,7 +271,7 @@
   function collect(rootNode,origin,items){
     if(!rootNode||rootNode.classList.contains("hidden"))return;
     Array.from(rootNode.children).forEach(function(node){
-      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card")||node.classList.contains("admin-activity-logs"))return;
+      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
       var labelText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
       if(/\bfiltered\s+words\b/i.test(labelText)&&!node.id)return;
       // Treat layout-only wrappers as containers, not destinations.
@@ -278,7 +279,7 @@
       // as one item makes the old dashboard appear all at once.
       if(node.classList.contains("grid2")){
         Array.from(node.children).forEach(function(child){
-          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card")||child.classList.contains("admin-activity-logs"))return;
+          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card"))return;
           var childText=String(child.innerText||child.textContent||"").replace(/\s+/g," ").trim();
           if(/\bfiltered\s+words\b/i.test(childText)&&!child.id)return;
           var childGroup=classify(child);
@@ -317,7 +318,7 @@
       var overlay=document.createElement("div");overlay.className="mc-staff-nav-overlay";
       var panel=document.createElement("aside");panel.className="sidebar open mc-staff-nav-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
       var head=document.createElement("header");head.className="mc-staff-nav-head";
-      var title=document.createElement("div");title.className="mc-staff-nav-title";title.textContent="🛡️ Staff Navigation";
+      var title=document.createElement("div");title.className="mc-staff-nav-title";title.textContent="🛡️ Staff Space";
       var close=document.createElement("button");close.type="button";close.className="mc-staff-nav-close";close.textContent="×";close.setAttribute("aria-label","Close navigation");
       head.append(title,close);
       var body=document.createElement("nav");body.className="mc-staff-nav-body";
