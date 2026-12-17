@@ -15,8 +15,8 @@
     {key:"SUPER_ADMIN",label:"Super Admin",type:"staff",icon:"🔥",authority:30},
     {key:"ELITE",label:"Elite",type:"senior_staff",icon:"🔱",authority:40},
     {key:"GUARDIAN",label:"Guardian",type:"senior_staff",icon:"🪽",authority:50},
-    {key:"COOWNER",label:"CoOwner",type:"leadership",icon:"👑",authority:60},
-    {key:"OWNER",label:"Owner",type:"leadership",icon:"♛",authority:70},
+    {key:"COOWNER",label:"CoOwner",type:"leadership",icon:"♛",authority:60},
+    {key:"OWNER",label:"Owner",type:"leadership",icon:"👑",authority:70},
     {key:"DEVELOPER",label:"Developer",type:"system",icon:"⚒️",authority:80}
   ];
   const aliases={
