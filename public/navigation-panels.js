@@ -309,18 +309,20 @@
     });
   }
   function quickAccessLabel(label){
-    var value=String(label||"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/\s+/g," ").trim();
+    var value=String(label||"").replace(/\s+/g," ").trim();
+    var normalized=value.toLowerCase().replace(/[^a-z]/g,"");
     var rules=[
-      [/^hard\s*refresh$/i,"🔄 Hard Refresh"],
-      [/^admin\s*logs$/i,"📋 Admin Logs"],
-      [/^feature\s*granting$/i,"⚙️ Feature Granting"],
-      [/^inspect\s*private\s*messages$/i,"🔍 Inspect Private Messages"],
-      [/^clear\s*messages$/i,"🧹 Clear Messages"],
-      [/^premium\s*requests$/i,"💎 Premium Requests"],
-      [/^renew\s*site$/i,"♻️ Renew Site"]
+      ["hardrefresh","🔄 Hard Refresh"],
+      ["adminlogs","📋 Admin Logs"],
+      ["featuregranting","⚙️ Feature Granting"],
+      ["privatemessages","🔍 Inspect Private Messages"],
+      ["clearmessages","🧹 Clear Messages"],
+      ["premiumrequests","💎 Premium Requests"],
+      ["renewsite","♻️ Renew Site"]
     ];
-    for(var i=0;i<rules.length;i++)if(rules[i][0].test(value))return rules[i][1];
-    return "📌 "+value;
+    for(var i=0;i<rules.length;i++)if(normalized.includes(rules[i][0]))return rules[i][1];
+    // Keep unknown actions readable; never substitute a misleading pin icon.
+    return value||"Open section";
   }
   function installPanel(root){
     var toggle=document.getElementById("staffDashboardNavToggle");
