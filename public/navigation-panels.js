@@ -228,15 +228,15 @@
     if(!content)return;
     Array.from(content.children).forEach(function(node){
       var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
-      if(origin)origin.appendChild(node);
+      if(origin){origin.appendChild(node);origin.style.setProperty("display","none","important");}
       node.hidden=false;
     });
-    content.hidden=true;
+    content.hidden=true;content.style.setProperty("display","none","important");
   }
   function ensureContent(root){
     var content=root.querySelector(".mc-staff-dashboard-content");
     if(!content){
-      content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;
+      content=document.createElement("div");content.className="mc-staff-dashboard-content";content.hidden=true;content.style.setProperty("display","none","important");
       root.appendChild(content);
     }
     return content;
@@ -340,7 +340,7 @@
             if(item.node.tagName==="DETAILS")item.node.open=true;
             var primaryDropdown=item.node.querySelector(":scope > details, .owner-settings-dropdown, .owner-user-controls-dropdown");
             if(primaryDropdown)primaryDropdown.open=true;
-            content.hidden=false;
+            content.hidden=false;content.style.setProperty("display","block","important");
             closePanel();
           });
           children.appendChild(link);
@@ -371,7 +371,7 @@
     ensureContent(root);
     [staffRoot,ownerRoot].forEach(function(source){
       if(source.__mcStaffNavOriginalHidden===undefined)source.__mcStaffNavOriginalHidden=source.hidden;
-      source.hidden=true;
+      source.hidden=true;source.style.setProperty("display","none","important");
     });
     installPanel(root);
   }
