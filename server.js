@@ -1528,6 +1528,9 @@ const ALLOWED_ORIGINS = new Set(
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
+  // Exact Render service hostname: supports users opening the service URL
+  // directly without allowing arbitrary *.onrender.com origins.
+  "https://maleficentchat-74cd.onrender.com",
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
