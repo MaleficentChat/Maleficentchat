@@ -146,7 +146,7 @@ function renderUserProfileModalImpl(user,data={}){
       ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
         ${stateRowsHtml}
-        <div class="profile-info-row"><b>🏅 Rank</b><span class="profile-rank-value mc-rank-${rankSystem.normalize(user.rank).toLowerCase()}"><span class="profile-rank-symbol">${esc(rankSystem.icon(user.rank))}</span>${esc(rankSystem.label(user.rank))}</span></div>
+        <div class="profile-info-row"><b>🏅 Rank</b><span class="profile-rank-value mc-rank-${rankSystem.normalize(user.rank).toLowerCase()}"><span class="profile-rank-symbol mc-rank-badge-icon">${esc(rankSystem.icon(user.rank))}</span>${esc(rankSystem.label(user.rank))}</span></div>
         <div class="profile-info-row"><b>⭐ Level</b><span>${user.level||1} · ${Number(user.xp||0).toLocaleString()} XP</span></div>
         <div class="profile-info-row"><b>💎 Diamonds</b><span>${Number(user.diamonds||0).toLocaleString()}</span></div>
         <div class="profile-info-row"><b>🪙 Gold</b><span>${Number(user.gold||0).toLocaleString()}</span></div>
