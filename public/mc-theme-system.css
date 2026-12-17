@@ -71,6 +71,20 @@ a {color:var(--accent-2)}
 .mc-site-theme-picker .room-theme-grid {grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(66dvh,620px)}
 .mc-site-theme-picker .room-theme-card-footer button {min-width:82px}
 @media(max-width:520px){.mc-site-theme-section{align-items:flex-start;flex-direction:column}.mc-site-theme-section button{width:100%}.mc-site-theme-picker .room-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+/* News cards must follow the selected site palette; override legacy blue/gold gradients. */
+html[data-theme] #viewNews .news-card,
+html[data-theme] #viewNews .news-card-premium {
+  background:linear-gradient(155deg,var(--panel-2),var(--panel))!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.18)!important;
+}
+html[data-theme] #viewNews .news-card:before {background:linear-gradient(90deg,var(--accent),var(--accent-2))!important;}
+html[data-theme] #viewNews .news-card-premium .news-body,
+html[data-theme] #viewNews .news-card-premium .news-post-title {color:var(--text)!important;}
+html[data-theme] #viewNews .news-card-premium .news-attachment {background:var(--panel-2)!important;border-color:var(--border)!important;}
+html[data-theme] #viewNews .news-actions-clean {border-color:var(--border)!important;}
+
 /* Keep semantic indicators and rank-specific badge colors intact. */
 
 /* Common People, profile, settings and staff surfaces across older panels. */
