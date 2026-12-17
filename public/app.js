@@ -1584,11 +1584,17 @@ async function start() {
 
   state.socket.on("message:update", message => {
     if(message?.deleted){
-      if(message.roomId)mcSaveRoomHistory(message.roomId,[],{},[message.id]).catch(()=>{});
-      state.messages=(state.messages||[]).filter(item=>String(item.id)!==String(message.id));
-      roomMessageIdSet.delete(String(message.id));
-      const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
+      const deletedId=String(message.id);
+      state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
+      state.deletedRoomMessageIds.add(deletedId);
+      if(message.roomId)mcSaveRoomHistory(message.roomId,[],{},[deletedId]).catch(()=>{});
+      state.messages=(state.messages||[]).filter(item=>String(item.id)!==deletedId);
+      roomMessageIdSet.delete(deletedId);
+      const list=mcGetById("messages");
+      list?.querySelectorAll(`.quoted[data-quote-id="${CSS.escape(deletedId)}"]`).forEach(quote=>quote.remove());
+      const element=list?.querySelector(`[data-mid="${CSS.escape(deletedId)}"]`);
       if(element)element.remove();
+      if(String(state.replyTo||"")===deletedId&&typeof cancelReply==="function")cancelReply();
       return;
     }
     if(message?.roomId)mcPersistRoomMessage(message).catch(()=>{});
