@@ -9154,9 +9154,18 @@ app.put('/api/notifications/preferences',auth,async(req,res)=>{
     res.json({ok:true,preferences:u.settings.notificationPrefs});
   }catch(e){console.error("Notification preferences update failed:",e);res.status(500).json({error:"Could not save notification preferences."});}
 });
-app.get('/api/security/login-history',auth,(req,res)=>{
+app.get('/api/security/login-history',auth,async(req,res)=>{
   const u=current(req);
-  res.json({history:Array.isArray(u.loginHistory)?u.loginHistory:[]});
+  try{
+    // Reuse existing successful-login audit timestamps and user-agent strings.
+    // IP values are deliberately not selected or returned to the account UI.
+    const result=await pool.query("SELECT recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 AND event_type='login' ORDER BY recorded_at DESC LIMIT 50",[Number(u.id)]);
+    const history=result.rows.map(row=>({time:new Date(row.recorded_at).getTime(),...getLoginDeviceDetails(row.user_agent)}));
+    return res.json({history:history.length?history:(Array.isArray(u.loginHistory)?u.loginHistory:[])});
+  }catch(error){
+    console.error("Login history lookup failed:",error?.message||error);
+    return res.json({history:Array.isArray(u.loginHistory)?u.loginHistory:[]});
+  }
 });
 app.get('/api/security/sessions',auth,(req,res)=>{
   const u=current(req),store=req.sessionStore;
