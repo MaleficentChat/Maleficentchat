@@ -1149,6 +1149,8 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     .filter(message=>!message.deleted)
     .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
   const deletedIds=incoming.filter(message=>message.deleted).map(message=>String(message.id));
+  state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
+  for(const deletedId of deletedIds)state.deletedRoomMessageIds.add(deletedId);
   const cacheMeta={
     syncCursor:String(data.syncCursor||cachedMeta?.syncCursor||""),
     syncCursorId:String(data.syncCursorId||""),
@@ -1597,11 +1599,18 @@ async function start() {
   });
 
   state.socket.on("message:delete", data => {
-    if(state.currentRoom)mcSaveRoomHistory(state.currentRoom,[],{},[data.id]).catch(()=>{});
-    state.messages=(state.messages||[]).filter(message=>String(message.id)!==String(data.id));
-    roomMessageIdSet.delete(String(data.id));
-    const element=mcGetById("messages")?.querySelector(`[data-mid="${CSS.escape(String(data.id))}"]`);
+    const deletedId=String(data?.id||"");
+    if(!deletedId)return;
+    state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
+    state.deletedRoomMessageIds.add(deletedId);
+    if(state.currentRoom)mcSaveRoomHistory(state.currentRoom,[],{},[deletedId]).catch(()=>{});
+    state.messages=(state.messages||[]).filter(message=>String(message.id)!==deletedId);
+    roomMessageIdSet.delete(deletedId);
+    const list=mcGetById("messages");
+    list?.querySelectorAll(`.quoted[data-quote-id="${CSS.escape(deletedId)}"]`).forEach(quote=>quote.remove());
+    const element=list?.querySelector(`[data-mid="${CSS.escape(deletedId)}"]`);
     if(element)element.remove();
+    if(String(state.replyTo||"")===deletedId&&typeof cancelReply==="function")cancelReply();
   });
 
   state.socket.on("room:kicked", data => {
@@ -1680,13 +1689,20 @@ async function start() {
     const peer=String(state.dmUserId||""),from=String(updated.from??""),to=String(updated.to??"");
     if(peer&&(from===peer||to===peer)){
       const list=mcGetById("dmMessages");
-      const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
-      if(existing&&state.dmPeerUser){
-        const message=state.dmMessages.find(item=>String(item.id)===messageId);
-        if(message){
-          const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
-          if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
-        }else existing.remove();
+      if(updated.deleted&&String(state.dmReplyTo||"")===messageId){
+        state.dmReplyTo=null;state.dmReplyText=null;state.dmReplyUser=null;state.dmReplyAuthor=null;
+      }
+      if(updated.deleted&&list&&state.dmPeerUser){
+        list.innerHTML=(state.dmMessages||[]).map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("");
+      }else{
+        const existing=list&&Array.from(list.children).find(node=>String(node.dataset?.dmid||"")===messageId);
+        if(existing&&state.dmPeerUser){
+          const message=state.dmMessages.find(item=>String(item.id)===messageId);
+          if(message){
+            const holder=document.createElement("div");holder.innerHTML=dmMessageHTML(message,state.dmMessages,state.dmPeerUser);
+            if(holder.firstElementChild)existing.replaceWith(holder.firstElementChild);
+          }else existing.remove();
+        }
       }
     }
     loadDMList().catch(()=>{});
@@ -4195,12 +4211,14 @@ function messageHTML(message) {
           );
 
         if (!quoted) {
+          if(state.deletedRoomMessageIds?.has(String(message.replyTo)))return "";
           return `
             <div class="quoted" data-quote-jump="room" data-quote-id="${esc(message.replyTo)}" role="button" tabindex="0" title="Jump to original message">
               <div class="quoted-label">↪ Replying to a message · Tap to jump</div>
             </div>
           `;
         }
+        if(quoted.deleted)return "";
 
         const quotedAuthor = {
           id: quoted.userId,
@@ -5560,7 +5578,7 @@ function dmMessageHTML(message, messages, user) {
       <button type="button" class="message-avatar-button dm-message-avatar" onclick="openUser('${esc(senderId)}')" title="Open ${esc(sender?.displayName||"user")}'s profile" aria-label="Open ${esc(sender?.displayName||"user")}'s profile">${avatar(senderProfile)}</button>
       <div class="msg-body">
         ${
-          message.replyTo
+          message.replyTo && quoted && !quoted.deleted
             ? `
               <div
                 class="quoted dm-quoted"
