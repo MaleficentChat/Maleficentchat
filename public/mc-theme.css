@@ -36431,3 +36431,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 /* ===== END public/sticker-picker.css ===== */
 
 /* ===== END mc-theme.css ===== */
+
+
+/* Make detected display-name and username mentions visibly distinct in every theme. */
+#messages .mention-blue,#dmMessages .mention-blue,.msg-text .mention-blue,.dm-message .mention-blue{color:#66b7ff!important;background:rgba(52,152,255,.16)!important;border:1px solid rgba(102,183,255,.28);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.28);}
