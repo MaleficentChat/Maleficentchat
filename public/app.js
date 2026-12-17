@@ -8877,7 +8877,7 @@ async function loadSettings(){
 
 
 
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}));}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{registerSiteNotificationWorker().catch(error=>console.warn("Service worker update check failed:",error));},{once:true});}
 
 // Native install prompt for supported browsers; iOS uses Share > Add to Home Screen.
 let mcDeferredInstallPrompt=null;
