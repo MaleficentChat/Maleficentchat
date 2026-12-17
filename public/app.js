@@ -3817,7 +3817,6 @@ function joinRoom(id,options={}){
 let onlinePanelTab="users";
 let onlinePanelCache=[];
 
-function moodEmoji(value){const s=String(value||'').toLowerCase();const map=[['happy','😊'],['chill','😌'],['loved','🥰'],['energetic','⚡'],['listening','🎧'],['gaming','🎮'],['quiet','🌙'],['focused','🧠'],['break','☕'],['sleepy','🥱'],['magical','✨'],['disturb','🚫'],['birthday','🎂']];return map.find(([k])=>s.includes(k))?.[1]||'☻';}
 function isStaffUser(user){
   return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
 }
@@ -3900,12 +3899,12 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
 
     const renderUserCard=(user,forceOnline=false)=>`
       <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
-        ${avatar(user)}${String(user.id)===String(state.user?.id) ? "" : '<span class="user-mood-indicator" title="'+esc(user.mood||((forceOnline||user.online)?'Online':'Away'))+'">'+(user.mood?moodEmoji(user.mood):((forceOnline||user.online)?'🟢':'⚪')) + '</span>'}
+        ${avatar(user)}
         <div class="online-user-copy">
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
           </div>
-          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}</small>
+          <small class="mc-username-handle" data-user-id="${esc(user.id)}">@${esc(user.username)} ${invisibleDot(user)} ${moderationStatusTags(user)}</small>${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
         ${user.isAuroraBot||user.isMalBot||user.isBotBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
@@ -6728,10 +6727,7 @@ function editRelationship(){modal(`<h2>Edit relationship</h2><select id="rel"><o
 function editUsername(){modal(`<h2>Edit username</h2><input id="newUsername" maxlength="24" value="${esc(state.user.username)}"><p class="muted">3–24 letters, numbers and underscores.</p><button class="primary" id="saveUsername">Save</button>`);mcGetById('saveUsername').onclick=()=>saveMyProfile({username:mcGetById('newUsername').value.trim()},'Username saved.');}
 function editAboutMe(){modal(`<h2>Edit about me</h2><textarea id="aboutMeEdit" rows="7" maxlength="500">${esc(state.user.bio||'')}</textarea><button class="primary" id="saveAboutMe">Save</button>`);mcGetById('saveAboutMe').onclick=()=>saveMyProfile({bio:mcGetById('aboutMeEdit').value},'About Me saved.');}
 function editMood(){
-  const presets=[["😊","Happy"],["😌","Chill"],["🥰","Loved"],["⚡","Energetic"],["🎧","Listening to music"],["🎮","Gaming"],["🌙","Quiet mode"],["🧠","Focused"],["☕","Taking a break"],["🥱","Sleepy"],["✨","Feeling magical"],["🚫","Do not disturb"]];
-  modal(`<div class="mood-status-editor"><h2>☻ Your mood</h2><p class="muted">Pick a vibe or write your own status. It appears on your public profile and on your user card in the right-side people panel.</p><div class="mood-status-grid">${presets.map(([emoji,label])=>`<button type="button" class="mood-preset" data-mood="${esc(label)}"><span>${emoji}</span><b>${esc(label)}</b></button>`).join('')}</div><label class="mood-custom-label">Custom status<input id="moodEdit" maxlength="80" value="${esc(state.user.mood||'')}" placeholder="What's your vibe today?"></label><div class="toolbar"><button class="primary" id="saveMood">Save mood</button><button class="mini" id="clearMood">Clear</button></div></div>`);
-  document.querySelectorAll(".mood-preset").forEach(btn=>{btn.onclick=()=>{document.querySelectorAll(".mood-preset").forEach(x=>x.classList.remove("selected"));btn.classList.add("selected");mcGetById("moodEdit").value=btn.dataset.mood;};});
-  mcGetById("clearMood").onclick=()=>{mcGetById("moodEdit").value="";};
+  modal(`<div class="mood-status-editor"><h2>Your mood</h2><label>Mood status<input id="moodEdit" type="text" maxlength="80" value="${esc(state.user.mood||'')}" placeholder="Write a short mood or status"></label><button class="primary" id="saveMood">Save</button></div>`);
   mcGetById("saveMood").onclick=async()=>{const button=mcGetById("saveMood");button.disabled=true;try{await saveMyProfile({mood:mcGetById("moodEdit").value.trim()},'Mood saved.');}finally{if(button.isConnected)button.disabled=false;}};
 }
 window.__mcRoomContext=()=>({userId:String(state.user?.id||''),roomId:String(state.currentRoom||''),socket:state.socket});
