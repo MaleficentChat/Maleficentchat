@@ -1,4 +1,4 @@
-const CACHE="maleficent-chat-v45-chrome-consistency-20261217";
+const CACHE="maleficent-chat-v46-live-assets-20261217";
 const ASSETS=[
   "/",
   "/app.js?v=chrome-consistency-20261217-1",
@@ -33,8 +33,15 @@ self.addEventListener("fetch",event=>{
   // Never cache API responses: cached empty/stale history made room and private
   // messages appear to disappear after a reload even when PostgreSQL had them.
   if(url.origin===self.location.origin && url.pathname.startsWith("/api/")) return;
-  const refreshable=event.request.mode==="navigate" ||
-    ["/","/index.html","/app.js","/mc-theme.css","/mc-theme-system.css","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml"].includes(url.pathname);
+  // Always revalidate the document shell and executable/presentation assets.
+  // This prevents a long-lived Chrome service worker from mixing old JS/CSS
+  // with the current HTML after a deployment. Keep API and socket traffic out.
+  const refreshable=url.origin===self.location.origin && (
+    event.request.mode==="navigate" ||
+    ["script","style"].includes(event.request.destination) ||
+    /\\.(?:js|css|html)$/i.test(url.pathname) ||
+    ["/","/index.html","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml"].includes(url.pathname)
+  );
 
   if(refreshable){
     // Network-first for application code and the page shell prevents a
