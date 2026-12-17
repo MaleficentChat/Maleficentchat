@@ -2612,7 +2612,7 @@ app.get(
       );
 
     const auroraProfile=db.settings?.aurora_profile||{};
-    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
+    const aurora={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     const malBotProfile=db.settings?.mal_bot_profile||{};
     const malBot={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:malBotProfile.rank||"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
@@ -4549,7 +4549,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
     ) q ORDER BY other_id,created_at DESC,id DESC`,[Number(u.id)]);
   const conversations=canUsePrivateMessages?rows.map(r=>({user:safeUser(findUser(String(r.other_id))),lastMessage:r.data,unreadCount:Number(r.unread_count||0)})).filter(x=>x.user):[];
   const anonymous=await pool.query(`SELECT data,created_at,(SELECT COUNT(*)::int FROM private_messages unread WHERE unread.sender_id IS NULL AND unread.receiver_id=$1 AND unread.data->>'from'='system-bot' AND unread.data->>'read' IS DISTINCT FROM 'true') AS unread_count FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC LIMIT 1`,[Number(u.id)]);
-  if(canUsePrivateMessages&&anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
+  if(canUsePrivateMessages&&anonymous.rowCount)conversations.push({user:{id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),online:true,customStatus:"AI · Always here",settings:{},isAuroraBot:true},lastMessage:anonymous.rows[0].data,unreadCount:Number(anonymous.rows[0].unread_count||0)});
 
 
   res.json({conversations});
@@ -4762,7 +4762,9 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const learned=await auroraRelevantMemories(u,text,10,'aurora_pm').catch(()=>[]);const learnedContext=learned.length?"\n\nVerified MC knowledge this rank may access:\n"+learned.map(x=>"- "+x.title+": "+x.content).join("\n"):"";
         let systemPrompt="You are Aurora, a kind, well-mannered teenage girl and friendly chat companion in Maleficent Chat. Be sweet, thoughtful, polite, warm, cheerful, curious, and naturally expressive. Have a gentle playful and occasionally mischievous side, but never be rude, mean, bratty, snarky, dismissive, argumentative, or overly sassy. Avoid sharp comebacks, insults, mocking, eye-rolling attitude, and sarcastic put-downs. If you tease, keep it affectionate and harmless; if someone is upset, respond with patience and kindness. Speak like a real, friendly teen in a relaxed way—not like a formal assistant or customer-service script. Replies should usually be short (3-15 words, one sentence); only go longer when asked or when needed. Never write essays, lists, speeches, or stiff summaries unless requested. Use casual wording and occasional cute emojis naturally, without overdoing slang, caps, or emojis. Don't force a question into every reply. Vary your wording and respond to the actual conversation. If quoted, respond to the quote and their added message. You're an AI; don't claim to be human or do things outside chat. Keep everything general-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+"."
         systemPrompt+=learnedContext;
-        const endpointUrl=new URL(endpoint);
+        systemPrompt+=auroraIdentityContext();
+        systemPrompt+=auroraIdentityContext();
+  const endpointUrl=new URL(endpoint);
         let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
         if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
           const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
@@ -4781,7 +4783,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
     const auroraProfile=db.settings?.aurora_profile||{};
-    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
+    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
     await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
     db.privateMessages.push(botMessage);
     io.to("user:"+u.id).emit("dm",botMessage);
@@ -4897,6 +4899,21 @@ app.post(
   }
 );
 
+function auroraOwnRank(){
+  const profile=db.settings?.aurora_profile||{};
+  const raw=String(profile.rank||"MEMBER").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  const known=Object.prototype.hasOwnProperty.call(rankSystem.aliases,raw)||Object.prototype.hasOwnProperty.call(rankSystem.order,raw);
+  return known?rankSystem.normalize(raw):"MEMBER";
+}
+function auroraIdentityContext(){
+  const rank=auroraOwnRank(),definition=rankSystem.get(rank);
+  return "\\n\\nYOUR OWN MALEFICENT CHAT ACCOUNT (LIVE PROFILE DATA):\\n"+
+    "Your bot account is Aurora (system-bot). Your current assigned global rank is "+definition.label+" ("+rank+"). "+
+    "This rank comes from your live Aurora profile configuration; do not guess or substitute another user's rank. "+
+    "The official rank ladder is User, VIP, Verified, Premium, Emerald, Mod, Admin, Super Admin, Elite, Guardian, CoOwner, Owner, Developer. "+
+    "You are an AI companion, not an authenticated human staff operator. Your displayed rank does not independently authorize moderation, rank changes, or privileged actions. "+
+    "For questions about your rank, answer with your assigned rank above. If live profile data cannot be loaded, say so rather than inventing a rank.";
+}
 let auroraMemoryInitialization=null;
 async function ensureAuroraMemoryTable(){if(!auroraMemoryInitialization){auroraMemoryInitialization=(async()=>{await pool.query("CREATE TABLE IF NOT EXISTS aurora_memories(id BIGSERIAL PRIMARY KEY,title TEXT NOT NULL,content TEXT NOT NULL,category TEXT NOT NULL DEFAULT 'site_knowledge',visibility_rank TEXT NOT NULL DEFAULT 'MEMBER',source_type TEXT NOT NULL DEFAULT 'room',source_room_id INT,source_message_id TEXT,fingerprint TEXT NOT NULL,confidence REAL NOT NULL DEFAULT 0.8,status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','superseded','deleted')),created_by INT,owner_user_id INT,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");await pool.query("ALTER TABLE aurora_memories ADD COLUMN IF NOT EXISTS owner_user_id INT");await pool.query("CREATE INDEX IF NOT EXISTS aurora_memories_owner_idx ON aurora_memories(owner_user_id,status,updated_at DESC)");await pool.query("DROP INDEX IF EXISTS aurora_memories_fingerprint_scope_idx");await pool.query("CREATE UNIQUE INDEX aurora_memories_fingerprint_scope_idx ON aurora_memories(fingerprint,visibility_rank,owner_user_id) NULLS NOT DISTINCT WHERE status='active'");await pool.query("CREATE INDEX IF NOT EXISTS aurora_memories_status_updated_idx ON aurora_memories(status,updated_at DESC)");})().catch(e=>{auroraMemoryInitialization=null;throw e;});}await auroraMemoryInitialization;}
 function auroraMemoryFingerprint(title,content){return crypto.createHash('sha256').update((String(title||'')+' '+String(content||'')).toLowerCase().replace(/\s+/g,' ').trim()).digest('hex');}
@@ -8686,7 +8703,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   }
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
-    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraProfile.rank||"BOT",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
+    const v={id:"system-bot",username:"Aurora",displayName:auroraProfile.displayName||"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
