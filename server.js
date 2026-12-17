@@ -4726,11 +4726,11 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
     const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
-    const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
+    const aiConfig=auroraAIProviderConfig(),key=aiConfig.key;
     if(memoryCommandReply){replyText=memoryCommandReply;}else if(key){
       try{
-        const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
-        const model=String(process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim();
+        const endpoint=aiConfig.endpoint;
+        const model=aiConfig.model;
         const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
         const historyRows=history.rows.reverse().map(row=>{
           const raw=row.data&&typeof row.data==="object"?row.data:{};
@@ -5050,12 +5050,23 @@ async function auroraLoadRoomMedia(messages,allowMultimodal){
   }
   return {media,skipped};
 }
+function auroraAIProviderConfig(){
+  const companionKey=String(process.env.AI_COMPANION_API_KEY||"").trim();
+  const groqKey=String(process.env.GROQ_API_KEY||"").trim();
+  const explicitEndpoint=String(process.env.AI_COMPANION_API_URL||"").trim();
+  const useGroq=!companionKey&&!!groqKey;
+  return {
+    key:companionKey||groqKey,
+    endpoint:explicitEndpoint||(useGroq?"https://api.groq.com/openai/v1":"https://generativelanguage.googleapis.com/v1beta"),
+    model:String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||(useGroq?"llama-3.3-70b-versatile":"gemini-2.5-flash-lite")).trim()
+  };
+}
 async function auroraGenerateRoomReply(user, room, promptText, mediaMessages=[]){
   const memoryCommandReply=await auroraHandleMemoryCommand(user,promptText);if(memoryCommandReply)return memoryCommandReply;
   const key=String(process.env.AI_COMPANION_API_KEY||process.env.GROQ_API_KEY||"").trim();
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
-  const endpoint=String(process.env.AI_COMPANION_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim();
-  const model=String(process.env.AI_COMPANION_MODEL||process.env.OPENAI_MODEL||"gemini-2.5-flash-lite").trim();
+  const endpoint=aiConfig.endpoint;
+  const model=aiConfig.model;
   const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||/^Aurora$/i.test(String(msg.username||""));const name=isAurora?"Aurora":String(msg.displayName||msg.username||"Member");const mediaHint=msg.gifUrl?" [GIF attached]":msg.attachment?" [media attached]":"";return name+": "+String(msg.text||"").slice(0,500)+mediaHint;}).join("\\n");
   const memories=await auroraRelevantMemories(user,promptText,10,'room').catch(()=>[]);const memoryContext=memories.length?'\n\nVerified MC knowledge:\n'+memories.map(x=>'- '+x.title+': '+x.content).join('\n'):'';
   const systemPrompt="You are Aurora, a kind, well-mannered teenage girl and friendly chat companion in Maleficent Chat. Be sweet, thoughtful, polite, warm, cheerful, curious, and naturally expressive. Have a gentle playful and occasionally mischievous side, but never be rude, mean, bratty, snarky, dismissive, argumentative, or overly sassy. Avoid sharp comebacks, insults, mocking, eye-rolling attitude, and sarcastic put-downs. If you tease, keep it affectionate and harmless; if someone is upset, respond with patience and kindness. Speak like a friendly teen in a relaxed, natural way—not like a formal assistant. Keep replies short by default (3-15 words, usually one sentence); only go longer when asked or when needed. Do not write essays, lists, long explanations, summaries, or generic filler unless requested. Use casual wording and occasional cute emojis naturally, without overdoing slang, caps, or emojis. Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep everything general-audience appropriate. When photos or supported media are attached, inspect their actual content and respond to what is visible or audible; never pretend to have seen media that was not provided. Carefully follow the media-source context in each request: media in the current user message was sent by the user, while media in a quoted message belongs to that quoted author. Never describe Aurora's own previously sent GIF or media as if the user sent it, and do not start a new reaction to your own media; respond to the user's actual message about it. When a GIF would genuinely improve the moment, you may append one exact marker at the very end: [[GIF:TITLE]]. Choose only from these existing GIF titles: Happy, Celebration, Love, Laugh, Dance, Excited, Wow, Sad, Cry, Clap, Heart, Thumbs Up, Thinking, Loading, No, Happy Dance, Dance, Funny Dance, Party, Love, Cute Cat, Cat Hug, Cat & Dog, Cat Reaction, Confused Cat, Cute Pets, Dog Reaction, Cats Love. Use at most one GIF, do not explain the marker, and omit it when a GIF would feel unnecessary. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext
