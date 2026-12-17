@@ -308,6 +308,20 @@
       items.push({group:group,label:label,node:node});
     });
   }
+  function quickAccessLabel(label){
+    var value=String(label||"").replace(/^\\s*[\\p{Extended_Pictographic}\\uFE0F\\u200D]+\\s*/u,"").trim();
+    var rules=[
+      [/^hard\\s*refresh$/i,"🔄 Hard Refresh"],
+      [/^admin\\s*logs$/i,"📋 Admin Logs"],
+      [/^feature\\s*granting$/i,"⚙️ Feature Granting"],
+      [/^inspect\\s*private\\s*messages$/i,"🔍 Inspect Private Messages"],
+      [/^clear\\s*messages$/i,"🧹 Clear Messages"],
+      [/^premium\\s*requests$/i,"💎 Premium Requests"],
+      [/^renew\\s*site$/i,"♻️ Renew Site"]
+    ];
+    for(var i=0;i<rules.length;i++)if(rules[i][0].test(value))return rules[i][1];
+    return /^[\\p{Extended_Pictographic}]/u.test(String(label||"").trim())?label:"📌 "+value;
+  }
   function installPanel(root){
     var toggle=document.getElementById("staffDashboardNavToggle");
     if(!toggle||toggle.dataset.mcNavBound==="true")return;
@@ -332,7 +346,7 @@
         var heading=document.createElement("button");heading.type="button";heading.className="mc-staff-nav-group-toggle";heading.textContent=def.label;heading.setAttribute("aria-expanded","false");
         var children=document.createElement("div");children.className="mc-staff-nav-children";
         groupItems.forEach(function(item){
-          var link=document.createElement("button");link.type="button";link.className="mc-staff-nav-link";link.textContent=item.label;
+          var link=document.createElement("button");link.type="button";link.className="mc-staff-nav-link";link.textContent=def.key==="quick"?quickAccessLabel(item.label):item.label;
           link.addEventListener("click",function(){
             if(typeof item.action==="function"){closePanel();item.action();return;}
             if(item.node?.id==="featureGrantingNav"){closePanel();item.node.click();return;}
