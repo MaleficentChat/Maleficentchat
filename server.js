@@ -1058,6 +1058,33 @@ async function recordUserIp(req,user,eventType){
   catch(err){ console.error("IP history recording failed:",err.message); }
 }
 
+function getLoginDeviceDetails(userAgent){
+  const ua=String(userAgent||"");
+  let device="Unknown device";
+  if(/Android/i.test(ua))device="Android";
+  else if(/iPhone|iPad|iPod/i.test(ua))device=/iPad/i.test(ua)?"iPad":"iPhone";
+  else if(/Windows/i.test(ua))device="Windows PC";
+  else if(/Macintosh|Mac OS X/i.test(ua))device="Mac";
+  else if(/Linux/i.test(ua))device="Linux";
+  if(/SamsungBrowser\//i.test(ua))return {device,browser:"Samsung Internet"};
+  if(/Edg\//i.test(ua))return {device,browser:"Microsoft Edge"};
+  if(/OPR\//i.test(ua))return {device,browser:"Opera"};
+  if(/Firefox\//i.test(ua))return {device,browser:"Firefox"};
+  if(/CriOS\//i.test(ua))return {device,browser:"Chrome"};
+  if(/FxiOS\//i.test(ua))return {device,browser:"Firefox"};
+  if(/Chrome\//i.test(ua))return {device,browser:"Chrome"};
+  if(/Safari\//i.test(ua))return {device,browser:"Safari"};
+  return {device,browser:"Unknown browser"};
+}
+
+function recordLoginHistory(user,req){
+  if(!user)return;
+  const details=getLoginDeviceDetails(req.headers["user-agent"]);
+  user.loginHistory=Array.isArray(user.loginHistory)?user.loginHistory:[];
+  user.loginHistory.unshift({time:Date.now(),device:details.device,browser:details.browser});
+  user.loginHistory=user.loginHistory.slice(0,50);
+}
+
 
 const DEFAULT_NETWORK_SECURITY={
   ipRules:[],blockVpn:false,allowedCountries:[],blockedCountries:[],blockedVpnCountries:[],blockedRegions:[],updatedAt:null,updatedBy:null
@@ -2104,6 +2131,7 @@ app.post(
       req.session.authTokenVersion=u.authTokenVersion;
     }
     await recordUserIp(req,u,"login");
+    recordLoginHistory(u,req);
 
     save();
 
