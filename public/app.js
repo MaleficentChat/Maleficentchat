@@ -250,7 +250,7 @@ const mcInflightGetRequests = new Map();
 const mcPanelReadCache = new Map();
 const mcPanelReadTtl = 45000;
 const mcPanelPersistentTtl = 10 * 60 * 1000;
-const mcPanelPersistentStorageKey = "mc_panel_cache_v1";
+const mcPanelPersistentStorageKey = "mc_panel_cache_v2";
 function mcPanelCacheKey(url,headers){return String(url)+"|"+JSON.stringify(Object.entries(headers).sort(([a],[b])=>a.localeCompare(b)));}
 function mcPanelHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function mcPanelPersistentKey(url,token){return mcPanelHash(String(token||"guest"))+"|"+String(url);}
@@ -913,84 +913,6 @@ if(!window.__mcFeatureVisibilityObserver&&document.body){
   observer.observe(document.body,{childList:true,subtree:true});
   window.__mcFeatureVisibilityObserver=observer;
 }
-
-/* ---------------- AUTH ---------------- */
-
-
-mcGetById("tabLogin").onclick = () => setAuthMode(true);
-mcGetById("tabRegister").onclick = () => setAuthMode(false);
-
-
-if (mcGetById("password")) mcGetById("password").addEventListener("input",()=>{
-  if (mcGetById("tabRegister").classList.contains("active")) {
-    const p=mcGetById("password").value; let score=0;
-    if(p.length>=8)score++; if(/[A-Z]/.test(p))score++; if(/[0-9]/.test(p))score++; if(/[^A-Za-z0-9]/.test(p))score++;
-    mcGetById("passwordStrength").textContent="Password strength: "+(["Weak","Fair","Good","Strong","Very strong"][score]);
-  }
-});
-
-mcGetById("authForm").onsubmit = async e => {
-  e.preventDefault();
-
-  try {
-    const login =
-      mcGetById("tabLogin").classList.contains("active");
-
-    const result = await api(
-      login ? "/api/login" : "/api/register",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          username: mcGetById("username").value.trim(),
-          displayName: mcGetById("displayName").value.trim(),
-          email: mcGetById("registerEmail")?.value.trim(),
-          dateOfBirth: mcGetById("dateOfBirth")?.value,
-          gender: mcGetById("gender")?.value,
-          password: mcGetById("password").value,
-          confirmPassword: mcGetById("confirmPassword")?.value,
-          deviceFingerprint: login ? undefined : await browserDeviceFingerprint()
-        })
-      }
-    );
-
-    if (result.token) safeStorage.setItem("mc_token", result.token);
-    // A successful login must not be discarded just because the optional
-    // bootstrap request fails. Keep the authenticated user and open the app;
-    // bootstrap can be retried on the next refresh.
-    state.user = result.user;
-
-    state.featureGrants = {};
-    try {
-      const boot = await api("/api/bootstrap");
-      state.user = boot.user || result.user;
-
-      state.featureGrants = boot.settings?.feature_grants || {};
-    } catch (bootstrapError) {
-      console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
-    }
-    applyFeatureVisibility();
-
-    await startAuthenticatedAppSafely();
-  } catch (error) {
-    mcGetById("authMsg").textContent = error.message;
-    if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been banned\s*/i,"").replace(/^[:.\-]\s*/,"")||"Community rules");}
-    else if(/you have been kicked/i.test(String(error.message||"")) && error.kickedUntil){showKickLock(error.kickedUntil,error.reason||"Community rules");}
-  }
-};
-
-// Mark the bundle ready only after the login handler has been registered.
-window.__MC_APP_READY__ = true;
-
-mcGetById("logout").onclick = async () => {
-  try {
-    await api("/api/logout", {
-      method: "POST"
-    });
-  } finally {
-    safeStorage.removeItem("mc_token");
-    location.reload();
-  }
-};
 
 let actionLockTimer=null;
 
@@ -2879,7 +2801,6 @@ mcGetById("authForm").onsubmit = async e => {
 };
 
 // Mark the bundle ready only after the login handler has been registered.
-window.__MC_APP_READY__ = true;
 
 mcGetById("logout").onclick = async () => {
   try {
@@ -9106,4 +9027,5 @@ function showKickLock(until,reason="Community rules"){
   };refresh();
 }
 
-
+// Signal readiness only after the complete application bundle has evaluated.
+window.__MC_APP_READY__ = true;
