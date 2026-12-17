@@ -4332,7 +4332,7 @@ function tagUserFromMessage(username){
   if(!input) return;
   const value=input.value||"";
   const sep=value && !/[\s]$/.test(value)?" ":"";
-  input.value=value+sep+"@"+username+" ";
+  input.value=value+sep+username+" ";
   input.focus();
   input.dispatchEvent(new Event("input"));
 }
