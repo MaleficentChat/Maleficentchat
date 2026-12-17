@@ -1869,3 +1869,31 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .profile-modal.kp-public-profile .profile-action-drawer-layer .quick-user-row i{
   font-size:18px!important;
 }
+
+
+/* Rank emoji badge motion — restrained, consistent across chat, People and profiles. */
+.mc-rank-badge-icon.mc-rank-motion,
+.online-user-rank-badge .mc-rank-badge-icon {
+  display:inline-flex; align-items:center; justify-content:center;
+  transform-origin:50% 55%; will-change:transform,filter;
+  animation:mc-rank-soft-glow 3.4s ease-in-out infinite;
+}
+.mc-rank-vip .mc-rank-badge-icon { animation:mc-rank-sparkle 2.8s ease-in-out infinite; }
+.mc-rank-premium .mc-rank-badge-icon { animation:mc-rank-premium-pulse 3.1s ease-in-out infinite; }
+.mc-rank-emerald .mc-rank-badge-icon { animation:mc-rank-emerald-glow 3.2s ease-in-out infinite; }
+.mc-rank-mod .mc-rank-badge-icon { animation:mc-rank-shield 3.6s ease-in-out infinite; }
+.mc-rank-super_admin .mc-rank-badge-icon { animation:mc-rank-flame 2.4s ease-in-out infinite; }
+.mc-rank-owner .mc-rank-badge-icon,
+.mc-rank-coowner .mc-rank-badge-icon { animation:mc-rank-crown 3s ease-in-out infinite; }
+.mc-rank-developer .mc-rank-badge-icon { animation:mc-rank-forge 2.6s ease-in-out infinite; }
+@keyframes mc-rank-soft-glow { 0%,100%{filter:drop-shadow(0 0 0 transparent)} 50%{filter:drop-shadow(0 0 3px currentColor)} }
+@keyframes mc-rank-sparkle { 0%,100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 1px #8bdcff)} 50%{transform:scale(1.1) rotate(7deg);filter:drop-shadow(0 0 5px #8bdcff)} }
+@keyframes mc-rank-premium-pulse { 0%,100%{transform:scale(1);filter:drop-shadow(0 0 1px #ffd76a)} 50%{transform:scale(1.12);filter:drop-shadow(0 0 5px #ffd76a)} }
+@keyframes mc-rank-emerald-glow { 0%,100%{filter:drop-shadow(0 0 1px #35d98a)} 50%{filter:drop-shadow(0 0 6px #35d98a)} }
+@keyframes mc-rank-shield { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px);filter:drop-shadow(0 0 4px #75aaff)} }
+@keyframes mc-rank-flame { 0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 2px #ff754f)} 50%{transform:translateY(-1px) scale(1.08);filter:drop-shadow(0 0 6px #ff754f)} }
+@keyframes mc-rank-crown { 0%,100%{transform:translateY(0);filter:drop-shadow(0 0 1px #f6d36b)} 50%{transform:translateY(-2px);filter:drop-shadow(0 0 6px #f6d36b)} }
+@keyframes mc-rank-forge { 0%,100%{filter:drop-shadow(0 0 1px #d4a574)} 50%{filter:drop-shadow(0 0 6px #f0c18b)} }
+@media (prefers-reduced-motion: reduce) {
+  .mc-rank-badge-icon.mc-rank-motion,.online-user-rank-badge .mc-rank-badge-icon { animation:none !important; will-change:auto; }
+}
