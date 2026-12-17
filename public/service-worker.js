@@ -1,5 +1,18 @@
-const CACHE="maleficent-chat-v44-avatar-effects-removed-20261216";
-const ASSETS=["/","/app.js","/manifest.json","/mc-brand-icon.webp","/mc-app-icon.svg","/robots.txt","/sitemap.xml","/mc-theme.css?v=theme-lock-clean-20261213-6","/mc-theme-system.css?v=full-palette-bridge-20261213-6"];
+const CACHE="maleficent-chat-v45-chrome-consistency-20261217";
+const ASSETS=[
+  "/",
+  "/app.js?v=chrome-consistency-20261217-1",
+  "/rank-system.js?v=rank-rebuild-20261129-1",
+  "/message-effects.js?v=member-restrictions-20261209-2",
+  "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
+  "/manifest.json",
+  "/mc-brand-icon.webp",
+  "/mc-app-icon.svg",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/mc-theme.css?v=remove-legacy-avatar-overrides-20261215-1",
+  "/mc-theme-system.css?v=full-palette-bridge-20261213-6"
+];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
