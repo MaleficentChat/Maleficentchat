@@ -9172,20 +9172,33 @@ app.get('/api/security/sessions',auth,(req,res)=>{
 app.post('/api/security/logout-all',auth,async(req,res)=>{
   const u=current(req);
   try{
-    // Signed app tokens are independent of the PostgreSQL session store.
-    // Increment the account token version so every existing token is revoked.
+    // Rotate the account token version to revoke signed tokens on other devices,
+    // then issue a replacement token for the device making this request.
     const revoked=await pool.query("UPDATE users SET auth_token_version=auth_token_version+1 WHERE id=$1 RETURNING auth_token_version",[Number(u.id)]);
     if(!revoked.rowCount)return res.status(401).json({error:"Login required"});
     u.authTokenVersion=Number(revoked.rows[0].auth_token_version||0);
-    await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
-    await pool.query("DELETE FROM native_device_tokens WHERE user_id=$1",[Number(u.id)]);
+
+    // Preserve this browser's PostgreSQL session while removing every other one.
+    if(req.session&&String(req.session.userId||"")===String(u.id)){
+      req.session.authTokenVersion=u.authTokenVersion;
+      await new Promise((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
+      await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1 AND sid<>$2",[String(u.id),String(req.sessionID||"")]);
+    }else{
+      await pool.query("DELETE FROM user_sessions WHERE sess->>'userId'=$1",[String(u.id)]);
+    }
+
+    // Keep the current native-device credential, if this request has one.
+    const currentDeviceCredential=String(req.headers["x-device-credential"]||"").trim();
+    const currentCredentialHash=currentDeviceCredential?crypto.createHash("sha256").update(currentDeviceCredential).digest("hex"):null;
+    await pool.query("DELETE FROM native_device_tokens WHERE user_id=$1 AND ($2::text IS NULL OR credential_hash<>$2)",[Number(u.id),currentCredentialHash]);
+
     io.in("user:"+u.id).disconnectSockets(true);
-    req.session.destroy(()=>{});
-    res.clearCookie("mc_auth",{httpOnly:true,secure:!!req.secure,sameSite:"lax",path:"/"});
-    return res.json({ok:true});
+    const token=makeToken(u.id);
+    res.cookie("mc_auth",token,{httpOnly:true,secure:!!req.secure,sameSite:"lax",path:"/",maxAge:7*24*60*60*1000});
+    return res.json({ok:true,token});
   }catch(error){
     console.error("Logout-all failed:",error?.message||error);
-    return res.status(500).json({error:"Could not close all sessions."});
+    return res.status(500).json({error:"Could not close other sessions."});
   }
 });
 
