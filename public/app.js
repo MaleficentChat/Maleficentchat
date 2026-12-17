@@ -3925,10 +3925,14 @@ document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(btn=>{
 
 function formatMentions(text){
   const raw=esc(text||'');
-  return raw.replace(/(^|\s)@([A-Za-z0-9_]{3,24})/g,(m,p,n)=>{
-    const known=[...(state.mentionUsers||[]),{username:'Aurora'},{username:'Stefan'}].some(u=>u.username.toLowerCase()===n.toLowerCase());
-    return known ? `${p}<span class="mention-blue">@${n}</span>` : m;
-  });
+  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
+  const names=new Map();
+  users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
+  const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&");
+  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
+  if(!candidates.length)return raw;
+  const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi");
+  return raw.replace(pattern,(match,prefix,name)=>prefix+'<span class="mention-blue">'+name+"</span>");
 }
 
 
