@@ -309,15 +309,15 @@
     });
   }
   function quickAccessLabel(label){
-    var value=String(label||"").replace(/^[^\\p{L}\\p{N}]+/u,"").replace(/\\s+/g," ").trim();
+    var value=String(label||"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/\s+/g," ").trim();
     var rules=[
-      [/^hard\\s*refresh$/i,"🔄 Hard Refresh"],
-      [/^admin\\s*logs$/i,"📋 Admin Logs"],
-      [/^feature\\s*granting$/i,"⚙️ Feature Granting"],
-      [/^inspect\\s*private\\s*messages$/i,"🔍 Inspect Private Messages"],
-      [/^clear\\s*messages$/i,"🧹 Clear Messages"],
-      [/^premium\\s*requests$/i,"💎 Premium Requests"],
-      [/^renew\\s*site$/i,"♻️ Renew Site"]
+      [/^hard\s*refresh$/i,"🔄 Hard Refresh"],
+      [/^admin\s*logs$/i,"📋 Admin Logs"],
+      [/^feature\s*granting$/i,"⚙️ Feature Granting"],
+      [/^inspect\s*private\s*messages$/i,"🔍 Inspect Private Messages"],
+      [/^clear\s*messages$/i,"🧹 Clear Messages"],
+      [/^premium\s*requests$/i,"💎 Premium Requests"],
+      [/^renew\s*site$/i,"♻️ Renew Site"]
     ];
     for(var i=0;i<rules.length;i++)if(rules[i][0].test(value))return rules[i][1];
     return "📌 "+value;
