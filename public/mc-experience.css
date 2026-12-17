@@ -1897,3 +1897,10 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 @media (prefers-reduced-motion: reduce) {
   .mc-rank-badge-icon.mc-rank-motion,.online-user-rank-badge .mc-rank-badge-icon { animation:none !important; will-change:auto; }
 }
+
+/* Public profile rank insignia and compact rank line. */
+.profile-rank{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;flex-wrap:wrap!important}
+.profile-rank-symbol{display:inline-grid;place-items:center;vertical-align:middle;font-size:1.18em;line-height:1;text-shadow:0 0 12px rgba(112,194,255,.42);animation:mc-profile-rank-emblem 2.8s ease-in-out infinite}
+.profile-rank-value{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+@keyframes mc-profile-rank-emblem{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 2px currentColor)}50%{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 7px currentColor)}}
+@media(prefers-reduced-motion:reduce){.profile-rank-symbol{animation:none!important}}
