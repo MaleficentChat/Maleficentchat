@@ -4065,8 +4065,8 @@ function messageHTML(message) {
     return `<div class="message bot-welcome-message mc-quiz-result ${winner?"mc-quiz-result-winner":"mc-quiz-result-unanswered"}" data-mid="${esc(message.id)}">
       <div class="bot-welcome-bubble" style="border-color:${color};box-shadow:0 0 18px ${color}44,inset 0 0 14px ${color}12">
         <div class="bot-welcome-byline"><img src="/quiz-bot-avatar.webp" alt="" loading="lazy" style="width:25px;height:25px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px"> Quiz bot</div>
-        <div class="mc-quiz-result-heading">${heading}</div>
-        <div class="mc-quiz-result-copy">${esc(cleanText)}</div>
+        <div class="mc-quiz-result-heading" style="color:${color} !important;-webkit-text-fill-color:${color} !important;text-shadow:0 0 8px ${color},0 0 18px ${color}88 !important">${heading}</div>
+        <div class="mc-quiz-result-copy" style="color:${color} !important;-webkit-text-fill-color:${color} !important;text-shadow:0 0 8px ${color},0 0 18px ${color}88 !important">${esc(cleanText)}</div>
       </div>
     </div>`;
   }
@@ -4238,7 +4238,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || /^(main room|teen chat|quiz room)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
+            ${String(message.isQuizBot||message.username==="Quiz bot"||message.bot==="Quiz bot")?'<span class="online-user-rank-badge mc-quiz-bot-message-badge" title="Quiz bot" aria-label="Quiz bot">🤖</span>':rankBadgeIcon(message.rank)}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}${nameStickerAccessoryForMessage(message)}</button>
 
           </span>
