@@ -109,6 +109,13 @@ function createQuizSystem({ pool, io, db, id }) {
         const nextAt = state.next_question_at ? new Date(state.next_question_at).getTime() : 0;
 
         if (nextAt <= now) {
+          // Close an unanswered round visibly before starting the next one.
+          if (state.active_question_id && state.question && state.answer) {
+            outbound.push(makeBotMessage(id, state.room_id,
+              "⏰ Time's up! No one answered correctly. The correct answer was **" + state.answer + "**.",
+              { quizAnswerReveal: true, quizQuestionId: String(state.active_question_id), quizCorrectAnswer: state.answer }));
+          }
+
           let question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
           if (state.question) {
             const alternatives = QUESTIONS.filter(item => item.question !== state.question);
@@ -119,8 +126,8 @@ function createQuizSystem({ pool, io, db, id }) {
           const next = new Date(now + 60 * 1000);
           await client.query(
             `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
-             category=$5,difficulty=$6,asked_at=$7,expires_at=NULL,next_question_at=$8 WHERE id=1`,
-            [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next]
+             category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
+            [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next, next]
           );
           outbound.push(makeBotMessage(id, state.room_id,
             question.question,
@@ -163,7 +170,7 @@ function createQuizSystem({ pool, io, db, id }) {
     try {
       await client.query("BEGIN");
       const claimed = await client.query(
-        "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1 AND active_question_id=$1 RETURNING id",
+        "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1 AND active_question_id=$1 AND next_question_at > NOW() RETURNING id",
         [state.active_question_id]
       );
       if (claimed.rowCount) {
@@ -182,8 +189,8 @@ function createQuizSystem({ pool, io, db, id }) {
 
     const winner = String(user?.displayName || user?.username || "A player");
     const message = makeBotMessage(id, roomId,
-      "🏆 **" + winner + " got it first!** +15 Quiz Points. The answer was **" + state.answer + "**.",
-      { quizWinner: true, quizWinnerId: String(userId), quizPointsAwarded: 15 });
+      "🏆 **" + winner + "** wins this round! First correct answer — **+15 Quiz Points**. Answer: **" + state.answer + "**.",
+      { quizWinner: true, quizWinnerId: String(userId), quizWinnerDisplayName: winner, quizPointsAwarded: 15 });
     await saveAndBroadcast(message);
     io.emit("quiz:leaderboard-updated", { roomId: String(roomId) });
     return true;
