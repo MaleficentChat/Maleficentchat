@@ -189,6 +189,7 @@ function createQuizSystem({ pool, io, db, id }) {
 
     const client = await pool.connect();
     let won = false;
+    let totalPoints = 0;
     try {
       await client.query("BEGIN");
       const claimed = await client.query(
@@ -201,6 +202,13 @@ function createQuizSystem({ pool, io, db, id }) {
           [state.active_question_id, Number(userId)]
         );
         won = award.rowCount === 1;
+        if (won) {
+          const total = await client.query(
+            "SELECT COALESCE(SUM(points),0)::int AS total_points FROM mc_quiz_points_ledger WHERE user_id=$1",
+            [Number(userId)]
+          );
+          totalPoints = Number(total.rows[0]?.total_points || 0);
+        }
       }
       await client.query(won ? "COMMIT" : "ROLLBACK");
     } catch (error) {
@@ -211,7 +219,7 @@ function createQuizSystem({ pool, io, db, id }) {
 
     const winner = String(user?.displayName || user?.username || "A player");
     const message = makeBotMessage(id, roomId,
-      "🏆 " + winner + " wins this round! First correct answer — +15 Quiz Points. Answer: " + state.answer + ".",
+      "🏆 " + winner + " wins this round! Their total is now " + totalPoints + " Quiz Points. Answer: " + state.answer + ".",
       { quizWinner: true, quizWinnerId: String(userId), quizWinnerDisplayName: winner, quizPointsAwarded: 15 });
     await saveAndBroadcast(message);
     io.emit("quiz:leaderboard-updated", { roomId: String(roomId) });
