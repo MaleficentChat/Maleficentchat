@@ -956,3 +956,33 @@ html[data-theme] #app select {
   color:var(--text)!important;
   border-color:var(--border-strong)!important;
 }
+
+
+/* Quiz Room result colors must override the shared bot welcome text palette. */
+#messages .mc-quiz-result .mc-quiz-result-heading,
+#messages .mc-quiz-result .mc-quiz-result-copy {
+  font-weight: 900 !important;
+  overflow-wrap: anywhere !important;
+}
+#messages .mc-quiz-result-winner .mc-quiz-result-heading,
+#messages .mc-quiz-result-winner .mc-quiz-result-copy {
+  color: #35e68b !important;
+  -webkit-text-fill-color: #35e68b !important;
+  text-shadow: 0 0 8px #35e68b, 0 0 18px #35e68b88 !important;
+}
+#messages .mc-quiz-result-unanswered .mc-quiz-result-heading,
+#messages .mc-quiz-result-unanswered .mc-quiz-result-copy {
+  color: #ff525f !important;
+  -webkit-text-fill-color: #ff525f !important;
+  text-shadow: 0 0 8px #ff525f, 0 0 18px #ff525f88 !important;
+}
+#messages .mc-quiz-result .mc-quiz-result-heading {
+  font-size: clamp(18px, 4.5vw, 23px) !important;
+  letter-spacing: .08em !important;
+  line-height: 1.25 !important;
+}
+#messages .mc-quiz-result .mc-quiz-result-copy {
+  margin-top: 10px !important;
+  font-size: clamp(16px, 4vw, 20px) !important;
+  line-height: 1.45 !important;
+}
