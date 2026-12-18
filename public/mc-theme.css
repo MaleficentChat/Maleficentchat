@@ -36437,38 +36437,76 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #messages .mention-blue,#dmMessages .mention-blue,.msg-text .mention-blue,.dm-message .mention-blue{color:#66b7ff!important;background:rgba(52,152,255,.16)!important;border:1px solid rgba(102,183,255,.28);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.28);}
 
 
-/* Quiz Room uses the same rank-badge/display-name alignment as Main Chat. */
-#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg) .msg-author-group{
+/* Quiz Room: mirror Main Chat's final author-row and rank-badge geometry. */
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-top,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group{
   display:flex!important;
-  flex-direction:row!important;
   align-items:center!important;
-  gap:6px!important;
+  overflow:visible!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-top{
+  min-height:18px!important;
+  line-height:1.2!important;
+  margin-top:0!important;
+  margin-bottom:3px!important;
+  padding-top:0!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group{
+  flex-direction:row!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
   min-width:0!important;
   max-width:calc(100% - 82px)!important;
+  line-height:1.2!important;
 }
-#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg) .msg-author-group .message-rank-floating{
-  order:-1!important;
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .mc-quiz-bot-message-badge{
+  order:0!important;
+  position:relative!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  flex:0 0 18px!important;
-  width:18px!important;
-  min-width:18px!important;
-  height:18px!important;
-  min-height:18px!important;
+  box-sizing:border-box!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  min-width:22px!important;
+  max-width:22px!important;
+  height:22px!important;
+  min-height:22px!important;
+  max-height:22px!important;
   float:none!important;
-  margin:0!important;
+  margin:0 8px 0 2px!important;
+  padding:0!important;
+  line-height:1!important;
+  overflow:visible!important;
+  vertical-align:middle!important;
+  z-index:3!important;
 }
-#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg) .msg-author-group .message-rank-floating .mc-rank-glyph{
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
+  inset:-2px!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-glyph{
+  display:flex!important;
+  width:100%!important;
+  height:100%!important;
+  align-items:center!important;
+  justify-content:center!important;
   font-size:11px!important;
+  line-height:1!important;
 }
-#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg) .msg-author-group .message-author{
-  order:0!important;
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-author{
+  order:1!important;
+  position:relative!important;
+  top:0!important;
+  transform:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
   min-width:0!important;
   max-width:42vw!important;
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
   font-size:12px!important;
-  line-height:1.3!important;
+  line-height:1.2!important;
+  vertical-align:middle!important;
 }
