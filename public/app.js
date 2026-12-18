@@ -1459,7 +1459,7 @@ async function start() {
     }
     toast("Your feature permissions were updated.");
   });
-  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot)message.messageTextColor=color;if(state.currentRoom)renderMessages();if(state.user&&String(state.user.id)===userId)updateNav();});
+  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot)message.messageTextColor=color;if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
@@ -2548,7 +2548,7 @@ function openCustomisedText(){
    if(!result?.user)throw new Error('The server did not confirm the saved color. Please try again.');
    state.user=result.user;
    for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageTextColor=selected;
-   renderMessages();updateNav();closeModal();toast('Message text color saved.');
+   refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text color save:",error?.message||error));updateNav();closeModal();toast('Message text color saved.');
   }catch(error){console.error('Customised Text save failed:',error);toast(error.message||'Could not save message color.');}
   finally{button.disabled=false;button.textContent='Save color';}
  });
@@ -6732,7 +6732,7 @@ async function loadProfile(user){
 }
 
 
-async function saveMyProfile(fields,message){try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(fields)});state.user=r.user;applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');renderMessages();closeModal();updateNav();await loadProfile(state.user);toast(message||'Saved.');}catch(e){toast(e.message)}}
+async function saveMyProfile(fields,message){try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(fields)});state.user=r.user;applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');if(state.currentRoom)await refreshRoomMessageList(state.currentRoom,{force:true});closeModal();updateNav();await loadProfile(state.user);toast(message||'Saved.');}catch(e){toast(e.message)}}
 function editProfileMusic(){
  const u=state.user||{};
  modal(`<div class="profile-music-upload"><h2>🎵 Profile music</h2><p class="muted">Choose an audio file from your device. It will be uploaded to your profile so visitors can play it there.</p>${u.profileMusicUrl?`<div class="profile-music-current">Current: <b>${esc(u.profileMusicTitle||'Profile music')}</b></div>`:''}<label class="profile-music-file-label" for="profileMusicFile">🎧 Choose music file</label><input id="profileMusicFile" type="file" accept=".mp3,.m4a,.aac,.ogg,.oga,.wav,.webm,.opus,.flac,audio/*"><small class="muted">MP3, M4A, AAC, OGG, WAV, WebM, OPUS or FLAC · maximum 15 MB</small><div class="toolbar"><button class="mini danger" id="clearProfileMusic" type="button">Remove music</button><button class="primary" id="uploadProfileMusic" type="button">Upload music</button></div></div>`);
