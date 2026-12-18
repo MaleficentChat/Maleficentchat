@@ -1969,7 +1969,7 @@ function renderSidebarRoomList(){
     const locked=room.locked??!!room.passwordHash;
     return `<button type="button" class="rooms-nav-item ${active?'active':''}" data-sidebar-room-id="${esc(room.id)}" title="${esc(room.name)}">
       <span class="rooms-nav-item-icon">${room.banner?`<img src="${esc(room.banner)}" alt="" loading="lazy">`:esc(room.icon||"💬")}</span>
-      <span class="rooms-nav-item-name">${esc((room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim()))?"Main Chat":(room.name||"Chat"))}</span>
+      <span class="rooms-nav-item-name">${esc((/^(main room|main chat)$/i.test(String(room.name||"").trim()))?"Main Chat":(room.name||"Chat"))}</span>
       ${locked?'<span class="rooms-nav-item-lock">🔒</span>':''}
       <span class="rooms-nav-join-label">${active?"✓ Joined":"Join"}</span>
       <span class="rooms-nav-item-count">${Number(room.onlineCount||0)}</span>
@@ -3681,8 +3681,8 @@ async function performRoomJoin(id, options = {}) {
     mcGetById("viewRooms").classList.remove("hidden");
     document.querySelectorAll(".view").forEach(view=>{if(view.id!=="viewRooms")view.classList.add("hidden");});
     mcGetById("viewRooms").classList.add("chatting");
-    mcGetById("viewRooms").classList.toggle("main-room-chat",!!(room.isDefault||/^(main room|teen chat)$/i.test(String(room.name||"").trim())));
-    const displayRoomName=room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
+    mcGetById("viewRooms").classList.toggle("main-room-chat",!!(/^(main room|teen chat)$/i.test(String(room.name||"").trim())));
+    const displayRoomName=/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
     mcGetById("roomName").innerHTML=(room.banner?'<img class="room-title-picture" src="'+esc(room.banner)+'" alt="" loading="lazy">':esc(room.icon||"💬"))+' <span>'+esc(displayRoomName)+'</span>';
     mcGetById("roomDesc").textContent=room.description||"";
     mcGetById("announcement").textContent=room.announcement||"";
@@ -4225,7 +4225,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || !!state.currentRoom?.isDefault || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
+            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}${nameStickerAccessoryForMessage(message)}</button>
 
           </span>
@@ -8647,7 +8647,7 @@ function editRoom() {
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room)return;
   if(!canEditRoomFromMenu(room)){toast("You do not have permission to edit this room.");return;}
-  if(room.isDefault || /^main room$/i.test(String(room.name||"").trim())){toast("Main Room is protected.");return;}
+  if(room.isDefault || /^main room$/i.test(String(room.name||"").trim())){toast("Default system rooms are protected.");return;}
   const ranks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
   const rankLabels={MEMBER:"User",VIP:"VIP",VERIFIED:"Verified",PREMIUM:"Premium",EMERALD:"Emerald",MOD:"Mod",ADMIN:"Admin",SUPER_ADMIN:"Super Admin",ELITE:"Elite",GUARDIAN:"Guardian",COOWNER:"CoOwner",OWNER:"Owner",DEVELOPER:"Developer"};
   const savedRequiredRank=rankSystem.normalize(room.rankRequired||"MEMBER");
