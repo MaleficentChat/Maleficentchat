@@ -17,6 +17,8 @@ const multer=require("multer");
 const {createWorker}=require("tesseract.js");
 const {Server}=require("socket.io");
 const {validateMediaFile}=require("./media-validation");
+const {createQuizSystem}=require("./quiz-system");
+let quizSystem=null;
 const messageEffectsPolicy=require("./message-effects-policy");
 
 const {initDB,loadState,persistState,pool}=require("./db");
@@ -2645,6 +2647,8 @@ app.get(
     const botBotProfile=db.settings?.bot_bot_profile||{};
     const botBot={id:"bot-bot",username:"Bot",displayName:botBotProfile.displayName||"Bot",rank:botBotProfile.rank||"BOT",avatar:botBotProfile.avatar||"",bio:botBotProfile.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",lastActive:Date.now(),isBotBot:true,settings:{},profileMusicTitle:botBotProfile.profileMusicTitle||"",profileMusicUrl:botBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"bot bot".includes(q)||"botbot".includes(q))arr.push(botBot);
+    const quizBot={id:"quiz-bot",username:"Quiz bot",displayName:"Quiz bot",rank:"BOT",avatar:"",bio:"Your always-online Quiz Room host. First correct answer wins 15 Quiz Points! 🧠",online:true,customStatus:"🧠 Quiz host · Always online",lastActive:Date.now(),isQuizBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:false,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
+    if(!q||"quiz bot".includes(q)||"quizbot".includes(q)||"quiz".includes(q))arr.push(quizBot);
     // A connected authenticated Socket.IO session is the source of truth for
     // public online presence. Persisted online flags can lag after mobile
     // reconnects, so never present a connected user as offline.
@@ -2652,7 +2656,7 @@ app.get(
       .map(socket=>String(socket.data?.userId||""))
       .filter(Boolean));
     res.json({
-      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{})}))
+      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{}),...(u.isQuizBot?{isQuizBot:true}:{})}))
     });
   }
 );
@@ -2752,6 +2756,7 @@ async function ensureSystemRooms(){
         "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=EXCLUDED.min_age,max_age=EXCLUDED.max_age",
         systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
       );
+      await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A live community quiz. New mixed-difficulty questions every minute!','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
   }
@@ -4021,6 +4026,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   });
   setImmediate(async()=>{
     try{
+      if(!anonymousMode && quizSystem)await quizSystem.handleAnswer(r.id,u.id,text,u).catch(error=>console.warn("[QUIZ] answer handling failed:",error?.message||error));
       if(!anonymousMode)auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
@@ -7980,6 +7986,14 @@ app.get(
     })
 );
 
+app.get("/api/quiz/leaderboard",auth,async(req,res)=>{
+  try{
+    const period=["daily","weekly","all-time"].includes(String(req.query.period||""))?String(req.query.period):"all-time";
+    const users=quizSystem?await quizSystem.leaderboard(period):[];
+    res.json({period,users});
+  }catch(error){console.error("[QUIZ] leaderboard failed:",error?.message||error);res.status(500).json({error:"Could not load the Quiz leaderboard."});}
+});
+
 app.get("/api/gold/history",auth,async(req,res)=>{
   const u=current(req);
   if(!featureGrantAllowed(u,"gold_transaction_history"))return res.status(403).json({error:"Gold transaction history has not been granted to your rank."});
@@ -9339,6 +9353,9 @@ app.get('/api/me/account',auth,async(req,res)=>{
     await ensureSystemRooms();
 
     db = await loadState(load());
+    quizSystem=createQuizSystem({pool,io,db,id});
+    await quizSystem.ensureSchema();
+    await quizSystem.start();
     await processScheduledAccountDeletions();
     setInterval(()=>processScheduledAccountDeletions().catch(error=>console.error("Scheduled account deletion worker failed:",error)),60*1000);
 
