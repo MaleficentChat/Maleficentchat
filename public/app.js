@@ -2186,7 +2186,20 @@ document.addEventListener("click",event=>{
 mcGetById("roomsNavList")?.addEventListener("click",event=>{
   const target=event.target instanceof Element?event.target:null;
   const gear=target?.closest("[data-room-gear]");
-  if(gear){event.preventDefault();event.stopPropagation();window.__mcRoomActionOpen=String(gear.dataset.roomGear)===String(window.__mcRoomActionOpen||"")?"":String(gear.dataset.roomGear);renderSidebarRoomList();return;}
+  if(gear){
+    event.preventDefault();event.stopPropagation();
+    const roomId=String(gear.dataset.roomGear||"");
+    window.__mcRoomActionOpen=roomId===String(window.__mcRoomActionOpen||"")?"":roomId;
+    if(window.__mcRoomActionOpen){
+      const room=(state.rooms||[]).find(r=>String(r.id)===roomId);
+      if(room&&state.user){
+        try{const info=await api("/api/rooms/"+encodeURIComponent(roomId)+"/staff");room.myRole=info.myRole||"USER";}
+        catch(_){room.myRole=room.myRole||"USER";}
+      }
+    }
+    renderSidebarRoomList();
+    return;
+  }
   const action=target?.closest("[data-room-action]");
   if(action){event.preventDefault();event.stopPropagation();const id=String(action.dataset.roomId||"");window.__mcRoomActionOpen="";if(action.dataset.roomAction==="pin")toggleRoomPinById(id);else if(action.dataset.roomAction==="edit")editRoomById(id);else if(action.dataset.roomAction==="delete")deleteRoomById(id);return;}
   const more=event.target instanceof Element?event.target.closest("#roomsNavMore"):null;
@@ -8758,7 +8771,8 @@ async function clearRoom() {
 
 function canEditRoomFromMenu(room){
   if(!room||!state.user)return false;
-  const role=String(state.currentRoomRole||room.myRole||room.my_role||"USER").toUpperCase();
+  // A room-specific role must win over the role cached for the currently open room.
+  const role=String(room.myRole||room.my_role||(String(state.currentRoom)===String(room.id)?state.currentRoomRole:"")||"USER").toUpperCase();
   const ownerId=room.ownerId??room.owner_id??room.createdBy??room.created_by;
   return ["ROOM_OWNER","ROOM_ADMIN"].includes(role)||
     (ownerId!=null&&String(ownerId)===String(state.user.id))||
