@@ -36592,3 +36592,51 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   color:var(--kp-ink,var(--text))!important;
   outline:none!important;
 }
+
+
+/* Quiz Room mobile alignment: keep the avatar beside the message bubble and the rank/name pair tight. */
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message){
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .message-avatar-button{
+  display:block!important;
+  box-sizing:border-box!important;
+  flex:0 0 44px!important;
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .message-avatar-button .avatar,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .message-avatar-button img{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  max-width:44px!important;
+  max-height:44px!important;
+  margin:0!important;
+  object-fit:cover!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .msg-body{
+  flex:1 1 0!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 52px)!important;
+  margin:0!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .mc-quiz-bot-message-badge{
+  margin:0!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group{
+  gap:5px!important;
+  column-gap:5px!important;
+}
