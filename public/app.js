@@ -1539,9 +1539,10 @@ async function start() {
         const status=profileModal.querySelector(".profile-live-status");
         const room=profileModal.querySelector(".profile-live-room");
         if(status)status.textContent=liveUser.online?"Online":"Offline";
-        if(room)room.textContent=liveUser.online&&liveUser.currentRoom
-          ?((liveUser.currentRoom.icon?liveUser.currentRoom.icon+" ":"")+(liveUser.currentRoom.name||"Chat"))
-          :"Not in a room";
+        const displayedRoom=liveUser.online&&liveUser.currentRoom?liveUser.currentRoom:liveUser.lastRoom;
+        if(room)room.textContent=displayedRoom
+          ?((displayedRoom.icon?displayedRoom.icon+" ":"")+(displayedRoom.name||"Chat"))
+          :"No room visited yet";
         if(typeof refreshProfileAccountStateRows==="function")refreshProfileAccountStateRows(liveUser);
       }).catch(()=>{});
     }
@@ -1778,7 +1779,7 @@ async function start() {
   // Resolve the destination from a fresh server room list and join it in the
   // same login flow. Never expose the room directory as a required intermediate step.
   const bootParams=new URL(window.location.href).searchParams;
-  state.returnRoomId=bootParams.get("returnRoomId")||safeStorage.getItem("mc_last_room_"+(state.user?.id||"guest"))||null;
+  state.returnRoomId=bootParams.get("returnRoomId")||safeStorage.getItem("mc_last_room_"+(state.user?.id||"guest"))||state.user?.lastRoomId||null;
   let joined=false;
   let lastJoinError="";
   for(let attempt=0;attempt<6&&!joined;attempt++){
