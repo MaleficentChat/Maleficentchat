@@ -2775,6 +2775,9 @@ app.get("/api/rooms",auth,async(req,res)=>{
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
   const rooms=allRooms.filter(room=>{
+    // Keep age-inappropriate system rooms out of the room directory entirely.
+    // The join handlers retain the same check as defense in depth for stale/direct requests.
+    if(!roomAgeAllowed(viewer,room))return false;
     // Do not expose the retired Main Room, even if an old database row remains.
     if(String(room.name||"").trim().toLowerCase()==="main room")return false;
     if(!roomIsPrivate(room))return true;
