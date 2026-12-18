@@ -4238,7 +4238,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${String(message.isQuizBot||message.username==="Quiz bot"||message.bot==="Quiz bot")?'<span class="online-user-rank-badge mc-quiz-bot-message-badge" title="Quiz bot" aria-label="Quiz bot">🤖</span>':rankBadgeIcon(message.rank)}
+            ${(!!message.isQuizBot||message.username==="Quiz bot"||message.bot==="Quiz bot")?'<span class="online-user-rank-badge mc-quiz-bot-message-badge" title="Quiz bot" aria-label="Quiz bot">🤖</span>':rankBadgeIcon(message.rank).replace("online-user-rank-badge","message-rank-floating")}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}${nameStickerAccessoryForMessage(message)}</button>
 
           </span>
