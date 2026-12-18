@@ -3352,43 +3352,36 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
 const malTimezoneCache=new Map();
 async function malVisitorTimezone(req){
   const ip=clientIp(req);
-  const headerTimezone=String(req.headers["x-client-timezone"]||"").trim();
-  const validTimezone=value=>{try{new Intl.DateTimeFormat("en",{timeZone:value});return value}catch{return ""}};
-  // The browser's IANA zone is the most accurate source for the visitor's local
-  // clock; IP geolocation is a fallback because VPNs and carrier routing can mislead it.
-  const browserTimezone=validTimezone(headerTimezone);
+  const validTimezone=value=>{try{const zone=String(value||"").trim();new Intl.DateTimeFormat("en",{timeZone:zone});return zone}catch{return ""}};
+  // Browser timezone is authoritative for the actual visitor, including users
+  // behind VPNs. If it is absent, use the same multi-provider IP lookup shown
+  // in Staff IP Inspection so both features agree on the visitor's location.
+  const browserTimezone=validTimezone(req.headers["x-client-timezone"]);
   if(browserTimezone)return browserTimezone;
-  if(ip&&ip!=="unknown"){
-    const cached=malTimezoneCache.get(ip);
-    if(cached&&Date.now()-cached.at<30*60*1000)return cached.timezone;
-    const isPrivate=net.isIP(ip)===4&&(/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip));
-    const isLocalV6=net.isIP(ip)===6&&(/^(::1|fc|fd|fe80:)/i.test(ip));
-    if(!isPrivate&&!isLocalV6){
-      try{
-        const response=await fetch("https://ipapi.co/"+encodeURIComponent(ip)+"/json/",{signal:AbortSignal.timeout(2500),headers:{"Accept":"application/json"}});
-        if(response.ok){
-          const data=await response.json();
-          const timezone=validTimezone(data?.timezone);
-          if(timezone){
-            malTimezoneCache.set(ip,{timezone,at:Date.now()});
-            if(malTimezoneCache.size>5000)malTimezoneCache.delete(malTimezoneCache.keys().next().value);
-            return timezone;
-          }
-        }
-      }catch(error){console.warn("Mal IP timezone lookup unavailable:",error?.message||error);}
-    }
-  }
-  return validTimezone(headerTimezone)||"UTC";
+  if(!ip||ip==="unknown")return "";
+  const cached=malTimezoneCache.get(ip);
+  if(cached&&Date.now()-cached.at<30*60*1000)return cached.timezone||"";
+  try{
+    const network=await lookupIpNetworkDetails(ip);
+    const timezone=validTimezone(network?.timezone);
+    malTimezoneCache.set(ip,{timezone,at:Date.now()});
+    if(malTimezoneCache.size>5000)malTimezoneCache.delete(malTimezoneCache.keys().next().value);
+    if(timezone)return timezone;
+    console.warn("[MAL_TIMEZONE] Geolocation returned no valid timezone for visitor IP.");
+  }catch(error){console.warn("[MAL_TIMEZONE] Visitor timezone lookup failed:",error?.message||error);}
+  return "";
 }
 async function malReply(user,rawText,req){
-  const query=String(rawText||"").replace(/^@Mal\s*/i,"").trim().toLowerCase();
+  const query=String(rawText||"").replace(/^@Mal\\s*/i,"").trim().toLowerCase();
   if(!query)return "Hey @"+(user.displayName||user.username)+"! Try @Mal time, @Mal help, or ask me a question.";
   if(/^(time|what time is it|current time|clock)$/.test(query)){
     const timezone=await malVisitorTimezone(req);
+    if(!timezone)return "⏰ I couldn't reliably detect your local timezone just now. Please check that your device's automatic date, time, and timezone are enabled, then ask me again.";
     return "🕒 Your local time ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"medium",timeStyle:"medium"}).format(new Date())+".";
   }
   if(/^(date|today|what is the date)$/.test(query)){
     const timezone=await malVisitorTimezone(req);
+    if(!timezone)return "⏰ I couldn't reliably detect your local timezone just now. Please check that your device's automatic date, time, and timezone are enabled, then ask me again.";
     return "📅 Your local date ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"full"}).format(new Date())+".";
   }
   if(/^(help|commands|guide)$/.test(query)){
