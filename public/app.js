@@ -1181,7 +1181,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   }
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -1200,7 +1200,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor,previous.messageFont]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
@@ -2533,22 +2533,25 @@ function openCustomisedText(){
  if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
  const presets=[["Default",""],["Cyan","#38D9FF"],["Sky Blue","#60A5FA"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
  let selected=String(state.user?.settings?.messageTextColor||"");
+ const fonts=[["Default",""],["Inter","Inter,Arial,sans-serif"],["Arial","Arial,sans-serif"],["Verdana","Verdana,sans-serif"],["Georgia","Georgia,serif"],["Trebuchet MS", "'Trebuchet MS',sans-serif"],["Courier New", "'Courier New',monospace"]];
+ let selectedFont=String(state.user?.settings?.messageFont||"");
+ const renderFonts=()=>{const root=mcGetById("customisedTextFonts");if(!root)return;root.innerHTML=fonts.map(([name,value])=>'<button type="button" class="customised-text-font-option'+(selectedFont===value?' selected':'')+'" data-font="'+esc(value)+'" style="font-family:'+esc(value||"inherit")+'">'+esc(name)+(selectedFont===value?' ✓':'')+'</button>').join("");root.querySelectorAll("[data-font]").forEach(button=>button.addEventListener("click",()=>{selectedFont=button.dataset.font;renderFonts();updatePreview();}));};
  const render=()=>{
   const root=mcGetById("customisedTextPalette");if(!root)return;
   root.innerHTML=presets.map(([name,color])=>'<button type="button" class="customised-text-option'+(selected===color?' selected':'')+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="customised-text-swatch" style="--swatch-color:'+(color||'var(--text)')+'"></span><span class="customised-text-name">'+esc(name)+'</span>'+(selected===color?'<span class="customised-text-check">✓</span>':'')+'</button>').join('');
   root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();updatePreview();}));
  };
- const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample)sample.style.color=selected||'var(--text)';if(swatch)swatch.style.background=selected||'var(--text)';};
- modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><div class="customised-text-preview card" id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
- render();updatePreview();
+ const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample){sample.style.color=selected||'var(--text)';sample.style.fontFamily=selectedFont||'inherit';}if(swatch)swatch.style.background=selected||'var(--text)';};
+ modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><h3 class="customised-text-subheading">Aa Font style</h3><p class="muted">Choose the font everyone sees on your messages in public rooms.</p><div id="customisedTextFonts" class="customised-text-fonts"></div><div class="customised-text-preview card id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
+ render();renderFonts();updatePreview();
  mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{
   const button=buttonEvent.currentTarget;button.disabled=true;button.textContent='Saving…';
   try{
-   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected})});
+   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected,messageFont:selectedFont})});
    if(!result?.user)throw new Error('The server did not confirm the saved color. Please try again.');
    state.user=result.user;
-   for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageTextColor=selected;
-   refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text color save:",error?.message||error));updateNav();closeModal();toast('Message text color saved.');
+   for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot){message.messageTextColor=selected;message.messageFont=selectedFont;}
+   refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text color save:",error?.message||error));updateNav();closeModal();toast('Message text style saved.');
   }catch(error){console.error('Customised Text save failed:',error);toast(error.message||'Could not save message color.');}
   finally{button.disabled=false;button.textContent='Save color';}
  });
@@ -4334,7 +4337,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`><span style="color:${esc(message.messageTextColor)} !important">${formatMentions(message.text)}</span></div>`:""}`
+            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`><span style="${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}">${formatMentions(message.text)}</span></div>`:""}`
             : ""
         }
 
