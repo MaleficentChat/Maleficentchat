@@ -8344,6 +8344,22 @@ if(!window.__mcNotificationBadgeResumeBound){
   window.addEventListener("pageshow",()=>{if(state.user)loadNotifications().catch(()=>{});});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.user)loadNotifications().catch(()=>{});});
 }
+// Refresh the server-observed IP during active sessions. The server records a
+// history event only when the address changes, so this does not flood IP history.
+let mcLastSessionNetworkRefresh=0;
+async function refreshSessionNetwork(){
+  if(!state.user||document.hidden||Date.now()-mcLastSessionNetworkRefresh<60000)return;
+  mcLastSessionNetworkRefresh=Date.now();
+  try{await api("/api/session/refresh",{method:"POST",body:"{}"});}
+  catch(error){console.warn("Session network refresh unavailable:",error?.message||error);}
+}
+if(!window.__mcSessionNetworkRefreshBound){
+  window.__mcSessionNetworkRefreshBound=true;
+  window.setInterval(refreshSessionNetwork,5*60*1000);
+  window.addEventListener("pageshow",()=>refreshSessionNetwork());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSessionNetwork();});
+  window.setTimeout(refreshSessionNetwork,5000);
+}
 // Notification counters are a background convenience, not a live chat
 // transport. Polling five APIs every 5 seconds was creating needless load.
 // Opening notification views and socket reconnects refresh immediately.
