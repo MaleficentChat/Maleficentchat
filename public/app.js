@@ -4057,6 +4057,19 @@ async function translateMessageText(messageId,scope){
 }
 function messageHTML(message) {
   if(isFireworksWishMessage(message))return "";
+  if(message?.quizWinner||message?.quizAnswerReveal){
+    const winner=!!message.quizWinner;
+    const color=winner?"#35e68b":"#ff525f";
+    const heading=winner?"🏆 ROUND WINNER":"⏰ NO CORRECT ANSWER";
+    const cleanText=String(message.text||"").replace(/\*\*/g,"");
+    return `<div class="message bot-welcome-message mc-quiz-result ${winner?"mc-quiz-result-winner":"mc-quiz-result-unanswered"}" data-mid="${esc(message.id)}">
+      <div class="bot-welcome-bubble" style="border-color:${color};box-shadow:0 0 18px ${color}44,inset 0 0 14px ${color}12">
+        <div class="bot-welcome-byline"><img src="/quiz-bot-avatar.webp" alt="" loading="lazy" style="width:25px;height:25px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px"> Quiz bot</div>
+        <div class="bot-welcome-glow" style="color:${color};text-shadow:0 0 8px ${color},0 0 18px ${color}88">${heading}</div>
+        <div class="bot-welcome-username" style="color:${color};text-shadow:0 0 7px ${color}66">${esc(cleanText)}</div>
+      </div>
+    </div>`;
+  }
   if(message?.joinChatPanel && String(message.bot||message.username)==="Bot"){
     const joinUrl=String(message.joinChatUrl||"https://knightpulse.up.railway.app/");
     return `<div class="message bot-welcome-message bot-join-chat-message" data-mid="${esc(message.id)}">
