@@ -412,15 +412,14 @@ function createQuizSystem({ pool, io, db, id }) {
           // Durable history prevents repeats even after Render restarts or redeploys.
           const usedResult = await client.query("SELECT normalized_question FROM mc_quiz_used_questions");
           const usedQuestions = new Set(usedResult.rows.map(row => row.normalized_question));
-          const available = ACTIVE_QUESTIONS.filter(item => !usedQuestions.has(normalizeAnswer(item.question)));
+          let available = ACTIVE_QUESTIONS.filter(item => !usedQuestions.has(normalizeAnswer(item.question)));
+          // Once all 300 questions have been asked, start a fresh shuffled cycle.
+          // The empty-room guard above runs first, so cycles only advance while players are present.
           if (!available.length) {
-            await client.query(
-              "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL,next_question_at=NOW()+INTERVAL '100 years' WHERE id=1"
-            );
-            outbound.push(makeBotMessage(id, state.room_id,
-              "📚 I've asked every question in my question bank. I won't repeat any questions.",
-              { quizQuestionBankComplete: true }));
-          } else {
+            await client.query("DELETE FROM mc_quiz_used_questions");
+            available = ACTIVE_QUESTIONS.slice();
+          }
+          {
             const question = available[Math.floor(Math.random() * available.length)];
             await client.query(
               "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) VALUES($1,$2) ON CONFLICT(normalized_question) DO NOTHING",
