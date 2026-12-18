@@ -359,10 +359,10 @@ CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_
     ON CONFLICT(name) DO NOTHING`);
   await pool.query(`INSERT INTO settings(key,value) VALUES('room_structure_v1','true'::jsonb) ON CONFLICT(key) DO NOTHING`);
 
-  // Mark the canonical room without deleting legacy room records or changing
-  // their message associations during startup.
-  await pool.query(`UPDATE rooms SET is_default=(name='Main Room') WHERE name='Main Room'`);
-  await pool.query(`UPDATE rooms SET is_default=false WHERE name <> 'Main Room'`);
+  // Quiz Room is the sole default room. Keep the retired Main Room and its
+  // history intact, but never make it the default again.
+  await pool.query(`UPDATE rooms SET is_default=(name='Quiz Room') WHERE name IN ('Main Room','Quiz Room')`);
+  await pool.query(`UPDATE rooms SET is_default=false WHERE name NOT IN ('Main Room','Quiz Room')`);
 
   const giftValues = `VALUES
     ('Rose','🌹',10),('Chocolate','🍫',15),('Heart','❤️',20),('Teddy Bear','🧸',25),('Diamond','💎',100),('Crown','👑',150),('Cake','🎂',30),('Flower','🌸',15),('Star','⭐',20),('Gift Box','🎁',50),
