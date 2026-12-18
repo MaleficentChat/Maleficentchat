@@ -3372,25 +3372,15 @@ async function malVisitorTimezone(req){
   return "";
 }
 async function malReply(user,rawText,req){
-  const query=String(rawText||"").replace(/^@Mal\\s*/i,"").trim().toLowerCase();
-  if(!query)return "Hey @"+(user.displayName||user.username)+"! Try @Mal time, @Mal help, or ask me a question.";
+  const query=String(rawText||"").replace(/^@Mal\b\s*/i,"").trim().toLowerCase();
+  // Time is the only built-in Mal command. Legacy built-ins remain removed.
   if(/^(time|what time is it|current time|clock)$/.test(query)){
     const timezone=await malVisitorTimezone(req);
     if(!timezone)return "⏰ I couldn't reliably detect your local timezone just now. Please check that your device's automatic date, time, and timezone are enabled, then ask me again.";
     return "🕒 Your local time ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"medium",timeStyle:"medium"}).format(new Date())+".";
   }
-  if(/^(date|today|what is the date)$/.test(query)){
-    const timezone=await malVisitorTimezone(req);
-    if(!timezone)return "⏰ I couldn't reliably detect your local timezone just now. Please check that your device's automatic date, time, and timezone are enabled, then ask me again.";
-    return "📅 Your local date ("+timezone+"): "+new Intl.DateTimeFormat("en",{timeZone:timezone,dateStyle:"full"}).format(new Date())+".";
-  }
-  if(/^(help|commands|guide)$/.test(query)){
-    return "✨ Mal commands: @Mal time · @Mal date · @Mal help. You can also ask me a general question.";
-  }
-  if(/^(hi|hello|hey|hii|heyy)[!. ]*$/.test(query))return "Hey @"+(user.displayName||user.username)+"! ✨ What can I help with?";
-  if(/^(who are you|what are you)$/.test(query))return "I'm Mal, the chat assistant for Maleficent Chat. ✨";
-  if(/^(thanks|thank you|ty)[!. ]*$/.test(query))return "You're welcome! 💜";
-  return "✨ I'm here, @"+(user.displayName||user.username)+". Try @Mal time, @Mal date, or @Mal help.";
+  if(!query)return "Hey "+(user.displayName||user.username)+"! 🖤";
+  return "I'm here, "+(user.displayName||user.username)+".";
 }
 
 app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
@@ -4063,7 +4053,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       // Push is best-effort and never part of the message-send response path.
       sendWebPushToPublicRoom(r,m,u.id).catch(err=>console.warn("Room push notification failed:",err?.message||err));
 
-      if(!anonymousMode && /^@Mal\s+/i.test(text)){
+      if(!anonymousMode && /^@Mal(?:\s|$)/i.test(text)){
         const reply=await malReply(u,text,req);
         if(reply){
           const malProfile=db.settings?.mal_bot_profile||{};const bot={id:id(),system:false,isBot:true,isMalBot:true,userId:"mal-bot",username:"Mal",displayName:malProfile.displayName||"Mal",rank:rankSystem.normalize(malProfile.rank||"MEMBER"),avatar:malProfile.avatar||"",bio:malProfile.bio||"Your Maleficent Chat helper 🖤",profileMusicTitle:malProfile.profileMusicTitle||"",profileMusicUrl:malProfile.profileMusicUrl||"",nameSticker:malProfile.nameSticker||"",profileColor:malProfile.profileColor||"",profileBorderId:malProfile.profileBorderId||"default",text:reply,roomId:String(r.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
