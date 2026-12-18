@@ -2001,18 +2001,19 @@ function renderSidebarRoomList(){
     if(!room)return;
     const canPin=canFeature("pin_rooms");
     const protectedMain=!!room.isDefault||/^(main room|main chat)$/i.test(String(room.name||"").trim());
-    const canEdit=!protectedMain&&(canEditRoomFromMenu(room)||canFeature("edit_room"));
-    const canDelete=!protectedMain&&(canFeature("delete_rooms")||(String(room.ownerId)===String(state.user?.id)&&canFeature("room_edit_own")));
+    // Match the exact permission keys used by the room-header options menu.
+    const canEdit=!protectedMain&&canEditRoomFromMenu(room);
+    const canDelete=!protectedMain&&canFeature("delete_room");
     if(!canPin&&!canEdit&&!canDelete)return;
     const card=document.createElement("div");card.className="rooms-nav-card";
     item.parentNode.insertBefore(card,item);card.appendChild(item);
     const gear=document.createElement("button");gear.type="button";gear.className="rooms-nav-gear";gear.textContent="⋯";gear.title="More room options";gear.setAttribute("aria-label","More room options");gear.dataset.roomGear=roomId;gear.setAttribute("aria-expanded",String(String(window.__mcRoomActionOpen||"")===roomId));card.appendChild(gear);
     if(String(window.__mcRoomActionOpen||"")===roomId){
       const bar=document.createElement("div");bar.className="rooms-nav-actions";
-      const add=(icon,action,title)=>{const b=document.createElement("button");b.type="button";b.className="room-action-icon"+(action==="delete"?" danger":"");b.textContent=icon;b.title=title;b.setAttribute("aria-label",title);b.dataset.roomAction=action;b.dataset.roomId=roomId;bar.appendChild(b);};
-      if(canPin)add(room.pinned?"📌":"📍", "pin",room.pinned?"Unpin room":"Pin room");
+      const add=(icon,action,title)=>{const b=document.createElement("button");b.type="button";b.className="rooms-nav-action-button"+(action==="delete"?" danger":"");b.textContent=icon+" "+title;b.title=title;b.setAttribute("aria-label",title);b.dataset.roomAction=action;b.dataset.roomId=roomId;bar.appendChild(b);};
       if(canEdit)add("✏️","edit","Edit room");
       if(canDelete)add("🗑️","delete","Delete room");
+      if(canPin)add("📌","pin",room.pinned?"Unpin room":"Pin room");
       card.appendChild(bar);
     }
   });
@@ -2165,6 +2166,11 @@ async function openRoomsSidePanel(toggle){
     .mc-rooms-side-panel #roomsNavList .rooms-nav-item-count{margin-left:auto!important;color:var(--muted,#aaa)!important;font-size:11px!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;flex:0 0 auto!important;gap:4px!important;padding:4px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:12px!important;background:var(--surface-bg,rgba(255,255,255,.025))!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-card .rooms-nav-item{border:0!important;background:transparent!important}
+    .mc-rooms-side-panel #roomsNavList .rooms-nav-actions{grid-column:1/-1;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:6px 4px 4px!important}
+    .mc-rooms-side-panel #roomsNavList .rooms-nav-action-button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:38px!important;padding:8px 11px!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-radius:9px!important;background:var(--surface-bg,rgba(255,255,255,.05))!important;color:var(--text,inherit)!important;text-align:left!important;font:inherit!important;font-size:13px!important;cursor:pointer!important}
+    .mc-rooms-side-panel #roomsNavList .rooms-nav-action-button.danger{color:#ff7777!important;border-color:rgba(255,80,80,.28)!important}
+    .mc-rooms-side-panel #roomsNavList .rooms-nav-action-button:hover{background:var(--accent-soft,rgba(120,150,200,.14))!important}
+
     .mc-rooms-side-panel #roomsNavList .rooms-nav-empty{padding:18px 12px;color:var(--muted,#aaa);text-align:center}
     @media(max-width:700px){.mc-rooms-side-panel{left:0;width:min(360px,100vw);min-width:0}.mc-rooms-side-panel #roomsNavList.mc-rooms-panel-list{padding:8px 9px 18px!important}}
     @media(prefers-reduced-motion:no-preference){.mc-rooms-side-panel{animation:mcRoomsPanelIn .18s ease-out}@keyframes mcRoomsPanelIn{from{transform:translateX(-12px);opacity:.75}to{transform:translateX(0);opacity:1}}}
