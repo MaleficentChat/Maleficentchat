@@ -3866,7 +3866,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
-        ${user.isAuroraBot||user.isMalBot||user.isBotBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
