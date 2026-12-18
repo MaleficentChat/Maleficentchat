@@ -1459,7 +1459,7 @@ async function start() {
     }
     toast("Your feature permissions were updated.");
   });
-  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot)message.messageTextColor=color;if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
+  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||""),font=String(user.settings?.messageFont||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot){message.messageTextColor=color;message.messageFont=font;}if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
