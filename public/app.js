@@ -1181,7 +1181,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   }
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -1200,7 +1200,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
@@ -4334,7 +4334,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?` style="color:${esc(message.messageTextColor)} !important"`:""}>${formatMentions(message.text)}</div>`
+            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`><span style="color:${esc(message.messageTextColor)} !important">${formatMentions(message.text)}</span></div>`:""}`
             : ""
         }
 
