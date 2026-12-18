@@ -1000,11 +1000,17 @@ function clientIp(req){
     const ip=normalize(value);
     return ip&&net.isIP(ip)?ip:"";
   };
-  // Render's Cloudflare edge overwrites CF-Connecting-IP with the observed
-  // visitor address. Trust only that verified edge header; never fall back to
-  // caller-supplied forwarding headers for account/IP security.
+  // Render sits behind Cloudflare and its load balancers. Render exposes the
+  // visitor address through True-Client-IP / CF-Connecting-IP; X-Forwarded-For
+  // is a final Render-only fallback (first hop is the original visitor).
+  const trueClientIp=valid(req.headers["true-client-ip"]);
+  if(trueClientIp)return trueClientIp;
   const cloudflareIp=valid(req.headers["cf-connecting-ip"]);
   if(cloudflareIp)return cloudflareIp;
+  if(String(process.env.RENDER||"").toLowerCase()==="true"){
+    const forwarded=String(req.headers["x-forwarded-for"]||"").split(",").map(valid).find(Boolean);
+    if(forwarded)return forwarded;
+  }
   return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){
@@ -5895,7 +5901,7 @@ async function lookupIpNetworkDetails(ip){
         return value;
       }
     }
-  }catch{}
+  }catch(error){console.warn("[IP_GEO] Primary provider failed:",error?.message||error);}
   // Fallback provider in case the primary service is unavailable or rate-limited.
   try{
     const response=await fetch("https://ipapi.co/"+encodeURIComponent(ip)+"/json/",{
@@ -5929,7 +5935,32 @@ async function lookupIpNetworkDetails(ip){
         }
       }
     }
-  }catch{}
+  }catch(error){console.warn("[IP_GEO] ipapi.co failed:",error?.message||error);}
+  // Third provider: independent geolocation fallback when both services above
+  // are unavailable. Do not infer or fabricate details when it also fails.
+  try{
+    const response=await fetch("https://ipwho.is/"+encodeURIComponent(ip),{
+      headers:{"Accept":"application/json","User-Agent":"MaleficentChat-IPInspection/1.2"},
+      signal:AbortSignal.timeout(6500)
+    });
+    if(response.ok){
+      const d=await response.json();
+      if(d.success!==false){
+        const value={
+          country:d.country||"",countryCode:d.country_code||"",region:d.region||"",
+          city:d.city||"",postalCode:d.postal||"",networkProvider:d.connection?.isp||d.connection?.org||"",
+          organization:d.connection?.org||"",asn:d.connection?.asn||"",hostname:d.connection?.domain||"",
+          timezone:d.timezone?.id||"",coordinates:d.latitude!=null&&d.longitude!=null?d.latitude+","+d.longitude:"",
+          networkType:d.connection?.type||"",vpnDetected:false,vpnSignals:[],
+          lookupStatus:"Success",lookupSource:"ipwho.is"
+        };
+        if(value.country||value.region||value.city||value.networkProvider||value.asn){
+          ipGeoCache.set(ip,{value,expiresAt:now+6*60*60*1000});
+          return value;
+        }
+      }
+    }
+  }catch(error){console.warn("[IP_GEO] ipwho.is failed:",error?.message||error);}
   ipGeoCache.set(ip,{value:unavailable,expiresAt:now+5*60*1000});
   return unavailable;
 }
