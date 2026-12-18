@@ -695,6 +695,7 @@ function safeUser(u){
     customStatus:u.customStatus||"Available",
     lastSeen:u.profilePrivacyControls?.lastSeen===false?null:u.lastSeen,
     lastActive:u.profilePrivacyControls?.lastSeen===false?null:(u.lastSeen||u.last_active||null),
+    lastRoomId:u.lastRoomId||u.last_room_id||null,
     level:u.level||1,
     xp:u.xp||0,
     gold:u.gold||0,
@@ -3260,6 +3261,7 @@ app.post(
     const previousRoomId=String(u.roomId||"");
     const isNewRoomEntry=previousRoomId!==String(r.id);
     u.roomId=String(r.id);
+    u.lastRoomId=String(r.id);
     u.lastSeen=Date.now();
     save();
     io.emit("presence");
@@ -8211,6 +8213,7 @@ io.on(
       socket.data.roomId=roomId;
       socket.data.roomJoinToken=String(joinRequest?.joinToken||"");
       u.roomId=roomId;
+      u.lastRoomId=String(roomId);
       u.lastSeen=Date.now();
       save();
       io.emit("presence");
@@ -8832,6 +8835,10 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   // Socket.IO subscriptions. The socket is the source of truth when a mobile
   // reconnect/tab transition has left users.roomId temporarily stale or empty.
   profile.currentRoom=null;
+  const lastRoomId=String(v.lastRoomId||v.last_room_id||v.roomId||"");
+  const lastRoomRecord=lastRoomId?db.rooms.find(item=>String(item.id)===lastRoomId):null;
+  profile.lastRoom=lastRoomRecord?{name:lastRoomRecord.public===false?"Private room":String(lastRoomRecord.name||"Chat"),icon:lastRoomRecord.public===false?"🔒":String(lastRoomRecord.icon||"💬")}:null;
+  profile.lastRoomId=lastRoomRecord?String(lastRoomRecord.id):null;
   if(profile.online&&!v.invisible&&!v.hideMode&&!v.deadMode){
     let activeRoomId=String(v.roomId||'');
     const liveSockets=[...io.sockets.sockets.values()].filter(socket=>
