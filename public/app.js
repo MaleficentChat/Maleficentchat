@@ -2502,6 +2502,7 @@ function toggleProfileShortcutDropdown(kind){
 }
 mcGetById("profileLevelInfo")?.addEventListener("click",()=>toggleProfileShortcutDropdown("level"));
 mcGetById("profileWallet")?.addEventListener("click",()=>toggleProfileShortcutDropdown("wallet"));
+mcGetById("profileCustomisedText")?.addEventListener("click",()=>{mcGetById("topProfileDropdown")?.classList.add("hidden");openCustomisedText();});
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
 mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
@@ -2511,6 +2512,15 @@ mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
  alert(isIOS?"To install MC: tap Share, then choose Add to Home Screen.":"To install MC: open the browser menu (⋮) and choose Install app or Add to Home screen.");
 });
 mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); mcGetById("logout")?.click(); });
+function openCustomisedText(){
+ if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
+ const presets=[["Default",""],["Cyan","#38D9FF"],["Sky Blue","#60A5FA"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
+ let selected=String(state.user?.settings?.messageTextColor||"");
+ const render=()=>{const root=mcGetById("customisedTextPalette");if(!root)return;root.innerHTML=presets.map(([name,color])=>'<button type="button" class="settings-row customised-text-option" data-color="'+esc(color)+'" style="display:flex;align-items:center;gap:10px"><span style="width:22px;height:22px;border-radius:50%;background:'+(color||'var(--text)')+';border:1px solid var(--border-strong);display:inline-block"></span><b>'+esc(name)+'</b>'+(selected===color?'<strong>✓</strong>':'')+'</button>').join('');root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();const preview=mcGetById('customisedTextPreview');if(preview)preview.style.color=selected||'var(--text)';}));};
+ modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="settings-list"></div><div class="card" style="margin-top:12px"><small class="muted">Live preview</small><div id="customisedTextPreview" style="font-weight:700;font-size:16px;margin-top:8px">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
+ render();const preview=mcGetById('customisedTextPreview');if(preview)preview.style.color=selected||'var(--text)';
+ mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{const button=buttonEvent.currentTarget;button.disabled=true;try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected})});state.user=result.user;renderMessages();closeModal();updateNav();toast('Message text color saved.');}catch(error){toast(error.message||'Could not save message color.');}finally{button.disabled=false;}});
+}
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
   if(!list||!form)return;
@@ -4292,7 +4302,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text">${formatMentions(message.text)}</div>`
+            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?` style="color:${esc(message.messageTextColor)}"`:""}>${formatMentions(message.text)}</div>`
             : ""
         }
 
