@@ -2183,7 +2183,7 @@ document.addEventListener("click",event=>{
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
   openRoomsSidePanel(toggle);
 },true);
-mcGetById("roomsNavList")?.addEventListener("click",event=>{
+mcGetById("roomsNavList")?.addEventListener("click",async event=>{
   const target=event.target instanceof Element?event.target:null;
   const gear=target?.closest("[data-room-gear]");
   if(gear){
