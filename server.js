@@ -1216,6 +1216,25 @@ async function auth(req,res,next){
   next();
 }
 
+// Refresh the observed network address during active sessions, not only at login.
+// Keep history compact: a new row is written only when the public IP changes.
+app.post('/api/session/refresh',auth,async(req,res)=>{
+  try{
+    const user=current(req),ip=clientIp(req);
+    if(!user||!ip||ip==="unknown")return res.json({ok:true,ipUpdated:false});
+    const latest=await pool.query("SELECT host(ip_address) AS ip_address FROM user_ip_history WHERE user_id=$1 ORDER BY recorded_at DESC LIMIT 1",[Number(user.id)]);
+    const previous=String(latest.rows[0]?.ip_address||"");
+    if(previous!==ip){
+      await recordUserIp(req,user,"session_refresh");
+      return res.json({ok:true,ipUpdated:true});
+    }
+    return res.json({ok:true,ipUpdated:false});
+  }catch(error){
+    console.error("Session network refresh failed:",error?.message||error);
+    return res.status(503).json({error:"Could not refresh network information."});
+  }
+});
+
 function developerOnly(req,res,next){
   const u=current(req);
   if(!u || rankSystem.normalize(u.rank)!=="DEVELOPER" || String(u.username||"").toLowerCase()!==String(DEFAULT_OWNER||"").toLowerCase()){
@@ -3329,6 +3348,10 @@ async function malVisitorTimezone(req){
   const ip=clientIp(req);
   const headerTimezone=String(req.headers["x-client-timezone"]||"").trim();
   const validTimezone=value=>{try{new Intl.DateTimeFormat("en",{timeZone:value});return value}catch{return ""}};
+  // The browser's IANA zone is the most accurate source for the visitor's local
+  // clock; IP geolocation is a fallback because VPNs and carrier routing can mislead it.
+  const browserTimezone=validTimezone(headerTimezone);
+  if(browserTimezone)return browserTimezone;
   if(ip&&ip!=="unknown"){
     const cached=malTimezoneCache.get(ip);
     if(cached&&Date.now()-cached.at<30*60*1000)return cached.timezone;
