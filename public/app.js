@@ -2093,6 +2093,7 @@ function closeRoomsSidePanel(){
   mcRoomsPanelState=null;
   if(stateRef.placeholder?.parentNode)stateRef.placeholder.parentNode.insertBefore(stateRef.list,stateRef.placeholder);
   stateRef.placeholder?.remove();
+  stateRef.list.classList.remove("mc-rooms-panel-list");
   stateRef.list.classList.add("hidden");
   stateRef.panel.remove();
   stateRef.toggle.setAttribute("aria-expanded","false");
@@ -2120,6 +2121,7 @@ async function openRoomsSidePanel(toggle){
   hint.className="mc-rooms-side-panel-hint";
   hint.textContent="All available rooms";
   panel.append(head,hint,list);
+  panel.style.setProperty("--mc-rooms-panel-left",Math.round(sidebar.getBoundingClientRect().right)+"px");
   document.body.appendChild(panel);
   list.classList.remove("hidden");
   list.classList.add("mc-rooms-panel-list");
