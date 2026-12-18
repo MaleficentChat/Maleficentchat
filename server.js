@@ -2647,8 +2647,6 @@ app.get(
     const botBotProfile=db.settings?.bot_bot_profile||{};
     const botBot={id:"bot-bot",username:"Bot",displayName:botBotProfile.displayName||"Bot",rank:botBotProfile.rank||"BOT",avatar:botBotProfile.avatar||"",bio:botBotProfile.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",lastActive:Date.now(),isBotBot:true,settings:{},profileMusicTitle:botBotProfile.profileMusicTitle||"",profileMusicUrl:botBotProfile.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"bot bot".includes(q)||"botbot".includes(q))arr.push(botBot);
-    const quizBot={id:"quiz-bot",username:"Quiz bot",displayName:"Quiz bot",rank:"BOT",avatar:"",bio:"Your always-online Quiz Room host. First correct answer wins 15 Quiz Points! 🧠",online:true,customStatus:"🧠 Quiz host · Always online",lastActive:Date.now(),isQuizBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:false,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
-    if(!q||"quiz bot".includes(q)||"quizbot".includes(q)||"quiz".includes(q))arr.push(quizBot);
     // A connected authenticated Socket.IO session is the source of truth for
     // public online presence. Persisted online flags can lag after mobile
     // reconnects, so never present a connected user as offline.
@@ -2656,7 +2654,7 @@ app.get(
       .map(socket=>String(socket.data?.userId||""))
       .filter(Boolean));
     res.json({
-      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{}),...(u.isQuizBot?{isQuizBot:true}:{})}))
+      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{}),}))
     });
   }
 );
@@ -2756,7 +2754,7 @@ async function ensureSystemRooms(){
         "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=EXCLUDED.min_age,max_age=EXCLUDED.max_age",
         systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
       );
-      await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A live community quiz. New mixed-difficulty questions every minute!','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
+      await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A community quiz room with a new question every minute.','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
   }
