@@ -36548,3 +36548,15 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 .customised-text-preview-sample.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent!important;animation:mcTextRainbow 5s linear infinite}
 .customised-text-preview-sample.mc-text-effect-shadow-aura{animation:mcTextAura 3s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){#messages [class*="mc-text-effect-"],.customised-text-preview-sample{animation:none!important;filter:none!important}}
+
+
+/* Final chat-wide author spacing: exactly 5px between rank badge and display name. */
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group{
+  column-gap:5px!important;
+  gap:5px!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group > .online-user-rank-badge,
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group > .message-rank-floating,
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group > .mc-quiz-bot-message-badge{
+  margin:0!important;
+}
