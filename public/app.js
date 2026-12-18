@@ -18,6 +18,22 @@ document.addEventListener("click", event => {
 }, true);
 
 
+// Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element ? event.target.closest("#profileCustomisedText") : null;
+  if (!button || button.disabled || button.classList.contains("hidden")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  mcGetById("topProfileDropdown")?.classList.add("hidden");
+  try {
+    openCustomisedText();
+  } catch (error) {
+    console.error("Customised Text shortcut failed:", error);
+    toast(error?.message || "Could not open Customised Text.");
+  }
+}, true);
+
 // Register room creation before the rest of the app initializes. Event delegation also
 // survives room-list rerenders and does not depend on the button retaining its onclick.
 document.addEventListener("click", event => {
@@ -2503,7 +2519,7 @@ function toggleProfileShortcutDropdown(kind){
 }
 mcGetById("profileLevelInfo")?.addEventListener("click",()=>toggleProfileShortcutDropdown("level"));
 mcGetById("profileWallet")?.addEventListener("click",()=>toggleProfileShortcutDropdown("wallet"));
-mcGetById("profileCustomisedText")?.addEventListener("click",()=>{mcGetById("topProfileDropdown")?.classList.add("hidden");openCustomisedText();});
+// Customised Text uses delegated capture-phase handling below so the shortcut remains clickable after menu rerenders.
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
 mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
