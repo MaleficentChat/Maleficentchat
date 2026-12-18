@@ -4334,7 +4334,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?` style="color:${esc(message.messageTextColor)}"`:""}>${formatMentions(message.text)}</div>`
+            ? `<div class="msg-text"${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?` style="color:${esc(message.messageTextColor)} !important"`:""}>${formatMentions(message.text)}</div>`
             : ""
         }
 
