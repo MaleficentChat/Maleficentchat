@@ -74,12 +74,21 @@ function createQuizSystem({ pool, io, db, id }) {
         ON mc_quiz_points_ledger(user_id, awarded_at DESC);
       CREATE INDEX IF NOT EXISTS mc_quiz_points_time_idx
         ON mc_quiz_points_ledger(awarded_at DESC);
+      CREATE TABLE IF NOT EXISTS mc_quiz_used_questions (
+        normalized_question TEXT PRIMARY KEY,
+        question_text TEXT NOT NULL,
+        used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
     const room = await pool.query("SELECT id FROM rooms WHERE LOWER(name)='quiz room' LIMIT 1");
     if (!room.rowCount) throw new Error("Quiz Room was not created.");
     await pool.query(
       "INSERT INTO mc_quiz_state(id,room_id,next_question_at) VALUES(1,$1,NOW()) ON CONFLICT(id) DO UPDATE SET room_id=EXCLUDED.room_id",
       [room.rows[0].id]
+    );
+    // If the app restarts mid-round, that question must still count as used.
+    await pool.query(
+      "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) SELECT LOWER(REGEXP_REPLACE(question,'[^a-zA-Z0-9]+',' ','g')),question FROM mc_quiz_state WHERE id=1 AND question IS NOT NULL ON CONFLICT(normalized_question) DO NOTHING"
     );
   }
 
@@ -112,26 +121,39 @@ function createQuizSystem({ pool, io, db, id }) {
           // Close an unanswered round visibly before starting the next one.
           if (state.active_question_id && state.question && state.answer) {
             outbound.push(makeBotMessage(id, state.room_id,
-              "⏰ Time's up! No one answered correctly. The correct answer was **" + state.answer + "**.",
+              "⏰ Time's up! Nobody answered correctly. The correct answer was " + state.answer + ".",
               { quizAnswerReveal: true, quizQuestionId: String(state.active_question_id), quizCorrectAnswer: state.answer }));
           }
 
-          let question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-          if (state.question) {
-            const alternatives = QUESTIONS.filter(item => item.question !== state.question);
-            if (alternatives.length) question = alternatives[Math.floor(Math.random() * alternatives.length)];
+          // Durable history prevents repeats even after Render restarts or redeploys.
+          const usedResult = await client.query("SELECT normalized_question FROM mc_quiz_used_questions");
+          const usedQuestions = new Set(usedResult.rows.map(row => row.normalized_question));
+          const available = QUESTIONS.filter(item => !usedQuestions.has(normalizeAnswer(item.question)));
+          if (!available.length) {
+            await client.query(
+              "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL,next_question_at=NOW()+INTERVAL '100 years' WHERE id=1"
+            );
+            outbound.push(makeBotMessage(id, state.room_id,
+              "📚 I've asked every question in my question bank. I won't repeat any questions.",
+              { quizQuestionBankComplete: true }));
+          } else {
+            const question = available[Math.floor(Math.random() * available.length)];
+            await client.query(
+              "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) VALUES($1,$2) ON CONFLICT(normalized_question) DO NOTHING",
+              [normalizeAnswer(question.question), question.question]
+            );
+            const questionId = id();
+            const askedAt = new Date();
+            const next = new Date(now + 60 * 1000);
+            await client.query(
+              `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
+               category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
+              [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next, next]
+            );
+            outbound.push(makeBotMessage(id, state.room_id,
+              question.question,
+              { quizQuestion: true, quizQuestionId: questionId }));
           }
-          const questionId = id();
-          const askedAt = new Date();
-          const next = new Date(now + 60 * 1000);
-          await client.query(
-            `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
-             category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
-            [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next, next]
-          );
-          outbound.push(makeBotMessage(id, state.room_id,
-            question.question,
-            { quizQuestion: true, quizQuestionId: questionId }));
         }
         for (const message of outbound) {
           await client.query(
@@ -189,7 +211,7 @@ function createQuizSystem({ pool, io, db, id }) {
 
     const winner = String(user?.displayName || user?.username || "A player");
     const message = makeBotMessage(id, roomId,
-      "🏆 **" + winner + "** wins this round! First correct answer — **+15 Quiz Points**. Answer: **" + state.answer + "**.",
+      "🏆 " + winner + " wins this round! First correct answer — +15 Quiz Points. Answer: " + state.answer + ".",
       { quizWinner: true, quizWinnerId: String(userId), quizWinnerDisplayName: winner, quizPointsAwarded: 15 });
     await saveAndBroadcast(message);
     io.emit("quiz:leaderboard-updated", { roomId: String(roomId) });
