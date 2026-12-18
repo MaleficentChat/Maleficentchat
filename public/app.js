@@ -2096,6 +2096,7 @@ function closeRoomsSidePanel(){
   stateRef.list.classList.remove("mc-rooms-panel-list");
   stateRef.list.classList.add("hidden");
   stateRef.panel.remove();
+  document.body.classList.remove("mc-rooms-panel-open");
   stateRef.toggle.setAttribute("aria-expanded","false");
   stateRef.toggle.classList.remove("expanded","active");
 }
@@ -2121,8 +2122,9 @@ async function openRoomsSidePanel(toggle){
   hint.className="mc-rooms-side-panel-hint";
   hint.textContent="All available rooms";
   panel.append(head,hint,list);
-  panel.style.setProperty("--mc-rooms-panel-left",Math.round(sidebar.getBoundingClientRect().right)+"px");
+  panel.style.setProperty("--mc-rooms-panel-left","0px");
   document.body.appendChild(panel);
+  document.body.classList.add("mc-rooms-panel-open");
   list.classList.remove("hidden");
   list.classList.add("mc-rooms-panel-list");
   mcRoomsPanelState={panel,list,placeholder,toggle};
@@ -2148,7 +2150,9 @@ async function openRoomsSidePanel(toggle){
   if(document.getElementById("mc-rooms-side-panel-styles"))return;
   const style=document.createElement("style");style.id="mc-rooms-side-panel-styles";
   style.textContent=`
-    .mc-rooms-side-panel{position:fixed;z-index:1500;top:var(--header-h,52px);bottom:0;left:var(--mc-rooms-panel-left,260px);width:min(370px,calc(100vw - var(--mc-rooms-panel-left,260px)));min-width:240px;display:flex;flex-direction:column;overflow:hidden;background:var(--panel-bg,var(--card-bg,#171522));color:var(--text,#f4f4f4);border-right:1px solid var(--border,rgba(255,255,255,.14));box-shadow:16px 0 42px rgba(0,0,0,.3)}
+    .mc-rooms-side-panel{position:fixed;z-index:1600;top:var(--header-h,52px);bottom:0;left:0;width:min(360px,100vw);min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--panel-bg,var(--card-bg,#171522));color:var(--text,#f4f4f4);border-right:1px solid var(--border,rgba(255,255,255,.14));box-shadow:16px 0 42px rgba(0,0,0,.3)}
+    body.mc-rooms-panel-open #sidebar{transform:translateX(-105%)!important;visibility:hidden!important;pointer-events:none!important;transition:transform .2s ease,visibility .2s ease}
+    body.mc-rooms-panel-open .sidebar-backdrop{display:none!important}
     .mc-rooms-side-panel-head{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--border,rgba(255,255,255,.12));background:var(--panel-head-bg,rgba(255,255,255,.035))}
     .mc-rooms-side-panel-head strong{font-size:16px;font-weight:800}
     .mc-rooms-side-panel-close{width:36px;height:36px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--surface-bg,rgba(255,255,255,.06));color:inherit;font-size:24px;line-height:1}
@@ -2162,7 +2166,7 @@ async function openRoomsSidePanel(toggle){
     .mc-rooms-side-panel #roomsNavList .rooms-nav-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;flex:0 0 auto!important;gap:4px!important;padding:4px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:12px!important;background:var(--surface-bg,rgba(255,255,255,.025))!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-card .rooms-nav-item{border:0!important;background:transparent!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-empty{padding:18px 12px;color:var(--muted,#aaa);text-align:center}
-    @media(max-width:700px){.mc-rooms-side-panel{left:64px;width:calc(100vw - 64px);min-width:0}.mc-rooms-side-panel #roomsNavList.mc-rooms-panel-list{padding:8px 9px 18px!important}}
+    @media(max-width:700px){.mc-rooms-side-panel{left:0;width:min(360px,100vw);min-width:0}.mc-rooms-side-panel #roomsNavList.mc-rooms-panel-list{padding:8px 9px 18px!important}}
     @media(prefers-reduced-motion:no-preference){.mc-rooms-side-panel{animation:mcRoomsPanelIn .18s ease-out}@keyframes mcRoomsPanelIn{from{transform:translateX(-12px);opacity:.75}to{transform:translateX(0);opacity:1}}}
   `;
   document.head.appendChild(style);
@@ -2186,6 +2190,7 @@ mcGetById("roomsNavList")?.addEventListener("click",event=>{
   const roomId=button.dataset.sidebarRoomId;
   if(!roomId)return;
   mcGetById("sidebar")?.classList.remove("open");
+  closeRoomsSidePanel();
   joinRoom(roomId);
 });
 mcGetById("closeRoomsMore")?.addEventListener("click",closeRoomsMorePanel);
