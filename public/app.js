@@ -1181,7 +1181,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   }
   const messageSignatures=new Map();
   const signature=requestedRoom+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont,m.messageTextEffect]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -1200,7 +1200,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor,previous.messageFont]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor,previous.messageFont,previous.messageTextEffect]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
@@ -1459,7 +1459,7 @@ async function start() {
     }
     toast("Your feature permissions were updated.");
   });
-  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||""),font=String(user.settings?.messageFont||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot){message.messageTextColor=color;message.messageFont=font;}if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
+  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||""),font=String(user.settings?.messageFont||""),effect=String(user.settings?.messageTextEffect||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot){message.messageTextColor=color;message.messageFont=font;message.messageTextEffect=effect;}if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
@@ -2535,22 +2535,25 @@ function openCustomisedText(){
  let selected=String(state.user?.settings?.messageTextColor||"");
  const fonts=[["Default",""],["Inter","Inter,Arial,sans-serif"],["Arial","Arial,sans-serif"],["Verdana","Verdana,sans-serif"],["Georgia","Georgia,serif"],["Trebuchet MS", "'Trebuchet MS',sans-serif"],["Courier New", "'Courier New',monospace"]];
  let selectedFont=String(state.user?.settings?.messageFont||"");
+ const effects=[["None",""],["Neon Glow","glow"],["Shimmer","shimmer"],["Pulse","pulse"],["Rainbow","rainbow"],["Shadow Aura","shadow-aura"]];
+ let selectedEffect=String(state.user?.settings?.messageTextEffect||"");
+ const renderEffects=()=>{const root=mcGetById("customisedTextEffects");if(!root)return;root.innerHTML="";effects.forEach(([name,value])=>{const button=document.createElement("button");button.type="button";button.className="customised-text-effect-option"+(selectedEffect===value?" selected":"");button.dataset.textEffect=value;button.textContent=name+(selectedEffect===value?" ✓":"");button.addEventListener("click",()=>{selectedEffect=value;renderEffects();updatePreview();});root.appendChild(button);});};
  const renderFonts=()=>{const root=mcGetById("customisedTextFonts");if(!root)return;root.innerHTML=fonts.map(([name,value])=>'<button type="button" class="customised-text-font-option'+(selectedFont===value?' selected':'')+'" data-font="'+esc(value)+'" style="font-family:'+esc(value||"inherit")+'">'+esc(name)+(selectedFont===value?' ✓':'')+'</button>').join("");root.querySelectorAll("[data-font]").forEach(button=>button.addEventListener("click",()=>{selectedFont=button.dataset.font;renderFonts();updatePreview();}));};
  const render=()=>{
   const root=mcGetById("customisedTextPalette");if(!root)return;
   root.innerHTML=presets.map(([name,color])=>'<button type="button" class="customised-text-option'+(selected===color?' selected':'')+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="customised-text-swatch" style="--swatch-color:'+(color||'var(--text)')+'"></span><span class="customised-text-name">'+esc(name)+'</span>'+(selected===color?'<span class="customised-text-check">✓</span>':'')+'</button>').join('');
   root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();updatePreview();}));
  };
- const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample){sample.style.color=selected||'var(--text)';sample.style.fontFamily=selectedFont||'inherit';}if(swatch)swatch.style.background=selected||'var(--text)';};
- modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><h3 class="customised-text-subheading">Aa Font style</h3><p class="muted">Choose the font everyone sees on your messages in public rooms.</p><div id="customisedTextFonts" class="customised-text-fonts"></div><div class="customised-text-preview card id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
- render();renderFonts();updatePreview();
+ const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample){sample.style.color=selected||'var(--text)';sample.style.fontFamily=selectedFont||'inherit';sample.className='customised-text-preview-sample'+(selectedEffect?' mc-text-effect-'+selectedEffect:'');}if(swatch)swatch.style.background=selected||'var(--text)';};
+ modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><h3 class="customised-text-subheading">Aa Font style</h3><p class="muted">Choose the font everyone sees on your messages in public rooms.</p><div id="customisedTextFonts" class="customised-text-fonts"></div><h3 class="customised-text-subheading">✨ Message animation</h3><p class="muted">Choose a lightweight effect everyone sees on your public messages.</p><div id="customisedTextEffects" class="customised-text-effects"></div><div class="customised-text-preview card" id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
+ render();renderFonts();renderEffects();updatePreview();
  mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{
   const button=buttonEvent.currentTarget;button.disabled=true;button.textContent='Saving…';
   try{
-   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected,messageFont:selectedFont})});
+   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected,messageFont:selectedFont,messageTextEffect:selectedEffect})});
    if(!result?.user)throw new Error('The server did not confirm the saved color. Please try again.');
    state.user=result.user;
-   for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot){message.messageTextColor=selected;message.messageFont=selectedFont;}
+   for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot){message.messageTextColor=selected;message.messageFont=selectedFont;message.messageTextEffect=selectedEffect;}
    refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text color save:",error?.message||error));updateNav();closeModal();toast('Message text style saved.');
   }catch(error){console.error('Customised Text save failed:',error);toast(error.message||'Could not save message color.');}
   finally{button.disabled=false;button.textContent='Save color';}
@@ -4337,7 +4340,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"><span style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}">${formatMentions(message.text)}</span></div>`
+            ? `<div class="msg-text"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String(message.messageTextEffect||""))?" mc-text-effect-"+message.messageTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}">${formatMentions(message.text)}</span></div>`
             : ""
         }
 
