@@ -385,6 +385,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "party_mode",
   "view_cleared_room_messages",
   "join_rooms",
+  "teen_chat_access",
+  "adult_chat_access",
   "delete_own_room",
   "news_posting",
   "change_avatar",
@@ -2788,9 +2790,12 @@ app.get("/api/rooms",auth,async(req,res)=>{
 });
 
 function roomAgeAllowed(user,room){
-  // Only the Developer account may bypass the age-room boundary.
-  // General room-restriction grants must never allow switching between Teen and Adult Chat.
+  // Developer retains the existing unrestricted age-room access.
   if(rankSystem.normalize(user?.rank)==="DEVELOPER")return true;
+  // These dedicated rank grants explicitly authorize access to their matching age room.
+  const roomName=String(room?.name||"").trim().toLowerCase();
+  if(roomName==="teen chat"&&featureGrantAllowed(user,"teen_chat_access"))return true;
+  if(roomName==="adult chat"&&featureGrantAllowed(user,"adult_chat_access"))return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
