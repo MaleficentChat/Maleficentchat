@@ -36524,3 +36524,6 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 .customised-text-preview-swatch{width:34px;height:18px;border-radius:5px;border:1px solid rgba(127,127,127,.4)}
 .customised-text-preview-sample{margin-top:9px;font-size:16px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:380px){.customised-text-palette{gap:6px}.customised-text-option{min-height:70px;padding:7px 2px}.customised-text-swatch{width:24px;height:24px}.customised-text-name{font-size:9px}}
+
+/* Customised Text font selector */
+.customised-text-subheading{margin:18px 0 5px;font-size:14px}.customised-text-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 16px}.customised-text-font-option{min-width:0;padding:10px 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font-size:14px;text-align:center;cursor:pointer}.customised-text-font-option.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
