@@ -959,6 +959,8 @@ html[data-theme] #app select {
 
 
 /* Quiz Room result colors must override the shared bot welcome text palette. */
+#app .mc-quiz-result .mc-quiz-result-heading,
+#app .mc-quiz-result .mc-quiz-result-copy,
 #messages .mc-quiz-result .mc-quiz-result-heading,
 #messages .mc-quiz-result .mc-quiz-result-copy {
   font-weight: 900 !important;
