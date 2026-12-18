@@ -129,7 +129,7 @@ function safeProfileUrl(value) {
   // Uploaded profile audio is served from this app's own /uploads directory.
   if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
   try {
-    const parsed = new URL(/^https?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot//i.test(raw) ? raw : "https://" + raw);
+    const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
     return parsed.href;
   } catch {
@@ -253,7 +253,7 @@ function mcPanelPersistentKey(url,token){return mcPanelHash(String(token||"guest
 function mcPanelCanPersist(url){
   // Persist only low-sensitivity reference content. Never persist DMs, wallet,
   // notifications, account settings, sessions, staff dashboards or moderation data.
-  return /^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/apiisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:community-rules|shop|name-stickers|leaderboard)(?:[/?#]|$)/.test(String(url));
+  return /^\/api\/(?:community-rules|shop|name-stickers|leaderboard)(?:[/?#]|$)/.test(String(url));
 }
 function mcReadPersistentPanelCache(key){
   try{
@@ -295,12 +295,12 @@ async function api(url, opt = {}) {
   // Attach the room access token to every room-scoped API call that needs it,
   // including YouTube sharing. Previously the token was only sent for messages
   // and pinned messages, so the YouTube endpoint always rejected the request.
-  const roomMatch=String(url).match(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/apiisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/roomsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/([^/?#]+)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/|$)/);
+  const roomMatch=String(url).match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
   if(roomMatch&&window.__mcRoomJoinTokens?.[String(roomMatch[1])])headers['x-room-join-token']=window.__mcRoomJoinTokens[String(roomMatch[1])];
   if(roomMatch){try{const roomAccess=JSON.parse(safeStorage.getItem('mc_room_join')||'null');if(roomAccess?.roomId!=null&&String(roomAccess.roomId)===String(roomMatch[1])&&roomAccess.joinToken)headers['x-room-join-token']=roomAccess.joinToken;}catch{}}
-  const messageMatch=String(url).match(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/apiisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/messagesisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/[^/?#]+(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/|$)/);
+  const messageMatch=String(url).match(/\/api\/messages\/[^/?#]+(?:\/|$)/);
   if(!roomMatch&&messageMatch){const activeRoomId=String(state.currentRoom||"");const memoryToken=window.__mcRoomJoinTokens?.[activeRoomId];if(memoryToken)headers["x-room-join-token"]=memoryToken;else{try{const roomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(roomAccess?.roomId!=null&&String(roomAccess.roomId)===activeRoomId&&roomAccess.joinToken)headers["x-room-join-token"]=roomAccess.joinToken;}catch{}}}
-  if(!roomMatch&&/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/apiisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/messagesisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/[^/?#]+isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/forward(?:[?#]|$)/.test(String(url))){
+  if(!roomMatch&&/\/api\/messages\/[^/?#]+\/forward(?:[?#]|$)/.test(String(url))){
     try{const body=typeof opt.body==="string"?JSON.parse(opt.body):opt.body;const memoryToken=body?.roomId!=null?window.__mcRoomJoinTokens?.[String(body.roomId)]:null;const roomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(memoryToken)headers["x-room-join-token"]=memoryToken;else if(body?.roomId!=null&&String(roomAccess?.roomId)===String(body.roomId)&&roomAccess?.joinToken)headers["x-room-join-token"]=roomAccess.joinToken;}catch{}
   }
   // API responses must never be read from or written to the browser HTTP cache.
@@ -343,7 +343,7 @@ async function api(url, opt = {}) {
   if(requestMethod!=="GET")mcInvalidatePanelReadCache();
   if(requestMethod==="GET"){
     const requestKey=mcPanelCacheKey(url,headers);
-    const panelRead=/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/apiisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:dmisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/conversations|private-nicknames|friends|notifications|staffisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/dashboard|staffisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/unread-count|community-rules|shop|name-stickers|leaderboard|wallet|settings|securityisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/sessions)(?:[/?#]|$)/.test(String(url));
+    const panelRead=/^\/api\/(?:dm\/conversations|private-nicknames|friends|notifications|staff\/dashboard|staff\/unread-count|community-rules|shop|name-stickers|leaderboard|wallet|settings|security\/sessions)(?:[/?#]|$)/.test(String(url));
     const cached=panelRead?mcPanelReadCache.get(requestKey):null;
     if(cached&&Date.now()-cached.at<mcPanelReadTtl){return JSON.parse(JSON.stringify(cached.body));}
     const persistentAllowed=panelRead&&mcPanelCanPersist(url);
@@ -864,7 +864,7 @@ function applyFeatureVisibility(){
   if(scope.matches&&scope.matches("button,a,[role='button'],.quick-user-row,.nav[data-view]"))candidates.push(scope);
   scope.querySelectorAll("button,a,[role='button'],.quick-user-row,.nav[data-view]").forEach(el=>candidates.push(el));
   candidates.forEach(el=>{
-    const label=String(el.getAttribute("aria-label")||el.title||el.textContent||"").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots+/g," ").trim();
+    const label=String(el.getAttribute("aria-label")||el.title||el.textContent||"").replace(/\\s+/g," ").trim();
     if(!label||el.dataset.mcFeature)return;
     const rule=labelRules.find(([,pattern])=>pattern.test(label));
     if(rule)el.dataset.mcFeature=rule[0];
@@ -2545,7 +2545,7 @@ async function loadSuggestions(){
 
 async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
   const root=mcGetById(rootId);if(!root)return;
-  let data;try{data=await (staffTarget?api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers"):api("/api/name-stickers"));}catch(e){root.innerHTML="<div class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"name-sticker-shop-errorisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot">Sticker shop unavailable.</div>";return;}
+  let data;try{data=await (staffTarget?api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers"):api("/api/name-stickers"));}catch(e){root.innerHTML="<div class=\"name-sticker-shop-error\">Sticker shop unavailable.</div>";return;}
   const catalog=data.catalog||[],owned=new Set(data.owned||[]);let equipped=data.equipped||"";const user=staffTarget||state.user||{};
   let selected=equipped||catalog[0]?.id||"",tab="featured",visibleCount=12;
   const labels={"1f600":"Grin","1f602":"Laugh","1f60d":"Heart Eyes","1f618":"Kiss","1f44d":"Thumbs Up","1f64f":"Pray","1f389":"Party","1f525":"Fire","1f496":"Sparkling Heart","1f680":"Rocket","1f431":"Cat","1f415":"Dog","1f984":"Unicorn","1f47b":"Ghost","1f480":"Skull","1f923":"Rolling Laugh","1f62d":"Crying","1f621":"Angry","1f914":"Thinking","1f929":"Star Eyes","1f970":"Smiling Heart","1f979":"Pleading","1f61c":"Tongue","1f92a":"Zany","1f643":"Upside Down","1f62e":"Surprised","1f631":"Scream","1f633":"Blushing","1f622":"Sad","1f62b":"Tired","1f634":"Sleepy","1f60e":"Cool","1f60f":"Smirk","1f917":"Hug","1f92b":"Shush","1f92c":"Cursing","1f92d":"Peek","1f440":"Eyes","1f44f":"Clap","1f4aa":"Strong","1f3c6":"Trophy","1f38a":"Confetti","1f381":"Gift","1f47e":"Alien","1f916":"Robot","1f47d":"UFO","1f43b":"Bear","1f43c":"Panda","1f98a":"Fox","1f436":"Dog Face","1f437":"Pig","1f438":"Frog","1f435":"Monkey","1f412":"Monkey","1f427":"Penguin","1f426":"Bird","1f414":"Chicken","1f989":"Owl","1f98b":"Butterfly","1f40d":"Snake","1f422":"Turtle","1f419":"Octopus","1f41a":"Shell","1f420":"Fish","1f433":"Whale","1f42c":"Dolphin","1f988":"Shark","1f99a":"Peacock","1f9a9":"Flamingo","1f98c":"Deer","1f99d":"Orangutan","1f43e":"Paw","1f33a":"Flower","1f338":"Cherry Blossom","1f339":"Rose","1f340":"Clover","1f344":"Mushroom","1f34a":"Orange","1f353":"Strawberry","1f355":"Pizza","1f354":"Burger","1f36d":"Lollipop","1f369":"Donut","1f370":"Cake","1f382":"Birthday Cake","1f37c":"Baby Bottle","1f95c":"Peanuts","1f9cb":"Bubble Tea","1f4a5":"Boom","1f4ab":"Dizzy","1f4a8":"Dash","1f31f":"Star","1f308":"Rainbow","1f30a":"Wave","1f319":"Moon","1f4a1":"Light Bulb","1f3b5":"Music","1f3b6":"Notes","1f3b8":"Guitar","1f3ae":"Game","1f3af":"Target","1f6a8":"Siren","1f48c":"Love Letter","1f48b":"Kiss","1f49d":"Heart","1f49e":"Heart","1f49f":"Heart","1f4af":"100","1f4ac":"Speech","1f4ad":"Thought"};
@@ -2703,7 +2703,7 @@ function avatar(u, cls = "avatar") {
 function canAccessStaffTarget(user){
   if(!state.user||!user||String(state.user.id)===String(user.id))return false;
   const knownRank=value=>{
-    const raw=String(value??"").trim().toUpperCase().replace(/[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots-]+/g,"_");
+    const raw=String(value??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
     return Object.prototype.hasOwnProperty.call(rankSystem.aliases,raw)||Object.prototype.hasOwnProperty.call(rankSystem.order,raw);
   };
   if(!knownRank(state.user.rank)||!knownRank(user.rank))return false;
@@ -2713,7 +2713,7 @@ function canAccessStaffTarget(user){
 }
 function canFeature(key){
   if(!state.user)return false;
-  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots-]+/g,"_");
+  const rawRank=String(state.user.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   const currentRank=rankSystem.normalize(rawRank);
   const roomRole=String(state.currentRoomRole||"USER").toUpperCase();
@@ -2816,7 +2816,7 @@ mcGetById("authForm").onsubmit = async e => {
     await startAuthenticatedAppSafely();
   } catch (error) {
     mcGetById("authMsg").textContent = error.message;
-    if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been bannedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*/i,"").replace(/^[:.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot-]isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*/,"")||"Community rules");}
+    if(/you have been banned/i.test(String(error.message||""))){showBanLock(error.reason||String(error.message).replace(/^.*you have been banned\s*/i,"").replace(/^[:.\-]\s*/,"")||"Community rules");}
     else if(/you have been kicked/i.test(String(error.message||"")) && error.kickedUntil){showKickLock(error.kickedUntil,error.reason||"Community rules");}
   }
 };
@@ -2897,7 +2897,7 @@ const MC_STICKER_PACK_EMOJIS={
  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
 };
 function mcStickerPackEmoji(packId,stickerId){
- const match=String(stickerId||"").match(/(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd+)$/),index=match?Number(match[1])-1:-1;
+ const match=String(stickerId||"").match(/(\d+)$/),index=match?Number(match[1])-1:-1;
  return MC_STICKER_PACK_EMOJIS[String(packId||"")]?.[index]||"✨";
 }
 const MC_STICKERS=[
@@ -3248,7 +3248,7 @@ document.addEventListener("click",async event=>{
   button.disabled=true;
   button.textContent="Sending…";
   try{
-    const text="🎆 FIREWORKS WISH 🎆isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnTo @"+recipient+"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn"+custom+"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn🎇 🎆 🎇";
+    const text="🎆 FIREWORKS WISH 🎆\nTo @"+recipient+"\n"+custom+"\n🎇 🎆 🎇";
     const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:JSON.stringify({text})});
     if(result.message&&String(state.currentRoom)===roomId)appendMessage(result.message);
     closeModal();
@@ -3425,7 +3425,7 @@ function renderRooms() {
   const renderCard=room=>{
     const locked=room.locked??!!room.passwordHash;
     const count=Number(room.onlineCount||0);
-    const roomNameKey=String(room.name||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots+/g," ");
+    const roomNameKey=String(room.name||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
     const roomIdKey=String(room.id||"").trim().toLowerCase();
     const isProtectedMainRoom=!!(room.isDefault||room.isMain||room.isSystem||room.protected||String(room.type||"").toLowerCase()==="main"||roomNameKey==="main"||roomNameKey==="main room"||roomIdKey==="main"||roomIdKey==="main-room"||roomIdKey==="main_room");
     const canManage=!isProtectedMainRoom&&(canFeature("edit_room")||canFeature("delete_room")||room.ownerId===state.user?.id);
@@ -3440,9 +3440,9 @@ function renderRooms() {
         </button>
         <button class="room-card-gear" type="button" title="Quick room actions" aria-label="Show pin, delete and edit actions for ${esc(room.name)}" aria-expanded="false" onclick="event.stopPropagation();openRoomCardOptions('${esc(room.id)}',this)">⋯</button>
         <div class="room-card-actions hidden" data-room-card-actions>
-          ${canRoomCardPin(room)?'<button type="button" class="room-card-action" title="'+(room.pinned?'Unpin room':'Pin room')+'" aria-label="'+(room.pinned?'Unpin room':'Pin room')+'" onclick="event.stopPropagation();toggleRoomPinById(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(room.id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">'+(room.pinned?'📌':'📍')+'</button>':''}
-          ${canFeature("delete_room")?'<button type="button" class="room-card-action" title="Delete room" aria-label="Delete room" onclick="event.stopPropagation();deleteRoomById(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(room.id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">🗑️</button>':''}
-          ${canEditRoomFromMenu(room)?'<button type="button" class="room-card-action" title="Edit room" aria-label="Edit room" onclick="event.stopPropagation();editRoomById(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(room.id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">✏️</button>':''}
+          ${canRoomCardPin(room)?'<button type="button" class="room-card-action" title="'+(room.pinned?'Unpin room':'Pin room')+'" aria-label="'+(room.pinned?'Unpin room':'Pin room')+'" onclick="event.stopPropagation();toggleRoomPinById(\''+esc(room.id)+'\')">'+(room.pinned?'📌':'📍')+'</button>':''}
+          ${canFeature("delete_room")?'<button type="button" class="room-card-action" title="Delete room" aria-label="Delete room" onclick="event.stopPropagation();deleteRoomById(\''+esc(room.id)+'\')">🗑️</button>':''}
+          ${canEditRoomFromMenu(room)?'<button type="button" class="room-card-action" title="Edit room" aria-label="Edit room" onclick="event.stopPropagation();editRoomById(\''+esc(room.id)+'\')">✏️</button>':''}
         </div>
       </article>`;
   };
@@ -3494,7 +3494,7 @@ window.refreshDiscoverRooms=async function(){
 window.__mcRoomJoinTokens=window.__mcRoomJoinTokens||{};
 let lastResolvedRoomCode="";
 async function resolveSecretRoomCode(rawValue){
-  const digits=String(rawValue||"").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotD/g,"");
+  const digits=String(rawValue||"").replace(/\D/g,"");
   const feedback=mcGetById("roomCodeFeedback");
   if(digits.length!==10||digits===lastResolvedRoomCode)return;
   lastResolvedRoomCode=digits;
@@ -3516,7 +3516,7 @@ async function resolveSecretRoomCode(rawValue){
   }
 }
 function handleRoomCodeInput(input){
-  const digits=String(input.value||"").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotD/g,"").slice(0,10);
+  const digits=String(input.value||"").replace(/\D/g,"").slice(0,10);
   input.value=digits.length>5?digits.slice(0,5)+" "+digits.slice(5):digits;
   const feedback=mcGetById("roomCodeFeedback");
   if(feedback)feedback.textContent=digits.length===10?"Checking code…":"Enter the 10-digit room code";
@@ -3876,9 +3876,9 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot);
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot);
-      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot);
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
+      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
@@ -3891,7 +3891,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       mcGetById("onlinePanelTitle").textContent="Users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
-      list.sort((a,b)=>(a.isAuroraBot?-3:b.isAuroraBot?3:a.isMalBot?-2:b.isMalBot?2:a.isBotBot?-1:b.isBotBot?1:0));
+      list.sort((a,b)=>(a.isAuroraBot?-4:b.isAuroraBot?4:a.isMalBot?-3:b.isMalBot?3:a.isBotBot?-2:b.isBotBot?2:a.isQuizBot?-1:b.isQuizBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
     }
@@ -3950,7 +3950,7 @@ function formatMentions(text,skipLoad=false){
   const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
   const names=new Map();
   users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
-  const escapePattern=value=>value.replace(/[-/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot^$*+?.()|[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot]{}]/g,"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot$&");
+  const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&");
   const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
   if(!candidates.length)return raw;
   const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi");
@@ -4124,7 +4124,7 @@ function messageHTML(message) {
       <div class="bot-welcome-bubble">
         <div class="bot-welcome-byline">🤖 Bot</div>
         <div class="bot-welcome-glow" style="color:#ff7a45;text-shadow:0 0 12px #ff4fd8">BOT ROAST</div>
-        <div class="bot-welcome-username">${esc(message.text||"") .replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn/g,"<br>")}</div>
+        <div class="bot-welcome-username">${esc(message.text||"") .replace(/\n/g,"<br>")}</div>
       </div>
     </div>`;
   }
@@ -4331,7 +4331,7 @@ function tagUserFromMessage(username){
   const input=mcGetById("message");
   if(!input) return;
   const value=input.value||"";
-  const sep=value && !/[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots]$/.test(value)?" ":"";
+  const sep=value && !/[\s]$/.test(value)?" ":"";
   input.value=value+sep+username+" ";
   input.focus();
   input.dispatchEvent(new Event("input"));
@@ -4640,11 +4640,11 @@ function showFireworksWishPopup(message) {
     if(window.__mcShownFireworksWishIds.has(wishId))return;
     window.__mcShownFireworksWishIds.add(wishId);
   }
-  const lines=String(message?.text||"").split(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotr?isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn/).map(line=>line.trim()).filter(Boolean);
+  const lines=String(message?.text||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const recipientLine=lines.find(line=>/^To @/i.test(line))||"";
   const wishLine=lines.find((line,index)=>index>=2&&!/^🎇|^🎆/.test(line))||lines[2]||"";
-  const recipient=recipientLine.replace(/^ToisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots+/i,"").trim();
-  const wish=wishLine.replace(/^✨isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*/,"").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*✨$/,"").trim();
+  const recipient=recipientLine.replace(/^To\s+/i,"").trim();
+  const wish=wishLine.replace(/^✨\s*/,"").replace(/\s*✨$/,"").trim();
   const sender=String(message?.username||message?.senderUsername||message?.sender?.username||"Someone");
   if(!recipient||!wish)return;
   // Firework Wishes use only the glowing wish popup—no rocket animation or launch sound.
@@ -4837,7 +4837,7 @@ async function loadDoodleLibrary(){
       btn.disabled=true;
       try{
         const result=await api("/api/doodles/"+encodeURIComponent(btn.dataset.doodleView)+"/image");
-        if(!/^data:imageisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/png;base64,/.test(String(result.image||"")))throw Error("Saved drawing image is invalid.");
+        if(!/^data:image\/png;base64,/.test(String(result.image||"")))throw Error("Saved drawing image is invalid.");
         modal(`<div class="doodle-preview"><div class="news-card-top"><h3>${esc(result.title||"Saved doodle")}</h3><button type="button" class="mini" id="doodlePreviewClose">×</button></div><img id="doodlePreviewImage" src="${esc(result.image)}" alt="Saved doodle preview"><p class="muted" id="doodlePreviewStatus">Loading saved drawing…</p></div>`);
         mcGetById("doodlePreviewClose")?.addEventListener("click",closeModal);
         const preview=mcGetById("doodlePreviewImage"),status=mcGetById("doodlePreviewStatus");
@@ -4938,7 +4938,7 @@ if(composer && !composer.dataset.submitBound){
     const input=mcGetById("message"),fileInput=mcGetById("file"),sendButton=composer.querySelector(".send");
     const textValue=(input?.value||"").trim(),file=fileInput?.files?.[0];
     // /clear uses the same permission-checked, evidence-preserving room clear endpoint as the room controls.
-    if(/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/clear(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots|$)/i.test(textValue)){
+    if(/^\/clear(?:\s|$)/i.test(textValue)){
       if(file){toast("Send /clear without an attachment.");return;}
       if(input)input.value="";
       if(sendButton){sendButton.disabled=true;sendButton.textContent="Clearing…";}
@@ -4956,7 +4956,7 @@ if(composer && !composer.dataset.submitBound){
       return;
     }
     // /mode is a local command: open the presence-mode controls instead of posting it as chat text.
-    if(/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/mode(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots|$)/i.test(textValue)){
+    if(/^\/mode(?:\s|$)/i.test(textValue)){
       if(input)input.value="";
       openPresenceModes();
       return;
@@ -5518,9 +5518,9 @@ function quotedMessagePlainPreview(message){
   if(message.attachment?.type?.startsWith("video/"))return "🎬 Video";
   if(message.attachment?.type?.startsWith("audio/"))return "🎵 Audio";
   const text=String(message.text||"").trim();
-  if(/youtu(?:beisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.com|isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.be)isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot//i.test(text))return "▶️ YouTube video";
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(gif)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?|$)/i.test(text))return "🎞️ GIF";
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp4|webm|mov)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?|$)/i.test(text))return "🎬 Video";
+  if(/youtu(?:be\.com|\.be)\//i.test(text))return "▶️ YouTube video";
+  if(/\.(gif)(?:\?|$)/i.test(text))return "🎞️ GIF";
+  if(/\.(mp4|webm|mov)(?:\?|$)/i.test(text))return "🎬 Video";
   return text||(message.attachment?"📎 Attachment":"Message");
 }
 function quotedMessagePreviewHTML(message){
@@ -5537,17 +5537,17 @@ function quotedMessagePreviewHTML(message){
   if(attachment.url&&String(attachment.type||"").startsWith("audio/"))return '<span class="mc-quote-media">🎵 Audio</span><audio class="mc-quote-audio" controls preload="metadata" src="'+safeUrl+'"></audio>';
   if(attachment.url)return '<span class="mc-quote-media">📎 '+esc(attachment.name||"Attachment")+'</span><a class="mc-quote-attachment" href="'+safeUrl+'" target="_blank" rel="noopener">📎 '+esc(attachment.name||"Open attachment")+'</a>';
   const raw=String(message.text||"").trim();
-  const yt=raw.match(/(?:youtubeisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.comisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:watchisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?v=|shortsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/|embedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)|youtuisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.beisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)([A-Za-z0-9_-]{11})/i);
+  const yt=raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
   if(yt)return '<span class="mc-quote-media">▶️ YouTube</span><img class="mc-quote-thumb" src="https://i.ytimg.com/vi/'+esc(yt[1])+'/mqdefault.jpg" alt="YouTube thumbnail" loading="lazy">';
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.gif(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<span class="mc-quote-media">🎞️ GIF</span><img class="mc-quote-thumb" src="'+esc(raw)+'" alt="GIF preview" loading="lazy">';
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp4|webm|mov)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<span class="mc-quote-media">📹 Video</span><video class="mc-quote-thumb mc-quote-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp3|wav|ogg|m4a|aac)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<span class="mc-quote-media">🎵 Audio</span><audio class="mc-quote-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
-  if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(png|jpe?g|webp)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<span class="mc-quote-media">🖼️ Image</span><img class="mc-quote-thumb" src="'+esc(raw)+'" alt="Image preview" loading="lazy">';
+  if(/\.gif(?:\?.*)?$/i.test(raw))return '<span class="mc-quote-media">🎞️ GIF</span><img class="mc-quote-thumb" src="'+esc(raw)+'" alt="GIF preview" loading="lazy">';
+  if(/\.(mp4|webm|mov)(?:\?.*)?$/i.test(raw))return '<span class="mc-quote-media">📹 Video</span><video class="mc-quote-thumb mc-quote-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
+  if(/\.(mp3|wav|ogg|m4a|aac)(?:\?.*)?$/i.test(raw))return '<span class="mc-quote-media">🎵 Audio</span><audio class="mc-quote-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
+  if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return '<span class="mc-quote-media">🖼️ Image</span><img class="mc-quote-thumb" src="'+esc(raw)+'" alt="Image preview" loading="lazy">';
   return text||esc(quotedMessagePlainPreview(message));
 }
 function dmAuthenticatedImagePreviewHTML(url,alt="Image",className=""){
  const safe=esc(url),label=esc(alt);
- if(/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/uploadsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot//.test(String(url||"")))return '<div class="mc-image-preview '+esc(className)+'"><img class="mc-preview-image" data-mc-dm-auth-src="'+safe+'" alt="'+label+'" loading="lazy" data-mc-image-view="1"></div>';
+ if(/^\/uploads\//.test(String(url||"")))return '<div class="mc-image-preview '+esc(className)+'"><img class="mc-preview-image" data-mc-dm-auth-src="'+safe+'" alt="'+label+'" loading="lazy" data-mc-image-view="1"></div>';
  return imageMediaPreviewHTML(url,alt,className);
 }
 function dmMediaPreviewHTML(message){
@@ -5564,20 +5564,20 @@ function dmMediaPreviewHTML(message){
   if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
   return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
  }
- const yt=raw.match(/(?:youtubeisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.comisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:watchisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?v=|shortsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/|embedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)|youtuisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.beisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)([A-Za-z0-9_-]{11})/i);
+ const yt=raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
  if(yt)return youtubePreviewHTML(yt[1],"YouTube video");
- if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.gif(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<a class="chat-gif" href="'+esc(raw)+'" target="_blank" rel="noopener"><img src="'+esc(raw)+'" alt="GIF" loading="lazy"></a>';
- if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp4|webm|mov)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
- if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp3|wav|ogg|m4a|aac)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
- if(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(png|jpe?g|webp)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw))return dmAuthenticatedImagePreviewHTML(raw,"Shared image","dm-image-preview");
- return raw&&/^https?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot//i.test(raw)?'<a class="dm-media-link" href="'+esc(raw)+'" target="_blank" rel="noopener">'+esc(raw)+'</a>':"";
+ if(/\.gif(?:\?.*)?$/i.test(raw))return '<a class="chat-gif" href="'+esc(raw)+'" target="_blank" rel="noopener"><img src="'+esc(raw)+'" alt="GIF" loading="lazy"></a>';
+ if(/\.(mp4|webm|mov)(?:\?.*)?$/i.test(raw))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+esc(raw)+'"></video>';
+ if(/\.(mp3|wav|ogg|m4a|aac)(?:\?.*)?$/i.test(raw))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+esc(raw)+'"></audio>';
+ if(/\.(png|jpe?g|webp)(?:\?.*)?$/i.test(raw))return dmAuthenticatedImagePreviewHTML(raw,"Shared image","dm-image-preview");
+ return raw&&/^https?:\/\//i.test(raw)?'<a class="dm-media-link" href="'+esc(raw)+'" target="_blank" rel="noopener">'+esc(raw)+'</a>':"";
 }
 function dmTextIsMedia(text){
   const raw=String(text||"").trim();
   if(!raw)return false;
-  return /(?:youtubeisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.comisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:watchisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?v=|shortsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/|embedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)|youtuisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.beisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/)/i.test(raw)
-    || /isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$/i.test(raw)
-    || /^https?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotS+$/i.test(raw) && /(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot?.*)?$|youtubeisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.com|youtuisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.be)/i.test(raw);
+  return /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)/i.test(raw)
+    || /\.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:\?.*)?$/i.test(raw)
+    || /^https?:\/\/\S+$/i.test(raw) && /(?:\.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:\?.*)?$|youtube\.com|youtu\.be)/i.test(raw);
 }
 
 function dmMessageHTML(message, messages, user) {
@@ -5966,7 +5966,7 @@ async function forwardDMMsg(messageId,conversationUserId){
     if(!target){toast("User not found. Enter their exact username.");return;}
     const originalSender=String(message.from)===String(state.user?.id)?"you":(state.dmPeerUser?.username||state.dmPeerUser?.displayName||"the sender");
     const fd=new FormData();
-    fd.append("text","↗ Forwarded message from "+originalSender+":isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn"+message.text);
+    fd.append("text","↗ Forwarded message from "+originalSender+":\n\n"+message.text);
     await api("/api/dm/"+encodeURIComponent(target.id),{method:"POST",body:fd});
     toast("Message forwarded to @"+(target.username||target.displayName)+".");
     loadDMList().catch(()=>{});
@@ -6282,7 +6282,7 @@ async function openNewsComments(id){
           '<button type="button" class="news-comment-profile-link" data-news-comment-user="'+esc(c.userId||'')+'">'+avatar({displayName:c.displayName,username:c.username,avatar:c.avatar})+'</button>'+
           '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button><span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
           '<div class="news-comment-actions">'+(canReact?'<button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button>':'')+(canComment?'<button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button>':'')+'</div>'+
-          ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot',isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(c.id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
+          ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
       };
       const roots=all.filter(c=>!c.parentId);
       return roots.map(renderOne).join('')||'<div class="news-empty-comments">No comments yet. Be the first to comment.</div>';
@@ -6612,7 +6612,7 @@ async function roomModerationModal(user){
     <button class="primary" id="submitRoomMod">Apply action</button>`);
   mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeModal();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
-async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn");alert(room.name+" moderation logisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
+async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room){toast('Join a room first.');return;}
@@ -6744,8 +6744,8 @@ function openProfileEditMenu(targetUser=null){
     {id:'editAuroraAbout',icon:'📝',title:'Bio',desc:'Edit Aurora’s profile bio',show:canFeature('manage_owner_space')}
   ]:[
     {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
-    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this memberisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot's profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this memberisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot's profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
+    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
+    {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
     
     {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
     {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
@@ -7258,7 +7258,7 @@ async function doModerate(id,action,reason="",minutes=0){
 function auditActionLabel(action) {
   const labels = { FEATURE_ACCESS_BULK_SAVE:"Feature permissions updated", INVISIBLE_MODE:"Invisible mode changed", LOGIN:"User logged in", LOGOUT:"User logged out", USER_REGISTER:"New account registered", REGISTER:"New account registered", GOLD_SHARE:"Gold transferred", GOLD_TRANSFER:"Gold transferred", USER_BAN:"User banned", BAN:"User banned", USER_UNBAN:"User unbanned", UNBAN:"User unbanned", USER_MUTE:"User muted", MUTE:"User muted", USER_KICK:"User kicked", KICK:"User kicked", MESSAGE_DELETE:"Chat message deleted", DELETE_MESSAGE:"Chat message deleted", ROOM_CLEAR:"Room messages cleared", ROOM_CREATE:"Room created", ROOM_DELETE:"Room deleted", REPORT_RESOLVE:"Report resolved", RANK_CHANGE:"Account rank changed", ACCOUNT_MODIFY:"Account details changed", SETTINGS_UPDATE:"Site settings updated" };
   const key = String(action || "EVENT").toUpperCase();
-  return labels[key] || key.toLowerCase().replace(/[_-]+/g, " ").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotbisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotw/g, c => c.toUpperCase());
+  return labels[key] || key.toLowerCase().replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 function auditMediaPreview(media, label="Deleted media") {
   if (!media) return "";
@@ -7269,11 +7269,11 @@ function auditMediaPreview(media, label="Deleted media") {
   const name = String(item.name || item.filename || label);
   const safeUrl = esc(url);
   let preview = "";
-  if (type.startsWith("image/") || /isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(url)) {
+  if (type.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(url)) {
     preview = '<img src="' + safeUrl + '" alt="' + esc(name) + '" loading="lazy" style="display:block;max-width:min(100%,420px);max-height:320px;object-fit:contain;border-radius:12px;margin:8px 0">';
-  } else if (type.startsWith("video/") || /isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url)) {
+  } else if (type.startsWith("video/") || /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url)) {
     preview = '<video controls preload="metadata" style="display:block;max-width:min(100%,420px);max-height:320px;border-radius:12px;margin:8px 0"><source src="' + safeUrl + '" type="' + esc(type) + '"></video>';
-  } else if (type.startsWith("audio/") || /isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.(mp3|wav|ogg|m4a|aac|opus)(?:[?#]|$)/i.test(url)) {
+  } else if (type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|aac|opus)(?:[?#]|$)/i.test(url)) {
     preview = '<audio controls preload="metadata" style="display:block;max-width:100%;margin:8px 0"><source src="' + safeUrl + '" type="' + esc(type) + '"></audio>';
   }
   return '<div class="audit-media-evidence"><b>' + esc(label) + ': ' + esc(name) + '</b>' + preview + '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">Open original media</a></div>';
@@ -7462,8 +7462,8 @@ async function renderStaffApplications(){
 }
 
 async function renewSiteContent(){
-  const details="This permanently deletes:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn• All room messages and private messagesisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn• Cleared-room message archivesisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn• All reports (open, resolved, dismissed, and archived)isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn• Uploaded media attached to those deleted messages/postsisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn• Wall-report history entriesisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
-  if(!confirm("RENEW SITE — permanently clear content?isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn"+details+"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnThis cannot be undone."))return;
+  const details="This permanently deletes:\\n• All room messages and private messages\\n• Cleared-room message archives\\n• All reports (open, resolved, dismissed, and archived)\\n• Uploaded media attached to those deleted messages/posts\\n• Wall-report history entries\\n\\nIt preserves accounts, profile/avatar media, ranks, gold/diamonds, settings, rules, filter words, staff records, audit logs, friends lists.";
+  if(!confirm("RENEW SITE — permanently clear content?\\n\\n"+details+"\\n\\nThis cannot be undone."))return;
   const phrase=prompt("Type RENEW SITE to confirm permanent deletion:");
   if(String(phrase||"").trim()!=="RENEW SITE"){toast("Site renewal cancelled.");return;}
   const button=mcGetById("siteRenewButton");
@@ -7480,7 +7480,7 @@ async function renewSiteContent(){
 
 async function hardRefreshSiteCache(){
   const savedAuthToken=safeStorage.getItem("mc_token");
-  if(!confirm("Hard refresh Maleficent Chat on this device?isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotnThis clears cached website files and reloads the site. It does NOT delete room messages, private messages, accounts, profiles, ranks, gold, settings, or saved records. Your notification subscription will be kept."))return;
+  if(!confirm("Hard refresh Maleficent Chat on this device?\n\nThis clears cached website files and reloads the site. It does NOT delete room messages, private messages, accounts, profiles, ranks, gold, settings, or saved records. Your notification subscription will be kept."))return;
   const button=mcGetById("hardRefreshSiteButton");
   if(button){button.disabled=true;button.textContent="⟳ Clearing cache…";}
   try{
@@ -7549,11 +7549,11 @@ async function loadStaffFilterManagement(){
   let words=[],active="word",search="";
   const categoryFor=word=>{
     const value=String(word||"");
-    if(/^risAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:/i.test(value))return "report";
-    if(/^lisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:/i.test(value))return "link";
-    if(/^uisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:/i.test(value))return "username";
-    if(/^pisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:/i.test(value))return "picture";
-    if(/^eisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:/i.test(value))return "email";
+    if(/^r\s*:/i.test(value))return "report";
+    if(/^l\s*:/i.test(value))return "link";
+    if(/^u\s*:/i.test(value))return "username";
+    if(/^p\s*:/i.test(value))return "picture";
+    if(/^e\s*:/i.test(value))return "email";
     return "word";
   };
   const render=()=>{
@@ -7572,7 +7572,7 @@ async function loadStaffFilterManagement(){
         '</div>'+
         '<div class="toolbar" style="justify-content:space-between;margin-top:12px"><span class="muted">Entries: '+shown.length+'</span><input id="staffFilterSearch" type="search" placeholder="Search this tab…" value="'+esc(search)+'" style="max-width:220px"></div>'+
         '<div class="filter-management-entry-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+
-          (shown.map(item=>'<span class="filter-management-chip" style="display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;background:var(--panel-2,rgba(127,127,127,.14));border:1px solid var(--border,rgba(127,127,127,.25))"><code>'+esc(item.word.replace(/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*[r l u p e]isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*/i,""))+'</code><button type="button" class="mini danger" aria-label="Remove '+esc(item.word)+'" title="Remove entry" data-staff-filter-delete="'+esc(item.id)+'" style="padding:2px 7px;min-width:26px">×</button></span>').join("")||'<p class="muted">No entries in this category yet.</p>')+
+          (shown.map(item=>'<span class="filter-management-chip" style="display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;background:var(--panel-2,rgba(127,127,127,.14));border:1px solid var(--border,rgba(127,127,127,.25))"><code>'+esc(item.word.replace(/^\s*[r l u p e]\s*:\s*/i,""))+'</code><button type="button" class="mini danger" aria-label="Remove '+esc(item.word)+'" title="Remove entry" data-staff-filter-delete="'+esc(item.id)+'" style="padding:2px 7px;min-width:26px">×</button></span>').join("")||'<p class="muted">No entries in this category yet.</p>')+
         '</div></section>';
     host.querySelectorAll("[data-filter-tab]").forEach(button=>button.addEventListener("click",()=>{
       active=button.dataset.filterTab;search="";render();
@@ -7581,8 +7581,8 @@ async function loadStaffFilterManagement(){
     mcGetById("staffAddFilterEntry")?.addEventListener("click",async()=>{
       const input=mcGetById("staffFilterEntryInput");
       let value=String(input?.value||"").trim();
-      if(selected.prefix)value=value.replace(new RegExp("^"+selected.prefix.replace(/[.*+?^${}()|[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot]isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot]/g,"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot$&")+"isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*","i"),"").trim();
-      else value=value.replace(/^(?:r|l|u|p|e)isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots*/i,"").trim();
+      if(selected.prefix)value=value.replace(new RegExp("^"+selected.prefix.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*","i"),"").trim();
+      else value=value.replace(/^(?:r|l|u|p|e)\s*:\s*/i,"").trim();
       if(!value){toast("Enter a filter entry first.");input?.focus();return;}
       try{
         await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:selected.prefix+value})});
@@ -7640,10 +7640,10 @@ async function loadDeveloperNetworkSecurity(query='',populatePolicy=false){
     const d=await api(url),cfg=d.config||{};
     if(populatePolicy){
       mcGetById('devBlockVpn').checked=!!cfg.blockVpn;
-      mcGetById('devAllowedCountries').value=(cfg.allowedCountries||[]).join('isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn');
-      mcGetById('devBlockedCountries').value=(cfg.blockedCountries||[]).join('isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn');
-      mcGetById('devBlockedVpnCountries').value=(cfg.blockedVpnCountries||[]).join('isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn');
-      mcGetById('devBlockedRegions').value=(cfg.blockedRegions||[]).join('isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn');
+      mcGetById('devAllowedCountries').value=(cfg.allowedCountries||[]).join('\n');
+      mcGetById('devBlockedCountries').value=(cfg.blockedCountries||[]).join('\n');
+      mcGetById('devBlockedVpnCountries').value=(cfg.blockedVpnCountries||[]).join('\n');
+      mcGetById('devBlockedRegions').value=(cfg.blockedRegions||[]).join('\n');
     }
     const rules=cfg.ipRules||[];
     mcGetById('devIpRulesList').innerHTML=rules.length?rules.map(rule=>'<div class="about-card" style="margin-top:8px"><div class="profile-info-row"><b><code>'+esc(rule.pattern)+'</code></b><button class="mini danger" type="button" data-dev-delete-ip-rule="'+esc(rule.id)+'">Remove</button></div><p class="muted">'+esc(rule.reason||'Blocked by Developer')+' · '+esc(rule.createdBy||'Developer')+'</p></div>').join(''):'<p class="muted">No IP or range bans configured.</p>';
@@ -7651,7 +7651,7 @@ async function loadDeveloperNetworkSecurity(query='',populatePolicy=false){
       const risk=d.risk||{score:0,level:'Low',reasons:[]};
       const deviceRows=(d.deviceSignals||[]).map(item=>'<div class="profile-info-row"><b>'+esc(item.label)+'</b><span>'+esc(item.value)+'</span></div>').join('');
       const timeline=(d.timeline||[]).map(row=>{
-        const n=row.network||{},coords=String(n.coordinates||''),hasCoords=/^-?isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd+(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd+)?,-?isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd+(?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd+)?$/.test(coords);
+        const n=row.network||{},coords=String(n.coordinates||''),hasCoords=/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(coords);
         const map=hasCoords?'<a href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(coords.split(',')[0])+'&mlon='+encodeURIComponent(coords.split(',')[1])+'&zoom=10" target="_blank" rel="noopener">Open map pin</a>':'';
         return '<tr><td><code>'+esc(row.ip_address||'Unavailable')+'</code></td><td>'+esc([n.city,n.region,n.country].filter(Boolean).join(', ')||'Unavailable')+(map?'<small>'+map+'</small>':'')+'</td><td>'+esc([n.networkProvider,n.asn].filter(Boolean).join(' · ')||'Unavailable')+'</td><td>'+esc(n.vpnDetected?((n.vpnSignals||[]).join(', ')||'Possible VPN / proxy'):'No VPN signal')+'</td><td>'+esc(row.event_type||'event')+'<small>'+esc(row.recorded_at?fmt(new Date(row.recorded_at).getTime()):'Unknown')+'</small></td></tr>';
       }).join('');
@@ -7815,8 +7815,8 @@ async function showUserActionHistory(userId){
   try{
     const r=await api('/api/users/'+encodeURIComponent(userId)+'/action-history');
     const entries=r.history||[];
-    const rows=entries.map(h=>'<div class="card user-history-entry"><div class="user-history-entry-copy"><b>'+esc(h.action)+'</b> · '+esc(h.actorUsername||h.actor||'SYSTEM')+'<br><small>'+fmt(h.time)+(h.expiresAt?' · expires '+fmt(h.expiresAt):'')+'</small><br>'+esc(h.reason||'No reason recorded')+'</div><button class="mini danger" type="button" onclick="deleteUserActionHistory(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(userId)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot',isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(h.id)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">Delete</button></div>').join('');
-    modal('<div class="user-history-modal"><h2>📜 User history</h2><div class="toolbar"><button class="mini danger" type="button" onclick="clearUserActionHistory(isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot''+esc(userId)+'isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot')">🧹 Clear History</button></div><p class="muted">Delete removes one selected action. Clear History removes this user’s staff-action history only.</p><div class="stack user-history-entries">'+(rows||'<p class="muted">No user history recorded.</p>')+'</div></div>');
+    const rows=entries.map(h=>'<div class="card user-history-entry"><div class="user-history-entry-copy"><b>'+esc(h.action)+'</b> · '+esc(h.actorUsername||h.actor||'SYSTEM')+'<br><small>'+fmt(h.time)+(h.expiresAt?' · expires '+fmt(h.expiresAt):'')+'</small><br>'+esc(h.reason||'No reason recorded')+'</div><button class="mini danger" type="button" onclick="deleteUserActionHistory(\''+esc(userId)+'\',\''+esc(h.id)+'\')">Delete</button></div>').join('');
+    modal('<div class="user-history-modal"><h2>📜 User history</h2><div class="toolbar"><button class="mini danger" type="button" onclick="clearUserActionHistory(\''+esc(userId)+'\')">🧹 Clear History</button></div><p class="muted">Delete removes one selected action. Clear History removes this user’s staff-action history only.</p><div class="stack user-history-entries">'+(rows||'<p class="muted">No user history recorded.</p>')+'</div></div>');
   }catch(e){toast(e.message)}
 }
 async function deleteUserActionHistory(userId,actionId){
@@ -7837,7 +7837,7 @@ async function loadGuide(){
     const data=await api("/api/guide");
     const entries=Array.isArray(data.guides)?data.guides:[];
     host.innerHTML='<div class="card guide-intro"><h3>'+esc(rankIcon[state.user?.rank]||"📘")+' '+esc(state.user?.rank||"MEMBER")+' Guide</h3><p class="muted">Guidance published for your current rank.</p></div>'+
-      (entries.length?entries.map(item=>'<article class="card guide-entry"><h3>'+esc(item.title||"Guide")+'</h3><div class="guide-entry-content">'+esc(item.content||"").replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn/g,"<br>")+'</div></article>').join(""):'<div class="card"><p class="muted">No guide content has been published for your rank yet.</p></div>');
+      (entries.length?entries.map(item=>'<article class="card guide-entry"><h3>'+esc(item.title||"Guide")+'</h3><div class="guide-entry-content">'+esc(item.content||"").replace(/\n/g,"<br>")+'</div></article>').join(""):'<div class="card"><p class="muted">No guide content has been published for your rank yet.</p></div>');
   }catch(e){host.innerHTML='<div class="card"><p class="muted">Could not load the guide: '+esc(e.message||"Request failed")+'</p></div>';}
 }
 
@@ -8052,7 +8052,7 @@ async function inspectDMs(){
             const attachment=m.attachment||m.data?.attachment;
             const sender=m.sender_username||m.senderUsername||(String(m.from)==='system-bot'?'System Bot':'Unknown');
             const receiver=m.receiver_username||m.receiverUsername||'Unknown';
-            return '<div class="card dm-inspection-message"><b>'+esc(sender==='System Bot'?'System Bot':'@'+sender)+' → '+esc(receiver==='Unknown'?receiver:'@'+receiver)+'</b><div class="dm-inspection-body">'+(String(body).trim()?esc(body).replace(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotn/g,'<br>'):'<span class="muted">'+(attachment?'Attachment message (text is empty).':'Message has no text content.')+'</span>')+'</div>'+(attachment?'<div class="muted">📎 '+esc(attachment.name||attachment.type||'Attachment')+(attachment.url?' · <a href="'+esc(attachment.url)+'" target="_blank" rel="noopener">Open attachment</a>':'')+'</div>':'')+'<small class="muted">'+esc(fmt(m.created_at||m.time||m.data?.time))+'</small></div>';
+            return '<div class="card dm-inspection-message"><b>'+esc(sender==='System Bot'?'System Bot':'@'+sender)+' → '+esc(receiver==='Unknown'?receiver:'@'+receiver)+'</b><div class="dm-inspection-body">'+(String(body).trim()?esc(body).replace(/\n/g,'<br>'):'<span class="muted">'+(attachment?'Attachment message (text is empty).':'Message has no text content.')+'</span>')+'</div>'+(attachment?'<div class="muted">📎 '+esc(attachment.name||attachment.type||'Attachment')+(attachment.url?' · <a href="'+esc(attachment.url)+'" target="_blank" rel="noopener">Open attachment</a>':'')+'</div>':'')+'<small class="muted">'+esc(fmt(m.created_at||m.time||m.data?.time))+'</small></div>';
           }).join('')||'<p class="muted">No private messages were found for this account. Check the username or choose a second account to inspect a specific conversation.</p>');
       }catch(e){target.innerHTML='<p class="error">Inspection failed: '+esc(e.message||'Could not inspect private messages.')+'</p>';}
       finally{if(button){button.disabled=false;button.textContent='Inspect messages';}}
@@ -8403,11 +8403,11 @@ function extractYoutubeVideoId(value){
   const raw=String(value||"").trim();
   if(/^[A-Za-z0-9_-]{11}$/.test(raw))return raw;
   try{
-    const url=new URL(/^https?:isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot//i.test(raw)?raw:"https://"+raw);
-    const host=url.hostname.toLowerCase().replace(/^wwwisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot./,"");
+    const url=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);
+    const host=url.hostname.toLowerCase().replace(/^www\./,"");
     if(!["youtu.be","m.youtube.com","music.youtube.com","youtube.com","youtube-nocookie.com"].includes(host))return "";
     const id=host==="youtu.be"?url.pathname.split("/").filter(Boolean)[0]:
-      (url.searchParams.get("v")||url.pathname.match(/isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/(?:embed|shorts|live|v)isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot/([^/?]+)/i)?.[1]);
+      (url.searchParams.get("v")||url.pathname.match(/\/(?:embed|shorts|live|v)\/([^/?]+)/i)?.[1]);
     return /^[A-Za-z0-9_-]{11}$/.test(String(id||""))?String(id):"";
   }catch{return "";}
 }
@@ -8569,7 +8569,7 @@ function withRoomOptionsContext(roomId,callback){
   }catch(error){state.currentRoom=previous;throw error;}
 }
 function canRoomCardPin(room){
-  const rank=rankSystem.normalize(state.user?.rank).replace(/[isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBots_-]/g,"");
+  const rank=rankSystem.normalize(state.user?.rank).replace(/[\\s_-]/g,"");
   return ["COOWNER","OWNER","DEVELOPER"].includes(rank);
 }
 window.openRoomCardOptions=function(roomId,gear){
@@ -8795,11 +8795,11 @@ async function deleteRoom() {
 async function showInvite(roomOrId=state.currentRoom) {
   const room=roomOrId&&typeof roomOrId==="object"?roomOrId:state.rooms.find(r=>String(r.id)===String(roomOrId));
   if(!room)return;
-  if(room.public!==false){modal("<h2>Public room</h2><p class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"mutedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot">This room is public and does not need an access code.</p>");return;}
+  if(room.public!==false){modal("<h2>Public room</h2><p class=\"muted\">This room is public and does not need an access code.</p>");return;}
   if(String(room.ownerId||"")!==String(state.user?.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only the room owner, Owner, or Developer can view this room code.");return;}
   const code=String(room.roomCode||"").trim();
-  if(!/^isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd{5} isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBotd{5}$/.test(code)){toast("Room code is not available yet. Refresh the room list and try again.");return;}
-  modal("<div class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"room-code-shareisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"><h2>🔐 Room code</h2><p class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"mutedisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot">Share this 10-digit code. They can enter it in the code bar above the room list.</p><div class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"room-code-displayisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot" id=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"roomCodeDisplayisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot">"+esc(code)+"</div><div class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"toolbarisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"><button type=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"buttonisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot" class=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"primaryisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot" id=isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot"copyRoomCodeisAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot">Copy room code</button></div></div>");
+  if(!/^\d{5} \d{5}$/.test(code)){toast("Room code is not available yet. Refresh the room list and try again.");return;}
+  modal("<div class=\"room-code-share\"><h2>🔐 Room code</h2><p class=\"muted\">Share this 10-digit code. They can enter it in the code bar above the room list.</p><div class=\"room-code-display\" id=\"roomCodeDisplay\">"+esc(code)+"</div><div class=\"toolbar\"><button type=\"button\" class=\"primary\" id=\"copyRoomCode\">Copy room code</button></div></div>");
   mcGetById("copyRoomCode")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);toast("Room code copied.");}catch{toast("Room code: "+code);}});
 }
 /* ---------------- CREATE ROOM ---------------- */
