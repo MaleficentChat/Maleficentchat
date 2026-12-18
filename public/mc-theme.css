@@ -36527,3 +36527,24 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 
 /* Customised Text font selector */
 .customised-text-subheading{margin:18px 0 5px;font-size:14px}.customised-text-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 16px}.customised-text-font-option{min-width:0;padding:10px 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font-size:14px;text-align:center;cursor:pointer}.customised-text-font-option.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+/* Customised Text: lightweight public-message animation presets. */
+.customised-text-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.customised-text-effect-option{min-width:0;padding:10px 8px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;text-align:center;cursor:pointer}
+.customised-text-effect-option.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#messages .mc-text-effect-glow{text-shadow:0 0 5px currentColor,0 0 11px currentColor;animation:mcTextGlow 2.4s ease-in-out infinite alternate}
+#messages .mc-text-effect-shimmer{text-shadow:0 0 5px currentColor;animation:mcTextShimmer 2.8s ease-in-out infinite}
+#messages .mc-text-effect-pulse{animation:mcTextPulse 2.1s ease-in-out infinite}
+#messages .mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent!important;animation:mcTextRainbow 5s linear infinite}
+#messages .mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed;animation:mcTextAura 3s ease-in-out infinite alternate}
+@keyframes mcTextGlow{from{text-shadow:0 0 3px currentColor,0 0 7px currentColor}to{text-shadow:0 0 7px currentColor,0 0 15px currentColor}}
+@keyframes mcTextShimmer{0%,100%{text-shadow:0 0 2px currentColor;filter:brightness(1)}50%{text-shadow:0 0 7px currentColor,0 0 15px rgba(255,255,255,.45);filter:brightness(1.3)}}
+@keyframes mcTextPulse{0%,100%{opacity:1}50%{opacity:.72}}
+@keyframes mcTextRainbow{from{background-position:0% 50%}to{background-position:300% 50%}}
+@keyframes mcTextAura{from{text-shadow:0 0 3px currentColor,0 0 8px #7c3aed}to{text-shadow:0 0 7px currentColor,0 0 15px #a78bfa,0 0 21px #6d28d9}}
+.customised-text-preview-sample.mc-text-effect-glow{animation:mcTextGlow 2.4s ease-in-out infinite alternate;text-shadow:0 0 5px currentColor,0 0 11px currentColor}
+.customised-text-preview-sample.mc-text-effect-shimmer{animation:mcTextShimmer 2.8s ease-in-out infinite}
+.customised-text-preview-sample.mc-text-effect-pulse{animation:mcTextPulse 2.1s ease-in-out infinite}
+.customised-text-preview-sample.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent!important;animation:mcTextRainbow 5s linear infinite}
+.customised-text-preview-sample.mc-text-effect-shadow-aura{animation:mcTextAura 3s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){#messages [class*="mc-text-effect-"],.customised-text-preview-sample{animation:none!important;filter:none!important}}
