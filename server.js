@@ -4024,7 +4024,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   });
   setImmediate(async()=>{
     try{
-      if(!anonymousMode && quizSystem)await quizSystem.handleAnswer(r.id,u.id,text,u).catch(error=>console.warn("[QUIZ] answer handling failed:",error?.message||error));
+      // Quiz answer checks belong only to Quiz Room. Avoid an extra PostgreSQL
+      // query for every message sent anywhere else on the site.
+      if(!anonymousMode && quizSystem && String(r.name||"").trim().toLowerCase()==="quiz room"){
+        await quizSystem.handleAnswer(r.id,u.id,text,u).catch(error=>console.warn("[QUIZ] answer handling failed:",error?.message||error));
+      }
       if(!anonymousMode)auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
