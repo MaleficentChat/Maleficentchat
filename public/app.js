@@ -1778,7 +1778,7 @@ async function start() {
   // Resolve the destination from a fresh server room list and join it in the
   // same login flow. Never expose the room directory as a required intermediate step.
   const bootParams=new URL(window.location.href).searchParams;
-  state.returnRoomId=bootParams.get("returnRoomId")||null;
+  state.returnRoomId=bootParams.get("returnRoomId")||safeStorage.getItem("mc_last_room_"+(state.user?.id||"guest"))||null;
   let joined=false;
   let lastJoinError="";
   for(let attempt=0;attempt<6&&!joined;attempt++){
