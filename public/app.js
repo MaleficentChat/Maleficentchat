@@ -4238,7 +4238,7 @@ function messageHTML(message) {
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
           <span class="msg-author-group">
-            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || /^(main room|teen chat)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
+            ${(mcGetById("viewRooms")?.classList.contains("main-room-chat") || /^(main room|teen chat|quiz room)$/i.test(String(state.currentRoom?.name||"").trim())) ? `${rankBadgeIcon(message.rank)}` : ''}
             <button class="message-author tag-author mc-username-effect-target mc-name-color-target" data-username="${esc(message.username)}" data-user-id="${esc(message.userId||user.id||"")}" data-name-color="${esc(message.usernameColor||message.profileColor||'')}" data-name-gradient="${esc(message.usernameColorGradient||'')}" data-name-animation="${esc(message.usernameColorEffect||'none')}" data-color-effect="${esc(message.usernameColorEffect||'none')}" data-mc-effect="${esc(message.usernameDecorationEffect||'')}" data-decoration-effect="${esc(message.usernameDecorationEffect||'')}" type="button" title="Tag @${esc(message.username)}" onclick="tagUserFromMessage('${esc(message.username)}')" style="color:${esc(message.profileColor||message.usernameColor||message.settings?.usernameColor||'var(--username-color)')}">${esc(message.displayName)}${nameStickerAccessoryForMessage(message)}</button>
 
           </span>
