@@ -38,7 +38,7 @@ function normalizeAnswer(value) {
 function makeBotMessage(id, roomId, text, extra = {}) {
   return {
     id: id(), roomId: String(roomId), userId: "quiz-bot", username: "Quiz bot",
-    displayName: "Quiz bot", rank: "BOT", system: false, isBot: true, isQuizBot: true,
+    displayName: "Quiz bot", rank: "BOT", avatar: "/quiz-bot-avatar.webp", system: false, isBot: true, isQuizBot: true,
     bot: "Quiz bot", text, reactions: {}, edited: false, deleted: false,
     pinned: false, time: Date.now(), delivered: true, ...extra
   };
@@ -88,7 +88,7 @@ function createQuizSystem({ pool, io, db, id }) {
     );
     // If the app restarts mid-round, that question must still count as used.
     await pool.query(
-      "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) SELECT LOWER(REGEXP_REPLACE(question,'[^a-zA-Z0-9]+',' ','g')),question FROM mc_quiz_state WHERE id=1 AND question IS NOT NULL ON CONFLICT(normalized_question) DO NOTHING"
+      "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) SELECT LOWER(TRIM(REGEXP_REPLACE(question,'[^a-zA-Z0-9]+',' ','g'))),question FROM mc_quiz_state WHERE id=1 AND question IS NOT NULL ON CONFLICT(normalized_question) DO NOTHING"
     );
   }
 
