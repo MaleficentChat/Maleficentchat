@@ -2533,10 +2533,25 @@ function openCustomisedText(){
  if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
  const presets=[["Default",""],["Cyan","#38D9FF"],["Sky Blue","#60A5FA"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
  let selected=String(state.user?.settings?.messageTextColor||"");
- const render=()=>{const root=mcGetById("customisedTextPalette");if(!root)return;root.innerHTML=presets.map(([name,color])=>'<button type="button" class="settings-row customised-text-option" data-color="'+esc(color)+'" style="display:flex;align-items:center;gap:10px"><span style="width:22px;height:22px;border-radius:50%;background:'+(color||'var(--text)')+';border:1px solid var(--border-strong);display:inline-block"></span><b>'+esc(name)+'</b>'+(selected===color?'<strong>✓</strong>':'')+'</button>').join('');root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();const preview=mcGetById('customisedTextPreview');if(preview)preview.style.color=selected||'var(--text)';}));};
- modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="settings-list"></div><div class="card" style="margin-top:12px"><small class="muted">Live preview</small><div id="customisedTextPreview" style="font-weight:700;font-size:16px;margin-top:8px">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
- render();const preview=mcGetById('customisedTextPreview');if(preview)preview.style.color=selected||'var(--text)';
- mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{const button=buttonEvent.currentTarget;button.disabled=true;try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected})});state.user=result.user;renderMessages();closeModal();updateNav();toast('Message text color saved.');}catch(error){toast(error.message||'Could not save message color.');}finally{button.disabled=false;}});
+ const render=()=>{
+  const root=mcGetById("customisedTextPalette");if(!root)return;
+  root.innerHTML=presets.map(([name,color])=>'<button type="button" class="customised-text-option'+(selected===color?' selected':'')+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="customised-text-swatch" style="--swatch-color:'+(color||'var(--text)')+'"></span><span class="customised-text-name">'+esc(name)+'</span>'+(selected===color?'<span class="customised-text-check">✓</span>':'')+'</button>').join('');
+  root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();updatePreview();}));
+ };
+ const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample)sample.style.color=selected||'var(--text)';if(swatch)swatch.style.background=selected||'var(--text)';};
+ modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><div class="customised-text-preview card" id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
+ render();updatePreview();
+ mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{
+  const button=buttonEvent.currentTarget;button.disabled=true;button.textContent='Saving…';
+  try{
+   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected})});
+   if(!result?.user)throw new Error('The server did not confirm the saved color. Please try again.');
+   state.user=result.user;
+   for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageTextColor=selected;
+   renderMessages();updateNav();closeModal();toast('Message text color saved.');
+  }catch(error){console.error('Customised Text save failed:',error);toast(error.message||'Could not save message color.');}
+  finally{button.disabled=false;button.textContent='Save color';}
+ });
 }
 async function loadSuggestions(){
   const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
