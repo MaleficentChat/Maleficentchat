@@ -1067,7 +1067,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .dm-chat-actions .mini{min-height:34px;border-radius:10px}
 .dm-message-search{display:flex;align-items:center;gap:10px;margin:12px 16px 6px;padding:0 12px;min-height:42px;border:1px solid rgba(202, 202, 202, .16);border-radius:12px;background:rgba(255, 255, 255, .035)}
 .dm-message-search>span{font-size:22px;color:#d2d2d2}
-.dm-message-search input{min-width:0;flex:1;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;;padding:9px 0!important}
+.dm-message-search input{min-width:0;flex:1;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;color:#f7f7f7!important;padding:9px 0!important}
 .dm-message-search small{white-space:nowrap;color:#aaaaaa;font-size:11px}
 .dm-conversation-tools{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 20px 9px;color:#aaaaaa;font-size:11px}
 .dm-conversation-tools span:first-child{color:#cdcdcd}
@@ -1329,7 +1329,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   width:min(700px,96vw);max-width:96vw;max-height:calc(100dvh - 20px);
   padding:0!important;overflow-x:hidden;overflow-y:auto;align-self:center;
 }
-.profile-modal{background:#141414!important;;border:1px solid rgba(200, 200, 200, .2)}
+.profile-modal{background:#141414!important;color:#f7f7f7!important;border:1px solid rgba(200, 200, 200, .2)}
 .profile-banner{
   min-height:0!important;height:auto!important;
   padding:76px 16px 24px!important;
@@ -1413,7 +1413,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #modalBody>.profile-modal{
   width:100%!important;max-width:100%!important;min-width:0!important;
   overflow:visible!important;border-radius:18px!important;
-  background:#141414!important;;
+  background:#141414!important;color:#f7f7f7!important;
 }
 #modalBody>.profile-modal>.profile-banner{
   min-height:0!important;height:auto!important;box-sizing:border-box!important;
@@ -1431,7 +1431,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #modalBody .profile-tabs{display:flex!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;justify-content:flex-start!important;background:#1e1e1e!important}
 #modalBody .profile-tab{flex:0 0 auto!important;color:#dadada!important;background:transparent!important}
 #modalBody .profile-tab.active{background:rgba(173, 173, 173, .22)!important;color:#ffffff!important;box-shadow:inset 0 -3px #c4c4c4!important}
-#modalBody .profile-info{width:100%!important;box-sizing:border-box!important;padding:14px!important;background:#141414!important;}
+#modalBody .profile-info{width:100%!important;box-sizing:border-box!important;padding:14px!important;background:#141414!important;color:#f7f7f7!important}
 #modalBody .profile-info-row{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;padding:12px 0!important;border-bottom:1px solid rgba(255, 255, 255, .09)!important}
 #modalBody .profile-info-row b{color:#f2f2f2!important}
 #modalBody .profile-info-row span{color:#cbcbcb!important;overflow-wrap:anywhere!important}
@@ -2021,7 +2021,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #viewRooms.chatting .msg .message-rank-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;flex:0 0 auto!important;font-size:11px!important;line-height:1!important;margin:0!important;opacity:.9}
 #viewRooms.chatting .msg .message-author{font-size:12px!important;font-weight:750!important;line-height:1.2!important;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #viewRooms.chatting .msg .msg-time{font-size:9px!important;white-space:nowrap!important}
-#viewRooms.chatting .msg .msg-text{display:table!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin-top:0!important;padding:7px 10px!important;border-radius:11px 11px 11px 3px!important;background:rgba(33, 33, 33, .94)!important;border:1px solid rgba(186, 186, 186, .15)!important;;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#viewRooms.chatting .msg .msg-text{display:table!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin-top:0!important;padding:7px 10px!important;border-radius:11px 11px 11px 3px!important;background:rgba(33, 33, 33, .94)!important;border:1px solid rgba(186, 186, 186, .15)!important;color:#f7f7f7;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
 #viewRooms.chatting .msg.mine .msg-text{margin-left:auto!important;border-radius:11px 11px 3px 11px!important;background:var(--bubble-color,#282828)!important}
 #viewRooms.chatting .msg .quoted{max-width:100%;margin:0 0 5px}
 #viewRooms.chatting .msg .msg-actions{margin-top:3px!important}
@@ -3332,8 +3332,8 @@ button,input,select,textarea { max-width:100%; }
 #viewRooms.chatting[data-room-theme] .msg .quoted,
 #viewRooms.chatting[data-room-theme] .msg .chat-gif,
 #viewRooms.chatting[data-room-theme] .msg .message-image {
-  background-color:var(--room-theme-bubble)!important;
-  border-color:var(--room-theme-accent)!important;
+  background-color:var(--room-theme-bubble);
+  border-color:var(--room-theme-accent);
 }
 #viewRooms.chatting[data-room-theme] .msg .msg-text { border:1px solid color-mix(in srgb,var(--room-theme-accent) 38%,transparent);border-radius:12px;padding:8px 11px; }
 #viewRooms.chatting[data-room-theme] .msg-top .rank,
@@ -5048,7 +5048,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 }
 #viewWall>.topbar h2{
   margin:0!important;
-  ;
+  color:#f7f7f7!important;
   font-size:clamp(18px,2.5vw,22px)!important;
   letter-spacing:-.035em;
 }
@@ -5832,7 +5832,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg) .msg-text{
   display:block!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important;
   margin:0!important;padding:12px 15px!important;border:0!important;border-radius:20px!important;
-  background:#282828!important;border-left:7px solid #959595!important;color:#f6f6f6!important;
+  background:#282828!important;border-left:7px solid #959595!important;color:#f6f6f6;
   font-size:clamp(15px,3.8vw,19px)!important;line-height:1.4!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;box-shadow:none!important;
 }
 #viewRooms.chatting .msg:not(.dm-msg).theirs .msg-text{border-radius:20px!important;border-left:7px solid #959595!important;background:#282828!important}
@@ -5841,7 +5841,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-body{align-items:flex-end!important}
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-top{justify-content:flex-end!important}
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-text{
-  background:#535353!important;border:0!important;border-radius:20px!important;color:#fcfcfc!important;
+  background:#535353!important;border:0!important;border-radius:20px!important;color:#fcfcfc;
 }
 #viewRooms.chatting .msg:not(.dm-msg) .quoted{
   display:block!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important;
@@ -5976,13 +5976,13 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg) .msg-text{
   background:var(--bubble)!important;
   border-left:5px solid var(--accent)!important;
-  color:var(--text)!important;
+  color:var(--text);
 }
 #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text{
   background:var(--mine)!important;
   border-left:0!important;
   border-right:5px solid var(--accent-2)!important;
-  color:#ffffff!important;
+  color:#ffffff;
 }
 #viewRooms.chatting .msg:not(.dm-msg) .quoted{
   background:var(--panel-3)!important;
@@ -6040,7 +6040,7 @@ html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).theirs .msg-text {
   background-image:none!important;
   border:1px solid var(--accent)!important;
   border-left:5px solid var(--accent)!important;
-  color:var(--text)!important;
+  color:var(--text);
 }
 html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text {
   background:var(--mine)!important;
@@ -6048,7 +6048,7 @@ html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text {
   border:1px solid var(--accent-2)!important;
   border-left:1px solid var(--accent-2)!important;
   border-right:5px solid var(--accent-2)!important;
-  color:#ffffff!important;
+  color:#ffffff;
 }
 html[data-theme] #viewRooms.chatting .msg:not(.dm-msg) .quoted {
   background:var(--panel-3)!important;
@@ -6077,13 +6077,13 @@ html[data-theme] #viewRooms.chatting .msg.own-message .tag-author {
 html[data-theme] #viewRooms.chatting .msg.own-message .msg-text {
   background:var(--mine)!important;
   background-image:none!important;
-  border-color:var(--accent-2)!important;
-  color:#ffffff!important;
+  border-color:var(--accent-2);
+  color:#ffffff;
 }
 html[data-theme] #viewRooms.chatting .msg.theirs:not(.own-message) .msg-text {
   background:var(--bubble)!important;
   background-image:none!important;
-  border-color:var(--accent)!important;
+  border-color:var(--accent);
 }
 
 
@@ -6173,7 +6173,7 @@ html[data-theme] .dm-chat-person-copy h2,
 html[data-theme] .dm-chat-person-copy span,
 html[data-theme] .dm-message-list .msg-text,
 html[data-theme] .dm-message-list .msg-top {
-  color:var(--text)!important;
+  color:var(--text);
 }
 html[data-theme] .dm-message-list {
   background:var(--bg)!important;
@@ -8792,7 +8792,7 @@ html{scroll-behavior:smooth;}
   border-radius:0!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:var(--text,#f2f4f7)!important;
+  color:var(--text,#f2f4f7);
   font-size:14px!important;
   line-height:1.5!important;
   white-space:pre-wrap!important;
@@ -10846,7 +10846,7 @@ html{scroll-behavior:smooth;}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;overflow:hidden!important;border-radius:50%!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar .avatar{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:50%!important;overflow:hidden!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:3px!important;min-width:0!important}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{display:block!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;;font-size:16px!important;font-weight:800!important;line-height:1.2!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{display:block!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#f7f7f7!important;font-size:16px!important;font-weight:800!important;line-height:1.2!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{display:block!important;line-height:1.25!important;white-space:nowrap!important}
 .dm-message-list .dm-msg .dm-message-avatar{align-self:flex-start!important}
  .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{flex-basis:40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
@@ -15516,7 +15516,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .dm-chat-actions .mini{min-height:34px;border-radius:10px}
 .dm-message-search{display:flex;align-items:center;gap:10px;margin:12px 16px 6px;padding:0 12px;min-height:42px;border:1px solid rgba(202, 202, 202, .16);border-radius:12px;background:rgba(255, 255, 255, .035)}
 .dm-message-search>span{font-size:22px;color:#d2d2d2}
-.dm-message-search input{min-width:0;flex:1;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;;padding:9px 0!important}
+.dm-message-search input{min-width:0;flex:1;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;color:#f7f7f7!important;padding:9px 0!important}
 .dm-message-search small{white-space:nowrap;color:#aaaaaa;font-size:11px}
 .dm-conversation-tools{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 20px 9px;color:#aaaaaa;font-size:11px}
 .dm-conversation-tools span:first-child{color:#cdcdcd}
@@ -15778,7 +15778,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   width:min(700px,96vw);max-width:96vw;max-height:calc(100dvh - 20px);
   padding:0!important;overflow-x:hidden;overflow-y:auto;align-self:center;
 }
-.profile-modal{background:#141414!important;;border:1px solid rgba(200, 200, 200, .2)}
+.profile-modal{background:#141414!important;color:#f7f7f7!important;border:1px solid rgba(200, 200, 200, .2)}
 .profile-banner{
   min-height:0!important;height:auto!important;
   padding:76px 16px 24px!important;
@@ -15862,7 +15862,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #modalBody>.profile-modal{
   width:100%!important;max-width:100%!important;min-width:0!important;
   overflow:visible!important;border-radius:18px!important;
-  background:#141414!important;;
+  background:#141414!important;color:#f7f7f7!important;
 }
 #modalBody>.profile-modal>.profile-banner{
   min-height:0!important;height:auto!important;box-sizing:border-box!important;
@@ -15880,7 +15880,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #modalBody .profile-tabs{display:flex!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;justify-content:flex-start!important;background:#1e1e1e!important}
 #modalBody .profile-tab{flex:0 0 auto!important;color:#dadada!important;background:transparent!important}
 #modalBody .profile-tab.active{background:rgba(173, 173, 173, .22)!important;color:#ffffff!important;box-shadow:inset 0 -3px #c4c4c4!important}
-#modalBody .profile-info{width:100%!important;box-sizing:border-box!important;padding:14px!important;background:#141414!important;}
+#modalBody .profile-info{width:100%!important;box-sizing:border-box!important;padding:14px!important;background:#141414!important;color:#f7f7f7!important}
 #modalBody .profile-info-row{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;padding:12px 0!important;border-bottom:1px solid rgba(255, 255, 255, .09)!important}
 #modalBody .profile-info-row b{color:#f2f2f2!important}
 #modalBody .profile-info-row span{color:#cbcbcb!important;overflow-wrap:anywhere!important}
@@ -16470,7 +16470,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 #viewRooms.chatting .msg .message-rank-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;flex:0 0 auto!important;font-size:11px!important;line-height:1!important;margin:0!important;opacity:.9}
 #viewRooms.chatting .msg .message-author{font-size:12px!important;font-weight:750!important;line-height:1.2!important;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #viewRooms.chatting .msg .msg-time{font-size:9px!important;white-space:nowrap!important}
-#viewRooms.chatting .msg .msg-text{display:table!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin-top:0!important;padding:7px 10px!important;border-radius:11px 11px 11px 3px!important;background:rgba(33, 33, 33, .94)!important;border:1px solid rgba(186, 186, 186, .15)!important;;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#viewRooms.chatting .msg .msg-text{display:table!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin-top:0!important;padding:7px 10px!important;border-radius:11px 11px 11px 3px!important;background:rgba(33, 33, 33, .94)!important;border:1px solid rgba(186, 186, 186, .15)!important;color:#f7f7f7;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
 #viewRooms.chatting .msg.mine .msg-text{margin-left:auto!important;border-radius:11px 11px 3px 11px!important;background:var(--bubble-color,#282828)!important}
 #viewRooms.chatting .msg .quoted{max-width:100%;margin:0 0 5px}
 #viewRooms.chatting .msg .msg-actions{margin-top:3px!important}
@@ -17885,8 +17885,8 @@ button,input,select,textarea { max-width:100%; }
 #viewRooms.chatting[data-room-theme] .msg .quoted,
 #viewRooms.chatting[data-room-theme] .msg .chat-gif,
 #viewRooms.chatting[data-room-theme] .msg .message-image {
-  background-color:var(--room-theme-bubble)!important;
-  border-color:var(--room-theme-accent)!important;
+  background-color:var(--room-theme-bubble);
+  border-color:var(--room-theme-accent);
 }
 #viewRooms.chatting[data-room-theme] .msg .msg-text { border:1px solid color-mix(in srgb,var(--room-theme-accent) 38%,transparent);border-radius:12px;padding:8px 11px; }
 #viewRooms.chatting[data-room-theme] .msg-top .rank,
@@ -19599,7 +19599,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 }
 #viewWall>.topbar h2{
   margin:0!important;
-  ;
+  color:#f7f7f7!important;
   font-size:clamp(18px,2.5vw,22px)!important;
   letter-spacing:-.035em;
 }
@@ -20383,7 +20383,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg) .msg-text{
   display:block!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important;
   margin:0!important;padding:12px 15px!important;border:0!important;border-radius:20px!important;
-  background:#282828!important;border-left:7px solid #959595!important;color:#f6f6f6!important;
+  background:#282828!important;border-left:7px solid #959595!important;color:#f6f6f6;
   font-size:clamp(15px,3.8vw,19px)!important;line-height:1.4!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;box-shadow:none!important;
 }
 #viewRooms.chatting .msg:not(.dm-msg).theirs .msg-text{border-radius:20px!important;border-left:7px solid #959595!important;background:#282828!important}
@@ -20392,7 +20392,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-body{align-items:flex-end!important}
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-top{justify-content:flex-end!important}
 #viewRooms.chatting .msg:not(.dm-msg).mine .msg-text{
-  background:#535353!important;border:0!important;border-radius:20px!important;color:#fcfcfc!important;
+  background:#535353!important;border:0!important;border-radius:20px!important;color:#fcfcfc;
 }
 #viewRooms.chatting .msg:not(.dm-msg) .quoted{
   display:block!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important;
@@ -20527,13 +20527,13 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #viewRooms.chatting .msg:not(.dm-msg) .msg-text{
   background:var(--bubble)!important;
   border-left:5px solid var(--accent)!important;
-  color:var(--text)!important;
+  color:var(--text);
 }
 #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text{
   background:var(--mine)!important;
   border-left:0!important;
   border-right:5px solid var(--accent-2)!important;
-  color:#ffffff!important;
+  color:#ffffff;
 }
 #viewRooms.chatting .msg:not(.dm-msg) .quoted{
   background:var(--panel-3)!important;
@@ -20591,7 +20591,7 @@ html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).theirs .msg-text {
   background-image:none!important;
   border:1px solid var(--accent)!important;
   border-left:5px solid var(--accent)!important;
-  color:var(--text)!important;
+  color:var(--text);
 }
 html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text {
   background:var(--mine)!important;
@@ -20599,7 +20599,7 @@ html[data-theme] #viewRooms.chatting .msg:not(.dm-msg).own-message .msg-text {
   border:1px solid var(--accent-2)!important;
   border-left:1px solid var(--accent-2)!important;
   border-right:5px solid var(--accent-2)!important;
-  color:#ffffff!important;
+  color:#ffffff;
 }
 html[data-theme] #viewRooms.chatting .msg:not(.dm-msg) .quoted {
   background:var(--panel-3)!important;
@@ -20628,13 +20628,13 @@ html[data-theme] #viewRooms.chatting .msg.own-message .tag-author {
 html[data-theme] #viewRooms.chatting .msg.own-message .msg-text {
   background:var(--mine)!important;
   background-image:none!important;
-  border-color:var(--accent-2)!important;
-  color:#ffffff!important;
+  border-color:var(--accent-2);
+  color:#ffffff;
 }
 html[data-theme] #viewRooms.chatting .msg.theirs:not(.own-message) .msg-text {
   background:var(--bubble)!important;
   background-image:none!important;
-  border-color:var(--accent)!important;
+  border-color:var(--accent);
 }
 
 
@@ -20724,7 +20724,7 @@ html[data-theme] .dm-chat-person-copy h2,
 html[data-theme] .dm-chat-person-copy span,
 html[data-theme] .dm-message-list .msg-text,
 html[data-theme] .dm-message-list .msg-top {
-  color:var(--text)!important;
+  color:var(--text);
 }
 html[data-theme] .dm-message-list {
   background:var(--bg)!important;
@@ -23348,7 +23348,7 @@ html{scroll-behavior:smooth;}
   border-radius:0!important;
   background:transparent!important;
   box-shadow:none!important;
-  color:var(--text,#f2f4f7)!important;
+  color:var(--text,#f2f4f7);
   font-size:14px!important;
   line-height:1.5!important;
   white-space:pre-wrap!important;
@@ -25402,7 +25402,7 @@ html{scroll-behavior:smooth;}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;overflow:hidden!important;border-radius:50%!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar .avatar{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:50%!important;overflow:hidden!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:3px!important;min-width:0!important}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{display:block!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;;font-size:16px!important;font-weight:800!important;line-height:1.2!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{display:block!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#f7f7f7!important;font-size:16px!important;font-weight:800!important;line-height:1.2!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{display:block!important;line-height:1.25!important;white-space:nowrap!important}
 .dm-message-list .dm-msg .dm-message-avatar{align-self:flex-start!important}
  .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{flex-basis:40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
@@ -29113,11 +29113,11 @@ body{background-image:radial-gradient(ellipse at 48% -18%,rgba(113, 113, 113, .2
 .room:hover,.room.selected{border-color:var(--kp-line-hot)!important;box-shadow:0 12px 34px rgba(102, 102, 102, .19)!important;transform:translateY(-2px)}
 .room-meta,.room small{color:var(--kp-gold)!important}
 .chat-card{overflow:hidden!important;background:linear-gradient(180deg,#181818,#151515)!important;border-color:rgba(174, 174, 174, .2)!important;box-shadow:var(--kp-shadow)!important}
-.chat-head,.panel-head{padding:13px 16px!important;background:linear-gradient(100deg,#2b2b2b,#1f1f1f)!important;border-bottom:1px solid var(--kp-line)!important;}
+.chat-head,.panel-head{padding:13px 16px!important;background:linear-gradient(100deg,#2b2b2b,#1f1f1f)!important;border-bottom:1px solid var(--kp-line)!important;color:#f7f7f7!important}
 .chat-head h3,.panel-head h3{font-weight:850!important;letter-spacing:-.02em!important}
 .messages{background-image:radial-gradient(rgba(167, 167, 167, .09) .8px,transparent .8px)!important;background-size:23px 23px!important;padding:16px!important}
 .msg,.message{border-radius:13px!important}
-.msg-text{color:#f4f4f4!important;line-height:1.55!important}
+.msg-text{color:#f4f4f4;line-height:1.55!important}
 .quoted{border-left:3px solid var(--kp-gold)!important;background:rgba(47, 47, 47, .75)!important;border-radius:0 9px 9px 0!important}
 .composer,.replybar,.typing{background:#212121!important;border-top:1px solid var(--kp-line)!important}
 .composer{padding:10px!important}
@@ -32204,7 +32204,7 @@ body{background-image:radial-gradient(ellipse at 48% -18%,rgba(55, 117, 184,.22)
 .chat-head h3,.panel-head h3{font-weight:850!important;letter-spacing:-.02em!important}
 .messages{background-image:radial-gradient(rgba(128, 170, 215,.09) .8px,transparent .8px)!important;background-size:23px 23px!important;padding:16px!important}
 .msg,.message{border-radius:13px!important}
-.msg-text{color:#edf4fc!important;line-height:1.55!important}
+.msg-text{color:#edf4fc;line-height:1.55!important}
 .quoted{border-left:3px solid var(--kp-gold)!important;background:rgba(28, 49, 71,.75)!important;border-radius:0 9px 9px 0!important}
 .composer,.replybar,.typing{background:#112234!important;border-top:1px solid var(--kp-line)!important}
 .composer{padding:10px!important}
@@ -36434,7 +36434,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 
 
 /* Make detected display-name and username mentions visibly distinct in every theme. */
-#messages .mention-blue,#dmMessages .mention-blue,.msg-text .mention-blue,.dm-message .mention-blue{color:#66b7ff!important;background:rgba(52,152,255,.16)!important;border:1px solid rgba(102,183,255,.28);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.28);}
+#messages .mention-blue,#dmMessages .mention-blue,.msg-text .mention-blue,.dm-message .mention-blue{color:#66b7ff;background:rgba(52,152,255,.16)!important;border:1px solid rgba(102,183,255,.28);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.28);}
 
 
 /* Quiz Room: mirror Main Chat's final author-row and rank-badge geometry. */
