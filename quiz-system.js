@@ -108,17 +108,7 @@ function createQuizSystem({ pool, io, db, id }) {
         const expiresAt = state.expires_at ? new Date(state.expires_at).getTime() : 0;
         const nextAt = state.next_question_at ? new Date(state.next_question_at).getTime() : 0;
 
-        if (state.active_question_id && expiresAt <= now) {
-          const timeout = makeBotMessage(id, state.room_id,
-            "⏰ Time's up! The answer was **" + state.answer + "**. Get ready for the next question!");
-          outbound.push(timeout);
-          await client.query(
-            "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1"
-          );
-        }
-
-        const stillActive = state.active_question_id && expiresAt > now;
-        if (!stillActive && nextAt <= now) {
+        if (nextAt <= now) {
           let question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
           if (state.question) {
             const alternatives = QUESTIONS.filter(item => item.question !== state.question);
@@ -126,17 +116,15 @@ function createQuizSystem({ pool, io, db, id }) {
           }
           const questionId = id();
           const askedAt = new Date();
-          const expires = new Date(now + 45 * 1000);
           const next = new Date(now + 60 * 1000);
           await client.query(
             `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
-             category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
-            [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, expires, next]
+             category=$5,difficulty=$6,asked_at=$7,expires_at=NULL,next_question_at=$8 WHERE id=1`,
+            [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next]
           );
           outbound.push(makeBotMessage(id, state.room_id,
-            "🧠 **QUIZ TIME!** [" + question.category + " · " + question.difficulty + "]\n" +
-            question.question + "\n⏳ You have 45 seconds. First correct answer wins **15 Quiz Points**.",
-            { quizQuestion: true, quizQuestionId: questionId, quizCategory: question.category, quizDifficulty: question.difficulty }));
+            question.question,
+            { quizQuestion: true, quizQuestionId: questionId }));
         }
         for (const message of outbound) {
           await client.query(
@@ -161,7 +149,7 @@ function createQuizSystem({ pool, io, db, id }) {
 
   async function handleAnswer(roomId, userId, rawAnswer, user) {
     const stateResult = await pool.query(
-      "SELECT * FROM mc_quiz_state WHERE id=1 AND room_id=$1 AND active_question_id IS NOT NULL AND expires_at>NOW()",
+      "SELECT * FROM mc_quiz_state WHERE id=1 AND room_id=$1 AND active_question_id IS NOT NULL",
       [Number(roomId)]
     );
     if (!stateResult.rowCount) return false;
@@ -175,7 +163,7 @@ function createQuizSystem({ pool, io, db, id }) {
     try {
       await client.query("BEGIN");
       const claimed = await client.query(
-        "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1 AND active_question_id=$1 AND expires_at>NOW() RETURNING id",
+        "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1 AND active_question_id=$1 RETURNING id",
         [state.active_question_id]
       );
       if (claimed.rowCount) {
