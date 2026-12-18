@@ -36640,3 +36640,61 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   gap:5px!important;
   column-gap:5px!important;
 }
+
+
+/* Match Quiz Room message rows to Main Chat avatar placement and keep both author headers identical. */
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message){
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  column-gap:8px!important;
+  padding-left:0!important;
+  padding-right:0!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .message-avatar-button{
+  position:static!important;
+  float:none!important;
+  display:block!important;
+  flex:0 0 44px!important;
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+}
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) > .msg-body{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 52px)!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group{
+  display:inline-flex!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  column-gap:5px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .online-user-rank-badge,
+#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .message-rank-floating,
+#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .mc-quiz-bot-message-badge,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .online-user-rank-badge,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .message-rank-floating,
+#viewRooms.quiz-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group > .mc-quiz-bot-message-badge{
+  flex:0 0 auto!important;
+  margin:0!important;
+  position:relative!important;
+  float:none!important;
+}
