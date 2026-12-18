@@ -3047,7 +3047,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
 });
 app.put("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req),r=db.rooms.find(x=>String(x.id)===String(req.params.id)); if(!r)return res.status(404).json({error:"Room not found"});
-  if(r.isDefault || /^main room$/i.test(String(r.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
+  if(r.isDefault || /^main room$/i.test(String(r.name||"").trim()))return res.status(403).json({error:"Default system rooms cannot be modified."});
   const canEditThisRoom=(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))||featureGrantAllowed(u,"edit_rooms");
   if(!canEditThisRoom)return res.status(403).json({error:"Room editing is available to this room's owner, room admins, and globally authorized staff."});
   const roomBefore={...r};
@@ -3087,7 +3087,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
 app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room){if(req.file)await discardUploadedMedia(req.file);return res.status(404).json({error:"Room not found"});}
-  if(room.isDefault||/^main room$/i.test(String(room.name||"").trim())){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"The permanent Main Room cannot be modified."});}
+  if(room.isDefault||/^main room$/i.test(String(room.name||"").trim())){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Default system rooms cannot be modified."});}
   const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"You do not have permission to change this room photo."});}
   if(!req.file)return res.status(400).json({error:"Choose a room photo to upload."});
@@ -3109,7 +3109,7 @@ app.put("/api/rooms/:id/picture",auth,upload.single("roomPicture"),async(req,res
 app.delete("/api/rooms/:id/picture",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
   if(!room)return res.status(404).json({error:"Room not found"});
-  if(room.isDefault||/^main room$/i.test(String(room.name||"").trim()))return res.status(403).json({error:"The permanent Main Room cannot be modified."});
+  if(room.isDefault||/^main room$/i.test(String(room.name||"").trim()))return res.status(403).json({error:"Default system rooms cannot be modified."});
   const canEdit=(roomOwnerOrGlobal(actor,room)&&featureGrantAllowed(actor,"room_edit_own"))||featureGrantAllowed(actor,"edit_rooms");
   if(!canEdit)return res.status(403).json({error:"You do not have permission to change this room photo."});
   try{
@@ -3136,7 +3136,7 @@ app.put("/api/rooms/:id/pin",auth,(req,res)=>{
 app.delete("/api/rooms/:id",auth,async(req,res)=>{
   const u=current(req); const r=db.rooms.find(x=>String(x.id)===String(req.params.id));
   if(!r)return res.status(404).json({error:"Room not found"});
-  if(r.isDefault || /^main room$/i.test(String(r.name||"").trim())) return res.status(400).json({error:"Cannot delete the permanent Main Room."});
+  if(r.isDefault || /^main room$/i.test(String(r.name||"").trim())) return res.status(400).json({error:"Cannot delete a default system room."});
   if(!featureGrantAllowed(u,"delete_rooms")&&!(roomOwnerOrGlobal(u,r)&&featureGrantAllowed(u,"room_edit_own"))) return res.status(403).json({error:"Room deletion permission required or disabled in Feature Granting."});
   const client=await pool.connect();let evidenceId=null;
   try{
