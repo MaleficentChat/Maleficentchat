@@ -3687,12 +3687,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
 
       // Lock both accounts in a stable order and use PostgreSQL's balances,
       // never the potentially stale in-memory profile cache.
-      const MAX_GOLD=2147483647,client=await pool.connect();
-      let outcome,amount=0,textLine,targetBalance=0,thiefBalance=0,legacyTransactions=[];
+      const MAX_GOLD=2147483647,MAX_DIAMONDS=2147483647,client=await pool.connect();
+      let outcome,amount=0,textLine,targetBalance=0,thiefBalance=0,targetDiamonds=0,thiefDiamonds=0,currency="GOLD",legacyTransactions=[];
       try{
         await client.query("BEGIN");
         const locked=await client.query(
-          "SELECT id,gold FROM users WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",
+          "SELECT id,gold,diamonds FROM users WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",
           [[Number(u.id),Number(target.id)]]
         );
         const balances=new Map(locked.rows.map(row=>[String(row.id),Math.max(0,Math.floor(Number(row.gold)||0))]));
@@ -3702,40 +3702,37 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
         targetBalance=balances.get(String(target.id));
         thiefBalance=balances.get(String(u.id));
-        const mode=Math.random();
-
-        if(targetBalance<1){
-          outcome="empty";amount=0;
-          textLine="🪙 @"+target.username+" has no Gold.";
+        targetDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(target.id))?.diamonds)||0));
+        thiefDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(u.id))?.diamonds)||0));
+        currency=Math.random()<0.15?"DIAMONDS":"GOLD";
+        const isDiamond=currency==="DIAMONDS",unit=isDiamond?"Diamonds":"Gold";
+        const targetFunds=isDiamond?targetDiamonds:targetBalance,thiefFunds=isDiamond?thiefDiamonds:thiefBalance;
+        const maxBalance=isDiamond?MAX_DIAMONDS:MAX_GOLD;
+        const mode=Math.random(),randomAmount=()=>isDiamond?Math.floor(Math.random()*500)+1:Math.floor(Math.random()*49951)+50;
+        if(targetFunds<1){
+          outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no "+unit+".";
         }else if(mode<0.20){
-          outcome="bail";
-          amount=Math.min(targetBalance,Math.floor(Math.random()*951)+50);
-          targetBalance-=amount;
-          await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
-          textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" Gold. You got nothing.";
+          outcome="bail";amount=Math.min(targetFunds,randomAmount());
+          if(isDiamond){targetDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
+          else{targetBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
+          textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" "+unit+". You got nothing.";
         }else if(mode<0.35){
-          const requestedAmount=Math.min(thiefBalance,Math.floor(Math.random()*951)+50);
-          amount=Math.min(requestedAmount,Math.max(0,MAX_GOLD-targetBalance));
-          if(amount<1){
-            outcome="blocked";
-            textLine="🛡️ @"+target.username+"'s Gold balance is at its storage limit. No Gold changed.";
-          }else{
-            outcome="reverse";thiefBalance-=amount;targetBalance+=amount;
-            await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);
-            await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
-            textLine="🔄 @"+target.username+" took "+amount.toLocaleString()+" Gold from you.";
+          amount=Math.min(thiefFunds,Math.max(0,maxBalance-targetFunds),randomAmount());
+          if(amount<1){outcome="blocked";textLine="🛡️ @"+target.username+"'s "+unit+" balance cannot receive more. No "+unit+" changed.";}
+          else{
+            outcome="reverse";
+            if(isDiamond){thiefDiamonds-=amount;targetDiamonds+=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[thiefDiamonds,Number(u.id)]);await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
+            else{thiefBalance-=amount;targetBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
+            textLine="🔄 @"+target.username+" took "+amount.toLocaleString()+" "+unit+" from you.";
           }
         }else{
-          const requestedAmount=Math.min(targetBalance,Math.floor(Math.random()*951)+50);
-          amount=Math.min(requestedAmount,Math.max(0,MAX_GOLD-thiefBalance));
-          if(amount<1){
-            outcome="full";
-            textLine="🛡️ Your Gold balance is at its storage limit. You could not receive Gold.";
-          }else{
-            outcome="success";targetBalance-=amount;thiefBalance+=amount;
-            await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);
-            await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
-            textLine="💰 You stole "+amount.toLocaleString()+" Gold from @"+target.username+".";
+          amount=Math.min(targetFunds,Math.max(0,maxBalance-thiefFunds),randomAmount());
+          if(amount<1){outcome="full";textLine="🛡️ Your "+unit+" balance is at its storage limit. You could not receive "+unit+".";}
+          else{
+            outcome="success";
+            if(isDiamond){targetDiamonds-=amount;thiefDiamonds+=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[thiefDiamonds,Number(u.id)]);await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
+            else{targetBalance-=amount;thiefBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
+            textLine="💰 You stole "+amount.toLocaleString()+" "+unit+" from @"+target.username+".";
           }
         }
         if(amount>0){
@@ -3747,7 +3744,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
           }else if(outcome==="reverse"){
             senderId=Number(u.id);recipientId=Number(target.id);transactionType="STEAL_REVERSE";
-            note="Gold reversed by /steal command";
+            note=currency+" reversed by /steal command";
             ledgerEntries=[
               {userId:Number(u.id),delta:-amount,balance:thiefBalance,type:"STEAL_REVERSE_LOSS"},
               {userId:Number(target.id),delta:amount,balance:targetBalance,type:"STEAL_REVERSE_GAIN"}
@@ -3755,7 +3752,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_REVERSE_LOSS",delta:-amount,to:target.id},{id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_REVERSE_GAIN",delta:amount,from:u.id});
           }else if(outcome==="success"){
             senderId=Number(target.id);recipientId=Number(u.id);transactionType="STEAL";
-            note="Gold transferred by /steal command";
+            note=currency+" transferred by /steal command";
             ledgerEntries=[
               {userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_LOSS"},
               {userId:Number(u.id),delta:amount,balance:thiefBalance,type:"STEAL_GAIN"}
@@ -3763,10 +3760,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
           }
           await client.query(
-            "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'GOLD',$4,$5,$6)",
-            [id(),senderId,recipientId,amount,transactionType,note]
+            "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,$6,$7)",
+            [id(),senderId,recipientId,currency,amount,transactionType,note]
           );
-          for(const entry of ledgerEntries){
+          if(currency==="GOLD")for(const entry of ledgerEntries){
             await client.query(
               "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,$3,$4,$5,$6)",
               [entry.userId,Number(u.id),entry.type,entry.delta,entry.balance,note]
@@ -3775,7 +3772,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
         await client.query(
           "INSERT INTO admin_logs(action_type,performed_by,target_user_id,details,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())",
-          ["GOLD_STEAL",Number(u.id),Number(target.id),JSON.stringify({outcome,amount,targetId:target.id})]
+          ["WALLET_STEAL",Number(u.id),Number(target.id),JSON.stringify({outcome,amount,currency,targetId:target.id})]
         );
         if(legacyTransactions.length){
           await client.query(
@@ -3792,24 +3789,23 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       }
 
       // Refresh cached balances only after the two-account transaction commits.
-      u.gold=thiefBalance;target.gold=targetBalance;
+      u.gold=thiefBalance;target.gold=targetBalance;u.diamonds=thiefDiamonds;target.diamonds=targetDiamonds;
       db.goldTransactions ||= [];
       db.goldTransactions.push(...legacyTransactions);
-      if(outcome==="bail"){
-        io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
-      }else if(outcome==="reverse"||outcome==="success"){
-        io.to("user:"+target.id).emit("gold:update",{gold:target.gold});
-        io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+      if(outcome==="bail"||outcome==="reverse"||outcome==="success"){
+        io.to("user:"+target.id).emit("wallet:update",{userId:target.id,gold:target.gold,diamonds:target.diamonds});
+        io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});
+        if(currency==="GOLD"){io.to("user:"+target.id).emit("gold:update",{gold:target.gold});io.to("user:"+u.id).emit("gold:update",{gold:u.gold});}
       }
       // Durable wallet and staff-audit rows were written inside the transaction.
       // Avoid the whole-state persistence helper: it snapshots every cached user and could overwrite a newer wallet update.
       db.moderationHistory ||= [];
-      db.moderationHistory.push({id:id(),target:String(target.username),actor:String(u.id),actorUsername:String(u.username||"System"),action:"GOLD_STEAL",reason:JSON.stringify({outcome,amount,targetId:target.id}),time:Date.now(),source:"application",durationMinutes:0});
+      db.moderationHistory.push({id:id(),target:String(target.username),actor:String(u.id),actorUsername:String(u.username||"System"),action:"GOLD_STEAL",reason:JSON.stringify({outcome,amount,currency,targetId:target.id}),time:Date.now(),source:"application",durationMinutes:0});
       const stealMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",stealCommand:true,stealOutcome:outcome,
         stealActorUsername:String(u.username||"User"),stealTargetUsername:String(target.username||"User"),stealTargetId:target.id,stealTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
-        stealAmount:amount,text:textLine,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
+        stealAmount:amount,stealCurrency:currency,text:textLine,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [stealMessage.id,Number(r.id),JSON.stringify(stealMessage)]);
