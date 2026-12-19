@@ -3944,11 +3944,11 @@ async function performRoomJoin(id, options = {}) {
     mcGetById("viewRooms").classList.toggle("main-room-chat",!!(/^(main room|teen chat)$/i.test(String(room.name||"").trim())));
     mcGetById("viewRooms").classList.toggle("quiz-room-chat",/^quiz room$/i.test(String(room.name||"").trim()));
     const displayRoomName=/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
-    mcGetById("roomName").innerHTML=(room.banner?'<img class="room-title-picture" src="'+esc(room.banner)+'" alt="" loading="lazy">':esc(room.icon||"💬"))+' <span>'+esc(displayRoomName)+'</span>';
-    mcGetById("roomDesc").textContent=room.description||"";
-    mcGetById("announcement").textContent=room.announcement||"";
-    mcGetById("announcement").classList.toggle("hidden",!room.announcement);
-    mcGetById("messages").innerHTML='<div class="mc-chat-loading" role="status">Loading messages…</div>';
+    if(mcGetById("roomName"))mcGetById("roomName").innerHTML=(room.banner?'<img class="room-title-picture" src="'+esc(room.banner)+'" alt="" loading="lazy">':esc(room.icon||"💬"))+' <span>'+esc(displayRoomName)+'</span>';
+    if(mcGetById("roomDesc"))mcGetById("roomDesc").textContent=room.description||"";
+    if(mcGetById("announcement"))mcGetById("announcement").textContent=room.announcement||"";
+    mcGetById("announcement")?.classList.toggle("hidden",!room.announcement);
+    if(mcGetById("messages"))mcGetById("messages").innerHTML='<div class="mc-chat-loading" role="status">Loading messages…</div>';
 
     // Independent room data is fetched in parallel and never blocks the chat history.
     const staffTask=api(`/api/rooms/${encodeURIComponent(id)}/staff`).then(info=>{if(String(state.currentRoom)===id)state.currentRoomRole=info.myRole||"USER";}).catch(()=>{});
@@ -3973,8 +3973,8 @@ async function performRoomJoin(id, options = {}) {
       };
       roomMessageSyncSignature="";
       roomMessageSyncItemSignatures=new Map();
-      mcGetById("messages").innerHTML=state.messages.map(messageHTML).join("");
-      mcGetById("messages").scrollTop=mcGetById("messages").scrollHeight;
+      if(mcGetById("messages"))mcGetById("messages").innerHTML=state.messages.map(messageHTML).join("");
+      if(mcGetById("messages"))mcGetById("messages").scrollTop=mcGetById("messages").scrollHeight;
     }
     try{
       await refreshRoomMessageList(id);
