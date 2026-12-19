@@ -2250,6 +2250,8 @@ app.patch(
   auth,
   async(req,res)=>{
     const u=current(req);
+    const oldDisplayName=u.displayName||"";
+    const oldUsername=u.username||"";
     if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))return res.status(403).json({error:"Account modifications have not been granted to your rank."});
     if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))return res.status(403).json({error:"Bio changes have not been granted to your rank."});
     if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))return res.status(403).json({error:"Profile pronoun changes have not been granted to your rank."});
@@ -2301,12 +2303,17 @@ app.patch(
       }
 
       u.usernameHistory??=[];
-
       const previousUsername=u.username;
       u.usernameHistory.push({from:previousUsername,to:String(req.body.username),username:previousUsername,time:Date.now()});
       u.username=String(req.body.username);
-      systemNotice(`@${previousUsername} has changed name to @${u.username}.`);
     }
+
+    if(req.body.displayName!==undefined && oldDisplayName!==u.displayName){
+      u.displayNameHistory ||= [];
+      u.displayNameHistory.push({from:oldDisplayName,to:u.displayName||"",value:u.displayName||"",time:Date.now()});
+      systemNotice(`${oldDisplayName||oldUsername||"A member"} has changed display name to ${u.displayName||u.username}.`);
+    }
+    if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed username to @${u.username}.`);
 
     u.lastSeen=Date.now();
 
