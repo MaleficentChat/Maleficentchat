@@ -4115,8 +4115,11 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else if(onlineSortMode==="recent")list.sort((a,b)=>Number(b.lastActive||0)-Number(a.lastActive||0));
     else list.sort((a,b)=>(Number(b.online)-Number(a.online))||((rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1))||a.username.localeCompare(b.username));
 
-    const renderUserCard=(user,forceOnline=false)=>`
-      <div class="online-user ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
+    const renderUserCard=(user,forceOnline=false)=>{
+      const equippedBorder=(user?.isBotBot||user?.anonymous)?"default":String(user?.profileBorderId||user?.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
+      const peopleCardBorder=equippedBorder!=="default"&&!/^ring-/.test(equippedBorder)?" mc-profile-border-"+equippedBorder:"";
+      return `
+      <div class="online-user${peopleCardBorder} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
         <div class="online-user-copy">
           <div class="online-user-heading">
@@ -4125,7 +4128,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
         ${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
-      </div>`;
+      </div>`;};
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
       ["SUPER_ADMIN","⚔️"],["ADMIN","🌟"],["MOD","🛡️"]
