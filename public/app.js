@@ -4207,18 +4207,8 @@ function getMentionPattern(){
   const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
   const names=new Map();
   users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
-  const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\function formatMentions(text,skipLoad=false){
-  if(!skipLoad)ensureMentionUsersLoaded();
-  const raw=esc(text||'');
-  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
-  const names=new Map();
-  users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
-  const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&");
-  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
-  if(!candidates.length)return raw;
-  const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi");
-  return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
-}");
+  const slash=String.fromCharCode(92);
+  const escapePattern=value=>Array.from(value).map(ch=>".*+?^$(){}|[]".includes(ch)||ch===slash?slash+ch:ch).join("");
   const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
   const pattern=candidates.length?new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi"):null;
   mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,pattern};
@@ -4232,7 +4222,6 @@ function formatMentions(text,skipLoad=false){
   pattern.lastIndex=0;
   return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
 }
-
 
 function imageMediaPreviewHTML(url,alt="Image",className=""){
  const safe=esc(url),label=esc(alt);
