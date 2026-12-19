@@ -36661,3 +36661,29 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #viewRooms.chatting .mc-room-voice-inline .dm-voice-preview{margin-top:6px;}
 #viewRooms.chatting .mc-room-voice-inline .dm-voice-preview audio{display:block;width:100%;height:28px;}
 @media(max-width:700px){#viewRooms.chatting .mc-room-voice-inline{width:min(290px,calc(100vw - 86px));max-width:290px;}}
+
+/* Glass treatment for the main navigation drawer and Room options drawer. */
+#sidebar.sidebar{
+  background:color-mix(in srgb,var(--panel,#111827) 62%,transparent)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;
+  border-right:1px solid color-mix(in srgb,var(--border-strong,rgba(255,255,255,.2)) 65%,transparent)!important;
+  box-shadow:16px 0 42px rgba(0,0,0,.2)!important;
+}
+.mc-room-options-overlay .mc-room-options-drawer{
+  background:color-mix(in srgb,var(--panel,#111827) 62%,transparent)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;
+  border-right:1px solid color-mix(in srgb,var(--border-strong,rgba(255,255,255,.2)) 65%,transparent)!important;
+  box-shadow:16px 0 42px rgba(0,0,0,.2)!important;
+}
+.mc-room-options-overlay .mc-nav-panel-head,
+.mc-room-options-overlay .mc-nav-panel-body,
+.mc-room-options-overlay .room-menu-panel{
+  background:transparent!important;
+}
+@supports not ((backdrop-filter:blur(1px))){
+  #sidebar.sidebar,.mc-room-options-overlay .mc-room-options-drawer{
+    background:var(--panel,#111827)!important;
+  }
+}
