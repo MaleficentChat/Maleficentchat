@@ -2421,3 +2421,61 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-action-drawer-layer{padding:58px 10px 10px!important;}
   #modal .profile-modal.kp-public-profile .profile-action-drawer-layer .profile-drawer{max-height:calc(100dvh - 72px)!important;}
 }
+
+
+/* Quiz Room quote preview: match Main Chat's compact sender/avatar sizing. */
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted {
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:7px!important;
+  min-height:0!important;
+  padding:6px 8px!important;
+  margin:2px 0 4px!important;
+  box-sizing:border-box!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-avatar,
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-avatar > .avatar,
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-avatar > .avatar > img,
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-avatar > img {
+  display:block!important;
+  box-sizing:border-box!important;
+  flex:0 0 26px!important;
+  width:26px!important;
+  min-width:26px!important;
+  max-width:26px!important;
+  height:26px!important;
+  min-height:26px!important;
+  max-height:26px!important;
+  aspect-ratio:1/1!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  overflow:hidden!important;
+  line-height:0!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-content {
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:1px!important;
+  min-width:0!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-author-name {
+  margin:0!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  line-height:1.15!important;
+}
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted .quoted-text {
+  display:block!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  font-size:11px!important;
+  line-height:1.25!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
