@@ -3909,10 +3909,12 @@ let onlinePanelCache=[];
 
 let mentionUsersLoaded=false,mentionUsersLoadPromise=null;
 function refreshVisibleMentionHighlights(){
+  // Index once instead of running Array.find() for every rendered message.
+  const roomById=new Map((state.messages||[]).map(message=>[String(message.id),message]));
+  const dmById=new Map((state.dmMessages||[]).map(message=>[String(message.id),message]));
   document.querySelectorAll("#messages .msg[data-mid] .msg-text,#dmMessages .dm-msg[data-dmid] .msg-text").forEach(node=>{
     const messageNode=node.closest(".msg"),id=String(messageNode?.dataset.mid||messageNode?.dataset.dmid||"");
-    const isDm=!!messageNode?.dataset.dmid;
-    const message=(isDm?state.dmMessages:state.messages)?.find(item=>String(item.id)===id);
+    const message=messageNode?.dataset.dmid?dmById.get(id):roomById.get(id);
     if(message?.text)node.innerHTML=formatMentions(message.text,true);
   });
 }
@@ -3975,7 +3977,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
             if(isOnlinePanelActive())renderOnline(onlinePanelTab);
           }
         }catch(error){console.warn("People presence refresh failed:",error?.message||error);}
-      },4000);
+      },12000);
     }
     const usersEntry=cache.users;
     const friendsEntry=cache.friends;

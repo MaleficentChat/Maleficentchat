@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const app=fs.readFileSync("public/app.js","utf8");
+const html=fs.readFileSync("public/index.html","utf8");
+assert.match(app,/const roomById=new Map\(\(state\.messages\|\|\[\]\)\.map/);
+assert.match(app,/const dmById=new Map\(\(state\.dmMessages\|\|\[\]\)\.map/);
+assert.match(app,/dmById\.get\(id\):roomById\.get\(id\)/);
+assert.match(app,/\},12000\);/);
+assert.match(html,/content-visibility:\s*auto/);
+assert.match(html,/#messages > \.msg\[data-mid\], #dmMessages > \.dm-msg\[data-dmid\]/);
+console.log("Chat performance regression checks passed.");

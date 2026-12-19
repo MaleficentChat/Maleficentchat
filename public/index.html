@@ -708,5 +708,13 @@
 <link rel="stylesheet" href="/mc-theme-system.css?v=news-theme-follow-20261218-1">
 
 
+
+<style id="mc-message-render-performance">
+/* Keep message history intact while skipping off-screen rendering work. */
+#messages > .msg[data-mid], #dmMessages > .dm-msg[data-dmid] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
+</style>
 </body>
 </html>
