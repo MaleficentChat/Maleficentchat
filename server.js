@@ -661,11 +661,12 @@ async function convertDiamonds(u,amount){
 
 function safeUser(u){
   if(!u)return null;
-  // Count authenticated live sockets directly. The adapter room can briefly
-  // lag during reconnect/disconnect transitions, while socket.data is set by
-  // the authenticated socket handshake and is the presence source of truth.
+  // Socket authentication joins every account to its user room. Use that
+  // same room membership as the canonical live-session signal used by the
+  // disconnect handler and presence reconciler, so API presence cannot drift
+  // from the server's connection lifecycle.
   const userId=String(u.id);
-  const hasLiveSocket=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||"")===userId);
+  const hasLiveSocket=!!io.sockets.adapter.rooms.get("user:"+userId)?.size;
 
   return {
     id:u.id,
