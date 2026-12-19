@@ -3706,8 +3706,9 @@ async function resolveSecretRoomCode(rawValue){
     window.__mcRoomJoinTokens[String(room.id)]=String(result.joinToken);
     state.rooms=[...(state.rooms||[]).filter(item=>String(item.id)!==String(room.id)),room];
     if(mcGetById("roomSearch"))mcGetById("roomSearch").value="";
-    if(feedback)feedback.textContent="Found: "+String(room.name||"Secret room")+" · shown below";
+    if(feedback)feedback.textContent="Found: "+String(room.name||"Hidden room")+" · shown below";
     renderRooms();
+    if(mcRoomsPanelState)renderSidebarRoomList();
     toast("Room found. Tap it in the room list to enter.");
   }catch(error){
     if(feedback)feedback.textContent=error.message||"No room found for that code.";
