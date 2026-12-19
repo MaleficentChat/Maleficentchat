@@ -4326,13 +4326,35 @@ function messageHTML(message) {
   if(message?.shipCompatibility && String(message.bot||message.username)==="Bot"){
     const percent=Math.max(0,Math.min(100,Number(message.shipCompatibilityPercent)||0));
     const names=Array.isArray(message.shipDisplayNames)?message.shipDisplayNames:(Array.isArray(message.shipUsernames)?message.shipUsernames:[]);
+    const profiles=Array.isArray(message.shipProfiles)?message.shipProfiles:[];
+    const colors=percent<25?["#64748b","#94a3b8"]:percent<45?["#ef4444","#fb923c"]:percent<65?["#f59e0b","#facc15"]:percent<85?["#22c55e","#06b6d4"]:["#ec4899","#a855f7"];
+    const test=String(message.shipCompatibilityTest|| (percent<25?"A chaotic duo! Opposites attract, but sparks may fly. ⚡":percent<45?"A curious match! You have surprises to discover together. ✨":percent<65?"A sweet connection! Chemistry could grow. 💗":percent<85?"A lovely match! Your energies click naturally. 🥰":"A match made in magic! The chemistry is off the charts. 💞"));
+    const people=profiles.length?profiles:[{displayName:names[0]||"User",username:(message.shipUsernames||[])[0]||"user"},{displayName:names[1]||"",username:(message.shipUsernames||[])[1]||""}];
+    const person=(p,i)=>`<div class="bot-ship-person"><div class="bot-ship-avatar">${avatar({id:p.id,displayName:p.displayName||names[i]||"User",username:p.username||"",avatar:p.avatar||""},"avatar ship-avatar")}</div><b>${esc(p.displayName||names[i]||"User")}</b><small>@${esc(p.username||"user")}</small></div>`;
     return `<div class="message bot-welcome-message bot-ship-message" data-mid="${esc(message.id)}">
-      <div class="bot-welcome-bubble bot-ship-bubble">
+      <style>
+        @keyframes mcShipGradient{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+        .bot-ship-upgraded{width:min(100%,390px);text-align:center;overflow:hidden}
+        .bot-ship-couple{display:grid;grid-template-columns:1fr 42px 1fr;align-items:center;gap:6px;margin:16px 0}
+        .bot-ship-person{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+        .bot-ship-avatar{width:76px;height:76px;border-radius:50%;padding:3px;background:linear-gradient(135deg,${colors[0]},${colors[1]});box-shadow:0 0 18px ${colors[0]}55}
+        .bot-ship-avatar .ship-avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--surface-secondary,#252538)}
+        .bot-ship-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+        .bot-ship-person b{font-size:13px;max-width:100%;overflow-wrap:anywhere}
+        .bot-ship-person small{font-size:11px;opacity:.7;max-width:100%;overflow-wrap:anywhere}
+        .bot-ship-heart{font-size:30px;color:#f43f75;text-shadow:0 0 16px #f43f7588;animation:mcShipPulse 1.4s ease-in-out infinite}
+        @keyframes mcShipPulse{50%{transform:scale(1.18)}}
+        .bot-ship-upgraded .bot-ship-track{height:13px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.2);margin:8px 0}
+        .bot-ship-upgraded .bot-ship-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,${colors[0]},${colors[1]},#f472b6);background-size:200% 100%;animation:mcShipGradient 2.5s linear infinite;transition:width .8s ease}
+        .bot-ship-reading{margin-top:12px;padding:13px;border-radius:14px;background:rgba(160,100,180,.12);border:1px solid ${colors[0]}55;line-height:1.5;font-size:13px}
+      </style>
+      <div class="bot-welcome-bubble bot-ship-bubble bot-ship-upgraded">
         <div class="bot-welcome-byline">🤖 Bot</div>
-        <div class="bot-welcome-glow bot-ship-heading">COMPATIBILITY</div>
-        <div class="bot-ship-names">${esc(names[0]||"User")} <span>♡</span> ${esc(names[1]||"")}</div>
+        <div class="bot-welcome-glow bot-ship-heading">💕 LOVE COMPATIBILITY</div>
+        <div class="bot-ship-couple">${person(people[0],0)}<div class="bot-ship-heart">❤️</div>${person(people[1],1)}</div>
+        <div class="bot-ship-percent" style="color:${colors[0]};font-size:25px;font-weight:800">${percent}%</div>
         <div class="bot-ship-track" role="img" aria-label="Compatibility ${percent}%"><div class="bot-ship-fill" style="width:${percent}%"></div></div>
-        <div class="bot-ship-percent">${percent}%</div>
+        <div class="bot-ship-reading"><b>✨ ${percent>=85?"A Match Made in Magic!":percent>=65?"A Lovely Match!":percent>=45?"A Sweet Connection!":percent>=25?"A Curious Match!":"A Chaotic Duo!"}</b><div>${esc(test)}</div></div>
       </div>
     </div>`;
   }
