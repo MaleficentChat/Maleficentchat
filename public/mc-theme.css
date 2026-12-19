@@ -36610,3 +36610,35 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 }
 #profile .settings-tabs{display:flex!important;justify-content:center!important;align-items:center!important;gap:10px!important}
 #profile .settings-tabs .settings-tab{flex:0 0 auto!important;min-width:100px!important}
+
+
+/* Header panels: keep Messages, Friends, Notifications and Report Management
+   aligned to the same right edge and the same footprint as Your Space. */
+#topMessagesDropdown,
+#topFriendsDropdown,
+#notificationDropdown,
+#reportDropdown{
+  position:fixed!important;
+  top:66px!important;
+  right:8px!important;
+  left:auto!important;
+  width:min(320px,calc(100vw - 16px))!important;
+  max-width:360px!important;
+  min-width:0!important;
+  max-height:70vh!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  z-index:2200!important;
+}
+@media(max-width:700px){
+  #topMessagesDropdown,
+  #topFriendsDropdown,
+  #notificationDropdown,
+  #reportDropdown{
+    top:66px!important;
+    right:8px!important;
+    left:auto!important;
+    width:min(360px,calc(100vw - 16px))!important;
+    max-width:360px!important;
+  }
+}
