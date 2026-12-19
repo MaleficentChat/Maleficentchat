@@ -955,6 +955,7 @@ let activeDMSyncInFlight=false;
 let activeDMSyncSignature="";
 let activeDMSyncItemSignatures=new Map();
 const CHAT_HISTORY_PAGE_SIZE=50;
+const CHAT_RENDER_WINDOW_SIZE=80;
 const MC_ROOM_HISTORY_DB="mc-room-history-v1";
 let mcRoomHistoryDbPromise=null;
 function mcOpenRoomHistoryDb(){
@@ -1098,6 +1099,32 @@ async function mcPersistRoomMessage(message){
 }
 let roomHistoryState={roomId:"",oldestId:"",hasMore:false,loading:false};
 let dmHistoryState={peerId:"",oldestId:"",hasMore:false,loading:false,loadingAll:false};
+
+// Keep the active DOM bounded while older messages remain available through the existing pager.
+function pruneRoomMessageWindow(list=mcGetById("messages")){
+  if(!list)return 0;
+  const nodes=Array.from(list.children).filter(node=>node?.matches?.(".msg[data-mid]"));
+  const excess=nodes.length-CHAT_RENDER_WINDOW_SIZE;
+  if(excess<=0)return 0;
+  const removedIds=new Set(nodes.slice(0,excess).map(node=>String(node.dataset.mid||"")).filter(Boolean));
+  nodes.slice(0,excess).forEach(node=>node.remove());
+  state.messages=(state.messages||[]).filter(message=>!removedIds.has(String(message.id)));
+  const first=list.querySelector(":scope > .msg[data-mid]");
+  if(first){roomHistoryState.roomId=String(state.currentRoom||"");roomHistoryState.oldestId=String(first.dataset.mid||roomHistoryState.oldestId);roomHistoryState.hasMore=true;}
+  return removedIds.size;
+}
+function pruneDMMessageWindow(list=mcGetById("dmMessages")){
+  if(!list)return 0;
+  const nodes=Array.from(list.children).filter(node=>node?.matches?.(".dm-msg[data-dmid]"));
+  const excess=nodes.length-CHAT_RENDER_WINDOW_SIZE;
+  if(excess<=0)return 0;
+  const removedIds=new Set(nodes.slice(0,excess).map(node=>String(node.dataset.dmid||"")).filter(Boolean));
+  nodes.slice(0,excess).forEach(node=>node.remove());
+  state.dmMessages=(state.dmMessages||[]).filter(message=>!removedIds.has(String(message.id)));
+  const first=list.querySelector(":scope > .dm-msg[data-dmid]");
+  if(first){dmHistoryState.peerId=String(state.dmUserId||"");dmHistoryState.oldestId=String(first.dataset.dmid||dmHistoryState.oldestId);dmHistoryState.hasMore=true;}
+  return removedIds.size;
+}
 function isOnlinePanelActive(){
   const panel=mcGetById("onlinePanel"),chat=mcGetById("chatWrap");
   if(!panel||!chat||chat.classList.contains("hidden"))return false;
@@ -1227,7 +1254,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   for(const node of existingNodes.values())node.remove();
   roomMessageSyncItemSignatures=messageSignatures;
   roomMessageSyncSignature=signature;
-  if(nearBottom)list.scrollTop=list.scrollHeight;
+  if(nearBottom){pruneRoomMessageWindow(list);list.scrollTop=list.scrollHeight;}
   return true;
 }
 function startRoomMessageBackgroundSync(){
@@ -1280,7 +1307,9 @@ async function loadOlderRoomMessages(){
 }
 mcGetById("messages")?.addEventListener("scroll",()=>{
   const list=mcGetById("messages");
-  if(list&&list.scrollTop<80)loadOlderRoomMessages().catch(()=>{});
+  if(!list)return;
+  if(list.scrollTop<80)loadOlderRoomMessages().catch(()=>{});
+  else if(list.scrollHeight-list.scrollTop-list.clientHeight<120)pruneRoomMessageWindow(list);
 },{passive:true});
 
 async function refreshActiveDMMessageList(peerId){
@@ -1350,7 +1379,7 @@ async function refreshActiveDMMessageList(peerId){
       }
       for(const node of existingNodes.values())node.remove();
     }
-    if(nearBottom)list.scrollTop=list.scrollHeight;
+    if(nearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}
     activeDMSyncItemSignatures=messageSignatures;
     activeDMSyncSignature=signature;
   }
@@ -4169,7 +4198,16 @@ document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(btn=>{
 
 /* ---------------- MESSAGES ---------------- */
 
-function formatMentions(text,skipLoad=false){
+let mcMentionPatternCache={mentionUsers:null,onlineUsers:null,user:null,dmPeer:null,ownName:"",ownDisplay:"",peerName:"",peerDisplay:"",pattern:null};
+function getMentionPattern(){
+  const ownName=String(state.user?.username||""),ownDisplay=String(state.user?.displayName||"");
+  const peerName=String(state.dmPeerUser?.username||""),peerDisplay=String(state.dmPeerUser?.displayName||"");
+  const cache=mcMentionPatternCache;
+  if(cache.mentionUsers===(state.mentionUsers||null)&&cache.onlineUsers===(onlinePanelCache||null)&&cache.user===state.user&&cache.dmPeer===state.dmPeerUser&&cache.ownName===ownName&&cache.ownDisplay===ownDisplay&&cache.peerName===peerName&&cache.peerDisplay===peerDisplay)return cache.pattern;
+  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
+  const names=new Map();
+  users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
+  const escapePattern=value=>value.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\function formatMentions(text,skipLoad=false){
   if(!skipLoad)ensureMentionUsersLoaded();
   const raw=esc(text||'');
   const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
@@ -4179,6 +4217,19 @@ function formatMentions(text,skipLoad=false){
   const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
   if(!candidates.length)return raw;
   const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi");
+  return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
+}");
+  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
+  const pattern=candidates.length?new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi"):null;
+  mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,pattern};
+  return pattern;
+}
+function formatMentions(text,skipLoad=false){
+  if(!skipLoad)ensureMentionUsersLoaded();
+  const raw=esc(text||'');
+  const pattern=getMentionPattern();
+  if(!pattern)return raw;
+  pattern.lastIndex=0;
   return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
 }
 
@@ -4907,10 +4958,11 @@ function appendMessage(message) {
   state.messages.push(message);
   if(messageId)roomMessageIdSet.add(messageId);
   if(!list)return;
+  const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
   const html=messageHTML(message);
   if(html)list.insertAdjacentHTML("beforeend",html);
-  // Batch layout reads/writes when several live messages arrive together.
-  scheduleRoomMessageScroll(list);
+  // Preserve a reader's position; only follow new messages when already at the bottom.
+  if(nearBottom){pruneRoomMessageWindow(list);scheduleRoomMessageScroll(list);}
 }
 
 function canUsePresenceMode(mode){
