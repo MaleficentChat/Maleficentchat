@@ -7208,17 +7208,24 @@ function uploadAvatar(targetUser = null) {
     save.disabled = true;
     save.textContent = 'Saving…';
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Photo editor is unavailable in this browser.');
-      const ratio = canvas.width / size;
-      context.drawImage(image, left * ratio, top * ratio, imageWidth * ratio, imageHeight * ratio);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      if (!blob) throw new Error('Could not prepare this photo.');
+      const selectedFile = picker.files[0];
       const form = new FormData();
-      form.append('file', blob, 'profile-photo.jpg');
+      // Keep animated GIFs byte-for-byte intact: drawing them to canvas would
+      // capture only one frame and silently turn the avatar into a still image.
+      if (selectedFile.type === 'image/gif' || /\\.gif$/i.test(selectedFile.name || '')) {
+        form.append('file', selectedFile, selectedFile.name || 'profile-photo.gif');
+      } else {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Photo editor is unavailable in this browser.');
+        const ratio = canvas.width / size;
+        context.drawImage(image, left * ratio, top * ratio, imageWidth * ratio, imageHeight * ratio);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (!blob) throw new Error('Could not prepare this photo.');
+        form.append('file', blob, 'profile-photo.jpg');
+      }
       const data = targetUser
         ? await api('/api/staff/user/'+encodeURIComponent(targetUser.id)+'/avatar', {method:'POST', body:form, uploadProgress:true})
         : await api('/api/me/avatar', {method:'POST', body:form, uploadProgress:true});
