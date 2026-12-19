@@ -1498,3 +1498,16 @@ button,.button,.secondary,.icon-btn,.action,.tab-btn,.nav,.top-icon,.top-menu{
     flex-direction:row!important;padding:5px 9px!important;
   }
 }
+
+
+/* People panel: icon-only tabs sit at the very top with no title spacer. */
+#onlinePanel .online-tabs{
+  align-items:center!important;
+  justify-content:flex-start!important;
+  padding:4px 12px 6px!important;
+  margin:0!important;
+  min-height:0!important;
+  height:auto!important;
+}
+#onlinePanel .online-tabs #onlinePanelTitle,
+#onlinePanel .online-tabs .mc-online-panel-actions{display:none!important}
