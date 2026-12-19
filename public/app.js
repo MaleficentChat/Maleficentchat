@@ -6969,35 +6969,40 @@ async function loadProfile(user){
   mcGetById('profile').innerHTML=`<div class="my-profile-wrap"><div class="profile-settings-card ${profileTheme?esc(profileTheme.id):''} profile-theme-${['obsidian','midnight','rose','emerald'].includes(user.theme)?esc(user.theme):'obsidian'}">
     <div class="profile-settings-head" ${banner}>
       ${user.banner?'<img class="profile-cover-image" src="'+esc(user.banner)+'" alt="" aria-hidden="true" loading="eager">':''}
-      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-public-preview" id="profilePublicPreviewBtn" type="button" title="View public profile" aria-label="View public profile">👁️</button><button class="mini profile-edit-launch" onclick="openProfileEditMenu()" title="Edit account" aria-label="Edit account">✏️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button><button class="mini profile-settings-close" id="myProfileCloseBtn" type="button" title="Close profile" aria-label="Close profile">×</button></div>
-      <div class="profile-media-actions"><button class="mini profile-media-action" type="button" onclick="uploadAvatar()">📷 Change picture</button>${user.avatar?'<button class="mini danger profile-media-action" type="button" onclick="deleteAvatar()">Remove picture</button>':''}<button class="mini profile-media-action" type="button" onclick="uploadBanner()">🖼️ Change background</button>${user.banner?'<button class="mini danger profile-media-action" type="button" onclick="deleteBanner()">Remove background</button>':''}</div>
-      ${avatar(user,'big-avatar')}
+      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-public-preview" id="profilePublicPreviewBtn" type="button" title="View public profile" aria-label="View public profile">👁️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button><button class="mini profile-settings-close" id="myProfileCloseBtn" type="button" title="Close profile" aria-label="Close profile">×</button></div>
+      <div class="profile-media-actions"><button class="mini profile-media-action" type="button" onclick="uploadBanner()">🖼️ Change background</button>${user.banner?'<button class="mini danger profile-media-action" type="button" onclick="deleteBanner()">Remove background</button>':''}</div>
+      <div class="mc-profile-avatar-edit-wrap">${avatar(user,'big-avatar')}<button class="mc-profile-avatar-camera" id="myProfileAvatarUpload" type="button" title="Change profile picture" aria-label="Change profile picture">📷</button>${user.avatar?'<button class="mc-profile-avatar-remove" id="myProfileAvatarRemove" type="button" title="Remove profile picture" aria-label="Remove profile picture">×</button>':''}</div>
       <div class="profile-name" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}" >${esc(user.displayName)}</div><div class="profile-handle">@${esc(user.username)}${user.privacy?.pronouns!==false&&user.pronouns?` · ${esc(user.pronouns)}`:''}</div><div class="profile-extra">${user.privacy?.country!==false&&user.country?`<span class="profile-country">${esc(countryFlagFor(user.country))} ${esc(user.country)}</span>`:''}${user.privacy?.mood!==false&&user.mood?`<span>☻ ${esc(user.mood)}</span>`:''}${user.privacy?.relationship!==false&&user.relationship?`<span>♥ ${esc(user.relationship)}</span>`:''}${user.privacy?.location!==false&&user.location?`<span>📍 ${esc(user.location)}</span>`:''}${user.privacy?.website!==false&&user.website?`<span>🔗 <a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">Website</a></span>`:''}</div>
       
     </div>
     <div class="settings-tabs"><button class="settings-tab active" data-st="account">Account</button><button class="settings-tab" data-st="more">More</button></div>
     <div id="myProfileSettings"></div>
   </div></div>`;
+  if(!document.getElementById('mcProfileAvatarEditStyles')){const style=document.createElement('style');style.id='mcProfileAvatarEditStyles';style.textContent='.mc-profile-avatar-edit-wrap{position:relative;display:flex;width:max-content;max-width:100%;margin:8px auto 12px;align-items:center;justify-content:center}.mc-profile-avatar-edit-wrap>.big-avatar{margin:0!important}.mc-profile-avatar-camera,.mc-profile-avatar-remove{position:absolute;z-index:5;display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--panel-bg,#111827);border-radius:50%;font-size:17px;line-height:1;box-shadow:0 2px 10px #0008}.mc-profile-avatar-camera{right:-5px;bottom:0;background:var(--accent,#8b5cf6);color:white}.mc-profile-avatar-remove{right:-5px;top:-5px;background:#b42335;color:white;font-size:23px}.profile-edit-launch{display:none!important}';document.head.appendChild(style);}
+  mcGetById('myProfileAvatarUpload')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();uploadAvatar();});
+  mcGetById('myProfileAvatarRemove')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();deleteAvatar();});
   mcGetById('myProfileCloseBtn')?.addEventListener('click',()=>{state.view='rooms';document.querySelectorAll('.nav[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='rooms'));renderView();});
   const content=mcGetById('myProfileSettings');
   api('/api/daily/status').then(d=>{const b=document.querySelector('[data-daily-reward]');if(b){b.disabled=!!d.claimed;b.querySelector('small').textContent=d.claimed?'Already claimed today':`Claim ${d.nextDiamonds||2} Diamonds + daily Gold and XP`;}}).catch(()=>{});
   const render=(tab)=>{
     document.querySelectorAll('.settings-tab').forEach(b=>b.classList.toggle('active',b.dataset.st===tab));
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
-      <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit info</b><small>Display name, pronouns and profile details</small><strong>›</strong></button>
-      <button class="settings-row" onclick="editRelationship()"><span>♥</span><b>Edit relationship</b><small>${esc(user.relationship||'Not set')}</small><strong>›</strong></button>
-      <button class="settings-row" onclick="editUsername()"><span>✎</span><b>Edit username</b><small>@${esc(user.username)}</small><strong>›</strong></button>
-      <button class="settings-row" onclick="editAboutMe()"><span>?</span><b>Edit about me</b><small>${esc(user.bio||'Not set')}</small><strong>›</strong></button>
-      <button class="settings-row" onclick="editMood()"><span>☻</span><b>Edit mood</b><small>${esc(user.mood||'Not set')}</small><strong>›</strong></button>
-      <button class="settings-row" onclick="editEmail()"><span>✉</span><b>Edit email</b><small>Email is optional</small><strong>›</strong></button><button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><small>View and unblock people you blocked</small><strong>›</strong></button>
-      <button class="settings-row" onclick="changePasswordModal()"><span>🔑</span><b>Change password</b><small>Update your login password</small><strong>›</strong></button><button class="settings-row" data-daily-reward onclick="claimDailyReward()"><span>💎</span><b>Daily Diamond Reward</b><small>Claim Diamonds, Gold and XP once per day</small><strong>›</strong></button>
+      <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><small>Change your display name</small><strong>›</strong></button>
+      <button class="settings-row" onclick="openProfileEffects()"><span>🖼️</span><b>Profile border</b><small>Choose your profile border</small><strong>›</strong></button>
+      <button class="settings-row" onclick="editUsername()"><span>✨</span><b>Username studio</b><small>Customize @${esc(user.username)}</small><strong>›</strong></button>
+      <button class="settings-row" onclick="openAnimatedNameStickers()"><span>🎀</span><b>Animated name sticker</b><small>Choose your animated name sticker</small><strong>›</strong></button>
+      <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><small>Change your account email</small><strong>›</strong></button>
+      <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><small>Change your login password</small><strong>›</strong></button>
+      <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><small>Update your profile information</small><strong>›</strong></button>
+      <button class="settings-row" onclick="editRelationship()"><span>💞</span><b>Edit relationship</b><small>${esc(user.relationship||'Not set')}</small><strong>›</strong></button>
+      <button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><small>Manage blocked accounts</small><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
-      <button class="settings-row" onclick="privacyModal()"><span>🔒</span><b>Privacy Control</b><small>Choose which profile details other members can see</small><strong>›</strong></button>
-            
-      <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name History</b><small>${(user.usernameHistory||[]).length+(user.displayNameHistory||[]).length} recorded changes</small><strong>›</strong></button>
-      <button class="settings-row danger-row" onclick="deleteAccount()"><span>⊘</span><b>Delete account</b><small>This action is permanent</small><strong>›</strong></button>
+      <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><small>See your public profile</small><strong>›</strong></button>
+      <button class="settings-row" onclick="privacyModal()"><span>🔐</span><b>Privacy controls</b><small>Manage profile visibility and privacy</small><strong>›</strong></button>
+      <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><small>${(user.usernameHistory||[]).length+(user.displayNameHistory||[]).length} recorded changes</small><strong>›</strong></button>
     </div>`;}
-  };
+    mcGetById('myProfileEditName')?.addEventListener('click',()=>{modal(`<h2>Edit name</h2><label>Display name<input id="myProfileDisplayName" maxlength="40" value="${esc(state.user?.displayName||'')}"></label><button class="primary" id="saveMyProfileDisplayName">Save name</button>`);mcGetById('saveMyProfileDisplayName')?.addEventListener('click',()=>saveMyProfile({displayName:mcGetById('myProfileDisplayName').value.trim()},'Display name saved.'));});
+    mcGetById('myProfileViewAccount')?.addEventListener('click',()=>renderUserProfileModal(state.user,{}));  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
 
