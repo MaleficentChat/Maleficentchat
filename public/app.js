@@ -1636,6 +1636,13 @@ async function start() {
     // including while the user is already chatting inside a room.
     clearTimeout(window.__mcRoomPresenceTimer);
     window.__mcRoomPresenceTimer=setTimeout(async()=>{
+      // Presence can fire in bursts (especially during reconnects). Refresh the
+      // room directory at most once every 2.5 seconds while keeping socket
+      // presence itself immediate.
+      const now=Date.now();
+      const lastRefresh=Number(window.__mcLastRoomPresenceFetchAt||0);
+      if(now-lastRefresh<2500){renderRoomQuickNav();return;}
+      window.__mcLastRoomPresenceFetchAt=now;
       try{
         const data=await api("/api/rooms");
         if(Array.isArray(data.rooms)){
