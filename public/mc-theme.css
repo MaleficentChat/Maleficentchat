@@ -106,7 +106,7 @@ input:focus,textarea:focus,select:focus { border-color:rgba(168, 168, 168, .55);
 .sidebar {
   position:fixed; left:0; top:var(--header-h); bottom:0; width:var(--rail-w); z-index:30;
   padding:7px 5px; display:flex; flex-direction:column; align-items:center; gap:5px;
-  background:#181818; border-right:1px solid rgba(255, 255, 255, .055);
+  background:rgba(9,19,29,.28); -webkit-backdrop-filter:blur(28px) saturate(160%); backdrop-filter:blur(28px) saturate(160%); border-right:1px solid rgba(255,255,255,.16);
 }
 .logo { width:100%; padding:0 0 9px; display:grid; place-items:center; }
 .rail-brand { display:none; }
@@ -292,7 +292,7 @@ audio { max-width:280px; margin-top:7px; }
   body { overflow:auto; }
   .top-header { position:sticky; }
   .sidebar { top:0; }
-  .sidebar.open { width:230px; align-items:stretch; box-shadow:20px 0 50px #000000; }
+  .sidebar.open { width:230px; align-items:stretch; box-shadow:12px 0 30px rgba(0,0,0,.16); }
   .sidebar.open .rail-brand { display:block; }
   .sidebar.open .nav { width:auto; justify-content:flex-start; }
   .sidebar.open .nav span { display:inline; }
@@ -2724,7 +2724,7 @@ input:focus,textarea:focus,select:focus{border-color:#6e6e6e;box-shadow:0 0 0 2p
   .top-menu{display:grid}
   .top-brand-copy{display:flex}
   .sidebar{top:0;width:260px;transform:translateX(-105%);padding-top:16px;z-index:120;background:#080808;box-shadow:none}
-  .sidebar.open{transform:translateX(0);width:260px;align-items:stretch;box-shadow:20px 0 60px #000000bb}
+  .sidebar.open{transform:translateX(0);width:260px;align-items:stretch;box-shadow:12px 0 30px rgba(0,0,0,.16)}
   .sidebar .nav{width:100%;justify-content:flex-start}
   .sidebar .nav span{display:inline}
   .sidebar .me-mini{width:100%;justify-content:flex-start}
@@ -36706,6 +36706,33 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 .mc-room-options-overlay .mc-nav-panel-head,
 .mc-room-options-overlay .mc-nav-panel-body,
 .mc-room-options-overlay .room-menu-panel{
+  background:transparent!important;
+  background-color:transparent!important;
+}
+
+
+/* FINAL glass surfaces: these rules intentionally come after the theme's opaque panel defaults. */
+#app #sidebar.sidebar,
+#app #sidebar.sidebar.open,
+#app #sidebar.sidebar.mobile-open{
+  background:rgba(9,19,29,.28)!important;
+  background-color:rgba(9,19,29,.28)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  border-right:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
+}
+body .mc-room-options-overlay.mc-nav-panel-overlay .mc-room-options-drawer{
+  background:rgba(9,19,29,.28)!important;
+  background-color:rgba(9,19,29,.28)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  border-color:rgba(255,255,255,.16)!important;
+  box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
+}
+body .mc-room-options-overlay .mc-nav-panel-head,
+body .mc-room-options-overlay .mc-nav-panel-body,
+body .mc-room-options-overlay .room-menu-panel{
   background:transparent!important;
   background-color:transparent!important;
 }
