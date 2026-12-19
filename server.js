@@ -2656,14 +2656,19 @@ app.get(
     if(!q||"bot bot".includes(q)||"botbot".includes(q))arr.push(botBot);
     const quizBot={id:"quiz-bot",username:"Quiz bot",displayName:"Quiz bot",rank:"BOT",avatar:"/quiz-bot-avatar.webp",bio:"Your Quiz Room host. Fresh questions, fair scoring, and no repeated questions. 🧠",online:true,customStatus:"Quiz host · Always online",lastActive:Date.now(),isQuizBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:false,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"quiz bot".includes(q)||"quizbot".includes(q))arr.push(quizBot);
-    // A connected authenticated Socket.IO session is the source of truth for
-    // public online presence. Persisted online flags can lag after mobile
-    // reconnects, so never present a connected user as offline.
-    const liveUserIds=new Set([...io.sockets.sockets.values()]
-      .map(socket=>String(socket.data?.userId||""))
-      .filter(Boolean));
+    // safeUser() is the single source of truth for human presence and
+    // applies the same privacy rules to every API response. Service bots are
+    // explicitly always online, independent of Socket.IO sessions.
     res.json({
-      users:arr.map(u=>({...safeUser({...u,online:(u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?true:liveUserIds.has(String(u.id))}),...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),...(u.isAuroraBot?{isAuroraBot:true}:{}),...(u.isMalBot?{isMalBot:true}:{}),...(u.isBotBot?{isBotBot:true}:{}),...(u.isQuizBot?{isQuizBot:true}:{}),}))
+      users:arr.map(u=>({
+        ...safeUser(u),
+        ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
+        ...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),
+        ...(u.isAuroraBot?{isAuroraBot:true}:{}),
+        ...(u.isMalBot?{isMalBot:true}:{}),
+        ...(u.isBotBot?{isBotBot:true}:{}),
+        ...(u.isQuizBot?{isQuizBot:true}:{})
+      }))
     });
   }
 );
