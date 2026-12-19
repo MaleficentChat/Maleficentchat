@@ -661,13 +661,6 @@ async function convertDiamonds(u,amount){
 
 function safeUser(u){
   if(!u)return null;
-  // Socket authentication joins every account to its user room. Use that
-  // same room membership as the canonical live-session signal used by the
-  // disconnect handler and presence reconciler, so API presence cannot drift
-  // from the server's connection lifecycle.
-  const userId=String(u.id);
-  const hasLiveSocket=!!io.sockets.adapter.rooms.get("user:"+userId)?.size;
-
   return {
     id:u.id,
     username:u.username,
@@ -698,7 +691,7 @@ function safeUser(u){
     mutedUntil:u.mutedUntil||null,
     createdAt:u.createdAt,
     lastSeen:u.lastSeen,
-    online:hasLiveSocket && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
+    online:!!u.online && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
     customStatus:u.customStatus||"Available",
     lastSeen:u.profilePrivacyControls?.lastSeen===false?null:u.lastSeen,
     lastActive:u.profilePrivacyControls?.lastSeen===false?null:(u.lastSeen||u.last_active||null),
