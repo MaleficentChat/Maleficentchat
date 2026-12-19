@@ -5256,6 +5256,33 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
   }catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Daily reward claim failed:',e);return res.status(500).json({error:'Could not claim your daily reward. Please try again.'});}finally{client.release();}
   u.gold=Number(balances.gold||0);u.xp=Number(balances.xp||0);u.diamonds=Number(balances.diamonds||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;
   db.goldTransactions ||= [];if(gold)db.goldTransactions.push({id:id(),time:Date.now(),actor:'SYSTEM',userId:u.id,type:'DAILY_REWARD_GOLD',delta:gold});
+  // Announce successful daily claims as Bot in the claimant's live room.
+  // If no active room subscription exists, publish the announcement in Main Chat.
+  const activeRoomSocket=[...io.sockets.sockets.values()].find(socket=>
+    String(socket.data?.userId||'')===String(u.id)&&
+    socket.data?.roomId!=null&&
+    socket.rooms.has('room:'+String(socket.data.roomId))
+  );
+  const activeRoomId=activeRoomSocket?String(activeRoomSocket.data.roomId):'';
+  const rewardAnnouncement={
+    id:id(),roomId:activeRoomId||null,userId:null,username:'Bot',displayName:'Bot',rank:'BOT',
+    avatar:db.settings?.bot_bot_profile?.avatar||'',system:false,isBot:true,bot:'Bot',
+    text:String(u.username||'User')+' has claimed today\'s daily reward of '+diamonds+' 💎 Diamonds! 🔥',
+    reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
+  };
+  if(activeRoomId){
+    try{
+      await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
+        [rewardAnnouncement.id,Number(activeRoomId),JSON.stringify(rewardAnnouncement)]);
+      db.messages.push(rewardAnnouncement);save();
+      io.to('room:'+activeRoomId).emit('message',rewardAnnouncement);
+    }catch(error){console.error('Daily reward Bot announcement failed:',error);}
+  }else{
+    rewardAnnouncement.roomId=null;
+    rewardAnnouncement.system=true;
+    db.messages.push(rewardAnnouncement);save();
+    io.emit('system-message',rewardAnnouncement);
+  }
   notify(u.id,'wallet','Daily Diamond reward',`You received ${diamonds} Diamonds, ${gold} Gold and ${xp} XP.`);
   io.to('user:'+u.id).emit('wallet:update',{userId:u.id,diamonds:u.diamonds,gold:u.gold});
   io.to('user:'+u.id).emit('gold:update',{gold:u.gold});save();
