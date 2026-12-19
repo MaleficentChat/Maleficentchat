@@ -988,3 +988,55 @@ html[data-theme] #app select {
   font-size: clamp(16px, 4vw, 20px) !important;
   line-height: 1.45 !important;
 }
+
+
+/* Selected Site Theme: the floating People user card must use the same palette
+   as every other panel instead of its legacy fixed charcoal/navy surfaces. */
+html[data-theme] #mcQuickUserPopover,
+html[data-theme] #mcQuickUserPopover .quick-user-card {
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--border-strong)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.38)!important;
+}
+html[data-theme] #mcQuickUserPopover .quick-user-top {
+  background:linear-gradient(145deg,var(--panel-2),var(--panel))!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #mcQuickUserPopover .quick-user-top h2,
+html[data-theme] #mcQuickUserPopover .quick-user-top p,
+html[data-theme] #mcQuickUserPopover .quick-user-top small,
+html[data-theme] #mcQuickUserPopover .quick-user-top .quick-user-level {
+  color:var(--text)!important;
+}
+html[data-theme] #mcQuickUserPopover .quick-user-top p,
+html[data-theme] #mcQuickUserPopover .quick-user-top small {color:var(--muted)!important;}
+html[data-theme] #mcQuickUserPopover .quick-user-row {
+  background:var(--panel-2)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme] #mcQuickUserPopover .quick-user-row:hover,
+html[data-theme] #mcQuickUserPopover .quick-user-row:focus-visible {
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-2)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #mcQuickUserPopover .quick-user-row span {color:var(--accent-2)!important;}
+html[data-theme] #mcQuickUserPopover .quick-user-row i {color:var(--muted)!important;}
+
+/* Quote sender portraits: keep the avatar visible in every room, including Quiz Room. */
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-avatar {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  flex:0 0 38px!important;overflow:hidden!important;border-radius:50%!important;
+}
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-avatar .avatar,
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-avatar img {
+  display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  object-fit:cover!important;border-radius:50%!important;
+}
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-content {min-width:0!important;flex:1 1 auto!important;}
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-author-name {color:var(--accent-2)!important;font-weight:800!important;}
+html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(--text)!important;}
