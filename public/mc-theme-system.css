@@ -1073,3 +1073,47 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(-
   display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
   object-fit:cover!important;border-radius:50%!important;
 }
+
+
+/* 19 Dec 2026 — identical display-name / rank-icon alignment in Main Chat and Quiz Room.
+   The message renderer is shared; normalize its header row in both chat surfaces. */
+#viewMain #messages .msg-top,
+#viewRooms.chatting #messages .msg-top {
+  display:flex!important;
+  align-items:center!important;
+}
+#viewMain #messages .msg-top .msg-author-group,
+#viewRooms.chatting #messages .msg-top .msg-author-group {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  min-width:0!important;
+  vertical-align:middle!important;
+  line-height:1!important;
+}
+#viewMain #messages .msg-top .message-rank-floating,
+#viewRooms.chatting #messages .msg-top .message-rank-floating,
+#viewMain #messages .msg-top .mc-quiz-bot-message-badge,
+#viewRooms.chatting #messages .msg-top .mc-quiz-bot-message-badge {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  align-self:center!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:1!important;
+}
+#viewMain #messages .msg-top .message-author,
+#viewRooms.chatting #messages .msg-top .message-author {
+  display:inline-flex!important;
+  align-items:center!important;
+  align-self:center!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:1.2!important;
+  vertical-align:middle!important;
+}
