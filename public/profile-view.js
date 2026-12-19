@@ -431,15 +431,15 @@ function renderUserProfileModalImpl(user,data={}){
        selfEditMode=!selfEditMode;
        const avatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
        if(selfEditMode){
-         selfEditButton.hidden=true;
+         selfEditButton.hidden=false;
+         selfEditButton.style.setProperty('display','inline-flex','important');
          const bannerCamera=mcGetById('profileBannerCamera'),bannerRemove=mcGetById('profileBannerRemove'),backButton=mcGetById('profileBackBtn');
          const setToolbarControl=(button,visible)=>{if(!button)return;button.hidden=!visible;button.style.setProperty('display',visible?'inline-flex':'none','important');};
          setToolbarControl(bannerCamera,true);
          setToolbarControl(bannerRemove,true);
-         setToolbarControl(backButton,true);
+         setToolbarControl(backButton,false);
          if(bannerCamera)bannerCamera.onclick=event=>{event.preventDefault();event.stopPropagation();uploadBanner();};
          if(bannerRemove)bannerRemove.onclick=event=>{event.preventDefault();event.stopPropagation();deleteBanner();};
-         if(backButton)backButton.onclick=event=>{event.preventDefault();event.stopPropagation();toggleSelfEditMode();};
          if(avatarFrame&&!avatarFrame.querySelector('.mc-profile-avatar-camera')){
            const camera=document.createElement('button');camera.type='button';camera.className='mc-profile-avatar-camera';camera.textContent='📷';camera.title='Change profile picture';camera.setAttribute('aria-label','Change profile picture');camera.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();uploadAvatar();});avatarFrame.appendChild(camera);
            const remove=document.createElement('button');remove.type='button';remove.className='mc-profile-avatar-remove';remove.textContent='×';remove.title='Remove profile picture';remove.setAttribute('aria-label','Remove profile picture');remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();deleteAvatar();});avatarFrame.appendChild(remove);
