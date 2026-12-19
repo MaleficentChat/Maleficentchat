@@ -695,7 +695,7 @@ function safeUser(u){
     mutedUntil:u.mutedUntil||null,
     createdAt:u.createdAt,
     lastSeen:u.lastSeen,
-    online:hasLiveSocket && !!u.online && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
+    online:hasLiveSocket && !u.invisible && !u.deadMode && u.profilePrivacyControls?.onlineStatus!==false,
     customStatus:u.customStatus||"Available",
     lastSeen:u.profilePrivacyControls?.lastSeen===false?null:u.lastSeen,
     lastActive:u.profilePrivacyControls?.lastSeen===false?null:(u.lastSeen||u.last_active||null),
