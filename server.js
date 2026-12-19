@@ -3709,12 +3709,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           textLine="🪙 @"+target.username+" has no Gold.";
         }else if(mode<0.20){
           outcome="bail";
-          amount=Math.min(targetBalance,Math.max(1,Math.floor(Math.random()*Math.min(101,targetBalance)+1)));
+          amount=Math.min(targetBalance,Math.floor(Math.random()*951)+50);
           targetBalance-=amount;
           await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);
           textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" Gold. You got nothing.";
         }else if(mode<0.35){
-          const requestedAmount=Math.min(thiefBalance,Math.max(1,Math.floor(Math.random()*Math.min(101,Math.max(1,thiefBalance))+1)));
+          const requestedAmount=Math.min(thiefBalance,Math.floor(Math.random()*951)+50);
           amount=Math.min(requestedAmount,Math.max(0,MAX_GOLD-targetBalance));
           if(amount<1){
             outcome="blocked";
@@ -3726,7 +3726,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             textLine="🔄 @"+target.username+" took "+amount.toLocaleString()+" Gold from you.";
           }
         }else{
-          const requestedAmount=Math.min(targetBalance,Math.max(1,Math.floor(Math.random()*Math.min(101,targetBalance)+1)));
+          const requestedAmount=Math.min(targetBalance,Math.floor(Math.random()*951)+50);
           amount=Math.min(requestedAmount,Math.max(0,MAX_GOLD-thiefBalance));
           if(amount<1){
             outcome="full";
