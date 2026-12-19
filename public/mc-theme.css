@@ -36698,3 +36698,26 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   position:relative!important;
   float:none!important;
 }
+
+
+/* Equipped Profile Borders also frame each user's full card in the People panel. */
+#onlinePanel .online-user[class*="mc-profile-border-"] {
+  position:relative!important;
+  box-sizing:border-box!important;
+  border-radius:14px!important;
+  border-bottom-width:2px!important;
+  margin:4px 2px!important;
+  overflow:visible!important;
+  isolation:isolate;
+}
+#onlinePanel .online-user.mc-profile-border-goldline {border-color:#e6bd58!important;box-shadow:0 0 15px #c99a3655!important}
+#onlinePanel .online-user.mc-profile-border-neonblue {border-color:#42d7ff!important;box-shadow:0 0 14px #25bfff99!important}
+#onlinePanel .online-user.mc-profile-border-double {border:4px double #a8c9ff!important;box-shadow:0 0 0 2px #172b4b!important}
+#onlinePanel .online-user.mc-profile-border-dotted {border:3px dotted #e2c47a!important}
+#onlinePanel .online-user.mc-profile-border-aurora {border-color:#71f1d1!important;box-shadow:0 0 16px #70a8ff99!important;animation:mcBorderAurora 4s ease-in-out infinite}
+#onlinePanel .online-user.mc-profile-border-rose {border-color:#ff80c4!important;box-shadow:0 0 15px #ff65b766!important}
+#onlinePanel .online-user.mc-profile-border-royal {border-color:#d7b86d!important;box-shadow:0 0 0 2px #6d54a6,0 0 18px #ad8bff77!important}
+#onlinePanel .online-user.mc-profile-border-shadow {border-color:#465675!important;box-shadow:0 7px 20px #0009!important}
+#onlinePanel .online-user.mc-profile-border-silver {border-color:#d5e1ed!important;box-shadow:0 0 14px #bdcce466!important}
+#onlinePanel .online-user.mc-profile-border-rainbow {border-color:#ff7bb5!important;box-shadow:0 0 14px #c78aff66!important;animation:mcBorderRainbow 5s linear infinite}
+#onlinePanel .online-user.mc-profile-border-flame {border-color:#ffb35c!important;box-shadow:0 0 14px #ff603c99!important}
