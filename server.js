@@ -8581,10 +8581,16 @@ app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
 });
 
 
-app.put('/api/profile',auth,(req,res)=>{
+app.put('/api/profile',auth,async(req,res)=>{
   const u=current(req); ensureUserSchema(u);
   const oldDisplay=u.displayName;
   const oldUsername=u.username;
+  // Enforce u: restrictions on both public display names and account usernames
+  // on every profile-edit route, not only the legacy /api/me endpoint.
+  if((req.body.username!==undefined && String(req.body.username).trim()!==String(u.username||"") && await restrictedNameMatch(req.body.username)) ||
+     (req.body.displayName!==undefined && await restrictedNameMatch(req.body.displayName))){
+    return res.status(400).json({error:"This username or display name doesn't fall under site rules. Try a different one."});
+  }
   if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
   if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
   if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
@@ -8604,6 +8610,7 @@ app.put('/api/profile',auth,(req,res)=>{
     const taken=db.users.some(x=>x.id!==u.id && x.username.toLowerCase()===nu.toLowerCase());
     if(nu.toLowerCase()==="aurora"&&String(u.username||"").toLowerCase()!=="aurora")return res.status(409).json({error:"That username is reserved for the official Aurora AI companion."});
     if(taken) return res.status(409).json({error:'Username already exists.'});
+    if(await restrictedNameMatch(nu))return res.status(400).json({error:"This username doesn't fall under site rules. Try a different one."});
     if(u.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER) return res.status(403).json({error:'The permanent owner username cannot be changed.'});
     u.username=nu;
     u.usernameHistory ||= [];
@@ -8633,6 +8640,7 @@ app.put('/api/profile',auth,(req,res)=>{
     else u[k]=cleanText(v).slice(0,500);
   }
   if(oldDisplay!==u.displayName){
+    if(await restrictedNameMatch(u.displayName))return res.status(400).json({error:"This username or display name doesn't fall under site rules. Try a different one."});
     u.displayNameHistory.push({from:oldDisplay||'',to:u.displayName||'',value:u.displayName,time:Date.now()});
     systemNotice(`${oldDisplay||oldUsername||'A member'} has changed display name to ${u.displayName||u.username}.`);
   }
