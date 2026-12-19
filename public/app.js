@@ -1111,7 +1111,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId);
   const cachedMeta=await mcReadRoomMeta(requestedRoom);
-  const useIncremental=!force&&!!cachedMeta?.syncCursor;
+  let useIncremental=!force&&!!cachedMeta?.syncCursor;
   let data;
   if(useIncremental){
     let cursor=String(cachedMeta.syncCursor),cursorId=String(cachedMeta.syncCursorId||"");
@@ -1124,6 +1124,15 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
       cursorId=String(data.syncCursorId||"");
     }while(data.hasMore);
     data={...data,messages:changes};
+    if(data.historyReset){
+      useIncremental=false;
+      state.messages=[];
+      roomHistoryState={roomId:requestedRoom,oldestId:data.nextCursor||data.messages[0]?.id||"",hasMore:!!data.hasMore,loading:false};
+      roomMessageSyncSignature="";
+      roomMessageSyncItemSignatures=new Map();
+      resetRoomMessageIdSet(requestedRoom,[]);
+      if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+    }
   }else{
     data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE);
   }
