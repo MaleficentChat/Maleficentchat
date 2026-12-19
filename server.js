@@ -2771,6 +2771,10 @@ async function ensureSystemRooms(){
       );
       await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A community quiz room with a new question every minute.','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
+      // Backfill room codes once during system-room initialization, not on every
+      // room-directory read. The previous per-request UPDATE added needless
+      // database work to a frequently refreshed endpoint.
+      await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,$0$) WHERE is_public=false AND room_code IS NULL");
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
   }
   await systemRoomsInitialization;
@@ -2778,7 +2782,6 @@ async function ensureSystemRooms(){
 app.get("/api/rooms",auth,async(req,res)=>{
   // Ensure all system rooms exist without changing existing room data.
   await ensureSystemRooms();
-  await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,$$0$$) WHERE is_public=false AND room_code IS NULL");
   const {rows}=await pool.query(`SELECT r.*,u.username AS creator FROM rooms r LEFT JOIN users u ON r.created_by=u.id ORDER BY r.is_default DESC,r.created_at ASC,r.id ASC`);
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
