@@ -3422,8 +3422,9 @@ function roomForMainChat() {
 function roomForAgeRouting() {
   const staff=isMaleficentStaff();
   const age=maleficentUserAge();
-  if(!staff&&age===null)throw new Error("Your date of birth is unavailable. Please update your account details before choosing an age-based chat.");
-  const targetName=staff||age<=19?"Teen Chat":"Adult Chat";
+  const ageBypass=canFeature("age_restriction_bypass");
+  if(!staff&&!ageBypass&&age===null)throw new Error("Your date of birth is unavailable. Please update your account details before choosing an age-based chat.");
+  const targetName=staff||(!ageBypass&&age<=19)?"Teen Chat":"Adult Chat";
   const room=(state.rooms||[]).find(item=>String(item?.name||"").replace("🏠","").trim().toLowerCase()===targetName.toLowerCase());
   if(!room)throw new Error(targetName+" could not be found. Please ask staff to check the room setup.");
   return room;
