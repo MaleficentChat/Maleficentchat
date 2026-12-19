@@ -8830,7 +8830,9 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="bot-bot"){
     const p=db.settings?.bot_bot_profile||{};
-    const v={id:"bot-bot",username:"Bot",displayName:p.displayName||"Bot",rank:p.rank||"BOT",avatar:p.avatar||"",bio:p.bio||"Your wallet and chat helper 🤖",online:true,customStatus:"System · Chat bot",isBotBot:true,settings:{},profileMusicTitle:p.profileMusicTitle||"",profileMusicUrl:p.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:p.createdAt||Date.now()};
+    const lastBotRoomMessage=[...(db.messages||[])].reverse().find(message=>String(message.userId||"")==="bot-bot"&&message.roomId&&db.rooms.some(room=>String(room.id)===String(message.roomId)));
+    const botLastRoomId=String(p.lastRoomId||lastBotRoomMessage?.roomId||"");
+    const v={id:"bot-bot",username:"Bot",displayName:p.displayName||"Bot",rank:p.rank||"BOT",avatar:p.avatar||"",bio:p.bio||"Your wallet and chat helper 🤖",online:true,lastRoomId:botLastRoomId,customStatus:"System · Chat bot",isBotBot:true,settings:{},profileMusicTitle:p.profileMusicTitle||"",profileMusicUrl:p.profileMusicUrl||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},createdAt:p.createdAt||Date.now()};
     const profile=safeUser(v);profile.isBotBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
