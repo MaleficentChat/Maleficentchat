@@ -8509,20 +8509,31 @@ async function toggleFriendsDropdown(refresh=false){
     const incoming=d.incoming||[],outgoing=d.outgoing||[];
     const activeTab=box.dataset.activeTab==="outgoing"?"outgoing":"incoming";
     const searchOpen=box.dataset.searchOpen==="true";
+    const requestTabsOpen=box.dataset.requestTabsOpen==="true";
     const canManageRequests=canFeature("friend_requests");
     const person=(u,kind)=>`<article class="friend-request-card" data-friend-hub-row data-search="${esc([u.displayName,u.username,u.rank].join(" ").toLowerCase())}">
       <div class="friend-request-person">${avatar(u)}<div class="friend-request-identity"><b>${esc(u.displayName||u.username)}</b><span>@${esc(u.username)}</span><div class="friend-request-meta"><span class="friend-request-rank">${rank(u.rank)}</span><span class="friend-request-presence"><i class="${u.online?"is-online":""}"></i>${u.online?"Online":"Offline"}</span></div></div></div>
       <div class="friend-request-actions">${canManageRequests?(kind==="incoming"?`<button class="mini primary" data-friend-accept="${esc(u.id)}">Accept</button><button class="mini danger" data-friend-decline="${esc(u.id)}">Decline</button>`:`<span class="friend-request-pending">⌛ Pending</span><button class="mini" data-friend-cancel="${esc(u.id)}">Cancel request</button>`):""}</div>
     </article>`;
     const list=activeTab==="incoming"?incoming:outgoing;
-    box.innerHTML=`<div class="notification-dropdown-head friend-request-head"><div><b>Friends</b><small class="notification-unread-summary">Manage your requests</small></div><div class="dm-header-tools"><button class="mini" id="refreshFriendsHub" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="mini" id="toggleFriendHubSearch" type="button" title="Search requests" aria-label="Search requests" aria-expanded="${searchOpen}">⌕</button></div></div>
-      <div class="friend-request-tabs" role="tablist" aria-label="Friend requests"><button type="button" role="tab" data-friend-tab="incoming" aria-selected="${activeTab==="incoming"}">Incoming <span>${incoming.length}</span></button><button type="button" role="tab" data-friend-tab="outgoing" aria-selected="${activeTab==="outgoing"}">Outgoing <span>${outgoing.length}</span></button></div>
+    box.innerHTML=`<div class="notification-dropdown-head friend-request-head"><div><b>Friends</b><small class="notification-unread-summary">Manage your requests</small></div><div class="dm-header-tools"><button class="mini" id="refreshFriendsHub" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="mini" id="toggleFriendRequestTabs" type="button" title="Show request tabs" aria-label="Show request tabs" aria-expanded="${requestTabsOpen}">⚙</button><button class="mini" id="toggleFriendHubSearch" type="button" title="Search requests" aria-label="Search requests" aria-expanded="${searchOpen}">⌕</button></div></div>
+      <div class="friend-request-tabs" role="tablist" aria-label="Friend requests" style="display:${requestTabsOpen?"flex":"none"}"><button type="button" role="tab" data-friend-tab="incoming" aria-selected="${activeTab==="incoming"}">Incoming <span>${incoming.length}</span></button><button type="button" role="tab" data-friend-tab="outgoing" aria-selected="${activeTab==="outgoing"}">Outgoing <span>${outgoing.length}</span></button></div>
       <input class="friend-hub-search" id="friendHubSearch" type="search" style="display:${searchOpen?"block":"none"}" placeholder="Search requests…" aria-label="Search friend requests">
       <div class="friend-request-list">${list.length?list.map(u=>person(u,activeTab)).join(""):`<div class="friend-request-empty"><span>${activeTab==="incoming"?"✉":"↗"}</span><b>No ${activeTab} requests</b><small>${activeTab==="incoming"?"New friend requests will appear here.":"Requests you send will appear here."}</small></div>`}</div>`;
-    box.dataset.activeTab=activeTab;box.dataset.searchOpen=String(searchOpen);
+    box.dataset.activeTab=activeTab;box.dataset.searchOpen=String(searchOpen);box.dataset.requestTabsOpen=String(requestTabsOpen);
     box.classList.remove("hidden");
     const applySearch=()=>{const q=(box.querySelector("#friendHubSearch")?.value||"").trim().toLowerCase();box.querySelectorAll("[data-friend-hub-row]").forEach(el=>el.classList.toggle("hidden",!el.dataset.search.includes(q)));};
     box.querySelector("#friendHubSearch")?.addEventListener("input",applySearch);
+    box.querySelector("#toggleFriendRequestTabs")?.addEventListener("click",()=>{
+      const open=box.dataset.requestTabsOpen!=="true";
+      box.dataset.requestTabsOpen=String(open);
+      const tabs=box.querySelector(".friend-request-tabs");
+      if(tabs)tabs.style.display=open?"flex":"none";
+      const button=box.querySelector("#toggleFriendRequestTabs");
+      button?.setAttribute("aria-expanded",String(open));
+      button?.setAttribute("title",open?"Hide request tabs":"Show request tabs");
+      button?.setAttribute("aria-label",open?"Hide request tabs":"Show request tabs");
+    });
     box.querySelectorAll("[data-friend-tab]").forEach(b=>b.addEventListener("click",()=>{box.dataset.activeTab=b.dataset.friendTab;toggleFriendsDropdown(true);}));
     box.querySelector("#toggleFriendHubSearch")?.addEventListener("click",()=>{
       const input=box.querySelector("#friendHubSearch"),open=input?.style.display==="none";
