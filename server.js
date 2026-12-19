@@ -3311,7 +3311,31 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const syncCursor=String(syncClock.rows[0]?.sync_cursor||new Date().toISOString());
 
   if(Number.isFinite(sinceTime)){
+    // Physical room clears remove rows without leaving per-message tombstones.
+    // Compare the browser cursor with the latest archived clear and reset the
+    // client from the current database page when its cursor predates that clear.
+    const latestClear=await pool.query("SELECT MAX(cleared_at) AS cleared_at FROM room_clear_evidence WHERE room_id=$1",[roomId]);
+    const clearedAt=latestClear.rows[0]?.cleared_at?new Date(latestClear.rows[0].cleared_at).getTime():0;
+    if(clearedAt>sinceTime){
+      const resetQuery=await pool.query("SELECT data,updated_at::text AS updated_at_text FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2",[roomId,limit+1]);
+      const resetRows=resetQuery.rows;
+      const resetHasMore=resetRows.length>limit;
+      if(resetHasMore)resetRows.pop();
+      const resetMessages=resetRows.reverse().map(row=>{
+        const m=row.data;
+        if(!m||typeof m!=="object")return null;
+        return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+      }).filter(m=>m&&!m.deleted);
+      res.json({messages:resetMessages,incremental:false,historyReset:true,hasMore:resetHasMore,nextCursor:resetRows[0]?.data?.id||"",syncCursor,syncCursorId:""});
+      return;
+    }
     // Incremental recovery returns only rows created or changed since the
+    // client's last acknowledged cursor. Deleted/expired rows are included as
+    // tombstones so a persistent browser cache can remove stale copies.
+    const changes=await pool.query(
+      "SELECT data,updated_at::text AS updated_at_text FROM room_messages WHERE room_id=$1 AND (updated_at,id)>($2::timestamptz,$3::text) ORDER BY updated_at ASC,id ASC LIMIT 501",
+      [roomId,since,sinceId]
+    );
     // client's last acknowledged cursor. Deleted/expired rows are included as
     // tombstones so a persistent browser cache can remove stale copies.
     const changes=await pool.query(
