@@ -5742,7 +5742,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=profile-edit-toolbar-edit-only-20261219-12";
+      script.src="/profile-view.js?v=profile-edit-toolbar-avatar-controls-20261219-13";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
