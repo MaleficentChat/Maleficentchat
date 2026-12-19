@@ -80,6 +80,7 @@ function renderUserProfileModalImpl(user,data={}){
   </div>`);
   // Public profile avatar: bind to the frame itself, and resolve the image URL
   // at click time so lazy-loaded images and framed avatars both open reliably.
+  if(!document.getElementById('mcSharedProfileEditorStyles')){const style=document.createElement('style');style.id='mcSharedProfileEditorStyles';style.textContent='.mc-self-profile-edit-list{display:grid;gap:0}.mc-self-profile-edit-list .settings-row{width:100%;box-sizing:border-box;text-align:left;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:13px 10px;border:0;border-bottom:1px solid rgba(255,255,255,.09);background:transparent;color:inherit}.mc-self-profile-edit-list .settings-row b{font-size:14px}.mc-self-profile-edit-list .settings-row small{grid-column:2;color:var(--muted,#aaa);font-size:11px}.mc-self-profile-edit-list .settings-row strong{grid-column:3;grid-row:1/3}.mc-profile-avatar-camera,.mc-profile-avatar-remove{position:absolute;z-index:8;display:grid;place-items:center;width:32px;height:32px;border:2px solid #141414;border-radius:50%;box-shadow:0 2px 10px #0008}.mc-profile-avatar-camera{right:-5px;bottom:0;background:var(--accent,#8b5cf6);color:white}.mc-profile-avatar-remove{right:-5px;top:-5px;background:#b42335;color:white;font-size:22px}.equipped-profile-frame{position:relative}';document.head.appendChild(style);}
   const profileAvatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
   if(profileAvatarFrame){
     profileAvatarFrame.setAttribute('role','button');
@@ -409,7 +410,42 @@ function renderUserProfileModalImpl(user,data={}){
 
     mcGetById('profileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(user,data));
     mcGetById('profileRankBtn')?.addEventListener('click',()=>rankFromProfile(user));
-    mcGetById('profileEditBtn')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
+    const selfEditButton=mcGetById('profileEditBtn');
+     const selfProfileTabs=document.querySelector('#modal .profile-modal .profile-tabs');
+     const selfProfileContent=mcGetById('profileTabContent');
+     const publicTabsMarkup=selfProfileTabs?.innerHTML||'';
+     let selfEditMode=false;
+     const editAction=(action)=>{
+       const actions={name:()=>{modal(`<h2>Edit name</h2><label>Display name<input id="myProfileDisplayName" maxlength="40" value="${esc(state.user?.displayName||'')}"></label><button class="primary" id="saveMyProfileDisplayName">Save name</button>`);mcGetById('saveMyProfileDisplayName')?.addEventListener('click',async()=>{try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({displayName:mcGetById('myProfileDisplayName').value.trim()})});state.user=r.user;closeModal();toast('Display name saved.');}catch(error){toast(error.message);}});},border:()=>openProfileEffects(),username:()=>editUsername(),sticker:()=>openAnimatedNameStickers(),email:()=>editEmail(),password:()=>changePasswordModal(),details:()=>editProfileInfo(),relationship:()=>editRelationship(),blocked:()=>showBlockedUsers(),privacy:()=>privacyModal(),history:()=>usernameHistory()};
+       actions[action]?.();
+     };
+     const renderSelfEditTab=(tab)=>{
+       if(!selfProfileTabs||!selfProfileContent)return;
+       selfProfileTabs.innerHTML='<button type="button" class="profile-tab" data-edit-tab="account">Account</button><button type="button" class="profile-tab" data-edit-tab="more">More</button>';
+       selfProfileTabs.querySelectorAll('[data-edit-tab]').forEach(button=>button.classList.toggle('active',button.dataset.editTab===tab));
+       const rows=tab==='account'?[['name','✏️','Edit name','Change your display name'],['border','🖼️','Profile border','Choose your profile border'],['username','✨','Username studio','Customize your username'],['sticker','🎀','Animated name sticker','Choose your animated name sticker'],['email','✉️','Edit email','Change your account email'],['password','🔒','Edit password','Change your login password'],['details','🪪','Edit details','Update your profile information'],['relationship','💞','Edit relationship',state.user?.relationship||'Not set'],['blocked','🚫','Blocked users','Manage blocked accounts']]:[['public','👁️','View account','Return to your public profile'],['privacy','🔐','Privacy controls','Manage profile visibility and privacy'],['history','📜','Name history','View recorded name changes']];
+       selfProfileContent.innerHTML='<div class="mc-self-profile-edit-list">'+rows.map(([action,icon,label,description])=>'<button type="button" class="settings-row" data-edit-action="'+action+'"><span>'+icon+'</span><b>'+label+'</b><small>'+description+'</small><strong>›</strong></button>').join('')+'</div>';
+     };
+     const toggleSelfEditMode=()=>{
+       if(!selfProfileTabs||!selfProfileContent)return;
+       selfEditMode=!selfEditMode;
+       const avatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
+       if(selfEditMode){
+         selfEditButton.textContent='↩';selfEditButton.title='Back to public profile';selfEditButton.setAttribute('aria-label','Back to public profile');
+         if(avatarFrame&&!avatarFrame.querySelector('.mc-profile-avatar-camera')){
+           const camera=document.createElement('button');camera.type='button';camera.className='mc-profile-avatar-camera';camera.textContent='📷';camera.title='Change profile picture';camera.setAttribute('aria-label','Change profile picture');camera.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();uploadAvatar();});avatarFrame.appendChild(camera);
+           if(state.user?.avatar){const remove=document.createElement('button');remove.type='button';remove.className='mc-profile-avatar-remove';remove.textContent='×';remove.title='Remove profile picture';remove.setAttribute('aria-label','Remove profile picture');remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();deleteAvatar();});avatarFrame.appendChild(remove);}
+         }
+         renderSelfEditTab('account');
+       }else{
+         selfEditButton.textContent='✏️';selfEditButton.title='Edit profile';selfEditButton.setAttribute('aria-label','Edit profile');
+         avatarFrame?.querySelectorAll('.mc-profile-avatar-camera,.mc-profile-avatar-remove').forEach(button=>button.remove());
+         selfProfileTabs.innerHTML=publicTabsMarkup;renderTab(user.profilePrivacyControls?.accountTab===false?'more':'info');
+       }
+     };
+     selfEditButton?.addEventListener('click',toggleSelfEditMode);
+     selfProfileTabs?.addEventListener('click',event=>{const button=event.target.closest('[data-edit-tab]');if(button){event.preventDefault();renderSelfEditTab(button.dataset.editTab);}});
+     selfProfileContent?.addEventListener('click',event=>{const button=event.target.closest('[data-edit-action]');if(!button)return;event.preventDefault();if(button.dataset.editAction==='public'){toggleSelfEditMode();return;}editAction(button.dataset.editAction);});
     mcGetById('staffProfileEditBtn')?.addEventListener('click',()=>openProfileEditMenu(user));
 
     mcGetById('editProfileFromModal')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView();});
