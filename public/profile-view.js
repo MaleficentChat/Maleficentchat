@@ -281,6 +281,7 @@ function renderUserProfileModalImpl(user,data={}){
       }).catch(e=>{if(box.isConnected)box.innerHTML='<div class="about-card"><h3>🎁 Gifts</h3><p class="muted">'+esc(e.message||'Could not load gifts.')+'</p></div>';});
     }
     else if(tab==='more') box.innerHTML=`<div class="about-card profile-more-redesign">
+      ${isSelf?'<button class="settings-row" type="button" id="profileViewAccountBtn"><span>👁️</span><b>View account</b><strong>›</strong></button>':''}
       ${user.isAuroraBot&&canFeature('manage_owner_space')?'<details class="profile-more-dropdown" id="profileMoreAuroraDaily"><summary><span class="profile-more-icon">🤖</span><span class="profile-more-label"><b>Aurora Daily Messages</b><small>Authorized staff · Daily usage</small></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileAuroraDailyBox"><p class="muted">Open to load usage.</p></div></details>':''}
       ${canFeature('view_user_wallet')&&canAccessStaffTarget(user)?`<details class="profile-more-dropdown" id="profileMoreWallet"><summary><span class="profile-more-icon">🪙</span><span class="profile-more-label"><b>Gold Wallet</b></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileWalletBox"><p class="muted">Open to load wallet balances.</p></div></details>`:''}
       ${canFeature('inspect_similar_ips')&&!isSelf&&canAccessStaffTarget(user)?`<details class="profile-more-dropdown" id="profileMoreInsights"><summary><span class="profile-more-icon">🔎</span><span class="profile-more-label"><b>View Insights</b></span><span class="profile-more-chevron">⌄</span></summary><div class="profile-more-content" id="profileIpInsightsBox"><p class="muted">Open to load account insights.</p></div></details>`:''}
@@ -369,6 +370,7 @@ function renderUserProfileModalImpl(user,data={}){
     };
   }
   function wireProfileTabActions(){
+    mcGetById('profileViewAccountBtn')?.addEventListener('click',()=>window.viewAccountDetails?.(isSelf?null:user));
     mcGetById('profileDeleteAccountBtn')?.addEventListener('click',async()=>{
       const expected=String(user.username||'');
       const entered=prompt('Permanently delete @'+expected+'? This cannot be undone. Type the exact username to confirm:');
