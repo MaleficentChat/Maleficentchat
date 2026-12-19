@@ -36612,8 +36612,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #profile .settings-tabs .settings-tab{flex:0 0 auto!important;min-width:100px!important}
 
 
-/* Header panels: keep Messages, Friends, Notifications and Report Management
-   aligned to the same right edge and the same footprint as Your Space. */
+/* Header panels: aligned right, with their left edge pulled in by 70px. */
 #topMessagesDropdown,
 #topFriendsDropdown,
 #notificationDropdown,
@@ -36622,8 +36621,8 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   top:66px!important;
   right:8px!important;
   left:auto!important;
-  width:min(320px,calc(100vw - 16px))!important;
-  max-width:360px!important;
+  width:min(250px,calc(100vw - 86px))!important;
+  max-width:290px!important;
   min-width:0!important;
   max-height:70vh!important;
   margin:0!important;
@@ -36638,7 +36637,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
     top:66px!important;
     right:8px!important;
     left:auto!important;
-    width:min(360px,calc(100vw - 16px))!important;
-    max-width:360px!important;
+    width:min(290px,calc(100vw - 86px))!important;
+    max-width:290px!important;
   }
 }
