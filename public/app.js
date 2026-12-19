@@ -916,15 +916,34 @@ function applyFeatureVisibility(){
   }
 }
 
-// Re-apply rank visibility to newly mounted controls, without rescanning chat messages.
+// Batch rank-visibility work: a single UI render can insert many nested nodes.
+// Scanning each insertion independently repeatedly walks the same subtrees.
 if(!window.__mcFeatureVisibilityObserver&&document.body){
-  const observer=new MutationObserver(records=>{
-    if(!state.user)return;
-    records.forEach(record=>record.addedNodes.forEach(node=>{
-      if(node.nodeType!==1)return;
-      if(node.closest&&node.closest("#messages .msg,#messages .message-actions-menu"))return;
+  let featureVisibilityFrame=0;
+  const pendingFeatureRoots=new Set();
+  const flushFeatureVisibility=()=>{
+    featureVisibilityFrame=0;
+    if(!state.user){pendingFeatureRoots.clear();return;}
+    const roots=[...pendingFeatureRoots];
+    pendingFeatureRoots.clear();
+    // Keep only top-level inserted roots; their descendants are scanned once.
+    const topLevel=roots.filter(node=>node.isConnected&&!roots.some(other=>other!==node&&other.contains(node)));
+    topLevel.forEach(node=>{
+      if(node.closest?.("#messages .msg,#messages .message-actions-menu"))return;
       applyFeatureVisibility(node);
-    }));
+    });
+  };
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        if(node.closest?.("#messages .msg,#messages .message-actions-menu"))continue;
+        pendingFeatureRoots.add(node);
+      }
+    }
+    if(pendingFeatureRoots.size&&!featureVisibilityFrame){
+      featureVisibilityFrame=requestAnimationFrame(flushFeatureVisibility);
+    }
   });
   observer.observe(document.body,{childList:true,subtree:true});
   window.__mcFeatureVisibilityObserver=observer;
