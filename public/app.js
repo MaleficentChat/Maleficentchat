@@ -1560,7 +1560,11 @@ async function start() {
     // Otherwise this render can reuse stale online flags even though the server
     // has already emitted the live presence event.
     const peopleCache=window.__mcPeoplePanelCache;
-    if(peopleCache?.users)peopleCache.users.at=0;
+    if(peopleCache?.users){
+      peopleCache.users.data=null;
+      peopleCache.users.at=0;
+      peopleCache.users.promise=null;
+    }
     // Refresh the visible public profile's status and room without closing the profile.
     const profileModal=document.querySelector("#modal .profile-modal");
     const profileUserId=profileModal?.getAttribute("data-sf-user-id");
@@ -3952,6 +3956,27 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       }).catch(error=>console.warn("People panel refresh failed:",error?.message||error)).finally(()=>{entry.promise=null;});
       return entry.promise;
     };
+    // Keep presence accurate while this panel is open even if a socket
+    // presence event is missed during a mobile reconnect.
+    if(!window.__mcPeoplePresencePoll){
+      window.__mcPeoplePresencePoll=setInterval(async()=>{
+        if(!isOnlinePanelActive()){
+          clearInterval(window.__mcPeoplePresencePoll);
+          window.__mcPeoplePresencePoll=null;
+          return;
+        }
+        try{
+          const fresh=await api("/api/users");
+          const currentCache=window.__mcPeoplePanelCache;
+          if(currentCache?.users&&Array.isArray(fresh?.users)){
+            currentCache.users.data=fresh;
+            currentCache.users.at=Date.now();
+            currentCache.users.promise=null;
+            if(isOnlinePanelActive())renderOnline(onlinePanelTab);
+          }
+        }catch(error){console.warn("People presence refresh failed:",error?.message||error);}
+      },4000);
+    }
     const usersEntry=cache.users;
     const friendsEntry=cache.friends;
     const staffEntry=cache.roomStaff[roomId]||(cache.roomStaff[roomId]={data:null,at:0,promise:null});
