@@ -4199,28 +4199,30 @@ document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(btn=>{
 
 /* ---------------- MESSAGES ---------------- */
 
-let mcMentionPatternCache={mentionUsers:null,onlineUsers:null,user:null,dmPeer:null,ownName:"",ownDisplay:"",peerName:"",peerDisplay:"",pattern:null};
-function getMentionPattern(){
+let mcMentionPatternCache={mentionUsers:null,onlineUsers:null,user:null,dmPeer:null,ownName:"",ownDisplay:"",peerName:"",peerDisplay:"",candidates:[]};
+function getMentionCandidates(){
   const ownName=String(state.user?.username||""),ownDisplay=String(state.user?.displayName||"");
   const peerName=String(state.dmPeerUser?.username||""),peerDisplay=String(state.dmPeerUser?.displayName||"");
   const cache=mcMentionPatternCache;
-  if(cache.mentionUsers===(state.mentionUsers||null)&&cache.onlineUsers===(onlinePanelCache||null)&&cache.user===state.user&&cache.dmPeer===state.dmPeerUser&&cache.ownName===ownName&&cache.ownDisplay===ownDisplay&&cache.peerName===peerName&&cache.peerDisplay===peerDisplay)return cache.pattern;
+  if(cache.mentionUsers===(state.mentionUsers||null)&&cache.onlineUsers===(onlinePanelCache||null)&&cache.user===state.user&&cache.dmPeer===state.dmPeerUser&&cache.ownName===ownName&&cache.ownDisplay===ownDisplay&&cache.peerName===peerName&&cache.peerDisplay===peerDisplay)return cache.candidates;
   const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Aurora",displayName:"Aurora"},{username:"Stefan",displayName:"Stefan"}];
   const names=new Map();
   users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
   const slash=String.fromCharCode(92);
   const escapePattern=value=>Array.from(value).map(ch=>".*+?^$(){}|[]".includes(ch)||ch===slash?slash+ch:ch).join("");
-  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>escapePattern(esc(name)));
-  const pattern=candidates.length?new RegExp("(^|[^A-Za-z0-9_])("+candidates.join("|")+")(?=$|[^A-Za-z0-9_])","gi"):null;
-  mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,pattern};
-  return pattern;
+  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>({lower:name.toLocaleLowerCase(),escaped:escapePattern(esc(name))}));
+  mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,candidates};
+  return candidates;
 }
 function formatMentions(text,skipLoad=false){
   if(!skipLoad)ensureMentionUsersLoaded();
-  const raw=esc(text||'');
-  const pattern=getMentionPattern();
-  if(!pattern)return raw;
-  pattern.lastIndex=0;
+  const source=String(text||"");
+  const raw=esc(source);
+  const lower=source.toLocaleLowerCase();
+  // Most messages mention nobody: avoid running a huge all-user regex over every chat line.
+  const candidates=getMentionCandidates().filter(candidate=>lower.includes(candidate.lower));
+  if(!candidates.length)return raw;
+  const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.map(candidate=>candidate.escaped).join("|")+")(?=$|[^A-Za-z0-9_])","gi");
   return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
 }
 
