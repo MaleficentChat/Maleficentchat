@@ -2991,6 +2991,9 @@ function canFeature(key){
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(currentRank);
 }
+// Backwards-compatible public name used by legacy inline UI handlers.
+// Keep it delegated to the same central rank-grant policy.
+window.hasFeatureGrant = function(featureKey){ return canFeature(featureKey); };
 /* ---------------- AUTH ---------------- */
 
 function setAuthMode(login) {
