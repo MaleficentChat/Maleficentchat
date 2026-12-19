@@ -1628,7 +1628,7 @@ app.use("/uploads",(req,res,next)=>{
 // normally; if an older upload still exists only on disk, migrate it on first read.
 app.get("/uploads/*",async(req,res,next)=>{
   const mediaKey=String(req.params[0]||"").replace(/\\/g,"/");
-  if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part===".."))return res.sendStatus(404);
+  if(!mediaKey||mediaKey.split("/").some(part=>!part||part==="."||part==="..")){console.warn("[MEDIA_DIAG] invalid_key");return res.sendStatus(404);}
   try{
     let privateMedia=false;
     const mediaUrl="/uploads/"+mediaKey;
@@ -1637,9 +1637,9 @@ app.get("/uploads/*",async(req,res,next)=>{
     if(profilePhotoOwner){
       const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
       const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
-      if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner)return res.sendStatus(404);}
+      if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner){console.info("[MEDIA_DIAG] blocked_profile_hide_mode");return res.sendStatus(404);}}
       if(privacy.photos===false||controls.photosTab===false){
-        if(!viewer||!isOwner)return res.sendStatus(404);
+        if(!viewer||!isOwner){console.info("[MEDIA_DIAG] blocked_profile_photo_privacy");return res.sendStatus(404);}
         privateMedia=true;
       }
     }
@@ -1651,7 +1651,7 @@ app.get("/uploads/*",async(req,res,next)=>{
       pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[mediaUrl]),
       pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey])
     ]);
-    if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)return res.sendStatus(404);
+    if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount){console.info("[MEDIA_DIAG] deleted_message_attachment");return res.sendStatus(404);}
     let isPrivateMessageMedia=false;
     if(privateMessageMedia.rowCount){
       isPrivateMessageMedia=true;
@@ -1665,7 +1665,7 @@ app.get("/uploads/*",async(req,res,next)=>{
         if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
       }
       const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
-      if(!isParticipant)return res.sendStatus(404);
+      if(!isParticipant){console.info("[MEDIA_DIAG] blocked_private_message_participant");return res.sendStatus(404);}
     }
     let found=storedMedia;
     if(!found.rowCount){
@@ -1677,9 +1677,9 @@ app.get("/uploads/*",async(req,res,next)=>{
         const types={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".mp4":"video/mp4",".webm":"video/webm",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",".opus":"audio/opus",".flac":"audio/flac"};
         await storeMediaBuffer(mediaKey,bytes,types[ext]||"application/octet-stream",path.basename(mediaKey));
         found=await pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey]);
-      }catch(error){if(error.code==="ENOENT")return next();throw error;}
+      }catch(error){if(error.code==="ENOENT"){console.info("[MEDIA_DIAG] missing_from_database_and_local_disk");return next();}throw error;}
     }
-    if(!found.rowCount)return next();
+    if(!found.rowCount){console.info("[MEDIA_DIAG] missing_after_database_and_disk_lookup");return next();}
     const row=found.rows[0],bytes=row.content;
     const mime=String(row.mime_type||"application/octet-stream");
     const safeInlineMime=/^(image\/(png|jpeg|gif|webp|avif|bmp|tiff|heic|heif)|audio\/(mpeg|mp4|aac|ogg|wav|flac|webm|opus)|video\/(mp4|webm|quicktime|ogg))$/i.test(mime);
