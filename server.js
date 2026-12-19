@@ -3336,16 +3336,6 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       "SELECT data,updated_at::text AS updated_at_text FROM room_messages WHERE room_id=$1 AND (updated_at,id)>($2::timestamptz,$3::text) ORDER BY updated_at ASC,id ASC LIMIT 501",
       [roomId,since,sinceId]
     );
-    // client's last acknowledged cursor. Deleted/expired rows are included as
-    // tombstones so a persistent browser cache can remove stale copies.
-    const changes=await pool.query(
-      `SELECT data,updated_at::text AS updated_at_text
-       FROM room_messages
-       WHERE room_id=$1 AND (updated_at,id)>($2::timestamptz,$3::text)
-       ORDER BY updated_at ASC,id ASC
-       LIMIT 501`,
-      [roomId,since,sinceId]
-    );
     const hasMore=changes.rows.length>500;
     const rows=hasMore?changes.rows.slice(0,500):changes.rows;
     const messages=rows.map(row=>{
