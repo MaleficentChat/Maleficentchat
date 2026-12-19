@@ -457,7 +457,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
   try{
     const d=await api('/api/owner/feature-grants');
     const labels={
-      send_messages:'Send messages',private_messages:'Private messages',create_rooms:'Create rooms',edit_rooms:'Edit rooms',delete_rooms:'Delete rooms',join_rooms:'Join rooms',delete_own_room:'Delete own room',news_posting:'Publish news',
+      send_messages:'Send messages',private_messages:'Private messages',create_rooms:'Create rooms',edit_rooms:'Edit rooms',delete_rooms:'Delete rooms',join_rooms:'Join rooms',age_restriction_bypass:'Bypass age restrictions',delete_own_room:'Delete own room',news_posting:'Publish news',
       change_avatar:'Change own avatar',change_bio:'Edit own bio',profile_music:'Manage profile music',account_modifications:'Edit other accounts',profile_note:'Staff profile notes',emojis_stickers:'Use emojis and stickers',
       chat_file_upload:'Upload chat files',gif_sending:'Send GIFs',clear_history_button:'Clear personal history',view_online_users:'View online users',view_invisible_users:'View invisible users in People',
       manage_filter_words:'Manage filtered words',premium_granting:'Grant Premium',manage_reports:'Manage reports',moderate_users:'Moderate users',
@@ -470,7 +470,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       manage_staff_accounts:'Manage staff account details',staff_rank_assignment:'Assign staff ranks',party_mode:'Use Party Mode',wallet_reward:'Grant wallet rewards',manage_gold:'Manage user gold',manage_diamonds:'Manage user Diamonds',profile_like:'Like profiles',manage_news:'Manage news'
     };
     const descriptions={
-      send_messages:'Send text in public rooms.',private_messages:'Start and reply to private conversations.',create_rooms:'Create new chat rooms.',edit_rooms:'Change room details.',delete_rooms:'Delete rooms.',join_rooms:'Enter rooms.',delete_own_room:'Delete rooms created by this account.',news_posting:'Publish site news.',
+      send_messages:'Send text in public rooms.',private_messages:'Start and reply to private conversations.',create_rooms:'Create new chat rooms.',edit_rooms:'Change room details.',delete_rooms:'Delete rooms.',join_rooms:'Enter rooms.',age_restriction_bypass:'Access every age-restricted room regardless of account age. This does not bypass room moderation or private-room rules.',delete_own_room:'Delete rooms created by this account.',news_posting:'Publish site news.',
       change_avatar:'Change this account’s avatar.',change_bio:'Edit this account’s bio.',account_modifications:'Edit another user’s account details.',profile_note:'View or add staff notes.',emojis_stickers:'Send emojis and stickers.',
       chat_file_upload:'Attach files in chat.',gif_sending:'Send GIFs.',clear_history_button:'Clear personal chat history.',view_online_users:'View the online user list.',view_invisible_users:'See accounts using Invisible Mode in the People list.',party_mode:'Enable full-screen glow, sparkles and party sound in this browser.',wallet_reward:'Grant Gold or Diamond rewards to eligible accounts.',
       manage_filter_words:'Edit blocked-word settings.',premium_granting:'Grant Premium status.',manage_reports:'Review and resolve reports.',moderate_users:'Warn, mute, kick or ban users.',
@@ -534,7 +534,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     };
     const categoryFor={
       send_messages:'Chat & media',emojis_stickers:'Chat & media',chat_file_upload:'Chat & media',gif_sending:'Chat & media',private_messages:'Chat & media',edit_message:'Chat & media',pin_message:'Chat & media',save_message:'Chat & media',react_message:'Chat & media',use_youtube:'Chat & media',
-      create_rooms:'Rooms',edit_rooms:'Rooms',delete_rooms:'Rooms',join_rooms:'Rooms',delete_own_room:'Rooms',clear_room:'Rooms',room_announcement:'Rooms',view_pinned:'Rooms',profile_like:'Social & community',share_gold:'Gold & rewards',share_diamonds:'Gold & rewards',
+      create_rooms:'Rooms',edit_rooms:'Rooms',delete_rooms:'Rooms',join_rooms:'Rooms',age_restriction_bypass:'Rooms',delete_own_room:'Rooms',clear_room:'Rooms',room_announcement:'Rooms',view_pinned:'Rooms',profile_like:'Social & community',share_gold:'Gold & rewards',share_diamonds:'Gold & rewards',
       news_posting:'News & content',manage_news:'News & content',delete_news:'News & content',
       change_avatar:'Accounts & profiles',change_bio:'Accounts & profiles',profile_music:'Accounts & profiles',account_modifications:'Accounts & profiles',change_password:'Accounts & profiles',edit_email:'Accounts & profiles',profile_note:'Accounts & profiles',view_emails:'Accounts & profiles',
       view_online_users:'Staff & moderation',view_invisible_users:'Staff & moderation',party_mode:'Chat & media',wallet_reward:'Gold & rewards',manage_filter_words:'Staff & moderation',manage_filters:'Staff & moderation',premium_granting:'Staff & moderation',manage_reports:'Staff & moderation',moderate_users:'Staff & moderation',moderate_users:'Staff & moderation',bypass_filter_words:'Staff & moderation',bypass_mute:'Staff & moderation',delete_message:'Staff & moderation',view_ips:'Staff & moderation',manage_staff_accounts:'Staff & moderation',staff_rank_assignment:'Staff & moderation',invisible_mode:'Staff & moderation',
