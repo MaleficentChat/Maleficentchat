@@ -2774,7 +2774,7 @@ async function ensureSystemRooms(){
       // Backfill room codes once during system-room initialization, not on every
       // room-directory read. The previous per-request UPDATE added needless
       // database work to a frequently refreshed endpoint.
-      await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,$0$) WHERE is_public=false AND room_code IS NULL");
+      await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,'0') WHERE is_public=false AND room_code IS NULL");
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
   }
   await systemRoomsInitialization;
