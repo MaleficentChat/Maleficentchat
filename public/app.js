@@ -4253,7 +4253,7 @@ function messageHTML(message) {
       <div class="bot-welcome-bubble" style="border-color:#ffbd59;box-shadow:0 0 16px #ff8c4244">
         <div class="bot-welcome-byline">🤖 Bot</div>
         <div class="bot-welcome-glow" style="color:#ffc66d;text-shadow:0 0 12px #ff8c42">🍞 FOR YOU</div>
-        <div class="bot-welcome-username">@${esc(message.breadTargetUsername||"")}</div>
+        <div class="bot-welcome-username">@${esc(message.breadTargetDisplayName||message.breadTargetUsername||"")}</div>
       </div>
     </div>`;
   }
@@ -4262,7 +4262,7 @@ function messageHTML(message) {
       <div class="bot-welcome-bubble" style="border-color:#8b5cf6;box-shadow:0 0 18px #8b5cf644">
         <div class="bot-welcome-byline">🤖 Bot</div>
         <div class="bot-welcome-glow" style="color:#c4b5fd;text-shadow:0 0 12px #8b5cf6">🧠 BRAIN POWER</div>
-        <div class="bot-welcome-username">@${esc(message.brainTargetUsername||"")}</div>
+        <div class="bot-welcome-username">@${esc(message.brainTargetDisplayName||message.brainTargetUsername||"")}</div>
       </div>
     </div>`;
   }
@@ -4271,7 +4271,7 @@ function messageHTML(message) {
       <div class="bot-welcome-bubble" style="border-color:#ff4fd8;box-shadow:0 0 16px #ff174444">
         <div class="bot-welcome-byline">🤖 Bot</div>
         <div class="bot-welcome-glow" style="color:#ff8adf;text-shadow:0 0 12px #ff1744">🌹 FOR YOU</div>
-        <div class="bot-welcome-username">@${esc(message.roseTargetUsername||"")}</div>
+        <div class="bot-welcome-username">@${esc(message.roseTargetDisplayName||message.roseTargetUsername||"")}</div>
       </div>
     </div>`;
   }
@@ -4319,7 +4319,7 @@ function messageHTML(message) {
         <div class="bot-welcome-glow" style="color:${color};text-shadow:0 0 12px ${color}">${esc(message.auraName||"MYSTERIOUS ENERGY")}</div>
         <div class="bot-ship-track" role="img" aria-label="Aura score ${score}%"><div class="bot-ship-fill" style="width:${score}%;background:${color}"></div></div>
         <div class="bot-ship-percent" style="color:${color}">${score}% AURA</div>
-        <div class="bot-welcome-username">@${esc(message.auraTargetUsername||"")} · ${esc(message.auraVibe||"")}</div>
+        <div class="bot-welcome-username">@${esc(message.auraTargetDisplayName||message.auraTargetUsername||"")} · ${esc(message.auraVibe||"")}</div>
       </div>
     </div>`;
   }
