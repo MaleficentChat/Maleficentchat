@@ -433,9 +433,10 @@ function renderUserProfileModalImpl(user,data={}){
        if(selfEditMode){
          selfEditButton.hidden=true;
          const bannerCamera=mcGetById('profileBannerCamera'),bannerRemove=mcGetById('profileBannerRemove'),backButton=mcGetById('profileBackBtn');
-         if(bannerCamera)bannerCamera.hidden=false;
-         if(bannerRemove)bannerRemove.hidden=!user.banner;
-         if(backButton)backButton.hidden=false;
+         const setToolbarControl=(button,visible)=>{if(!button)return;button.hidden=!visible;button.style.setProperty('display',visible?'inline-flex':'none','important');};
+         setToolbarControl(bannerCamera,true);
+         setToolbarControl(bannerRemove,!!user.banner);
+         setToolbarControl(backButton,true);
          if(bannerCamera)bannerCamera.onclick=event=>{event.preventDefault();event.stopPropagation();uploadBanner();};
          if(bannerRemove)bannerRemove.onclick=event=>{event.preventDefault();event.stopPropagation();deleteBanner();};
          if(backButton)backButton.onclick=event=>{event.preventDefault();event.stopPropagation();toggleSelfEditMode();};
@@ -447,7 +448,7 @@ function renderUserProfileModalImpl(user,data={}){
        }else{
          selfEditButton.hidden=false;
          avatarFrame?.querySelectorAll('.mc-profile-avatar-camera,.mc-profile-avatar-remove').forEach(button=>button.remove());
-         ['profileBannerCamera','profileBannerRemove','profileBackBtn'].forEach(id=>{const button=mcGetById(id);if(button)button.hidden=true;});
+         ['profileBannerCamera','profileBannerRemove','profileBackBtn'].forEach(id=>{const button=mcGetById(id);if(button){button.hidden=true;button.style.setProperty('display','none','important');}});
          selfProfileTabs.innerHTML=publicTabsMarkup;renderTab(user.profilePrivacyControls?.accountTab===false?'more':'info');
        }
      };
