@@ -2313,7 +2313,7 @@ app.patch(
       u.displayNameHistory.push({from:oldDisplayName,to:u.displayName||"",value:u.displayName||"",time:Date.now()});
       systemNotice(`${oldDisplayName||oldUsername||"A member"} has changed display name to ${u.displayName||u.username}.`);
     }
-    if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed username to @${u.username}.`);
+    if(oldUsername!==u.username){systemNotice(`@${oldUsername} has changed username to @${u.username}.`);log(u,'USERNAME_CHANGE',u.username,{previousUsername:oldUsername,newUsername:u.username});}
 
     u.lastSeen=Date.now();
 
@@ -6087,8 +6087,14 @@ app.get('/api/staff/user/:id/ip-insights',auth,async(req,res)=>{
         return {id:String(row.id),username:row.username,registeredAt:row.created_at,firstSeen:row.first_seen,lastSeen:row.last_seen,sharedIpEvents:row.shared_ip_events,usernameHistory:(historic?.usernameHistory||[]).map(item=>({from:item.from||item.username||'',to:item.to||'',time:item.time||item.changedAt||null,changedBy:item.changedBy||''})),displayNameHistory:(historic?.displayNameHistory||[]).map(item=>({from:item.from||'',to:item.to||item.value||'',time:item.time||item.changedAt||null}))};
       });
     }
+    const storedUsernameHistory=(target.usernameHistory||[]).map(item=>({from:item.from||item.username||'',to:item.to||'',time:item.time||item.changedAt||null,changedBy:item.changedBy||''}));
+    // Include durable audit entries as a second source so staff-made and self-made
+    // username changes remain visible even if an older profile snapshot lacks its array.
+    const usernameAudit=await pool.query("SELECT details,created_at FROM admin_logs WHERE target_user_id=$1 AND action_type='USERNAME_CHANGE' ORDER BY created_at ASC",[Number(target.id)]);
+    const auditUsernameHistory=usernameAudit.rows.map(row=>{const details=row.details&&typeof row.details==='object'?row.details:{};return {from:String(details.previousUsername||details.from||''),to:String(details.newUsername||details.to||''),time:row.created_at?new Date(row.created_at).getTime():null,changedBy:String(details.actorUsername||'')};}).filter(item=>item.from&&item.to&&item.from.toLowerCase()!==item.to.toLowerCase());
+    const usernameHistory=[...storedUsernameHistory,...auditUsernameHistory].filter((item,index,all)=>all.findIndex(other=>String(other.from).toLowerCase()===String(item.from).toLowerCase()&&String(other.to).toLowerCase()===String(item.to).toLowerCase()&&Number(other.time||0)===Number(item.time||0))===index).sort((a,b)=>Number(a.time||0)-Number(b.time||0));
     res.json({
-      user:{id:String(target.id),username:target.username,registeredAt:target.createdAt||null,usernameHistory:(target.usernameHistory||[]).map(item=>({from:item.from||item.username||'',to:item.to||'',time:item.time||item.changedAt||null,changedBy:item.changedBy||''})),displayNameHistory:(target.displayNameHistory||[]).map(item=>({from:item.from||'',to:item.to||item.value||'',time:item.time||item.changedAt||null}))},
+      user:{id:String(target.id),username:target.username,registeredAt:target.createdAt||null,usernameHistory,displayNameHistory:(target.displayNameHistory||[]).map(item=>({from:item.from||'',to:item.to||item.value||'',time:item.time||item.changedAt||null}))},
       matches
     });
   }catch(err){
@@ -8656,7 +8662,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     systemNotice(`${oldDisplay||oldUsername||'A member'} has changed display name to ${u.displayName||u.username}.`);
   }
   save();
-  if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed username to @${u.username}.`);
+  if(oldUsername!==u.username){systemNotice(`@${oldUsername} has changed username to @${u.username}.`);log(u,'USERNAME_CHANGE',u.username,{previousUsername:oldUsername,newUsername:u.username});}
   if(!u.hideMode&&!u.deadMode)io.emit('profile:update',safeUser(u)); res.json({user:safeUser(u)});
 });
 
