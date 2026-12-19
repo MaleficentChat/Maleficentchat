@@ -36542,3 +36542,15 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #onlinePanel .online-user.mc-profile-border-silver {border-color:#d5e1ed!important;box-shadow:0 0 14px #bdcce466!important}
 #onlinePanel .online-user.mc-profile-border-rainbow {border-color:#ff7bb5!important;box-shadow:0 0 14px #c78aff66!important;animation:mcBorderRainbow 5s linear infinite}
 #onlinePanel .online-user.mc-profile-border-flame {border-color:#ffb35c!important;box-shadow:0 0 14px #ff603c99!important}
+
+
+/* Quiz bot: keep a visible 5px separation between its display name and BOT rank badge,
+   including when the badge is nested inside the author-name element. */
+#viewRooms.chatting #messages .msg-author-group .mc-quiz-bot-message-badge{
+  display:inline-block!important;
+  vertical-align:middle!important;
+  margin-left:5px!important;
+}
+#viewRooms.chatting #messages .msg-author-group > .mc-quiz-bot-message-badge{
+  margin-left:0!important;
+}
