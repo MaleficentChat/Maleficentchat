@@ -2794,8 +2794,6 @@ function roomAgeAllowed(user,room){
   // One central rank grant unlocks every age-restricted room, regardless of age.
   // It does not bypass room bans, kicks, private-room access, or other moderation.
   if(featureGrantAllowed(user,"age_restriction_bypass"))return true;
-  // Preserve the existing unrestricted Developer safeguard.
-  if(rankSystem.normalize(user?.rank)==="DEVELOPER")return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
