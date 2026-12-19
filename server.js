@@ -2771,10 +2771,14 @@ async function ensureSystemRooms(){
       );
       await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A community quiz room with a new question every minute.','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
       await pool.query("UPDATE rooms SET is_default=false WHERE name IN ('Main Room','Teen Chat','Adult Chat')");
-      // Backfill room codes once during system-room initialization, not on every
-      // room-directory read. The previous per-request UPDATE added needless
-      // database work to a frequently refreshed endpoint.
-      await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,'0') WHERE is_public=false AND room_code IS NULL");
+      // Hidden-room code backfill is maintenance, not a prerequisite for
+      // joining public/system rooms. Never let an optional backfill failure
+      // take the entire room directory offline.
+      try{
+        await pool.query("UPDATE rooms SET room_code=LPAD(FLOOR(RANDOM()*10000000000)::BIGINT::TEXT,10,'0') WHERE is_public=false AND room_code IS NULL");
+      }catch(error){
+        console.warn("[ROOMS] Hidden-room code backfill deferred:",error?.message||error);
+      }
     })().catch(error=>{systemRoomsInitialization=null;throw error;});
   }
   await systemRoomsInitialization;
