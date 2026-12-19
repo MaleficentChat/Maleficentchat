@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v46-live-assets-20261217";
+const CACHE="maleficent-chat-v47-apostrophe-fix-20261219";
 const ASSETS=[
   "/",
-  "/app.js?v=chrome-consistency-20261217-1",
+  "/app.js?v=apostrophe-fix-20261219-1",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
