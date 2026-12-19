@@ -8856,12 +8856,10 @@ document.addEventListener("click", async event => {
     const canEdit=canEditRoomFromMenu(room);
     const canDelete=canFeature("delete_room");
     if(canPin)actions.push(["pin",room?.pinned?"📌 Unpin room":"📌 Pin room"]);
-    if(canDelete)actions.push(["delete","🗑 Delete room"]);
     if(canEdit)actions.push(["edit","✏️ Edit room"]);
-    if(canFeature("clear_room"))actions.push(["clear","🧹 Clear messages"]);
-     if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
-    actions.push(["pinned","📌 Pinned messages"],["youtube","▶️ YouTube"],["invite","🔐 Room code"]);
-    if(["ghost","dead","invisible"].some(mode=>canUsePresenceMode(mode)))actions.push(["presence-settings","⚙️ Presence mode settings"]);
+    if(canDelete)actions.push(["delete","🗑 Delete room"]);
+    if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
+    actions.push(["pinned","📌 Pinned messages"],["invite","🔐 Room code"]);
 
     const roomMenuActionsHTML=actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("");
     // Use the same right-side navigation drawer as People/navigation panels.
