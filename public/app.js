@@ -1999,7 +1999,11 @@ function updateNav() {
 function renderSidebarRoomList(){
   const root=mcGetById("roomsNavList");
   if(!root)return;
-  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]));
+  const isPrivileged=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
+  const rooms=sortRoomsForNavigation((Array.isArray(state.rooms)?state.rooms:[]).filter(room=>{
+    if(state.showHiddenRoomsOnly)return room.public===false&&(isPrivileged||String(room.ownerId||"")===String(state.user?.id||""));
+    return room.public!==false;
+  }));
   const roomItems=rooms.map(room=>{
     const active=String(state.currentRoom)===String(room.id);
     const locked=room.locked??!!room.passwordHash;
@@ -2011,7 +2015,9 @@ function renderSidebarRoomList(){
       <span class="rooms-nav-item-count">${Number(room.onlineCount||0)}</span>
     </button>`;
   }).join("");
-  root.innerHTML=roomItems||'<div class="rooms-nav-empty">No rooms available</div>';
+  root.innerHTML=roomItems||(state.showHiddenRoomsOnly
+    ?'<div class="rooms-nav-empty">No hidden rooms available to your account</div>'
+    :'<div class="rooms-nav-empty">No rooms available</div>');
   // Give every room its own compact gear and icon-only action strip.
   root.querySelectorAll(".rooms-nav-item").forEach(item=>{
     const roomId=String(item.dataset.sidebarRoomId||"");
@@ -2110,6 +2116,12 @@ function closeRoomsSidePanel(){
   const stateRef=mcRoomsPanelState;
   if(!stateRef)return;
   mcRoomsPanelState=null;
+  if(stateRef.roomAccess&&stateRef.roomAccessPlaceholder?.parentNode){
+    stateRef.roomAccessPlaceholder.parentNode.insertBefore(stateRef.roomAccess,stateRef.roomAccessPlaceholder);
+    stateRef.roomAccessPlaceholder.remove();
+    stateRef.roomAccess.classList.add("hidden");
+    stateRef.roomAccess.classList.remove("mc-rooms-side-panel-code");
+  }
   if(stateRef.placeholder?.parentNode)stateRef.placeholder.parentNode.insertBefore(stateRef.list,stateRef.placeholder);
   stateRef.placeholder?.remove();
   stateRef.list.classList.remove("mc-rooms-panel-list");
@@ -2123,8 +2135,12 @@ async function openRoomsSidePanel(toggle){
   if(mcRoomsPanelState){closeRoomsSidePanel();return;}
   const list=mcGetById("roomsNavList"),sidebar=mcGetById("sidebar");
   if(!list||!sidebar)return;
+  state.showHiddenRoomsOnly=false;
   const placeholder=document.createComment("rooms-list-origin");
   list.parentNode.insertBefore(placeholder,list);
+  const roomAccess=mcGetById("mcRoomAccess");
+  const roomAccessPlaceholder=roomAccess?document.createComment("room-code-origin"):null;
+  if(roomAccess&&roomAccess.parentNode)roomAccess.parentNode.insertBefore(roomAccessPlaceholder,roomAccess);
   const panel=document.createElement("section");
   panel.className="mc-rooms-side-panel";
   panel.setAttribute("role","dialog");
@@ -2137,16 +2153,49 @@ async function openRoomsSidePanel(toggle){
   close.type="button";close.className="mc-rooms-side-panel-close";
   close.setAttribute("aria-label","Close rooms panel");close.textContent="×";
   head.append(title,close);
+  const toolbar=document.createElement("div");
+  toolbar.className="mc-rooms-side-panel-toolbar";
+  const addRoom=document.createElement("button");
+  addRoom.type="button";
+  addRoom.className="mc-rooms-side-panel-tab mc-rooms-side-panel-add";
+  addRoom.textContent="＋ Add Room";
+  addRoom.hidden=!(canFeature("create_room")||canFeature("create_rooms"));
+  const hiddenRooms=document.createElement("button");
+  hiddenRooms.type="button";
+  hiddenRooms.className="mc-rooms-side-panel-tab";
+  hiddenRooms.textContent="🔒 Hidden Rooms";
+  hiddenRooms.setAttribute("aria-pressed","false");
+  toolbar.append(addRoom,hiddenRooms);
   const hint=document.createElement("div");
   hint.className="mc-rooms-side-panel-hint";
-  hint.textContent="All available rooms";
-  panel.append(head,hint,list);
+  hint.textContent="Available Rooms";
+  if(roomAccess){
+    roomAccess.classList.add("hidden");
+    roomAccess.classList.add("mc-rooms-side-panel-code");
+  }
+  panel.append(head,toolbar,hint);
+  if(roomAccess)panel.appendChild(roomAccess);
+  panel.appendChild(list);
   panel.style.setProperty("--mc-rooms-panel-left","0px");
   document.body.appendChild(panel);
   document.body.classList.add("mc-rooms-panel-open");
   list.classList.remove("hidden");
   list.classList.add("mc-rooms-panel-list");
-  mcRoomsPanelState={panel,list,placeholder,toggle};
+  mcRoomsPanelState={panel,list,placeholder,toggle,roomAccess,roomAccessPlaceholder,hint,hiddenRooms};
+  addRoom.addEventListener("click",()=>{
+    const create=mcGetById("newRoom");
+    if(create&&!create.classList.contains("hidden"))create.click();
+    else toast("Room creation is unavailable for this account.");
+  });
+  hiddenRooms.addEventListener("click",()=>{
+    state.showHiddenRoomsOnly=!state.showHiddenRoomsOnly;
+    hiddenRooms.setAttribute("aria-pressed",state.showHiddenRoomsOnly?"true":"false");
+    hiddenRooms.classList.toggle("active",state.showHiddenRoomsOnly);
+    hint.textContent=state.showHiddenRoomsOnly?"Hidden Rooms":"Available Rooms";
+    if(roomAccess)roomAccess.classList.toggle("hidden",!state.showHiddenRoomsOnly);
+    if(state.showHiddenRoomsOnly)mcGetById("roomCodeSearch")?.focus({preventScroll:true});
+    renderSidebarRoomList();
+  });
   toggle.setAttribute("aria-expanded","true");
   toggle.classList.add("expanded","active");
   close.addEventListener("click",closeRoomsSidePanel);
@@ -2176,6 +2225,10 @@ async function openRoomsSidePanel(toggle){
     .mc-rooms-side-panel-head strong{font-size:16px;font-weight:800}
     .mc-rooms-side-panel-close{width:36px;height:36px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--surface-bg,rgba(255,255,255,.06));color:inherit;font-size:24px;line-height:1}
     .mc-rooms-side-panel-hint{padding:10px 14px 6px;color:var(--muted,#aaa);font-size:11px}
+     .mc-rooms-side-panel-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 12px 4px}
+    .mc-rooms-side-panel-tab{min-width:0;min-height:42px;padding:9px 8px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface-bg,rgba(255,255,255,.05));color:var(--text,#f4f4f4);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .mc-rooms-side-panel-tab.active,.mc-rooms-side-panel-add{background:var(--accent-soft,rgba(120,150,200,.18));border-color:var(--accent-2,var(--border))}
+    .mc-rooms-side-panel-code{margin:5px 12px 8px!important}
     .mc-rooms-side-panel #roomsNavList.mc-rooms-panel-list{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:7px!important;min-height:0!important;width:100%!important;padding:8px 10px 18px!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-item{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 auto!important;width:100%!important;min-height:48px!important;gap:9px!important;padding:8px 10px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:10px!important;background:var(--surface-bg,rgba(255,255,255,.035))!important;color:var(--text,#eee)!important;text-align:left!important;box-sizing:border-box!important}
     .mc-rooms-side-panel #roomsNavList .rooms-nav-item.active{background:var(--accent-soft,rgba(120,150,200,.14))!important;border-color:var(--accent-2,var(--border))!important}
@@ -3672,10 +3725,10 @@ function handleRoomCodeInput(input){
 }
 
 function toggleHiddenRoomsView(){
-  if(!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank)))return;
   state.showHiddenRoomsOnly=!state.showHiddenRoomsOnly;
   if(mcGetById("roomSearch"))mcGetById("roomSearch").value="";
   renderRooms();
+  renderSidebarRoomList();
 }
 function toggleRoomAccess(){
   const isPrivileged=["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank));
