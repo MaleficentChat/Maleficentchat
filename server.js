@@ -3591,12 +3591,17 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const canonicalCommand=commandKey;
 
     if(canonicalCommand==="anonymous"){
-      const match=args.match(/^@?([a-z0-9_]{2,24})\s+([\s\S]+)$/i);
-      if(!match)return res.status(400).json({error:"Use /anonymous username your message."});
-      const target=db.users.find(x=>String(x.username||"").toLowerCase()===match[1].toLowerCase());
-      if(!target)return res.status(404).json({error:"That username was not found."});
+      const input=String(args||"").trim();
+      const parts=input.split(/\s+/);
+      let target=null,anonymousText="";
+      for(let cut=parts.length-1;cut>=1;cut--){
+        const candidate=parts.slice(0,cut).join(" ").replace(/^@/,"").trim().toLocaleLowerCase();
+        target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===candidate)
+          ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===candidate);
+        if(target){anonymousText=parts.slice(cut).join(" ");break;}
+      }
+      if(!target||!anonymousText)return res.status(400).json({error:"Use /anonymous username or display name your message."});
       if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot send an anonymous message to yourself."});
-      const anonymousText=cleanText(match[2]).slice(0,2000);
       if(!anonymousText)return res.status(400).json({error:"Write a message after the username."});
       const message={id:id(),from:"system-bot",to:target.id,text:anonymousText,time:Date.now(),read:false,delivered:true,anonymous:true,systemBot:true};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[message.id,Number(target.id),message.text,JSON.stringify(message)]);
