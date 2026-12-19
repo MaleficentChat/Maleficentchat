@@ -2782,6 +2782,7 @@ app.get("/api/rooms",auth,async(req,res)=>{
   const {rows}=await pool.query(`SELECT r.*,u.username AS creator FROM rooms r LEFT JOIN users u ON r.created_by=u.id ORDER BY r.is_default DESC,r.created_at ASC,r.id ASC`);
   if(!rows.length) return res.status(503).json({error:'Rooms are not initialized yet. Please retry in a moment.',rooms:[]});
   const viewer=current(req);
+  const canViewAllHiddenRooms=["OWNER","DEVELOPER"].includes(rankSystem.normalize(viewer?.rank));
    const allRooms=rows.filter(r=>!r.split_parent_id).map(r=>{const room={id:String(r.id),name:r.name,icon:r.icon||"💬",description:r.description||"",category:r.category||"Community",public:r.is_public!==false,passwordHash:r.password_hash||null,rankRequired:String(r.rank_required||"MEMBER").toUpperCase(),slowMode:Number(r.slow_mode||0),announcement:r.announcement||"",ownerId:r.created_by?String(r.created_by):null,banner:r.banner||"",inviteToken:r.invite_token||"",creator:r.creator||null,isDefault:!!r.is_default,minAge:Number(r.min_age??0),maxAge:Number(r.max_age??120),friendsOnly:!!(db.settings?.room_access?.[String(r.id)]?.friendsOnly),locked:!!r.password_hash,roomCode:r.is_public===false?formatRoomCode(r.room_code):null,onlineCount:visibleRoomOnlineCount(r.id),pinned:!!db.settings?.room_pins?.[String(r.id)]};return room;});
   db.rooms=allRooms;
   const joinToken=String(req.headers["x-room-join-token"]||"");
@@ -2792,7 +2793,9 @@ app.get("/api/rooms",auth,async(req,res)=>{
     // Do not expose the retired Main Room, even if an old database row remains.
     if(String(room.name||"").trim().toLowerCase()==="main room")return false;
     if(!roomIsPrivate(room))return true;
-    if(roomOwnerOrGlobal(viewer,room)||roomRole(room.id,viewer.id)!=="USER")return true;
+    // Owner and Developer can discover every hidden room. Other ranks see only
+    // rooms they created, unless they present a valid room-code join token.
+    if(canViewAllHiddenRooms||String(room.ownerId||"")===String(viewer.id))return true;
     return verifyRoomJoinToken(joinToken,viewer.id,room);
   }).map(room=>{const safe={...room,passwordHash:undefined,inviteToken:undefined};if(room.public===false&&String(room.ownerId||"")!==String(viewer.id)&&!featureGrantAllowed(viewer,"bypass_room_lock"))delete safe.roomCode;return safe;});
   res.json({rooms});
