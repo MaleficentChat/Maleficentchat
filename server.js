@@ -4544,7 +4544,7 @@ app.post(
       req.params.id,
       "friend",
       "Friend request accepted",
-      "You are now friends."
+      "You are now friends with @"+u.username+"."
     );
 
     res.json({
