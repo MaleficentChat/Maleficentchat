@@ -8604,9 +8604,12 @@ app.put('/api/profile',auth,(req,res)=>{
     else if(k==='socials') { const s=v&&typeof v==='object'?v:{}; u.socials={instagram:cleanText(s.instagram||'').slice(0,180),discord:cleanText(s.discord||'').slice(0,180),tiktok:cleanText(s.tiktok||'').slice(0,180),youtube:cleanText(s.youtube||'').slice(0,180)}; }
     else u[k]=cleanText(v).slice(0,500);
   }
-  if(oldDisplay!==u.displayName) u.displayNameHistory.push({from:oldDisplay||'',to:u.displayName||'',value:u.displayName,time:Date.now()});
+  if(oldDisplay!==u.displayName){
+    u.displayNameHistory.push({from:oldDisplay||'',to:u.displayName||'',value:u.displayName,time:Date.now()});
+    systemNotice(`${oldDisplay||oldUsername||'A member'} has changed display name to ${u.displayName||u.username}.`);
+  }
   save();
-  if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed name to @${u.username}.`);
+  if(oldUsername!==u.username) systemNotice(`@${oldUsername} has changed username to @${u.username}.`);
   if(!u.hideMode&&!u.deadMode)io.emit('profile:update',safeUser(u)); res.json({user:safeUser(u)});
 });
 
