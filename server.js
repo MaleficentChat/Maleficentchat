@@ -1615,6 +1615,14 @@ app.use(session({
   }
 }));
 
+// Record failed media responses without logging filenames, URLs, or private media identifiers.
+app.use("/uploads",(req,res,next)=>{
+  res.on("finish",()=>{
+    if(res.statusCode>=400)console.warn("[MEDIA_HTTP] request failed",res.statusCode,req.method);
+  });
+  next();
+});
+
 // Audit middleware must run after JSON parsing and session authentication are available.
 // Serve media from PostgreSQL first. Keep byte-range support so audio can seek
 // normally; if an older upload still exists only on disk, migrate it on first read.
