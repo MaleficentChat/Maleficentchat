@@ -4325,7 +4325,7 @@ function messageHTML(message) {
   }
   if(message?.shipCompatibility && String(message.bot||message.username)==="Bot"){
     const percent=Math.max(0,Math.min(100,Number(message.shipCompatibilityPercent)||0));
-    const names=Array.isArray(message.shipUsernames)?message.shipUsernames:[];
+    const names=Array.isArray(message.shipDisplayNames)?message.shipDisplayNames:(Array.isArray(message.shipUsernames)?message.shipUsernames:[]);
     return `<div class="message bot-welcome-message bot-ship-message" data-mid="${esc(message.id)}">
       <div class="bot-welcome-bubble bot-ship-bubble">
         <div class="bot-welcome-byline">🤖 Bot</div>
@@ -4341,7 +4341,7 @@ function messageHTML(message) {
       <div class="bot-welcome-bubble">
         <div class="bot-welcome-byline">🤖 Bot</div>
         <div class="bot-welcome-glow">WELCOME BACK</div>
-        <div class="bot-welcome-username">${esc(message.welcomeTargetUsername||"")}</div>
+        <div class="bot-welcome-username">${esc(message.welcomeTargetDisplayName||message.welcomeTargetUsername||"")}</div>
       </div>
     </div>`;
   }
