@@ -3843,7 +3843,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         system:false,isBot:true,bot:"Bot",shipCompatibility:true,
         shipUsernames:[String(u.username||"User"),String(target.username)],
         shipDisplayNames:[senderDisplayName,targetDisplayName],
+        shipProfiles:[
+          {id:String(u.id),username:String(u.username||"User"),displayName:senderDisplayName,avatar:String(u.avatar||"")},
+          {id:String(target.id),username:String(target.username||"User"),displayName:targetDisplayName,avatar:String(target.avatar||"")}
+        ],
         shipCompatibilityPercent:compatibility,
+        shipCompatibilityTest:compatibility<25?"A chaotic duo! Opposites attract, but sparks may fly. ⚡":compatibility<45?"A curious match! You have a few surprises to discover together. ✨":compatibility<65?"A sweet connection! Friendship and chemistry could grow. 💗":compatibility<85?"A lovely match! Your energies seem to click naturally. 🥰":"A match made in magic! The chemistry is off the charts. 💞",
         usernameColor:"#ff4fd8",
         text:"COMPATIBILITY CHECK\n"+senderDisplayName+" + "+targetDisplayName+" = "+compatibility+"%",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
