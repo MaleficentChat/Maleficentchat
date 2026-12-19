@@ -5262,6 +5262,10 @@ function systemNotice(text, roomId=null, profileTarget=null){
     return;
   }
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:null,time:Date.now(),reactions:{},pinned:false,deleted:false};
+  // Persist site-wide account announcements so username/display-name changes
+  // remain visible in Main Chat after reconnects and refreshes.
+  db.messages.push(notice);
+  save();
   io.emit('system-message',notice);
 }
 
