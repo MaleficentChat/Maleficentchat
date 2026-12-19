@@ -1040,3 +1040,36 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-avatar img {
 html[data-theme] #viewRooms.chatting #messages .quoted .quoted-content {min-width:0!important;flex:1 1 auto!important;}
 html[data-theme] #viewRooms.chatting #messages .quoted .quoted-author-name {color:var(--accent-2)!important;font-weight:800!important;}
 html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(--text)!important;}
+
+
+/* Keep rank icon; remove only its surrounding badge box in message headers. */
+#viewMain #messages .message-rank-floating,
+#viewRooms.chatting #messages .message-rank-floating,
+#viewMain #messages .mc-quiz-bot-message-badge,
+#viewRooms.chatting #messages .mc-quiz-bot-message-badge {
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  outline:0!important;padding:0!important;border-radius:0!important;
+  min-width:0!important;min-height:0!important;
+}
+#viewMain #messages .message-rank-floating .mc-rank-badge-icon,
+#viewRooms.chatting #messages .message-rank-floating .mc-rank-badge-icon {
+  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+
+/* Same circular quote portrait layout in main chat and every room. */
+#viewMain #messages .quoted,
+#viewRooms.chatting #messages .quoted {display:flex!important;align-items:center!important;gap:10px!important;}
+#viewMain #messages .quoted-avatar,
+#viewRooms.chatting #messages .quoted-avatar {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  flex:0 0 38px!important;overflow:hidden!important;border-radius:50%!important;
+}
+#viewMain #messages .quoted-avatar .avatar,
+#viewRooms.chatting #messages .quoted-avatar .avatar,
+#viewMain #messages .quoted-avatar img,
+#viewRooms.chatting #messages .quoted-avatar img {
+  display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  object-fit:cover!important;border-radius:50%!important;
+}
