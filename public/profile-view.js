@@ -142,41 +142,7 @@ function renderUserProfileModalImpl(user,data={}){
   const renderTab=(tab)=>{
     document.querySelectorAll('.profile-tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.scrollIntoView({block:'nearest',inline:'nearest'});});
     const box=mcGetById('profileTabContent');
-    if(tab==='info' && isSelf) {
-      box.innerHTML=`<div class="profile-edit-options">
-        <div class="profile-edit-options-heading">Account</div>
-        <button class="settings-row" id="profileEditName"><span>✏️</span><b>Edit name</b><small>Change your display name</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditBorder"><span>🖼️</span><b>Profile border</b><small>Choose your profile border</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditUsername"><span>✨</span><b>Username studio</b><small>Customize your username</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditSticker"><span>🎀</span><b>Animated name sticker</b><small>Choose your name sticker</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditEmail"><span>✉️</span><b>Edit email</b><small>Change your account email</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditPassword"><span>🔒</span><b>Edit password</b><small>Change your password</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditDetails"><span>🪪</span><b>Edit details</b><small>Update your profile information</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditRelationship"><span>💞</span><b>Edit relationship</b><small>Manage your relationship status</small><strong>›</strong></button>
-        <button class="settings-row" id="profileEditBlocked"><span>🚫</span><b>Blocked users</b><small>Manage blocked accounts</small><strong>›</strong></button>
-      </div>`;
-      mcGetById('profileEditName')?.addEventListener('click',()=>openAccountNameEditor());
-      mcGetById('profileEditBorder')?.addEventListener('click',()=>openProfileEffects());
-      mcGetById('profileEditUsername')?.addEventListener('click',()=>openUsernameStudio());
-      mcGetById('profileEditSticker')?.addEventListener('click',()=>openAnimatedNameStickers());
-      mcGetById('profileEditEmail')?.addEventListener('click',()=>openAccountEmailEditor());
-      mcGetById('profileEditPassword')?.addEventListener('click',()=>openAccountPasswordEditor());
-      mcGetById('profileEditDetails')?.addEventListener('click',()=>openAccountDetailsEditor());
-      mcGetById('profileEditRelationship')?.addEventListener('click',()=>editRelationship());
-      mcGetById('profileEditBlocked')?.addEventListener('click',()=>showBlockedUsers());
-    }
-    else if(tab==='more' && isSelf) {
-      box.innerHTML=`<div class="profile-edit-options">
-        <div class="profile-edit-options-heading">More</div>
-        <button class="settings-row" id="profileMoreViewAccount"><span>👁️</span><b>View account</b><small>See your public profile</small><strong>›</strong></button>
-        <button class="settings-row" id="profileMorePrivacy"><span>🔐</span><b>Privacy controls</b><small>Manage profile visibility and privacy</small><strong>›</strong></button>
-        <button class="settings-row" id="profileMoreNameHistory"><span>📜</span><b>Name history</b><small>Review previous usernames</small><strong>›</strong></button>
-      </div>`;
-      mcGetById('profileMoreViewAccount')?.addEventListener('click',()=>{closeModal();openUser(user.id);});
-      mcGetById('profileMorePrivacy')?.addEventListener('click',()=>privacyModal());
-      mcGetById('profileMoreNameHistory')?.addEventListener('click',()=>usernameHistory());
-    }
-    else if(tab==='info') { box.innerHTML=`
+    if(tab==='info') { box.innerHTML=`
       ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
         ${stateRowsHtml}
