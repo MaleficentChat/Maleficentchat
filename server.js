@@ -9470,8 +9470,11 @@ app.post('/api/security/logout-all',auth,async(req,res)=>{
 
 app.get('/api/me/account',auth,async(req,res)=>{
   const u=current(req);
-  const {rows}=await pool.query(`SELECT id,username,rank,gold,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at FROM users WHERE id=$1`,[Number(u.id)]);
-  res.json({account:rows[0]||null});
+  const {rows}=await pool.query(`SELECT id,username,rank,gold,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE id=$1`,[Number(u.id)]);
+  const row=rows[0]||null;
+  const account=row?{...(row.profile_data&&typeof row.profile_data==='object'?row.profile_data:{}),...row}:null;
+  if(account)delete account.profile_data;
+  res.json({account});
 });
 
 
