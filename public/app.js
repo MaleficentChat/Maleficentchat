@@ -6978,27 +6978,6 @@ async function loadProfile(user){
     <div class="settings-tabs"><button class="settings-tab active" data-st="account">Account</button><button class="settings-tab" data-st="more">More</button></div>
     <div id="myProfileSettings"></div>
   </div></div>`;
-  let compact=document.getElementById('mcProfileCompactRowsStyles');if(!compact){compact=document.createElement('style');compact.id='mcProfileCompactRowsStyles';document.head.appendChild(compact);}compact.textContent=`
-#myProfileSettings .settings-list{display:flex!important;flex-direction:column!important;gap:3px!important;padding:0!important;margin:0!important}
-#myProfileSettings .settings-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;max-height:30px!important;padding:2px 8px!important;margin:0!important;gap:7px!important;overflow:hidden!important;line-height:1!important;white-space:nowrap!important}
-#myProfileSettings .settings-row>*{align-self:center!important;min-height:0!important;max-height:22px!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;line-height:1!important}
-#myProfileSettings .settings-row>span{display:inline-flex!important;flex:0 0 18px!important;width:18px!important;min-width:18px!important;align-items:center!important;justify-content:center!important;font-size:14px!important}
-#myProfileSettings .settings-row>b{display:block!important;flex:1 1 auto!important;min-width:0!important;font-size:12px!important;font-weight:600!important;text-align:left!important;overflow:hidden!important;text-overflow:ellipsis!important}
-#myProfileSettings .settings-row>strong{display:block!important;flex:0 0 auto!important;margin-left:auto!important;font-size:14px!important}
-#myProfileSettings .settings-row small,#myProfileSettings .settings-row p,#myProfileSettings .settings-row .description,#myProfileSettings .settings-row .subtitle{display:none!important;visibility:hidden!important;height:0!important;max-height:0!important;overflow:hidden!important;margin:0!important;padding:0!important;font-size:0!important}
-`;
-let avatarStyles=document.getElementById('mcProfileAvatarEditStyles');if(!avatarStyles){avatarStyles=document.createElement('style');avatarStyles.id='mcProfileAvatarEditStyles';document.head.appendChild(avatarStyles);}avatarStyles.textContent=`
-.mc-profile-avatar-edit-wrap{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:max-content!important;max-width:100%!important;margin:8px auto 12px!important;gap:8px!important}
-.mc-profile-avatar-image{display:flex!important;align-items:center!important;justify-content:center!important}
-.mc-profile-avatar-image>.big-avatar{margin:0!important}
-.mc-profile-avatar-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:max-content!important;max-width:100%!important;margin:0 auto!important}
-.mc-profile-avatar-actions>button{position:static!important;float:none!important;display:inline-grid!important;flex:0 0 34px!important;place-items:center!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important}
-.mc-profile-avatar-camera,.mc-profile-avatar-remove{z-index:5!important;border:2px solid var(--panel-bg,#111827)!important;border-radius:50%!important;font-size:17px!important;line-height:1!important;box-shadow:0 2px 10px #0008!important}
-.mc-profile-avatar-camera{background:var(--accent,#8b5cf6)!important;color:white!important}
-.mc-profile-avatar-remove{background:#b42335!important;color:white!important;font-size:23px!important}
-.settings-tabs{display:flex!important;justify-content:center!important;align-items:center!important;gap:10px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important}
-.profile-edit-launch{display:none!important}
-`;
   mcGetById('myProfileAvatarUpload')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();uploadAvatar();});
   mcGetById('myProfileAvatarRemove')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();deleteAvatar();});
   mcGetById('myProfileCloseBtn')?.addEventListener('click',()=>{state.view='rooms';document.querySelectorAll('.nav[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='rooms'));renderView();});
