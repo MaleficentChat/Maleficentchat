@@ -1122,7 +1122,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
       changes.push(...data.messages);
       cursor=String(data.syncCursor||cursor);
       cursorId=String(data.syncCursorId||"");
-    }while(data.hasMore);
+    }while(data.hasMore&&!data.historyReset);
     data={...data,messages:changes};
     if(data.historyReset){
       useIncremental=false;
