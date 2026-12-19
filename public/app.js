@@ -7232,17 +7232,33 @@ function openAccountDetailsEditor(targetUser=null){
   mcGetById('saveAccountDetails').onclick=async()=>{const changes={gender:mcGetById('detailGender').value.trim(),location:mcGetById('detailLocation').value.trim(),website:mcGetById('detailWebsite').value.trim(),pronouns:mcGetById('detailPronouns').value.trim(),country:mcGetById('detailCountry').value.trim(),bio:mcGetById('detailBio').value,interests:mcGetById('detailInterests').value.split(',').map(x=>x.trim()).filter(Boolean),relationship:mcGetById('detailRelationship').value.trim(),mood:mcGetById('detailMood').value.trim()};
     try{if(self){const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(changes)});state.user=r.user;await loadProfile(state.user);}else{const r=await api('/api/staff/user/'+encodeURIComponent(u.id)+'/profile',{method:'PATCH',body:JSON.stringify(changes)});Object.assign(u,r.user||{});await openUser(u.id);}closeModal();toast('Account details saved.');}catch(e){toast(e.message);}};
 }
+function openAccountNameEditor(){
+  const u=state.user||{};
+  modal(`<div class="profile-info-editor"><h2>✏️ Edit name</h2>
+    <label>Username<input id="accountEditUsername" maxlength="24" value="${esc(u.username||'')}" autocomplete="username"></label>
+    <small class="muted">3–24 letters, numbers and underscores.</small>
+    <label>Display name<input id="accountEditDisplayName" maxlength="40" value="${esc(u.displayName||'')}" autocomplete="nickname"></label>
+    <button class="primary" id="saveAccountNames" type="button">Save changes</button>
+  </div>`);
+  mcGetById('saveAccountNames')?.addEventListener('click',async()=>{
+    const username=mcGetById('accountEditUsername')?.value.trim()||'';
+    const displayName=mcGetById('accountEditDisplayName')?.value.trim()||'';
+    if(username.length<3||username.length>24||!/^[A-Za-z0-9_]+$/.test(username)){toast('Username must be 3–24 letters, numbers or underscores.');return;}
+    if(!displayName||displayName.length>40){toast('Enter a display name (maximum 40 characters).');return;}
+    await saveMyProfile({username,displayName},'Username and display name saved.');
+  });
+}
 async function viewAccountDetails(targetUser=null){
   const self=!targetUser,u=self?(state.user||{}):targetUser;
   try{
     const [account,email]=self?await Promise.all([api('/api/me/account'),api('/api/me/email')]):await Promise.all([api('/api/users/'+encodeURIComponent(u.id)+'/profile'),canFeature('edit_email')?api('/api/staff/user/'+encodeURIComponent(u.id)+'/email-history').catch(()=>({email:''})):Promise.resolve({email:''})]);
-    const x=self?(account.account||{}):(account.user||u);
-    const birthRaw=x.dateOfBirth||x.birthDate||x.birth_date||x.birthday||'';
+    const x=self?(account.account||state.user||{}):(account.user||u);
+    const birthRaw=x.dateOfBirth||x.birthDate||x.birth_date||x.birthday||x.birthday_date||'';
     const birthDate=String(birthRaw).slice(0,10);
     let age='Not provided';
     if(birthDate){const dob=new Date(birthDate+'T00:00:00');if(!Number.isNaN(dob.getTime())){const now=new Date();let years=now.getFullYear()-dob.getFullYear();if(now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate()))years--;age=years>=0?String(years):'Not provided';}}
     const joined=x.createdAt?new Date(x.createdAt).toLocaleString():(x.created_at?new Date(x.created_at).toLocaleString():'Not available');
-    const rows=[['Username',x.username||u.username],['Display name',x.displayName||u.displayName],['Email',email.email||x.email||'Not available'],['Date of birth',birthDate||'Not provided'],['Age',age],['Gender',x.gender||'Not provided'],['Country',x.country||'Not provided'],['Location',x.location||'Not provided'],['Pronouns',x.pronouns||'Not provided'],['Website',x.website||'Not provided'],['About me',x.bio||'Not provided'],['Interests',Array.isArray(x.interests)?(x.interests.join(', ')||'Not provided'):(x.interests||'Not provided')],['Relationship',x.relationship||'Not provided'],['Mood',x.mood||'Not provided'],['Joined',joined],['Rank',x.rank||u.rank||'Not available'],['User ID',x.id||u.id||'Not available']];
+    const rows=[['Username',x.username||u.username],['Display name',x.displayName||x.display_name||u.displayName],['Email',email.email||x.email||'Not available'],['Date of birth',birthDate||'Not provided'],['Age',age],['Gender',x.gender||'Not provided'],['Country',x.country||state.user?.country||'Not provided'],['Location',x.location||state.user?.location||'Not provided'],['Pronouns',x.pronouns||state.user?.pronouns||'Not provided'],['Website',x.website||state.user?.website||'Not provided'],['About me',x.bio||state.user?.bio||'Not provided'],['Interests',Array.isArray(x.interests||state.user?.interests)?((x.interests||state.user?.interests).join(', ')||'Not provided'):(x.interests||state.user?.interests||'Not provided')],['Relationship',x.relationship||state.user?.relationship||'Not provided'],['Mood',x.mood||state.user?.mood||'Not provided'],['Joined',joined],['Rank',x.rank||u.rank||'Not available'],['User ID',x.id||u.id||'Not available']];
     modal(`<div class="profile-edit-menu"><h2>👁️ Account details</h2><div class="profile-account-details">${rows.map(([k,v])=>`<div class="profile-info-row"><b>${esc(k)}</b><span>${esc(String(v??'Not provided'))}</span></div>`).join('')}</div></div>`);
     addProfileEditPanelClose();
   }catch(e){toast(e.message);}
