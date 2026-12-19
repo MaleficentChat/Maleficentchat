@@ -305,7 +305,6 @@
     </section>
   <div id="chatWrap" class="chat-wrap hidden">
 <section class="chat-card">
-        <header class="mc-chat-room-heading"><div id="roomName" class="mc-chat-room-title">💬 <span>Chat</span></div><p id="roomDesc" class="mc-chat-room-description"></p></header>
         <button class="chat-people-hamburger" id="openOnlinePanel" type="button" title="Show people" aria-label="Show people">☰</button>
         <nav id="roomQuickNav" class="room-quick-nav" aria-label="Switch chat room"></nav>
         <div id="announcement" class="announcement hidden"></div>
@@ -323,6 +322,15 @@
         </form>
       </section>
       <aside class="online-panel" id="onlinePanel">
+          <div class="chat-side-topbar">
+            <div class="chat-side-room">
+              <button class="icon-btn" id="roomMenu" type="button" title="Room options" aria-label="Room options">⋯</button>
+              <div><b id="roomName">Chat</b><small id="roomDesc"></small></div>
+            </div>
+            <div class="chat-side-actions">
+              <button class="icon-btn" id="siteHardRefresh" type="button" title="Refresh room messages" aria-label="Refresh room messages">⟳</button>
+            </div>
+          </div>
           <div class="online-tabs" id="onlineTabs">
             <b id="onlinePanelTitle" class="mc-online-panel-title">Online</b>
             <button type="button" class="active" data-online-tab="users" title="Online and offline users">♟</button>
