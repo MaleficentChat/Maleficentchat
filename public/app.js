@@ -6130,7 +6130,7 @@ async function openDM(id) {
     const box = mcGetById("dmMessages");
     if (box) {
       box.scrollTop = box.scrollHeight;
-      box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});},{passive:true});
+      box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});else if(box.scrollHeight-box.scrollTop-box.clientHeight<120)pruneDMMessageWindow(box);},{passive:true});
     }
     // The conversation DOM now exists. Fetch again now so a message that arrived
     // while the contact list/modal was loading appears without reopening the DM.
