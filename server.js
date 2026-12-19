@@ -353,7 +353,9 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
   manage_filters:"manage_filter_words",
   publish_news:"news_posting",
   staff_dashboard_access:"view_staff_dashboard",
-  reports_management:"manage_reports"
+  reports_management:"manage_reports",
+  teen_chat_access:"age_restriction_bypass",
+  adult_chat_access:"age_restriction_bypass"
 });
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
@@ -385,8 +387,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "party_mode",
   "view_cleared_room_messages",
   "join_rooms",
-  "teen_chat_access",
-  "adult_chat_access",
+  "age_restriction_bypass",
   "delete_own_room",
   "news_posting",
   "change_avatar",
@@ -565,7 +566,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=14;
+const FEATURE_GRANT_POLICY_VERSION=15;
 const COMMAND_KEYS=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -2790,12 +2791,11 @@ app.get("/api/rooms",auth,async(req,res)=>{
 });
 
 function roomAgeAllowed(user,room){
-  // Developer retains the existing unrestricted age-room access.
+  // One central rank grant unlocks every age-restricted room, regardless of age.
+  // It does not bypass room bans, kicks, private-room access, or other moderation.
+  if(featureGrantAllowed(user,"age_restriction_bypass"))return true;
+  // Preserve the existing unrestricted Developer safeguard.
   if(rankSystem.normalize(user?.rank)==="DEVELOPER")return true;
-  // These dedicated rank grants explicitly authorize access to their matching age room.
-  const roomName=String(room?.name||"").trim().toLowerCase();
-  if(roomName==="teen chat"&&featureGrantAllowed(user,"teen_chat_access"))return true;
-  if(roomName==="adult chat"&&featureGrantAllowed(user,"adult_chat_access"))return true;
   const minAge=Number(room?.minAge??room?.min_age??0),maxAge=Number(room?.maxAge??room?.max_age??120);
   if(!Number.isFinite(minAge)||!Number.isFinite(maxAge)||minAge<0||maxAge>120||minAge>maxAge)return false;
   if(minAge===0&&maxAge===120)return true;
