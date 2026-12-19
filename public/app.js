@@ -4521,11 +4521,17 @@ function messageHTML(message) {
         }
         if(quoted.deleted)return "";
 
+        const quotedSender = (onlinePanelCache || []).find(user =>
+          (quoted.userId != null && String(user.id) === String(quoted.userId)) ||
+          (!quoted.userId && quoted.username && String(user.username || "").toLowerCase() === String(quoted.username).toLowerCase())
+        ) || (String(quoted.userId || "") === String(state.user?.id || "") ? state.user : null) || {};
         const quotedAuthor = {
-          id: quoted.userId,
-          username: quoted.username || "Member",
-          displayName: quoted.displayName || quoted.username || "Member",
-          avatar: quoted.avatar || "",
+          id: quoted.userId || quotedSender.id,
+          username: quoted.username || quotedSender.username || "Member",
+          displayName: quoted.displayName || quoted.username || quotedSender.displayName || "Member",
+          // Room/Quiz Room payloads can omit the expanded avatar field; resolve it
+          // from the cached sender profile so quote cards match Main Chat.
+          avatar: quoted.avatar || quoted.userAvatar || quoted.avatarUrl || quotedSender.avatar || quotedSender.profilePicture || "",
         };
         return `
           <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
