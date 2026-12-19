@@ -3667,9 +3667,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }
     if(canonicalCommand==="steal"){
       if(!args)return res.status(400).json({error:"Use /steal username."});
-      const requested=args.replace(/^@/,"").trim().split(/\s+/)[0];
-      const target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-      if(!target)return res.status(404).json({error:"That username was not found."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+        ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
       if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot steal from yourself."});
 
       // Lock both accounts in a stable order and use PostgreSQL's balances,
@@ -3851,13 +3852,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(canonicalCommand==="bread"){
       let target=u;
       if(args){
-        const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
-        target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-        if(!target)return res.status(404).json({error:"That username was not found."});
+        const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+        target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+          ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+        if(!target)return res.status(404).json({error:"That username or display name was not found."});
       }
       const breadMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",breadCommand:true,breadTargetUsername:String(target.username||"User"),
+        system:false,isBot:true,bot:"Bot",breadCommand:true,breadTargetUsername:String(target.username||"User"),breadTargetDisplayName:String(target.displayName||target.name||target.username||"User"),
         text:"FOR YOU",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3869,13 +3871,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(canonicalCommand==="brain"){
       let target=u;
       if(args){
-        const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
-        target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-        if(!target)return res.status(404).json({error:"That username was not found."});
+        const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+        target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+          ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+        if(!target)return res.status(404).json({error:"That username or display name was not found."});
       }
       const brainMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",brainCommand:true,brainTargetUsername:String(target.username||"User"),
+        system:false,isBot:true,bot:"Bot",brainCommand:true,brainTargetUsername:String(target.username||"User"),brainTargetDisplayName:String(target.displayName||target.name||target.username||"User"),
         text:"BRAIN POWER",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3887,13 +3890,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     if(canonicalCommand==="rose"){
       let target=u;
       if(args){
-        const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
-        target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-        if(!target)return res.status(404).json({error:"That username was not found."});
+        const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+        target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+          ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+        if(!target)return res.status(404).json({error:"That username or display name was not found."});
       }
       const roseMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",roseCommand:true,roseTargetUsername:String(target.username||"User"),
+        system:false,isBot:true,bot:"Bot",roseCommand:true,roseTargetUsername:String(target.username||"User"),roseTargetDisplayName:String(target.displayName||target.name||target.username||"User"),
         text:"FOR YOU",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3904,9 +3908,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }
     if(canonicalCommand==="roast" || canonicalCommand==="aura"){
       if(!args)return res.status(400).json({error:"Use /"+commandKey+" username."});
-      const requested=args.replace(/^@/,"").trim().split(/\\s+/)[0];
-      const target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-      if(!target)return res.status(404).json({error:"That username was not found."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+        ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
       let botMessage;
       if(canonicalCommand==="roast"){
         const roasts=[
@@ -3918,7 +3923,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           "is buffering in 4K today. 📡"
         ];
         const roast=roasts[Math.floor(Math.random()*roasts.length)];
-        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",roastCommand:true,roastTargetUsername:target.username,text:"@"+target.username+" "+roast,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",roastCommand:true,roastTargetUsername:target.username,roastTargetDisplayName:String(target.displayName||target.name||target.username),text:String(target.displayName||target.name||target.username)+" "+roast,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       }else{
         const auras=[
           {color:"#a855f7",name:"SHADOW MONARCH",vibe:"mysterious and unstoppable"},
@@ -3929,7 +3934,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         ];
         const aura=auras[Math.floor(Math.random()*auras.length)];
         const score=Math.floor(Math.random()*101);
-        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraTargetDisplayName:String(target.displayName||target.name||target.username),auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       }
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [botMessage.id,Number(r.id),JSON.stringify(botMessage)]);
