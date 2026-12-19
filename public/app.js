@@ -134,7 +134,7 @@ const esc = s =>
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#303030;"
+    "'": "&#39;"
   }[c]));
 
 // Validate profile links before rendering them. Keep this helper available before
