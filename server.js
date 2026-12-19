@@ -7394,6 +7394,7 @@ app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req
   if(body.banner!==undefined&&!featureGrantAllowed(actor,'profile_backgrounds'))return res.status(403).json({error:'Profile background management has not been granted to your rank.'});
   if(body.pronouns!==undefined&&!featureGrantAllowed(actor,'profile_pronouns'))return res.status(403).json({error:'Profile pronoun management has not been granted to your rank.'});
   const limits={displayName:32,gender:50,mood:80,bio:500,pronouns:60,birthday:40,location:120,website:240,banner:500,country:80,relationship:80};
+  const oldDisplayName=String(target.displayName||target.username||'');
   const updates={};
   for(const [key,max] of Object.entries(limits))if(body[key]!==undefined)updates[key]=cleanText(body[key]).trim().slice(0,max);
   if(body.interests!==undefined)updates.interests=Array.isArray(body.interests)?body.interests.map(x=>cleanText(x).slice(0,40)).slice(0,20):String(body.interests).split(',').map(x=>cleanText(x).slice(0,40)).filter(Boolean).slice(0,20);
@@ -7412,6 +7413,11 @@ app.patch('/api/staff/user/:id/profile',auth,accountModificationAccess,async(req
     if(emailUpdate){const duplicate=await pool.query('SELECT id FROM users WHERE LOWER(email)=LOWER($1) AND id<>$2 LIMIT 1',[emailUpdate,Number(target.id)]);if(duplicate.rowCount)return res.status(409).json({error:'Email is already registered.'});}
   }
   Object.assign(target,updates);
+  if(body.displayName!==undefined && oldDisplayName!==String(target.displayName||target.username||'')){
+    target.displayNameHistory ||= [];
+    target.displayNameHistory.push({from:oldDisplayName,to:String(target.displayName||''),value:String(target.displayName||''),time:Date.now()});
+    systemNotice(`${oldDisplayName} has changed display name to ${target.displayName||target.username}.`);
+  }
   if(birthDateUpdate!==undefined){
     target.birthDate=birthDateUpdate;target.dateOfBirth=birthDateUpdate;
   }
@@ -7463,7 +7469,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
     if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username===DEFAULT_OWNER) return res.status(403).json({error:'Developer account is protected.'});
     const previousUsername=target.username;
     target.usernameHistory ||= []; target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username}); target.username=nu;
-    systemNotice(`@${previousUsername} has changed name to @${nu}.`);
+    systemNotice(`@${previousUsername} has changed username to @${nu}.`);
   }
   if(req.body.email!==undefined){if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email edit permission has not been granted.'});target.email=String(req.body.email||'').trim().slice(0,160);pool.query('UPDATE users SET email=$1 WHERE id=$2',[target.email,Number(target.id)]).catch(e=>console.error('Staff email update failed',e));}
   save();
