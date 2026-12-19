@@ -162,8 +162,8 @@ function renderUserProfileModalImpl(user,data={}){
       mcGetById('profileEditEmail')?.addEventListener('click',()=>openAccountEmailEditor());
       mcGetById('profileEditPassword')?.addEventListener('click',()=>openAccountPasswordEditor());
       mcGetById('profileEditDetails')?.addEventListener('click',()=>openAccountDetailsEditor());
-      mcGetById('profileEditRelationship')?.addEventListener('click',()=>{closeModal();state.view='relationships';renderView();});
-      mcGetById('profileEditBlocked')?.addEventListener('click',()=>{closeModal();state.view='blocked';renderView();});
+      mcGetById('profileEditRelationship')?.addEventListener('click',()=>editRelationship());
+      mcGetById('profileEditBlocked')?.addEventListener('click',()=>showBlockedUsers());
     }
     else if(tab==='more' && isSelf) {
       box.innerHTML=`<div class="profile-edit-options">
@@ -173,8 +173,8 @@ function renderUserProfileModalImpl(user,data={}){
         <button class="settings-row" id="profileMoreNameHistory"><span>📜</span><b>Name history</b><small>Review previous usernames</small><strong>›</strong></button>
       </div>`;
       mcGetById('profileMoreViewAccount')?.addEventListener('click',()=>{closeModal();openUser(user.id);});
-      mcGetById('profileMorePrivacy')?.addEventListener('click',()=>{closeModal();state.view='privacy';renderView();});
-      mcGetById('profileMoreNameHistory')?.addEventListener('click',()=>{closeModal();state.view='name-history';renderView();});
+      mcGetById('profileMorePrivacy')?.addEventListener('click',()=>privacyModal());
+      mcGetById('profileMoreNameHistory')?.addEventListener('click',()=>usernameHistory());
     }
     else if(tab==='info') { box.innerHTML=`
       ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
