@@ -151,6 +151,7 @@ function renderUserProfileModalImpl(user,data={}){
         <div class="profile-info-row"><b>💎 Diamonds</b><span>${Number(user.diamonds||0).toLocaleString()}</span></div>
         <div class="profile-info-row"><b>🪙 Gold</b><span>${Number(user.gold||0).toLocaleString()}</span></div>
         <div class="profile-info-row"><b>📅 Member since</b><span>${esc(memberSince)}</span></div>
+        <div class="profile-info-row"><b>🟢 Status</b><span class="profile-online-status ${user.online?'is-online':'is-offline'}">${user.online?'Online':'Offline'}</span></div>
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${(user.online&&user.currentRoom)||user.lastRoom?(((user.online&&user.currentRoom)||user.lastRoom).icon?esc(((user.online&&user.currentRoom)||user.lastRoom).icon)+' ':'')+esc(((user.online&&user.currentRoom)||user.lastRoom).name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
