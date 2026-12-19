@@ -3805,14 +3805,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       return res.json({message:stealMessage,command:true,outcome,amount});
     }
     if(canonicalCommand==="welcome"){
-      if(!args)return res.status(400).json({error:"Use /welcome username."});
-      const requested=args.replace(/^@/,"").trim();
-      const target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-      if(!target)return res.status(404).json({error:"That username was not found."});
+      if(!args)return res.status(400).json({error:"Use /welcome username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+        ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
+      const targetDisplayName=String(target.displayName||target.name||target.username||"User");
       const welcomeMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:target.username,
-        usernameColor:"#ff4fd8",text:"WELCOME BACK\n"+target.username,
+        system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:target.username,welcomeTargetDisplayName:targetDisplayName,
+        usernameColor:"#ff4fd8",text:"WELCOME BACK\n"+targetDisplayName,
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3822,18 +3824,22 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       return res.json({message:welcomeMessage,command:true});
     }
     if(canonicalCommand==="ship"){
-      if(!args)return res.status(400).json({error:"Use /ship username."});
-      const requested=args.replace(/^@/,"").trim().split(/\s+/)[0];
-      const target=db.users.find(x=>String(x.username||"").toLowerCase()===requested.toLowerCase());
-      if(!target)return res.status(404).json({error:"That username was not found."});
+      if(!args)return res.status(400).json({error:"Use /ship username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+        ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
       const compatibility=Math.floor(Math.random()*101);
+      const senderDisplayName=String(u.displayName||u.name||u.username||"User");
+      const targetDisplayName=String(target.displayName||target.name||target.username||"User");
       const shipMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",shipCompatibility:true,
         shipUsernames:[String(u.username||"User"),String(target.username)],
+        shipDisplayNames:[senderDisplayName,targetDisplayName],
         shipCompatibilityPercent:compatibility,
         usernameColor:"#ff4fd8",
-        text:"COMPATIBILITY CHECK\n"+String(u.username||"User")+" + "+String(target.username)+" = "+compatibility+"%",
+        text:"COMPATIBILITY CHECK\n"+senderDisplayName+" + "+targetDisplayName+" = "+compatibility+"%",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
