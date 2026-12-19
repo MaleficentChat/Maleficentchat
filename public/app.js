@@ -7003,8 +7003,8 @@ async function loadProfile(user){
       <button class="settings-row" onclick="privacyModal()"><span>🔐</span><b>Privacy controls</b><strong>›</strong></button>
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
-    mcGetById('myProfileEditName')?.addEventListener('click',()=>{modal(`<h2>Edit name</h2><label>Display name<input id="myProfileDisplayName" maxlength="40" value="${esc(state.user?.displayName||'')}"></label><button class="primary" id="saveMyProfileDisplayName">Save name</button>`);mcGetById('saveMyProfileDisplayName')?.addEventListener('click',()=>saveMyProfile({displayName:mcGetById('myProfileDisplayName').value.trim()},'Display name saved.'));});
-    mcGetById('myProfileViewAccount')?.addEventListener('click',()=>renderUserProfileModal(state.user,{}));  };
+    mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
+    mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
 
@@ -7237,9 +7237,14 @@ async function viewAccountDetails(targetUser=null){
   try{
     const [account,email]=self?await Promise.all([api('/api/me/account'),api('/api/me/email')]):await Promise.all([api('/api/users/'+encodeURIComponent(u.id)+'/profile'),canFeature('edit_email')?api('/api/staff/user/'+encodeURIComponent(u.id)+'/email-history').catch(()=>({email:''})):Promise.resolve({email:''})]);
     const x=self?(account.account||{}):(account.user||u);
-    const rows=[['Username',x.username||u.username],['Display name',x.displayName||u.displayName],['Email',email.email||'Not available'],['Date of birth',x.dateOfBirth||x.birthDate||x.birth_date||'Not provided'],['Gender',x.gender||'Not provided'],['Country',x.country||'Not provided'],['Location',x.location||'Not provided'],['Pronouns',x.pronouns||'Not provided'],['Website',x.website||'Not provided'],['Joined',x.createdAt?new Date(x.createdAt).toLocaleString():(x.created_at?new Date(x.created_at).toLocaleString():'Not available')],['Rank',x.rank||u.rank],['User ID',x.id||u.id]];
+    const birthRaw=x.dateOfBirth||x.birthDate||x.birth_date||x.birthday||'';
+    const birthDate=String(birthRaw).slice(0,10);
+    let age='Not provided';
+    if(birthDate){const dob=new Date(birthDate+'T00:00:00');if(!Number.isNaN(dob.getTime())){const now=new Date();let years=now.getFullYear()-dob.getFullYear();if(now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate()))years--;age=years>=0?String(years):'Not provided';}}
+    const joined=x.createdAt?new Date(x.createdAt).toLocaleString():(x.created_at?new Date(x.created_at).toLocaleString():'Not available');
+    const rows=[['Username',x.username||u.username],['Display name',x.displayName||u.displayName],['Email',email.email||x.email||'Not available'],['Date of birth',birthDate||'Not provided'],['Age',age],['Gender',x.gender||'Not provided'],['Country',x.country||'Not provided'],['Location',x.location||'Not provided'],['Pronouns',x.pronouns||'Not provided'],['Website',x.website||'Not provided'],['About me',x.bio||'Not provided'],['Interests',Array.isArray(x.interests)?(x.interests.join(', ')||'Not provided'):(x.interests||'Not provided')],['Relationship',x.relationship||'Not provided'],['Mood',x.mood||'Not provided'],['Joined',joined],['Rank',x.rank||u.rank||'Not available'],['User ID',x.id||u.id||'Not available']];
     modal(`<div class="profile-edit-menu"><h2>👁️ Account details</h2><div class="profile-account-details">${rows.map(([k,v])=>`<div class="profile-info-row"><b>${esc(k)}</b><span>${esc(String(v??'Not provided'))}</span></div>`).join('')}</div></div>`);
-  addProfileEditPanelClose();
+    addProfileEditPanelClose();
   }catch(e){toast(e.message);}
 }
 async function confirmAccountDeletion(targetUser=null){
