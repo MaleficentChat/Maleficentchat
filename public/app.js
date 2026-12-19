@@ -1,3 +1,6 @@
+const mcQuotedProfileCache = new Map();
+const mcQuotedProfileLoads = new Map();
+
 const mcGetById = id => document.getElementById(id);
 
 // Message action panel: open by tapping the message itself (or its top ⋯),
@@ -4529,13 +4532,32 @@ function messageHTML(message) {
           id: quoted.userId || quotedSender.id,
           username: quoted.username || quotedSender.username || "Member",
           displayName: quoted.displayName || quoted.username || quotedSender.displayName || "Member",
-          // Room/Quiz Room payloads can omit the expanded avatar field; resolve it
-          // from the cached sender profile so quote cards match Main Chat.
           avatar: quoted.avatar || quoted.userAvatar || quoted.avatarUrl || quotedSender.avatar || quotedSender.profilePicture || "",
         };
+        if (!quotedAuthor.avatar && quotedAuthor.id) {
+          const profileId = String(quotedAuthor.id);
+          const cachedProfile = mcQuotedProfileCache.get(profileId);
+          if (cachedProfile) {
+            quotedAuthor.avatar = cachedProfile.avatar || cachedProfile.profilePicture || "";
+          } else if (!mcQuotedProfileLoads.has(profileId)) {
+            const load = api("/api/users/" + encodeURIComponent(profileId) + "/profile")
+              .then(data => {
+                const full = data?.user || data;
+                if (!full) return;
+                mcQuotedProfileCache.set(profileId, full);
+                document.querySelectorAll(".quoted-avatar[data-quoted-user-id]").forEach(node => {
+                  if (node.dataset.quotedUserId !== profileId) return;
+                  node.innerHTML = avatar(full, "avatar quoted-sender-avatar");
+                });
+              })
+              .catch(() => {})
+              .finally(() => mcQuotedProfileLoads.delete(profileId));
+            mcQuotedProfileLoads.set(profileId, load);
+          }
+        }
         return `
           <div class="quoted" data-quote-jump="room" data-quote-id="${esc(quoted.id)}" role="button" tabindex="0" title="Jump to original message">
-            <span class="quoted-avatar">${avatar(quotedAuthor)}</span>
+            <span class="quoted-avatar" data-quoted-user-id="${esc(quotedAuthor.id || "")}">${avatar(quotedAuthor)}</span>
             <div class="quoted-content">
               <div class="quoted-author-name">${esc(quotedAuthor.displayName)}</div>
               <div class="quoted-text">${
