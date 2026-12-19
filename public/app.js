@@ -1547,6 +1547,11 @@ async function start() {
     if(isOnlinePanelActive())renderOnline(onlinePanelTab);
   });
   state.socket.on("presence", () => {
+    // Presence changes must invalidate the People panel's 15-second user cache.
+    // Otherwise this render can reuse stale online flags even though the server
+    // has already emitted the live presence event.
+    const peopleCache=window.__mcPeoplePanelCache;
+    if(peopleCache?.users)peopleCache.users.at=0;
     // Refresh the visible public profile's status and room without closing the profile.
     const profileModal=document.querySelector("#modal .profile-modal");
     const profileUserId=profileModal?.getAttribute("data-sf-user-id");
