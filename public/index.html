@@ -65,7 +65,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="/mc-theme.css?v=profile-layout-source-20261219-5">
+<link rel="stylesheet" href="/mc-theme.css?v=profile-grant-compat-20261219-6">
 
 
 
@@ -101,6 +101,28 @@
 @media(max-width:700px){
   #viewSuggestions #suggestionsList{max-height:56vh;min-height:120px}
 }
+
+/* Profile editor compact layout — applies to both the active editor and legacy fallback panel. */
+#viewProfile #myProfileSettings .settings-list,
+#viewProfile #fallbackAccountOptions,
+#viewProfile #fallbackMoreOptions{display:flex!important;flex-direction:column!important;gap:3px!important;padding:0!important;margin:0!important}
+#viewProfile #myProfileSettings .settings-row,
+#viewProfile #fallbackAccountOptions .settings-row,
+#viewProfile #fallbackMoreOptions .settings-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:32px!important;min-height:32px!important;max-height:32px!important;padding:3px 8px!important;margin:0!important;gap:7px!important;overflow:hidden!important;line-height:1!important;white-space:nowrap!important}
+#viewProfile #myProfileSettings .settings-row>span,
+#viewProfile #fallbackAccountOptions .settings-row>span,
+#viewProfile #fallbackMoreOptions .settings-row>span{display:inline-flex!important;flex:0 0 20px!important;width:20px!important;min-width:20px!important;align-items:center!important;justify-content:center!important;font-size:14px!important}
+#viewProfile #myProfileSettings .settings-row>b,
+#viewProfile #fallbackAccountOptions .settings-row>b,
+#viewProfile #fallbackMoreOptions .settings-row>b{display:block!important;flex:1 1 auto!important;min-width:0!important;font-size:12px!important;font-weight:650!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#viewProfile #myProfileSettings .settings-row>small,
+#viewProfile #fallbackAccountOptions .settings-row>small,
+#viewProfile #fallbackMoreOptions .settings-row>small{display:none!important}
+#viewProfile #myProfileSettings .settings-row>strong,
+#viewProfile #fallbackAccountOptions .settings-row>strong,
+#viewProfile #fallbackMoreOptions .settings-row>strong{display:block!important;flex:0 0 auto!important;margin-left:auto!important;font-size:14px!important}
+#viewProfile .settings-tabs{display:flex!important;justify-content:center!important;align-items:center!important;gap:10px!important}
+#viewProfile .settings-tabs .settings-tab{flex:0 0 auto!important;min-width:100px!important}
 </style>
 <style id="profile-music-friends-styles">
 .profile-short-bio{margin:5px auto 0;max-width:90%;font-size:13px;opacity:.88;text-align:center}
@@ -536,7 +558,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=profile-layout-source-20261219-5"></script>
+<script src="/app.js?v=profile-grant-compat-20261219-6"></script>
 
 <script src="/message-effects.js?v=member-restrictions-20261209-2"></script>
 <script src="/navigation-panels.js?v=quick-access-labels-20261218-4"></script>
