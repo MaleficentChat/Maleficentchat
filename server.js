@@ -3801,7 +3801,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const stealMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
         system:false,isBot:true,bot:"Bot",stealCommand:true,stealOutcome:outcome,
-        stealActorUsername:String(u.username||"User"),stealTargetUsername:String(target.username||"User"),
+        stealActorUsername:String(u.username||"User"),stealTargetUsername:String(target.username||"User"),stealTargetId:target.id,stealTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
         stealAmount:amount,text:textLine,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -3819,7 +3819,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const targetDisplayName=String(target.displayName||target.name||target.username||"User");
       const welcomeMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:target.username,welcomeTargetDisplayName:targetDisplayName,
+        system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:target.username,welcomeTargetDisplayName:targetDisplayName,welcomeTargetId:target.id,welcomeTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
         usernameColor:"#ff4fd8",text:"WELCOME BACK\n"+targetDisplayName,
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
@@ -3933,7 +3933,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           "is buffering in 4K today. 📡"
         ];
         const roast=roasts[Math.floor(Math.random()*roasts.length)];
-        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",roastCommand:true,roastTargetUsername:target.username,roastTargetDisplayName:String(target.displayName||target.name||target.username),text:String(target.displayName||target.name||target.username)+" "+roast,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",roastCommand:true,roastTargetUsername:target.username,roastTargetDisplayName:String(target.displayName||target.name||target.username),roastTargetId:target.id,roastTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),text:String(target.displayName||target.name||target.username)+" "+roast,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       }else{
         const auras=[
           {color:"#a855f7",name:"SHADOW MONARCH",vibe:"mysterious and unstoppable"},
@@ -3944,7 +3944,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         ];
         const aura=auras[Math.floor(Math.random()*auras.length)];
         const score=Math.floor(Math.random()*101);
-        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraTargetDisplayName:String(target.displayName||target.name||target.username),auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+        botMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",auraCommand:true,auraTargetUsername:target.username,auraTargetDisplayName:String(target.displayName||target.name||target.username),auraTargetId:target.id,auraTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),auraScore:score,auraName:aura.name,auraVibe:aura.vibe,auraColor:aura.color,text:"AURA ANALYSIS\\n@"+target.username+" — "+aura.name+" ("+score+"%)",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       }
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
         [botMessage.id,Number(r.id),JSON.stringify(botMessage)]);
