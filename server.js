@@ -3741,7 +3741,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             senderId=Number(target.id);recipientId=null;transactionType="STEAL_BAIL";
             note="Bail fee from /steal command";
             ledgerEntries=[{userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_BAIL"}];
-            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
+            if(currency==="GOLD")legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
           }else if(outcome==="reverse"){
             senderId=Number(u.id);recipientId=Number(target.id);transactionType="STEAL_REVERSE";
             note=currency+" reversed by /steal command";
@@ -3749,7 +3749,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               {userId:Number(u.id),delta:-amount,balance:thiefBalance,type:"STEAL_REVERSE_LOSS"},
               {userId:Number(target.id),delta:amount,balance:targetBalance,type:"STEAL_REVERSE_GAIN"}
             ];
-            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_REVERSE_LOSS",delta:-amount,to:target.id},{id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_REVERSE_GAIN",delta:amount,from:u.id});
+            if(currency==="GOLD")legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_REVERSE_LOSS",delta:-amount,to:target.id},{id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_REVERSE_GAIN",delta:amount,from:u.id});
           }else if(outcome==="success"){
             senderId=Number(target.id);recipientId=Number(u.id);transactionType="STEAL";
             note=currency+" transferred by /steal command";
@@ -3757,7 +3757,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
               {userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_LOSS"},
               {userId:Number(u.id),delta:amount,balance:thiefBalance,type:"STEAL_GAIN"}
             ];
-            legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
+            if(currency==="GOLD")legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_LOSS",delta:-amount,to:u.id},{id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_GAIN",delta:amount,from:target.id});
           }
           await client.query(
             "INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,$4,$5,$6,$7)",
