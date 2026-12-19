@@ -1776,7 +1776,7 @@ async function start() {
         // original update immediately, as well as the edited message itself.
         const scrollTop=list.scrollTop,wasNearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
         list.innerHTML=(state.dmMessages||[]).map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("");
-        if(wasNearBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=scrollTop;
+        if(wasNearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}else list.scrollTop=scrollTop;
       }
     }
     loadDMList().catch(()=>{});
@@ -1799,8 +1799,9 @@ async function start() {
         if(list){
           const empty=list.querySelector(".muted");
           if(empty)empty.remove();
+            const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
           list.insertAdjacentHTML("beforeend",dmMessageHTML(message,state.dmMessages,peer));
-          list.scrollTop=list.scrollHeight;
+          if(nearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}
         }
       }
       if(from!==myId) api("/api/dm/"+encodeURIComponent(from)+"/read",{method:"POST"}).catch(()=>{});
