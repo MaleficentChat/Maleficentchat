@@ -7188,17 +7188,6 @@ function pickStaffAccountImage(user,kind){
     }catch(e){toast(e.message);}
   };picker.click();
 }
-function openAccountNameEditor(targetUser=null){
-  const self=!targetUser,u=self?(state.user||{}):targetUser;
-  const canUsername=self||canFeature('manage_staff_accounts'),canDisplay=self||canFeature('account_modifications');
-  modal(`<h2>✏️ Edit Name</h2>${canUsername?`<label>Username<input id="accountUsername" maxlength="24" value="${esc(u.username||'')}"></label>`:''}${canDisplay?`<label>Display name<input id="accountDisplayName" maxlength="32" value="${esc(u.displayName||'')}"></label>`:''}<p class="muted">Username: 3–24 letters, numbers or underscores.</p><div class="toolbar"><button class="primary" id="saveAccountName">Save</button></div>`);
-  addProfileEditPanelClose();
-  mcGetById('saveAccountName').onclick=async()=>{try{
-    if(canUsername){const username=mcGetById('accountUsername')?.value.trim();if(!/^[A-Za-z0-9_]{3,24}$/.test(username||''))throw new Error('Username must be 3–24 letters, numbers or underscores.');if(self)await api('/api/profile',{method:'PUT',body:JSON.stringify({username})});else await api('/api/staff/user/'+encodeURIComponent(u.id)+'/account',{method:'PATCH',body:JSON.stringify({username})});}
-    if(canDisplay){const displayName=mcGetById('accountDisplayName')?.value.trim();if(!displayName)throw new Error('Display name cannot be empty.');if(self){const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({displayName})});state.user=r.user;}else{const r=await api('/api/staff/user/'+encodeURIComponent(u.id)+'/profile',{method:'PATCH',body:JSON.stringify({displayName})});Object.assign(u,r.user||{});}}
-    closeModal();if(self){await loadProfile(state.user);updateNav();}else await openUser(u.id);toast('Name updated.');
-  }catch(e){toast(e.message);}};
-}
 function openAccountEmailEditor(targetUser=null){
   const self=!targetUser,u=self?(state.user||{}):targetUser;
   (async()=>{try{const currentEmail=self?(await api('/api/me/email')).email:(await api('/api/staff/user/'+encodeURIComponent(u.id)+'/email-history')).email;
@@ -7232,22 +7221,32 @@ function openAccountDetailsEditor(targetUser=null){
   mcGetById('saveAccountDetails').onclick=async()=>{const changes={gender:mcGetById('detailGender').value.trim(),location:mcGetById('detailLocation').value.trim(),website:mcGetById('detailWebsite').value.trim(),pronouns:mcGetById('detailPronouns').value.trim(),country:mcGetById('detailCountry').value.trim(),bio:mcGetById('detailBio').value,interests:mcGetById('detailInterests').value.split(',').map(x=>x.trim()).filter(Boolean),relationship:mcGetById('detailRelationship').value.trim(),mood:mcGetById('detailMood').value.trim()};
     try{if(self){const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(changes)});state.user=r.user;await loadProfile(state.user);}else{const r=await api('/api/staff/user/'+encodeURIComponent(u.id)+'/profile',{method:'PATCH',body:JSON.stringify(changes)});Object.assign(u,r.user||{});await openUser(u.id);}closeModal();toast('Account details saved.');}catch(e){toast(e.message);}};
 }
-function openAccountNameEditor(){
-  const u=state.user||{};
+function openAccountNameEditor(targetUser=null){
+  const self=!targetUser,u=self?(state.user||{}):targetUser;
+  const canUsername=self||canFeature('manage_staff_accounts');
+  const canDisplay=self||canFeature('account_modifications');
   modal(`<div class="profile-info-editor"><h2>✏️ Edit name</h2>
-    <label>Username<input id="accountEditUsername" maxlength="24" value="${esc(u.username||'')}" autocomplete="username"></label>
-    <small class="muted">3–24 letters, numbers and underscores.</small>
-    <label>Display name<input id="accountEditDisplayName" maxlength="40" value="${esc(u.displayName||'')}" autocomplete="nickname"></label>
+    ${canUsername?`<label>Username<input id="accountEditUsername" maxlength="24" value="${esc(u.username||'')}" autocomplete="username"></label><small class="muted">3–24 letters, numbers and underscores.</small>`:''}
+    ${canDisplay?`<label>Display name<input id="accountEditDisplayName" maxlength="40" value="${esc(u.displayName||u.display_name||'')}" autocomplete="nickname"></label>`:''}
     <button class="primary" id="saveAccountNames" type="button">Save changes</button>
   </div>`);
+  addProfileEditPanelClose();
   mcGetById('saveAccountNames')?.addEventListener('click',async()=>{
-    const username=mcGetById('accountEditUsername')?.value.trim()||'';
-    const displayName=mcGetById('accountEditDisplayName')?.value.trim()||'';
-    if(username.length<3||username.length>24||!/^[A-Za-z0-9_]+$/.test(username)){toast('Username must be 3–24 letters, numbers or underscores.');return;}
-    if(!displayName||displayName.length>40){toast('Enter a display name (maximum 40 characters).');return;}
-    await saveMyProfile({username,displayName},'Username and display name saved.');
+    try{
+      const changes={};
+      if(canUsername){const username=mcGetById('accountEditUsername')?.value.trim()||'';if(!/^[A-Za-z0-9_]{3,24}$/.test(username))throw new Error('Username must be 3–24 letters, numbers or underscores.');changes.username=username;}
+      if(canDisplay){const displayName=mcGetById('accountEditDisplayName')?.value.trim()||'';if(!displayName||displayName.length>40)throw new Error('Enter a display name (maximum 40 characters).');changes.displayName=displayName;}
+      if(!Object.keys(changes).length)throw new Error('No editable name fields are available.');
+      if(self){await saveMyProfile(changes,'Username and display name saved.');}
+      else{
+        if(changes.username)await api('/api/staff/user/'+encodeURIComponent(u.id)+'/account',{method:'PATCH',body:JSON.stringify({username:changes.username})});
+        if(changes.displayName){const result=await api('/api/staff/user/'+encodeURIComponent(u.id)+'/profile',{method:'PATCH',body:JSON.stringify({displayName:changes.displayName})});Object.assign(u,result.user||{},changes);}
+        closeModal();await openUser(u.id);toast('Name updated.');
+      }
+    }catch(error){toast(error.message||'Could not update name.');}
   });
 }
+window.openAccountNameEditor=openAccountNameEditor;
 async function viewAccountDetails(targetUser=null){
   const self=!targetUser,u=self?(state.user||{}):targetUser;
   try{
@@ -7263,6 +7262,7 @@ async function viewAccountDetails(targetUser=null){
     addProfileEditPanelClose();
   }catch(e){toast(e.message);}
 }
+window.viewAccountDetails=viewAccountDetails;
 async function confirmAccountDeletion(targetUser=null){
   const self=!targetUser,u=self?(state.user||{}):targetUser;
   const name=self?'your account':('@'+(u.username||'member'));
