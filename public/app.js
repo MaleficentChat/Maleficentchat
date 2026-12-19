@@ -7210,10 +7210,18 @@ function uploadAvatar(targetUser = null) {
     try {
       const selectedFile = picker.files[0];
       const form = new FormData();
-      // Keep animated GIFs byte-for-byte intact: drawing them to canvas would
-      // capture only one frame and silently turn the avatar into a still image.
-      if (selectedFile.type === 'image/gif' || /\\.gif$/i.test(selectedFile.name || '')) {
-        form.append('file', selectedFile, selectedFile.name || 'profile-photo.gif');
+      // Detect GIF from its actual bytes, not only the browser's MIME type or
+      // filename (Android pickers and gallery apps can report either incorrectly).
+      const signature = new Uint8Array(await selectedFile.slice(0, 6).arrayBuffer());
+      const isAnimatedGif = signature.length === 6 &&
+        signature[0] === 0x47 && signature[1] === 0x49 &&
+        signature[2] === 0x46 && signature[3] === 0x38 &&
+        (signature[4] === 0x37 || signature[4] === 0x39) && signature[5] === 0x61;
+      // Canvas conversion captures only one frame. Re-wrap the untouched bytes
+      // as image/gif so the server stores and serves the correct MIME type.
+      if (isAnimatedGif) {
+        const gifFile = new File([selectedFile], 'profile-photo.gif', { type: 'image/gif' });
+        form.append('file', gifFile, 'profile-photo.gif');
       } else {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
