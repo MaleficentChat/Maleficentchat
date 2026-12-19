@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const app=fs.readFileSync("public/app.js","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
+const server=fs.readFileSync("server.js","utf8");
 assert.match(app,/const roomById=new Map\(\(state\.messages\|\|\[\]\)\.map/);
 assert.match(app,/const dmById=new Map\(\(state\.dmMessages\|\|\[\]\)\.map/);
 assert.match(app,/dmById\.get\(id\):roomById\.get\(id\)/);
@@ -20,4 +21,10 @@ assert.match(app,/const candidates=getMentionCandidates\(\)\.filter\(candidate=>
 assert.match(app,/Most messages mention nobody/);
 assert.match(html,/content-visibility:\s*auto/);
 assert.match(html,/#messages > \.msg\[data-mid\], #dmMessages > \.dm-msg\[data-dmid\]/);
+assert.match(app,/__mcLastRoomPresenceFetchAt/);
+assert.match(server,/Backfill room codes once during system-room initialization/);
+const roomRouteStart=server.indexOf('app.get("/api/rooms"');
+const roomRouteEnd=server.indexOf("function roomAgeAllowed",roomRouteStart);
+assert.ok(roomRouteStart>=0&&roomRouteEnd>roomRouteStart,"Room directory route should be present.");
+assert.doesNotMatch(server.slice(roomRouteStart,roomRouteEnd),/UPDATE rooms SET room_code/);
 console.log("Chat performance regression checks passed.");
