@@ -2759,7 +2759,7 @@ async function ensureSystemRooms(){
         ["Adult Chat","🌒","Age-appropriate community chat for members aged 20 and above.",20,120,"adult-chat",false]
       ];
       await pool.query(
-        "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL",
+        "INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ($1,(SELECT id FROM users WHERE username='Maleficent'),$2,$3,'Community',true,'MEMBER',$4,$5,$6,$7),($8,(SELECT id FROM users WHERE username='Maleficent'),$9,$10,'Community',true,'MEMBER',$11,$12,$13,$14) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=EXCLUDED.min_age,max_age=EXCLUDED.max_age",
         systemRooms.flatMap(([name,icon,description,minAge,maxAge,inviteToken,isDefault])=>[name,icon,description,inviteToken,minAge,maxAge,isDefault])
       );
       await pool.query("INSERT INTO rooms(name,created_by,icon,description,category,is_public,rank_required,invite_token,min_age,max_age,is_default) VALUES ('Quiz Room',(SELECT id FROM users WHERE username='Maleficent'),'🧠','A community quiz room with a new question every minute.','Community',true,'MEMBER','quiz-room',0,120,true) ON CONFLICT(name) DO UPDATE SET is_public=true,password_hash=NULL,min_age=0,max_age=120,is_default=true");
