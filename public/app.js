@@ -2277,10 +2277,10 @@ async function openRoomsSidePanel(toggle){
   if(document.getElementById("mc-rooms-side-panel-styles"))return;
   const style=document.createElement("style");style.id="mc-rooms-side-panel-styles";
   style.textContent=`
-    .mc-rooms-side-panel{position:fixed;z-index:1600;top:var(--header-h,52px);bottom:0;left:0;width:min(360px,100vw);min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--panel-bg,var(--card-bg,#171522));color:var(--text,#f4f4f4);border-right:1px solid var(--border,rgba(255,255,255,.14));box-shadow:16px 0 42px rgba(0,0,0,.3)}
+    .mc-rooms-side-panel{position:fixed;z-index:1600;top:var(--header-h,52px);bottom:0;left:0;width:min(360px,100vw);min-width:0;display:flex;flex-direction:column;overflow:hidden;background:rgba(9,19,29,.24)!important;background-color:rgba(9,19,29,.24)!important;-webkit-backdrop-filter:blur(28px) saturate(160%)!important;backdrop-filter:blur(28px) saturate(160%)!important;color:var(--text,#f4f4f4);border-right:1px solid rgba(255,255,255,.16);box-shadow:12px 0 30px rgba(0,0,0,.16)}
     body.mc-rooms-panel-open #sidebar{transform:translateX(-105%)!important;visibility:hidden!important;pointer-events:none!important;transition:transform .2s ease,visibility .2s ease}
     body.mc-rooms-panel-open .sidebar-backdrop{display:none!important}
-    .mc-rooms-side-panel-head{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--border,rgba(255,255,255,.12));background:var(--panel-head-bg,rgba(255,255,255,.035))}
+    .mc-rooms-side-panel-head{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid rgba(255,255,255,.12);background:rgba(9,19,29,.12)!important}
     .mc-rooms-side-panel-head strong{font-size:16px;font-weight:800}
     .mc-rooms-side-panel-close{width:36px;height:36px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--surface-bg,rgba(255,255,255,.06));color:inherit;font-size:24px;line-height:1}
     .mc-rooms-side-panel-hint{padding:10px 14px 6px;color:var(--muted,#aaa);font-size:11px}
