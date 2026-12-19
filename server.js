@@ -5264,9 +5264,11 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
     socket.rooms.has('room:'+String(socket.data.roomId))
   );
   const activeRoomId=activeRoomSocket?String(activeRoomSocket.data.roomId):'';
+  const botAccountProfile=db.settings?.bot_bot_profile||{};
   const rewardAnnouncement={
-    id:id(),roomId:activeRoomId||null,userId:null,username:'Bot',displayName:'Bot',rank:'BOT',
-    avatar:db.settings?.bot_bot_profile?.avatar||'',system:false,isBot:true,bot:'Bot',
+    id:id(),roomId:activeRoomId||null,userId:'bot-bot',username:'Bot',
+    displayName:botAccountProfile.displayName||'Bot',rank:botAccountProfile.rank||'BOT',
+    avatar:botAccountProfile.avatar||'',system:false,isBot:true,isBotBot:true,bot:'Bot',
     text:String(u.username||'User')+' has claimed today\'s daily reward of '+diamonds+' 💎 Diamonds! 🔥',
     reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
   };
