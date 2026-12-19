@@ -36641,3 +36641,8 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
     max-width:290px!important;
   }
 }
+
+
+/* Friends request tabs gear: keep the control visibly rendered on narrow screens. */
+#topFriendsDropdown .friend-request-head .dm-header-tools{display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important;}
+#topFriendsDropdown #toggleFriendRequestTabs{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;flex:0 0 34px!important;font-size:17px!important;line-height:1!important;}
