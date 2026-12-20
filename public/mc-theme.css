@@ -37785,3 +37785,37 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-cover i
   margin:5px 0!important;filter:none!important;
 }
 .msg .mc-sent-sticker-fallback{display:inline-flex!important;visibility:visible!important;opacity:1!important;min-width:52px!important;min-height:52px!important;align-items:center!important;justify-content:center!important;}
+
+
+/* Correct main-chat sticker scale: compact inline artwork, independent of picker sizing. */
+.msg .mc-sent-sticker,
+.msg-body .mc-sent-sticker,
+.dm-msg .mc-sent-sticker{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:auto!important;height:auto!important;
+  max-width:84px!important;max-height:84px!important;
+  min-width:0!important;min-height:0!important;
+  object-fit:contain!important;margin:3px 0!important;
+}
+
+/* Reliable Android vertical scrolling: the sticker content element owns the scroll. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers{
+  display:flex!important;flex-direction:column!important;
+  height:50dvh!important;min-height:180px!important;overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  overflow:hidden!important;touch-action:pan-y!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  display:block!important;position:relative!important;
+  flex:1 1 0!important;flex-shrink:1!important;
+  width:100%!important;height:0!important;min-height:0!important;
+  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+  overscroll-behavior-y:contain!important;contain:none!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content > *{
+  overflow:visible!important;max-height:none!important;
+}
