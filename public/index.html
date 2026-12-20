@@ -209,39 +209,7 @@
 
 
 
-<style id="mc-composer-inline-panel-fix">
-/* YouTube and GIF pickers stay compact above the composer; chat remains visible. */
-#viewRooms.chatting #composer{position:relative!important;overflow:visible!important;}
-#viewRooms.chatting #mcComposerInlinePanel{
-  position:absolute!important;
-  left:0!important;
-  bottom:calc(100% + 8px)!important;
-  width:60%!important;
-  max-width:60%!important;
-  max-height:50%!important;
-  box-sizing:border-box!important;
-  display:block!important;
-  overflow-y:auto!important;
-  overflow-x:hidden!important;
-  padding:12px!important;
-  margin:0!important;
-  border:1px solid var(--border,rgba(255,255,255,.16))!important;
-  border-radius:14px!important;
-  background:rgba(17,22,31,.94)!important;
-  -webkit-backdrop-filter:blur(18px)!important;
-  backdrop-filter:blur(18px)!important;
-  box-shadow:0 12px 36px rgba(0,0,0,.34)!important;
-  z-index:120!important;
-}
-#viewRooms.chatting #mcComposerInlinePanel .youtube-results,
-#viewRooms.chatting #mcComposerInlinePanel .gif-results{max-height:clamp(90px,24vh,220px);overflow:auto;}
-#viewRooms.chatting #mcComposerInlinePanel .mc-composer-inline-close{
-  position:sticky;top:0;float:right;z-index:2;
-}
-@media(max-width:600px){
-  #viewRooms.chatting #mcComposerInlinePanel{width:60%!important;max-width:60%!important;max-height:50%!important;padding:9px!important;}
-}
-</style>
+
 </head>
 <body>
 <div id="auth" class="auth-screen">
