@@ -34,5 +34,12 @@ assert.ok(pmMemoryGuard.includes("remember|learn|keep in mind|don't forget|do no
 const roomRouteStart=server.indexOf('app.get("/api/rooms"');
 const roomRouteEnd=server.indexOf("function roomAgeAllowed",roomRouteStart);
 assert.ok(roomRouteStart>=0&&roomRouteEnd>roomRouteStart,"Room directory route should be present.");
+const roomHistoryStart=server.indexOf('app.get("/api/rooms/:id/messages"');
+const roomHistoryEnd=server.indexOf("\\nconst malTimezoneCache",roomHistoryStart);
+assert.ok(roomHistoryStart>=0&&roomHistoryEnd>roomHistoryStart,"Room history route should be present.");
+const roomHistoryRoute=server.slice(roomHistoryStart,roomHistoryEnd);
+assert.match(roomHistoryRoute,/const userAvatarById=new Map/,"room history should build one sender-avatar lookup per response");
+assert.doesNotMatch(roomHistoryRoute,/db\\.users\\.find\\(user=>String\\(user\\.id\\)===String\\(m\\.userId\\)\\)/,"room history must not rescan all users for each message");
+
 assert.doesNotMatch(server.slice(roomRouteStart,roomRouteEnd),/UPDATE rooms SET room_code/);
 console.log("Chat performance regression checks passed.");
