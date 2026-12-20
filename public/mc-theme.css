@@ -36791,3 +36791,40 @@ html body .mc-room-options-overlay .room-menu-actions{
   background-color:transparent!important;
   background-image:none!important;
 }
+
+
+/* Quick user Actions: compact centered floating panel, with the chat left visible. */
+body .mc-user-actions-overlay{
+  position:fixed!important;inset:0!important;z-index:10050!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:12px!important;box-sizing:border-box!important;
+  background:rgba(0,0,0,.08)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body .mc-user-actions-overlay .profile-drawer{
+  position:relative!important;box-sizing:border-box!important;
+  width:min(290px,calc(100vw - 32px))!important;
+  max-width:290px!important;max-height:calc(100dvh - 32px)!important;
+  margin:auto!important;padding:12px!important;overflow-y:auto!important;
+  border-radius:14px!important;
+}
+body .mc-user-actions-overlay .mc-user-actions-heading{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  margin:0 28px 9px 0!important;font-size:15px!important;line-height:1.2!important;
+}
+body .mc-user-actions-overlay .mc-user-actions-avatar{
+  width:34px!important;height:34px!important;min-width:34px!important;
+  border-radius:50%!important;object-fit:cover!important;flex:0 0 34px!important;
+}
+body .mc-user-actions-overlay .quick-user-row{
+  min-height:36px!important;padding:7px 8px!important;margin:0!important;
+}
+body .mc-user-actions-overlay .profile-action-drawer-close{
+  position:absolute!important;right:8px!important;top:8px!important;
+}
+@media(max-width:520px){
+  body .mc-user-actions-overlay{padding:12px!important;}
+  body .mc-user-actions-overlay .profile-drawer{
+    width:min(290px,calc(100vw - 32px))!important;max-width:290px!important;
+  }
+}
