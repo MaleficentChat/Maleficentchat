@@ -37902,3 +37902,37 @@ body .mc-user-actions-overlay .profile-drawer{
   max-height:min(65dvh,480px)!important;margin:0 0 0 auto!important;
   pointer-events:auto!important;
 }
+
+
+/* Keep profile pictures visible in every private-message surface. */
+#dmList .dm-inbox-card > .avatar,
+#topMessagesDropdown .dm-header-avatar > .avatar,
+.modal-card .dm-chat-header .dm-profile-avatar > .avatar{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 auto!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+#dmList .dm-inbox-card > .avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important}
+#topMessagesDropdown .dm-header-avatar > .avatar{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+.modal-card .dm-chat-header .dm-profile-avatar > .avatar{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+#dmList .dm-inbox-card > .avatar img,
+#topMessagesDropdown .dm-header-avatar > .avatar img,
+.modal-card .dm-chat-header .dm-profile-avatar > .avatar img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  border-radius:inherit!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+@media(max-width:700px){
+  #dmList .dm-inbox-card > .avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+  #topMessagesDropdown .dm-header-avatar > .avatar{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+}
