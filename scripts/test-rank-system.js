@@ -101,7 +101,7 @@ for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
   assert.equal(attrs.length,1,"each feature-controlled HTML element must have exactly one data-mc-feature attribute");
 }
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
-assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
+assert.match(client,/if\(!pmAllowed\)\{[\s\S]{0,180}querySelectorAll\("#drawerSendPM"\)\.forEach\(el=>el\.remove\(\)\)/,"quick profile PM action must be removed when central private-message access is denied");
 assert.match(server,/if\(!featureGrantAllowed\(u,"block_users"\)\)/,"block and unblock endpoints must enforce the central block grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"friend_requests"\)\)/,"friend request endpoints must enforce the central request grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"manage_friends"\)/,"friend-management endpoints must enforce the central management grant");
