@@ -3943,7 +3943,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         punchActorUsername:String(u.username||"Someone"),punchActorDisplayName:actorName,
         punchTargetUsername:String(target.username||"User"),punchTargetDisplayName:targetName,
         punchTargetId:target.id,punchTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
-        punchMuteMinutes:minutes,text:"👊 "+actorName+" punched "+targetName+"! A playful 2-minute timeout has been applied. 💫",
+        punchMuteMinutes:minutes,text:actorName+" punched "+targetName+". A 2-minute timeout has been applied.",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
