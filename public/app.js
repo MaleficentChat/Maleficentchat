@@ -5723,11 +5723,12 @@ async function openQuickUserCard(id,trigger){
   if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
   else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
   else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
-  else rows='<button type="button" class="quick-user-row" id="quickAction"><span>⚙️</span><b>Account actions</b><i>›</i></button>';
+  else rows='<button type="button" class="quick-user-row" id="quickEditProfile"><span>✏️</span><b>Edit profile</b><i>›</i></button>';
   card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
   card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
   card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
   card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
+  card.querySelector("#quickEditProfile")?.addEventListener("click",()=>{closeQuickUserPopover();state.view='profile';renderView();});
  };
  const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";document.body.appendChild(card);
  renderCard(user,data);
