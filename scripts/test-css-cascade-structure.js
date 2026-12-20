@@ -1,72 +1,60 @@
 'use strict';
 
-// Lightweight structural guard for the two active consolidated stylesheets.
-// This is intentionally dependency-free: it checks balanced CSS blocks and
-// exact duplicate declarations within a single rule without rewriting CSS.
+// Dependency-free guard for the active consolidated CSS files.
 const fs = require('node:fs');
 const path = require('node:path');
 
-const files = [
-  'public/mc-theme.css',
-  'public/mc-theme-system.css',
-];
+const files = ['public/mc-theme.css', 'public/mc-theme-system.css'];
 
-function stripComments(source, file) {
-  let out = '';
+function stripComments(input, file) {
+  let output = '';
   let quote = '';
   let escaped = false;
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i];
-    const next = source[i + 1];
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
     if (quote) {
-      out += ch;
+      output += ch;
       if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
+      else if (ch === '\\') escaped = true;
       else if (ch === quote) quote = '';
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
+    } else if (ch === '"' || ch === "'") {
       quote = ch;
-      out += ch;
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      const end = source.indexOf('*/', i + 2);
-      if (end < 0) throw new Error(file + ': unterminated CSS comment');
-      out += ' '.repeat(end + 2 - i);
+      output += ch;
+    } else if (ch === '/' && input[i + 1] === '*') {
+      const end = input.indexOf('*/', i + 2);
+      if (end < 0) throw new Error(file + ': unterminated comment');
+      output += ' '.repeat(end + 2 - i);
       i = end + 1;
-      continue;
+    } else {
+      output += ch;
     }
-    out += ch;
   }
-  if (quote) throw new Error(file + ': unterminated CSS string');
-  return out;
+  if (quote) throw new Error(file + ': unterminated string');
+  return output;
 }
 
-function splitDeclarations(body) {
-  const parts = [];
+function declarations(body) {
+  const result = [];
   let start = 0;
   let quote = '';
   let escaped = false;
-  let parens = 0;
+  let depth = 0;
   for (let i = 0; i < body.length; i += 1) {
     const ch = body[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
+      else if (ch === '\\') escaped = true;
       else if (ch === quote) quote = '';
-      continue;
-    }
-    if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '(') parens += 1;
-    else if (ch === ')') parens = Math.max(0, parens - 1);
-    else if (ch === ';' && parens === 0) {
-      parts.push(body.slice(start, i));
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    else if (ch === ';' && depth === 0) {
+      result.push(body.slice(start, i));
       start = i + 1;
     }
   }
-  parts.push(body.slice(start));
-  return parts;
+  result.push(body.slice(start));
+  return result;
 }
 
 function validate(source, file) {
@@ -75,92 +63,61 @@ function validate(source, file) {
   let quote = '';
   let escaped = false;
   let parens = 0;
+  let segmentStart = 0;
   let line = 1;
-  let blockStart = 1;
-  let blockText = '';
+  const rules = [];
 
   for (let i = 0; i < css.length; i += 1) {
     const ch = css[i];
-    if (ch === '\\n') line += 1;
+    if (ch === '\n') line += 1;
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
-      else if (ch === quote) quote = '';
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === '(') parens += 1;
-    else if (ch === ')') {
-      parens -= 1;
-      if (parens < 0) throw new Error(file + ':' + line + ': unmatched closing parenthesis');
-    } else if (parens === 0 && ch === '{') {
-      stack.push({ line: blockStart, header: blockText.trim() });
-      blockText = '';
-      blockStart = line;
-    } else if (parens === 0 && ch === '}') {
-      if (!stack.length) throw new Error(file + ':' + line + ': unmatched closing brace');
-      const rule = stack.pop();
-      if (!rule.header.startsWith('@')) {
-        const seen = new Set();
-        for (const declaration of splitDeclarations(css.slice(0, 0) + '')) void declaration;
-        // Inspect the block body using its matching opening brace.
-        const open = findOpeningBrace(css, i);
-        const body = css.slice(open + 1, i);
-        for (const declaration of splitDeclarations(body)) {
-          const colon = declaration.indexOf(':');
-          if (colon < 1) continue;
-          const property = declaration.slice(0, colon).trim().toLowerCase();
-          const value = declaration.slice(colon + 1).trim().replace(/\\s*!important\\s*$/i, '').trim();
-          const important = /\\s*!important\\s*$/i.test(declaration.slice(colon + 1));
-          if (!property || !value) continue;
-          const key = property + '\\0' + value + '\\0' + important;
-          if (seen.has(key)) {
-            throw new Error(file + ':' + rule.line + ': duplicate declaration ' + property + ' in one rule');
-          }
-          seen.add(key);
-        }
-      }
-      blockText = '';
-      blockStart = line;
-    } else if (!stack.length || stack.length >= 0) {
-      if (ch === ';' || ch === '\\n') {
-        if (ch === '\\n' && !blockText.trim()) blockStart = line;
-      }
-      blockText += ch;
-    }
-  }
-  if (quote) throw new Error(file + ': unterminated CSS string');
-  if (parens !== 0) throw new Error(file + ': unbalanced parentheses');
-  if (stack.length) throw new Error(file + ':' + stack[stack.length - 1].line + ': unclosed CSS block');
-}
-
-function findOpeningBrace(css, closeIndex) {
-  let depth = 0;
-  let quote = '';
-  let escaped = false;
-  for (let i = closeIndex; i >= 0; i -= 1) {
-    const ch = css[i];
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
+      else if (ch === '\\') escaped = true;
       else if (ch === quote) quote = '';
       continue;
     }
     if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '}') depth += 1;
-    else if (ch === '{') {
-      depth -= 1;
-      if (depth === 0) return i;
+    else if (ch === '(') parens += 1;
+    else if (ch === ')') {
+      parens -= 1;
+      if (parens < 0) throw new Error(file + ':' + line + ': unmatched )');
+    } else if (parens === 0 && ch === '{') {
+      stack.push({ open: i, header: css.slice(segmentStart, i).trim(), line });
+      segmentStart = i + 1;
+    } else if (parens === 0 && ch === '}') {
+      const block = stack.pop();
+      if (!block) throw new Error(file + ':' + line + ': unmatched }');
+      if (!block.header.startsWith('@')) {
+        rules.push({ header: block.header, body: css.slice(block.open + 1, i), line: block.line });
+      }
+      segmentStart = i + 1;
     }
   }
-  return -1;
+
+  if (quote) throw new Error(file + ': unterminated string');
+  if (parens !== 0) throw new Error(file + ': unbalanced parentheses');
+  if (stack.length) throw new Error(file + ':' + stack[stack.length - 1].line + ': unclosed block');
+
+  for (const rule of rules) {
+    const seen = new Set();
+    for (const declaration of declarations(rule.body)) {
+      const colon = declaration.indexOf(':');
+      if (colon < 1) continue;
+      const property = declaration.slice(0, colon).trim().toLowerCase();
+      const rawValue = declaration.slice(colon + 1).trim();
+      const important = /!important\s*$/i.test(rawValue);
+      const value = rawValue.replace(/\s*!important\s*$/i, '').trim();
+      if (!property || !value) continue;
+      const key = property + '\0' + value + '\0' + important;
+      if (seen.has(key)) {
+        throw new Error(file + ':' + rule.line + ': exact duplicate ' + property + ' declaration in ' + rule.header);
+      }
+      seen.add(key);
+    }
+  }
 }
 
 for (const relative of files) {
-  const file = path.resolve(process.cwd(), relative);
-  validate(fs.readFileSync(file, 'utf8'), relative);
+  validate(fs.readFileSync(path.resolve(process.cwd(), relative), 'utf8'), relative);
 }
-process.stdout.write('CSS structure checks passed for ' + files.length + ' active stylesheets.\\n');
+process.stdout.write('CSS structure checks passed for ' + files.length + ' active stylesheets.\n');
