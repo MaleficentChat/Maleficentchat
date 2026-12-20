@@ -29,9 +29,9 @@ const html=fs.readFileSync("public/index.html","utf8");
 assert.doesNotMatch(server,/\bRANK_TIERS\b|REQUESTED_MODE_RANKS|modeRankAllowed|mode_management|REQUESTED_COMMAND_RANKS|commandAllowed\(/,
   "legacy rank-tier, mode, and command permission systems must be removed");
 assert.match(server,/const FEATURE_GRANT_CATALOG=/,"the central feature catalogue must exist");
-assert.match(server,/const COMMAND_KEYS=\["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"\]/,
+assert.match(server,/const COMMAND_KEYS=\["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"\]/,
   "all chat commands must have central feature keys");
-for(const key of ["command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear"])
+for(const key of ["command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear"])
   assert.ok(server.includes('"'+key+'"'),key+" must be configurable in the central feature catalogue");
 const ensureStart=server.indexOf("function ensureFeatureGrants(){");
 const ensureEnd=server.indexOf("\nfunction featureAllowed(key)",ensureStart);
