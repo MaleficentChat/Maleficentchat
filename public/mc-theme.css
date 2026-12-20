@@ -37566,3 +37566,41 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-more{
 .mc-sticker-shop .mc-sticker-pack-list{gap:9px!important;}
 .mc-sticker-shop .mc-sticker-pack-card{min-width:0!important;gap:8px!important;}
 .mc-sticker-shop .mc-sticker-pack-info{min-width:0!important;}
+
+
+/* My Packs: per-pack tabs and sticker tiles identical to Shop previews. */
+.mc-sticker-shop .mc-owned-pack-tabs{
+  display:flex!important;flex-wrap:nowrap!important;gap:7px!important;
+  width:100%!important;max-width:100%!important;margin:9px 0 12px!important;
+  padding:2px 1px 7px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;scrollbar-width:thin!important;
+}
+.mc-sticker-shop .mc-owned-pack-tabs button{
+  flex:0 0 auto!important;max-width:190px!important;min-width:0!important;
+  padding:7px 11px!important;border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:9px!important;background:rgba(255,255,255,.055)!important;
+  color:inherit!important;font:inherit!important;font-size:11px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+.mc-sticker-shop .mc-owned-pack-tabs button.active{
+  background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.3)!important;
+}
+.mc-sticker-shop .mc-owned-pack-content{min-width:0!important;width:100%!important;}
+.mc-sticker-shop .mc-owned-pack-title{display:block!important;margin:3px 4px 7px!important;font-size:13px!important;}
+.mc-sticker-shop .mc-owned-pack-preview .mc-sticker-pack-preview-grid{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;width:100%!important;padding:4px!important;contain:content!important;
+}
+.mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker{
+  width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
+  aspect-ratio:1!important;padding:4px!important;overflow:hidden!important;border-radius:9px!important;
+}
+.mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:44px!important;max-height:44px!important;object-fit:contain!important;
+}
+@media(max-width:600px){
+  .mc-sticker-shop .mc-owned-pack-preview .mc-sticker-pack-preview-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;}
+  .mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker{padding:3px!important;}
+  .mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
+}
