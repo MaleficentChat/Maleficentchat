@@ -47,6 +47,7 @@ const roomPost=server.slice(roomPostStart,roomPostEnd);
 assert.match(roomPost,/io\.sockets\.adapter\.rooms\.get\("room:"\+r\.id\)/,"active room members should come from the room adapter index");
 assert.match(roomPost,/activeRoomUsers\.has\(friendId\)/,"friendship presence checks should reuse one active-member set");
 assert.doesNotMatch(roomPost,/\[\.\.\.io\.sockets\.sockets\.values\(\)\]\.some/,"friendship rewards must not rescan every socket for each friend");
+// One room broadcast replaces the previous redundant per-user target union.
 assert.match(roomPost,/io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,"message delivery should use the room's existing socket membership");
 
 
