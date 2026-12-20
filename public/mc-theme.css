@@ -37320,3 +37320,40 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker-head-
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
   }
 }
+
+
+/* Sticker tray scroll fix: one scroll owner only; keep the first collection row visible. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers{
+  overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  flex:1 1 0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-gutter:auto!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs{
+  position:static!important;
+  top:auto!important;
+  z-index:auto!important;
+  flex:0 0 auto!important;
+  margin:0 0 7px!important;
+  background:transparent!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionGrid,
+body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionGrid .mc-sticker-grid{
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+  overscroll-behavior:auto!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionGrid .mc-sticker-grid{
+  grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important;
+  gap:7px!important;
+  padding:5px!important;
+}
