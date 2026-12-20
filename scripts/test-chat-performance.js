@@ -26,7 +26,11 @@ assert.match(server,/Backfill room codes once during system-room initialization/
 const roomMemoryCall=server.indexOf('auroraLearnFromMessage(m,u,r,"room")');
 assert.ok(roomMemoryCall>0,"explicit room-memory learning should remain available");
 const roomMemoryGuard=server.slice(server.lastIndexOf("if(!anonymousMode &&",roomMemoryCall),roomMemoryCall);
-assert.match(roomMemoryGuard,/remember\\|learn\\|keep in mind\\|don.t forget\\|do not forget/,"ordinary room messages must not trigger AI memory extraction");
+assert.ok(roomMemoryGuard.includes("remember|learn|keep in mind|don't forget|do not forget"),"ordinary room messages must not trigger AI memory extraction");
+const pmMemoryCall=server.indexOf('auroraLearnFromMessage(userMessage,u,null,"aurora_pm")');
+assert.ok(pmMemoryCall>0,"private memory learning should remain available");
+const pmMemoryGuard=server.slice(server.lastIndexOf("if(/",pmMemoryCall),pmMemoryCall);
+assert.ok(pmMemoryGuard.includes("remember|learn|keep in mind|don't forget|do not forget"),"ordinary Nico private messages must not trigger a second AI extraction request");
 const roomRouteStart=server.indexOf('app.get("/api/rooms"');
 const roomRouteEnd=server.indexOf("function roomAgeAllowed",roomRouteStart);
 assert.ok(roomRouteStart>=0&&roomRouteEnd>roomRouteStart,"Room directory route should be present.");
