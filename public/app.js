@@ -3181,6 +3181,16 @@ function setupStickerPicker(gridId,peerId=null){
  const grid=mcGetById(gridId);if(!grid)return;
  let busy=false,activeCollectionPack="",collectionLimit=8,recentLimit=8,shopPreviewPack="",shopPreviewLimit=8;
  const picker=grid.closest(".mc-sticker-picker"),sound=mcGetById("mcStickerSound");
+ // Make the actual content node the sole vertical scroller (including Android WebView).
+ if(picker){
+  picker.style.display="flex";picker.style.flexDirection="column";picker.style.flex="1 1 0";
+  picker.style.height="100%";picker.style.minHeight="0";picker.style.overflow="hidden";
+ }
+ grid.style.display="block";grid.style.flex="1 1 0";grid.style.flexShrink="1";
+ grid.style.height="0";grid.style.minHeight="0";grid.style.maxHeight="none";
+ grid.style.overflowY="auto";grid.style.overflowX="hidden";
+ grid.style.webkitOverflowScrolling="touch";grid.style.touchAction="pan-y";
+ grid.style.overscrollBehaviorY="contain";
  const recent=()=>{try{return JSON.parse(safeStorage.getItem("mc_recent_stickers")||"[]").slice(0,24);}catch{return[];}};
  const remember=item=>{const items=[item,...recent().filter(x=>!(x.type===item.type&&x.value===item.value))].slice(0,24);safeStorage.setItem("mc_recent_stickers",JSON.stringify(items));};
  if(sound){sound.checked=safeStorage.getItem("mc_sticker_sound")!=="off";picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});}
