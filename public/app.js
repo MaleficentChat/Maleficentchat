@@ -5728,7 +5728,7 @@ async function openQuickUserCard(id,trigger){
   card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
   card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
   card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
-  card.querySelector("#quickEditProfile")?.addEventListener("click",()=>{closeQuickUserPopover();state.view='profile';renderView();});
+  card.querySelector("#quickEditProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openMyProfileFromHeader();});
  };
  const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";document.body.appendChild(card);
  renderCard(user,data);
