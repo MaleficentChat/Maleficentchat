@@ -648,7 +648,7 @@ const abrStart=server.indexOf('if(canonicalCommand==="abrakadabra"){');
 const abrEnd=server.indexOf('if(canonicalCommand==="bank"){',abrStart);
 const abrSource=server.slice(abrStart,abrEnd);
 assert.ok(abrSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&abrSource.includes("'ABRAKADABRA'"),"Abrakadabra must lock and ledger its wallet update");
-assert.ok(abrSource.includes("Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0))"),"Abrakadabra must preserve its existing 1,000,000 Gold cap");
+assert.ok(abrSource.includes("Number.MAX_SAFE_INTEGER")&&!abrSource.includes("Math.min(1000000"),"Abrakadabra must use the safe-integer wallet range without the obsolete 1,000,000 Gold cap");
 const dailyStart=server.indexOf("app.post('/api/daily/claim'");
 const dailyEnd=server.indexOf("app.post('/api/wallet/reward'",dailyStart);
 const dailySource=server.slice(dailyStart,dailyEnd);
