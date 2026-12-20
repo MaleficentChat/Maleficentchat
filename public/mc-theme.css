@@ -24427,11 +24427,6 @@ html{scroll-behavior:smooth;}
   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
   touch-action:pan-y!important;scrollbar-width:thin!important;
 }
-#modal:has(.kp-public-profile) .profile-banner{
-  flex:initial;min-height:0;height:auto;
-  /* Do not replace/remove the user's selected profile background. */
-  background-size:cover!important;background-position:center;
-}
 #modal:has(.kp-public-profile) #profileTabContent.profile-info{
   flex:initial!important;height:auto;max-height:none;
   min-height:0;overflow:visible;touch-action:pan-y;
