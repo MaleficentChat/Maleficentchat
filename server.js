@@ -4281,7 +4281,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(!anonymousMode && quizSystem && String(r.name||"").trim().toLowerCase()==="quiz room"){
         await quizSystem.handleAnswer(r.id,u.id,text,u).catch(error=>console.warn("[QUIZ] answer handling failed:",error?.message||error));
       }
-      if(!anonymousMode)auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
+      // Keep ordinary room chat lightweight: only extract shared site knowledge when a member explicitly asks Nico to remember it.
+      if(!anonymousMode && /\b(?:remember|learn|keep in mind|don\x27t forget|do not forget)\b/i.test(String(m.text||""))){
+        auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
+      }
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
       awardXp(u,Number(db.settings.xpPerMessage||5));
