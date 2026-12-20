@@ -469,6 +469,8 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       room_announcement:'Post room announcements',view_pinned:'View pinned messages',manage_filters:'Manage filtered words',delete_news:'Delete news',
       manage_staff_accounts:'Manage staff account details',staff_rank_assignment:'Assign staff ranks',party_mode:'Use Party Mode',wallet_reward:'Grant wallet rewards',manage_gold:'Manage user gold',manage_diamonds:'Manage user Diamonds',profile_like:'Like profiles',manage_news:'Manage news',
       command_punch:'Use the punch command',
+      command_punchoff:'Use the punchoff command',
+      command_turnoff:'Use the turnoff command',
       multiple_accounts:'Create multiple accounts'
     };
     const descriptions={
@@ -501,6 +503,8 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       command_convert:'Use the convert command',
       command_steal:'Use the steal command',
       command_punch:'Use the punch command',
+      command_punchoff:'Use /punchoff to remove a user punch mute early.',
+      command_turnoff:'Use /turnoff to restore a user chat orientation early.',
       command_roast:'Use the roast command',
       command_aura:'Use the aura command',
       command_anonymous:'Use the anonymous command',
