@@ -3217,7 +3217,7 @@ function setupStickerPicker(gridId,peerId=null){
    }).join("")+'</div></section>';
   }).join("");
  };
- let shopPacks=[],shopPreviewPack="",shopQuery="",shopRarity="all";
+ let shopPacks=[],shopPreviewPack="";
  const packEmojis={
   "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
   "sweet-rare":["💌","💗","🧸","🍓","🐰","🌷","🫶","😘","🥰","🎀","☁️","💞"],
@@ -3225,8 +3225,7 @@ function setupStickerPicker(gridId,peerId=null){
   "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
  };
  const renderShop=()=>{
-  const filtered=shopPacks.filter(pack=>(shopRarity==="all"||String(pack.rarity).toLowerCase()===shopRarity)&&String(pack.name).toLowerCase().includes(shopQuery.toLowerCase()));
-  grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><input id="mcStickerPackSearch" type="search" placeholder="Search packs…" value="'+esc(shopQuery)+'"><label class="mc-sticker-rarity-label" for="mcStickerRarity">Rarity: Common → Legendary</label><select id="mcStickerRarity" aria-label="Filter by rarity"><option value="all">All</option><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select><div class="mc-sticker-pack-list">'+filtered.map(pack=>{
+  grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><div class="mc-sticker-pack-list">'+shopPacks.map(pack=>{
    const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
    const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
     const stickerId=(pack.stickers||[])[index]||"";
@@ -3240,10 +3239,6 @@ function setupStickerPicker(gridId,peerId=null){
    const cover=emojis.slice(0,4).map((emoji,index)=>'<img src="'+mcStickerPackAsset(pid,index)+'" alt="" loading="lazy" decoding="async">').join("");
    return '<article class="mc-sticker-pack-card"><div class="mc-sticker-pack-art mc-sticker-pack-cover">'+cover+'</div><div class="mc-sticker-pack-info"><b>'+esc(pack.name)+'</b><small>'+esc(pack.rarity)+'</small><span>12 stickers · '+Number(pack.price)+' Diamonds</span><button type="button" class="mc-sticker-preview-button" data-pack-preview="'+esc(pid)+'">'+(shopPreviewPack===pid?'Hide preview':'Preview pack')+'</button>'+action+'</div>'+preview+'</article>';
   }).join("")+'</div></div>';
-  const search=grid.querySelector("#mcStickerPackSearch");
-  search?.addEventListener("input",()=>{shopQuery=search.value;renderShop();const next=grid.querySelector("#mcStickerPackSearch");next?.focus();next?.setSelectionRange(shopQuery.length,shopQuery.length);});
-  const select=grid.querySelector("#mcStickerRarity");
-  if(select){select.value=shopRarity;select.addEventListener("change",()=>{shopRarity=select.value;renderShop();});}
  };
  const showShop=async()=>{
   grid.innerHTML='<p class="muted mc-sticker-empty">Loading sticker collections…</p>';
