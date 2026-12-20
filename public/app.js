@@ -6933,15 +6933,36 @@ async function openProfileActionDrawer(user,data={}){
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
   const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
-  mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">${avatar(user,'mc-user-actions-avatar')}<span>Actions · @${esc(user.username||'user')}</span></h2>
-     ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
-     ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
-     ${canGiveRank?'<button class="quick-user-row" id="drawerGrantRank"><span>🏅</span><b>Grant Rank</b><i>›</i></button>':''}
-     <button class="quick-user-row" id="drawerBlock"><span>🚫</span><b>Block</b><i>›</i></button>
-     ${canModerate?'<button class="quick-user-row" id="drawerModerateUser"><span>🛡️</span><b>Moderate user</b><i>›</i></button>':''}
-     ${canRoomRank||canRoomModerate?'<button class="quick-user-row" id="drawerRoomAction"><span>✨</span><b>Room Action</b><i>›</i></button>':''}
-      
-   </div>`);
+  if(!document.getElementById('mc-user-actions-redesign-style')){
+    const style=document.createElement('style');style.id='mc-user-actions-redesign-style';
+    style.textContent=[
+      '.profile-action-drawer-layer .quick-action-menu{width:min(340px,calc(100vw - 34px));max-height:min(72dvh,560px);overflow:auto;padding:14px;border:1px solid var(--border,rgba(160,190,225,.22));border-radius:18px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)',
+      '.profile-action-drawer-layer .mca-head{display:flex;align-items:center;gap:11px;padding:3px 34px 13px 2px;margin-bottom:11px;border-bottom:1px solid var(--border,rgba(255,255,255,.12))}',
+      '.profile-action-drawer-layer .mca-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:13px;object-fit:cover}',
+      '.profile-action-drawer-layer .mca-title{min-width:0;font-size:14px;font-weight:800;line-height:1.25}',
+      '.profile-action-drawer-layer .mca-user{display:block;margin-top:3px;color:var(--muted,#9aa8ba);font-size:11px;font-weight:500;overflow-wrap:anywhere}',
+      '.profile-action-drawer-layer .mca-group{display:grid;gap:5px;margin-top:10px}',
+      '.profile-action-drawer-layer .mca-group-label{padding:0 3px 2px;color:var(--muted,#9aa8ba);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}',
+      '.profile-action-drawer-layer .quick-user-row{display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;background:rgba(255,255,255,.035);color:var(--text,var(--text-primary,#f3f6ff));text-align:left;transition:background .15s,border-color .15s,transform .15s}',
+      '.profile-action-drawer-layer .quick-user-row:active{transform:scale(.985)}',
+      '.profile-action-drawer-layer .quick-user-row>span{width:22px;flex:0 0 22px;text-align:center;font-size:17px}',
+      '.profile-action-drawer-layer .quick-user-row>b{flex:1;font-size:12.5px;font-weight:700}',
+      '.profile-action-drawer-layer .quick-user-row>i{font-size:18px;font-style:normal;color:var(--muted,#9aa8ba)}',
+      '.profile-action-drawer-layer .quick-user-row:disabled{opacity:.55}'
+    ].join('');document.head.appendChild(style);
+  }
+  const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
+  const connectRows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction;
+  const walletRows=canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'';
+  const staffRows=(canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+(canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'');
+  const roomRows=(canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Actions'):'';
+  const blockRow=actionRow('drawerBlock','🚫','Block');
+  mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><div class="mca-head">'+avatar(user,'mca-avatar')+'<div class="mca-title">User actions<span class="mca-user">@'+esc(user.username||'user')+'</span></div></div>'+
+    (connectRows?'<section class="mca-group"><div class="mca-group-label">Connect</div>'+connectRows+'</section>':'')+
+    (walletRows?'<section class="mca-group"><div class="mca-group-label">Wallet</div>'+walletRows+'</section>':'')+
+    (staffRows?'<section class="mca-group"><div class="mca-group-label">Staff tools</div>'+staffRows+'</section>':'')+
+    (roomRows?'<section class="mca-group"><div class="mca-group-label">Room tools</div>'+roomRows+'</section>':'')+
+    '<section class="mca-group"><div class="mca-group-label">Personal</div>'+blockRow+'</section></div>');
   mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
