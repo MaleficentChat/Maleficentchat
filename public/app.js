@@ -6682,95 +6682,69 @@ async function deleteNewsComment(newsId,commentId){
 
 /* ---------------- LEADERBOARD ---------------- */
 
-async function loadLeaderboard() {
-  try {
-    const data =
-      await api("/api/leaderboard");
-
-    const users =
-      data.users || [];
-    const [quizDaily,quizWeekly,quizAllTime]=await Promise.all([
-      api("/api/quiz/leaderboard?period=daily").catch(()=>({users:[]})),
-      api("/api/quiz/leaderboard?period=weekly").catch(()=>({users:[]})),
-      api("/api/quiz/leaderboard?period=all-time").catch(()=>({users:[]}))
-    ]);
-    const quizRows=list=>(list||[]).map((user,i)=>'<div class="user-card"><span class="quiz-rank-number">'+(i+1)+'</span>'+avatar(user)+'<div style="flex:1"><b>'+esc(user.displayName||user.username)+'</b></div><b>🧠 '+Number(user.points||0)+'</b></div>').join("")||'<p class="muted">No points earned in this period yet.</p>';
-
-    mcGetById("leaderboard").innerHTML = `
-      <section class="card leaderboard-category">
-
-        <h3>Top XP</h3>
-
-        ${
-          users.map((user, i) => `
-            <div class="user-card">
-
-              ${avatar(user)}
-
-              <div style="flex:1">
-                <b>${esc(user.displayName)}</b>
-                ${rank(user.rank)}
-              </div>
-
-              <b>
-                Lv ${user.level || 1}
-                · ${user.xp || 0} XP
-              </b>
-
-            </div>
-          `).join("")
-        }
-
-      </section>
-
-      <section class="card leaderboard-category">
-
-        <h3>Gold</h3>
-
-        ${
-          users
-            .slice()
-            .sort(
-              (a, b) =>
-                (b.gold || 0) -
-                (a.gold || 0)
-            )
-            .map(user => `
-              <div class="user-card">
-
-                ${avatar(user)}
-
-                <div style="flex:1">
-                  ${esc(user.displayName)}
-                </div>
-
-                <b>
-                  🪙 ${user.gold || 0}
-                </b>
-
-              </div>
-            `)
-            .join("")
-        }
-
-      </section>
-
-      <section class="card leaderboard-category">
-        <h3>Diamonds</h3>
-        ${users.slice().sort((a,b)=>(Number(b.diamonds)||0)-(Number(a.diamonds)||0)).map(user=>`
-          <div class="user-card">
-            ${avatar(user)}
-            <div style="flex:1">${esc(user.displayName)}</div>
-            <b>💎 ${Number(user.diamonds||0).toLocaleString()}</b>
-          </div>
-        `).join("")}
-      </section>
-    `;
-    const quizCard=document.createElement("section");
-    quizCard.className="card leaderboard-category quiz-leaderboard-category";
-    quizCard.innerHTML='<h3>🧠 Quiz Points</h3><p class="muted">First correct answer in Quiz Room earns 15 points. Points are separate from XP, Gold and Diamonds.</p><div class="quiz-leaderboard-period"><h4>Today</h4>'+quizRows(quizDaily.users)+'</div><div class="quiz-leaderboard-period"><h4>This week</h4>'+quizRows(quizWeekly.users)+'</div><div class="quiz-leaderboard-period"><h4>All time</h4>'+quizRows(quizAllTime.users)+'</div>';
-    mcGetById("leaderboard")?.appendChild(quizCard);
-  } catch (error) {
+let mcLeaderboardCategory="menu";
+let mcLeaderboardPeriod="weekly";
+const mcLeaderboardItems=[
+  {id:"xp",label:"Top XP",symbol:"✦",periods:true,icon:"sparkles"},
+  {id:"level",label:"Top level",symbol:"★"},
+  {id:"gold",label:"Top gold",symbol:"♟"},
+  {id:"gifts",label:"Top gifts",symbol:"♕"},
+  {id:"likes",label:"Top likes",symbol:"♥"},
+  {id:"game",label:"Top Game Points",symbol:"🎮",periods:true}
+];
+async function loadLeaderboard(){
+  const root=mcGetById("leaderboard");
+  if(!root)return;
+  mcLeaderboardCategory="menu";
+  root.innerHTML=`
+    <section class="card leaderboard-category mc-leaderboard-hub">
+      <h3>🏆 Leadership Board</h3>
+      <p class="muted">Choose a category to see the community rankings.</p>
+      <div class="mc-leaderboard-menu">
+        ${mcLeaderboardItems.map(item=>`
+          <button type="button" class="mc-leaderboard-category-btn" data-leaderboard-category="${item.id}">
+            <span class="mc-leaderboard-symbol">${item.symbol}</span>
+            <span class="mc-leaderboard-label">${item.label}</span>
+            <span class="mc-leaderboard-chevron">›</span>
+          </button>`).join("")}
+      </div>
+    </section>`;
+  root.querySelectorAll("[data-leaderboard-category]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(button.dataset.leaderboardCategory)));
+}
+async function loadLeaderboardCategory(type,period="weekly"){
+  const root=mcGetById("leaderboard");
+  if(!root)return;
+  mcLeaderboardCategory=type;
+  mcLeaderboardPeriod=period;
+  const item=mcLeaderboardItems.find(x=>x.id===type);
+  if(!item)return loadLeaderboard();
+  const periods=["weekly","monthly","all-time"];
+  const periodLabel=p=>p==="all-time"?"All time":p[0].toUpperCase()+p.slice(1);
+  root.innerHTML=`<section class="card leaderboard-category mc-leaderboard-view">
+    <button type="button" class="mc-leaderboard-back" data-leaderboard-back>‹ All leaderboards</button>
+    <h3>${item.symbol} ${item.label}</h3>
+    ${item.periods?`<div class="mc-leaderboard-tabs">${periods.map(p=>`<button type="button" data-leaderboard-period="${p}" class="${p===period?"active":""}">${periodLabel(p)}</button>`).join("")}</div>`:""}
+    <div class="mc-leaderboard-results"><p class="muted">Loading rankings…</p></div>
+  </section>`;
+  root.querySelector("[data-leaderboard-back]")?.addEventListener("click",loadLeaderboard);
+  root.querySelectorAll("[data-leaderboard-period]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(type,button.dataset.leaderboardPeriod)));
+  const result=root.querySelector(".mc-leaderboard-results");
+  try{
+    const data=type==="game"
+      ?await api("/api/quiz/leaderboard?period="+encodeURIComponent(period))
+      :await api("/api/leaderboard?type="+encodeURIComponent(type)+"&period="+encodeURIComponent(item.periods?period:"all-time"));
+    if(mcLeaderboardCategory!==type||mcLeaderboardPeriod!==period||!result.isConnected)return;
+    const users=data.users||[];
+    const scoreLabel=type==="xp"?"XP":type==="level"?"Lv":type==="gold"?"Gold":type==="gifts"?"Gifts":type==="likes"?"Likes":"Points";
+    result.innerHTML=users.length?users.map((user,index)=>`
+      <div class="user-card mc-leaderboard-row">
+        <span class="mc-leaderboard-rank">${index+1}</span>
+        ${avatar(user)}
+        <div class="mc-leaderboard-member"><b>${esc(user.displayName||user.username||"Member")}</b>${user.rank?rank(user.rank):""}</div>
+        <b class="mc-leaderboard-score">${type==="game"?"🧠 ":type==="gold"?"♟ ":type==="gifts"?"🎁 ":type==="likes"?"♥ ":""}${Number(type==="game"?user.points:user.score||0).toLocaleString()} <small>${scoreLabel}</small></b>
+      </div>`).join(""):'<p class="muted mc-leaderboard-empty">No rankings to show yet. Be the first to make the leaderboard! ✨</p>';
+  }catch(error){
+    if(result.isConnected)result.innerHTML='<p class="muted">Could not load this leaderboard. Please try again.</p>';
     toast(error.message);
   }
 }
