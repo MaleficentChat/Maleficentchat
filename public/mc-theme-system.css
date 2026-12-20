@@ -15,8 +15,8 @@ html[data-theme="ember"] { --bg:#21110e; --bg-deep:#130805; --panel:#2d1712; --p
 html[data-theme="ice"] { --bg:#101d2a; --bg-deep:#08121c; --panel:#172838; --panel-2:#20374b; --panel-3:#2b465e; --text:#f1f9ff; --muted:#a9c1d4; --accent:#6bb4e6; --accent-2:#a9dcfa; --accent-soft:rgba(107,180,230,.2); --border:rgba(169,220,250,.16); --border-strong:rgba(169,220,250,.3); --bubble:#20384d; --mine:#355f80; }
 
 
-/* Compatibility bridge: the consolidated KnightPulse layer defined these
-   tokens with !important. Remap them to the active MC palette, not navy/gold. */
+/* Compatibility bridge: map legacy KnightPulse root tokens to the active
+   MC palette. This theme-scoped selector is more specific than legacy :root. */
 html[data-theme] {
   --kp-void:var(--bg-deep);
   --kp-night:var(--bg);
