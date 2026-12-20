@@ -661,6 +661,18 @@ async function convertDiamonds(u,amount){
 
 function safeUser(u){
   if(!u)return null;
+  const xpNow=new Date();
+  const xpDay=xpNow.toISOString().slice(0,10);
+  const xpWeekStart=new Date(Date.UTC(xpNow.getUTCFullYear(),xpNow.getUTCMonth(),xpNow.getUTCDate()-((xpNow.getUTCDay()+6)%7))).toISOString().slice(0,10);
+  const xpMonthStart=xpNow.toISOString().slice(0,7)+"-01";
+  const xpHistory=Array.isArray(u.xpHistory)?u.xpHistory:[];
+  const xpStats={
+    daily:xpHistory.filter(x=>String(x.day||"")===xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
+    weekly:xpHistory.filter(x=>String(x.day||"")>=xpWeekStart&&String(x.day||"")<=xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
+    monthly:xpHistory.filter(x=>String(x.day||"")>=xpMonthStart&&String(x.day||"")<=xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
+    perLevel:Math.max(1,Number(db.settings.xpPerLevel)||100)
+  };
+  if(!xpHistory.length&&String(u.xpDailyDay||"")===xpDay)xpStats.daily=Math.max(0,Number(u.xpToday)||0);
   return {
     id:u.id,
     username:u.username,
@@ -698,6 +710,7 @@ function safeUser(u){
     lastRoomId:u.lastRoomId||u.last_room_id||null,
     level:u.level||1,
     xp:u.xp||0,
+    xpStats,
     gold:u.gold||0,
     diamonds:Number(u.diamonds||0),
     birth_date:u.birthDate||u.dateOfBirth||"",
@@ -1493,45 +1506,32 @@ async function checkRestrictedMediaBuffer(res,user,buffer){
 
 
 function awardXp(u,n=5){
-  if(rankSystem.normalize(u?.rank)==="DEVELOPER"){u.xp=(u.xp||0)+Math.max(0,Number(n)||0);u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;return;}
-  const day=new Date()
-    .toISOString()
-    .slice(0,10);
-
-  u.xpDailyDay??=day;
-
-  if(u.xpDailyDay!==day){
-    u.xpDailyDay=day;
-    u.xpToday=0;
+  if(!u)return;
+  const day=new Date().toISOString().slice(0,10);
+  const developer=rankSystem.normalize(u.rank)==="DEVELOPER";
+  let add=0;
+  if(developer){
+    add=Math.max(0,Number(n)||0);
+    u.xp=(u.xp||0)+add;
+    u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;
+  }else{
+    u.xpDailyDay??=day;
+    if(u.xpDailyDay!==day){u.xpDailyDay=day;u.xpToday=0;}
+    add=Math.min(Math.max(0,Number(n)||0),Math.max(0,(db.settings.dailyXpLimit||500)-(u.xpToday||0)));
+    u.xpToday=(u.xpToday||0)+add;
+    u.xp=(u.xp||0)+add;
+    const old=u.level||1;
+    u.level=Math.floor(u.xp/(db.settings.xpPerLevel||100))+1;
+    if(u.level>old)notify(u.id,"level","Level up","You reached level "+u.level+".");
   }
-
-  const add=Math.min(
-    n,
-    Math.max(
-      0,
-      (db.settings.dailyXpLimit||500)-
-      (u.xpToday||0)
-    )
-  );
-
-  u.xpToday=(u.xpToday||0)+add;
-  u.xp=(u.xp||0)+add;
-
-  const old=u.level||1;
-
-  u.level=
-    Math.floor(
-      u.xp/
-      (db.settings.xpPerLevel||100)
-    )+1;
-
-  if(u.level>old){
-    notify(
-      u.id,
-      "level",
-       "Level up",
-      "You reached level "+u.level+"."
-    );
+  if(add>0){
+    // Store one aggregate per UTC day instead of one row per message.
+    u.xpHistory=Array.isArray(u.xpHistory)?u.xpHistory:[];
+    const last=u.xpHistory[u.xpHistory.length-1];
+    if(last&&last.day===day)last.amount=Number(last.amount||0)+add;
+    else u.xpHistory.push({day,amount:add});
+    if(u.xpHistory.length>400)u.xpHistory=u.xpHistory.slice(-400);
+    save();
   }
 }
 
