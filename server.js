@@ -3674,10 +3674,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         await walletClient.query("BEGIN");
         const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
         if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"Wallet account not found."});}
-        before=Math.max(0,Math.floor(Number(locked.rows[0].gold)||0));
-        const magnitude=Math.floor(Math.random()*1000001);
-        const delta=(Math.random()<0.5?-1:1)*magnitude;
-        after=Math.max(0,before+delta);
+        // Gold uses BIGINT in PostgreSQL. Keep JS wallet values within the
+        // exact integer range, but remove the old 1,000,000-per-command cap.
+        before=Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(locked.rows[0].gold)||0)));
+        const direction=Math.random()<0.5?-1:1;
+        const available=direction<0?before:Number.MAX_SAFE_INTEGER-before;
+        const magnitude=available>0?Math.floor(Math.random()*available)+1:0;
+        const delta=direction*magnitude;
+        after=before+delta;
         await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2",[after,Number(u.id)]);
         await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'ABRAKADABRA',$2,$3,'Abrakadabra command')",[Number(u.id),after-before,after]);
         await walletClient.query("COMMIT");

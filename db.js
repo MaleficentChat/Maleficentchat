@@ -41,7 +41,7 @@ async function initDB() {
       username TEXT UNIQUE NOT NULL,
       password TEXT,
       rank TEXT DEFAULT 'member',
-      gold INT DEFAULT 0,
+      gold BIGINT DEFAULT 0,
       diamonds BIGINT NOT NULL DEFAULT 0,
       xp INT DEFAULT 0,
       avatar TEXT,
@@ -55,6 +55,7 @@ async function initDB() {
       is_premium BOOLEAN DEFAULT false,
       created_at TIMESTAMP DEFAULT NOW()
     );
+    ALTER TABLE users ALTER COLUMN gold TYPE BIGINT USING gold::BIGINT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INT DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS diamonds BIGINT NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS device_fingerprint VARCHAR(255);
