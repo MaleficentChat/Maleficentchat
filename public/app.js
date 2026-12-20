@@ -3186,7 +3186,7 @@ const MC_ANIMATED_STICKERS=[
 function renderStickerTab(grid,tab,peerId=null,limit=30){
  if(tab==="animated"){
   const rows=MC_ANIMATED_STICKERS.map(item=>'<button type="button" class="mc-sticker-choice mc-media-sticker mc-animated-action-sticker" data-sticker-media="'+esc(item.url)+'" data-sticker-type="image/webp" data-sticker-title="'+esc(item.name)+'" aria-label="Send animated sticker: '+esc(item.name)+'"><img src="'+esc(item.url)+'" alt="'+esc(item.name)+'" loading="lazy" decoding="async" width="64" height="64"><span class="mc-animated-sticker-label">'+esc(item.name)+'</span></button>').join("");
-  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div><p class="muted mc-sticker-attribution">Animated WebP artwork by Fah Swe Tools. Free-use licence for chats; artwork credit retained.</p>';
+  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>';
   return;
  }
  if(tab==="current"){
