@@ -5971,7 +5971,7 @@ function dmMessageHTML(message, messages, user) {
       class="msg dm-msg ${isMine ? "mine" : "theirs"}"
       data-dmid="${esc(message.id)}"
     >
-      <button type="button" class="message-avatar-button dm-message-avatar" onclick="openUser('${esc(senderId)}')" title="Open ${esc(sender?.displayName||"user")}'s profile" aria-label="Open ${esc(sender?.displayName||"user")}'s profile">${avatar(senderProfile)}</button>
+      <button type="button" class="message-avatar-button dm-message-avatar" data-dm-open-profile="${esc(senderId)}" title="Open ${esc(sender?.displayName||"user")}'s profile" aria-label="Open ${esc(sender?.displayName||"user")}'s profile">${avatar(senderProfile)}</button>
       <div class="msg-body">
         ${
           message.replyTo && quoted && !quoted.deleted
