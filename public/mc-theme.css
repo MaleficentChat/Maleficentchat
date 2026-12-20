@@ -36753,3 +36753,41 @@ body .kp-rooms-overlay .kp-rooms-panel{
   border:1px solid rgba(255,255,255,.16)!important;
   box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
 }
+
+
+/* Corrected glass fix: the sidebar is mounted outside #app, and the room-options
+   overlay must not paint an opaque full-screen layer over the chat. */
+html body #sidebar.sidebar,
+html body #sidebar.sidebar.open,
+html body #sidebar.sidebar.mobile-open{
+  background:rgba(9,19,29,.24)!important;
+  background-color:rgba(9,19,29,.24)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  border-right:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
+}
+html body .mc-room-options-overlay.mc-nav-panel-overlay{
+  background:rgba(0,0,0,.08)!important;
+  background-color:rgba(0,0,0,.08)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html body .mc-room-options-overlay .mc-room-options-drawer{
+  background:rgba(9,19,29,.24)!important;
+  background-color:rgba(9,19,29,.24)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
+}
+html body .mc-room-options-overlay .mc-nav-panel-head,
+html body .mc-room-options-overlay .mc-nav-panel-body,
+html body .mc-room-options-overlay .room-menu-panel,
+html body .mc-room-options-overlay .room-menu-actions{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+}
