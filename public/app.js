@@ -7016,8 +7016,8 @@ if(!window.__mcAccountDrawerOutsideCloseBound){
 
 function roomActionModal(user,permissions){
   const actions=[];
-  if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><span>✨</span><b>Room rank</b><i>›</i></button>');
-  if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><span>🛡️</span><b>Room moderation</b><i>›</i></button>');
+  if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><b>Room rank</b><i>›</i></button>');
+  if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><b>Room moderation</b><i>›</i></button>');
   showCompactActionPanel('<h2>Room Action · @'+esc(user.username||'user')+'</h2>'+actions.join(''));
   mcGetById('roomActionRank')?.addEventListener('click',()=>roomRankModal(user));
   mcGetById('roomActionModerate')?.addEventListener('click',()=>roomModerationModal(user));
@@ -7701,7 +7701,7 @@ async function moderate(id) {
       [activeBan?"REVOKE_BAN":"BAN",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
     ].map(([action,label])=>`<button type="button" class="quick-user-row" data-mod-action="${action}"><b>${label}</b><i>›</i></button>`).join("");
     showCompactActionPanel(`<h2>Moderate user · @${esc(target.username||"user")}</h2>${actions}`);
-    mcGetById("modalBody")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
+    document.querySelector("#mcCompactActionPanel")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
       const action=button.dataset.modAction;
       if(["UNMUTE","REVOKE_KICK","REVOKE_BAN"].includes(action)){
         const label={UNMUTE:"unmute",REVOKE_KICK:"unkick",REVOKE_BAN:"unban"}[action];
@@ -7716,7 +7716,7 @@ async function moderate(id) {
 }
 function openModerationAction(id,target,action){
   const username=esc(target?.username||"user");
-  const titles={WARN:"⚠️ Issue Warning",MUTE:"🔇 Mute User",KICK:"👢 Kick User",BAN:"🚫 Ban User"};
+  const titles={WARN:"Issue Warning",MUTE:"Mute User",KICK:"Kick User",BAN:"Ban User"};
   const durations={MUTE:[1,2,5,10,15],KICK:[2,5,15,30,60,180,300,1440]};
   const labels={1:"1 minute",2:"2 minutes",5:"5 minutes",10:"10 minutes",15:"15 minutes",30:"30 minutes",60:"1 hour",180:"3 hours",300:"5 hours",1440:"1 day"};
   const durationLabel=action==="MUTE"?"Mute duration":"Kick duration";
