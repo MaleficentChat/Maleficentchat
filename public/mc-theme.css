@@ -36910,24 +36910,25 @@ body .profile-modal .profile-action-drawer-layer .mc-user-actions-avatar>img{
 }
 
 
-/* YouTube/GIF picker: full chat width, in document flow, never cover the chat. */
+/* YouTube/GIF picker: compact 60% width, capped to half the chat height.
+   It stays in normal layout flow above the composer and cannot overlay messages. */
 body #mcComposerInlinePanel{
   display:block!important;
   position:relative!important;
   inset:auto!important;
   float:none!important;
   flex:0 0 auto!important;
-  width:100%!important;
+  width:60%!important;
   min-width:0!important;
-  max-width:100%!important;
+  max-width:60%!important;
   height:auto!important;
   max-height:min(50vh,50%)!important;
-  margin:0 0 8px!important;
+  margin:0 auto 8px 0!important;
   box-sizing:border-box!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
-  justify-self:stretch!important;
-  align-self:stretch!important;
+  justify-self:start!important;
+  align-self:flex-start!important;
 }
 body #mcComposerInlinePanel .youtube-panel,
 body #mcComposerInlinePanel .gif-picker{
@@ -36935,4 +36936,11 @@ body #mcComposerInlinePanel .gif-picker{
   min-width:0!important;
   max-width:100%!important;
   box-sizing:border-box!important;
+}
+@media(max-width:600px){
+  body #mcComposerInlinePanel{
+    width:60%!important;
+    max-width:60%!important;
+    max-height:min(50vh,50%)!important;
+  }
 }
