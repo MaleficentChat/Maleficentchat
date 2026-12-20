@@ -2865,11 +2865,8 @@ function roomAgeAllowed(user,room){
 function roomFriendsOnly(room){
   return !!(db.settings?.room_access?.[String(room.id)]?.friendsOnly ?? room.friendsOnly);
 }
-function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
-  const a=String(userA??''),b=String(userB??'');
-  if(!a||!b||a===b)return 0;
-  const friendship=(db.friends||[]).find(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&((String(f.a)===a&&String(f.b)===b)||(String(f.a)===b&&String(f.b)===a)));
-  if(!friendship)return 0;
+function awardFriendshipPointsForRecord(friendship,kind,amount,dailyCap,cooldownMs=0,persist=true){
+  if(!friendship||String(friendship.status||'').toUpperCase()!=='ACCEPTED')return 0;
   const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
   friendship.closenessPoints=Math.max(0,Math.floor(Number(friendship.closenessPoints)||0));
   friendship.closenessDaily=friendship.closenessDaily&&friendship.closenessDaily.day===day?friendship.closenessDaily:{day,chat:0,gift:0,together:0};
@@ -2879,8 +2876,14 @@ function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
   if(!awarded)return 0;
   friendship.closenessPoints+=awarded;daily[kind]=used+awarded;
   if(cooldownMs)friendship['last_'+kind+'_at']=now;
-  save();
+  if(persist)save();
   return awarded;
+}
+function awardFriendshipPoints(userA,userB,kind,amount,dailyCap,cooldownMs=0){
+  const a=String(userA??''),b=String(userB??'');
+  if(!a||!b||a===b)return 0;
+  const friendship=(db.friends||[]).find(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&((String(f.a)===a&&String(f.b)===b)||(String(f.a)===b&&String(f.b)===a)));
+  return awardFriendshipPointsForRecord(friendship,kind,amount,dailyCap,cooldownMs);
 }
 
 function areAcceptedFriends(userA,userB){
@@ -4222,15 +4225,18 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(connectedSocket?.data?.userId!=null)activeRoomUsers.add(String(connectedSocket.data.userId));
     }
   }
-  // Friendship closeness rewards genuine chat activity, with a daily cap.
+  // Scan this user's friendship records once and award directly to each record.
+  // This avoids a second full db.friends.find() for every accepted friendship.
+  let friendshipRewardsChanged=false;
   for(const friendship of (db.friends||[])){
     if(friendship.status!=='ACCEPTED')continue;
     const isA=String(friendship.a)===String(u.id),isB=String(friendship.b)===String(u.id);
     if(!isA&&!isB)continue;
     const friendId=String(isA?friendship.b:friendship.a);
-    awardFriendshipPoints(u.id,friendId,'chat',2,20);
-    if(activeRoomUsers.has(friendId))awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
+    if(awardFriendshipPointsForRecord(friendship,'chat',2,20,0,false))friendshipRewardsChanged=true;
+    if(activeRoomUsers.has(friendId)&&awardFriendshipPointsForRecord(friendship,'together',5,30,10*60*1000,false))friendshipRewardsChanged=true;
   }
+  if(friendshipRewardsChanged)save();
   // All room subscribers join this Socket.IO room; one broadcast is sufficient.
   io.to("room:"+r.id).emit("message",m);
   res.json({message:m,autoMuted});
