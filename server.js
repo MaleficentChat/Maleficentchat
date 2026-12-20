@@ -1567,9 +1567,6 @@ const ALLOWED_ORIGINS = new Set(
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  // Exact Render service hostname: supports users opening the service URL
-  // directly without allowing arbitrary *.onrender.com origins.
-  "https://maleficentchat-74cd.onrender.com",
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
@@ -7454,6 +7451,23 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
       };
       return {...safeUser(user),email:user.email};
     });
+    // Keep the legacy in-memory user index aligned with the PostgreSQL-backed
+    // account list. Owner actions and staff moderation still resolve targets
+    // through findUser(), so a DB-only account must be hydrated before it can
+    // be managed. Replace stale cache entries for the same username/old ID.
+    for(const user of users){
+      const usernameKey=String(user.username||"").toLowerCase();
+      db.users=db.users||[];
+      for(let i=db.users.length-1;i>=0;i--){
+        const cached=db.users[i];
+        if(String(cached.username||"").toLowerCase()===usernameKey&&String(cached.id)!==String(user.id)){
+          db.users.splice(i,1);
+        }
+      }
+      const existing=db.users.find(cached=>String(cached.id)===String(user.id));
+      if(existing)Object.assign(existing,user);
+      else db.users.push(user);
+    }
     res.set("Cache-Control","no-store");
     res.json({users,total,hasMore:offset+users.length<total});
   }catch(error){
