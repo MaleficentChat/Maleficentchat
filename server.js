@@ -3297,18 +3297,23 @@ app.post(
       roomPasswordAttemptWindows.delete(attemptKey);
     }
 
-    // Update presence on every successful request, but announce only a real
-    // room transition. HTTP join requests may be retried by mobile clients; a
-    // repeated request for the room the user is already in is not a new entry.
+    // A saved roomId can survive a page reload, so it is not enough to decide
+    // whether this is a real entry. Check live Socket.IO membership as well:
+    // a fresh visit/reconnect should announce, while a retried HTTP request
+    // from a user already present in this room should not create a duplicate.
     const previousRoomId=String(u.roomId||"");
     const isNewRoomEntry=previousRoomId!==String(r.id);
+    const alreadyPresentInRoom=Array.from(io.sockets.sockets.values()).some(socket=>
+      String(socket.data?.userId||"")===uid&&String(socket.data?.roomId||"")===roomKey
+    );
+    const shouldAnnounceRoomEntry=isNewRoomEntry||!alreadyPresentInRoom;
     u.roomId=String(r.id);
     u.lastRoomId=String(r.id);
     u.lastSeen=Date.now();
     save();
     io.emit("presence");
 
-    if(isNewRoomEntry&&!u.hideMode&&!u.invisible)systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
+    if(shouldAnnounceRoomEntry&&!u.hideMode&&!u.invisible)systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
     res.json({
       ok:true,
       joinToken:makeRoomJoinToken(u.id,r),
