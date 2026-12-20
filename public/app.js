@@ -4437,6 +4437,13 @@ function messageHTML(message) {
     }
   }
 
+  // Room sticker records are explicitly typed; render their image even if a
+  // legacy message payload omitted the boolean stickerMedia flag.
+  if(message.type==="sticker" && message.attachment?.url && String(message.attachment.type||"").startsWith("image/")){
+    const stickerUrl=String(message.attachment.url);
+    attachment='<img class="mc-sent-sticker'+(message.stickerPackId?' mc-packed-sticker-art':'')+'" src="'+esc(stickerUrl)+'" alt="Sticker" loading="eager" decoding="async">';
+  }
+
   if (message.attachment) {
     const type=String(message.attachment.type||""),url=message.attachment.url||"";
     if(type==="video/youtube"&&message.attachment.videoId){
