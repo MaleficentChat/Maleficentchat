@@ -3158,6 +3158,11 @@ const MC_STICKER_PACK_EMOJIS={
  "magic-epic":["🪄","🦄","🔮","🧚","🌙","⭐","🐉","🪻","💫","🦋","🧿","✨"],
  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
 };
+function mcStickerPackAsset(packId,index){
+ const offsets={"chibi-common":0,"sweet-rare":3,"magic-epic":6,"royal-legendary":9};
+ const offset=offsets[String(packId||"")]??0;
+ return "/sticker-assets/starter-"+String(((offset+Number(index||0))%12)+1).padStart(2,"0")+".webp";
+}
 function mcStickerPackEmoji(packId,stickerId){
  const match=String(stickerId||"").match(/(\d+)$/),index=match?Number(match[1])-1:-1;
  return MC_STICKER_PACK_EMOJIS[String(packId||"")]?.[index]||"✨";
@@ -3202,10 +3207,11 @@ function setupStickerPicker(gridId,peerId=null){
    const emojis=packEmojis[pack.id]||[];
    return '<section class="mc-owned-sticker-pack"><b>'+esc(pack.name)+'</b><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
     const stickerId=(pack.stickers||[])[index]||"";
-    const asset=pack.id==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"";
-    const visual=asset?'<img src="'+asset+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>':'<span class="mc-sticker-pack-emoji-art">'+emoji+'</span>';
-    const mediaAttr=asset?' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"':' data-sticker="'+esc(emoji)+'"';
-    return '<button type="button" class="mc-sticker-choice '+(asset?'mc-media-sticker':'mc-emoji-only')+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pack.id)+'" data-sticker-id="'+esc(stickerId)+'" aria-label="'+esc(pack.name)+' sticker '+(index+1)+'">'+visual+'</button>';
+    const asset=mcStickerPackAsset(pack.id,index);
+    const motion=(index%4)+1;
+    const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
+    const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
+    return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker mc-pack-'+esc(pack.id)+'" data-motion="'+motion+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pack.id)+'" data-sticker-id="'+esc(stickerId)+'" aria-label="'+esc(pack.name)+' sticker '+(index+1)+'">'+visual+'</button>';
    }).join("")+'</div></section>';
   }).join("");
  };
@@ -3222,13 +3228,14 @@ function setupStickerPicker(gridId,peerId=null){
    const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
    const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
     const stickerId=(pack.stickers||[])[index]||"";
-    const asset=pid==="chibi-common"?"/sticker-assets/starter-"+String(index+1).padStart(2,"0")+".webp":"";
-    const visual=asset?'<img src="'+asset+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>':'<span class="mc-sticker-pack-emoji-art">'+emoji+'</span>';
-    const mediaAttr=asset?' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"':' data-sticker="'+esc(emoji)+'"';
-    return '<button type="button" class="mc-sticker-choice '+(asset?'mc-media-sticker':'mc-emoji-only')+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
+    const asset=mcStickerPackAsset(pid,index);
+    const motion=(index%4)+1;
+    const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
+    const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
+    return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker mc-pack-'+esc(pid)+'" data-motion="'+motion+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
    }).join("")+'</div><small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
    const action=owned?'<button type="button" class="mc-sticker-preview-button is-owned" disabled>✓ Collected</button>':'<button type="button" class="mc-sticker-buy-button" data-pack-buy="'+esc(pid)+'">💎 Collect · '+Number(pack.price)+' Diamonds</button>';
-   const cover=emojis.slice(0,4).map((emoji,index)=>pid==="chibi-common"?'<img src="/sticker-assets/starter-'+String(index+1).padStart(2,"0")+'.webp" alt="" loading="lazy">':'<span class="mc-sticker-pack-cover-emoji">'+emoji+'</span>').join("");
+   const cover=emojis.slice(0,4).map((emoji,index)=>'<img src="'+mcStickerPackAsset(pid,index)+'" alt="" loading="lazy" decoding="async">').join("");
    return '<article class="mc-sticker-pack-card"><div class="mc-sticker-pack-art mc-sticker-pack-cover">'+cover+'</div><div class="mc-sticker-pack-info"><b>'+esc(pack.name)+'</b><small>'+esc(pack.rarity)+'</small><span>12 stickers · '+Number(pack.price)+' Diamonds</span><button type="button" class="mc-sticker-preview-button" data-pack-preview="'+esc(pid)+'">'+(shopPreviewPack===pid?'Hide preview':'Preview pack')+'</button>'+action+'</div>'+preview+'</article>';
   }).join("")+'</div></div>';
   const search=grid.querySelector("#mcStickerPackSearch");
@@ -4510,7 +4517,7 @@ function messageHTML(message) {
     }else if(type.startsWith("video/")){
       attachment='<video class="message-video-attachment mc-compact-video" controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
     }else if(type.startsWith("image/")){
-      attachment=message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="mc-sent-sticker" src="'+esc(url)+'" alt="Sticker" loading="lazy">'):imageMediaPreviewHTML(url,"Attachment","main-image-preview");
+      attachment=message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="'+(message.stickerPackId?'mc-sent-sticker mc-packed-sticker-art':'mc-sent-sticker')+'" data-motion="'+(message.stickerPackId?((Number(String(message.stickerId||"").match(/(\\d+)$/)?.[1]||1)-1)%4)+1:0)+'" src="'+esc(url)+'" alt="Sticker" loading="lazy">'):imageMediaPreviewHTML(url,"Attachment","main-image-preview");
     }else if(type.startsWith("audio/")){
       attachment='<audio class="mc-compact-audio" controls preload="metadata" src="'+esc(url)+'"></audio>';
     }else{
@@ -5892,7 +5899,7 @@ function dmMediaPreviewHTML(message){
  if(message.gifUrl)return '<a class="chat-gif" href="'+esc(message.gifUrl)+'" target="_blank" rel="noopener"><img src="'+esc(message.gifUrl)+'" alt="GIF" loading="lazy"></a>';
  if(attachment?.url){
   const url=esc(attachment.url),type=String(attachment.type||"");
-  if(type.startsWith("image/"))return message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="mc-sent-sticker" src="'+url+'" alt="Sticker" loading="lazy">'):dmAuthenticatedImagePreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
+  if(type.startsWith("image/"))return message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="'+(message.stickerPackId?'mc-sent-sticker mc-packed-sticker-art':'mc-sent-sticker')+'" data-motion="'+(message.stickerPackId?((Number(String(message.stickerId||"").match(/(\\d+)$/)?.[1]||1)-1)%4)+1:0)+'" src="'+url+'" alt="Sticker" loading="lazy">'):dmAuthenticatedImagePreviewHTML(attachment.url,attachment.name||"Image","dm-image-preview");
   if(type.startsWith("video/"))return '<video class="dm-inline-video mc-compact-video" controls playsinline preload="metadata" src="'+url+'"></video>';
   if(type.startsWith("audio/"))return '<audio class="dm-inline-audio mc-compact-audio" controls preload="metadata" src="'+url+'"></audio>';
   return '<a class="mc-file-preview" href="'+url+'" target="_blank" rel="noopener" download><span class="mc-file-icon">📎</span><span class="mc-file-info"><b>'+esc(attachment.name||"Attachment")+'</b><small>Download file</small></span><span class="mc-file-download">⬇</span></a>';
