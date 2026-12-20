@@ -1754,23 +1754,23 @@ async function start() {
     toast("You were removed from this room. Reason: "+String(data?.reason||"Room moderation"));
     try{const fallbackRoom=roomForAgeRouting();if(String(fallbackRoom.id)!==String(state.currentRoom))joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
   });
-  state.socket.on("room:clear", notice => {
-    if (state.currentRoom) {
-      const roomId=String(state.currentRoom);
-      mcClearRoomHistory(roomId).catch(()=>{});
-      state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
-      roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
-      roomMessageSyncSignature="";
-      roomMessageSyncItemSignatures=new Map();
-      resetRoomMessageIdSet(roomId,[]);
-      const list=mcGetById("messages");
-      if(list)list.innerHTML="";
-      if(notice&&String(notice.roomId)===roomId){
-        state.lastRoomClearNoticeId=String(notice.id||"");
-        appendMessage({...notice,system:true});
-      }
-      toast("Room cleared by staff.");
-    }
+  state.socket.on("room:clear", async notice => {
+    if (!state.currentRoom) return;
+    const roomId=String(state.currentRoom);
+    if(!notice||String(notice.roomId)!==roomId)return;
+    // Finish removing stale local history before rendering/persisting the new notice.
+    await mcClearRoomHistory(roomId).catch(()=>false);
+    state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
+    roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
+    roomMessageSyncSignature="";
+    roomMessageSyncItemSignatures=new Map();
+    resetRoomMessageIdSet(roomId,[]);
+    const list=mcGetById("messages");
+    if(list)list.innerHTML="";
+    state.lastRoomClearNoticeId=String(notice.id||"");
+    appendMessage({...notice,system:true});
+    await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
+    toast("Room cleared by staff.");
   });
   state.socket.on("site:messages-cleared",()=>{if(state.currentRoom)mcClearRoomHistory(state.currentRoom).catch(()=>{});state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
@@ -5235,11 +5235,14 @@ if(composer && !composer.dataset.submitBound){
         const result=await api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/clear`,{method:"POST"});
         if(result.notice&&String(state.lastRoomClearNoticeId||"")!==String(result.notice.id||"")){
           const roomId=String(state.currentRoom);
+          await mcClearRoomHistory(roomId).catch(()=>false);
           state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
+          roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
           if(mcGetById("messages"))mcGetById("messages").innerHTML="";
           resetRoomMessageIdSet(roomId,[]);
           state.lastRoomClearNoticeId=String(result.notice.id||"");
           appendMessage({...result.notice,system:true});
+          await mcPersistRoomMessage({...result.notice,system:true}).catch(()=>{});
         }
         toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
       }catch(error){
@@ -9026,11 +9029,14 @@ async function clearRoom() {
     );
     if(result.notice&&String(state.lastRoomClearNoticeId||"")!==String(result.notice.id||"")){
       const roomId=String(state.currentRoom);
+      await mcClearRoomHistory(roomId).catch(()=>false);
       state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
+      roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
       if(mcGetById("messages"))mcGetById("messages").innerHTML="";
       resetRoomMessageIdSet(roomId,[]);
       state.lastRoomClearNoticeId=String(result.notice.id||"");
       appendMessage({...result.notice,system:true});
+      await mcPersistRoomMessage({...result.notice,system:true}).catch(()=>{});
     }
     closeModal();
     toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
