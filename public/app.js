@@ -1503,6 +1503,13 @@ function authenticateSocketAndJoinRoom(socket=state.socket,syncHistory=true){
 
 /* ---------------- START ---------------- */
 
+function mcApplyTurnChat(until){
+  const expires=Number(until)||0;if(!state.user)return;state.user.turnChatUntil=expires;
+  if(!document.getElementById("mc-turn-chat-style")){const style=document.createElement("style");style.id="mc-turn-chat-style";style.textContent=".mc-turn-chat-active .chat-card{transform:rotate(180deg)!important;transform-origin:center center!important;}";document.head.appendChild(style);}
+  if(window.__mcTurnChatTimer)clearTimeout(window.__mcTurnChatTimer);
+  const active=expires>Date.now();document.body.classList.toggle("mc-turn-chat-active",active);
+  if(active)window.__mcTurnChatTimer=setTimeout(()=>{if(!state.user)return;state.user.turnChatUntil=0;document.body.classList.remove("mc-turn-chat-active");},Math.max(0,expires-Date.now()));
+}
 async function start() {
   mcGetById("auth").classList.add("hidden");
   mcGetById("app").classList.remove("hidden");
@@ -1513,6 +1520,7 @@ async function start() {
   loadPendingWarning().catch(error=>console.warn("Pending warning restore failed:",error?.message||error));
   updateNav();
   applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');
+  mcApplyTurnChat(state.user?.turnChatUntil||0);
   if(state.user?.banned) showBanLock(state.user.banReason||"Community rules"); else if(state.user?.kickedUntil&&state.user.kickedUntil>Date.now()) showKickLock(state.user.kickedUntil,state.user.kickReason||"Community rules"); else clearActionLock();
 
   if (state.socket) {
@@ -1522,6 +1530,7 @@ async function start() {
   }
 
   state.socket = io();
+  state.socket.on("chat:turn",payload=>{if(payload?.until)mcApplyTurnChat(payload.until);});
   // Reconcile the open room every 2 seconds. Socket.IO remains the instant path;
   // this catches any event missed by a sleeping or temporarily disconnected client.
   startRoomMessageBackgroundSync();
