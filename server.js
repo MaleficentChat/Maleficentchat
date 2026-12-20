@@ -4407,6 +4407,12 @@ app.post(
     // A failed archive insert aborts the clear, so messages cannot be lost without evidence.
     const client=await pool.connect();
     let evidenceId=null,removedCount=0;
+    const clearedBy=String(u.displayName||u.username||"Staff").trim()||"Staff";
+    const clearNotice={
+      id:id(),system:true,username:"System",displayName:"System",rank:"BOT",
+      text:"Room has been cleared by "+clearedBy,
+      roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false
+    };
     try{
       await client.query("BEGIN");
       const stored=await client.query(
@@ -4427,6 +4433,10 @@ app.post(
       }
       const removed=await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
       removedCount=Number(removed.rowCount||0);
+      await client.query(
+        "INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())",
+        [clearNotice.id,Number(room.id),JSON.stringify(clearNotice)]
+      );
       await client.query("COMMIT");
     }catch(error){
       try{await client.query("ROLLBACK")}catch{}
@@ -4435,9 +4445,11 @@ app.post(
     }finally{client.release();}
 
     db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id));
+    db.messages.push(clearNotice);
     await save();
     await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,evidenceId});
     io.to("room:"+room.id).emit("room:clear");
+    io.to("room:"+room.id).emit("message",clearNotice);
     res.json({ok:true,removed:removedCount,evidenceId});
   }
 );
