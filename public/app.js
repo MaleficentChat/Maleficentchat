@@ -3152,23 +3152,17 @@ function saveRecentGifSearch(query){
   safeStorage.setItem("mc_gif_recent_searches",JSON.stringify(items));
 }
 
-const MC_STICKER_PACK_EMOJIS={
- "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
- "sweet-rare":["💌","💗","🧸","🍓","🐰","🌷","🫶","😘","🥰","🎀","☁️","💞"],
- "magic-epic":["🪄","🦄","🔮","🧚","🌙","⭐","🐉","🪻","💫","🦋","🧿","✨"],
- "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
+const MC_STICKER_PACK_WEBP={
+ "chibi-common":["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f415","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929","1f970","1f979","1f61c","1f92a","1f643","1f62e","1f631","1f633"],
+ "sweet-rare":["1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e","1f916","1f47d","1f43b","1f43c","1f98a","1f436","1f437","1f438","1f435","1f412","1f427","1f426"],
+ "magic-epic":["1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e","1f33a","1f338","1f339","1f340","1f344","1f34a","1f353","1f355","1f354","1f36d","1f369"],
+ "royal-legendary":["1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8","1f3ae","1f3af","1f6a8","1f48c","1f48b","1f49d","1f49e","1f49f","1f4af","1f4ac","1f4ad"]
 };
 function mcStickerPackAsset(packId,index){
- const pack=String(packId||"");
- const n=String(Number(index||0)+1).padStart(2,"0");
- if(pack==="chibi-common") return "/sticker-assets/starter-"+n+".webp";
- if(pack==="sweet-rare"||pack==="magic-epic"||pack==="royal-legendary") return "/sticker-assets/"+pack+"-"+n+".webp";
- return "/sticker-assets/starter-"+n+".webp";
+ const code=MC_STICKER_PACK_WEBP[String(packId||"")]?.[Number(index)||0];
+ return code?"https://fonts.gstatic.com/s/e/notoemoji/latest/"+code+"/512.webp":"";
 }
-function mcStickerPackEmoji(packId,stickerId){
- const match=String(stickerId||"").match(/(\d+)$/),index=match?Number(match[1])-1:-1;
- return MC_STICKER_PACK_EMOJIS[String(packId||"")]?.[index]||"✨";
-}
+function mcStickerPackEmoji(){return "";}
 const MC_STICKERS=[
 "🤠","😎","🥳","😂","🤣","😊","😍","🥰","😘","🤗","🤩","😜","😝","🤪","😏","🙃","😇","🥹","😭","😤","😡","🤯","😱","😴","🤔","🫡","🤭","🫣","🤫","🤓","👻","💀","🤖","👽","🎃","😈","👑","🧙","🦄","🐸","🐵","🐶","🐱","🐼","🐻","🐨","🐯","🦁","🐮","🐷","🐰","🦊","🐹","🐭","🐔","🐧","🦋","🐝","🐞","🦖","🐢","🐙","🦀","🐬","🐳","🦈","🦩","🦚","🦜","🦔","🐣","🐥","🐾","🌈","☀️","🌙","⭐","✨","💫","⚡","🔥","💥","🎉","🎊","🎈","🎁","🎀","💎","💍","👗","👠","👜","💅","💄","🧸","🍓","🍒","🍉","🍍","🍕","🍟","🍔","🍩","🍪","🍰","🧁","☕","🥤","🍿","🧋","🌹","🌻","🌷","💐","❤️","🩷","💜","💙","💚","🫶"
 ];
@@ -3212,12 +3206,7 @@ function setupStickerPicker(gridId,peerId=null){
   renderStickerTab(target,collectionTab,peerId,packsLimit);
  };
  let shopPacks=[],shopPreviewPack="";
- const packEmojis={
-  "chibi-common":["💖","👻","😂","🥺","🦋","✨","😡","🎉","🐱","🌸","💎","🪽"],
-  "sweet-rare":["💌","💗","🧸","🍓","🐰","🌷","🫶","😘","🥰","🎀","☁️","💞"],
-  "magic-epic":["🪄","🦄","🔮","🧚","🌙","⭐","🐉","🪻","💫","🦋","🧿","✨"],
-  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
- };
+ const packEmojis=MC_STICKER_PACK_WEBP;
  const renderShop=()=>{
   grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><div class="mc-sticker-pack-list">'+shopPacks.map(pack=>{
    const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
