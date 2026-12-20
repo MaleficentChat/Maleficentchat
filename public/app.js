@@ -6782,11 +6782,11 @@ async function staffProfileNoteModal(user){try{const d=await api('/api/staff/use
 
 
 /* Compact action popover: keeps the site visible and swaps child panels in-place. */
-function showCompactActionPanel(content){
+function showCompactActionPanel(content,preserveModal=false){
   let layer=document.getElementById("mcCompactActionPanel");
   if(!layer){
     const overlay=mcGetById("modal"),body=mcGetById("modalBody");
-    if(overlay&&!overlay.classList.contains("hidden")){stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;}
+    if(!preserveModal&&overlay&&!overlay.classList.contains("hidden")){stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;}
     layer=document.createElement("div");layer.id="mcCompactActionPanel";layer.className="mc-compact-action-layer";document.body.appendChild(layer);
     if(!document.getElementById("mc-compact-action-style")){
       const style=document.createElement("style");style.id="mc-compact-action-style";
@@ -6899,38 +6899,14 @@ async function openProfileActionDrawer(user,data={}){
   const mountProfileActionDrawer=(markup)=>{
     const profile=document.querySelector('#modal .profile-modal');
     actionPanelLayer?.remove();
-    const layer=document.createElement('div');
-    if(profile){
-      layer.className='profile-action-drawer-layer';
-      layer.innerHTML=markup;
-      const drawer=layer.querySelector('.profile-drawer');
-      if(drawer){
-        const close=document.createElement('button');
-        close.type='button';close.className='profile-action-drawer-close';
-        close.setAttribute('aria-label','Close user actions');close.textContent='×';
-        close.addEventListener('click',()=>layer.remove());
-        drawer.prepend(close);
-      }
-      layer.addEventListener('pointerdown',event=>{if(event.target===layer)layer.remove();});
-      profile.appendChild(layer);
-    }else{
-      layer.className='mc-user-actions-overlay';
-      layer.innerHTML=markup;
-      const drawer=layer.querySelector('.profile-drawer');
-      if(drawer){
-        const close=document.createElement('button');
-        close.type='button';close.className='profile-action-drawer-close';
-        close.setAttribute('aria-label','Close user actions');close.textContent='×';
-        close.addEventListener('click',()=>layer.remove());
-        drawer.prepend(close);
-      }
-      layer.addEventListener('pointerdown',event=>{if(event.target===layer)layer.remove();});
-      document.body.appendChild(layer);
-    }
-    actionPanelLayer=layer;
-    return layer;
+    const template=document.createElement('template');
+    template.innerHTML=markup;
+    const drawer=template.content.querySelector('.profile-drawer');
+    if(!drawer)throw new Error('Profile actions panel markup is missing.');
+    actionPanelLayer=showCompactActionPanel(drawer.innerHTML,!!profile);
+    return actionPanelLayer;
   };
-  const closeActionPanel=()=>{actionPanelLayer?.remove();actionPanelLayer=null;};
+  const closeActionPanel=()=>{closeCompactActionPanel();actionPanelLayer=null;};
   const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
   if(!document.getElementById('mc-user-actions-redesign-style')){
     const style=document.createElement('style');style.id='mc-user-actions-redesign-style';
