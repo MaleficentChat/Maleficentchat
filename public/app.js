@@ -3189,19 +3189,16 @@ function renderStickerTab(grid,tab,peerId=null,limit=30){
   grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>';
   return;
  }
- if(tab==="current"){
-  const items=MC_STICKERS.slice(0,limit);
-  const rows=items.map(emoji=>'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-emoji-only-art">'+emoji+'</span></button>').join("");
-  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>'+(limit<MC_STICKERS.length?'<button type="button" class="mini mc-sticker-load-more" data-sticker-more="'+Math.min(limit+30,MC_STICKERS.length)+'">Load 30 more stickers</button>':'');
+ if(tab==="packs"){
+  const items=MC_IMAGE_STICKERS.slice(0,limit);
+  const rows=items.map(item=>{const sendUrl="https://fonts.gstatic.com/s/e/notoemoji/latest/"+item+"/512.webp";return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker" data-sticker-media="'+esc(sendUrl)+'" data-sticker-type="image/webp" data-sticker-title="'+esc(item)+'" aria-label="Send WebP sticker"><img src="'+esc(sendUrl)+'" alt="" loading="lazy" decoding="async" width="64" height="64"></button>';}).join("");
+  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>'+(limit<MC_IMAGE_STICKERS.length?'<button type="button" class="mini mc-sticker-load-more" data-sticker-more="'+Math.min(limit+30,MC_IMAGE_STICKERS.length)+'">Load 30 more stickers</button>':'');
   return;
  }
- const items=MC_IMAGE_STICKERS.slice(0,limit);
- const rows=items.map(item=>{const sendUrl="https://fonts.gstatic.com/s/e/notoemoji/latest/"+item+"/512.webp";return '<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(sendUrl)+'" data-sticker-type="image/webp" data-sticker-title="'+esc(item)+'" aria-label="Send WebP sticker"><img src="'+esc(sendUrl)+'" alt="" loading="lazy" decoding="async" width="64" height="64"></button>';}).join("");
- grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div>'+(limit<MC_IMAGE_STICKERS.length?'<button type="button" class="mini mc-sticker-load-more" data-sticker-more="'+Math.min(limit+30,MC_IMAGE_STICKERS.length)+'">Load 30 more stickers</button>':'');
 }
 function setupStickerPicker(gridId,peerId=null){
  const grid=mcGetById(gridId);if(!grid)return;
- let busy=false,collectionTab="animated",currentLimit=30,webpLimit=30;
+ let busy=false,collectionTab="animated",packsLimit=30;
  const picker=grid.closest(".mc-sticker-picker"),sound=mcGetById("mcStickerSound");
  const recent=()=>{try{return JSON.parse(safeStorage.getItem("mc_recent_stickers")||"[]").slice(0,24);}catch{return[];}};
  const remember=item=>{const items=[item,...recent().filter(x=>!(x.type===item.type&&x.value===item.value))].slice(0,24);safeStorage.setItem("mc_recent_stickers",JSON.stringify(items));};
@@ -3210,23 +3207,9 @@ function setupStickerPicker(gridId,peerId=null){
  sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});}
  const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.map(item=>item.type==="webp"?'<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(item.value)+'" data-sticker-type="image/webp" data-sticker-title="Recent sticker"><img src="'+esc(item.value)+'" alt="Sticker" loading="lazy"></button>':'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
  const showCollections=async()=>{
-  if(collectionTab==="packs"&&!shopPacks.length){try{const data=await api("/api/sticker-packs/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];}catch{}}
-  grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="animated"?"active":"")+'" data-collection-tab="animated">Animated actions</button><button type="button" class="' + (collectionTab==="current"?"active":"") + '" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">My Packs</button></div><div id="mcStickerCollectionGrid"></div>';
+  grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="animated"?"active":"")+'" data-collection-tab="animated">Animated actions</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">Packs</button></div><div id="mcStickerCollectionGrid"></div>';
   const target=mcGetById("mcStickerCollectionGrid");if(!target)return;
-  if(collectionTab!=="packs"){renderStickerTab(target,collectionTab,peerId,collectionTab==="current"?currentLimit:webpLimit);return;}
-  const owned=shopPacks.filter(pack=>pack.owned);
-  if(!owned.length){target.innerHTML='<p class="muted mc-sticker-empty">Your collected sticker packs will appear here.</p>';return;}
-  target.innerHTML=owned.map(pack=>{
-   const emojis=packEmojis[pack.id]||[];
-   return '<section class="mc-owned-sticker-pack"><b>'+esc(pack.name)+'</b><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
-    const stickerId=(pack.stickers||[])[index]||"";
-    const asset=mcStickerPackAsset(pack.id,index);
-    const motion=(index%4)+1;
-    const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
-    const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
-    return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker mc-pack-'+esc(pack.id)+'" data-motion="'+motion+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pack.id)+'" data-sticker-id="'+esc(stickerId)+'" aria-label="'+esc(pack.name)+' sticker '+(index+1)+'">'+visual+'</button>';
-   }).join("")+'</div></section>';
-  }).join("");
+  renderStickerTab(target,collectionTab,peerId,packsLimit);
  };
  let shopPacks=[],shopPreviewPack="";
  const packEmojis={
@@ -3266,8 +3249,8 @@ function setupStickerPicker(gridId,peerId=null){
  picker.querySelector(".mc-sticker-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-sticker-section]");if(tab)activate(tab.dataset.stickerSection);});
  grid.addEventListener("click",async event=>{
   const tab=event.target.closest("[data-collection-tab]");
-  if(tab){collectionTab=tab.dataset.collectionTab;currentLimit=30;webpLimit=30;showCollections();return;}
-  const more=event.target.closest("[data-sticker-more]");if(more){const nextLimit=Number(more.dataset.stickerMore);if(collectionTab==="current")currentLimit=nextLimit||currentLimit+30;else webpLimit=nextLimit||webpLimit+30;showCollections();return;}
+  if(tab){collectionTab=tab.dataset.collectionTab;packsLimit=30;showCollections();return;}
+  const more=event.target.closest("[data-sticker-more]");if(more){packsLimit=Number(more.dataset.stickerMore)||packsLimit+30;showCollections();return;}
   const preview=event.target.closest("[data-pack-preview]");
   if(preview){shopPreviewPack=shopPreviewPack===preview.dataset.packPreview?"":preview.dataset.packPreview;renderShop();return;}
   const buy=event.target.closest("[data-pack-buy]");
