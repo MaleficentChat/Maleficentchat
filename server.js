@@ -7550,6 +7550,9 @@ function featureGrantAllowed(u,key){
   ensureFeatureGrants();
   const rankName=rankSystem.normalize(rawRank);
   const grantKey=canonicalFeatureGrantKey(key);
+  // Developer is the root operator for Owner Space account controls.
+  // Other ranks continue to require the configured rank grant.
+  if(rankName==="DEVELOPER"&&grantKey==="manage_owner_space")return true;
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
