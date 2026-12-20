@@ -6827,7 +6827,7 @@ function closeCompactActionPanel(){
     if(state.ariaHidden===null)state.overlay.removeAttribute("aria-hidden");else state.overlay.setAttribute("aria-hidden",state.ariaHidden);
   }
 }
-function rankFromProfile(user){
+function rankFromProfile(user,preserveProfile=false){
   const actorRank=rankSystem.normalize(state.user?.rank);
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
   const isOwner=actorRank==="OWNER" || isDeveloperActor;
@@ -6839,7 +6839,7 @@ function rankFromProfile(user){
   const grantCopy=isDeveloperActor
     ?"Developer control: you may assign any non-Developer rank to accounts strictly below you."
     :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
-  showCompactActionPanel(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
+  showCompactActionPanel(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`,preserveProfile);
   mcGetById('saveProfileRank').onclick=async()=>{
     const button=mcGetById('saveProfileRank');if(button)button.disabled=true;
     try{
@@ -7005,7 +7005,7 @@ async function openProfileActionDrawer(user,data={}){
     ['drawerSendPM','drawerWallet','drawerGrantRank','drawerModerateUser','drawerRoomAction'].forEach(actionId=>{const button=mcGetById(actionId);if(button){button.disabled=true;button.removeAttribute('id');}});
     return;
   }
-  mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
+  mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user,true));
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
   mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeActionPanel();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
