@@ -7013,10 +7013,10 @@ async function ensureNameStickerSchema(){
 }
 
 const MC_STICKER_PACKS=[
- {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:Array.from({length:12},(_,i)=>"chibi-"+String(i+1).padStart(2,"0"))},
- {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:true,stickers:Array.from({length:12},(_,i)=>"sweet-"+String(i+1).padStart(2,"0"))},
- {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:true,stickers:Array.from({length:12},(_,i)=>"magic-"+String(i+1).padStart(2,"0"))},
- {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:true,stickers:Array.from({length:12},(_,i)=>"royal-"+String(i+1).padStart(2,"0"))}
+ {id:"chibi-common",name:"Chibi Starter Pack",rarity:"Common",price:25,available:true,stickers:["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f415","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929","1f970","1f979","1f61c","1f92a","1f643","1f62e","1f631","1f633"]},
+ {id:"sweet-rare",name:"Sweet Moments Pack",rarity:"Rare",price:50,available:true,stickers:["1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e","1f916","1f47d","1f43b","1f43c","1f98a","1f436","1f437","1f438","1f435","1f412","1f427","1f426"]},
+ {id:"magic-epic",name:"Enchanted Magic Pack",rarity:"Epic",price:150,available:true,stickers:["1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e","1f33a","1f338","1f339","1f340","1f344","1f34a","1f353","1f355","1f354","1f36d","1f369"]},
+ {id:"royal-legendary",name:"Royal Dreams Pack",rarity:"Legendary",price:450,available:true,stickers:["1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8","1f3ae","1f3af","1f6a8","1f48c","1f48b","1f49d","1f49e","1f49f","1f4af","1f4ac","1f4ad"]}
 ];
 async function ensureStickerPackShopSchema(){
  await pool.query("CREATE TABLE IF NOT EXISTS sticker_pack_ownership(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pack_id TEXT NOT NULL,purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,pack_id))");
