@@ -415,20 +415,22 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
     });
     const ownerUserSearch=mcGetById('ownerUserSearch'),ownerUserRows=mcGetById('ownerUserRows'),ownerLoadMore=mcGetById('ownerLoadMoreUsers');
     let ownerUserOffset=0,ownerUserQuery='',ownerUserLoading=false,ownerUserRequestId=0;
+    const ownerUserCache=new Map();
     const renderOwnerUserRow=user=>`<div class="user-card owner-user-control-row" data-owner-user-id="${esc(user.id)}">${avatar(user)}<div style="flex:1"><b>${esc(user.displayName||user.username)}</b><br>@${esc(user.username)}<br>${rank(user.rank)} · 🪙 ${user.gold||0} · 💎 ${user.diamonds||0} · Lv ${user.level||1}</div>${user.username==="Maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER"?'<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>':'<button class="mini" type="button" data-owner-edit-user="${esc(user.id)}" data-owner-edit-username="${esc(user.username)}">Manage</button>'}</div>`;
     const loadOwnerUsers=async(reset=false)=>{
       if(ownerUserLoading&&!reset)return;ownerUserLoading=true;const requestId=++ownerUserRequestId,query=ownerUserQuery,offset=reset?0:ownerUserOffset;
-      if(reset){ownerUserOffset=0;ownerUserRows.innerHTML='<p class="muted">Loading accounts…</p>';}
+      if(reset){ownerUserOffset=0;ownerUserCache.clear();ownerUserRows.innerHTML='<p class="muted">Loading accounts…</p>';}
       try{const d=await api('/api/owner/users?limit=30&offset='+offset+'&q='+encodeURIComponent(query));
         if(requestId!==ownerUserRequestId)return;
         if(reset)ownerUserRows.innerHTML='';
+        for(const user of (d.users||[]))ownerUserCache.set(String(user.id),user);
         ownerUserRows.insertAdjacentHTML('beforeend',(d.users||[]).map(renderOwnerUserRow).join(''));
         ownerUserOffset+=(d.users||[]).length;ownerLoadMore.hidden=!d.hasMore;
         mcGetById('ownerUserSearchCount').textContent=(Number(d.total||0)).toLocaleString()+(ownerUserQuery?' matching users':' users');
       }catch(error){if(reset)ownerUserRows.innerHTML='<p class="error">'+esc(error.message||'Could not load accounts.')+'</p>';toast(error.message||'Could not load accounts.');}
       finally{if(requestId===ownerUserRequestId)ownerUserLoading=false;}
     };
-    ownerUserRows?.addEventListener('click',event=>{const button=event.target.closest('[data-owner-edit-user]');if(button)ownerEdit(button.dataset.ownerEditUser,button.dataset.ownerEditUsername||'');});
+    ownerUserRows?.addEventListener('click',event=>{const button=event.target.closest('[data-owner-edit-user]');if(button)ownerEdit(button.dataset.ownerEditUser,button.dataset.ownerEditUsername||'',ownerUserCache.get(String(button.dataset.ownerEditUser))||null);});
     ownerUserSearch?.addEventListener('input',()=>{ownerUserQuery=ownerUserSearch.value.trim();loadOwnerUsers(true);});
     ownerLoadMore?.addEventListener('click',()=>loadOwnerUsers(false));
     loadOwnerUsers(true);
