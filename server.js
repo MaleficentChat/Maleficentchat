@@ -4450,7 +4450,7 @@ app.post(
     await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,evidenceId});
     io.to("room:"+room.id).emit("room:clear");
     io.to("room:"+room.id).emit("message",clearNotice);
-    res.json({ok:true,removed:removedCount,evidenceId});
+    res.json({ok:true,removed:removedCount,evidenceId,notice:clearNotice});
   }
 );
 
