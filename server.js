@@ -8163,7 +8163,7 @@ app.get("/api/leaderboard",auth,async(req,res)=>{
 
 app.get("/api/quiz/leaderboard",auth,async(req,res)=>{
   try{
-    const period=["daily","weekly","all-time"].includes(String(req.query.period||""))?String(req.query.period):"all-time";
+    const period=["daily","weekly","monthly","all-time"].includes(String(req.query.period||""))?String(req.query.period):"all-time";
     const users=quizSystem?await quizSystem.leaderboard(period):[];
     res.json({period,users});
   }catch(error){console.error("[QUIZ] leaderboard failed:",error?.message||error);res.status(500).json({error:"Could not load the Quiz leaderboard."});}
