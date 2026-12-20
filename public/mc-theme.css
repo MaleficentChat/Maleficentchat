@@ -38077,3 +38077,31 @@ body .mc-user-actions-overlay .profile-drawer{
 .mc-space-identity-copy strong{font-size:13px!important;line-height:1.15!important}
 .mc-space-identity-copy small{font-size:10px!important;line-height:1.1!important}
 .mc-space-identity-chevron{font-size:19px!important}
+
+
+/* Force the Your Space identity into one horizontal row. Some global button
+   layouts were overriding the original flex rule and stacking its children. */
+.profile-quick-dropdown button.mc-space-identity{
+  display:grid!important;
+  grid-template-columns:34px minmax(0,1fr) auto!important;
+  grid-template-rows:minmax(34px,auto)!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  column-gap:8px!important;
+}
+.profile-quick-dropdown button.mc-space-identity>.mc-space-identity-avatar{
+  grid-column:1!important;grid-row:1!important;
+  align-self:center!important;justify-self:start!important;
+  flex:none!important;margin:0!important;
+}
+.profile-quick-dropdown button.mc-space-identity>.mc-space-identity-copy{
+  grid-column:2!important;grid-row:1!important;
+  align-self:center!important;justify-self:stretch!important;
+  min-width:0!important;margin:0!important;
+}
+.profile-quick-dropdown button.mc-space-identity>.mc-space-identity-chevron{
+  grid-column:3!important;grid-row:1!important;
+  align-self:center!important;justify-self:end!important;
+  margin:0!important;line-height:1!important;
+}
