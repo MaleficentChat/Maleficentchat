@@ -6844,25 +6844,42 @@ async function openDailyRewardsPanel(){
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
 async function openProfileActionDrawer(user,data={}){
+  let actionPanelLayer=null;
   const mountProfileActionDrawer=(markup)=>{
     const profile=document.querySelector('#modal .profile-modal');
-    if(!profile){modal(markup);return null;}
-    profile.querySelector('.profile-action-drawer-layer')?.remove();
+    actionPanelLayer?.remove();
     const layer=document.createElement('div');
-    layer.className='profile-action-drawer-layer';
-    layer.innerHTML=markup;
-    const drawer=layer.querySelector('.profile-drawer');
-    if(drawer){
-      const close=document.createElement('button');
-      close.type='button';close.className='profile-action-drawer-close';
-      close.setAttribute('aria-label','Close user actions');close.textContent='×';
-      close.addEventListener('click',()=>layer.remove());
-      drawer.prepend(close);
+    if(profile){
+      layer.className='profile-action-drawer-layer';
+      layer.innerHTML=markup;
+      const drawer=layer.querySelector('.profile-drawer');
+      if(drawer){
+        const close=document.createElement('button');
+        close.type='button';close.className='profile-action-drawer-close';
+        close.setAttribute('aria-label','Close user actions');close.textContent='×';
+        close.addEventListener('click',()=>layer.remove());
+        drawer.prepend(close);
+      }
+      layer.addEventListener('pointerdown',event=>{if(event.target===layer)layer.remove();});
+      profile.appendChild(layer);
+    }else{
+      layer.className='mc-user-actions-overlay';
+      layer.innerHTML=markup;
+      const drawer=layer.querySelector('.profile-drawer');
+      if(drawer){
+        const close=document.createElement('button');
+        close.type='button';close.className='profile-action-drawer-close';
+        close.setAttribute('aria-label','Close user actions');close.textContent='×';
+        close.addEventListener('click',()=>layer.remove());
+        drawer.prepend(close);
+      }
+      layer.addEventListener('pointerdown',event=>{if(event.target===layer)layer.remove();});
+      document.body.appendChild(layer);
     }
-    layer.addEventListener('pointerdown',event=>{if(event.target===layer)layer.remove();});
-    profile.appendChild(layer);
+    actionPanelLayer=layer;
     return layer;
   };
+  const closeActionPanel=()=>{actionPanelLayer?.remove();actionPanelLayer=null;};
   const isSelf=String(user.id)===String(state.user.id);
 
   if(user.isAuroraBot||user.isMalBot||user.isBotBot){
@@ -6899,7 +6916,7 @@ async function openProfileActionDrawer(user,data={}){
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
   const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
-  mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2>Actions · @${esc(user.username||'user')}</h2>
+  mountProfileActionDrawer(`<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">${avatar(user,'mc-user-actions-avatar')}<span>Actions · @${esc(user.username||'user')}</span></h2>
      ${canFeature("private_messages")?'<button class="quick-user-row" id="drawerSendPM"><span>✉️</span><b>Send PM</b><i>›</i></button>':''}${friendAction}
      ${canShareWallet?'<button class="quick-user-row" id="drawerWallet"><span>🏧</span><b>Share Wallet</b><i>›</i></button>':''}
      ${canGiveRank?'<button class="quick-user-row" id="drawerGrantRank"><span>🏅</span><b>Grant Rank</b><i>›</i></button>':''}
@@ -6909,11 +6926,11 @@ async function openProfileActionDrawer(user,data={}){
       
    </div>`);
   mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
-  mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeModal();openDM(id);});
-  mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeModal();}catch(e){toast(e.message)}});
-  mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
-  mcGetById('drawerRemoveFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Friend removed.');closeModal();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
-  mcGetById('drawerBlock')?.addEventListener('click',async()=>{try{await block(id);closeModal();}catch(e){toast(e.message)}});
+  mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
+  mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
+  mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeActionPanel();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
+  mcGetById('drawerRemoveFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Friend removed.');closeActionPanel();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
+  mcGetById('drawerBlock')?.addEventListener('click',async()=>{try{await block(id);closeActionPanel();}catch(e){toast(e.message)}});
   mcGetById('drawerWallet')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();shareWalletModal(user);});
   mcGetById('drawerRoomAction')?.addEventListener('click',()=>roomActionModal(user,{canRoomRank,canRoomModerate}));
   mcGetById('drawerModerateUser')?.addEventListener('click',()=>moderate(id));
