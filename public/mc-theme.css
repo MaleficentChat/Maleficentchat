@@ -11417,7 +11417,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 }
 #modal:has(.kp-public-profile) .profile-banner{
   /* Do not replace/remove the user's selected profile background. */
-  background-size:cover!important;
 }
 #modal:has(.kp-public-profile) #profileTabContent.profile-info{
 }
