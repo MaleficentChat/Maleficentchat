@@ -953,7 +953,7 @@ const logoutAllRoute=server.slice(logoutAllStart,logoutAllEnd);
 assert.ok(logoutAllRoute.includes("UPDATE users SET auth_token_version=auth_token_version+1"),"logout-all must revoke every previously issued signed token");
 assert.ok(logoutAllRoute.includes("DELETE FROM user_sessions WHERE sess->>'userId'=$1"),"logout-all must delete persisted login sessions for the account");
 assert.ok(logoutAllRoute.includes('io.in("user:"+u.id).disconnectSockets(true)'),"logout-all must disconnect the account's active sockets");
-assert.ok(logoutAllRoute.includes('res.clearCookie("mc_auth"'),"logout-all must clear the current authentication cookie");
+assert.ok(logoutAllRoute.includes('res.cookie("mc_auth",token')&&logoutAllRoute.includes("const token=makeToken(u.id)"),"logout-all must rotate and replace the current authentication cookie");
 assert.ok(logoutAllRoute.includes("return res.status(500)"),"logout-all must report cleanup failures rather than claim success");
 console.log("Logout-all credential revocation regression checks passed.");
 
