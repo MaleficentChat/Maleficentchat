@@ -73,8 +73,8 @@ const roomPushStart=server.indexOf("async function sendWebPushToPublicRoom(");
 const roomPushEnd=server.indexOf("\n}",roomPushStart);
 assert.ok(roomPushStart>=0&&roomPushEnd>roomPushStart,"public-room push delivery helper should exist");
 const roomPush=server.slice(roomPushStart,roomPushEnd);
-assert.match(roomPush,/cooldownMs=60\\*1000/,"public-room push fanout should be throttled per room");
-assert.match(roomPush,/if\\(now-lastSentAt<cooldownMs\\)return/,"busy room messages should skip redundant push fanouts");
-assert.match(roomPush,/roomPushLastSentAt\\.set\\(roomKey,now\\)/,"push throttle must reserve the room before async fanout");
+assert.match(roomPush,/cooldownMs=60\*1000/,"public-room push fanout should be throttled per room");
+assert.match(roomPush,/if\(now-lastSentAt<cooldownMs\)return/,"busy room messages should skip redundant push fanouts");
+assert.match(roomPush,/roomPushLastSentAt\.set\(roomKey,now\)/,"push throttle must reserve the room before async fanout");
 
 console.log("Chat performance regression checks passed.");
