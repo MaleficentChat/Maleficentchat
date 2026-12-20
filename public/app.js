@@ -2927,6 +2927,8 @@ function closeModal() {
   if(modalHistory.length&&body){
     const previousNodes=modalHistory.pop();
     body.replaceChildren(...previousNodes);
+    const floatingProfileEditor=document.getElementById("mcProfileEditFloatingPanel");
+    if(floatingProfileEditor)floatingProfileEditor.style.zIndex="999999";
     overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden","false");
@@ -7149,7 +7151,7 @@ function openProfileEditMenu(targetUser=null){
   if(!document.getElementById('mcProfileEditFloatingStyles')){
     const style=document.createElement('style');style.id='mcProfileEditFloatingStyles';
     style.textContent=[
-      '#'+panelId+'{position:fixed;z-index:1700;top:64px;right:12px;width:min(390px,calc(100vw - 20px));max-height:min(78dvh,680px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:13px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:17px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.96)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 14px 42px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}',
+      '#'+panelId+'{position:fixed;z-index:999999;top:64px;right:12px;width:min(390px,calc(100vw - 20px));max-height:min(78dvh,680px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:13px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:17px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.96)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 14px 42px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}',
       '#'+panelId+' *{box-sizing:border-box}',
       '#'+panelId+' .mcp-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}',
       '#'+panelId+' .mcp-edit-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800;overflow-wrap:anywhere}',
@@ -7190,7 +7192,7 @@ function openProfileEditMenu(targetUser=null){
     panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.classList.toggle('active',b.dataset.editTab===activeTab));
     const visible=sections.filter(x=>x.tab===activeTab);
     panel.querySelector('#mcpEditOptions').innerHTML=visible.length?visible.map(x=>'<button class="mcp-edit-option" type="button" data-edit-action="'+x.id+'"><span class="mcp-edit-option-icon">'+x.icon+'</span><b>'+x.title+'</b><strong>›</strong></button>').join(''):'<div class="mcp-edit-empty">No options in this tab.</div>';
-    panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];if(!action)return;/* Keep the editor mounted while its child screen is open. The modal sits above this panel; when it closes, the same tab and panel are still here. */panel.style.zIndex='900';action();}));
+    panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];if(!action)return;/* Keep the editor mounted while its child screen is open. The modal sits above this panel; when it closes, the same tab and panel are still here. */panel.style.zIndex='79';action();}));
   };
   panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.editTab;draw();}));draw();
 }
