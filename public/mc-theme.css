@@ -37464,3 +37464,39 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
 .mc-sticker-picker .mc-animated-action-sticker img{display:block;width:100%;height:auto;max-width:92px;aspect-ratio:1;object-fit:contain;animation:none!important;transform:none!important}
 .mc-sticker-picker .mc-animated-sticker-label{display:block;width:100%;font-size:10px;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .mc-sticker-picker .mc-sticker-attribution{font-size:10px;line-height:1.35;text-align:center;margin:8px 4px 2px;opacity:.72}
+
+
+/* 20 Dec 2026 — compact, low-cost WebP sticker pack previews. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;
+  padding:4px!important;
+  contain:content!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker{
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:1!important;
+  padding:4px!important;
+  overflow:hidden!important;
+  border-radius:9px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker img{
+  width:100%!important;height:100%!important;max-width:44px!important;max-height:44px!important;
+  object-fit:contain!important;filter:none!important;animation:none!important;transform:none!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-cover img,
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-pack-sticker img{animation:none!important;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-more{
+  display:block!important;margin:7px auto 4px!important;padding:6px 11px!important;
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:9px!important;
+  background:rgba(255,255,255,.07)!important;color:inherit!important;font-size:11px!important;
+}
+@media(max-width:600px){
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;}
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker{padding:3px!important;}
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
+}
