@@ -672,7 +672,7 @@ function safeUser(u){
     monthly:xpHistory.filter(x=>String(x.day||"")>=xpMonthStart&&String(x.day||"")<=xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
     perLevel:Math.max(1,Number(db.settings.xpPerLevel)||100)
   };
-  if(!xpHistory.length&&String(u.xpDailyDay||"")===xpDay)xpStats.daily=Math.max(0,Number(u.xpToday)||0);
+  if(String(u.xpDailyDay||"")===xpDay)xpStats.daily=Math.max(xpStats.daily,Math.max(0,Number(u.xpToday)||0));
   return {
     id:u.id,
     username:u.username,
