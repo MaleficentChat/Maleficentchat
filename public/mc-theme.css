@@ -36843,9 +36843,7 @@ body .profile-modal .profile-action-drawer-layer{
 }
 body .mc-user-actions-overlay .profile-drawer,
 body .profile-modal .profile-action-drawer-layer .profile-drawer{
-  background-image:none!important;
-  background-size:auto!important;
-  background-position:initial!important;
+  /* Keep the drawer's normal site-theme surface/background intact. */
   margin:0 auto!important;
 }
 body .mc-user-actions-overlay .mc-user-actions-avatar,
