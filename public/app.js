@@ -7173,7 +7173,7 @@ function openProfileEditMenu(targetUser=null){
     panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.classList.toggle('active',b.dataset.editTab===activeTab));
     const visible=sections.filter(x=>x.tab===activeTab);
     panel.querySelector('#mcpEditOptions').innerHTML=visible.length?visible.map(x=>'<button class="mcp-edit-option" type="button" data-edit-action="'+x.id+'"><span class="mcp-edit-option-icon">'+x.icon+'</span><b>'+x.title+'</b><strong>›</strong></button>').join(''):'<div class="mcp-edit-empty">No options in this tab.</div>';
-    panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];closePanel();if(action)action();}));
+    panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];if(!action)return;/* Keep the editor mounted while its child screen is open. The modal sits above this panel; when it closes, the same tab and panel are still here. */panel.style.zIndex='900';action();}));
   };
   panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.editTab;draw();}));draw();
 }
