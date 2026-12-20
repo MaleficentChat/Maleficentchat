@@ -37384,3 +37384,49 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
   overflow-x:hidden!important;
   overflow-y:auto!important;
 }
+
+
+/* Match the GIF picker placement exactly; stickers use half the viewport height. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers{
+  position:fixed!important;
+  top:var(--mc-picker-top,72px)!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(560px,calc(100vw - 28px))!important;
+  min-width:0!important;
+  max-width:calc(100vw - 28px)!important;
+  height:50dvh!important;
+  max-height:calc(100dvh - var(--mc-picker-top,72px) - 20px)!important;
+  min-height:180px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  z-index:2147482500!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers > .mc-sticker-picker{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  flex:1 1 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+@media(max-width:600px){
+  body #mcComposerInlinePanel.mc-composer-inline-stickers{
+    width:calc(100vw - 24px)!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:calc(100dvh - var(--mc-picker-top,72px) - 14px)!important;
+  }
+}
