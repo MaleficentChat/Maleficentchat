@@ -5597,7 +5597,8 @@ app.post('/api/wallet/reward',auth,async(req,res)=>{
   if(!['DIAMONDS','GOLD'].includes(currency))return res.status(400).json({error:'Choose Gold or Diamonds.'});
   const target=findUser(req.body?.userId||req.body?.username),amount=Number(req.body?.amount),reason=cleanText(req.body?.reason||'').trim().slice(0,240);
   const unit=currency==='GOLD'?'gold':'Diamonds',column=currency==='GOLD'?'gold':'diamonds';
-  if(!target||!canAccessStaffTarget(actor,target)||!Number.isSafeInteger(amount)||amount<1||!reason)return res.status(400).json({error:'Choose an eligible recipient, a positive whole amount and a reason.'});
+  const isDeveloperSelfReward=!!target&&String(actor.id)===String(target.id)&&rankSystem.normalize(actor.rank)==='DEVELOPER';
+  if(!target||(!isDeveloperSelfReward&&!canAccessStaffTarget(actor,target))||!Number.isSafeInteger(amount)||amount<1||!reason)return res.status(400).json({error:'Choose an eligible recipient, a positive whole amount and a reason.'});
   const client=await pool.connect();let balance,committedBalances;
   try{
     await client.query('BEGIN');
