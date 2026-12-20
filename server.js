@@ -9175,7 +9175,16 @@ app.get('/api/gifs/search',auth,async(req,res)=>{
       const payload=await response.json();
       if(response.ok){
         const seen=new Set();
-        const results=(payload.data||[]).map(x=>({id:x.id,url:x.images?.original?.url,preview:x.images?.fixed_width_small?.url||x.images?.preview_gif?.url,title:x.title||'GIF'})).filter(x=>{const key=String(x.id||x.url||"").split("?")[0];if(!x.url||!x.preview||!key||seen.has(key))return false;seen.add(key);return true;}).map(({url,preview,title})=>({url,preview,title}));
+        const cleanGifLabel=value=>String(value||"").replace(/\.(gif|mp4|webp)$/i,"").replace(/[-_]+/g," ").replace(/\s+/g," ").trim().slice(0,90);
+        const results=(payload.data||[]).map(x=>{
+          // GIPHY titles are often uploader filenames or unrelated junk.
+          // Prefer descriptive accessibility text, then the human-readable slug.
+          const alt=cleanGifLabel(x.alt_text);
+          const slug=cleanGifLabel(x.slug);
+          const rawTitle=cleanGifLabel(x.title);
+          const title=alt||slug||rawTitle||"GIF";
+          return {id:x.id,url:x.images?.original?.url,preview:x.images?.fixed_width_small?.url||x.images?.preview_gif?.url,title};
+        }).filter(x=>{const key=String(x.id||x.url||"").split("?")[0];if(!x.url||!x.preview||!key||seen.has(key))return false;seen.add(key);return true;}).map(({url,preview,title})=>({url,preview,title}));
         const total=Number(payload.pagination?.total_count||0);
         return res.json({results,cost:Number(db.settings.gif_cost??10),hasMore:offset+results.length<total,nextOffset:offset+results.length});
       }
