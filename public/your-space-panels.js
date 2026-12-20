@@ -40,7 +40,7 @@
     .mc-space-history-copy small{font-size:10px;color:var(--muted,#aab4c5)}
     .mc-space-history-amount{font-size:11px;font-weight:800;white-space:nowrap}
     .mc-space-positive{color:#69c994}.mc-space-negative{color:#ef929b}
-    .mc-space-wallet-panel{width:min(240px,calc(100vw - 24px))}.mc-space-theme-panel{width:min(280px,calc(100vw - 24px))}.mc-space-chat-panel{width:min(280px,calc(100vw - 24px))}\n    .mc-space-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .mc-space-wallet-panel{width:min(340px,calc(100vw - 24px));padding:17px}.mc-space-wallet-balances{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.mc-space-wallet-row{min-width:0;min-height:94px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;padding:13px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:13px;background:linear-gradient(145deg,var(--panel-2,rgba(255,255,255,.075)),rgba(255,255,255,.025));font-size:12px}.mc-space-wallet-row strong{margin:0;font-size:clamp(19px,5vw,23px);font-weight:850;letter-spacing:-.02em;color:var(--text,#fff);overflow-wrap:anywhere}.mc-space-wallet-row span{color:var(--muted,#b7c2d2);font-weight:700}.mc-space-wallet-panel .mc-space-history-toggle{margin-top:15px;padding-top:13px;font-size:13px}.mc-space-wallet-panel .mc-space-history-item{padding:8px 0;border-bottom:1px solid var(--border,rgba(255,255,255,.08))}.mc-space-theme-panel{width:min(280px,calc(100vw - 24px))}.mc-space-chat-panel{width:min(280px,calc(100vw - 24px))}\n    .mc-space-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
     .mc-space-theme-option{min-width:0;padding:7px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:var(--panel-2,rgba(255,255,255,.04));color:var(--text,#fff);font:inherit;text-align:left;cursor:pointer}
     .mc-space-theme-option[aria-pressed=true]{border-color:var(--accent-2,#d6b46a);box-shadow:inset 0 0 0 1px var(--accent-2,#d6b46a)}
     .mc-space-theme-swatch{height:25px;border-radius:6px;margin-bottom:5px;position:relative;overflow:hidden;background:var(--swatch-bg)}
@@ -175,16 +175,6 @@
       grid.appendChild(b);
     });
   }
-  function openSounds(){
-    const root=panelShell("🔊 Sounds");
-    const row=document.createElement("div");row.className="mc-space-sound-row";
-    const label=document.createElement("span");label.textContent="Private chat sticker sound";
-    const toggle=document.createElement("button");toggle.type="button";toggle.className="mc-space-switch";toggle.setAttribute("role","switch");
-    const getEnabled=()=>{try{return localStorage.getItem("mc_sticker_sound")!=="off";}catch{return true;}};
-    const sync=()=>toggle.setAttribute("aria-checked",String(getEnabled()));
-    sync();toggle.onclick=()=>{const enabled=!getEnabled();try{localStorage.setItem("mc_sticker_sound",enabled?"on":"off");}catch{}sync();};
-    row.append(label,toggle);root.appendChild(row);
-  }
   function updateIdentity(){
     const u=user(),name=$("profileQuickDisplayName"),handle=$("profileQuickUsername");
     if(name)name.textContent=u.displayName||u.username||"User";
@@ -201,7 +191,6 @@
       if(kind==="level")openLevel();
       else if(kind==="wallet")openWallet();
       else if(kind==="theme")openTheme();
-      else if(kind==="sounds")openSounds();
       return;
     }
     if(activePanel&&!activePanel.contains(target)&&!target.closest("#topProfile"))closePanel();
