@@ -37107,3 +37107,61 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-composer-inline-clos
  body #mcComposerInlinePanel.mc-composer-inline-stickers{padding:7px!important;border-radius:12px!important;}
  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;}
 }
+
+
+/* Final compact sticker tray: no redundant title row; fit collection tabs
+   and sticker choices without oversized tiles pushing controls out of view. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker-head-compact{
+  display:flex!important;justify-content:flex-end!important;align-items:center!important;
+  flex:0 0 22px!important;height:22px!important;min-height:22px!important;
+  padding:0 1px 3px!important;margin:0!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker-head-compact>div{display:none!important;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker-head-compact .mc-sticker-close{
+  width:23px!important;height:21px!important;min-height:21px!important;padding:0!important;
+  font-size:17px!important;line-height:19px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  flex:1 1 0!important;min-height:0!important;height:0!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  padding:2px 4px 4px!important;overscroll-behavior:contain!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs{
+  position:sticky!important;top:0!important;z-index:3!important;
+  display:flex!important;gap:5px!important;margin:0 0 6px!important;
+  padding:2px 0 5px!important;background:rgba(14,25,39,.96)!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs button{
+  flex:1 1 0!important;min-width:0!important;padding:5px 6px!important;
+  font-size:11px!important;line-height:1.15!important;min-height:27px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid,
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{
+  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  gap:4px!important;padding:2px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice{
+  display:grid!important;place-items:center!important;
+  width:100%!important;min-width:0!important;min-height:0!important;
+  aspect-ratio:1!important;height:auto!important;padding:3px!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:34px!important;max-height:34px!important;object-fit:contain!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-emoji-only-art{
+  font-size:clamp(19px,5vw,27px)!important;line-height:1!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-load-more{
+  margin:6px auto 2px!important;padding:5px 9px!important;font-size:11px!important;
+}
+@media(max-width:600px){
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid,
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{
+  grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important;
+ }
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice{padding:2px!important;}
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice img{max-width:30px!important;max-height:30px!important;}
+ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs button{font-size:10px!important;padding:4px 3px!important;}
+}
