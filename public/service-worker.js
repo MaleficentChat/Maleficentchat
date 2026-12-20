@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v49-profile-actions-popover-20261220";
+const CACHE="maleficent-chat-v50-punch-marked-grey-20261220";
 const ASSETS=[
   "/",
-  "/app.js?v=profile-actions-popover-20261220-1",
+  "/app.js?v=punch-marked-grey-20261220-2",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
