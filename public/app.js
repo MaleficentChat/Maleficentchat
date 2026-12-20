@@ -6851,7 +6851,7 @@ function nicknameModal(user){
   mcGetById('removeNickname').onclick=async()=>{try{await api('/api/friends/'+encodeURIComponent(user.id)+'/nickname',{method:'DELETE'});closeModal();toast('Nickname removed.');}catch(e){toast(e.message)}};
 }
 function userActionPanelHeading(user,title){
-  return `<h2 class="mc-user-actions-heading">${avatar(user,"mc-user-actions-avatar")}<span>${esc(title)} · @${esc(user.username||"user")}</span></h2>`;
+  return `<h2 class="mc-user-actions-heading"><span>${esc(title)} · @${esc(user.username||"user")}</span></h2>`;
 }
 
 function shareWalletModal(user){
@@ -6950,58 +6950,7 @@ async function openProfileActionDrawer(user,data={}){
   if(user.isAuroraBot||user.isMalBot||user.isBotBot){
     const botName=user.isAuroraBot?"Aurora":user.isMalBot?"Mal":"Bot";
     const chatButton=user.isAuroraBot?'<button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Aurora</b><i>›</i></button>':"";
-    mountProfileActionDrawer('<div class="profile-drawer"><h2>🤖 '+botName+'</h2>'+chatButton+'<p class="muted">'+esc(botName)+' is a community bot.</p></div>');
-    mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
-    return;
-  }
-  const id=String(user.id);
-  // Refresh the authoritative blocked list before building either Actions entry point.
-  try{
-    const blockedResponse=await api("/api/users/blocked");
-    if(state.user)state.user.blocked=(blockedResponse.users||[]).map(item=>String(item.id));
-  }catch{}
-  const blocked=(state.user?.blocked||[]).map(String).includes(id);
-  const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
-  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
-  const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
-  const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
-  const canShareWallet=!blocked;
-  if(blocked){
-    const unblockRow=actionRow('drawerUnblock','🚫','Unblock');
-    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+unblockRow+'</div>');
-    mcGetById('drawerUnblock')?.addEventListener('click',async()=>{
-      if(!canFeature("block_users")){toast("Blocking users are not available for your rank.");return;}
-      try{
-        await api(`/api/users/${encodeURIComponent(id)}/block`,{method:"DELETE"});
-        state.user.blocked=(state.user.blocked||[]).map(String).filter(blockedId=>blockedId!==id);
-        toast("User unblocked.");
-        closeActionPanel();
-      }catch(error){toast(error.message);}
-    });
-    return;
-  }
-  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
-  const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
-  const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
-  const canGiveRank=hierarchyAllowsRoomActions&&canFeature('staff_rank_assignment');
-  const canRoomRank=hierarchyAllowsRoomActions&&canFeature('room_rank_assign');
-  const canRoomModerate=hierarchyAllowsRoomActions&&canFeature('room_moderate');
-  const canModerate=canActOnTarget&&(canFeature('moderate_users')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
-  const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
-  let friendship={friends:[],incoming:[],outgoing:[]};
-  try{const fr=await api('/api/friends');friendship={friends:fr.users||[],incoming:fr.incoming||[],outgoing:fr.outgoing||[]};}catch{}
-  const friendIds=new Set(friendship.friends.map(x=>String(x.id)));
-  const incomingIds=new Set(friendship.incoming.map(x=>String(x.id)));
-  const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
-  const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
-  const friendAction=isSelf?'<button class="quick-user-row" type="button" disabled><span>👥</span><b>Remove Friend</b><i>›</i></button>':friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
-  const rows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction+
-    (canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'')+
-    (canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+
-    (isSelf?'<button class="quick-user-row" type="button" disabled><span>🚫</span><b>Block</b><i>›</i></button>':actionRow('drawerBlock','🚫','Block'))+
-    (canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'')+
-    ((canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Action'):'');
-  mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+rows+'</div>');
+    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading"><span>Actions · @'+esc(user.username||'user')+'</span></h2>'+rows+'</div>');
   if(isSelf){
     ['drawerSendPM','drawerWallet','drawerGrantRank','drawerModerateUser','drawerRoomAction'].forEach(actionId=>{const button=mcGetById(actionId);if(button){button.disabled=true;button.removeAttribute('id');}});
     return;
