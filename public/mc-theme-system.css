@@ -649,12 +649,7 @@ html[data-theme] body #app #viewRooms.chatting .composer {
   color:var(--text)!important;
   border-color:var(--border)!important;
 }
-html[data-theme] body #app #composer #message,
-html[data-theme] body #app #composer input#message {
-  background:var(--panel-2)!important;
-  color:var(--text)!important;
-  border-color:var(--border-strong)!important;
-}
+
 
 
 /* Theme authority for legacy mobile navigation and People panel.
