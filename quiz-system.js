@@ -386,6 +386,7 @@ function createQuizSystem({ pool, io, db, id }) {
     try {
       const client = await pool.connect();
       const outbound = [];
+      let pendingQuestionCache = null;
       try {
         await client.query("BEGIN");
         const stateResult = await client.query("SELECT * FROM mc_quiz_state WHERE id=1 FOR UPDATE");
@@ -402,9 +403,10 @@ function createQuizSystem({ pool, io, db, id }) {
         // The scheduler resumes automatically as soon as someone returns.
         const roomSockets = io.sockets?.adapter?.rooms?.get("room:" + state.room_id);
         if (!roomSockets || roomSockets.size === 0) {
+          const pausedUntil = Date.now() + 5000;
           await client.query("UPDATE mc_quiz_state SET next_question_at=NOW()+INTERVAL '5 seconds' WHERE id=1");
-          if (activeQuestionCache) activeQuestionCache.nextQuestionAt = Date.now() + 5000;
           await client.query("COMMIT");
+          if (activeQuestionCache) activeQuestionCache.nextQuestionAt = pausedUntil;
           return;
         }
         const now = Date.now();
@@ -444,7 +446,7 @@ function createQuizSystem({ pool, io, db, id }) {
                category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
               [questionId, question.question, question.answer, JSON.stringify(acceptedAnswers), question.category, question.difficulty, askedAt, next, next]
             );
-            activeQuestionCache = { roomId: String(state.room_id), activeQuestionId: String(questionId), answer: question.answer, acceptedAnswers, nextQuestionAt: next.getTime() };
+            pendingQuestionCache = { roomId: String(state.room_id), activeQuestionId: String(questionId), answer: question.answer, acceptedAnswers, nextQuestionAt: next.getTime() };
             outbound.push(makeBotMessage(id, state.room_id,
               question.question,
               { quizQuestion: true, quizQuestionId: questionId }));
@@ -457,6 +459,7 @@ function createQuizSystem({ pool, io, db, id }) {
           );
         }
         await client.query("COMMIT");
+        if (pendingQuestionCache) activeQuestionCache = pendingQuestionCache;
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw error;
