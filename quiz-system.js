@@ -511,7 +511,8 @@ function createQuizSystem({ pool, io, db, id }) {
 
   async function leaderboard(period = "all-time") {
     const where = period === "daily" ? "AND awarded_at >= date_trunc('day', NOW())"
-      : period === "weekly" ? "AND awarded_at >= date_trunc('week', NOW())" : "";
+      : period === "weekly" ? "AND awarded_at >= date_trunc('week', NOW())"
+      : period === "monthly" ? "AND awarded_at >= date_trunc('month', NOW())" : "";
     const result = await pool.query(
       `SELECT user_id, SUM(points)::int AS points
        FROM mc_quiz_points_ledger WHERE TRUE ${where}
