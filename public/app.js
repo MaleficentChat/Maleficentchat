@@ -8827,7 +8827,9 @@ function mcOpenComposerInlinePanel(html,kind){
   panel.setAttribute("aria-live","polite");
   panel.innerHTML='<button type="button" class="mc-composer-inline-close" aria-label="Close panel" title="Close">×</button>'+html;
   panel.querySelector(".mc-composer-inline-close").addEventListener("click",mcCloseComposerInlinePanel);
-  chatCard.insertBefore(panel,composer);
+  // Keep the picker anchored to the composer itself, not as a full chat overlay.
+  composer.style.position="relative";
+  composer.insertBefore(panel,composer.firstChild);
   return panel;
 }
 function mcCloseComposerInlinePanel(){const panel=mcGetById("mcComposerInlinePanel");if(panel)panel.remove();}
