@@ -2382,6 +2382,7 @@ document
       event.preventDefault();
       event.stopPropagation();
       const requestedView = button.dataset.view;
+      if(requestedView==="leaderboard"){event.preventDefault();event.stopPropagation();mcOpenLeadershipPanel();return;}
       if (!requestedView) return;
       // Spaces stay inside this app shell; never open a separate browser tab.
       // Keep the Rooms dropdown expanded while switching between other
@@ -6684,69 +6685,49 @@ async function deleteNewsComment(newsId,commentId){
 
 let mcLeaderboardCategory="menu";
 let mcLeaderboardPeriod="weekly";
+let mcLeadershipMount=null;
 const mcLeaderboardItems=[
-  {id:"xp",label:"Top XP",symbol:"✦",periods:true,icon:"sparkles"},
-  {id:"level",label:"Top level",symbol:"★"},
-  {id:"gold",label:"Top gold",symbol:"♟"},
-  {id:"gifts",label:"Top gifts",symbol:"♕"},
-  {id:"likes",label:"Top likes",symbol:"♥"},
-  {id:"game",label:"Top Game Points",symbol:"🎮",periods:true}
+{id:"xp",label:"Top XP",symbol:"✦",periods:true},{id:"level",label:"Top level",symbol:"★"},{id:"gold",label:"Top gold",symbol:"♟"},{id:"gifts",label:"Top gifts",symbol:"♕"},{id:"likes",label:"Top likes",symbol:"♥"},{id:"game",label:"Top Game Points",symbol:"🎮",periods:true}
 ];
+function mcLeadershipPanel(){
+ let panel=mcGetById("mcLeadershipPanel");if(panel)return panel;
+ panel=document.createElement("section");panel.id="mcLeadershipPanel";panel.className="mc-leadership-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Leadership Board");
+ panel.innerHTML='<header class="mc-leadership-panel-head"><b id="mcLeadershipPanelTitle">✦ Leadership</b><button type="button" id="mcLeadershipPanelClose" aria-label="Close panel">×</button></header><div class="mc-leadership-panel-body" id="mcLeadershipPanelBody"></div>';
+ document.body.appendChild(panel);
+ panel.querySelector("#mcLeadershipPanelClose").addEventListener("click",()=>{if(mcLeaderboardCategory!=="menu"){loadLeaderboard();return;}mcCloseLeadershipPanel(true);});
+ return panel;
+}
+function mcOpenLeadershipPanel(){
+ const root=mcGetById("leaderboard"),view=mcGetById("viewLeaderboard");if(!root||!view)return;
+ if(!mcLeadershipMount)mcLeadershipMount={parent:root.parentNode,next:root.nextSibling,view};
+ view.classList.add("hidden");const panel=mcLeadershipPanel();panel.querySelector("#mcLeadershipPanelBody").appendChild(root);panel.classList.add("is-open");mcGetById("sidebar")?.classList.remove("open");loadLeaderboard();
+}
+function mcCloseLeadershipPanel(returnToNavigation=false){
+ const panel=mcGetById("mcLeadershipPanel"),root=mcGetById("leaderboard");
+ if(mcLeadershipMount&&root){const {parent,next,view}=mcLeadershipMount;if(parent?.isConnected)parent.insertBefore(root,next&&next.parentNode===parent?next:null);view?.classList.add("hidden");}
+ panel?.classList.remove("is-open");panel?.remove();mcLeadershipMount=null;mcLeaderboardCategory="menu";
+ if(returnToNavigation)requestAnimationFrame(()=>mcGetById("sidebar")?.classList.add("open"));
+}
 async function loadLeaderboard(){
-  const root=mcGetById("leaderboard");
-  if(!root)return;
-  mcLeaderboardCategory="menu";
-  root.innerHTML=`
-    <section class="card leaderboard-category mc-leaderboard-hub">
-      <h3>🏆 Leadership Board</h3>
-      <p class="muted">Choose a category to see the community rankings.</p>
-      <div class="mc-leaderboard-menu">
-        ${mcLeaderboardItems.map(item=>`
-          <button type="button" class="mc-leaderboard-category-btn" data-leaderboard-category="${item.id}">
-            <span class="mc-leaderboard-symbol">${item.symbol}</span>
-            <span class="mc-leaderboard-label">${item.label}</span>
-            <span class="mc-leaderboard-chevron">›</span>
-          </button>`).join("")}
-      </div>
-    </section>`;
-  root.querySelectorAll("[data-leaderboard-category]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(button.dataset.leaderboardCategory)));
+ const root=mcGetById("leaderboard");if(!root)return;mcLeaderboardCategory="menu";
+ const title=mcGetById("mcLeadershipPanelTitle");if(title)title.textContent="✦ Leadership";
+ root.innerHTML=`<section class="card leaderboard-category mc-leaderboard-hub"><div class="mc-leaderboard-menu">${mcLeaderboardItems.map(item=>`<button type="button" class="mc-leaderboard-category-btn" data-leaderboard-category="${item.id}"><span class="mc-leaderboard-symbol">${item.symbol}</span><span class="mc-leaderboard-label">${item.label}</span><span class="mc-leaderboard-chevron">›</span></button>`).join("")}</div></section>`;
+ root.querySelectorAll("[data-leaderboard-category]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(button.dataset.leaderboardCategory)));
 }
 async function loadLeaderboardCategory(type,period="weekly"){
-  const root=mcGetById("leaderboard");
-  if(!root)return;
-  mcLeaderboardCategory=type;
-  mcLeaderboardPeriod=period;
-  const item=mcLeaderboardItems.find(x=>x.id===type);
-  if(!item)return loadLeaderboard();
-  const periods=["weekly","monthly","all-time"];
-  const periodLabel=p=>p==="all-time"?"All time":p[0].toUpperCase()+p.slice(1);
-  root.innerHTML=`<section class="card leaderboard-category mc-leaderboard-view">
-    <button type="button" class="mc-leaderboard-back" data-leaderboard-back>‹ All leaderboards</button>
-    <h3>${item.symbol} ${item.label}</h3>
-    ${item.periods?`<div class="mc-leaderboard-tabs">${periods.map(p=>`<button type="button" data-leaderboard-period="${p}" class="${p===period?"active":""}">${periodLabel(p)}</button>`).join("")}</div>`:""}
-    <div class="mc-leaderboard-results"><p class="muted">Loading rankings…</p></div>
-  </section>`;
-  root.querySelector("[data-leaderboard-back]")?.addEventListener("click",loadLeaderboard);
-  root.querySelectorAll("[data-leaderboard-period]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(type,button.dataset.leaderboardPeriod)));
-  const result=root.querySelector(".mc-leaderboard-results");
-  try{
-    const data=type==="game"
-      ?await api("/api/quiz/leaderboard?period="+encodeURIComponent(period))
-      :await api("/api/leaderboard?type="+encodeURIComponent(type)+"&period="+encodeURIComponent(item.periods?period:"all-time"));
-    if(mcLeaderboardCategory!==type||mcLeaderboardPeriod!==period||!result.isConnected)return;
-    const users=data.users||[];
-    const scoreLabel=type==="xp"?"XP":type==="level"?"Lv":type==="gold"?"Gold":type==="gifts"?"Gifts":type==="likes"?"Likes":"Points";
-    result.innerHTML=users.length?users.map((user,index)=>`
-      <div class="user-card mc-leaderboard-row">
-        <span class="mc-leaderboard-rank">${index+1}</span>
-        ${avatar(user)}
-        <div class="mc-leaderboard-member"><b>${esc(user.displayName||user.username||"Member")}</b>${user.rank?rank(user.rank):""}</div>
-        <b class="mc-leaderboard-score">${type==="game"?"🧠 ":type==="gold"?"♟ ":type==="gifts"?"🎁 ":type==="likes"?"♥ ":""}${Number(type==="game"?user.points:user.score||0).toLocaleString()} <small>${scoreLabel}</small></b>
-      </div>`).join(""):'<p class="muted mc-leaderboard-empty">No rankings to show yet. Be the first to make the leaderboard! ✨</p>';
-  }catch(error){
-    if(result.isConnected)result.innerHTML='<p class="muted">Could not load this leaderboard. Please try again.</p>';
-    toast(error.message);
-  }
+ const root=mcGetById("leaderboard");if(!root)return;mcLeaderboardCategory=type;mcLeaderboardPeriod=period;
+ const item=mcLeaderboardItems.find(x=>x.id===type);if(!item)return loadLeaderboard();
+ const title=mcGetById("mcLeadershipPanelTitle");if(title)title.textContent=item.symbol+" "+item.label;
+ const periods=["weekly","monthly","all-time"],periodLabel=p=>p==="all-time"?"All time":p[0].toUpperCase()+p.slice(1);
+ root.innerHTML=`<section class="card leaderboard-category mc-leaderboard-view">${item.periods?`<div class="mc-leaderboard-tabs">${periods.map(p=>`<button type="button" data-leaderboard-period="${p}" class="${p===period?"active":""}">${periodLabel(p)}</button>`).join("")}</div>`:""}<div class="mc-leaderboard-results"><p class="muted">Loading rankings…</p></div></section>`;
+ root.querySelectorAll("[data-leaderboard-period]").forEach(button=>button.addEventListener("click",()=>loadLeaderboardCategory(type,button.dataset.leaderboardPeriod)));
+ const result=root.querySelector(".mc-leaderboard-results");
+ try{
+  const data=type==="game"?await api("/api/quiz/leaderboard?period="+encodeURIComponent(period)):await api("/api/leaderboard?type="+encodeURIComponent(type)+"&period="+encodeURIComponent(item.periods?period:"all-time"));
+  if(mcLeaderboardCategory!==type||mcLeaderboardPeriod!==period||!result.isConnected)return;
+  const users=data.users||[],scoreLabel=type==="xp"?"XP":type==="level"?"Lv":type==="gold"?"Gold":type==="gifts"?"Gifts":type==="likes"?"Likes":"Points";
+  result.innerHTML=users.length?users.map((user,index)=>`<div class="user-card mc-leaderboard-row"><span class="mc-leaderboard-rank">${index+1}</span>${avatar(user)}<div class="mc-leaderboard-member"><b>${esc(user.displayName||user.username||"Member")}</b>${user.rank?rank(user.rank):""}</div><b class="mc-leaderboard-score">${type==="game"?"🧠 ":type==="gold"?"♟ ":type==="gifts"?"🎁 ":type==="likes"?"♥ ":""}${Number(type==="game"?user.points:user.score||0).toLocaleString()} <small>${scoreLabel}</small></b></div>`).join(""):'<p class="muted mc-leaderboard-empty">No rankings to show yet. Be the first to make the leaderboard! ✨</p>';
+ }catch(error){if(result.isConnected)result.innerHTML='<p class="muted">Could not load this leaderboard. Please try again.</p>';toast(error.message);}
 }
 
 /* ---------------- PROFILE ---------------- */
