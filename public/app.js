@@ -2497,32 +2497,9 @@ async function renderView() {
       return loadLeaderboard();
 
     case "profile": {
-      // Always refresh the account record before rendering My Profile. The quick
-      // profile uses a fresh API record, while the old self-profile could retain
-      // a stale state.user object without the newly uploaded banner URL.
-      try {
-        const fresh = await api("/api/bootstrap");
-        if (fresh?.user) {
-          state.user = {...(state.user||{}), ...fresh.user};
-
-          state.featureGrants = fresh.settings?.feature_grants || state.featureGrants || {};
-          applyFeatureVisibility();
-        }
-      } catch (error) {
-        console.error("Could not refresh account for My Profile", error);
-      }
-      if (!state.user) {
-        const root = mcGetById("profile");
-        if (root) root.innerHTML = '<section class="card profile-load-message"><h2>My Profile</h2><p>Your account details could not be loaded. Please refresh the page and try again.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
-        return;
-      }
-      try {
-        return loadProfile(state.user);
-      } catch (error) {
-        console.error("My Profile failed to render", error);
-        const root = mcGetById("profile");
-        if (root) root.innerHTML = '<section class="card profile-load-message"><h2>My Profile</h2><p>The profile editor hit an error while loading. Your account has not been changed. Please refresh and try again.</p><button class="primary" type="button" onclick="location.reload()">Refresh profile</button></section>';
-      }
+      // The standalone My Profile page is retired. Use the shared public-profile editor.
+      renderUserProfileModal(state.user||{},{});
+      requestAnimationFrame(()=>mcGetById("profileEditBtn")?.click());
       return;
     }
 
