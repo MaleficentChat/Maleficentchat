@@ -3305,7 +3305,8 @@ async function openGifPicker(dmTarget=null){
   let nextOffset=0;
   let hasMore=false;
   const initialCost=Number(state.gifCost||10);
-  modal(`<div class="gif-picker"><h2>GIFs${dmTargetId?" · Private message":" · 🪙 "+initialCost+" gold each"}</h2><input id="gifSearch" placeholder="Search GIFs…" autocomplete="off" aria-label="Search GIFs"><div id="gifRecent" class="gif-recent"></div><div id="gifSelected" class="gif-selected hidden"></div><div id="gifResults" class="gif-results" aria-live="polite"><p class="muted">Loading GIFs…</p></div><div class="gif-more-wrap"><button type="button" id="gifLoadMore" class="mini hidden">Load more GIFs</button></div><p id="gifBalance" class="muted">Your balance: 🪙 ${Number(state.user?.gold||0)}</p></div>`);
+  const gifMarkup=`<div class="gif-picker"><h2>🎞️ GIFs${dmTargetId?" · Private message":" · 🪙 "+initialCost+" gold each"}</h2><input id="gifSearch" placeholder="Search GIFs…" autocomplete="off" aria-label="Search GIFs"><div id="gifRecent" class="gif-recent"></div><div id="gifSelected" class="gif-selected hidden"></div><div id="gifResults" class="gif-results" aria-live="polite"><p class="muted">Loading GIFs…</p></div><div class="gif-more-wrap"><button type="button" id="gifLoadMore" class="mini hidden">Load more GIFs</button></div><p id="gifBalance" class="muted">Your balance: 🪙 ${Number(state.user?.gold||0)}</p></div>`;
+  if(dmTargetId)modal(gifMarkup);else mcOpenComposerInlinePanel(gifMarkup,"gif");
   const input=mcGetById("gifSearch"), results=mcGetById("gifResults"), recentBox=mcGetById("gifRecent"), selectedBox=mcGetById("gifSelected"), moreButton=mcGetById("gifLoadMore");
   if(!input||!results||!selectedBox||!moreButton)return;
   const renderRecent=()=>{
@@ -3320,7 +3321,7 @@ async function openGifPicker(dmTarget=null){
     const sendButton=mcGetById("gifSendSelected");
     if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
     try{
-      if(dmTargetId){const fd=new FormData();fd.append("text",selectedGif.url);const r=await api(`/api/dm/${encodeURIComponent(dmTargetId)}`,{method:"POST",body:fd});if(r.message&&String(state.dmUserId)===dmTargetId){state.dmMessages=state.dmMessages||[];state.dmMessages.push(r.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(r.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}closeModal();toast("GIF link sent in private message.");}else{const r=await api(`/api/rooms/${encodeURIComponent(roomIdAtOpen)}/gif`,{method:"POST",body:JSON.stringify({url:selectedGif.url})});if(state.user&&r.gold!==undefined){state.user.gold=r.gold;updateNav();}const balance=mcGetById("gifBalance");if(balance)balance.textContent=`Your balance: 🪙 ${Number(state.user?.gold||0)}`;if(r.message&&String(state.currentRoom)===String(r.message.roomId))appendMessage(r.message);closeModal();toast("GIF sent successfully.");}
+      if(dmTargetId){const fd=new FormData();fd.append("text",selectedGif.url);const r=await api(`/api/dm/${encodeURIComponent(dmTargetId)}`,{method:"POST",body:fd});if(r.message&&String(state.dmUserId)===dmTargetId){state.dmMessages=state.dmMessages||[];state.dmMessages.push(r.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(r.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}closeModal();toast("GIF link sent in private message.");}else{const r=await api(`/api/rooms/${encodeURIComponent(roomIdAtOpen)}/gif`,{method:"POST",body:JSON.stringify({url:selectedGif.url})});if(state.user&&r.gold!==undefined){state.user.gold=r.gold;updateNav();}const balance=mcGetById("gifBalance");if(balance)balance.textContent=`Your balance: 🪙 ${Number(state.user?.gold||0)}`;if(r.message&&String(state.currentRoom)===String(r.message.roomId))appendMessage(r.message);mcCloseComposerInlinePanel();toast("GIF sent successfully.");}
     }catch(e){
       sending=false;
       if(sendButton){sendButton.disabled=false;sendButton.textContent="Send GIF";}
@@ -8816,10 +8817,26 @@ function extractYoutubeVideoId(value){
     return /^[A-Za-z0-9_-]{11}$/.test(String(id||""))?String(id):"";
   }catch{return "";}
 }
+function mcOpenComposerInlinePanel(html,kind){
+  const composer=mcGetById("composer"),chatCard=composer?.closest(".chat-card");
+  if(!composer||!chatCard){toast("The chat composer is unavailable.");return null;}
+  mcCloseComposerInlinePanel();
+  const panel=document.createElement("section");
+  panel.id="mcComposerInlinePanel";
+  panel.className="mc-composer-inline-panel mc-composer-inline-"+String(kind||"media");
+  panel.setAttribute("aria-live","polite");
+  panel.innerHTML='<button type="button" class="mc-composer-inline-close" aria-label="Close panel" title="Close">×</button>'+html;
+  panel.querySelector(".mc-composer-inline-close").addEventListener("click",mcCloseComposerInlinePanel);
+  chatCard.insertBefore(panel,composer);
+  return panel;
+}
+function mcCloseComposerInlinePanel(){const panel=mcGetById("mcComposerInlinePanel");if(panel)panel.remove();}
+
 function openYoutubePanel(dmTarget=null){
   if(!canFeature("use_youtube")){toast("YouTube sharing is not available for your rank.");return;}
   const roomId=dmTarget?null:state.currentRoom;
-  modal(`<div class="youtube-panel"><h2>▶️ YouTube</h2><p class="muted">Search for a video or paste a YouTube video, Shorts or live link.</p><div class="toolbar"><input id="ytQuery" placeholder="Search or paste YouTube URL…" autocomplete="off"><button class="primary" id="ytSearch" type="button">Search</button></div><div id="ytResults" class="youtube-results"><p class="muted">Choose a video to preview it before sharing.</p></div><div id="ytSelected" class="youtube-selected" aria-live="polite"></div></div>`);
+  const youtubeMarkup=`<div class="youtube-panel"><h2>▶️ YouTube</h2><p class="muted">Search for a video or paste a YouTube video, Shorts or live link.</p><div class="toolbar"><input id="ytQuery" placeholder="Search or paste YouTube URL…" autocomplete="off"><button class="primary" id="ytSearch" type="button">Search</button></div><div id="ytResults" class="youtube-results"><p class="muted">Choose a video to preview it before sharing.</p></div><div id="ytSelected" class="youtube-selected" aria-live="polite"></div></div>`;
+  if(dmTarget)modal(youtubeMarkup);else mcOpenComposerInlinePanel(youtubeMarkup,"youtube");
   const query=mcGetById("ytQuery"),searchButton=mcGetById("ytSearch"),results=mcGetById("ytResults"),selected=mcGetById("ytSelected");
   let chosen=null;
   const selectVideo=(video)=>{
@@ -8860,7 +8877,7 @@ async function sendYoutube(videoId,title,roomId=state.currentRoom){
     if(!roomId)throw new Error("Choose a room before sharing a video.");
     const result=await api(`/api/rooms/${encodeURIComponent(roomId)}/youtube`,{method:"POST",body:JSON.stringify({videoId,title,music:false})});
     if(String(state.currentRoom)===String(roomId)&&result.message&&!document.querySelector(`[data-mid="${CSS.escape(String(result.message.id))}"]`))appendMessage(result.message);
-    closeModal();toast("YouTube video shared in chat.");
+    mcCloseComposerInlinePanel();toast("YouTube video shared in chat.");
   }catch(error){toast(error.message||"Could not share this video.");}
 }
 /* ---------------- ROOM MENU ---------------- */
