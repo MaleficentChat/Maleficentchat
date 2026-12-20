@@ -467,7 +467,8 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       moderate_users:'Moderate users',clear_room:'Clear room messages',edit_message:'Edit own messages',pin_message:'Pin messages',save_message:'Save messages',
       react_message:'React to messages',use_youtube:'Share YouTube videos and YouTube Music',
       room_announcement:'Post room announcements',view_pinned:'View pinned messages',manage_filters:'Manage filtered words',delete_news:'Delete news',
-      manage_staff_accounts:'Manage staff account details',staff_rank_assignment:'Assign staff ranks',party_mode:'Use Party Mode',wallet_reward:'Grant wallet rewards',manage_gold:'Manage user gold',manage_diamonds:'Manage user Diamonds',profile_like:'Like profiles',manage_news:'Manage news'
+      manage_staff_accounts:'Manage staff account details',staff_rank_assignment:'Assign staff ranks',party_mode:'Use Party Mode',wallet_reward:'Grant wallet rewards',manage_gold:'Manage user gold',manage_diamonds:'Manage user Diamonds',profile_like:'Like profiles',manage_news:'Manage news',
+      command_punch:'Use the punch command'
     };
     const descriptions={
       send_messages:'Send text in public rooms.',private_messages:'Start and reply to private conversations.',create_rooms:'Create new chat rooms.',edit_rooms:'Change room details.',delete_rooms:'Delete rooms.',join_rooms:'Enter rooms.',age_restriction_bypass:'Access every age-restricted room regardless of account age. This does not bypass room moderation or private-room rules.',delete_own_room:'Delete rooms created by this account.',news_posting:'Publish site news.',
@@ -498,6 +499,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       command_bank:'Use the bank command',
       command_convert:'Use the convert command',
       command_steal:'Use the steal command',
+      command_punch:'Use the punch command',
       command_roast:'Use the roast command',
       command_aura:'Use the aura command',
       command_anonymous:'Use the anonymous command',
@@ -548,6 +550,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       command_bread:'Chat & media',
       command_brain:'Chat & media',
       command_welcome:'Chat & media',
+      command_punch:'Chat & media',
       command_ship:'Chat & media',
       command_bank:'Chat & media',
       command_convert:'Chat & media',

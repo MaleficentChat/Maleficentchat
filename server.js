@@ -369,7 +369,7 @@ const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
   "customised_text",
-  "command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
+  "command_rose","command_bread","command_brain","command_welcome","command_punch","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
   "mc_moments",
   "private_messages",
@@ -566,8 +566,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=15;
-const COMMAND_KEYS=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+const FEATURE_GRANT_POLICY_VERSION=16;
+const COMMAND_KEYS=["rose","bread","brain","welcome","punch","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -3603,7 +3603,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const commandMatch=!req.file&&text.match(/^\/([a-z0-9]+)(?:\s+([\s\S]*))?$/i);
   if(commandMatch){
     const typedCommand=commandMatch[1].toLowerCase(),args=String(commandMatch[2]||"").trim();
-    const commandDefs=["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+    const commandDefs=["rose","bread","brain","welcome","punch","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
     if(typedCommand==="guide"){
       if(args)return res.status(400).json({error:"Use /guide without extra text."});
       const rank=rankSystem.normalize(u.rank);
@@ -3613,6 +3613,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         bread:{usage:"/bread [username]",description:"Send bread to yourself or another user."},
         brain:{usage:"/brain [username]",description:"Show brain power for a user."},
         welcome:{usage:"/welcome username",description:"Show the Welcome Back popup for a user."},
+        punch:{usage:"/punch username",description:"Playfully punch a user and mute them for 2 minutes."},
         ship:{usage:"/ship username",description:"Check compatibility with a user."},
         bank:{usage:"/bank",description:"Show your Bank Balance with Diamonds, Gold and XP level."},
         convert:{usage:"/convert X",description:"Convert X Diamonds into Gold at 1 Diamond = 100 Gold."},
@@ -3752,14 +3753,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         thiefBalance=balances.get(String(u.id));
         targetDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(target.id))?.diamonds)||0));
         thiefDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(u.id))?.diamonds)||0));
-        currency=Math.random()<0.15?"DIAMONDS":"GOLD";
+        currency=Math.random()<0.35?"DIAMONDS":"GOLD";
         const isDiamond=currency==="DIAMONDS",unit=isDiamond?"Diamonds":"Gold";
         const targetFunds=isDiamond?targetDiamonds:targetBalance,thiefFunds=isDiamond?thiefDiamonds:thiefBalance;
         const maxBalance=isDiamond?MAX_DIAMONDS:MAX_GOLD;
-        const mode=Math.random(),randomAmount=()=>isDiamond?Math.floor(Math.random()*500)+1:Math.floor(Math.random()*49951)+50;
+        const mode=Math.random(),randomAmount=()=>isDiamond?Math.floor(Math.random()*500)+1:Math.floor(Math.random()*50000)+1;
         if(targetFunds<1){
           outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no "+unit+".";
-        }else if(mode<0.20){
+        }else if(mode<0.15){
           outcome="bail";amount=Math.min(targetFunds,randomAmount());
           if(isDiamond){targetDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
           else{targetBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
@@ -3771,8 +3772,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             outcome="reverse";
             if(isDiamond){thiefDiamonds-=amount;targetDiamonds+=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[thiefDiamonds,Number(u.id)]);await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
             else{thiefBalance-=amount;targetBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
-            textLine="🔄 @"+target.username+" took "+amount.toLocaleString()+" "+unit+" from you.";
+            textLine="🔄 @"+target.username+" caught you and took "+amount.toLocaleString()+" "+unit+" from you.";
           }
+        }else if(mode<0.50){
+          outcome="draw";amount=0;textLine="⚖️ It's a draw! Nobody wins or loses any "+unit+".";
         }else{
           amount=Math.min(targetFunds,Math.max(0,maxBalance-thiefFunds),randomAmount());
           if(amount<1){outcome="full";textLine="🛡️ Your "+unit+" balance is at its storage limit. You could not receive "+unit+".";}
@@ -3879,6 +3882,45 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       db.messages.push(welcomeMessage);
       io.to("room:"+r.id).emit("message",welcomeMessage);
       return res.json({message:welcomeMessage,command:true});
+    }
+    if(canonicalCommand==="punch"){
+      if(!args)return res.status(400).json({error:"Use /punch username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)
+        ||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
+      if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot punch yourself."});
+      const actorRank=rankSystem.normalize(u.rank),targetRank=rankSystem.normalize(target.rank);
+      if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1)){
+        return res.status(403).json({error:"You cannot punch someone with a higher protected rank."});
+      }
+      const minutes=2,until=Date.now()+minutes*60000;
+      const reason="Playful punch via /punch command";
+      const actorName=String(u.displayName||u.name||u.username||"Someone");
+      const targetName=String(target.displayName||target.name||target.username||"User");
+      target.mutedUntil=until;
+      target.muteReason=reason;
+      save();
+      db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||actorName),target:String(target.id),targetUsername:String(target.username||targetName),action:"PUNCH_MUTE",reason,durationMinutes:minutes,source:"punch_command"});
+      log(u,"COMMAND_PUNCH",target.username,{minutes,until,roomId:String(r.id)});
+      const muteMessage="You were playfully punched by @"+String(u.username||"Someone")+" and muted for 2 minutes.";
+      await notify(target.id,"moderation","👊 You got punched!",muteMessage);
+      io.to("user:"+target.id).emit("mute-notice",{minutes,until,reason,message:muteMessage});
+      io.emit("presence");
+      const punchMessage={
+        id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
+        system:false,isBot:true,bot:"Bot",punchCommand:true,
+        punchActorUsername:String(u.username||"Someone"),punchActorDisplayName:actorName,
+        punchTargetUsername:String(target.username||"User"),punchTargetDisplayName:targetName,
+        punchTargetId:target.id,punchTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
+        punchMuteMinutes:minutes,text:"👊 "+actorName+" punched "+targetName+"! A playful 2-minute timeout has been applied. 💫",
+        reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
+      };
+      await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
+        [punchMessage.id,Number(r.id),JSON.stringify(punchMessage)]);
+      db.messages.push(punchMessage);
+      io.to("room:"+r.id).emit("message",punchMessage);
+      return res.json({message:punchMessage,command:true,mutedUntil:until,minutes});
     }
     if(canonicalCommand==="ship"){
       if(!args)return res.status(400).json({error:"Use /ship username or display name."});
