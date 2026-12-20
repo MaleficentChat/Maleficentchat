@@ -3214,7 +3214,8 @@ function setupStickerPicker(gridId,peerId=null){
     const stickerId=(pack.stickers||[])[index]||"";
     const asset=mcStickerPackAsset(pid,index);
     const motion=(index%4)+1;
-    const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
+    const fallback=String.fromCodePoint(parseInt(emoji,16));
+    const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.hidden=false"><span class="mc-sticker-pack-fallback" hidden>'+fallback+'</span>';
     const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
     return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker mc-pack-'+esc(pid)+'" data-motion="'+motion+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
    }).join("")+'</div>'+(emojis.length>shopPreviewLimit?'<button type="button" class="mc-sticker-pack-more" data-pack-preview-more="'+esc(pid)+'">Show 12 more · '+(emojis.length-shopPreviewLimit)+' left</button>':'')+'<small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
