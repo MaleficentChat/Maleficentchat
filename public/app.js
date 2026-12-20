@@ -7096,60 +7096,83 @@ function addProfileEditPanelClose(){
   body.appendChild(close);
 }
 function openProfileEditMenu(targetUser=null){
-  const self=!targetUser||String(targetUser.id)===String(state.user?.id);
-  const user=self?(state.user||{}):targetUser;
-  const canModify=self||canFeature('account_modifications');
-  const canEditUsername=self||canFeature('manage_staff_accounts');
-  const canEditEmail=self?canFeature('change_own_email'):canFeature('edit_email');
-  const canChangePassword=self?canFeature('change_own_password'):canFeature('change_password');
+  const self=!targetUser||String(targetUser.id)===String(state.user?.id),user=self?(state.user||{}):targetUser;
+  const canModify=self||canFeature('account_modifications'),canEditUsername=self||canFeature('manage_staff_accounts');
+  const canEditEmail=self?canFeature('change_own_email'):canFeature('edit_email'),canChangePassword=self?canFeature('change_own_password'):canFeature('change_password');
   const canViewAccount=self||canFeature('manage_staff_accounts');
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(canFeature('delete_accounts')&&canAccessStaffTarget(user));
-  const isAuroraTarget=!self&&!!user.isAuroraBot;
-  const isMalBotTarget=!self&&!!user.isMalBot;
-  const isBotBotTarget=!self&&!!user.isBotBot;
-  const isManagedBotTarget=isMalBotTarget||isBotBotTarget;
+  const isAuroraTarget=!self&&!!user.isAuroraBot,isMalBotTarget=!self&&!!user.isMalBot,isBotBotTarget=!self&&!!user.isBotBot,isManagedBotTarget=isMalBotTarget||isBotBotTarget;
   const botLabel=isBotBotTarget?'Bot':'Mal';
   const sections=isManagedBotTarget?[
-    {id:'editUpload',icon:'📤',title:'Profile Picture',desc:'Upload or replace the bot avatar',show:true},
-    {id:'profileMusic',icon:'🎵',title:'Profile Music',desc:'Upload or remove profile music',show:true},
-    {id:'editMalBotAbout',icon:'📝',title:'Bio',desc:'Edit '+botLabel+'’s profile bio',show:true}
+    {id:'editUpload',icon:'📤',title:'Profile Picture',tab:'profile'},
+    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'profile'},
+    {id:'editMalBotAbout',icon:'📝',title:'Bio',tab:'details'}
   ]:isAuroraTarget?[
-    {id:'editUpload',icon:'📤',title:'Profile Picture',desc:'Upload or replace Aurora’s avatar',show:canFeature('manage_owner_space')},
-    {id:'profileMusic',icon:'🎵',title:'Profile Music',desc:'Upload or remove Aurora’s profile music',show:canFeature('manage_owner_space')},
-    {id:'editAuroraAbout',icon:'📝',title:'Bio',desc:'Edit Aurora’s profile bio',show:canFeature('manage_owner_space')}
+    {id:'editUpload',icon:'📤',title:'Profile Picture',tab:'profile',show:canFeature('manage_owner_space')},
+    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'profile',show:canFeature('manage_owner_space')},
+    {id:'editAuroraAbout',icon:'📝',title:'Bio',tab:'details',show:canFeature('manage_owner_space')}
   ]:[
-    {id:'editUpload',icon:'📤',title:'Upload',desc:'Profile picture or profile background',show:self||canModify},
-    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',desc:self?'Clear your current profile photo':'Remove this member\'s profile photo',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',desc:self?'Clear your current profile background':'Remove this member\'s profile background',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    
-    {id:'editName',icon:'✏️',title:'Edit Name',desc:'Username and display name',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Border',desc:'Choose your profile border',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
-    {id:'usernameStudio',icon:'✨',title:'Username Studio',desc:'Customize display name colors, effects and decorations',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
-    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',desc:self?'Browse, buy and equip name stickers':'Manage this user’s equipped animated sticker',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
-    {id:'editAuroraAbout',icon:'📝',title:'Edit About Me',desc:'Edit Aurora’s bio only',show:isAuroraTarget&&canFeature('manage_owner_space')},
-    {id:'editEmail',icon:'✉️',title:'Edit email',desc:'Change account email address',show:canEditEmail&&!isAuroraTarget},
-    {id:'editPassword',icon:'🔒',title:'Edit password',desc:'Set a new account password',show:canChangePassword&&!isAuroraTarget},
-    {id:'editDetails',icon:'🪪',title:'Edit details',desc:'Gender, birthday, location, website and more',show:(self||canModify)&&!isAuroraTarget},
-    {id:'viewAccount',icon:'👁️',title:'View account',desc:'Registration and account details',show:canViewAccount&&!isAuroraTarget},
-    {id:'deleteAccount',icon:'🗑️',title:'Delete account',desc:'Permanently delete this account',show:canDelete&&!isAuroraTarget}
+    {id:'editUpload',icon:'📤',title:'Upload',tab:'profile',show:self||canModify},
+    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',tab:'profile',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
+    {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',tab:'profile',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
+    {id:'editName',icon:'✏️',title:'Edit Name',tab:'profile',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
+    {id:'profileBorders',icon:'🖼️',title:'Profile Border',tab:'appearance',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
+    {id:'usernameStudio',icon:'✨',title:'Username Studio',tab:'appearance',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',tab:'appearance',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
+    {id:'editEmail',icon:'✉️',title:'Edit email',tab:'account',show:canEditEmail&&!isAuroraTarget},
+    {id:'editPassword',icon:'🔒',title:'Edit password',tab:'account',show:canChangePassword&&!isAuroraTarget},
+    {id:'viewAccount',icon:'👁️',title:'View account',tab:'account',show:canViewAccount&&!isAuroraTarget},
+    {id:'deleteAccount',icon:'🗑️',title:'Delete account',tab:'account',show:canDelete&&!isAuroraTarget},
+    {id:'editDetails',icon:'🪪',title:'Edit details',tab:'details',show:(self||canModify)&&!isAuroraTarget}
   ].filter(x=>x.show);
-  modal(`<div class="profile-edit-menu"><h2>✏️ ${self?'Edit account':`Edit @${esc(user.username||'member')}`}</h2><p class="muted">Only actions you are allowed to use are shown here.</p><div class="profile-edit-menu-grid">${sections.map(x=>`<button class="settings-row" id="${x.id}" type="button"><span>${x.icon}</span><b>${x.title}</b><small>${x.desc}</small><strong>›</strong></button>`).join('')}</div></div>`);
-  addProfileEditPanelClose();
-  mcGetById('editUpload')?.addEventListener('click',()=>isManagedBotTarget?pickManagedBotMediaUpload(isBotBotTarget?'bot':'mal','avatar',user):openAccountUploadMenu(self?null:user));
-  mcGetById('removeProfilePicture')?.addEventListener('click',()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):isManagedBotTarget?removeManagedBotMedia(isBotBotTarget?'bot':'mal','avatar'):deleteStaffProfileMedia(user,'avatar')));
-  mcGetById('removeProfileBackground')?.addEventListener('click',()=>self?deleteBanner():(isAuroraTarget?removeAuroraMedia('banner'):deleteStaffProfileMedia(user,'banner')));
-  mcGetById('profileMusic')?.addEventListener('click',()=>isManagedBotTarget?openManagedBotProfileMusicMenu(isBotBotTarget?'bot':'mal',user):isAuroraTarget?openAuroraProfileMusicMenu(user):openAccountProfileMusicMenu());
-  mcGetById('editName')?.addEventListener('click',()=>openAccountNameEditor(self?null:user));
-  mcGetById('usernameStudio')?.addEventListener('click',()=>openUsernameStudio(self?null:user));
-  mcGetById('animatedNameStickers')?.addEventListener('click',()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)));
-  mcGetById('editAuroraAbout')?.addEventListener('click',()=>openAuroraAboutEditor(user));
-  mcGetById('editMalBotAbout')?.addEventListener('click',()=>openManagedBotAboutEditor(isBotBotTarget?'bot':'mal',user));
-  mcGetById('profileBorders')?.addEventListener('click',()=>self?openProfileEffects():openProfileEffects(user));
-  mcGetById('editEmail')?.addEventListener('click',()=>openAccountEmailEditor(self?null:user));
-  mcGetById('editPassword')?.addEventListener('click',()=>openAccountPasswordEditor(self?null:user));
-  mcGetById('editDetails')?.addEventListener('click',()=>openAccountDetailsEditor(self?null:user));
-  mcGetById('viewAccount')?.addEventListener('click',()=>viewAccountDetails(self?null:user));
-  mcGetById('deleteAccount')?.addEventListener('click',()=>confirmAccountDeletion(self?null:user));
+  const panelId='mcProfileEditFloatingPanel';document.getElementById(panelId)?.remove();
+  if(!document.getElementById('mcProfileEditFloatingStyles')){
+    const style=document.createElement('style');style.id='mcProfileEditFloatingStyles';
+    style.textContent=[
+      '#'+panelId+'{position:fixed;z-index:1700;top:64px;right:12px;width:min(390px,calc(100vw - 20px));max-height:min(78dvh,680px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:13px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:17px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.96)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 14px 42px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}',
+      '#'+panelId+' *{box-sizing:border-box}',
+      '#'+panelId+' .mcp-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}',
+      '#'+panelId+' .mcp-edit-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800;overflow-wrap:anywhere}',
+      '#'+panelId+' .mcp-edit-close{width:29px;height:29px;flex:0 0 29px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:19px;cursor:pointer}',
+      '#'+panelId+' .mcp-edit-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}',
+      '#'+panelId+' .mcp-edit-tab{min-width:0;padding:8px 3px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;font-size:11px;font-weight:700;cursor:pointer}',
+      '#'+panelId+' .mcp-edit-tab.active{background:var(--accent-soft,rgba(120,160,220,.18));border-color:var(--accent,var(--primary,#8ba9d8))}',
+      '#'+panelId+' .mcp-edit-list{display:grid;gap:6px}',
+      '#'+panelId+' .mcp-edit-option{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:rgba(255,255,255,.035);color:inherit;text-align:left;cursor:pointer}',
+      '#'+panelId+' .mcp-edit-option-icon{width:23px;flex:0 0 23px;text-align:center;font-size:17px}',
+      '#'+panelId+' .mcp-edit-option b{font-size:12.5px;font-weight:700;flex:1}',
+      '#'+panelId+' .mcp-edit-option strong{font-size:19px;font-weight:500;color:var(--muted,#9aa8ba)}',
+      '#'+panelId+' .mcp-edit-empty{padding:18px 8px;text-align:center;color:var(--muted,#9aa8ba);font-size:12px}',
+      '@media(max-width:520px){#'+panelId+'{top:60px;right:10px;width:calc(100vw - 20px);max-height:76dvh}}'
+    ].join('');
+    document.head.appendChild(style);
+  }
+  const title=self?'Edit account':'Edit @'+esc(user.username||'member');
+  const panel=document.createElement('section');panel.id=panelId;panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title);
+  const tabs=(isManagedBotTarget||isAuroraTarget)?[['profile','Profile'],['details','Details']]:[['profile','Profile'],['appearance','Appearance'],['account','Account'],['details','Details']];
+  panel.innerHTML='<div class="mcp-edit-head"><h2>✏️ '+title+'</h2><button class="mcp-edit-close" type="button" aria-label="Close">×</button></div><div class="mcp-edit-tabs">'+tabs.map(x=>'<button type="button" class="mcp-edit-tab" data-edit-tab="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="mcp-edit-list" id="mcpEditOptions"></div>';
+  document.body.appendChild(panel);
+  const closePanel=()=>panel.remove();panel.querySelector('.mcp-edit-close').addEventListener('click',closePanel);
+  let activeTab='profile';
+  const actions={
+    editUpload:()=>isManagedBotTarget?pickManagedBotMediaUpload(isBotBotTarget?'bot':'mal','avatar',user):openAccountUploadMenu(self?null:user),
+    removeProfilePicture:()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):isManagedBotTarget?removeManagedBotMedia(isBotBotTarget?'bot':'mal','avatar'):deleteStaffProfileMedia(user,'avatar')),
+    removeProfileBackground:()=>self?deleteBanner():(isAuroraTarget?removeAuroraMedia('banner'):deleteStaffProfileMedia(user,'banner')),
+    profileMusic:()=>isManagedBotTarget?openManagedBotProfileMusicMenu(isBotBotTarget?'bot':'mal',user):isAuroraTarget?openAuroraProfileMusicMenu(user):openAccountProfileMusicMenu(),
+    editName:()=>openAccountNameEditor(self?null:user),usernameStudio:()=>openUsernameStudio(self?null:user),
+    animatedNameStickers:()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)),
+    editAuroraAbout:()=>openAuroraAboutEditor(user),editMalBotAbout:()=>openManagedBotAboutEditor(isBotBotTarget?'bot':'mal',user),
+    profileBorders:()=>self?openProfileEffects():openProfileEffects(user),editEmail:()=>openAccountEmailEditor(self?null:user),
+    editPassword:()=>openAccountPasswordEditor(self?null:user),editDetails:()=>openAccountDetailsEditor(self?null:user),
+    viewAccount:()=>viewAccountDetails(self?null:user),deleteAccount:()=>confirmAccountDeletion(self?null:user)
+  };
+  const draw=()=>{
+    panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.classList.toggle('active',b.dataset.editTab===activeTab));
+    const visible=sections.filter(x=>x.tab===activeTab);
+    panel.querySelector('#mcpEditOptions').innerHTML=visible.length?visible.map(x=>'<button class="mcp-edit-option" type="button" data-edit-action="'+x.id+'"><span class="mcp-edit-option-icon">'+x.icon+'</span><b>'+x.title+'</b><strong>›</strong></button>').join(''):'<div class="mcp-edit-empty">No options in this tab.</div>';
+    panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];closePanel();if(action)action();}));
+  };
+  panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.editTab;draw();}));draw();
 }
 window.openManagedBotEditor=async function(kind){
   const id=kind==="aurora"?"system-bot":kind==="mal"?"mal-bot":"";
