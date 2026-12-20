@@ -36736,3 +36736,20 @@ body .mc-room-options-overlay .room-menu-panel{
   background:transparent!important;
   background-color:transparent!important;
 }
+
+
+/* Match the Browse Rooms panel to the navigation and Room Options glass surfaces. */
+body .kp-rooms-overlay{
+  background:rgba(9,19,29,.28)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+}
+body .kp-rooms-overlay .kp-rooms-panel{
+  background:rgba(9,19,29,.28)!important;
+  background-color:rgba(9,19,29,.28)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:12px 0 30px rgba(0,0,0,.16)!important;
+}
