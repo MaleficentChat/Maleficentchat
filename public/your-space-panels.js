@@ -95,8 +95,8 @@
     });
     root.appendChild(list);
   }
-  function openLevel(){
-    const u=user(),xp=Math.max(0,Number(u.xp)||0),level=Math.max(1,Number(u.level)||1),stats=u.xpStats||{},per=Math.max(1,Number(stats.perLevel)||100);
+  function renderLevelPanel(stats){
+    const u=user(),xp=Math.max(0,Number(u.xp)||0),level=Math.max(1,Number(u.level)||1),per=Math.max(1,Number(stats?.perLevel)||100);
     const into=xp%per,needed=into===0?per:per-into,progress=Math.min(100,into/per*100);
     const root=panelShell("🏅 Level info");
     const top=document.createElement("div");top.className="mc-space-level-top";
@@ -104,9 +104,18 @@
     const total=document.createElement("strong");total.className="mc-space-level-total";total.textContent=fmt(xp)+" XP";top.append(lvl,total);root.appendChild(top);
     const bar=document.createElement("div");bar.className="mc-space-progress";const fill=document.createElement("span");fill.style.width=progress+"%";bar.appendChild(fill);root.appendChild(bar);
     const periods=document.createElement("div");periods.className="mc-space-periods";
-    [["Daily",stats.daily],["Weekly",stats.weekly],["Monthly",stats.monthly]].forEach(([label,value])=>{const box=document.createElement("div");box.className="mc-space-period";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("b");strong.textContent=fmt(value);box.append(small,strong);periods.appendChild(box);});
+    [["Daily",stats?.daily],["Weekly",stats?.weekly],["Monthly",stats?.monthly]].forEach(([label,value])=>{const box=document.createElement("div");box.className="mc-space-period";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("b");strong.textContent=fmt(value);box.append(small,strong);periods.appendChild(box);});
     root.appendChild(periods);
     const next=document.createElement("div");next.className="mc-space-next";const left=document.createElement("span");left.textContent="Next level · "+fmt(level+1);const right=document.createElement("strong");right.textContent=fmt(needed)+" XP needed";next.append(left,right);root.appendChild(next);
+  }
+  function openLevel(){
+    const u=user();renderLevelPanel({daily:0,weekly:0,monthly:0,perLevel:100});
+    const root=activePanel;
+    if(typeof api==="function")api("/api/me/xp-stats").then(result=>{
+      if(activePanel!==root)return;
+      state.user=state.user||{};state.user.level=Number(result.level||state.user.level||1);state.user.xp=Number(result.xp||state.user.xp||0);
+      renderLevelPanel(result.stats||{});
+    }).catch(error=>console.warn("Could not load XP statistics:",error?.message||error));
   }
   function transactionTitle(tx){
     const outgoing=String(tx.sender_id)===String(user().id);
