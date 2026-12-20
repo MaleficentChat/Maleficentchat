@@ -3294,21 +3294,19 @@ function openStickerPicker(){
  if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
  const panel=mcOpenComposerInlinePanel(stickerPickerMarkup("mcStickerGrid"),"stickers");
  if(!panel)return;
- const composer=mcGetById("composer"),chatCard=composer?.closest(".chat-card");
- if(!composer||!chatCard){mcCloseComposerInlinePanel();return;}
- // Float the tray over only the lower 40% of the chat viewport, ending above the composer.
- const placeStickerTray=()=>{
-   const chatRect=chatCard.getBoundingClientRect(),composerRect=composer.getBoundingClientRect();
-   const height=Math.max(120,Math.min(chatRect.height*.4,composerRect.top-chatRect.top-16));
+ const chatCard=mcGetById("composer")?.closest(".chat-card");
+ if(!chatCard){mcCloseComposerInlinePanel();return;}
+ // Use the same header-anchored position as the GIF picker; give the tray half
+ // of the chat viewport's height while keeping its own content scrollable.
+ const setStickerPanelHeight=()=>{
+   const height=Math.max(180,Math.round(chatCard.getBoundingClientRect().height*.5));
    panel.style.setProperty("--mc-sticker-tray-height",height+"px");
-   panel.style.top=Math.max(chatRect.top+8,composerRect.top-height-8)+"px";
-   panel.style.left=chatRect.left+"px";
-   panel.style.width=chatRect.width+"px";
+   panel.style.height=height+"px";
+   panel.style.maxHeight="calc(100dvh - var(--mc-picker-top,72px) - 20px)";
  };
- placeStickerTray();
- panel._mcPickerResize=placeStickerTray;
- window.addEventListener("resize",placeStickerTray,{passive:true});
- window.addEventListener("scroll",placeStickerTray,{passive:true});
+ setStickerPanelHeight();
+ panel._mcPickerResize=setStickerPanelHeight;
+ window.addEventListener("resize",setStickerPanelHeight,{passive:true});
  setupStickerPicker("mcStickerGrid");
 }
 document.addEventListener("click",event=>{
