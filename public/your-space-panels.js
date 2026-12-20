@@ -72,7 +72,8 @@
     const el=document.createElement("section");el.className="mc-space-float-panel";el.setAttribute("role","dialog");el.setAttribute("aria-label",title);
     const head=document.createElement("div");head.className="mc-space-panel-title";
     const label=document.createElement("span");label.textContent=title;
-    const siteHeader=$("topProfile")?.closest("header");if(siteHeader){const headerBottom=siteHeader.getBoundingClientRect().bottom;el.style.top=Math.max(0,Math.ceil(headerBottom+8))+"px";}\n    const close=document.createElement("button");close.type="button";close.className="mc-space-panel-close";close.setAttribute("aria-label","Close");close.textContent="×";close.onclick=closePanel;
+    const siteHeader=$("topProfile")?.closest("header");if(siteHeader){const headerBottom=siteHeader.getBoundingClientRect().bottom;el.style.top=Math.max(0,Math.ceil(headerBottom+8))+"px";}
+    const close=document.createElement("button");close.type="button";close.className="mc-space-panel-close";close.setAttribute("aria-label","Close");close.textContent="×";close.onclick=closePanel;
     head.append(label,close);el.appendChild(head);document.body.appendChild(el);activePanel=el;return el;
   }
   function toggleTopMenu(){
