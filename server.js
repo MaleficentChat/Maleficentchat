@@ -416,6 +416,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "edit_message",
   "manage_staff_accounts",
   "account_register",
+  "multiple_accounts",
   "search_users",
   "search_rooms",
   "reply_messages",
@@ -566,7 +567,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=16;
+const FEATURE_GRANT_POLICY_VERSION=17;
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","turn","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -1927,8 +1928,19 @@ app.post(
     const ipHash=crypto.createHmac("sha256",TOKEN_SECRET).update(registrationIp||"unknown").digest("hex");
     const fingerprintHash = deviceFingerprint ? crypto.createHash("sha256").update(String(deviceFingerprint).slice(0, 2000)).digest("hex") : "ip:"+ipHash;
     const fingerprintTaken = await pool.query(`SELECT id FROM device_fingerprints WHERE fingerprint_hash=$1`,[fingerprintHash]);
-    if (fingerprintTaken.rowCount) return res.status(409).json({error:"Only one account allowed per device"});
-    if(!deviceFingerprint){
+    // A rank grant on an already-linked account may authorize more accounts
+    // from this same device (or the IP fallback when no device fingerprint exists).
+    // The original fingerprint row remains the durable link; do not duplicate it.
+    const linkedAccountResult=await pool.query(
+      `SELECT u.id,u.rank FROM device_fingerprints df JOIN users u ON u.id=df.user_id
+       WHERE df.fingerprint_hash=$1 OR ($3::boolean=false AND df.ip_hash=$2)
+       ORDER BY df.created_at ASC LIMIT 1`,
+      [fingerprintHash,ipHash,!!deviceFingerprint]
+    );
+    const linkedAccount=linkedAccountResult.rows[0]||null;
+    const multipleAccountsAllowed=!!linkedAccount&&featureGrantAllowed({rank:linkedAccount.rank},"multiple_accounts");
+    if (fingerprintTaken.rowCount && !multipleAccountsAllowed) return res.status(409).json({error:"Only one account allowed per device"});
+    if(!deviceFingerprint&&!multipleAccountsAllowed){
       const sameIp=await pool.query(`SELECT id FROM device_fingerprints WHERE ip_hash=$1 LIMIT 1`,[ipHash]);
       if(sameIp.rowCount)return res.status(409).json({error:"Only one account allowed per device"});
     }
@@ -2021,7 +2033,11 @@ app.post(
       u.id=String(inserted.rows[0].id);
       u.rank=firstAccount?"DEVELOPER":"MEMBER";
       u.authTokenVersion=0;
-      await registrationClient.query("INSERT INTO device_fingerprints(fingerprint_hash,ip_hash,user_id) VALUES($1,$2,$3)",[fingerprintHash,ipHash,Number(u.id)]);
+      // Keep one unique device-fingerprint owner row. Additional accounts
+      // authorized by that owner's rank reuse the existing link.
+      if(!multipleAccountsAllowed){
+        await registrationClient.query("INSERT INTO device_fingerprints(fingerprint_hash,ip_hash,user_id) VALUES($1,$2,$3)",[fingerprintHash,ipHash,Number(u.id)]);
+      }
       await registrationClient.query("COMMIT");
     }catch(registrationError){
       await registrationClient.query("ROLLBACK").catch(()=>{});
