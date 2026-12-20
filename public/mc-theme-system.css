@@ -1117,3 +1117,66 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(-
   line-height:1.2!important;
   vertical-align:middle!important;
 }
+
+/* 20 Dec 2026 — lightweight panel motion.
+   Avoid large backdrop-filter surfaces: they force expensive off-screen
+   compositing on mobile GPUs and make every drawer/modal feel delayed. */
+@supports (backdrop-filter: blur(1px)) {
+  .modal,
+  .modal-card,
+  .modal-content,
+  .popup,
+  .profile-panel,
+  .floating-panel,
+  .dropdown-menu,
+  .notification-dropdown,
+  #topMessagesDropdown,
+  #topFriendsDropdown,
+  #notificationDropdown,
+  #reportDropdown,
+  #topProfileDropdown,
+  #onlinePanel,
+  #sidebar,
+  .drawer,
+  [role="dialog"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+.modal:not(.hidden) .modal-card,
+#modal:not(.hidden) .modal-card,
+.notification-dropdown:not(.hidden),
+#topMessagesDropdown:not(.hidden),
+#topFriendsDropdown:not(.hidden),
+#notificationDropdown:not(.hidden),
+#reportDropdown:not(.hidden),
+#topProfileDropdown:not(.hidden),
+#onlinePanel.mobile-open,
+#sidebar.open,
+.drawer.open,
+.dm-overlay-layer.is-open,
+.mc-leadership-panel.is-open {
+  animation: mcPanelEnter 160ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes mcPanelEnter {
+  from { opacity: 0; transform: translate3d(0, 7px, 0) scale(.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal:not(.hidden) .modal-card,
+  #modal:not(.hidden) .modal-card,
+  .notification-dropdown:not(.hidden),
+  #topMessagesDropdown:not(.hidden),
+  #topFriendsDropdown:not(.hidden),
+  #notificationDropdown:not(.hidden),
+  #reportDropdown:not(.hidden),
+  #topProfileDropdown:not(.hidden),
+  #onlinePanel.mobile-open,
+  #sidebar.open,
+  .drawer.open,
+  .dm-overlay-layer.is-open,
+  .mc-leadership-panel.is-open {
+    animation: none !important;
+  }
+}
+
