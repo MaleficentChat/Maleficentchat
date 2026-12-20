@@ -3179,13 +3179,13 @@ const MC_ANIMATED_STICKERS=[
 ];
 function setupStickerPicker(gridId,peerId=null){
  const grid=mcGetById(gridId);if(!grid)return;
- let busy=false,activeCollectionPack="",collectionLimit=8,shopPreviewPack="",shopPreviewLimit=8;
+ let busy=false,activeCollectionPack="",collectionLimit=8,recentLimit=8,shopPreviewPack="",shopPreviewLimit=8;
  const picker=grid.closest(".mc-sticker-picker"),sound=mcGetById("mcStickerSound");
  const recent=()=>{try{return JSON.parse(safeStorage.getItem("mc_recent_stickers")||"[]").slice(0,24);}catch{return[];}};
  const remember=item=>{const items=[item,...recent().filter(x=>!(x.type===item.type&&x.value===item.value))].slice(0,24);safeStorage.setItem("mc_recent_stickers",JSON.stringify(items));};
  if(sound){sound.checked=safeStorage.getItem("mc_sticker_sound")!=="off";picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";sound.addEventListener("change",()=>{safeStorage.setItem("mc_sticker_sound",sound.checked?"on":"off");picker.querySelector(".mc-sticker-footer .muted").textContent=sound.checked?"ON":"OFF";});}
  const imageButton=(url,title,packId="",stickerId="",owned=true)=>'<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker" data-sticker-media="'+esc(url)+'" data-sticker-type="image/webp" data-sticker-title="'+esc(title)+'" '+(packId?'data-sticker-pack-id="'+esc(packId)+'" data-sticker-id="'+esc(stickerId)+'" ':'')+(owned?'':'disabled')+' aria-label="'+esc(title)+'"><img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" fetchpriority="low" width="64" height="64"></button>';
- const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.slice(0,8).map(item=>item.type==="webp"?imageButton(item.value,"Recent sticker"):'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
+ const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.slice(0,recentLimit).map(item=>item.type==="webp"?imageButton(item.value,"Recent sticker"):'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>'+(items.length>recentLimit?'<button type="button" class="mini mc-sticker-load-more" data-recent-more>Load 8 more</button>':''):'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
  let shopPacks=[];
  const fetchPacks=async()=>{const data=await api("/api/sticker-packs/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];if(state.user)state.user.diamonds=Number(data.diamonds||0);const balance=picker.querySelector(".mc-sticker-balance b");if(balance)balance.textContent=Number(data.diamonds||0).toLocaleString();return shopPacks;};
  const packItems=pack=>{const id=String(pack.id),codes=MC_STICKER_PACK_WEBP[id]||[];return codes.map((code,index)=>({url:mcStickerPackAsset(id,index),stickerId:(pack.stickers||[])[index]||"",index})).filter(item=>item.url);};
@@ -3198,6 +3198,7 @@ function setupStickerPicker(gridId,peerId=null){
  picker.querySelector(".mc-sticker-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-sticker-section]");if(tab)activate(tab.dataset.stickerSection);});
  grid.addEventListener("click",async event=>{
   const collectionTab=event.target.closest("[data-collection-pack]");if(collectionTab){activeCollectionPack=collectionTab.dataset.collectionPack;collectionLimit=8;showCollections();return;}
+  if(event.target.closest("[data-recent-more]")){recentLimit+=8;showRecent();return;}
   if(event.target.closest("[data-collection-more]")){collectionLimit+=8;showCollections();return;}
   const shopPreview=event.target.closest("[data-shop-preview]");if(shopPreview){shopPreviewPack=shopPreviewPack===shopPreview.dataset.shopPreview?"":shopPreview.dataset.shopPreview;shopPreviewLimit=8;renderShop();return;}
   if(event.target.closest("[data-shop-more]")){shopPreviewLimit+=8;renderShop();return;}
