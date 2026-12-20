@@ -37011,3 +37011,30 @@ body #mcComposerInlinePanel.mc-composer-inline-doodle .doodle-footer{margin-top:
 @keyframes mcPackStickerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
 @keyframes mcPackStickerWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.mc-pack-sticker img,.mc-packed-sticker-art{animation:none!important}}
+
+
+/* Sticker shop: remove filter-bar dead space and preserve a clear right gutter. */
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-content{
+  padding-right:12px!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-shop{
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  padding-right:2px!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-pack-list{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:10px!important;
+  width:100%!important;
+  padding:0 2px 8px 0!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .mc-sticker-picker) .mc-sticker-pack-card{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
