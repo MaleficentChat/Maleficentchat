@@ -5037,7 +5037,10 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
-      // Avoid a second AI request competing with Nico\x27s reply; learn from private chat only on explicit remember requests.\n      if(/\\b(?:remember|learn|keep in mind|don\x27t forget|do not forget)\\b/i.test(String(text||""))){\n        auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});\n      }
+      // Avoid a second AI request competing with Nico's reply; learn from private chat only on explicit remember requests.
+      if(/\b(?:remember|learn|keep in mind|don't forget|do not forget)\b/i.test(String(text||""))){
+        auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
+      }
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
     const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
