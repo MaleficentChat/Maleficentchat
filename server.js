@@ -1027,17 +1027,12 @@ function clientIp(req){
     const ip=normalize(value);
     return ip&&net.isIP(ip)?ip:"";
   };
-  // Render sits behind Cloudflare and its load balancers. Render exposes the
-  // visitor address through True-Client-IP / CF-Connecting-IP; X-Forwarded-For
-  // is a final Render-only fallback (first hop is the original visitor).
+  // Only accept addresses supplied by the trusted Cloudflare edge.
+  // Never parse X-Forwarded-For / X-Real-IP: clients can spoof those headers.
   const trueClientIp=valid(req.headers["true-client-ip"]);
   if(trueClientIp)return trueClientIp;
   const cloudflareIp=valid(req.headers["cf-connecting-ip"]);
   if(cloudflareIp)return cloudflareIp;
-  if(String(process.env.RENDER||"").toLowerCase()==="true"){
-    const forwarded=String(req.headers["x-forwarded-for"]||"").split(",").map(valid).find(Boolean);
-    if(forwarded)return forwarded;
-  }
   return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){
