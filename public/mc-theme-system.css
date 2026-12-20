@@ -18,18 +18,18 @@ html[data-theme="ice"] { --bg:#101d2a; --bg-deep:#08121c; --panel:#172838; --pan
 /* Compatibility bridge: the consolidated KnightPulse layer defined these
    tokens with !important. Remap them to the active MC palette, not navy/gold. */
 html[data-theme] {
-  --kp-void:var(--bg-deep)!important;
-  --kp-night:var(--bg)!important;
-  --kp-surface:var(--panel)!important;
-  --kp-raised:var(--panel-2)!important;
-  --kp-raised2:var(--panel-3)!important;
-  --kp-line:var(--border)!important;
-  --kp-line-hot:var(--border-strong)!important;
-  --kp-ink:var(--text)!important;
-  --kp-muted:var(--muted)!important;
-  --kp-blue:var(--accent)!important;
-  --kp-blue2:var(--accent-2)!important;
-  --kp-gold:var(--accent-2)!important;
+  --kp-void:var(--bg-deep);
+  --kp-night:var(--bg);
+  --kp-surface:var(--panel);
+  --kp-raised:var(--panel-2);
+  --kp-raised2:var(--panel-3);
+  --kp-line:var(--border);
+  --kp-line-hot:var(--border-strong);
+  --kp-ink:var(--text);
+  --kp-muted:var(--muted);
+  --kp-blue:var(--accent);
+  --kp-blue2:var(--accent-2);
+  --kp-gold:var(--accent-2);
 }
 /* Replace legacy site-wide defaults with the active palette. */
 html,body {background:var(--bg)!important;color:var(--text)}
