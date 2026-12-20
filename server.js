@@ -7533,8 +7533,12 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
     if(db.users.some(x=>x.id!==target.id && x.username.toLowerCase()===nu.toLowerCase())) return res.status(409).json({error:'Username already exists.'});
     if(String(target.rank).toUpperCase()==='DEVELOPER' || target.username===DEFAULT_OWNER) return res.status(403).json({error:'Developer account is protected.'});
     const previousUsername=target.username;
-    target.usernameHistory ||= []; target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username}); target.username=nu;
-    systemNotice(`@${previousUsername} has changed username to @${nu}.`);
+    if(nu!==previousUsername){
+      target.usernameHistory ||= [];
+      target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username});
+      target.username=nu;
+      systemNotice(`@${previousUsername} has changed username to @${nu}.`);
+    }
   }
   if(req.body.email!==undefined){if(!featureGrantAllowed(actor,'edit_email'))return res.status(403).json({error:'Email edit permission has not been granted.'});target.email=String(req.body.email||'').trim().slice(0,160);pool.query('UPDATE users SET email=$1 WHERE id=$2',[target.email,Number(target.id)]).catch(e=>console.error('Staff email update failed',e));}
   save();
@@ -8662,9 +8666,11 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(taken) return res.status(409).json({error:'Username already exists.'});
     if(await restrictedNameMatch(nu))return res.status(400).json({error:"This username doesn't fall under site rules. Try a different one."});
     if(u.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER) return res.status(403).json({error:'The permanent owner username cannot be changed.'});
-    u.username=nu;
-    u.usernameHistory ||= [];
-    u.usernameHistory.push({from:oldUsername,to:nu,time:Date.now()});
+    if(nu!==oldUsername){
+      u.username=nu;
+      u.usernameHistory ||= [];
+      u.usernameHistory.push({from:oldUsername,to:nu,time:Date.now()});
+    }
   }
   if(req.body.privacy && typeof req.body.privacy==='object'){
     u.privacy={...(u.privacy||{lastSeen:true,online:true})};
