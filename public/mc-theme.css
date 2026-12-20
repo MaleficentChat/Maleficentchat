@@ -37203,3 +37203,72 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-emoji-only-art{
   }
   body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-emoji-only-art{font-size:34px!important;}
 }
+
+
+/* Sticker picker alignment: consistent columns, centered artwork and controls. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  width:100%!important;
+  text-align:center!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid,
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(76px,1fr))!important;
+  justify-items:stretch!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+  gap:9px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  justify-self:stretch!important;
+  align-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:76px!important;
+  margin:0!important;
+  line-height:1!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice img,
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice .mc-emoji-only-art{
+  display:block!important;
+  flex:0 0 auto!important;
+  margin:auto!important;
+  object-position:center!important;
+  text-align:center!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  gap:8px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-collection-tabs button{
+  flex:1 1 0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-load-more{
+  display:block!important;
+  margin:10px auto 4px!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker-head-compact{
+  width:100%!important;
+  justify-content:flex-end!important;
+}
+@media(max-width:600px){
+  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid,
+  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid{
+    grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important;
+    gap:7px!important;
+  }
+  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-choice{min-height:68px!important;}
+}
