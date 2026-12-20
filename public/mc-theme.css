@@ -37430,3 +37430,31 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
     max-height:calc(100dvh - var(--mc-picker-top,72px) - 14px)!important;
   }
 }
+
+
+/* 20 Dec 2026 — sticker tray matches the GIF tray placement and uses half the viewport height. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers{
+  top:var(--mc-picker-top,72px)!important;
+  height:50vh!important;
+  height:50dvh!important;
+  max-height:calc(100dvh - var(--mc-picker-top,72px) - 20px)!important;
+  min-height:180px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers > .mc-sticker-picker{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
