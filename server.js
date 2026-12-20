@@ -369,7 +369,7 @@ const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
   "customised_text",
-  "command_rose","command_bread","command_brain","command_welcome","command_punch","command_turn","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
+  "command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
   "mc_moments",
   "private_messages",
@@ -568,7 +568,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=17;
-const COMMAND_KEYS=["rose","bread","brain","welcome","punch","turn","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -3620,7 +3620,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const commandMatch=!req.file&&text.match(/^\/([a-z0-9]+)(?:\s+([\s\S]*))?$/i);
   if(commandMatch){
     const typedCommand=commandMatch[1].toLowerCase(),args=String(commandMatch[2]||"").trim();
-    const commandDefs=["rose","bread","brain","welcome","punch","turn","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+    const commandDefs=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
     if(typedCommand==="guide"){
       if(args)return res.status(400).json({error:"Use /guide without extra text."});
       const rank=rankSystem.normalize(u.rank);
@@ -3631,7 +3631,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         brain:{usage:"/brain [username]",description:"Show brain power for a user."},
         welcome:{usage:"/welcome username",description:"Show the Welcome Back popup for a user."},
         punch:{usage:"/punch username",description:"Punch a user and mute them for 2 minutes."},
+        punchoff:{usage:"/punchoff username",description:"Remove a user's punch mute before it expires."},
         turn:{usage:"/turn username",description:"Turn a user main chat and all room chats upside down for 2 minutes. Costs 20 Diamonds, 2,000 Gold and 2 Levels."},
+        turnoff:{usage:"/turnoff username",description:"Restore a user's chat interface before the turn effect expires."},
         ship:{usage:"/ship username",description:"Check compatibility with a user."},
         bank:{usage:"/bank",description:"Show your Bank Balance with Diamonds, Gold and XP level."},
         convert:{usage:"/convert X",description:"Convert X Diamonds into Gold at 1 Diamond = 100 Gold."},
@@ -3905,6 +3907,42 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("room:"+r.id).emit("message",welcomeMessage);
       return res.json({message:welcomeMessage,command:true});
     }
+    if(canonicalCommand==="punchoff"){
+      if(!hasRank(u,"MOD"))return res.status(403).json({error:"Only staff can use /punchoff."});
+      if(!args)return res.status(400).json({error:"Use /punchoff username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
+      if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot use /punchoff on your own account."});
+      if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You cannot target this account with /punchoff."});
+      const punchUntil=Number(target.punchMuteUntil)||0;
+      if(punchUntil<=Date.now())return res.status(400).json({error:"That user has no active punch mute."});
+      const previousUntil=Number(target.punchPreviousMutedUntil)||0;
+      const previousReason=String(target.punchPreviousMuteReason||"");
+      target.mutedUntil=previousUntil>Date.now()?previousUntil:null;
+      target.muteReason=previousUntil>Date.now()?previousReason:"";
+      target.punchMuteUntil=0;target.punchPreviousMutedUntil=0;target.punchPreviousMuteReason="";
+      save();
+      db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||u.displayName||"Staff"),target:String(target.id),targetUsername:String(target.username||target.displayName||"User"),action:"PUNCH_MUTE_REMOVED",reason:"Punch mute removed early by staff",durationMinutes:0,source:"punchoff_command"});
+      log(u,"COMMAND_PUNCHOFF",target.username,{restoredMuteUntil:target.mutedUntil||0});
+      io.to("user:"+target.id).emit("mute-cleared",{until:target.mutedUntil||0,reason:target.muteReason||"",source:"punchoff"});
+      io.emit("presence");
+      return res.json({command:true,punchoff:true,targetId:String(target.id),mutedUntil:target.mutedUntil||null});
+    }
+    if(canonicalCommand==="turnoff"){
+      if(!hasRank(u,"MOD"))return res.status(403).json({error:"Only staff can use /turnoff."});
+      if(!args)return res.status(400).json({error:"Use /turnoff username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
+      if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot use /turnoff on your own account."});
+      if(!canAccessStaffTarget(u,target))return res.status(403).json({error:"You cannot target this account with /turnoff."});
+      if(Number(target.turnChatUntil||0)<=Date.now())return res.status(400).json({error:"That user has no active turn effect."});
+      target.turnChatUntil=0;save();io.to("user:"+target.id).emit("chat:turn",{until:0});
+      db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||u.displayName||"Staff"),target:String(target.id),targetUsername:String(target.username||target.displayName||"User"),action:"TURN_EFFECT_REMOVED",reason:"Turn effect removed early by staff",durationMinutes:0,source:"turnoff_command"});
+      log(u,"COMMAND_TURNOFF",target.username,{});
+      return res.json({command:true,turnoff:true,targetId:String(target.id),until:0});
+    }
     if(canonicalCommand==="turn"){
       if(!args)return res.status(400).json({error:"Use /turn username or display name."});
       const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
@@ -3965,11 +4003,17 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       u.diamonds=Number(punchBalances.diamonds)||0;
       io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});
       io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
-      const minutes=2,until=Math.max(Date.now()+minutes*60000,Number(target.mutedUntil)||0);
+      const minutes=2,until=Date.now()+minutes*60000;
+      const hadActivePunch=Number(target.punchMuteUntil)>Date.now();
+      const previousMutedUntil=hadActivePunch?Number(target.punchPreviousMutedUntil)||0:Number(target.mutedUntil)||0;
+      const previousMuteReason=hadActivePunch?String(target.punchPreviousMuteReason||""):String(target.muteReason||"");
       const reason="Playful punch via /punch command";
       const actorName=String(u.displayName||u.name||u.username||"Someone");
       const targetName=String(target.displayName||target.name||target.username||"User");
-      target.mutedUntil=until;
+      target.punchPreviousMutedUntil=previousMutedUntil;
+      target.punchPreviousMuteReason=previousMuteReason;
+      target.punchMuteUntil=until;
+      target.mutedUntil=Math.max(until,previousMutedUntil);
       target.muteReason=reason;
       save();
       db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||actorName),target:String(target.id),targetUsername:String(target.username||targetName),action:"PUNCH_MUTE",reason,durationMinutes:minutes,source:"punch_command"});
