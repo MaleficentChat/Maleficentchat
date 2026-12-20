@@ -37616,6 +37616,6 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-load-more{di
 body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-card .mc-sticker-pack-preview .mc-sticker-grid{max-height:none;overflow:visible;}
 body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-cover img{width:42px;height:42px;object-fit:contain;animation:none!important;}
 /* Animate collected pack stickers in chat, never in picker previews. */
-.mc-sent-sticker.mc-packed-sticker{transform-origin:50% 70%;animation:mcSentPackSticker 1.15s ease-in-out infinite;}
+.mc-sent-sticker.mc-packed-sticker-art{transform-origin:50% 70%;animation:mcSentPackSticker 1.15s ease-in-out infinite;}
 @keyframes mcSentPackSticker{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}25%{transform:translateY(-3px) rotate(2deg) scale(1.025)}50%{transform:translateY(0) rotate(-1deg) scale(1.04)}75%{transform:translateY(-2px) rotate(2deg) scale(1.015)}}
-@media(prefers-reduced-motion:reduce){.mc-sent-sticker.mc-packed-sticker{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.mc-sent-sticker.mc-packed-sticker-art{animation:none!important;}}
