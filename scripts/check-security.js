@@ -116,8 +116,7 @@ assert.doesNotMatch(systemNoticeSource, /main room|db\.rooms\[0\]/i,
   "site-wide notices must never fall back to the retired Main Room or the first database room");
 assert.match(systemNoticeSource, /if\(roomId\)[\s\S]*auroraRoomMessage\(text,roomId(?:,profileTarget)?\)/,
   "room-scoped notices must be delivered only to their explicitly selected room");
-assert.match(server, /roomDelivery\.emit\("message",m\)/,
-  "persisted room messages must be pushed through Socket.IO");
+assert.match(server, /io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,\n  "persisted room messages must be broadcast directly to their Socket.IO room");
 assert.match(server, /io\.to\("user:"\+v\.id\)\.emit\("dm",m\)/,
   "private messages must be pushed to the recipient's authenticated Socket.IO room");
 const activeClient = fs.readFileSync("public/app.js", "utf8");
