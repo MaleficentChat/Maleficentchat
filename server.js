@@ -3674,10 +3674,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         await walletClient.query("BEGIN");
         const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(u.id)]);
         if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"Wallet account not found."});}
-        before=Math.max(0,Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0)));
+        before=Math.max(0,Math.floor(Number(locked.rows[0].gold)||0));
         const magnitude=Math.floor(Math.random()*1000001);
         const delta=(Math.random()<0.5?-1:1)*magnitude;
-        after=Math.max(0,Math.min(1000000,before+delta));
+        after=Math.max(0,before+delta);
         await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2",[after,Number(u.id)]);
         await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'ABRAKADABRA',$2,$3,'Abrakadabra command')",[Number(u.id),after-before,after]);
         await walletClient.query("COMMIT");
@@ -3689,7 +3689,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("user:"+u.id).emit("gold:update",{gold:after});
       log(u,"GOLD_ABRAKADABRA",u.username,{before,after,delta:after-before});
       const outcome=after-before;
-      const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+"/1,000,000 Gold.";
+      const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+" Gold.";
       const notice=await auroraRoomMessage(response,r.id);
       return res.json({message:notice,command:true,gold:after,delta:outcome});
     }
@@ -3894,6 +3894,32 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1)){
         return res.status(403).json({error:"You cannot punch someone with a higher protected rank."});
       }
+      const punchWallet=await pool.connect();
+      let punchBalances;
+      try{
+        await punchWallet.query("BEGIN");
+        const charged=await punchWallet.query(
+          "UPDATE users SET gold=COALESCE(gold,0)-100,diamonds=COALESCE(diamonds,0)-1 WHERE id=$1 AND COALESCE(gold,0)>=100 AND COALESCE(diamonds,0)>=1 RETURNING gold,diamonds",
+          [Number(u.id)]
+        );
+        if(!charged.rowCount){
+          const current=await punchWallet.query("SELECT gold,diamonds FROM users WHERE id=$1",[Number(u.id)]);
+          await punchWallet.query("ROLLBACK");
+          if(!current.rowCount)return res.status(404).json({error:"Your wallet account could not be found."});
+          const gold=Math.max(0,Number(current.rows[0].gold)||0),diamonds=Math.max(0,Number(current.rows[0].diamonds)||0);
+          return res.status(400).json({error:"A punch costs 100 Gold and 1 Diamond. Your balance is "+gold.toLocaleString()+" Gold and "+diamonds.toLocaleString()+" Diamonds."});
+        }
+        punchBalances=charged.rows[0];
+        await punchWallet.query(
+          "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PUNCH_COMMAND',-100,$2,'Punch command fee')",
+          [Number(u.id),punchBalances.gold]
+        );
+        await punchWallet.query("COMMIT");
+      }catch(error){await punchWallet.query("ROLLBACK").catch(()=>{});throw error;}finally{punchWallet.release();}
+      u.gold=Number(punchBalances.gold)||0;
+      u.diamonds=Number(punchBalances.diamonds)||0;
+      io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});
+      io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
       const minutes=2,until=Math.max(Date.now()+minutes*60000,Number(target.mutedUntil)||0);
       const reason="Playful punch via /punch command";
       const actorName=String(u.displayName||u.name||u.username||"Someone");
