@@ -2680,9 +2680,9 @@ app.get(
           )
       );
 
-    const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Nico";auroraProfile.displayName="Nico";
+    const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Nico";
     const aurora={id:"system-bot",username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Nico, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
-    if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
+    if(!q||"nico".includes(q)||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     const malBotProfile=db.settings?.mal_bot_profile||{};
     const malBot={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:malBotProfile.rank||"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"mal bot".includes(q)||"malbot".includes(q)||"chat assistant".includes(q))arr.push(malBot);
