@@ -19,7 +19,7 @@ assert.doesNotMatch(picker,/mc-sticker-reaction|mc-sticker-reactions|mc-sticker-
 assert.match(picker,/\.mc-sticker-picker\{/);
 assert.match(picker,/\.mc-sticker-grid\{/);
 assert.match(app,/mc-sticker-picker|sticker-picker/);
-assert.match(app,/const renderPackGrid=\(target,pack,owned,limit,mor[\\s\\S]{0,180}items\.slice\(0,limit\)/,"Owned WebP sticker collections must render in bounded batches");
+assert.ok(app.includes("const renderPackGrid=(target,pack,owned,limit,moreAttr)=>")&&app.includes("shown=items.slice(0,limit)"),"Owned WebP sticker collections must render in bounded batches");
 assert.match(app,/shopPreviewLimit=16/,"Sticker shop previews must start with a bounded collection");
 assert.match(app,/items\.slice\(0,shopPreviewLimit\)/,"Sticker shop previews must render in bounded batches");
 assert.match(app,/items\.length>shopPreviewLimit/,"Sticker shop must offer more items when a pack exceeds its preview batch");
