@@ -40,6 +40,15 @@ assert.ok(roomHistoryStart>=0&&roomHistoryEnd>roomHistoryStart,"Room history rou
 const roomHistoryRoute=server.slice(roomHistoryStart,roomHistoryEnd);
 assert.match(roomHistoryRoute,/const userAvatarById=new Map/,"room history should build one sender-avatar lookup per response");
 assert.doesNotMatch(roomHistoryRoute,/db\\.users\\.find\\(user=>String\\(user\\.id\\)===String\\(m\\.userId\\)\\)/,"room history must not rescan all users for each message");
+const roomPostStart=server.indexOf('  // Build the active-member set once from this room\'s Socket.IO membership.');
+const roomPostEnd=server.indexOf('  res.json({message:m,autoMuted});',roomPostStart);
+assert.ok(roomPostStart>=0&&roomPostEnd>roomPostStart,"Room message delivery block should be present.");
+const roomPost=server.slice(roomPostStart,roomPostEnd);
+assert.match(roomPost,/io\.sockets\.adapter\.rooms\.get\("room:"\+r\.id\)/,"active room members should come from the room adapter index");
+assert.match(roomPost,/activeRoomUsers\.has\(friendId\)/,"friendship presence checks should reuse one active-member set");
+assert.doesNotMatch(roomPost,/\[\.\.\.io\.sockets\.sockets\.values\(\)\]\.some/,"friendship rewards must not rescan every socket for each friend");
+assert.match(roomPost,/io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,"message delivery should use the room's existing socket membership");
+
 
 assert.doesNotMatch(server.slice(roomRouteStart,roomRouteEnd),/UPDATE rooms SET room_code/);
 console.log("Chat performance regression checks passed.");
