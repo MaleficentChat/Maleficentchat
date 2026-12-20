@@ -204,6 +204,9 @@ const auroraRoomCooldowns = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
+// Collapse public-room push fanout during busy chat bursts. OS notifications already
+// share a per-room tag, so repeating the same fanout every message adds load without value.
+const roomPushLastSentAt=new Map();
 function privateMessageSendRateWait(userId){
   const now=Date.now(),key=String(userId),windowMs=60*1000,limit=10,maxKeys=10000;
   const recent=(privateMessageSendWindows.get(key)||[]).filter(time=>now-time<windowMs);
@@ -843,6 +846,14 @@ async function sendWebPushToUser(userId,payload){
 }
 async function sendWebPushToPublicRoom(room,message,senderId){
   if(!webPushConfigured()||!room||room.is_public===false)return;
+  const roomKey=String(room.id),now=Date.now(),cooldownMs=60*1000;
+  const lastSentAt=roomPushLastSentAt.get(roomKey)||0;
+  if(now-lastSentAt<cooldownMs)return;
+  // Set before async work so simultaneous messages cannot start duplicate fanouts.
+  roomPushLastSentAt.set(roomKey,now);
+  if(roomPushLastSentAt.size>5000){
+    for(const [key,time] of roomPushLastSentAt)if(now-time>10*60*1000)roomPushLastSentAt.delete(key);
+  }
   try{
     const result=await pool.query("SELECT DISTINCT user_id FROM push_subscriptions WHERE user_id<>$1",[Number(senderId)]);
     const title="💬 "+String(room.name||"Maleficent Chat").slice(0,70);
