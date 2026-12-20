@@ -36908,3 +36908,24 @@ body .profile-modal .profile-action-drawer-layer .mc-user-actions-avatar>img{
   .mc-composer-inline-panel .gif-results{gap:5px;max-height:160px}
   .mc-composer-inline-panel .gif-choice img{height:68px}
 }
+
+
+/* Anchor inline YouTube/GIF pickers to the left edge directly above the composer. */
+body #mcComposerInlinePanel{
+  display:block!important;
+  position:relative!important;
+  inset:auto!important;
+  float:none!important;
+  width:min(420px,100%)!important;
+  max-width:100%!important;
+  margin:0 auto 8px 0!important;
+  box-sizing:border-box!important;
+  justify-self:start!important;
+  align-self:flex-start!important;
+}
+@media(max-width:600px){
+  body #mcComposerInlinePanel{
+    width:min(340px,100%)!important;
+    margin:0 auto 8px 0!important;
+  }
+}
