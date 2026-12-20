@@ -188,8 +188,9 @@
     const row=document.createElement("div");row.className="mc-space-sound-row";
     const label=document.createElement("span");label.textContent="Private chat sticker sound";
     const toggle=document.createElement("button");toggle.type="button";toggle.className="mc-space-switch";toggle.setAttribute("role","switch");
-    const sync=()=>toggle.setAttribute("aria-checked",String(localStorage.getItem("mc_sticker_sound")!=="off"));
-    sync();toggle.onclick=()=>{const enabled=localStorage.getItem("mc_sticker_sound")==="off";localStorage.setItem("mc_sticker_sound",enabled?"on":"off");sync();};
+    const getEnabled=()=>{try{return localStorage.getItem("mc_sticker_sound")!=="off";}catch{return true;}};
+    const sync=()=>toggle.setAttribute("aria-checked",String(getEnabled()));
+    sync();toggle.onclick=()=>{const enabled=!getEnabled();try{localStorage.setItem("mc_sticker_sound",enabled?"on":"off");}catch{}sync();};
     row.append(label,toggle);root.appendChild(row);
   }
   function updateIdentity(){
@@ -212,7 +213,7 @@
       else if(kind==="sounds")openSounds();
       return;
     }
-    if(activePanel&&!activePanel.contains(target)&&!target.closest("#topProfileDropdown")&&!target.closest("#topProfile"))closePanel();
+    if(activePanel&&!activePanel.contains(target)&&!target.closest("#topProfile"))closePanel();
   },true);
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closePanel();});
   updateIdentity();
