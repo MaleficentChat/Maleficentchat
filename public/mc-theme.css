@@ -37500,3 +37500,60 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-more{
  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker{padding:3px!important;}
  body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-preview-grid .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
 }
+
+
+/* Shop pack previews live outside the composer panel: apply compact sizing there too. */
+.mc-sticker-shop .mc-sticker-pack-preview-grid{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;
+  width:100%!important;
+  padding:4px!important;
+  contain:content!important;
+}
+.mc-sticker-shop .mc-sticker-pack-preview-grid .mc-pack-sticker{
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:1!important;
+  padding:4px!important;
+  overflow:hidden!important;
+  border-radius:9px!important;
+}
+.mc-sticker-shop .mc-sticker-pack-preview-grid .mc-pack-sticker img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:44px!important;
+  max-height:44px!important;
+  object-fit:contain!important;
+  filter:none!important;
+  animation:none!important;
+  transform:none!important;
+}
+.mc-sticker-shop .mc-sticker-pack-cover img{
+  width:42px!important;
+  height:42px!important;
+  max-width:42px!important;
+  max-height:42px!important;
+  object-fit:contain!important;
+  animation:none!important;
+  filter:none!important;
+}
+.mc-sticker-shop .mc-sticker-pack-more{
+  display:block!important;
+  margin:7px auto 4px!important;
+  padding:6px 11px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:9px!important;
+  background:rgba(255,255,255,.07)!important;
+  color:inherit!important;
+  font-size:11px!important;
+}
+@media(max-width:600px){
+  .mc-sticker-shop .mc-sticker-pack-preview-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;}
+  .mc-sticker-shop .mc-sticker-pack-preview-grid .mc-pack-sticker{padding:3px!important;}
+  .mc-sticker-shop .mc-sticker-pack-preview-grid .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
+  .mc-sticker-shop .mc-sticker-pack-cover img{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;}
+}
