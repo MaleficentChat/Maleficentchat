@@ -5225,14 +5225,15 @@ function bindBack(){const b=mcGetById("gamesRoot")?.querySelector("[data-arcade-
 function openDoodleComposer(dmTarget=null){
   const canShare=!!dmTarget||!!state.currentRoom&&canFeature('doodle_studio_share');
   if(!canShare){toast('Doodle Studio sharing is not available for your account.');return;}
-  modal(`<div class="doodle-modal"><div class="doodle-head"><h2>🖌️ Doodle Studio</h2><button type="button" class="mini" id="doodleClose">×</button></div>
+  const doodlePanel=mcOpenComposerInlinePanel(`<div class="doodle-modal"><div class="doodle-head"><h2>🖌️ Doodle Studio</h2><button type="button" class="mini" id="doodleClose">×</button></div>
     <div class="doodle-tools doodle-compact-tools">
       <button type="button" id="doodleEraser" aria-pressed="false" title="Toggle eraser">🧽 Eraser</button>
       <div class="doodle-palette-wrap"><button type="button" id="doodlePaletteToggle" title="Choose drawing color"><span id="doodleColorChip"></span> 🎨</button><div id="doodlePalette" class="doodle-palette" hidden>${['#111111','#FFFFFF','#FF3B30','#FF9500','#FFCC00','#34C759','#00C7BE','#32ADE6','#007AFF','#5856D6','#AF52DE','#FF2D55','#8B4513','#808080','#FFC0CB','#9B9B9B','#7CFC00','#00FFFF'].map(c=>'<button type="button" class="doodle-swatch" data-doodle-color="'+c+'" style="--swatch:'+c+'" aria-label="Choose '+c+'"></button>').join('')}</div></div>
       <button type="button" id="doodleUndo" title="Undo">↩️</button><label class="doodle-size-control">Size <input type="range" id="doodleSize" min="2" max="24" value="5"></label>
     </div>
     <canvas id="doodleCanvas" width="900" height="620" aria-label="Draw your doodle here"></canvas>
-    <div class="doodle-footer"><button type="button" class="primary" id="doodleSend">➤ ${dmTarget?'Send in PM':'Send to Room'}</button></div></div>`);
+    <div class="doodle-footer"><button type="button" class="primary" id="doodleSend">➤ ${dmTarget?'Send in PM':'Send to Room'}</button></div></div>`, "doodle");
+  if(!doodlePanel)return;
   const canvas=mcGetById('doodleCanvas'),ctx=canvas.getContext('2d');canvas.style.touchAction='none';canvas.style.userSelect='none';ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
   let drawing=false,erase=false,color='#111111',size=5,history=[];
   const snapshot=()=>{try{history.push(ctx.getImageData(0,0,canvas.width,canvas.height));if(history.length>20)history.shift()}catch{}};
@@ -5248,12 +5249,12 @@ function openDoodleComposer(dmTarget=null){
   palette.querySelectorAll('[data-doodle-color]').forEach(btn=>btn.onclick=()=>{color=btn.dataset.doodleColor;erase=false;eraserBtn.classList.remove('active');eraserBtn.setAttribute('aria-pressed','false');mcGetById('doodleColorChip').style.background=color;palette.hidden=true;});
   mcGetById('doodleSize').oninput=e=>size=Number(e.target.value);
   mcGetById('doodleUndo').onclick=()=>{if(history.length>1){history.pop();ctx.putImageData(history[history.length-1],0,0)}};
-  mcGetById('doodleClose').onclick=closeModal;
+  mcGetById('doodleClose').onclick=mcCloseComposerInlinePanel;
   mcGetById('doodleSend')?.addEventListener('click',async()=>{const btn=mcGetById('doodleSend');btn.disabled=true;btn.textContent='Sending…';try{
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not export the doodle.')),'image/png'));
     const file=new File([blob],'maleficent-doodle.png',{type:'image/png'}),form=new FormData();form.append('text','');form.append('file',file);
-    if(dmTarget){const data=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:form});if(data.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(data.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(data.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}closeModal();toast('Doodle sent privately!');}
-    else{const data=await api('/api/rooms/'+encodeURIComponent(state.currentRoom)+'/messages',{method:'POST',body:form});if(data.message&&String(data.message.roomId)===String(state.currentRoom))appendMessage(data.message);closeModal();toast('Doodle sent to the room!');}
+    if(dmTarget){const data=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:form});if(data.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(data.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(data.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}mcCloseComposerInlinePanel();toast('Doodle sent privately!');}
+    else{const data=await api('/api/rooms/'+encodeURIComponent(state.currentRoom)+'/messages',{method:'POST',body:form});if(data.message&&String(data.message.roomId)===String(state.currentRoom))appendMessage(data.message);mcCloseComposerInlinePanel();toast('Doodle sent to the room!');}
   }catch(e){btn.disabled=false;btn.textContent='➤ Send to Room';toast(e.message||'Could not send doodle.')}});
 }
 mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
