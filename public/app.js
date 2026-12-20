@@ -2748,31 +2748,68 @@ mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfile
 function openCustomisedText(){
  if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
  const presets=[["Default",""],["Cyan","#38D9FF"],["Sky Blue","#60A5FA"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
- let selected=String(state.user?.settings?.messageTextColor||"");
- const fonts=[["Default",""],["Inter","Inter,Arial,sans-serif"],["Arial","Arial,sans-serif"],["Verdana","Verdana,sans-serif"],["Georgia","Georgia,serif"],["Trebuchet MS", "'Trebuchet MS',sans-serif"],["Courier New", "'Courier New',monospace"]];
- let selectedFont=String(state.user?.settings?.messageFont||"");
+ const fonts=[["Default",""],["Inter","Inter,Arial,sans-serif"],["Arial","Arial,sans-serif"],["Verdana","Verdana,sans-serif"],["Georgia","Georgia,serif"],["Trebuchet MS","'Trebuchet MS',sans-serif"],["Courier New","'Courier New',monospace"]];
  const effects=[["None",""],["Neon Glow","glow"],["Shimmer","shimmer"],["Pulse","pulse"],["Rainbow","rainbow"],["Shadow Aura","shadow-aura"]];
+ let selected=String(state.user?.settings?.messageTextColor||"");
+ let selectedFont=String(state.user?.settings?.messageFont||"");
  let selectedEffect=String(state.user?.settings?.messageTextEffect||"");
- const renderEffects=()=>{const root=mcGetById("customisedTextEffects");if(!root)return;root.innerHTML="";effects.forEach(([name,value])=>{const button=document.createElement("button");button.type="button";button.className="customised-text-effect-option"+(selectedEffect===value?" selected":"");button.dataset.textEffect=value;button.textContent=name+(selectedEffect===value?" ✓":"");button.addEventListener("click",()=>{selectedEffect=value;renderEffects();updatePreview();});root.appendChild(button);});};
- const renderFonts=()=>{const root=mcGetById("customisedTextFonts");if(!root)return;root.innerHTML=fonts.map(([name,value])=>'<button type="button" class="customised-text-font-option'+(selectedFont===value?' selected':'')+'" data-font="'+esc(value)+'" style="font-family:'+esc(value||"inherit")+'">'+esc(name)+(selectedFont===value?' ✓':'')+'</button>').join("");root.querySelectorAll("[data-font]").forEach(button=>button.addEventListener("click",()=>{selectedFont=button.dataset.font;renderFonts();updatePreview();}));};
- const render=()=>{
-  const root=mcGetById("customisedTextPalette");if(!root)return;
-  root.innerHTML=presets.map(([name,color])=>'<button type="button" class="customised-text-option'+(selected===color?' selected':'')+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="customised-text-swatch" style="--swatch-color:'+(color||'var(--text)')+'"></span><span class="customised-text-name">'+esc(name)+'</span>'+(selected===color?'<span class="customised-text-check">✓</span>':'')+'</button>').join('');
-  root.querySelectorAll('[data-color]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.color;render();updatePreview();}));
- };
- const updatePreview=()=>{const preview=mcGetById('customisedTextPreview'),sample=mcGetById('customisedTextPreviewSample'),swatch=mcGetById('customisedTextPreviewSwatch');if(preview)preview.style.color=selected||'var(--text)';if(sample){sample.style.color=selected||'var(--text)';sample.style.fontFamily=selectedFont||'inherit';sample.className='customised-text-preview-sample'+(selectedEffect?' mc-text-effect-'+selectedEffect:'');}if(swatch)swatch.style.background=selected||'var(--text)';};
- modal('<div class="customised-text-editor"><h2>🎨 Customised Text</h2><p class="muted">Choose the color everyone sees on your messages in Main Chat and public rooms. Private messages are not affected.</p><div id="customisedTextPalette" class="customised-text-palette"></div><h3 class="customised-text-subheading">Aa Font style</h3><p class="muted">Choose the font everyone sees on your messages in public rooms.</p><div id="customisedTextFonts" class="customised-text-fonts"></div><h3 class="customised-text-subheading">✨ Message animation</h3><p class="muted">Choose a lightweight effect everyone sees on your public messages.</p><div id="customisedTextEffects" class="customised-text-effects"></div><div class="customised-text-preview card" id="customisedTextPreview"><div class="customised-text-preview-heading"><small class="muted">Live preview</small><span id="customisedTextPreviewSwatch" class="customised-text-preview-swatch"></span></div><div id="customisedTextPreviewSample" class="customised-text-preview-sample">Hello everyone! 😹✨</div></div><div class="toolbar"><button type="button" class="primary" id="saveCustomisedText">Save color</button></div></div>');
- render();renderFonts();renderEffects();updatePreview();
- mcGetById('saveCustomisedText')?.addEventListener('click',async buttonEvent=>{
-  const button=buttonEvent.currentTarget;button.disabled=true;button.textContent='Saving…';
+ mcGetById("mcCustomisedTextPanel")?.remove();
+ if(!mcGetById("mcCustomisedTextPanelStyles")){
+  const style=document.createElement("style");style.id="mcCustomisedTextPanelStyles";
+  style.textContent=[
+   "#mcCustomisedTextPanel{position:fixed;z-index:1600;top:var(--mc-custom-text-top,64px);right:12px;width:min(360px,calc(100vw - 20px));max-height:min(68dvh,540px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px;border:1px solid var(--border,rgba(150,190,225,.25));border-radius:17px;background:var(--panel-bg,var(--card-bg,rgba(18,27,40,.97)));color:var(--text,var(--text-primary,#f3f7ff));box-shadow:0 16px 44px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);animation:mcCustomTextIn .16s ease-out}",
+   "#mcCustomisedTextPanel *{box-sizing:border-box}",
+   "#mcCustomisedTextPanel .mcct-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}",
+   "#mcCustomisedTextPanel .mcct-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800}",
+   "#mcCustomisedTextPanel .mcct-close{width:29px;height:29px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:18px;cursor:pointer}",
+   "#mcCustomisedTextPanel .mcct-preview{min-height:48px;display:flex;align-items:center;padding:11px 12px;margin-bottom:12px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.055);font-size:15px;font-weight:650;overflow-wrap:anywhere}",
+   "#mcCustomisedTextPanel .mcct-label{display:block;margin:11px 0 7px;font-size:12px;font-weight:750;letter-spacing:.2px}",
+   "#mcCustomisedTextPanel .mcct-palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}",
+   "#mcCustomisedTextPanel .mcct-color{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:34px;padding:4px;border:1px solid rgba(160,180,205,.2);border-radius:9px;background:rgba(255,255,255,.045);color:inherit;font-size:10px;cursor:pointer}",
+   "#mcCustomisedTextPanel .mcct-color-dot{width:13px;height:13px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:var(--mcct-swatch)}",
+   "#mcCustomisedTextPanel .mcct-color.selected{border-color:var(--accent,#72b6ee);box-shadow:0 0 0 1px var(--accent,#72b6ee)}",
+   "#mcCustomisedTextPanel .mcct-select{width:100%;height:39px;padding:0 11px;border:1px solid var(--border,rgba(150,190,225,.24));border-radius:10px;background:rgba(255,255,255,.055);color:inherit;font:inherit;font-size:13px;outline:none}",
+   "#mcCustomisedTextPanel .mcct-select option{background:#172233;color:#f3f7ff}",
+   "#mcCustomisedTextPanel .mcct-save{width:100%;margin-top:13px;min-height:39px;border:0;border-radius:10px;background:var(--accent,#347fae);color:white;font-weight:800;cursor:pointer}",
+   "#mcCustomisedTextPanel .mcct-save:disabled{opacity:.65;cursor:wait}",
+   "@keyframes mcCustomTextIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}",
+   "@media(max-width:480px){#mcCustomisedTextPanel{right:10px;width:min(360px,calc(100vw - 20px));max-height:62dvh}}"
+  ].join("");
+  document.head.appendChild(style);
+ }
+ const panel=document.createElement("section");panel.id="mcCustomisedTextPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Customised Text");
+ const header=document.querySelector(".top-header");
+ const positionPanel=()=>{const bottom=header?.getBoundingClientRect().bottom??56;panel.style.top=Math.max(8,bottom+7)+"px";};
+ panel.innerHTML='<div class="mcct-head"><h2>🎨 Customised Text</h2><button type="button" class="mcct-close" aria-label="Close">×</button></div><div class="mcct-preview" id="mcctPreview">Hello everyone! 😹✨</div><label class="mcct-label">Message colour</label><div class="mcct-palette" id="mcctPalette"></div><label class="mcct-label" for="mcctFont">Aa Font style</label><select class="mcct-select" id="mcctFont"></select><label class="mcct-label" for="mcctEffect">✨ Message animation</label><select class="mcct-select" id="mcctEffect"></select><button type="button" class="mcct-save" id="mcctSave">Save changes</button>';
+ document.body.appendChild(panel);positionPanel();
+ const palette=mcGetById("mcctPalette");
+ palette.innerHTML=presets.map(([name,color])=>'<button type="button" class="mcct-color'+(selected===color?' selected':'')+'" data-color="'+esc(color)+'" aria-label="'+esc(name)+'" aria-pressed="'+(selected===color)+'" title="'+esc(name)+'"><span class="mcct-color-dot" style="--mcct-swatch:'+(color||'var(--text,#fff)')+'"></span><span>'+esc(name)+'</span></button>').join("");
+ const fontSelect=mcGetById("mcctFont"),effectSelect=mcGetById("mcctEffect");
+ fontSelect.innerHTML=fonts.map(([name,value])=>'<option value="'+esc(value)+'">'+esc(name)+'</option>').join("");
+ effectSelect.innerHTML=effects.map(([name,value])=>'<option value="'+esc(value)+'">'+esc(name)+'</option>').join("");
+ fontSelect.value=selectedFont;effectSelect.value=selectedEffect;
+ const updatePreview=()=>{const preview=mcGetById("mcctPreview");if(!preview)return;preview.style.color=selected||"var(--text)";preview.style.fontFamily=selectedFont||"inherit";preview.className="mcct-preview"+(selectedEffect?" mc-text-effect-"+selectedEffect:"");};
+ palette.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.color;palette.querySelectorAll("[data-color]").forEach(item=>{const active=item.dataset.color===selected;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});updatePreview();}));
+ fontSelect.addEventListener("change",()=>{selectedFont=fontSelect.value;updatePreview();});
+ effectSelect.addEventListener("change",()=>{selectedEffect=effectSelect.value;updatePreview();});
+ updatePreview();
+ const close=()=>{window.removeEventListener("resize",positionPanel);window.removeEventListener("scroll",positionPanel,true);document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",escape);panel.remove();};
+ const outside=event=>{if(!panel.contains(event.target)&&!event.target.closest?.("#profileCustomisedText"))close();};
+ const escape=event=>{if(event.key==="Escape")close();};
+ panel.querySelector(".mcct-close").addEventListener("click",close);
+ document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",escape);
+ window.addEventListener("resize",positionPanel);window.addEventListener("scroll",positionPanel,true);
+ mcGetById("mcctSave")?.addEventListener("click",async event=>{
+  const button=event.currentTarget;button.disabled=true;button.textContent="Saving…";
   try{
-   const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({messageTextColor:selected,messageFont:selectedFont,messageTextEffect:selectedEffect})});
-   if(!result?.user)throw new Error('The server did not confirm the saved color. Please try again.');
+   const result=await api("/api/profile",{method:"PUT",body:JSON.stringify({messageTextColor:selected,messageFont:selectedFont,messageTextEffect:selectedEffect})});
+   if(!result?.user)throw new Error("The server did not confirm the saved settings. Please try again.");
    state.user=result.user;
    for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot){message.messageTextColor=selected;message.messageFont=selectedFont;message.messageTextEffect=selectedEffect;}
-   refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text color save:",error?.message||error));updateNav();closeModal();toast('Message text style saved.');
-  }catch(error){console.error('Customised Text save failed:',error);toast(error.message||'Could not save message color.');}
-  finally{button.disabled=false;button.textContent='Save color';}
+   refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after text style save:",error?.message||error));
+   updateNav();close();toast("Message text style saved.");
+  }catch(error){console.error("Customised Text save failed:",error);toast(error.message||"Could not save message text style.");}
+  finally{if(button.isConnected){button.disabled=false;button.textContent="Save changes";}}
  });
 }
 async function loadSuggestions(){
