@@ -36975,3 +36975,16 @@ body #mcComposerInlinePanel .gif-picker{
   .youtube-selection-preview>div{flex-basis:calc(100% - 104px)}
   .youtube-selection-preview>#ytShare{margin-left:auto}
 }
+
+
+/* Doodle Studio uses the compact floating picker, never a full-screen modal. */
+body #mcComposerInlinePanel.mc-composer-inline-doodle{
+  background:rgba(17,29,43,.76)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;
+  backdrop-filter:blur(20px) saturate(150%)!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-doodle .doodle-modal{gap:9px!important;}
+body #mcComposerInlinePanel.mc-composer-inline-doodle #doodleCanvas{
+  display:block;width:100%!important;height:auto!important;max-height:34vh;aspect-ratio:900/620;object-fit:contain;
+}
+body #mcComposerInlinePanel.mc-composer-inline-doodle .doodle-footer{margin-top:0!important;}
