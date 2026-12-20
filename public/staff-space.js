@@ -556,6 +556,8 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       command_brain:'Chat & media',
       command_welcome:'Chat & media',
       command_punch:'Chat & media',
+      command_punchoff:'Staff & moderation',
+      command_turnoff:'Staff & moderation',
       command_ship:'Chat & media',
       command_bank:'Chat & media',
       command_convert:'Chat & media',
