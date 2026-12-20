@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v50-punch-marked-grey-20261220";
+const CACHE="maleficent-chat-v51-punch-grayscale-blood-red-20261220";
 const ASSETS=[
   "/",
-  "/app.js?v=punch-marked-grey-20261220-2",
+  "/app.js?v=punch-grayscale-blood-red-20261220-3",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
