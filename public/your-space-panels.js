@@ -88,14 +88,6 @@
     const nav=document.querySelector('.nav[data-view="settings"]');if(nav)nav.click();
     else if(typeof openSettingsView==="function")openSettingsView();
   }
-  function openChatOptions(){
-    const root=panelShell("Chat options");root.classList.add("mc-space-chat-panel");
-    const list=document.createElement("div");list.className="mc-space-option-list";
-    [["💬","Message settings"],["✨","Reactions"],["🖼️","Media settings"],["🔔","Notifications"],["🛡️","Privacy settings"]].forEach(([icon,label])=>{
-      const b=document.createElement("button");b.type="button";b.innerHTML="<span>"+icon+"</span><b>"+label+"</b><span>›</span>";b.onclick=openSettings;list.appendChild(b);
-    });
-    root.appendChild(list);
-  }
   function renderLevelPanel(stats){
     const u=user(),xp=Math.max(0,Number(u.xp)||0),level=Math.max(1,Number(u.level)||1),per=Math.max(1,Number(stats?.perLevel)||100);
     const into=xp%per,needed=into===0?per:per-into,progress=Math.min(100,into/per*100);
@@ -208,7 +200,6 @@
       const kind=action.dataset.mcSpaceAction;
       if(kind==="level")openLevel();
       else if(kind==="wallet")openWallet();
-      else if(kind==="chat")openChatOptions();
       else if(kind==="theme")openTheme();
       else if(kind==="sounds")openSounds();
       return;
