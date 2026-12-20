@@ -8828,11 +8828,32 @@ function mcOpenComposerInlinePanel(html,kind){
   panel.innerHTML='<button type="button" class="mc-composer-inline-close" aria-label="Close panel" title="Close">×</button>'+html;
   panel.querySelector(".mc-composer-inline-close").addEventListener("click",mcCloseComposerInlinePanel);
   // Keep the picker anchored to the composer itself, not as a full chat overlay.
-  composer.style.position="relative";
-  composer.insertBefore(panel,composer.firstChild);
+  const siteHeader=document.querySelector(".top-header");
+  if(siteHeader){
+    siteHeader.insertAdjacentElement("afterend",panel);
+    const place=()=>{
+      const rect=siteHeader.getBoundingClientRect();
+      panel.style.setProperty("--mc-picker-top",Math.max(8,rect.bottom+8)+"px");
+    };
+    place();
+    panel._mcPickerResize=place;
+    window.addEventListener("resize",place,{passive:true});
+    window.addEventListener("scroll",place,{passive:true});
+  }else{
+    document.body.appendChild(panel);
+    panel.style.setProperty("--mc-picker-top","72px");
+  }
   return panel;
 }
-function mcCloseComposerInlinePanel(){const panel=mcGetById("mcComposerInlinePanel");if(panel)panel.remove();}
+function mcCloseComposerInlinePanel(){
+  const panel=mcGetById("mcComposerInlinePanel");
+  if(!panel)return;
+  if(panel._mcPickerResize){
+    window.removeEventListener("resize",panel._mcPickerResize);
+    window.removeEventListener("scroll",panel._mcPickerResize);
+  }
+  panel.remove();
+}
 
 function openYoutubePanel(dmTarget=null){
   if(!canFeature("use_youtube")){toast("YouTube sharing is not available for your rank.");return;}
