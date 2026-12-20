@@ -3159,9 +3159,11 @@ const MC_STICKER_PACK_EMOJIS={
  "royal-legendary":["👑","💎","🪽","🏰","🦢","🌹","🪞","💍","🦚","🐈‍⬛","🕯️","✨"]
 };
 function mcStickerPackAsset(packId,index){
- const offsets={"chibi-common":0,"sweet-rare":3,"magic-epic":6,"royal-legendary":9};
- const offset=offsets[String(packId||"")]??0;
- return "/sticker-assets/starter-"+String(((offset+Number(index||0))%12)+1).padStart(2,"0")+".webp";
+ const pack=String(packId||"");
+ const n=String(Number(index||0)+1).padStart(2,"0");
+ if(pack==="chibi-common") return "/sticker-assets/starter-"+n+".webp";
+ if(pack==="sweet-rare"||pack==="magic-epic"||pack==="royal-legendary") return "/sticker-assets/"+pack+"-"+n+".webp";
+ return "/sticker-assets/starter-"+n+".webp";
 }
 function mcStickerPackEmoji(packId,stickerId){
  const match=String(stickerId||"").match(/(\d+)$/),index=match?Number(match[1])-1:-1;
