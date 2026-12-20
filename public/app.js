@@ -6808,7 +6808,7 @@ function rankFromProfile(user,preserveProfile=false){
   const grantCopy=isDeveloperActor
     ?"Developer control: you may assign any non-Developer rank to accounts strictly below you."
     :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
-  showCompactActionPanel(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`,preserveProfile);
+  showCompactActionPanel(userActionPanelHeading(user,"🏅 Change rank")+`<p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`,preserveProfile);
   mcGetById('saveProfileRank').onclick=async()=>{
     const button=mcGetById('saveProfileRank');if(button)button.disabled=true;
     try{
@@ -6828,11 +6828,15 @@ function nicknameModal(user){
   mcGetById('saveNickname').onclick=async()=>{try{await api('/api/friends/'+encodeURIComponent(user.id)+'/nickname',{method:'PUT',body:JSON.stringify({nickname:mcGetById('nicknameInput').value.trim()})});closeModal();toast('Nickname saved.');}catch(e){toast(e.message)}};
   mcGetById('removeNickname').onclick=async()=>{try{await api('/api/friends/'+encodeURIComponent(user.id)+'/nickname',{method:'DELETE'});closeModal();toast('Nickname removed.');}catch(e){toast(e.message)}};
 }
+function userActionPanelHeading(user,title){
+  return `<h2 class="mc-user-actions-heading">${avatar(user,"mc-user-actions-avatar")}<span>${esc(title)} · @${esc(user.username||"user")}</span></h2>`;
+}
+
 function shareWalletModal(user){
   const balances={DIAMONDS:Number(state.user?.diamonds||0),GOLD:Number(state.user?.gold||0)};
   const currencyOptions=[["DIAMONDS","💎 Diamonds","share_diamonds"],["GOLD","🪙 Gold","share_gold"]].filter(([, ,feature])=>canFeature(feature)).map(([value,label])=>"<option value='"+value+"'>"+label+"</option>").join("");
   if(!currencyOptions){toast("Wallet sharing has not been granted to your rank.");return;}
-  showCompactActionPanel("<h2>💝 Share Wallet · @"+esc(user.username||"member")+"</h2><label>Currency<select id='walletShareCurrency'>"+currencyOptions+"</select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Note (optional)<input id='walletShareNote' maxlength='160' placeholder='Write a message…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button>");
+  showCompactActionPanel(userActionPanelHeading(user,"💝 Share Wallet")+"<label>Currency<select id='walletShareCurrency'>"+currencyOptions+"</select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Note (optional)<input id='walletShareNote' maxlength='160' placeholder='Write a message…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button>");
   const currency=mcGetById("walletShareCurrency"),amount=mcGetById("walletShareAmount"),balance=mcGetById("walletShareBalance");
   const sync=()=>{const key=currency.value,unit=key==="DIAMONDS"?"Diamonds":"Gold",available=balances[key];balance.textContent="Available: "+available.toLocaleString()+" "+unit;amount.max=String(available);amount.placeholder="Up to "+available.toLocaleString();};
   currency.onchange=sync;sync();
@@ -7007,14 +7011,14 @@ function roomActionModal(user,permissions){
   const actions=[];
   if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><b>Room rank</b><i>›</i></button>');
   if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><b>Room moderation</b><i>›</i></button>');
-  showCompactActionPanel('<h2>Room Action · @'+esc(user.username||'user')+'</h2>'+actions.join(''));
+  showCompactActionPanel(userActionPanelHeading(user,"✨ Room Action")+actions.join(''));
   mcGetById('roomActionRank')?.addEventListener('click',()=>roomRankModal(user));
   mcGetById('roomActionModerate')?.addEventListener('click',()=>roomModerationModal(user));
 }
 async function roomModerationModal(user){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room){toast('Join a room first.');return;}
-  showCompactActionPanel(`<h2>Room moderation · @${esc(user.username)}</h2><p class="muted">Action applies to @${esc(user.username)} in <b>${esc(room.name)}</b> only.</p>
+  showCompactActionPanel(userActionPanelHeading(user,"Room moderation")+`<p class="muted">Action applies to @${esc(user.username)} in <b>${esc(room.name)}</b> only.</p>
     <label>Action<select id="roomModAction"><option value="MUTE">Mute in room</option><option value="BLOCK">Block from room</option><option value="KICK">Remove from room for 1 minute</option><option value="UNBLOCK">Unblock from room</option></select></label>
     <label>Mute duration (minutes)<input id="roomModMinutes" type="number" min="1" max="60" value="5"></label>
     <label>Reason<textarea id="roomModReason" maxlength="240" placeholder="Explain the room rule violation"></textarea></label>
@@ -7028,7 +7032,7 @@ async function roomRankModal(user){
   const roleOptions=[['USER','User'],['ROOM_MODERATOR','🛡️ Room Moderator'],['ROOM_ADMIN','👑 Room Admin']];
   let current='USER';
   try{const d=await api(`/api/rooms/${encodeURIComponent(room.id)}/staff`);current=d.staff?.find(x=>String(x.user.id)===String(user.id))?.role||'USER';}catch(e){toast(e.message);return;}
-  showCompactActionPanel(`<h2>Room rank · @${esc(user.username)}</h2><p class="muted">Set @${esc(user.username)}'s rank in <b>${esc(room.name)}</b> only. Their global rank is unchanged.</p><label>Room rank<select id="roomRankChoice">${roleOptions.map(([v,label])=>`<option value="${v}" ${current===v?'selected':''}>${label}</option>`).join('')}</select></label><button class="primary" id="saveRoomRank">Save room rank</button>`);
+  showCompactActionPanel(userActionPanelHeading(user,"Room rank")+`<p class="muted">Set @${esc(user.username)}'s rank in <b>${esc(room.name)}</b> only. Their global rank is unchanged.</p><label>Room rank<select id="roomRankChoice">${roleOptions.map(([v,label])=>`<option value="${v}" ${current===v?'selected':''}>${label}</option>`).join('')}</select></label><button class="primary" id="saveRoomRank">Save room rank</button>`);
   mcGetById('saveRoomRank').onclick=async()=>{try{const role=mcGetById('roomRankChoice').value;await api(`/api/rooms/${encodeURIComponent(room.id)}/staff/${encodeURIComponent(user.id)}`,{method:'PUT',body:JSON.stringify({role})});closeCompactActionPanel();toast('Room rank updated.');await loadRooms();}catch(e){toast(e.message)}};
 }
 async function showBlockedUsers(){
@@ -7689,7 +7693,7 @@ async function moderate(id) {
       [activeKick?"REVOKE_KICK":"KICK",activeKick?"Unkick":"Kick",activeKick?"REVOKE_KICK":"KICK"],
       [activeBan?"REVOKE_BAN":"BAN",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
     ].map(([action,label])=>`<button type="button" class="quick-user-row" data-mod-action="${action}"><b>${label}</b><i>›</i></button>`).join("");
-    showCompactActionPanel(`<h2>Moderate user · @${esc(target.username||"user")}</h2>${actions}`);
+    showCompactActionPanel(userActionPanelHeading(target,"Moderate user")+actions);
     document.querySelector("#mcCompactActionPanel")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
       const action=button.dataset.modAction;
       if(["UNMUTE","REVOKE_KICK","REVOKE_BAN"].includes(action)){
