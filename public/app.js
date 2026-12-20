@@ -6788,8 +6788,9 @@ function showCompactActionPanel(content,preserveModal=false){
   if(!layer){
     const overlay=mcGetById("modal"),body=mcGetById("modalBody");
     if(preserveModal&&overlay&&!overlay.classList.contains("hidden")){
-      mcCompactActionPreviousModalState={overlay,visibility:overlay.style.visibility,pointerEvents:overlay.style.pointerEvents,ariaHidden:overlay.getAttribute("aria-hidden")};
-      overlay.style.visibility="hidden";overlay.style.pointerEvents="none";overlay.setAttribute("aria-hidden","true");
+      mcCompactActionPreviousModalState={overlay,display:overlay.style.display,visibility:overlay.style.visibility,pointerEvents:overlay.style.pointerEvents,ariaHidden:overlay.getAttribute("aria-hidden")};
+      /* display:none hides the entire profile subtree, including descendants with explicit visibility:visible rules. */
+      overlay.style.display="none";overlay.style.visibility="hidden";overlay.style.pointerEvents="none";overlay.setAttribute("aria-hidden","true");
     }else if(!preserveModal&&overlay&&!overlay.classList.contains("hidden")){
       stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;
     }
@@ -6823,7 +6824,7 @@ function closeCompactActionPanel(){
   document.getElementById("mcCompactActionPanel")?.remove();
   if(mcCompactActionPreviousModalState){
     const state=mcCompactActionPreviousModalState;mcCompactActionPreviousModalState=null;
-    state.overlay.style.visibility=state.visibility;state.overlay.style.pointerEvents=state.pointerEvents;
+    state.overlay.style.display=state.display;state.overlay.style.visibility=state.visibility;state.overlay.style.pointerEvents=state.pointerEvents;
     if(state.ariaHidden===null)state.overlay.removeAttribute("aria-hidden");else state.overlay.setAttribute("aria-hidden",state.ariaHidden);
   }
 }
