@@ -323,6 +323,8 @@ function makeBotMessage(id, roomId, text, extra = {}) {
 function createQuizSystem({ pool, io, db, id }) {
   let timer = null;
   let busy = false;
+  // Keep the current round in memory so incorrect guesses never query PostgreSQL.
+  let activeQuestionCache = null;
 
   async function ensureSchema() {
     await pool.query(`
@@ -389,11 +391,19 @@ function createQuizSystem({ pool, io, db, id }) {
         const stateResult = await client.query("SELECT * FROM mc_quiz_state WHERE id=1 FOR UPDATE");
         if (!stateResult.rowCount) { await client.query("ROLLBACK"); return; }
         const state = stateResult.rows[0];
+        activeQuestionCache = state.active_question_id ? {
+          roomId: String(state.room_id),
+          activeQuestionId: String(state.active_question_id),
+          answer: state.answer,
+          acceptedAnswers: Array.isArray(state.accepted_answers) ? state.accepted_answers : [],
+          nextQuestionAt: state.next_question_at ? new Date(state.next_question_at).getTime() : 0
+        } : null;
         // Pause the quiz clock while Quiz Room has no connected members.
         // The scheduler resumes automatically as soon as someone returns.
         const roomSockets = io.sockets?.adapter?.rooms?.get("room:" + state.room_id);
         if (!roomSockets || roomSockets.size === 0) {
           await client.query("UPDATE mc_quiz_state SET next_question_at=NOW()+INTERVAL '5 seconds' WHERE id=1");
+          if (activeQuestionCache) activeQuestionCache.nextQuestionAt = Date.now() + 5000;
           await client.query("COMMIT");
           return;
         }
@@ -428,11 +438,13 @@ function createQuizSystem({ pool, io, db, id }) {
             const questionId = id();
             const askedAt = new Date();
             const next = new Date(now + 60 * 1000);
+            const acceptedAnswers = [question.answer, ...(question.accepted || [])];
             await client.query(
               `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
                category=$5,difficulty=$6,asked_at=$7,expires_at=$8,next_question_at=$9 WHERE id=1`,
-              [questionId, question.question, question.answer, JSON.stringify([question.answer, ...(question.accepted || [])]), question.category, question.difficulty, askedAt, next, next]
+              [questionId, question.question, question.answer, JSON.stringify(acceptedAnswers), question.category, question.difficulty, askedAt, next, next]
             );
+            activeQuestionCache = { roomId: String(state.room_id), activeQuestionId: String(questionId), answer: question.answer, acceptedAnswers, nextQuestionAt: next.getTime() };
             outbound.push(makeBotMessage(id, state.room_id,
               question.question,
               { quizQuestion: true, quizQuestionId: questionId }));
@@ -460,13 +472,9 @@ function createQuizSystem({ pool, io, db, id }) {
   }
 
   async function handleAnswer(roomId, userId, rawAnswer, user) {
-    const stateResult = await pool.query(
-      "SELECT * FROM mc_quiz_state WHERE id=1 AND room_id=$1 AND active_question_id IS NOT NULL",
-      [Number(roomId)]
-    );
-    if (!stateResult.rowCount) return false;
-    const state = stateResult.rows[0];
-    const accepted = Array.isArray(state.accepted_answers) ? state.accepted_answers : [];
+    const state = activeQuestionCache;
+    if (!state || state.roomId !== String(roomId) || !(state.nextQuestionAt > Date.now())) return false;
+    const accepted = state.acceptedAnswers;
     const guess = normalizeAnswer(rawAnswer);
     if (!guess || !accepted.some(answer => normalizeAnswer(answer) === guess)) return false;
 
@@ -477,7 +485,7 @@ function createQuizSystem({ pool, io, db, id }) {
       await client.query("BEGIN");
       const claimed = await client.query(
         "UPDATE mc_quiz_state SET active_question_id=NULL,question=NULL,answer=NULL,accepted_answers='[]'::jsonb,category=NULL,difficulty=NULL,asked_at=NULL,expires_at=NULL WHERE id=1 AND active_question_id=$1 AND next_question_at > NOW() RETURNING id",
-        [state.active_question_id]
+        [state.activeQuestionId]
       );
       if (claimed.rowCount) {
         const award = await client.query(
@@ -499,6 +507,7 @@ function createQuizSystem({ pool, io, db, id }) {
       throw error;
     } finally { client.release(); }
     if (!won) return false;
+    activeQuestionCache = null;
 
     const winner = String(user?.displayName || user?.username || "A player");
     const message = makeBotMessage(id, roomId,
