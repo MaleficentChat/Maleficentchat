@@ -29,9 +29,9 @@ const html=fs.readFileSync("public/index.html","utf8");
 assert.doesNotMatch(server,/\bRANK_TIERS\b|REQUESTED_MODE_RANKS|modeRankAllowed|mode_management|REQUESTED_COMMAND_RANKS|commandAllowed\(/,
   "legacy rank-tier, mode, and command permission systems must be removed");
 assert.match(server,/const FEATURE_GRANT_CATALOG=/,"the central feature catalogue must exist");
-assert.match(server,/const COMMAND_KEYS=\["rose","bread","brain","welcome","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"\]/,
+assert.match(server,/const COMMAND_KEYS=\["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"\]/,
   "all chat commands must have central feature keys");
-for(const key of ["command_rose","command_bread","command_brain","command_welcome","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear"])
+for(const key of ["command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear"])
   assert.ok(server.includes('"'+key+'"'),key+" must be configurable in the central feature catalogue");
 const ensureStart=server.indexOf("function ensureFeatureGrants(){");
 const ensureEnd=server.indexOf("\nfunction featureAllowed(key)",ensureStart);
@@ -101,7 +101,7 @@ for(const tag of html.match(/<[^>]*data-mc-feature[^>]*>/g)||[]){
   assert.equal(attrs.length,1,"each feature-controlled HTML element must have exactly one data-mc-feature attribute");
 }
 assert.match(client,/if\(!canFeature\("private_messages"\)\)return/,"private-message UI must respect central grants");
-assert.match(client,/canFeature\("private_messages"\)\?'<button class="quick-user-row" id="drawerSendPM"/,"quick profile PM action must respect central grants");
+assert.match(client,/if\(!pmAllowed\)\{[\s\S]{0,180}querySelectorAll\("#drawerSendPM"\)\.forEach\(el=>el\.remove\(\)\)/,"quick profile PM action must be removed when central private-message access is denied");
 assert.match(server,/if\(!featureGrantAllowed\(u,"block_users"\)\)/,"block and unblock endpoints must enforce the central block grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"friend_requests"\)\)/,"friend request endpoints must enforce the central request grant");
 assert.match(server,/if\(!featureGrantAllowed\(u,"manage_friends"\)/,"friend-management endpoints must enforce the central management grant");
@@ -119,7 +119,7 @@ assert.match(client,/function canFeature\(key\)[\s\S]{0,520}hasOwnProperty\.call
 assert.match(client,/const canManageFeatureGrants = canFeature\("manage_feature_granting"\)/,"Feature Granting visibility must use the central rank grant");
 assert.doesNotMatch(client,/accountRanksAreDeveloper|isFeatureGrantManager|manage_feature_granting.{0,100}DEVELOPER/,"Feature Granting must not have a hard-coded Developer bypass");
 assert.match(client,/if \(!canFeature\("manage_feature_granting"\)\)/,"Feature Granting click handler must enforce the same central grant");
-assert.match(server,/function featureGrantAllowed\(u,key\)[\s\S]{0,520}feature_grants\?\.\[grantKey\]/,"server feature access must come only from the configured rank grant map");
+assert.match(server,/function featureGrantAllowed\(u,key\)[\s\S]{0,700}db\.settings\?\.feature_grants\?\.\[grantKey\]/,"server feature access must come only from the configured rank grant map");
 assert.match(client,/async function removeFriend\(id\)\{\s*if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"remove friend UI must respect central grants");
 assert.match(html,/id="topMessages" data-mc-feature="private_messages"/);
 assert.match(html,/id="attach" data-mc-feature="media_access,chat_file_upload"/);

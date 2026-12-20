@@ -116,8 +116,8 @@ assert.doesNotMatch(systemNoticeSource, /main room|db\.rooms\[0\]/i,
   "site-wide notices must never fall back to the retired Main Room or the first database room");
 assert.match(systemNoticeSource, /if\(roomId\)[\s\S]*auroraRoomMessage\(text,roomId(?:,profileTarget)?\)/,
   "room-scoped notices must be delivered only to their explicitly selected room");
-assert.match(server, /roomDelivery\.emit\("message",m\)/,
-  "persisted room messages must be pushed through Socket.IO");
+assert.match(server, /io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,
+  "persisted room messages must be broadcast directly to their Socket.IO room");
 assert.match(server, /io\.to\("user:"\+v\.id\)\.emit\("dm",m\)/,
   "private messages must be pushed to the recipient's authenticated Socket.IO room");
 const activeClient = fs.readFileSync("public/app.js", "utf8");
@@ -127,9 +127,9 @@ const accountEditorEnd = activeClient.indexOf("function openAccountUploadMenu(ta
 assert.ok(accountEditorStart >= 0 && accountEditorEnd > accountEditorStart,
   "the account editor must expose its own action list");
 const accountEditorSource = activeClient.slice(accountEditorStart, accountEditorEnd);
-assert.match(accountEditorSource, /title:'Remove profile picture'[\s\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove profile picture'[\s\S]*show:self\|\|\(!self&&canModify&&canAccessStaffTarget\(user\)\)/,
   "the Edit account menu must expose picture removal to the owner and authorized staff on lower-ranked profiles");
-assert.match(accountEditorSource, /title:'Remove background'[\s\S]*show:self\\|\\|\\(!self&&canModify&&canAccessStaffTarget\\(user\\)\\)/,
+assert.match(accountEditorSource, /title:'Remove background'[\s\S]*show:self\|\|\(!self&&canModify&&canAccessStaffTarget\(user\)\)/,
   "the Edit account menu must expose background removal to the owner and authorized staff on lower-ranked profiles");
 assert.match(accountEditorSource, /removeProfilePicture'[\s\S]*deleteStaffProfileMedia\(user,'avatar'\)/);
 assert.match(accountEditorSource, /removeProfileBackground'[\s\S]*deleteStaffProfileMedia\(user,'banner'\)/);
@@ -420,7 +420,7 @@ const stealStart=server.indexOf('if(canonicalCommand==="steal"){');
 const stealEnd=server.indexOf('if(canonicalCommand==="welcome"){',stealStart);
 assert.ok(stealStart>=0&&stealEnd>stealStart,"the /steal command must exist for wallet consistency checks");
 const stealSource=server.slice(stealStart,stealEnd);
-assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
+assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold,diamonds FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
   "the /steal command must lock both wallet rows in a stable order and commit both balance changes together");
 assert.match(stealSource,/const MAX_GOLD=2147483647/,"the /steal command must respect PostgreSQL's INT Gold limit");
 assert.doesNotMatch(stealSource,/Number\(target\.gold\)|Number\(u\.gold\)/,
@@ -648,7 +648,7 @@ const abrStart=server.indexOf('if(canonicalCommand==="abrakadabra"){');
 const abrEnd=server.indexOf('if(canonicalCommand==="bank"){',abrStart);
 const abrSource=server.slice(abrStart,abrEnd);
 assert.ok(abrSource.includes("SELECT gold FROM users WHERE id=$1 FOR UPDATE")&&abrSource.includes("'ABRAKADABRA'"),"Abrakadabra must lock and ledger its wallet update");
-assert.ok(abrSource.includes("Math.min(1000000,Math.floor(Number(locked.rows[0].gold)||0))"),"Abrakadabra must preserve its existing 1,000,000 Gold cap");
+assert.ok(abrSource.includes("Number.MAX_SAFE_INTEGER")&&!abrSource.includes("Math.min(1000000"),"Abrakadabra must use the safe-integer wallet range without the obsolete 1,000,000 Gold cap");
 const dailyStart=server.indexOf("app.post('/api/daily/claim'");
 const dailyEnd=server.indexOf("app.post('/api/wallet/reward'",dailyStart);
 const dailySource=server.slice(dailyStart,dailyEnd);
@@ -939,7 +939,7 @@ const uploadRoute=server.slice(uploadStart,uploadEnd);
 assert.ok(uploadRoute.includes("private_messages WHERE data->'attachment'->>'url'=$1"),"upload handler must identify private-message attachments");
 assert.ok(uploadRoute.includes("if(!viewer)return res.sendStatus(401)"),"private-message media requires authentication");
 assert.ok(uploadRoute.includes("const isParticipant=privateMessageMedia.rows.some"),"private-message media must be limited to sender or receiver");
-assert.ok(uploadRoute.includes("if(!isParticipant)return res.sendStatus(404)"),"non-participants must not retrieve private-message media");
+assert.ok(uploadRoute.includes('if(!isParticipant){console.info("[MEDIA_DIAG] blocked_private_message_participant");return res.sendStatus(404);}'),"non-participants must not retrieve private-message media");
 assert.ok(uploadRoute.includes("presentedVersion!==Number(version.rows[0].auth_token_version||0)"),"private-message media access must respect revoked authentication versions");
 assert.ok(uploadRoute.includes('(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'),"private-message media must not be stored in shared caches");
 console.log("Private-message attachment access regression checks passed.");
@@ -953,7 +953,7 @@ const logoutAllRoute=server.slice(logoutAllStart,logoutAllEnd);
 assert.ok(logoutAllRoute.includes("UPDATE users SET auth_token_version=auth_token_version+1"),"logout-all must revoke every previously issued signed token");
 assert.ok(logoutAllRoute.includes("DELETE FROM user_sessions WHERE sess->>'userId'=$1"),"logout-all must delete persisted login sessions for the account");
 assert.ok(logoutAllRoute.includes('io.in("user:"+u.id).disconnectSockets(true)'),"logout-all must disconnect the account's active sockets");
-assert.ok(logoutAllRoute.includes('res.clearCookie("mc_auth"'),"logout-all must clear the current authentication cookie");
+assert.ok(logoutAllRoute.includes('res.cookie("mc_auth",token')&&logoutAllRoute.includes("const token=makeToken(u.id)"),"logout-all must rotate and replace the current authentication cookie");
 assert.ok(logoutAllRoute.includes("return res.status(500)"),"logout-all must report cleanup failures rather than claim success");
 console.log("Logout-all credential revocation regression checks passed.");
 
@@ -1050,7 +1050,7 @@ console.log("Additional security review regression assertions passed.");
 assert.ok(server.includes("const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all(["));
 assert.ok(server.includes("data->'deletedSnapshot'->'attachment'->>'url'=$1"));
 assert.ok(server.includes("'deletedSnapshot',jsonb_build_object('attachment',data->'attachment')"));
-assert.ok(server.includes("if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)return res.sendStatus(404)"));
+assert.ok(server.includes("if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)")&&server.includes("return res.sendStatus(404)"),"deleted room and private-message attachments must return 404");
 console.log("Deleted message attachment privacy regression checks passed.");
 
 

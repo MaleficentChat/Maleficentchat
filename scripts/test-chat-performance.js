@@ -22,9 +22,36 @@ assert.match(app,/Most messages mention nobody/);
 assert.match(html,/content-visibility:\s*auto/);
 assert.match(html,/#messages > \.msg\[data-mid\], #dmMessages > \.dm-msg\[data-dmid\]/);
 assert.match(app,/__mcLastRoomPresenceFetchAt/);
-assert.match(server,/Backfill room codes once during system-room initialization/);
+assert.match(server,/Hidden-room code backfill is maintenance/);
+assert.match(server,/try\{\s*await pool\.query\("UPDATE rooms SET room_code=/);
+assert.match(server,/Hidden-room code backfill deferred/);
+const roomMemoryCall=server.indexOf('auroraLearnFromMessage(m,u,r,"room")');
+assert.ok(roomMemoryCall>0,"explicit room-memory learning should remain available");
+const roomMemoryGuard=server.slice(server.lastIndexOf("if(!anonymousMode &&",roomMemoryCall),roomMemoryCall);
+assert.ok(roomMemoryGuard.includes("remember|learn|keep in mind|don't forget|do not forget"),"ordinary room messages must not trigger AI memory extraction");
+const pmMemoryCall=server.indexOf('auroraLearnFromMessage(userMessage,u,null,"aurora_pm")');
+assert.ok(pmMemoryCall>0,"private memory learning should remain available");
+const pmMemoryGuard=server.slice(server.lastIndexOf("if(/",pmMemoryCall),pmMemoryCall);
+assert.ok(pmMemoryGuard.includes("remember|learn|keep in mind|don't forget|do not forget"),"ordinary Nico private messages must not trigger a second AI extraction request");
 const roomRouteStart=server.indexOf('app.get("/api/rooms"');
 const roomRouteEnd=server.indexOf("function roomAgeAllowed",roomRouteStart);
 assert.ok(roomRouteStart>=0&&roomRouteEnd>roomRouteStart,"Room directory route should be present.");
+const roomHistoryStart=server.indexOf('app.get("/api/rooms/:id/messages"');
+const roomHistoryEnd=server.indexOf("\nconst malTimezoneCache",roomHistoryStart);
+assert.ok(roomHistoryStart>=0&&roomHistoryEnd>roomHistoryStart,"Room history route should be present.");
+const roomHistoryRoute=server.slice(roomHistoryStart,roomHistoryEnd);
+assert.match(roomHistoryRoute,/const userAvatarById=new Map/,"room history should build one sender-avatar lookup per response");
+assert.doesNotMatch(roomHistoryRoute,/db\\.users\\.find\\(user=>String\\(user\\.id\\)===String\\(m\\.userId\\)\\)/,"room history must not rescan all users for each message");
+const roomPostStart=server.indexOf('  // Build the active-member set once from this room\'s Socket.IO membership.');
+const roomPostEnd=server.indexOf('  res.json({message:m,autoMuted});',roomPostStart);
+assert.ok(roomPostStart>=0&&roomPostEnd>roomPostStart,"Room message delivery block should be present.");
+const roomPost=server.slice(roomPostStart,roomPostEnd);
+assert.match(roomPost,/io\.sockets\.adapter\.rooms\.get\("room:"\+r\.id\)/,"active room members should come from the room adapter index");
+assert.match(roomPost,/activeRoomUsers\.has\(friendId\)/,"friendship presence checks should reuse one active-member set");
+assert.doesNotMatch(roomPost,/\[\.\.\.io\.sockets\.sockets\.values\(\)\]\.some/,"friendship rewards must not rescan every socket for each friend");
+// One room broadcast replaces the previous redundant per-user target union.
+assert.match(roomPost,/io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,"message delivery should use the room's existing socket membership");
+
+
 assert.doesNotMatch(server.slice(roomRouteStart,roomRouteEnd),/UPDATE rooms SET room_code/);
 console.log("Chat performance regression checks passed.");

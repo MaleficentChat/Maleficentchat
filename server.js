@@ -1027,17 +1027,12 @@ function clientIp(req){
     const ip=normalize(value);
     return ip&&net.isIP(ip)?ip:"";
   };
-  // Render sits behind Cloudflare and its load balancers. Render exposes the
-  // visitor address through True-Client-IP / CF-Connecting-IP; X-Forwarded-For
-  // is a final Render-only fallback (first hop is the original visitor).
+  // Only accept addresses supplied by the trusted Cloudflare edge.
+  // Never parse X-Forwarded-For / X-Real-IP: clients can spoof those headers.
   const trueClientIp=valid(req.headers["true-client-ip"]);
   if(trueClientIp)return trueClientIp;
   const cloudflareIp=valid(req.headers["cf-connecting-ip"]);
   if(cloudflareIp)return cloudflareIp;
-  if(String(process.env.RENDER||"").toLowerCase()==="true"){
-    const forwarded=String(req.headers["x-forwarded-for"]||"").split(",").map(valid).find(Boolean);
-    if(forwarded)return forwarded;
-  }
   return valid(req.socket?.remoteAddress)||"unknown";
 }
 function loginThrottleKeys(req,username){
@@ -3356,6 +3351,8 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
   if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
   const roomId=Number(req.params.id);
+  // Resolve sender avatars once per response instead of scanning every account for every message.
+  const userAvatarById=new Map((db.users||[]).map(user=>[String(user.id),user.avatar||""]));
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const since=String(req.query.since||"").slice(0,80);
@@ -3378,7 +3375,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       const resetMessages=resetRows.reverse().map(row=>{
         const m=row.data;
         if(!m||typeof m!=="object")return null;
-        return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+        return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
       }).filter(m=>m&&!m.deleted);
       res.json({messages:resetMessages,incremental:false,historyReset:true,hasMore:resetHasMore,nextCursor:resetRows[0]?.data?.id||"",syncCursor,syncCursorId:""});
       return;
@@ -3397,7 +3394,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       if(!m||typeof m!=="object")return null;
       // Deleted messages are returned as minimal tombstones during cache recovery.
       if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true,time:Number(m.time||0),updatedAt:row.updated_at_text};
-      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
     res.json({
@@ -3425,7 +3422,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const messages=rows.reverse().map(row=>{
     const m=row.data;
     if(!m||typeof m!=="object")return null;
-    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
   }).filter(m=>m&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
@@ -4214,28 +4211,28 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       [m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);
   }catch(error){releaseRoomSlowMode(slowModeReservation);throw error;}
   db.messages.push(m);
-  // Friendship closeness rewards genuine chat activity, with a daily cap.
-  for(const friendship of (db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(u.id)||String(f.b)===String(u.id)))){
-    const friendId=String(friendship.a)===String(u.id)?friendship.b:friendship.a;
-    awardFriendshipPoints(u.id,friendId,'chat',2,20);
-    const friendIsHere=[...io.sockets.sockets.values()].some(socket=>String(socket.data?.userId||'')===String(friendId)&&socket.rooms.has('room:'+String(r.id)));
-    if(friendIsHere)awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
-  }
-  // Fan out to the room and every authenticated user who currently has a
-  // connected socket subscribed to it. Do not rely on users.roomId here: that
-  // persisted presence field can lag behind reconnects or another device's
-  // room switch. Socket.IO unions targets, so each socket receives one copy.
-  let roomDelivery=io.to("room:"+r.id);
+  // Build the active-member set once from this room's Socket.IO membership.
+  // Reuse it for friendship rewards instead of rescanning every connected socket
+  // once per friend (O(room sockets + friends), rather than O(friends * sockets)).
   const activeRoomUsers=new Set();
-  for(const connectedSocket of io.sockets.sockets.values()){
-    if(connectedSocket.rooms.has("room:"+r.id) && connectedSocket.data?.userId!=null){
-      activeRoomUsers.add(String(connectedSocket.data.userId));
+  const roomSocketIds=io.sockets.adapter.rooms.get("room:"+r.id);
+  if(roomSocketIds){
+    for(const socketId of roomSocketIds){
+      const connectedSocket=io.sockets.sockets.get(socketId);
+      if(connectedSocket?.data?.userId!=null)activeRoomUsers.add(String(connectedSocket.data.userId));
     }
   }
-  for(const memberId of activeRoomUsers){
-    roomDelivery=roomDelivery.to("user:"+memberId);
+  // Friendship closeness rewards genuine chat activity, with a daily cap.
+  for(const friendship of (db.friends||[])){
+    if(friendship.status!=='ACCEPTED')continue;
+    const isA=String(friendship.a)===String(u.id),isB=String(friendship.b)===String(u.id);
+    if(!isA&&!isB)continue;
+    const friendId=String(isA?friendship.b:friendship.a);
+    awardFriendshipPoints(u.id,friendId,'chat',2,20);
+    if(activeRoomUsers.has(friendId))awardFriendshipPoints(u.id,friendId,'together',5,30,10*60*1000);
   }
-  roomDelivery.emit("message",m);
+  // All room subscribers join this Socket.IO room; one broadcast is sufficient.
+  io.to("room:"+r.id).emit("message",m);
   res.json({message:m,autoMuted});
 
   setImmediate(()=>{
@@ -4281,7 +4278,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(!anonymousMode && quizSystem && String(r.name||"").trim().toLowerCase()==="quiz room"){
         await quizSystem.handleAnswer(r.id,u.id,text,u).catch(error=>console.warn("[QUIZ] answer handling failed:",error?.message||error));
       }
-      if(!anonymousMode)auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
+      // Keep ordinary room chat lightweight: only extract shared site knowledge when a member explicitly asks Nico to remember it.
+      if(!anonymousMode && /\b(?:remember|learn|keep in mind|don't forget|do not forget)\b/i.test(String(m.text||""))){
+        auroraLearnFromMessage(m,u,r,"room").catch(()=>{});
+      }
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
       awardXp(u,Number(db.settings.xpPerMessage||5));
@@ -5034,7 +5034,10 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
-      auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
+      // Avoid a second AI request competing with Nico's reply; learn from private chat only on explicit remember requests.
+      if(/\b(?:remember|learn|keep in mind|don't forget|do not forget)\b/i.test(String(text||""))){
+        auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
+      }
     }
     let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
     const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
