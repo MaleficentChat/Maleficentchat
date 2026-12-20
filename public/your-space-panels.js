@@ -1,0 +1,209 @@
+/* Compact Your Space popovers. Keeps existing settings, wallet and theme APIs. */
+(function(){
+  "use strict";
+  if(window.__mcYourSpacePanelsInstalled)return;
+  window.__mcYourSpacePanelsInstalled=true;
+  const style=document.createElement("style");
+  style.id="mc-your-space-popovers-css";
+  style.textContent=`
+    .profile-quick-dropdown{width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--header-h,56px) - 20px);overflow:auto;padding:10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:15px;background:var(--panel-bg,var(--card-bg,#171522));box-shadow:0 14px 38px rgba(0,0,0,.34);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    .mc-space-identity{display:flex;flex-direction:column;gap:2px;padding:3px 8px 10px;margin-bottom:6px;border-bottom:1px solid var(--border,rgba(255,255,255,.12))}
+    .mc-space-identity strong{font-size:14px;color:var(--text,#fff);font-weight:750}
+    .mc-space-identity small{font-size:11px;color:var(--muted,#aab4c5)}
+    .profile-quick-dropdown .profile-quick-item{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--text,#fff);text-align:left;font:inherit;font-size:13px;cursor:pointer}
+    .profile-quick-dropdown .profile-quick-item:hover{background:var(--hover-bg,rgba(255,255,255,.07))}
+    .profile-quick-dropdown .profile-quick-item small{margin-left:auto;color:var(--muted,#aab4c5);font-size:11px}
+    .profile-quick-dropdown .profile-quick-item.danger{color:#ef929b}
+    .mc-space-section-label{padding:9px 9px 4px;color:var(--muted,#9ba9bd);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .mc-space-float-panel{position:fixed;z-index:1450;top:calc(var(--header-h,56px) + 8px);right:12px;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - var(--header-h,56px) - 20px);overflow:auto;padding:13px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:14px;background:var(--panel-bg,var(--card-bg,#171522));color:var(--text,#fff);box-shadow:0 16px 42px rgba(0,0,0,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:mcSpacePop .14s ease-out}
+    .mc-space-panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px;font-size:14px;font-weight:800}
+    .mc-space-panel-close{border:0;background:transparent;color:var(--muted,#aab4c5);font-size:20px;line-height:1;cursor:pointer;padding:0 3px}
+    .mc-space-level-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .mc-space-level-name{font-size:18px;font-weight:850;color:var(--accent-2,#e8c76c)}
+    .mc-space-level-total{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+    .mc-space-progress{height:7px;overflow:hidden;border-radius:99px;background:var(--panel-3,rgba(255,255,255,.12));margin:7px 0 6px}
+    .mc-space-progress>span{display:block;height:100%;border-radius:inherit;background:var(--accent-2,var(--accent,#d5b56c))}
+    .mc-space-next{display:flex;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border,rgba(255,255,255,.12));font-size:11px}
+    .mc-space-next strong{color:var(--accent-2,#e8c76c)}
+    .mc-space-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:11px}
+    .mc-space-period{padding:8px 7px;border-radius:9px;background:var(--panel-2,rgba(255,255,255,.05));min-width:0}
+    .mc-space-period small{display:block;color:var(--muted,#aab4c5);font-size:10px;margin-bottom:3px}
+    .mc-space-period b{font-size:14px;font-variant-numeric:tabular-nums}
+    .mc-space-wallet-balances{display:grid;gap:8px}
+    .mc-space-wallet-row{display:flex;align-items:center;gap:9px;font-size:12px}
+    .mc-space-wallet-row strong{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums}
+    .mc-space-history-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:11px;padding:9px 0 0;border:0;border-top:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--text,#fff);font:inherit;font-size:12px;font-weight:750;text-align:left;cursor:pointer}
+    .mc-space-history-list{display:grid;gap:8px;margin-top:10px}
+    .mc-space-history-item{display:flex;align-items:center;gap:8px;min-width:0}
+    .mc-space-history-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
+    .mc-space-history-copy b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mc-space-history-copy small{font-size:10px;color:var(--muted,#aab4c5)}
+    .mc-space-history-amount{font-size:11px;font-weight:800;white-space:nowrap}
+    .mc-space-positive{color:#69c994}.mc-space-negative{color:#ef929b}
+    .mc-space-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .mc-space-theme-option{min-width:0;padding:7px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:var(--panel-2,rgba(255,255,255,.04));color:var(--text,#fff);font:inherit;text-align:left;cursor:pointer}
+    .mc-space-theme-option[aria-pressed=true]{border-color:var(--accent-2,#d6b46a);box-shadow:inset 0 0 0 1px var(--accent-2,#d6b46a)}
+    .mc-space-theme-swatch{height:25px;border-radius:6px;margin-bottom:5px;position:relative;overflow:hidden;background:var(--swatch-bg)}
+    .mc-space-theme-swatch:before,.mc-space-theme-swatch:after{content:"";position:absolute;left:5px;height:5px;border-radius:5px;background:var(--swatch-bubble)}
+    .mc-space-theme-swatch:before{top:6px;width:48%}.mc-space-theme-swatch:after{top:15px;left:35%;width:55%;background:var(--swatch-accent)}
+    .mc-space-theme-option span{display:block;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mc-space-option-list{display:grid;gap:5px}
+    .mc-space-option-list button{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:8px 9px;border:0;border-radius:8px;background:var(--panel-2,rgba(255,255,255,.04));color:var(--text,#fff);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+    .mc-space-option-list button:hover{background:var(--hover-bg,rgba(255,255,255,.09))}
+    .mc-space-option-list button span:last-child{margin-left:auto;color:var(--muted,#aab4c5);font-size:11px}
+    .mc-space-sound-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
+    .mc-space-switch{width:38px;height:22px;border:0;border-radius:99px;background:var(--panel-3,#555);padding:3px;cursor:pointer}
+    .mc-space-switch:after{content:"";display:block;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+    .mc-space-switch[aria-checked=true]{background:var(--accent,#4c9b78)}
+    .mc-space-switch[aria-checked=true]:after{transform:translateX(16px)}
+    @keyframes mcSpacePop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:480px){.mc-space-float-panel{right:8px;width:min(290px,calc(100vw - 16px))}}
+    @media(prefers-reduced-motion:reduce){.mc-space-float-panel{animation:none}.mc-space-switch:after{transition:none}}
+  `;
+  document.head.appendChild(style);
+
+  const $=id=>document.getElementById(id);
+  const fmt=n=>Math.max(0,Number(n)||0).toLocaleString();
+  const user=()=>typeof state!=="undefined"&&state.user?state.user:{};
+  let activePanel=null,historyData=null,historyLoaded=false;
+  function closePanel(){if(activePanel){activePanel.remove();activePanel=null;}}
+  function panelShell(title){
+    closePanel();
+    const el=document.createElement("section");el.className="mc-space-float-panel";el.setAttribute("role","dialog");el.setAttribute("aria-label",title);
+    const head=document.createElement("div");head.className="mc-space-panel-title";
+    const label=document.createElement("span");label.textContent=title;
+    const close=document.createElement("button");close.type="button";close.className="mc-space-panel-close";close.setAttribute("aria-label","Close");close.textContent="×";close.onclick=closePanel;
+    head.append(label,close);el.appendChild(head);document.body.appendChild(el);activePanel=el;return el;
+  }
+  function toggleTopMenu(){
+    const menu=$("topProfileDropdown");if(!menu)return;
+    const opening=menu.classList.contains("hidden");
+    closePanel();
+    ["topMessagesDropdown","topFriendsDropdown","notificationDropdown","reportDropdown"].forEach(id=>$(id)?.classList.add("hidden"));
+    menu.classList.toggle("hidden",!opening);
+  }
+  function openSettings(){
+    $("topProfileDropdown")?.classList.add("hidden");closePanel();
+    const nav=document.querySelector('.nav[data-view="settings"]');if(nav)nav.click();
+    else if(typeof openSettingsView==="function")openSettingsView();
+  }
+  function openChatOptions(){
+    const root=panelShell("Chat options");
+    const list=document.createElement("div");list.className="mc-space-option-list";
+    [["💬","Message settings"],["✨","Reactions"],["🖼️","Media settings"],["🔔","Notifications"],["🛡️","Privacy settings"]].forEach(([icon,label])=>{
+      const b=document.createElement("button");b.type="button";b.innerHTML="<span>"+icon+"</span><b>"+label+"</b><span>›</span>";b.onclick=openSettings;list.appendChild(b);
+    });
+    root.appendChild(list);
+  }
+  function openLevel(){
+    const u=user(),xp=Math.max(0,Number(u.xp)||0),level=Math.max(1,Number(u.level)||1),stats=u.xpStats||{},per=Math.max(1,Number(stats.perLevel)||100);
+    const into=xp%per,needed=into===0?per:per-into,progress=Math.min(100,into/per*100);
+    const root=panelShell("🏅 Level info");
+    const top=document.createElement("div");top.className="mc-space-level-top";
+    const lvl=document.createElement("strong");lvl.className="mc-space-level-name";lvl.textContent="Level "+fmt(level);
+    const total=document.createElement("strong");total.className="mc-space-level-total";total.textContent=fmt(xp)+" XP";top.append(lvl,total);root.appendChild(top);
+    const bar=document.createElement("div");bar.className="mc-space-progress";const fill=document.createElement("span");fill.style.width=progress+"%";bar.appendChild(fill);root.appendChild(bar);
+    const periods=document.createElement("div");periods.className="mc-space-periods";
+    [["Daily",stats.daily],["Weekly",stats.weekly],["Monthly",stats.monthly]].forEach(([label,value])=>{const box=document.createElement("div");box.className="mc-space-period";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("b");strong.textContent=fmt(value);box.append(small,strong);periods.appendChild(box);});
+    root.appendChild(periods);
+    const next=document.createElement("div");next.className="mc-space-next";const left=document.createElement("span");left.textContent="Next level · "+fmt(level+1);const right=document.createElement("strong");right.textContent=fmt(needed)+" XP needed";next.append(left,right);root.appendChild(next);
+  }
+  function transactionTitle(tx){
+    const outgoing=String(tx.sender_id)===String(user().id);
+    if(tx.type==="TRANSFER")return outgoing?"Sent to @"+(tx.recipient_username||"member"):"Received from @"+(tx.sender_username||"member");
+    if(tx.type==="DAILY_REWARD")return"Daily reward";
+    if(tx.type==="STAFF_REWARD")return"Staff reward";
+    if(tx.type==="CONVERT")return"Diamond conversion";
+    return String(tx.type||"Transaction").replaceAll("_"," ").toLowerCase();
+  }
+  function openWallet(){
+    const u=user(),root=panelShell("💰 Wallet");
+    const balances=document.createElement("div");balances.className="mc-space-wallet-balances";
+    const data=historyData&&historyData.wallet?historyData.wallet:{gold:u.gold||0,diamonds:u.diamonds||0};
+    [["💎","Diamonds",data.diamonds],["🪙","Gold",data.gold]].forEach(([icon,label,value])=>{
+      const row=document.createElement("div");row.className="mc-space-wallet-row";const name=document.createElement("span");name.textContent=icon+" "+label;const amount=document.createElement("strong");amount.textContent=fmt(value);row.append(name,amount);balances.appendChild(row);
+    });
+    root.appendChild(balances);
+    const historyButton=document.createElement("button");historyButton.type="button";historyButton.className="mc-space-history-toggle";historyButton.innerHTML="<span>🧾 Wallet History</span><span>⌄</span>";root.appendChild(historyButton);
+    const list=document.createElement("div");list.className="mc-space-history-list";list.hidden=true;root.appendChild(list);
+    historyButton.onclick=()=>{
+      list.hidden=!list.hidden;historyButton.lastElementChild.textContent=list.hidden?"⌄":"⌃";
+      if(!list.hidden)renderHistory(list);
+    };
+    if(!historyLoaded&&typeof api==="function"){
+      historyLoaded=true;
+      api("/api/wallet").then(data=>{historyData=data;const panel=activePanel;if(panel&&panel.contains(historyButton)){balances.querySelectorAll(".mc-space-wallet-row").forEach((row,i)=>row.lastElementChild.textContent=fmt(i===0?data.wallet?.diamonds:data.wallet?.gold));if(!list.hidden)renderHistory(list);}}).catch(error=>{historyData=null;const note=document.createElement("small");note.style.color="var(--muted)";note.textContent="Wallet history is unavailable for this account.";if(activePanel===root)root.appendChild(note);});
+    }
+  }
+  function renderHistory(list){
+    list.innerHTML="";
+    const transactions=Array.isArray(historyData?.transactions)?historyData.transactions:[];
+    if(!transactions.length){const empty=document.createElement("small");empty.style.color="var(--muted)";empty.textContent=historyData?"No wallet transactions yet.":"Loading wallet history…";list.appendChild(empty);return;}
+    transactions.slice(0,5).forEach(tx=>{
+      const outgoing=String(tx.sender_id)===String(user().id)||tx.type==="CONVERT";
+      const row=document.createElement("div");row.className="mc-space-history-item";
+      const icon=document.createElement("span");icon.textContent=tx.currency==="DIAMONDS"?"💎":"🪙";
+      const copy=document.createElement("div");copy.className="mc-space-history-copy";
+      const title=document.createElement("b");title.textContent=transactionTitle(tx);
+      const date=document.createElement("small");date.textContent=tx.created_at?new Date(tx.created_at).toLocaleString():"";
+      copy.append(title,date);
+      const amount=document.createElement("strong");amount.className="mc-space-history-amount "+(outgoing?"mc-space-negative":"mc-space-positive");amount.textContent=(outgoing?"−":"+")+fmt(tx.amount);
+      row.append(icon,copy,amount);list.appendChild(row);
+    });
+  }
+  function openTheme(){
+    const root=panelShell("🎨 Theme");
+    const grid=document.createElement("div");grid.className="mc-space-theme-grid";root.appendChild(grid);
+    const themes=typeof ROOM_THEMES!=="undefined"?ROOM_THEMES:[];
+    const selected=String(user().settings?.theme||user().theme||"obsidian").toLowerCase();
+    themes.forEach(theme=>{
+      const b=document.createElement("button");b.type="button";b.className="mc-space-theme-option";b.setAttribute("aria-pressed",String(theme.id===selected));
+      const swatch=document.createElement("div");swatch.className="mc-space-theme-swatch";swatch.style.setProperty("--swatch-bg",theme.palette?.bg||theme.bg||"#171522");swatch.style.setProperty("--swatch-bubble",theme.palette?.bubble||theme.bubble||"#30303a");swatch.style.setProperty("--swatch-accent",theme.palette?.accent||theme.accent||"#c6a96b");
+      const name=document.createElement("span");name.textContent=(theme.emoji?theme.emoji+" ":"")+theme.name;b.append(swatch,name);
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{
+          const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({theme:theme.id})});
+          state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),theme:theme.id};state.user.theme=theme.id;
+          if(typeof applyTheme==="function")applyTheme(theme.id);
+          document.querySelectorAll(".mc-space-theme-option").forEach(item=>item.setAttribute("aria-pressed",String(item===b)));
+        }catch(error){if(typeof toast==="function")toast(error.message||"Could not save theme.");}
+        finally{b.disabled=false;}
+      };
+      grid.appendChild(b);
+    });
+  }
+  function openSounds(){
+    const root=panelShell("🔊 Sounds");
+    const row=document.createElement("div");row.className="mc-space-sound-row";
+    const label=document.createElement("span");label.textContent="Private chat sticker sound";
+    const toggle=document.createElement("button");toggle.type="button";toggle.className="mc-space-switch";toggle.setAttribute("role","switch");
+    const sync=()=>toggle.setAttribute("aria-checked",String(localStorage.getItem("mc_sticker_sound")!=="off"));
+    sync();toggle.onclick=()=>{const enabled=localStorage.getItem("mc_sticker_sound")==="off";localStorage.setItem("mc_sticker_sound",enabled?"on":"off");sync();};
+    row.append(label,toggle);root.appendChild(row);
+  }
+  function updateIdentity(){
+    const u=user(),name=$("profileQuickDisplayName"),handle=$("profileQuickUsername");
+    if(name)name.textContent=u.displayName||u.username||"User";
+    if(handle)handle.textContent=u.username?"@"+u.username:"Account shortcuts";
+  }
+  document.addEventListener("click",function(event){
+    const target=event.target instanceof Element?event.target:null;if(!target)return;
+    const top=target.closest("#topProfile");
+    if(top){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();toggleTopMenu();updateIdentity();return;}
+    const action=target.closest("[data-mc-space-action]");
+    if(action){
+      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      const kind=action.dataset.mcSpaceAction;
+      if(kind==="level")openLevel();
+      else if(kind==="wallet")openWallet();
+      else if(kind==="chat")openChatOptions();
+      else if(kind==="theme")openTheme();
+      else if(kind==="sounds")openSounds();
+      return;
+    }
+    if(activePanel&&!activePanel.contains(target)&&!target.closest("#topProfileDropdown")&&!target.closest("#topProfile"))closePanel();
+  },true);
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closePanel();});
+  updateIdentity();
+})();
