@@ -37936,3 +37936,25 @@ body .mc-user-actions-overlay .profile-drawer{
   #dmList .dm-inbox-card > .avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
   #topMessagesDropdown .dm-header-avatar > .avatar{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
 }
+\n
+/* Compact Leadership Board */
+#leaderboard .mc-leaderboard-hub h3,
+#leaderboard .mc-leaderboard-view h3{margin:0 0 8px;font-weight:750;letter-spacing:.01em}
+#leaderboard .mc-leaderboard-menu{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+#leaderboard .mc-leaderboard-category-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:43px;padding:8px 10px;border:0;border-bottom:1px solid var(--border-color,rgba(255,255,255,.08));background:transparent;color:inherit;text-align:left;border-radius:9px;cursor:pointer;font:inherit}
+#leaderboard .mc-leaderboard-category-btn:hover{background:rgba(255,255,255,.055)}
+#leaderboard .mc-leaderboard-symbol{display:inline-flex;align-items:center;justify-content:center;width:24px;min-width:24px;color:var(--text-primary,#fff);font-size:17px;font-weight:700;filter:grayscale(1)}
+#leaderboard .mc-leaderboard-label{flex:1;font-size:14px;font-weight:650}
+#leaderboard .mc-leaderboard-chevron{font-size:21px;line-height:1;color:var(--text-secondary,#aaa)}
+#leaderboard .mc-leaderboard-back{border:0;background:transparent;color:var(--text-secondary,#aaa);padding:3px 0 10px;font:inherit;font-size:12px;cursor:pointer}
+#leaderboard .mc-leaderboard-tabs{display:flex;gap:5px;padding:4px;margin:12px 0;border-radius:10px;background:rgba(255,255,255,.045)}
+#leaderboard .mc-leaderboard-tabs button{flex:1;min-width:0;border:0;border-radius:7px;padding:8px 5px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+#leaderboard .mc-leaderboard-tabs button.active{background:var(--card-bg,rgba(255,255,255,.12));box-shadow:0 1px 5px rgba(0,0,0,.18)}
+#leaderboard .mc-leaderboard-row{display:flex;align-items:center;gap:10px;min-height:53px;padding:8px 3px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.07))}
+#leaderboard .mc-leaderboard-rank{width:21px;min-width:21px;text-align:center;color:var(--text-secondary,#aaa);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+#leaderboard .mc-leaderboard-member{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#leaderboard .mc-leaderboard-member>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#leaderboard .mc-leaderboard-score{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#leaderboard .mc-leaderboard-score small{font-size:10px;font-weight:500;color:var(--text-secondary,#aaa)}
+#leaderboard .mc-leaderboard-empty{padding:20px 8px;text-align:center;font-size:13px}
+@media(max-width:600px){#leaderboard .mc-leaderboard-category-btn{min-height:41px;padding:7px 8px}#leaderboard .mc-leaderboard-row{gap:8px}#leaderboard .mc-leaderboard-tabs button{font-size:11px}}
