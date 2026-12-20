@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const files = ['public/mc-theme.css', 'public/mc-theme-system.css'];
+const importantBudgets = { 'public/mc-theme.css': 16697, 'public/mc-theme-system.css': 444 };
 
 function stripComments(input, file) {
   let output = '';
@@ -118,6 +119,13 @@ function validate(source, file) {
 }
 
 for (const relative of files) {
-  validate(fs.readFileSync(path.resolve(process.cwd(), relative), 'utf8'), relative);
+  const source = fs.readFileSync(path.resolve(process.cwd(), relative), 'utf8');
+  validate(source, relative);
+  const importantCount = (source.match(/!important\b/gi) || []).length;
+  if (importantCount > importantBudgets[relative]) {
+    throw new Error(relative + ': !important count increased to ' + importantCount
+      + ' (budget ' + importantBudgets[relative] + ')');
+  }
+  process.stdout.write(relative + ': ' + importantCount + '/' + importantBudgets[relative] + ' !important; structure valid.\n');
 }
-process.stdout.write('CSS structure checks passed for ' + files.length + ' active stylesheets.\n');
+process.stdout.write('CSS structure and cascade-budget checks passed for ' + files.length + ' active stylesheets.\n');
