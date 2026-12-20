@@ -3559,7 +3559,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   // authenticated moderation endpoint for every target. Rank checks, protected
   // target checks, persistence, notifications, and human audit attribution stay
   // centralized in that endpoint.
-  const auroraModerationMatch=!req.file&&text.match(/^@?Nico\s+\/?(warn|mute|kick|ban)\b(?:\s+([\s\S]*))?$/i);
+  const auroraModerationMatch=!req.file&&text.match(/^\/?@?Nico\s+\/?(warn|mute|kick|ban)\b(?:\s+([\s\S]*))?$/i);
   if(auroraModerationMatch){
     const action=String(auroraModerationMatch[1]||"").toUpperCase();
     const commandArgs=String(auroraModerationMatch[2]||"").trim();
