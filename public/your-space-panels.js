@@ -142,7 +142,7 @@
     };
     if(!historyLoaded&&typeof api==="function"){
       historyLoaded=true;
-      api("/api/wallet").then(data=>{historyData=data;const panel=activePanel;if(panel&&panel.contains(historyButton)){balances.querySelectorAll(".mc-space-wallet-row").forEach((row,i)=>row.lastElementChild.textContent=fmt(i===0?data.wallet?.diamonds:data.wallet?.gold));if(!list.hidden)renderHistory(list);}}).catch(error=>{historyData=null;const note=document.createElement("small");note.style.color="var(--muted)";note.textContent="Wallet history is unavailable for this account.";if(activePanel===root)root.appendChild(note);});
+      api("/api/wallet").then(data=>{historyData=data;const panel=activePanel;if(panel&&panel.contains(historyButton)){balances.querySelectorAll(".mc-space-wallet-row").forEach((row,i)=>row.lastElementChild.textContent=fmt(i===0?data.wallet?.diamonds:data.wallet?.gold));if(!list.hidden)renderHistory(list);}}).catch(error=>{historyData=null;historyLoaded=false;const note=document.createElement("small");note.style.color="var(--muted)";note.textContent="Wallet history is unavailable for this account.";if(activePanel===root)root.appendChild(note);});
     }
   }
   function renderHistory(list){
@@ -155,9 +155,9 @@
       const icon=document.createElement("span");icon.textContent=tx.currency==="DIAMONDS"?"💎":"🪙";
       const copy=document.createElement("div");copy.className="mc-space-history-copy";
       const title=document.createElement("b");title.textContent=transactionTitle(tx);
-      const date=document.createElement("small");date.textContent=tx.created_at?new Date(tx.created_at).toLocaleString():"";
+      const date=document.createElement("small");date.textContent=[tx.note||"",tx.created_at?new Date(tx.created_at).toLocaleString():""].filter(Boolean).join(" · ");
       copy.append(title,date);
-      const amount=document.createElement("strong");amount.className="mc-space-history-amount "+(outgoing?"mc-space-negative":"mc-space-positive");amount.textContent=(outgoing?"−":"+")+fmt(tx.amount);
+      const amount=document.createElement("strong");amount.className="mc-space-history-amount "+(outgoing?"mc-space-negative":"mc-space-positive");amount.textContent=(outgoing?"−":"+")+fmt(tx.amount)+(tx.currency==="DIAMONDS"?" 💎":" 🪙");
       row.append(icon,copy,amount);list.appendChild(row);
     });
   }
