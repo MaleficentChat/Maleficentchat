@@ -6782,11 +6782,17 @@ async function staffProfileNoteModal(user){try{const d=await api('/api/staff/use
 
 
 /* Compact action popover: keeps the site visible and swaps child panels in-place. */
+let mcCompactActionPreviousModalState=null;
 function showCompactActionPanel(content,preserveModal=false){
   let layer=document.getElementById("mcCompactActionPanel");
   if(!layer){
     const overlay=mcGetById("modal"),body=mcGetById("modalBody");
-    if(!preserveModal&&overlay&&!overlay.classList.contains("hidden")){stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;}
+    if(preserveModal&&overlay&&!overlay.classList.contains("hidden")){
+      mcCompactActionPreviousModalState={overlay,visibility:overlay.style.visibility,pointerEvents:overlay.style.pointerEvents,ariaHidden:overlay.getAttribute("aria-hidden")};
+      overlay.style.visibility="hidden";overlay.style.pointerEvents="none";overlay.setAttribute("aria-hidden","true");
+    }else if(!preserveModal&&overlay&&!overlay.classList.contains("hidden")){
+      stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;
+    }
     layer=document.createElement("div");layer.id="mcCompactActionPanel";layer.className="mc-compact-action-layer";document.body.appendChild(layer);
     if(!document.getElementById("mc-compact-action-style")){
       const style=document.createElement("style");style.id="mc-compact-action-style";
@@ -6809,10 +6815,18 @@ function showCompactActionPanel(content,preserveModal=false){
     }
   }
   layer.innerHTML="<div class=\"mc-compact-action-card\">"+content+"<button type=\"button\" class=\"mc-compact-action-close\" aria-label=\"Close\">×</button></div>";
+  if(layer.querySelector(".mc-user-actions-menu"))layer.querySelector(".mc-compact-action-card")?.classList.add("mc-user-actions-card");
   layer.querySelector(".mc-compact-action-close")?.addEventListener("click",closeCompactActionPanel);
   return layer;
 }
-function closeCompactActionPanel(){document.getElementById("mcCompactActionPanel")?.remove();}
+function closeCompactActionPanel(){
+  document.getElementById("mcCompactActionPanel")?.remove();
+  if(mcCompactActionPreviousModalState){
+    const state=mcCompactActionPreviousModalState;mcCompactActionPreviousModalState=null;
+    state.overlay.style.visibility=state.visibility;state.overlay.style.pointerEvents=state.pointerEvents;
+    if(state.ariaHidden===null)state.overlay.removeAttribute("aria-hidden");else state.overlay.setAttribute("aria-hidden",state.ariaHidden);
+  }
+}
 function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
@@ -6903,7 +6917,7 @@ async function openProfileActionDrawer(user,data={}){
     template.innerHTML=markup;
     const drawer=template.content.querySelector('.profile-drawer');
     if(!drawer)throw new Error('Profile actions panel markup is missing.');
-    actionPanelLayer=showCompactActionPanel(drawer.innerHTML,!!profile);
+    actionPanelLayer=showCompactActionPanel('<div class="mc-user-actions-menu">'+drawer.innerHTML+'</div>',!!profile);
     return actionPanelLayer;
   };
   const closeActionPanel=()=>{closeCompactActionPanel();actionPanelLayer=null;};
@@ -6923,7 +6937,16 @@ async function openProfileActionDrawer(user,data={}){
       ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>span{width:22px;flex:0 0 22px;text-align:center;font-size:17px}',
       ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>b{flex:1;font-size:12.5px;font-weight:700}',
       ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>i{font-size:18px;font-style:normal;color:var(--muted,#9aa8ba)}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:disabled{opacity:.55}'
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:disabled{opacity:.55}',
+      '.mc-compact-action-card.mc-user-actions-card{padding:13px 14px 14px;border:1px solid rgba(160,190,225,.24);border-radius:17px;background:rgba(13,22,34,.98);color:#edf2fa;box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}',
+      '.mc-user-actions-menu .mc-user-actions-heading{display:flex;align-items:center;gap:11px;margin:0 27px 11px 0;padding:3px 0 12px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.25;font-weight:800}',
+      '.mc-user-actions-menu .mc-user-actions-avatar{width:42px;height:42px;min-width:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;overflow:hidden}',
+      '.mc-user-actions-menu .quick-user-row{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;margin:0;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:#edf2fa;text-align:left;box-shadow:none;transition:background .15s}',
+      '.mc-user-actions-menu .quick-user-row:active,.mc-user-actions-menu .quick-user-row:hover{background:rgba(255,255,255,.055);transform:none}',
+      '.mc-user-actions-menu .quick-user-row>span{width:22px;min-width:22px;flex:0 0 22px;text-align:center;font-size:19px}',
+      '.mc-user-actions-menu .quick-user-row>b{flex:1;font-size:14px;font-weight:650}',
+      '.mc-user-actions-menu .quick-user-row>i{font-size:19px;font-style:normal;color:#aab5c4}',
+      '.mc-user-actions-card .mc-compact-action-close{top:9px;right:9px}'
     ].join('');document.head.appendChild(style);
   }
   const isSelf=String(user.id)===String(state.user.id);
