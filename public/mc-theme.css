@@ -28811,7 +28811,7 @@ body:has(#viewRooms.chatting){
     justify-content:center!important;text-align:center!important;
     padding:9px!important;gap:8px!important;font-size:20px!important;
   }
-  #sidebar #roomsNavToggle>span{display:none!important}
+  #sidebar #roomsNavToggle>span{display:none}
   #sidebar #roomsNavList{width:100%}
 
   /* KnightPulse-style rows for every non-room navigation option. */
