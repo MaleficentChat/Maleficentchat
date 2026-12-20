@@ -420,7 +420,7 @@ const stealStart=server.indexOf('if(canonicalCommand==="steal"){');
 const stealEnd=server.indexOf('if(canonicalCommand==="welcome"){',stealStart);
 assert.ok(stealStart>=0&&stealEnd>stealStart,"the /steal command must exist for wallet consistency checks");
 const stealSource=server.slice(stealStart,stealEnd);
-assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
+assert.match(stealSource,/client\.query\("BEGIN"\)[\s\S]*SELECT id,gold,diamonds FROM users WHERE id=ANY\(\$1::bigint\[\]\) ORDER BY id FOR UPDATE[\s\S]*client\.query\("COMMIT"\)/,
   "the /steal command must lock both wallet rows in a stable order and commit both balance changes together");
 assert.match(stealSource,/const MAX_GOLD=2147483647/,"the /steal command must respect PostgreSQL's INT Gold limit");
 assert.doesNotMatch(stealSource,/Number\(target\.gold\)|Number\(u\.gold\)/,
