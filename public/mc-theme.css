@@ -37972,3 +37972,35 @@ body .mc-user-actions-overlay .profile-drawer{
 .mc-leadership-panel #leaderboard .mc-leaderboard-category-btn{min-height:40px!important}
 .mc-leadership-panel #leaderboard .mc-leaderboard-view h3,.mc-leadership-panel #leaderboard .mc-leaderboard-back{display:none!important}
 @media(max-width:600px){.mc-leadership-panel{width:calc(100vw - 18px)!important;max-height:68vh!important;border-radius:0 0 14px 14px}.mc-leadership-panel-body{padding:6px 8px 8px}}
+
+
+/* Leadership overlay: keep the active chat visible and make long rankings scroll inside the panel. */
+.mc-leadership-panel{
+  width:min(360px,calc(100vw - 40px))!important;
+  height:min(62vh,560px)!important;
+  max-height:min(62vh,560px)!important;
+  background:rgba(20,27,35,.76)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.mc-leadership-panel-head{flex:0 0 auto!important}
+.mc-leadership-panel-body{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.mc-leadership-panel #leaderboard{min-height:0!important}
+.mc-leadership-panel #leaderboard .mc-leaderboard-results{min-height:0}
+@media(max-width:600px){
+  .mc-leadership-panel{
+    top:52px!important;
+    width:min(320px,calc(100vw - 40px))!important;
+    height:min(56dvh,490px)!important;
+    max-height:min(56dvh,490px)!important;
+    border-radius:0 0 14px 14px!important;
+  }
+}
