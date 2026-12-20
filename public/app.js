@@ -6781,6 +6781,38 @@ async function loadLeaderboard() {
 async function staffProfileNoteModal(user){try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note');const note=d.note||'';modal('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="5" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');mcGetById('saveStaffProfileNote').onclick=async()=>{const value=mcGetById('staffProfileNote').value.trim();if(!value){toast('Write a note before saving.');return;}try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeModal();toast('Staff note added.');}catch(e){toast(e.message)}};}catch(e){toast(e.message)}}
 
 
+/* Compact action popover: keeps the site visible and swaps child panels in-place. */
+function showCompactActionPanel(content){
+  let layer=document.getElementById("mcCompactActionPanel");
+  if(!layer){
+    const overlay=mcGetById("modal"),body=mcGetById("modalBody");
+    if(overlay&&!overlay.classList.contains("hidden")){stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;}
+    layer=document.createElement("div");layer.id="mcCompactActionPanel";layer.className="mc-compact-action-layer";document.body.appendChild(layer);
+    if(!document.getElementById("mc-compact-action-style")){
+      const style=document.createElement("style");style.id="mc-compact-action-style";
+      style.textContent=[
+        ".mc-compact-action-layer{position:fixed;z-index:1000000;top:calc(var(--mc-site-header-height,64px) + 7px);right:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow:auto;pointer-events:none}",
+        ".mc-compact-action-card{position:relative;pointer-events:auto;padding:13px 14px 14px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:15px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 12px 34px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}",
+        ".mc-compact-action-card h2{margin:0 28px 10px 0;font-size:14px;line-height:1.3;font-weight:800}",
+        ".mc-compact-action-card p.muted{margin:0 0 10px;font-size:11px;line-height:1.4;color:var(--muted,#9aa8ba)}",
+        ".mc-compact-action-card label{display:block;margin:8px 0;font-size:11px;font-weight:650;color:var(--muted,#aeb9c9)}",
+        ".mc-compact-action-card input,.mc-compact-action-card select,.mc-compact-action-card textarea{display:block;width:100%;min-height:36px;margin-top:4px;padding:7px 9px;border:1px solid var(--border,rgba(160,190,225,.22));border-radius:9px;background:rgba(255,255,255,.045);color:var(--text,var(--text-primary,#f3f6ff));font:inherit;font-size:12px;box-sizing:border-box}",
+        ".mc-compact-action-card textarea{min-height:58px;resize:vertical}",
+        ".mc-compact-action-card .quick-user-row{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;margin:4px 0;padding:7px 9px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;text-align:left}",
+        ".mc-compact-action-card .quick-user-row>b{flex:1;font-size:12px}.mc-compact-action-card .quick-user-row>i{font-style:normal;color:var(--muted,#9aa8ba)}",
+        ".mc-compact-action-card button.primary,.mc-compact-action-card button.mini{min-height:34px;padding:7px 12px;border-radius:9px;font-size:12px}",
+        ".mc-compact-action-close{position:absolute;top:8px;right:9px;width:25px;height:25px;border:0;border-radius:7px;background:rgba(255,255,255,.07);color:inherit;font-size:18px;line-height:1}",
+        ".mc-compact-action-card .toolbar,.mc-compact-action-card .mc-moderation-form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:10px}",
+        ".mc-compact-action-card .wallet-transfer-limit{margin:7px 0;font-size:10px;color:var(--muted,#9aa8ba)}",
+        "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);right:8px;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}
+      ].join("");document.head.appendChild(style);
+    }
+  }
+  layer.innerHTML="<div class=\"mc-compact-action-card\">"+content+"<button type=\"button\" class=\"mc-compact-action-close\" aria-label=\"Close\">×</button></div>";
+  layer.querySelector(".mc-compact-action-close")?.addEventListener("click",closeCompactActionPanel);
+  return layer;
+}
+function closeCompactActionPanel(){document.getElementById("mcCompactActionPanel")?.remove();}
 function rankFromProfile(user){
   const actorRank=rankSystem.normalize(state.user?.rank);
   const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
@@ -6793,7 +6825,7 @@ function rankFromProfile(user){
   const grantCopy=isDeveloperActor
     ?"Developer control: you may assign any non-Developer rank to accounts strictly below you."
     :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
-  modal(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
+  showCompactActionPanel(`<h2>🏅 Change rank for @${esc(user.username)}</h2><p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`);
   mcGetById('saveProfileRank').onclick=async()=>{
     const button=mcGetById('saveProfileRank');if(button)button.disabled=true;
     try{
@@ -6801,7 +6833,7 @@ function rankFromProfile(user){
       const result=await api(endpoint,{method:"PATCH",body:JSON.stringify({rank:mcGetById('profileRankSelect').value})});
       user.rank=result.user.rank;
       if(Array.isArray(onlinePanelCache))onlinePanelCache=onlinePanelCache.map(item=>String(item.id)===String(user.id)?{...item,rank:user.rank}:item);
-      closeModal();toast(`@${user.username} is now ${result.user.rank}.`);
+      closeCompactActionPanel();toast(`@${user.username} is now ${result.user.rank}.`);
       if(user.id)openUser(user.id);
     }catch(error){toast(error.message||"Could not change this rank.");if(button)button.disabled=false;}
   };
@@ -6817,11 +6849,11 @@ function shareWalletModal(user){
   const balances={DIAMONDS:Number(state.user?.diamonds||0),GOLD:Number(state.user?.gold||0)};
   const currencyOptions=[["DIAMONDS","💎 Diamonds","share_diamonds"],["GOLD","🪙 Gold","share_gold"]].filter(([, ,feature])=>canFeature(feature)).map(([value,label])=>"<option value='"+value+"'>"+label+"</option>").join("");
   if(!currencyOptions){toast("Wallet sharing has not been granted to your rank.");return;}
-  modal("<div class='wallet-transfer-modal'><h2>💝 Share Wallet</h2><p class='muted'>Send currency to @"+esc(user.username||"member")+".</p><label>Currency<select id='walletShareCurrency'>"+currencyOptions+"</select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Message (optional)<input id='walletShareNote' maxlength='160' placeholder='A little gift for you…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button></div>");
+  showCompactActionPanel("<h2>💝 Share Wallet · @"+esc(user.username||"member")+"</h2><label>Currency<select id='walletShareCurrency'>"+currencyOptions+"</select></label><div class='wallet-share-balance' id='walletShareBalance'></div><label>Amount<input id='walletShareAmount' type='number' min='1' step='1' placeholder='Enter amount'></label><label>Note (optional)<input id='walletShareNote' maxlength='160' placeholder='Write a message…'></label><p class='wallet-transfer-limit'>Daily limit: 100 Diamonds or 10,000 Gold.</p><button class='primary' id='sendWalletBtn'>Send</button></div>");
   const currency=mcGetById("walletShareCurrency"),amount=mcGetById("walletShareAmount"),balance=mcGetById("walletShareBalance");
   const sync=()=>{const key=currency.value,unit=key==="DIAMONDS"?"Diamonds":"Gold",available=balances[key];balance.textContent="Available: "+available.toLocaleString()+" "+unit;amount.max=String(available);amount.placeholder="Up to "+available.toLocaleString();};
   currency.onchange=sync;sync();
-  mcGetById("sendWalletBtn").onclick=async()=>{const selected=currency.value,value=Number(amount.value);if(!Number.isSafeInteger(value)||value<1){toast("Enter a whole positive amount.");return;}try{const result=await api("/api/users/"+encodeURIComponent(user.id)+"/wallet/share",{method:"POST",body:JSON.stringify({currency:selected,amount:value,note:mcGetById("walletShareNote").value.trim()})});if(result.from){state.user.diamonds=Number(result.from.diamonds||0);state.user.gold=Number(result.from.gold||0);}updateNav();closeModal();toast(value.toLocaleString()+" "+(selected==="DIAMONDS"?"Diamonds":"Gold")+" sent to @"+user.username+".");if(state.view==="wallet")loadWallet();}catch(error){toast(error.message)}};
+  mcGetById("sendWalletBtn").onclick=async()=>{const selected=currency.value,value=Number(amount.value);if(!Number.isSafeInteger(value)||value<1){toast("Enter a whole positive amount.");return;}try{const result=await api("/api/users/"+encodeURIComponent(user.id)+"/wallet/share",{method:"POST",body:JSON.stringify({currency:selected,amount:value,note:mcGetById("walletShareNote").value.trim()})});if(result.from){state.user.diamonds=Number(result.from.diamonds||0);state.user.gold=Number(result.from.gold||0);}updateNav();closeCompactActionPanel();toast(value.toLocaleString()+" "+(selected==="DIAMONDS"?"Diamonds":"Gold")+" sent to @"+user.username+".");if(state.view==="wallet")loadWallet();}catch(error){toast(error.message)}};
 }
 function openWalletShareByUsername(){
   if(!canFeature("share_gold")&&!canFeature("share_diamonds")){toast("Wallet sharing has not been granted to your rank.");return;}
@@ -6986,19 +7018,19 @@ function roomActionModal(user,permissions){
   const actions=[];
   if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><span>✨</span><b>Room rank</b><i>›</i></button>');
   if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><span>🛡️</span><b>Room moderation</b><i>›</i></button>');
-  modal('<div class="profile-drawer quick-action-menu"><h2>Room Action · @'+esc(user.username||'user')+'</h2>'+actions.join('')+'</div>');
+  showCompactActionPanel('<h2>Room Action · @'+esc(user.username||'user')+'</h2>'+actions.join(''));
   mcGetById('roomActionRank')?.addEventListener('click',()=>roomRankModal(user));
   mcGetById('roomActionModerate')?.addEventListener('click',()=>roomModerationModal(user));
 }
 async function roomModerationModal(user){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room){toast('Join a room first.');return;}
-  modal(`<h2>🛡️ Room moderation</h2><p class="muted">Action applies to @${esc(user.username)} in <b>${esc(room.name)}</b> only.</p>
+  showCompactActionPanel(`<h2>Room moderation · @${esc(user.username)}</h2><p class="muted">Action applies to @${esc(user.username)} in <b>${esc(room.name)}</b> only.</p>
     <label>Action<select id="roomModAction"><option value="MUTE">Mute in room</option><option value="BLOCK">Block from room</option><option value="KICK">Remove from room for 1 minute</option><option value="UNBLOCK">Unblock from room</option></select></label>
     <label>Mute duration (minutes)<input id="roomModMinutes" type="number" min="1" max="60" value="5"></label>
     <label>Reason<textarea id="roomModReason" maxlength="240" placeholder="Explain the room rule violation"></textarea></label>
     <button class="primary" id="submitRoomMod">Apply action</button>`);
-  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeModal();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
+  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeCompactActionPanel();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
 async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
@@ -7007,8 +7039,8 @@ async function roomRankModal(user){
   const roleOptions=[['USER','User'],['ROOM_MODERATOR','🛡️ Room Moderator'],['ROOM_ADMIN','👑 Room Admin']];
   let current='USER';
   try{const d=await api(`/api/rooms/${encodeURIComponent(room.id)}/staff`);current=d.staff?.find(x=>String(x.user.id)===String(user.id))?.role||'USER';}catch(e){toast(e.message);return;}
-  modal(`<h2>✨ Room rank</h2><p class="muted">Set @${esc(user.username)}'s rank in <b>${esc(room.name)}</b> only. Their global rank is unchanged.</p><label>Room rank<select id="roomRankChoice">${roleOptions.map(([v,label])=>`<option value="${v}" ${current===v?'selected':''}>${label}</option>`).join('')}</select></label><button class="primary" id="saveRoomRank">Save room rank</button>`);
-  mcGetById('saveRoomRank').onclick=async()=>{try{const role=mcGetById('roomRankChoice').value;await api(`/api/rooms/${encodeURIComponent(room.id)}/staff/${encodeURIComponent(user.id)}`,{method:'PUT',body:JSON.stringify({role})});closeModal();toast('Room rank updated.');await loadRooms();}catch(e){toast(e.message)}};
+  showCompactActionPanel(`<h2>Room rank · @${esc(user.username)}</h2><p class="muted">Set @${esc(user.username)}'s rank in <b>${esc(room.name)}</b> only. Their global rank is unchanged.</p><label>Room rank<select id="roomRankChoice">${roleOptions.map(([v,label])=>`<option value="${v}" ${current===v?'selected':''}>${label}</option>`).join('')}</select></label><button class="primary" id="saveRoomRank">Save room rank</button>`);
+  mcGetById('saveRoomRank').onclick=async()=>{try{const role=mcGetById('roomRankChoice').value;await api(`/api/rooms/${encodeURIComponent(room.id)}/staff/${encodeURIComponent(user.id)}`,{method:'PUT',body:JSON.stringify({role})});closeCompactActionPanel();toast('Room rank updated.');await loadRooms();}catch(e){toast(e.message)}};
 }
 async function showBlockedUsers(){
   if(!canFeature("block_users")){toast("Blocked-user management is not available for your rank.");return;}
@@ -7663,12 +7695,12 @@ async function moderate(id) {
     const d=await api(`/api/users/${encodeURIComponent(id)}/profile`),target=d.user||{};
     const now=Date.now(),activeMute=Number(target.mutedUntil)>now,activeKick=Number(target.kickedUntil)>now,activeBan=!!target.banned;
     const actions=[
-      ["WARN","⚠️","Warn","WARN"],
-      [activeMute?"UNMUTE":"MUTE","🔇",activeMute?"Unmute":"Mute",activeMute?"UNMUTE":"MUTE"],
-      [activeKick?"REVOKE_KICK":"KICK","👢",activeKick?"Unkick":"Kick",activeKick?"REVOKE_KICK":"KICK"],
-      [activeBan?"REVOKE_BAN":"BAN","🚫",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
-    ].map(([action,icon,label])=>`<button type="button" class="mc-moderation-choice ${action.startsWith("REVOKE")||action==="UNMUTE"?"mc-moderation-reversal":""}" data-mod-action="${action}"><span class="mc-moderation-choice-icon">${icon}</span><b>${label}</b></button>`).join("");
-    modal(`<section class="mc-moderation-menu"><h2>⚖️ Moderate · @${esc(target.username||"user")}</h2><div class="mc-moderation-actions">${actions}</div></section>`);
+      ["WARN","Warn","WARN"],
+      [activeMute?"UNMUTE":"MUTE",activeMute?"Unmute":"Mute",activeMute?"UNMUTE":"MUTE"],
+      [activeKick?"REVOKE_KICK":"KICK",activeKick?"Unkick":"Kick",activeKick?"REVOKE_KICK":"KICK"],
+      [activeBan?"REVOKE_BAN":"BAN",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
+    ].map(([action,label])=>`<button type="button" class="quick-user-row" data-mod-action="${action}"><b>${label}</b><i>›</i></button>`).join("");
+    showCompactActionPanel(`<h2>Moderate user · @${esc(target.username||"user")}</h2>${actions}`);
     mcGetById("modalBody")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
       const action=button.dataset.modAction;
       if(["UNMUTE","REVOKE_KICK","REVOKE_BAN"].includes(action)){
@@ -7692,7 +7724,7 @@ function openModerationAction(id,target,action){
   const reasonLabel=action==="WARN"?"Warning message":"Reason"+(action==="BAN"?"":" (optional)");
   const placeholder=action==="WARN"?"Enter warning reason...":action==="MUTE"?"Reason for mute...":action==="KICK"?"Reason for kicking...":"Reason for ban...";
   const reasonRequired=action==="WARN"||action==="BAN";
-  modal(`<section class="mc-moderation-form"><h2>${titles[action]}</h2><p class="muted">${action==="WARN"?"Issue a warning to":action==="MUTE"?"Mute":action==="KICK"?"Temporarily remove":"Permanently ban"} <b>@${username}</b>${action==="KICK"?" from chat?":action==="BAN"?" from Maleficent Chat?":"?"}</p>${durationField}<label>${reasonLabel}<textarea id="modReason" maxlength="240" rows="3" placeholder="${placeholder}" ${reasonRequired?"required":""}></textarea></label><div class="mc-moderation-form-actions"><button type="button" class="mini" id="modCancel">Cancel</button><button type="button" class="primary" id="modConfirm">${action==="WARN"?"Issue Warning":action==="MUTE"?"Mute":action==="KICK"?"Kick User":"Confirm Ban"}</button></div></section>`);
+  showCompactActionPanel(`<h2>${titles[action]} · @${username}</h2>${durationField}<label>${reasonLabel}<textarea id="modReason" maxlength="240" rows="3" placeholder="${placeholder}" ${reasonRequired?"required":""}></textarea></label><div class="mc-moderation-form-actions"><button type="button" class="mini" id="modCancel">Cancel</button><button type="button" class="primary" id="modConfirm">${action==="WARN"?"Issue Warning":action==="MUTE"?"Mute":action==="KICK"?"Kick User":"Confirm Ban"}</button></div>`);
   mcGetById("modCancel")?.addEventListener("click",()=>moderate(id));
   mcGetById("modConfirm")?.addEventListener("click",async()=>{
     const reason=mcGetById("modReason")?.value.trim()||"";
@@ -7705,7 +7737,7 @@ function openModerationAction(id,target,action){
 async function doModerate(id,action,reason="",minutes=0){
   try{
     await api(`/api/moderation/${action.toLowerCase()}`,{method:"POST",body:JSON.stringify({userId:id,reason,minutes})});
-    closeModal();toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
+    closeCompactActionPanel();toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
   }catch(error){toast(error.message||"Moderation action failed.");}
 }
 
