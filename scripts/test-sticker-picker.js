@@ -19,11 +19,10 @@ assert.doesNotMatch(picker,/mc-sticker-reaction|mc-sticker-reactions|mc-sticker-
 assert.match(picker,/\.mc-sticker-picker\{/);
 assert.match(picker,/\.mc-sticker-grid\{/);
 assert.match(app,/mc-sticker-picker|sticker-picker/);
-assert.match(app,/MC_STICKERS\.slice\(0,limit\)/,"Current emoji stickers must render in batches");
-assert.match(app,/MC_IMAGE_STICKERS\.slice\(0,limit\)/,"WebP stickers must render in batches");
-assert.match(app,/currentLimit=30,webpLimit=30/,"Sticker collections must start with 30 items");
-assert.match(app,/currentLimit=nextLimit\|\|currentLimit\+30/,"Current stickers must load another batch on demand");
-assert.match(app,/webpLimit=nextLimit\|\|webpLimit\+30/,"WebP stickers must load another batch on demand");
+assert.match(app,/const renderPackGrid=\(target,pack,owned,limit,mor[\\s\\S]{0,180}items\.slice\(0,limit\)/,"Owned WebP sticker collections must render in bounded batches");
+assert.match(app,/shopPreviewLimit=16/,"Sticker shop previews must start with a bounded collection");
+assert.match(app,/items\.slice\(0,shopPreviewLimit\)/,"Sticker shop previews must render in bounded batches");
+assert.match(app,/items\.length>shopPreviewLimit/,"Sticker shop must offer more items when a pack exceeds its preview batch");
 assert.match(app,/\/api\/sticker-packs\/shop/,"Ordinary sticker collections must keep their shop endpoint");
 assert.match(server,/\/api\/sticker-packs\/shop/,"Sticker pack shop API must remain available");
 console.log("Alternate Dimensions and long-press sticker reactions removed; ordinary sticker composer preserved.");
