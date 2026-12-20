@@ -3073,6 +3073,7 @@ function canFeature(key){
   if(roomOwnedFeature[key])return true;
   const grantAliases={publish_news:"news_posting",create_room:"create_rooms",edit_room:"edit_rooms",delete_room:"delete_rooms",manage_filters:"manage_filter_words",staff_dashboard_access:"view_staff_dashboard",moderate_users:"moderate_users"};
   const grantKey=grantAliases[String(key||"").toLowerCase()]||key;
+  if(currentRank==="DEVELOPER"&&grantKey==="manage_owner_space")return true;
   const grantedRanks=state.featureGrants?.[grantKey]||state.featureGrants?.[key];
   return Array.isArray(grantedRanks)&&grantedRanks.map(x=>rankSystem.normalize(x)).includes(currentRank);
 }
@@ -8377,18 +8378,26 @@ async function loadAdditionalStaffTools(){
   }
 }
 
-async function ownerEdit(id, username = "") {
+async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
-    // Resolve by the selected database ID first. If a stale list row carries
-    // an outdated ID, retry by the exact username and use the canonical ID returned.
-    let data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
-    let user = (data.users || []).find(u => String(u.id) === String(id));
+    // Use the exact account object returned by the visible database-backed list.
+    // This avoids a second lookup racing stale IDs or a changing database cache.
+    let user = selectedAccount && String(selectedAccount.id) === String(id) ? selectedAccount : null;
+    if (!user) {
+      let data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
+      user = (data.users || []).find(u => String(u.id) === String(id));
+    }
     if (!user && String(username||"").trim()) {
-      data = await api("/api/owner/users?limit=1&offset=0&username="+encodeURIComponent(String(username).trim()));
-      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === String(username).trim().toLowerCase());
+      const exactName=String(username).trim();
+      let data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName));
+      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
+      if (!user) {
+        data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(exactName));
+        user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
+      }
     }
     if (!user) {
-      toast("This account could not be found in the account database. Refresh Staff Space and try again.");
+      toast("The selected account is no longer in the current user list. Refresh Staff Space and try again.");
       return;
     }
 
