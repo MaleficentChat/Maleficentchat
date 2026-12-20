@@ -7125,17 +7125,8 @@ function openProfileEditMenu(targetUser=null){
     {id:'deleteAccount',icon:'🗑️',title:'Delete account',tab:'account',show:canDelete&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',tab:'details',show:(self||canModify)&&!isAuroraTarget}
   ].filter(x=>x.show);
-  // This editor is deliberately independent of the global modal layer so the
-  // chat stays visible. Clear any stale modal left by a previous profile action.
-  const legacyOverlay=mcGetById('modal');
-  if(legacyOverlay){
-    legacyOverlay.classList.add('hidden');
-    legacyOverlay.classList.remove('profile-open');
-    legacyOverlay.setAttribute('aria-hidden','true');
-    const legacyBody=mcGetById('modalBody');
-    if(legacyBody)legacyBody.replaceChildren();
-    modalHistory.length=0;
-  }
+  // Keep an existing public profile open behind this floating editor.
+  // Child editors use modalHistory so closing them restores the exact profile.
 
   const panelId='mcProfileEditFloatingPanel';document.getElementById(panelId)?.remove();
   if(!document.getElementById('mcProfileEditFloatingStyles')){
