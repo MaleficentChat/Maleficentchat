@@ -6909,9 +6909,9 @@ async function openProfileActionDrawer(user,data={}){
     return;
   }
   if(isSelf){
-    mountProfileActionDrawer('<div class="profile-drawer"><h2>Account actions</h2><button class="quick-user-row" id="drawerBlocked">🚫 Blocked users</button></div>');
-    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeModal();state.view='profile';renderView()});
-    mcGetById('drawerBlocked')?.addEventListener('click',showBlockedUsers);
+    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'you')+'</span></h2>'+actionRow('drawerEdit','✏️','Edit profile')+actionRow('drawerBlocked','🚫','Blocked users')+'</div>');
+    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeActionPanel();openProfileEditMenu(user);});
+    mcGetById('drawerBlocked')?.addEventListener('click',()=>{closeActionPanel();showBlockedUsers();});
     return;
   }
   const id=String(user.id),blocked=(state.user.blocked||[]).map(String).includes(id);
