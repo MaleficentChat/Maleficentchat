@@ -8326,12 +8326,16 @@ async function loadAdditionalStaffTools(){
   }
 }
 
-async function ownerEdit(id) {
+async function ownerEdit(id, username = "") {
   try {
-    // The Owner Users list is PostgreSQL-backed; do not look up the selected
-    // account in /api/owner/overview, whose legacy in-memory user cache may be stale.
-    const data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
-    const user = (data.users || []).find(u => String(u.id) === String(id));
+    // Resolve by the selected database ID first. If a stale list row carries
+    // an outdated ID, retry by the exact username and use the canonical ID returned.
+    let data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
+    let user = (data.users || []).find(u => String(u.id) === String(id));
+    if (!user && String(username||"").trim()) {
+      data = await api("/api/owner/users?limit=1&offset=0&username="+encodeURIComponent(String(username).trim()));
+      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === String(username).trim().toLowerCase());
+    }
     if (!user) {
       toast("This account could not be found in the account database. Refresh Staff Space and try again.");
       return;
