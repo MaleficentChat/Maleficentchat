@@ -6940,7 +6940,7 @@ async function openProfileActionDrawer(user,data={}){
       ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:disabled{opacity:.55}',
       '.mc-compact-action-card.mc-user-actions-card{padding:13px 14px 14px;border:1px solid rgba(160,190,225,.24);border-radius:17px;background:rgba(13,22,34,.98);color:#edf2fa;box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}',
       '.mc-user-actions-menu .mc-user-actions-heading{display:flex;align-items:center;gap:11px;margin:0 27px 11px 0;padding:3px 0 12px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.25;font-weight:800}',
-      '.mc-user-actions-menu .mc-user-actions-avatar{position:relative!important;display:block!important;width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex:0 0 40px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important;box-sizing:border-box!important;object-fit:cover!important}',
+      '.mc-user-actions-menu .mc-user-actions-avatar{position:relative!important;display:block!important;width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 32px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important;box-sizing:border-box!important;object-fit:cover!important}',
       '.mc-user-actions-menu .mc-user-actions-avatar img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;border-radius:inherit!important;object-fit:cover!important;margin:0!important}',
       '.mc-user-actions-menu .quick-user-row{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;margin:0;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:#edf2fa;text-align:left;box-shadow:none;transition:background .15s}',
       '.mc-user-actions-menu .quick-user-row:active,.mc-user-actions-menu .quick-user-row:hover{background:rgba(255,255,255,.055);transform:none}',
@@ -6959,7 +6959,13 @@ async function openProfileActionDrawer(user,data={}){
     mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
     return;
   }
-  const id=String(user.id),blocked=(state.user.blocked||[]).map(String).includes(id);
+  const id=String(user.id);
+  // Refresh the authoritative blocked list before building either Actions entry point.
+  try{
+    const blockedResponse=await api("/api/users/blocked");
+    if(state.user)state.user.blocked=(blockedResponse.users||[]).map(item=>String(item.id));
+  }catch{}
+  const blocked=(state.user?.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
