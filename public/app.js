@@ -5796,13 +5796,12 @@ async function friend(id) {
 async function block(id) {
   if(!canFeature("block_users")){toast("Blocking users is not available for your rank.");return;}
   try {
-    await api(
-      `/api/users/${id}/block`,
-      {
-        method: "POST"
-      }
-    );
-
+    await api(`/api/users/${encodeURIComponent(id)}/block`,{method:"POST"});
+    if(state.user){
+      const blocked=new Set((state.user.blocked||[]).map(String));
+      blocked.add(String(id));
+      state.user.blocked=[...blocked];
+    }
     toast("User blocked.");
   } catch (error) {
     toast(error.message);
@@ -6966,6 +6965,20 @@ async function openProfileActionDrawer(user,data={}){
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
   const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   const canShareWallet=!blocked;
+  if(blocked){
+    const unblockRow=actionRow('drawerUnblock','🚫','Unblock');
+    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+unblockRow+'</div>');
+    mcGetById('drawerUnblock')?.addEventListener('click',async()=>{
+      if(!canFeature("block_users")){toast("Blocking users are not available for your rank.");return;}
+      try{
+        await api(`/api/users/${encodeURIComponent(id)}/block`,{method:"DELETE"});
+        state.user.blocked=(state.user.blocked||[]).map(String).filter(blockedId=>blockedId!==id);
+        toast("User unblocked.");
+        closeActionPanel();
+      }catch(error){toast(error.message);}
+    });
+    return;
+  }
   const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
   const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
   const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
