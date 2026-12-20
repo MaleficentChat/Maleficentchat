@@ -5229,6 +5229,8 @@ if(composer && !composer.dataset.submitBound){
         const result=await api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/clear`,{method:"POST"});
         state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
         if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+        resetRoomMessageIdSet(state.currentRoom,[]);
+        if(result.notice)appendMessage(result.notice);
         toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
       }catch(error){
         toast(error.message||"Could not clear room.");
@@ -9014,6 +9016,8 @@ async function clearRoom() {
     );
     state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==String(state.currentRoom));
     mcGetById("messages").innerHTML="";
+    resetRoomMessageIdSet(state.currentRoom,[]);
+    if(result.notice)appendMessage(result.notice);
     closeModal();
     toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
   } catch (error) {
