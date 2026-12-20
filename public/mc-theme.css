@@ -37557,3 +37557,12 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-more{
   .mc-sticker-shop .mc-sticker-pack-preview-grid .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
   .mc-sticker-shop .mc-sticker-pack-cover img{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;}
 }
+
+
+/* Shop / My Packs switcher and compact owned-pack cards. */
+.mc-sticker-shop .mc-sticker-shop-tabs{display:flex;gap:7px;margin:8px 0 12px;padding:3px;border-radius:11px;background:rgba(255,255,255,.055);}
+.mc-sticker-shop .mc-sticker-shop-tabs button{flex:1;min-width:0;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;}
+.mc-sticker-shop .mc-sticker-shop-tabs button.active{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.16);}
+.mc-sticker-shop .mc-sticker-pack-list{gap:9px!important;}
+.mc-sticker-shop .mc-sticker-pack-card{min-width:0!important;gap:8px!important;}
+.mc-sticker-shop .mc-sticker-pack-info{min-width:0!important;}
