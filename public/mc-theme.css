@@ -37458,3 +37458,9 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
   overflow-x:hidden!important;
   overflow-y:auto!important;
 }
+
+/* Animated action stickers: preserve native frame-by-frame WebP playback. */
+.mc-sticker-picker .mc-animated-action-sticker{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:7px;overflow:hidden}
+.mc-sticker-picker .mc-animated-action-sticker img{display:block;width:100%;height:auto;max-width:92px;aspect-ratio:1;object-fit:contain;animation:none!important;transform:none!important}
+.mc-sticker-picker .mc-animated-sticker-label{display:block;width:100%;font-size:10px;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.mc-sticker-picker .mc-sticker-attribution{font-size:10px;line-height:1.35;text-align:center;margin:8px 4px 2px;opacity:.72}
