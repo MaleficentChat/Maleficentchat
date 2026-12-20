@@ -1505,7 +1505,7 @@ function authenticateSocketAndJoinRoom(socket=state.socket,syncHistory=true){
 
 function mcApplyTurnChat(until){
   const expires=Number(until)||0;if(!state.user)return;state.user.turnChatUntil=expires;
-  if(!document.getElementById("mc-turn-chat-style")){const style=document.createElement("style");style.id="mc-turn-chat-style";style.textContent=".mc-turn-chat-active .chat-card{transform:rotate(180deg)!important;transform-origin:center center!important;}";document.head.appendChild(style);}
+  if(!document.getElementById("mc-turn-chat-style")){const style=document.createElement("style");style.id="mc-turn-chat-style";style.textContent=".mc-turn-chat-active #chatWrap .chat-card{transform:rotate(180deg)!important;transform-origin:center center!important;}";document.head.appendChild(style);}
   if(window.__mcTurnChatTimer)clearTimeout(window.__mcTurnChatTimer);
   const active=expires>Date.now();document.body.classList.toggle("mc-turn-chat-active",active);
   if(active)window.__mcTurnChatTimer=setTimeout(()=>{if(!state.user)return;state.user.turnChatUntil=0;document.body.classList.remove("mc-turn-chat-active");},Math.max(0,expires-Date.now()));
