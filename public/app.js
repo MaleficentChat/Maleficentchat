@@ -1551,7 +1551,37 @@ async function start() {
     }
     toast("Your feature permissions were updated.");
   });
-  state.socket.on("profile:update",user=>{if(!user?.id)return;const userId=String(user.id),color=String(user.settings?.messageTextColor||""),font=String(user.settings?.messageFont||""),effect=String(user.settings?.messageTextEffect||"");if(state.user&&String(state.user.id)===userId)state.user=user;for(const message of state.messages||[])if(String(message.userId)===userId&&!message.system&&!message.isBot){message.messageTextColor=color;message.messageFont=font;message.messageTextEffect=effect;}if(state.currentRoom)refreshRoomMessageList(state.currentRoom,{force:true}).catch(error=>console.warn("Could not refresh messages after profile update:",error?.message||error));if(state.user&&String(state.user.id)===userId)updateNav();});
+  state.socket.on("profile:update",user=>{
+    if(!user?.id)return;
+    const userId=String(user.id);
+    const color=String(user.settings?.messageTextColor||"");
+    const font=String(user.settings?.messageFont||"");
+    const effect=String(user.settings?.messageTextEffect||"");
+    if(state.user&&String(state.user.id)===userId)state.user=user;
+    const list=mcGetById("messages");
+    const visibleNodes=new Map(Array.from(list?.children||[])
+      .filter(node=>node?.dataset?.mid)
+      .map(node=>[String(node.dataset.mid),node]));
+    for(const message of state.messages||[]){
+      if(String(message.userId)!==userId||message.system||message.isBot)continue;
+      message.messageTextColor=color;
+      message.messageFont=font;
+      message.messageTextEffect=effect;
+      const existing=visibleNodes.get(String(message.id));
+      if(!existing)continue;
+      const html=messageHTML(message);
+      if(!html){existing.remove();visibleNodes.delete(String(message.id));continue;}
+      const holder=document.createElement("div");
+      holder.innerHTML=html;
+      const replacement=holder.firstElementChild;
+      if(replacement)existing.replaceWith(replacement);
+      else existing.remove();
+      visibleNodes.delete(String(message.id));
+    }
+    // The profile:update payload already contains the new message styling.
+    // Re-render only this sender's visible messages; never refetch room history.
+    if(state.user&&String(state.user.id)===userId)updateNav();
+  });
   state.socket.on("gold:update",data=>{ if(state.user&&data?.gold!==undefined){state.user.gold=data.gold; updateNav();}});
   state.socket.on("wallet:update",data=>{if(!state.user||String(data?.userId)!==String(state.user.id))return;if(data.diamonds!==undefined)state.user.diamonds=Number(data.diamonds)||0;if(data.gold!==undefined)state.user.gold=Number(data.gold)||0;updateNav();if(state.view==="wallet")loadWallet().catch(()=>{});});
 
@@ -4113,6 +4143,9 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           window.__mcPeoplePresencePoll=null;
           return;
         }
+        // Socket.IO presence events are authoritative while connected.
+        // Only use the HTTP poll as a slow recovery path during socket outages.
+        if(state.socket?.connected)return;
         try{
           const fresh=await api("/api/users");
           const currentCache=window.__mcPeoplePanelCache;
@@ -4123,7 +4156,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
             if(isOnlinePanelActive())renderOnline(onlinePanelTab);
           }
         }catch(error){console.warn("People presence refresh failed:",error?.message||error);}
-      },12000);
+      },30000);
     }
     const usersEntry=cache.users;
     const friendsEntry=cache.friends;

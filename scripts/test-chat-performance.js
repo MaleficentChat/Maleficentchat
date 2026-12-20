@@ -6,7 +6,7 @@ const server=fs.readFileSync("server.js","utf8");
 assert.match(app,/const roomById=new Map\(\(state\.messages\|\|\[\]\)\.map/);
 assert.match(app,/const dmById=new Map\(\(state\.dmMessages\|\|\[\]\)\.map/);
 assert.match(app,/dmById\.get\(id\):roomById\.get\(id\)/);
-assert.match(app,/\},12000\);/);
+assert.match(app,/\},30000\);/);
 assert.match(app,/const CHAT_RENDER_WINDOW_SIZE=80/);
 assert.match(app,/function pruneRoomMessageWindow/);
 assert.match(app,/function pruneDMMessageWindow/);
@@ -89,5 +89,15 @@ assert.match(quizAnswerHandler,/accepted\.some\(answer => normalizeAnswer\(answe
 assert.doesNotMatch(quizAnswerHandler,/pool\.query\(/,"incorrect quiz guesses must not query PostgreSQL");
 assert.match(quizAnswerHandler,/UPDATE mc_quiz_state SET active_question_id=NULL/,"correct answers must still use the database's atomic round claim");
 assert.match(quizAnswerHandler,/activeQuestionCache = null/,"a successful winner should invalidate the cached round");
+
+
+const profileUpdateStart=app.indexOf('state.socket.on("profile:update",user=>{');
+const profileUpdateEnd=app.indexOf('state.socket.on("gold:update"',profileUpdateStart);
+assert.ok(profileUpdateStart>=0&&profileUpdateEnd>profileUpdateStart,"profile updates should have a dedicated live handler");
+const profileUpdateHandler=app.slice(profileUpdateStart,profileUpdateEnd);
+assert.match(profileUpdateHandler,/const visibleNodes=new Map/,"profile styling updates should index only visible message nodes");
+assert.match(profileUpdateHandler,/existing\.replaceWith\(replacement\)/,"profile styling updates should patch affected messages in place");
+assert.doesNotMatch(profileUpdateHandler,/refreshRoomMessageList|api\(/,"profile updates must not refetch room history or make an HTTP request");
+assert.match(app,/if\(state\.socket\?\.connected\)return;/,"presence recovery polling should defer to a healthy Socket.IO connection");
 
 console.log("Chat performance regression checks passed.");
