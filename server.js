@@ -3894,7 +3894,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1)){
         return res.status(403).json({error:"You cannot punch someone with a higher protected rank."});
       }
-      const minutes=2,until=Date.now()+minutes*60000;
+      const minutes=2,until=Math.max(Date.now()+minutes*60000,Number(target.mutedUntil)||0);
       const reason="Playful punch via /punch command";
       const actorName=String(u.displayName||u.name||u.username||"Someone");
       const targetName=String(target.displayName||target.name||target.username||"User");
