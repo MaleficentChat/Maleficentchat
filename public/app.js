@@ -6810,7 +6810,7 @@ function showCompactActionPanel(content,preserveModal=false){
         ".mc-compact-action-close{position:absolute;top:8px;right:9px;width:25px;height:25px;border:0;border-radius:7px;background:rgba(255,255,255,.07);color:inherit;font-size:18px;line-height:1}",
         ".mc-compact-action-card .toolbar,.mc-compact-action-card .mc-moderation-form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:10px}",
         ".mc-compact-action-card .wallet-transfer-limit{margin:7px 0;font-size:10px;color:var(--muted,#9aa8ba)}",
-        "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);right:8px;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}
+        "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);right:8px;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}",
       ].join("");document.head.appendChild(style);
     }
   }
