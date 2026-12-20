@@ -6927,12 +6927,6 @@ async function openProfileActionDrawer(user,data={}){
     mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
     return;
   }
-  if(isSelf){
-    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'you')+'</span></h2>'+actionRow('drawerEdit','✏️','Edit profile')+actionRow('drawerBlocked','🚫','Blocked users')+'</div>');
-    mcGetById('drawerEdit')?.addEventListener('click',()=>{closeActionPanel();openProfileEditMenu(user);});
-    mcGetById('drawerBlocked')?.addEventListener('click',()=>{closeActionPanel();showBlockedUsers();});
-    return;
-  }
   const id=String(user.id),blocked=(state.user.blocked||[]).map(String).includes(id);
   const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
@@ -6953,14 +6947,18 @@ async function openProfileActionDrawer(user,data={}){
   const incomingIds=new Set(friendship.incoming.map(x=>String(x.id)));
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
-  const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
+  const friendAction=isSelf?'<button class="quick-user-row" type="button" disabled><span>👥</span><b>Remove Friend</b><i>›</i></button>':friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
   const rows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction+
     (canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'')+
     (canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+
-    actionRow('drawerBlock','🚫','Block')+
+    (isSelf?'<button class="quick-user-row" type="button" disabled><span>🚫</span><b>Block</b><i>›</i></button>':actionRow('drawerBlock','🚫','Block'))+
     (canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'')+
     ((canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Action'):'');
   mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+rows+'</div>');
+  if(isSelf){
+    ['drawerSendPM','drawerWallet','drawerGrantRank','drawerModerateUser','drawerRoomAction'].forEach(actionId=>{const button=mcGetById(actionId);if(button){button.disabled=true;button.removeAttribute('id');}});
+    return;
+  }
   mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
