@@ -3356,6 +3356,8 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   if(!verifyRoomJoinToken(req.headers['x-room-join-token'],actor.id,room))return res.status(403).json({error:"Join this room before viewing its messages."});
   if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
   const roomId=Number(req.params.id);
+  // Resolve sender avatars once per response instead of scanning every account for every message.
+  const userAvatarById=new Map((db.users||[]).map(user=>[String(user.id),user.avatar||""]));
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const since=String(req.query.since||"").slice(0,80);
@@ -3378,7 +3380,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       const resetMessages=resetRows.reverse().map(row=>{
         const m=row.data;
         if(!m||typeof m!=="object")return null;
-        return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+        return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
       }).filter(m=>m&&!m.deleted);
       res.json({messages:resetMessages,incremental:false,historyReset:true,hasMore:resetHasMore,nextCursor:resetRows[0]?.data?.id||"",syncCursor,syncCursorId:""});
       return;
@@ -3397,7 +3399,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
       if(!m||typeof m!=="object")return null;
       // Deleted messages are returned as minimal tombstones during cache recovery.
       if(m.deleted)return {id:String(m.id),roomId:String(room.id),deleted:true,time:Number(m.time||0),updatedAt:row.updated_at_text};
-      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+      return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
     }).filter(Boolean);
     const last=rows[rows.length-1];
     res.json({
@@ -3425,7 +3427,7 @@ app.get("/api/rooms/:id/messages",auth,async(req,res)=>{
   const messages=rows.reverse().map(row=>{
     const m=row.data;
     if(!m||typeof m!=="object")return null;
-    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(db.users.find(user=>String(user.id)===String(m.userId))?.avatar||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
+    return {...m,updatedAt:row.updated_at_text,avatar:m.avatar||(userAvatarById.get(String(m.userId))||""),roomRank:roomRole(room.id,m.userId),roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[roomRole(room.id,m.userId)]||"✨"};
   }).filter(m=>m&&!m.deleted);
   db.messages=db.messages.filter(m=>String(m.roomId)!==String(req.params.id)).concat(messages);
   res.json({messages,hasMore,nextCursor:rows[0]?.data?.id||"",syncCursor,syncCursorId:"",incremental:false});
