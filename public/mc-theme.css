@@ -36988,3 +36988,26 @@ body #mcComposerInlinePanel.mc-composer-inline-doodle #doodleCanvas{
   display:block;width:100%!important;height:auto!important;max-height:34vh;aspect-ratio:900/620;object-fit:contain;
 }
 body #mcComposerInlinePanel.mc-composer-inline-doodle .doodle-footer{margin-top:0!important;}
+
+
+/* Real illustrated sticker pack art: animated image motion, never emoji dancing. */
+.mc-sticker-picker .mc-pack-sticker{overflow:visible!important;}
+.mc-sticker-picker .mc-pack-sticker img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ object-fit:contain!important;transform-origin:50% 65%;filter:drop-shadow(0 5px 8px rgba(0,0,0,.28));
+ animation:mcPackStickerFloat 2.8s ease-in-out infinite;
+}
+.mc-sticker-picker .mc-pack-sticker[data-motion="2"] img{animation:mcPackStickerBounce 2.15s ease-in-out infinite;}
+.mc-sticker-picker .mc-pack-sticker[data-motion="3"] img{animation:mcPackStickerPulse 2.4s ease-in-out infinite;}
+.mc-sticker-picker .mc-pack-sticker[data-motion="4"] img{animation:mcPackStickerWiggle 3s ease-in-out infinite;}
+.mc-sticker-picker .mc-pack-sticker:hover img{filter:drop-shadow(0 7px 12px rgba(117,150,255,.38));}
+.mc-sticker-pack-cover img{width:25%;height:100%;object-fit:contain;min-width:0;animation:mcPackStickerFloat 3s ease-in-out infinite;}
+.mc-packed-sticker-art{transform-origin:50% 65%;animation:mcPackStickerFloat 2.8s ease-in-out infinite;}
+.mc-packed-sticker-art[data-motion="2"]{animation:mcPackStickerBounce 2.15s ease-in-out infinite;}
+.mc-packed-sticker-art[data-motion="3"]{animation:mcPackStickerPulse 2.4s ease-in-out infinite;}
+.mc-packed-sticker-art[data-motion="4"]{animation:mcPackStickerWiggle 3s ease-in-out infinite;}
+@keyframes mcPackStickerFloat{0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}50%{transform:translateY(-5px) rotate(1deg) scale(1.025)}}
+@keyframes mcPackStickerBounce{0%,100%{transform:translateY(0) scale(1)}38%{transform:translateY(-8px) scale(1.04)}62%{transform:translateY(-3px) scale(.99)}}
+@keyframes mcPackStickerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes mcPackStickerWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.mc-pack-sticker img,.mc-packed-sticker-art{animation:none!important}}
