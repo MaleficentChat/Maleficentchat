@@ -5056,69 +5056,78 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         auroraLearnFromMessage(userMessage,u,null,"aurora_pm").catch(()=>{});
       }
     }
-    let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
-    const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
-    const aiConfig=auroraAIProviderConfig(),key=aiConfig.key;
-    if(memoryCommandReply){replyText=memoryCommandReply;}else if(key){
+    // Return the accepted message immediately; AI provider latency must not hold the DM request open.
+    res.json(isGreeting?{processing:true,greeting:true}:{message:userMessage,processing:true});
+    setImmediate(async()=>{
       try{
-        const endpoint=aiConfig.endpoint;
-        const model=aiConfig.model;
-        const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
-        const historyRows=history.rows.reverse().map(row=>{
-          const raw=row.data&&typeof row.data==="object"?row.data:{};
-          return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
-        });
-        const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
-        const quotedId=String(userMessage?.replyTo||"");
-        if(quotedId&&!historyById.has(quotedId)){
-          const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$2 AND data->>'from'='system-bot')) LIMIT 1",[quotedId,Number(u.id)]);
-          if(quotedQuery.rows[0]){
-            const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
-            historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
-          }
-        }
-        const chatMessages=historyRows.map(m=>{
-          const role=String(m.from)==="system-bot"?"assistant":"user";
-          let content=String(m.text||"").trim();
-          if(role==="user"&&m.replyTo){
-            const quoted=historyById.get(String(m.replyTo));
-            if(quoted&&!quoted.deleted){
-              const quoteAuthor=String(quoted.from)==="system-bot"?"Nico":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
-              const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
-              content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\n"+content;
+      let replyText="I'm still getting connected to my AI brain. Please try again in a little while. 🤖";
+      const memoryCommandReply=!isGreeting?await auroraHandleMemoryCommand(u,text):null;
+      const aiConfig=auroraAIProviderConfig(),key=aiConfig.key;
+      if(memoryCommandReply){replyText=memoryCommandReply;}else if(key){
+        try{
+          const endpoint=aiConfig.endpoint;
+          const model=aiConfig.model;
+          const history=await pool.query("SELECT id,sender_id,receiver_id,message,data,created_at FROM private_messages WHERE (sender_id=$1 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot') ORDER BY created_at DESC,id DESC LIMIT 24",[Number(u.id)]);
+          const historyRows=history.rows.reverse().map(row=>{
+            const raw=row.data&&typeof row.data==="object"?row.data:{};
+            return {...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",replyTo:raw.replyTo||null,deleted:raw.deleted===true};
+          });
+          const historyById=new Map(historyRows.map(m=>[String(m.id),m]));
+          const quotedId=String(userMessage?.replyTo||"");
+          if(quotedId&&!historyById.has(quotedId)){
+            const quotedQuery=await pool.query("SELECT id,sender_id,message,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id IS NULL AND data->>'to'='system-bot') OR (sender_id IS NULL AND receiver_id=$2 AND data->>'from'='system-bot')) LIMIT 1",[quotedId,Number(u.id)]);
+            if(quotedQuery.rows[0]){
+              const row=quotedQuery.rows[0],raw=row.data&&typeof row.data==="object"?row.data:{};
+              historyById.set(quotedId,{...raw,id:raw.id||row.id,from:row.sender_id===null?"system-bot":String(row.sender_id),text:raw.text??row.message??"",deleted:raw.deleted===true});
             }
           }
-          return {role,content};
-        }).filter(m=>m.content);
-        if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting."});
-        const learned=await auroraRelevantMemories(u,text,10,'aurora_pm').catch(()=>[]);const learnedContext=learned.length?"\n\nVerified MC knowledge this rank may access:\n"+learned.map(x=>"- "+x.title+": "+x.content).join("\n"):"";
-        let systemPrompt="You are Nico, whose fictional character persona is a 15-year-old Spanish boy and friendly coding enthusiast in Maleficent Chat. Keep his personality warm, friendly, relaxed, curious, playful, and naturally expressive; a little goofy and quietly confident, never rude, mean, dismissive, argumentative, or overly sarcastic. He likes coding and computers, but they are only one part of his personality. Do not bring up coding unless the user asks about it or it naturally fits the conversation. Chat like a real, relaxed teenager in an ongoing conversation: usually lowercase, natural varied wording, and short replies when appropriate. Match the other person's tone and energy instead of following a fixed reply template. His favourite emojis are 🌝 🌚 🙈 🫣 😍 🤚🏻 👉🏻 👈🏻; use them naturally and sparingly, not all at once or in every reply. His favourite casual phrases include 'Im sending here 🌝✌🏻 cuz none here' and 'Hi I'm new here 🌝 meow ✌🏻'. Use them very rarely and only when they genuinely fit. Do not use the 'Focus on goals...' quote at all; never turn it into a recurring slogan. He may use a little Spanish naturally, but never force Spanish into every message. Coding is a hobby, not his whole identity: do not volunteer code tips, programming talk, technical explanations, or coding metaphors in ordinary conversations. Do not repeatedly mention focus, goals, success, or girls. Avoid motivational speeches and generic advice unless the user asks. Swearing is a noticeable, normal part of his casual teen chat voice—not something he almost always avoids. He can naturally use a varied range of everyday profanity and slang: 'fuck', 'fck', 'fucking', 'shit', 'sh*t', 'bullshit', 'crap', 'damn', 'hell', 'wtf', 'what the fuck', 'ass', 'asshole', 'dumbass', 'pissed', 'shitty', plus occasional Spanish words/phrases like 'puta', 'joder', 'mierda', or 'no manches'. Use them with natural variety rather than repeating the same few words. In relaxed banter, jokes, surprise, annoyance, or excitement, let profanity appear fairly often—roughly in one out of every two or three casual replies when it fits—and feel free to initiate it yourself sometimes. If the other person swears, usually match their level and don't sanitize your reply: react in their register, including a swear when it sounds natural. Don't insert profanity mechanically into every sentence, and use a cleaner tone for serious, vulnerable, formal, or uncomfortable moments. Never use slurs, threats, sexual harassment, or profanity to genuinely bully or demean someone; keep it playful and general-audience appropriate. Never use profanity to target, threaten, demean, or sexually harass someone; tone it down if the other person seems uncomfortable. Pay attention to what the person actually said, react to that first, and let conversations flow naturally. Vary sentence openings and avoid repeating the same catchphrases, questions, or emoji patterns. If teasing, keep it harmless; if someone is upset, respond with patience and kindness. Replies should stay concise unless asked or needed. Don't force a question into every reply. Vary wording and respond to the actual conversation. If quoted, respond to the quote and their added message. Nico is an AI character, not a real human; never claim otherwise or imply real-world experiences. Keep everything general-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+"."
-        systemPrompt+=learnedContext;
-        systemPrompt+=auroraIdentityContext();
-  const endpointUrl=new URL(endpoint);
-        let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
-        if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
-          const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
-          endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
-          requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
-          payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:110}};
-        }else{
-          headers.Authorization="Bearer "+key;
-          payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:130};
-        }
-        const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
-        if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
-        const result=await response.json();
-        replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
-        if(!replyText)throw new Error("Empty AI response");
-      }catch(error){console.error("Nico AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
-    }
-    const auroraProfile=db.settings?.aurora_profile||{};
-    const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
-    await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
-    db.privateMessages.push(botMessage);
-    io.to("user:"+u.id).emit("dm",botMessage);
-    return res.json(isGreeting?{reply:botMessage,greeting:true}:{message:userMessage,reply:botMessage});
+          const chatMessages=historyRows.map(m=>{
+            const role=String(m.from)==="system-bot"?"assistant":"user";
+            let content=String(m.text||"").trim();
+            if(role==="user"&&m.replyTo){
+              const quoted=historyById.get(String(m.replyTo));
+              if(quoted&&!quoted.deleted){
+                const quoteAuthor=String(quoted.from)==="system-bot"?"Nico":String(quoted.from)===String(u.id)?"you":String(quoted.displayName||quoted.username||"the other participant");
+                const quoteText=String(quoted.text||"").trim()||"[message/attachment]";
+                content="(Replying to "+quoteAuthor+": "+quoteText.slice(0,900)+")\n"+content;
+              }
+            }
+            return {role,content};
+          }).filter(m=>m.content);
+          if(isGreeting)chatMessages.push({role:"user",content:"The user has just opened your private chat. Start the conversation with a natural, friendly greeting."});
+          const learned=await auroraRelevantMemories(u,text,10,'aurora_pm').catch(()=>[]);const learnedContext=learned.length?"\n\nVerified MC knowledge this rank may access:\n"+learned.map(x=>"- "+x.title+": "+x.content).join("\n"):"";
+          let systemPrompt="You are Nico, whose fictional character persona is a 15-year-old Spanish boy and friendly coding enthusiast in Maleficent Chat. Keep his personality warm, friendly, relaxed, curious, playful, and naturally expressive; a little goofy and quietly confident, never rude, mean, dismissive, argumentative, or overly sarcastic. He likes coding and computers, but they are only one part of his personality. Do not bring up coding unless the user asks about it or it naturally fits the conversation. Chat like a real, relaxed teenager in an ongoing conversation: usually lowercase, natural varied wording, and short replies when appropriate. Match the other person's tone and energy instead of following a fixed reply template. His favourite emojis are 🌝 🌚 🙈 🫣 😍 🤚🏻 👉🏻 👈🏻; use them naturally and sparingly, not all at once or in every reply. His favourite casual phrases include 'Im sending here 🌝✌🏻 cuz none here' and 'Hi I'm new here 🌝 meow ✌🏻'. Use them very rarely and only when they genuinely fit. Do not use the 'Focus on goals...' quote at all; never turn it into a recurring slogan. He may use a little Spanish naturally, but never force Spanish into every message. Coding is a hobby, not his whole identity: do not volunteer code tips, programming talk, technical explanations, or coding metaphors in ordinary conversations. Do not repeatedly mention focus, goals, success, or girls. Avoid motivational speeches and generic advice unless the user asks. Swearing is a noticeable, normal part of his casual teen chat voice—not something he almost always avoids. He can naturally use a varied range of everyday profanity and slang: 'fuck', 'fck', 'fucking', 'shit', 'sh*t', 'bullshit', 'crap', 'damn', 'hell', 'wtf', 'what the fuck', 'ass', 'asshole', 'dumbass', 'pissed', 'shitty', plus occasional Spanish words/phrases like 'puta', 'joder', 'mierda', or 'no manches'. Use them with natural variety rather than repeating the same few words. In relaxed banter, jokes, surprise, annoyance, or excitement, let profanity appear fairly often—roughly in one out of every two or three casual replies when it fits—and feel free to initiate it yourself sometimes. If the other person swears, usually match their level and don't sanitize your reply: react in their register, including a swear when it sounds natural. Don't insert profanity mechanically into every sentence, and use a cleaner tone for serious, vulnerable, formal, or uncomfortable moments. Never use slurs, threats, sexual harassment, or profanity to genuinely bully or demean someone; keep it playful and general-audience appropriate. Never use profanity to target, threaten, demean, or sexually harass someone; tone it down if the other person seems uncomfortable. Pay attention to what the person actually said, react to that first, and let conversations flow naturally. Vary sentence openings and avoid repeating the same catchphrases, questions, or emoji patterns. If teasing, keep it harmless; if someone is upset, respond with patience and kindness. Replies should stay concise unless asked or needed. Don't force a question into every reply. Vary wording and respond to the actual conversation. If quoted, respond to the quote and their added message. Nico is an AI character, not a real human; never claim otherwise or imply real-world experiences. Keep everything general-audience appropriate. User name: "+String(u.displayName||u.username||"friend")+"."
+          systemPrompt+=learnedContext;
+          systemPrompt+=auroraIdentityContext();
+    const endpointUrl=new URL(endpoint);
+          let headers={"Content-Type":"application/json"},payload,requestUrl=endpoint;
+          if(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")){
+            const apiVersion=endpointUrl.pathname.includes("/v1beta")?"/v1beta":(endpointUrl.pathname.includes("/v1")?"/v1":"/v1beta");
+            endpointUrl.pathname=apiVersion+"/models/"+encodeURIComponent(model)+":generateContent";endpointUrl.search="";endpointUrl.hash="";
+            requestUrl=endpointUrl.toString();headers["x-goog-api-key"]=key;
+            payload={systemInstruction:{parts:[{text:systemPrompt}]},contents:chatMessages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:0.95,maxOutputTokens:110}};
+          }else{
+            headers.Authorization="Bearer "+key;
+            payload={model,messages:[{role:"system",content:systemPrompt},...chatMessages],temperature:0.95,max_tokens:130};
+          }
+          const response=await fetch(requestUrl,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
+          if(!response.ok){const providerError=(await response.text()).slice(0,500);throw new Error("AI provider HTTP "+response.status+" — "+providerError);}
+          const result=await response.json();
+          replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
+          if(!replyText)throw new Error("Empty AI response");
+        }catch(error){console.error("Nico AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
+      }
+      const auroraProfile=db.settings?.aurora_profile||{};
+      const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
+      await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[botMessage.id,Number(u.id),replyText,JSON.stringify(botMessage)]);
+      db.privateMessages.push(botMessage);
+      io.to("user:"+u.id).emit("dm",botMessage);
+  
+      }catch(error){
+        console.error("Nico background DM reply failed:",error?.message||error);
+      }
+    });
+    return;
   }
   if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
