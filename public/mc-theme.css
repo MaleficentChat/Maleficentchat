@@ -36843,7 +36843,14 @@ body .profile-modal .profile-action-drawer-layer{
 }
 body .mc-user-actions-overlay .profile-drawer,
 body .profile-modal .profile-action-drawer-layer .profile-drawer{
-  /* Keep the drawer's normal site-theme surface/background intact. */
+  /* The detached drawer is outside #modal, so explicitly restore its themed glass surface. */
+  background:linear-gradient(145deg,var(--mc-glass-bg,rgba(27,57,86,.92)),rgba(10,29,48,.96))!important;
+  background-color:var(--mc-glass-bg,rgba(27,57,86,.92))!important;
+  border:1px solid var(--mc-glass-line,rgba(177,205,231,.30))!important;
+  color:var(--theme-text,#edf5fd)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 1px 0 var(--mc-glass-shine,rgba(255,255,255,.08))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
+  backdrop-filter:blur(18px) saturate(150%)!important;
   margin:0 auto!important;
 }
 body .mc-user-actions-overlay .mc-user-actions-avatar,
