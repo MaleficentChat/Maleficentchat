@@ -7449,7 +7449,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
         createdAt:row.created_at||profile.createdAt||null,
         online:!!io.sockets.adapter.rooms.get("user:"+String(row.id))?.size
       };
-      return {...safeUser(user),email:user.email};
+      return user;
     });
     // Keep the legacy in-memory user index aligned with the PostgreSQL-backed
     // account list. Owner actions and staff moderation still resolve targets
@@ -7457,7 +7457,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
     // be managed. Replace stale cache entries for the same username/old ID.
     for(const user of users){
       const usernameKey=String(user.username||"").toLowerCase();
-      db.users=db.users||[];
+      if(!Array.isArray(db.users))db.users=[];
       for(let i=db.users.length-1;i>=0;i--){
         const cached=db.users[i];
         if(String(cached.username||"").toLowerCase()===usernameKey&&String(cached.id)!==String(user.id)){
@@ -7469,7 +7469,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
       else db.users.push(user);
     }
     res.set("Cache-Control","no-store");
-    res.json({users,total,hasMore:offset+users.length<total});
+    res.json({users:users.map(user=>({...safeUser(user),email:user.email||""})),total,hasMore:offset+users.length<total});
   }catch(error){
     console.error("Owner user controls account query failed:",error);
     res.status(500).json({error:"Could not load accounts from the database."});
