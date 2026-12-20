@@ -1530,7 +1530,7 @@ async function start() {
   }
 
   state.socket = io();
-  state.socket.on("chat:turn",payload=>{if(payload?.until)mcApplyTurnChat(payload.until);});
+  state.socket.on("chat:turn",payload=>{mcApplyTurnChat(Number(payload?.until)||0);});
   // Reconcile the open room every 2 seconds. Socket.IO remains the instant path;
   // this catches any event missed by a sleeping or temporarily disconnected client.
   startRoomMessageBackgroundSync();
@@ -1812,6 +1812,10 @@ async function start() {
   });
   state.socket.on("mute-notice", data => {
     showMuteBanner(data?.until||Date.now()+Math.max(1,Number(data?.minutes)||1)*60000,data?.reason||"");
+    loadNotifications();
+  });
+  state.socket.on("mute-cleared", data => {
+    if(Number(data?.until)>Date.now())showMuteBanner(data.until,data.reason||"");else clearMuteBanner();
     loadNotifications();
   });
   state.socket.on("warning-popup", data => {
