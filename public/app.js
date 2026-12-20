@@ -3177,7 +3177,18 @@ function stickerPickerMarkup(gridId,dm=false){
  return '<section class="mc-sticker-picker"><header class="mc-sticker-picker-head mc-sticker-picker-head-compact"><button type="button" class="mc-sticker-close" onclick="mcCloseComposerInlinePanel()" aria-label="Close stickers">×</button></header><nav class="mc-sticker-tabs" role="tablist" aria-label="Sticker sections"><button type="button" class="mc-sticker-tab active" data-sticker-section="recent" aria-selected="true">Recent</button><button type="button" class="mc-sticker-tab" data-sticker-section="collections" aria-selected="false">♥ Collections</button><button type="button" class="mc-sticker-tab" data-sticker-section="shop" aria-selected="false">Shop</button></nav><div class="mc-sticker-balance">💎 <b>'+balance+'</b> Diamonds</div><div class="mc-sticker-content" id="'+gridId+'"></div>'+(dm?'<footer class="mc-sticker-footer"><label><input id="mcStickerSound" type="checkbox"> Reaction sound</label><span class="muted">ON</span></footer>':'')+'</section>';
 }
 const MC_IMAGE_STICKERS=["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f415","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929","1f970","1f979","1f61c","1f92a","1f643","1f62e","1f631","1f633","1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e","1f916","1f47d","1f43b","1f43c","1f98a","1f436","1f437","1f438","1f435","1f412","1f427","1f426","1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e","1f33a","1f338","1f339","1f340","1f344","1f34a","1f353","1f355","1f354","1f36d","1f369","1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8","1f3ae","1f3af","1f6a8","1f48c","1f48b","1f49d","1f49e","1f49f","1f4af","1f4ac","1f4ad"];
+const MC_ANIMATED_STICKERS=[
+ {name:"Rumi — Hop & Wave",url:"https://fahswetools.com/emoji3d/originals/rumi-hello.webp?v=269b26a487"},
+ {name:"Pakhi — Wing-flap Laugh",url:"https://fahswetools.com/emoji3d/originals/pakhi-lol.webp?v=8e5fd01c7b"},
+ {name:"Rumi & Pakhi — Spinning Hug",url:"https://fahswetools.com/emoji3d/originals/rumi-pakhi-hug.webp?v=f91d1042bd"},
+ {name:"Mishu — Thinking to Idea",url:"https://fahswetools.com/emoji3d/originals/mishu-thinking.webp?v=4403d3edb8"}
+];
 function renderStickerTab(grid,tab,peerId=null,limit=30){
+ if(tab==="animated"){
+  const rows=MC_ANIMATED_STICKERS.map(item=>'<button type="button" class="mc-sticker-choice mc-media-sticker mc-animated-action-sticker" data-sticker-media="'+esc(item.url)+'" data-sticker-type="image/webp" data-sticker-title="'+esc(item.name)+'" aria-label="Send animated sticker: '+esc(item.name)+'"><img src="'+esc(item.url)+'" alt="'+esc(item.name)+'" loading="lazy" decoding="async" width="64" height="64"><span class="mc-animated-sticker-label">'+esc(item.name)+'</span></button>').join("");
+  grid.innerHTML='<div class="mc-sticker-grid">'+rows+'</div><p class="muted mc-sticker-attribution">Animated WebP artwork by Fah Swe Tools. Free-use licence for chats; artwork credit retained.</p>';
+  return;
+ }
  if(tab==="current"){
   const items=MC_STICKERS.slice(0,limit);
   const rows=items.map(emoji=>'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(emoji)+'" aria-label="Send sticker '+esc(emoji)+'"><span class="mc-emoji-only-art">'+emoji+'</span></button>').join("");
@@ -3190,7 +3201,7 @@ function renderStickerTab(grid,tab,peerId=null,limit=30){
 }
 function setupStickerPicker(gridId,peerId=null){
  const grid=mcGetById(gridId);if(!grid)return;
- let busy=false,collectionTab="current",currentLimit=30,webpLimit=30;
+ let busy=false,collectionTab="animated",currentLimit=30,webpLimit=30;
  const picker=grid.closest(".mc-sticker-picker"),sound=mcGetById("mcStickerSound");
  const recent=()=>{try{return JSON.parse(safeStorage.getItem("mc_recent_stickers")||"[]").slice(0,24);}catch{return[];}};
  const remember=item=>{const items=[item,...recent().filter(x=>!(x.type===item.type&&x.value===item.value))].slice(0,24);safeStorage.setItem("mc_recent_stickers",JSON.stringify(items));};
@@ -3200,7 +3211,7 @@ function setupStickerPicker(gridId,peerId=null){
  const showRecent=()=>{const items=recent();grid.innerHTML=items.length?'<div class="mc-sticker-grid">'+items.map(item=>item.type==="webp"?'<button type="button" class="mc-sticker-choice mc-media-sticker" data-sticker-media="'+esc(item.value)+'" data-sticker-type="image/webp" data-sticker-title="Recent sticker"><img src="'+esc(item.value)+'" alt="Sticker" loading="lazy"></button>':'<button type="button" class="mc-sticker-choice mc-emoji-only" data-sticker="'+esc(item.value)+'"><span class="mc-emoji-only-art">'+esc(item.value)+'</span></button>').join("")+'</div>':'<p class="muted mc-sticker-empty">Your recently used stickers will appear here.</p>';};
  const showCollections=async()=>{
   if(collectionTab==="packs"&&!shopPacks.length){try{const data=await api("/api/sticker-packs/shop");shopPacks=Array.isArray(data.packs)?data.packs:[];}catch{}}
-  grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">My Packs</button></div><div id="mcStickerCollectionGrid"></div>';
+  grid.innerHTML='<div class="mc-sticker-collection-tabs"><button type="button" class="'+(collectionTab==="current"?"active":"")+'" data-collection-tab="animated">Animated actions</button><button type="button" class="' + (collectionTab==="current"?"active":"") + '" data-collection-tab="current">Current</button><button type="button" class="'+(collectionTab==="webp"?"active":"")+'" data-collection-tab="webp">WebP</button><button type="button" class="'+(collectionTab==="packs"?"active":"")+'" data-collection-tab="packs">My Packs</button></div><div id="mcStickerCollectionGrid"></div>';
   const target=mcGetById("mcStickerCollectionGrid");if(!target)return;
   if(collectionTab!=="packs"){renderStickerTab(target,collectionTab,peerId,collectionTab==="current"?currentLimit:webpLimit);return;}
   const owned=shopPacks.filter(pack=>pack.owned);
