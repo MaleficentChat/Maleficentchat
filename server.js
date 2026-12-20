@@ -3889,6 +3889,29 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("room:"+r.id).emit("message",welcomeMessage);
       return res.json({message:welcomeMessage,command:true});
     }
+    if(canonicalCommand==="turn"){
+      if(!args)return res.status(400).json({error:"Use /turn username or display name."});
+      const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
+      const target=db.users.find(x=>String(x.username||"").trim().toLocaleLowerCase()===requested)||db.users.find(x=>String(x.displayName||x.name||"").trim().toLocaleLowerCase()===requested);
+      if(!target)return res.status(404).json({error:"That username or display name was not found."});
+      if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot turn your own chat."});
+      const actorRank=rankSystem.normalize(u.rank),targetRank=rankSystem.normalize(target.rank);
+      if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1))return res.status(403).json({error:"You cannot target someone with a higher protected rank."});
+      const perLevel=Math.max(1,Number(db.settings?.xpPerLevel)||100),xpCost=perLevel*2,wallet=await pool.connect();let balances;
+      try{
+        await wallet.query("BEGIN");
+        const charged=await wallet.query("UPDATE users SET gold=COALESCE(gold,0)-2000,diamonds=COALESCE(diamonds,0)-20,xp=COALESCE(xp,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=2000 AND COALESCE(diamonds,0)>=20 AND COALESCE(xp,0)>=$1 RETURNING gold,diamonds,xp",[xpCost,Number(u.id)]);
+        if(!charged.rowCount){const current=await wallet.query("SELECT gold,diamonds,xp FROM users WHERE id=$1",[Number(u.id)]);await wallet.query("ROLLBACK");if(!current.rowCount)return res.status(404).json({error:"Wallet account not found."});const row=current.rows[0],level=Math.floor((Number(row.xp)||0)/perLevel)+1;if(level<3)return res.status(400).json({error:"You need at least Level 3 to pay the 2-level cost."});return res.status(400).json({error:"/turn costs 20 Diamonds, 2,000 Gold and 2 Levels."});}
+        balances=charged.rows[0];await wallet.query("COMMIT");
+      }catch(error){await wallet.query("ROLLBACK").catch(()=>{});throw error;}finally{wallet.release();}
+      u.gold=Number(balances.gold)||0;u.diamonds=Number(balances.diamonds)||0;u.xp=Number(balances.xp)||0;u.level=Math.floor(u.xp/perLevel)+1;
+      io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
+      const until=Date.now()+120000;target.turnChatUntil=until;save();io.to("user:"+target.id).emit("chat:turn",{until});
+      const actorName=String(u.displayName||u.name||u.username||"Someone"),targetName=String(target.displayName||target.name||target.username||"User");
+      const turnMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",turnCommand:true,text:actorName+" turned @"+String(target.username||targetName)+" chat upside down for 2 minutes.",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+      await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[turnMessage.id,Number(r.id),JSON.stringify(turnMessage)]);db.messages.push(turnMessage);io.to("room:"+r.id).emit("message",turnMessage);
+      log(u,"COMMAND_TURN",target.username,{until,cost:{diamonds:20,gold:2000,levels:2}});return res.json({message:turnMessage,command:true,until,targetId:String(target.id),gold:u.gold,diamonds:u.diamonds,xp:u.xp,level:u.level});
+    }
     if(canonicalCommand==="punch"){
       if(!args)return res.status(400).json({error:"Use /punch username or display name."});
       const requested=args.trim().replace(/^@/,"").trim().toLocaleLowerCase();
