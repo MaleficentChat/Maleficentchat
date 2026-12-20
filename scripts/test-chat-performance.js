@@ -54,4 +54,19 @@ assert.match(roomPost,/io\.to\("room:"\+r\.id\)\.emit\("message",m\)/,"message d
 
 
 assert.doesNotMatch(server.slice(roomRouteStart,roomRouteEnd),/UPDATE rooms SET room_code/);
+
+const rewardHelperStart=server.indexOf("function awardFriendshipPointsForRecord(");
+const rewardHelperEnd=server.indexOf("\\nfunction awardFriendshipPoints(",rewardHelperStart);
+assert.ok(rewardHelperStart>=0&&rewardHelperEnd>rewardHelperStart,"friendship rewards should expose a direct-record update helper");
+const rewardHelper=server.slice(rewardHelperStart,rewardHelperEnd);
+assert.doesNotMatch(rewardHelper,/\\.find\\(/,"direct-record reward updates must not rescan the friendship list");
+const roomFriendLoopStart=server.indexOf("let friendshipRewardsChanged=false;");
+const roomFriendLoopEnd=server.indexOf("// All room subscribers",roomFriendLoopStart);
+assert.ok(roomFriendLoopStart>=0&&roomFriendLoopEnd>roomFriendLoopStart,"room message friendship rewards should be batched");
+const roomFriendLoop=server.slice(roomFriendLoopStart,roomFriendLoopEnd);
+assert.match(roomFriendLoop,/awardFriendshipPointsForRecord\\(friendship,'chat',2,20,0,false\\)/);
+assert.match(roomFriendLoop,/awardFriendshipPointsForRecord\\(friendship,'together',5,30,10\\*60\\*1000,false\\)/);
+assert.match(roomFriendLoop,/if\\(friendshipRewardsChanged\\)save\\(\\)/);
+assert.doesNotMatch(roomFriendLoop,/awardFriendshipPoints\\(u\\.id,friendId/,"room messages must not perform a second friendship lookup per reward");
+
 console.log("Chat performance regression checks passed.");
