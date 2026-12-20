@@ -37604,3 +37604,18 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-more{
   .mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker{padding:3px!important;}
   .mc-sticker-shop .mc-owned-pack-preview .mc-pack-sticker img{max-width:36px!important;max-height:36px!important;}
 }
+
+/* 20 Dec 2026 — sticker picker: stationary 4-column previews, eight items per batch. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sticker-choice{width:100%;max-width:none;min-width:0;aspect-ratio:1;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sticker-choice img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;animation:none!important;transform:none!important;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-tabs{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:2px 1px 9px;scrollbar-width:thin;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-tabs button{flex:0 0 auto;min-width:0;padding:7px 10px;border:1px solid rgba(128,170,210,.2);border-radius:9px;background:rgba(25,51,78,.42);color:inherit;font:inherit;font-size:11px;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-tabs button.active{background:rgba(114,85,168,.55);border-color:rgba(190,165,255,.55);}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-load-more{display:block;width:100%;margin:8px 0;padding:9px;border-radius:9px;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-card .mc-sticker-pack-preview .mc-sticker-grid{max-height:none;overflow:visible;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-pack-cover img{width:42px;height:42px;object-fit:contain;animation:none!important;}
+/* Animate collected pack stickers in chat, never in picker previews. */
+.mc-sent-sticker.mc-packed-sticker{transform-origin:50% 70%;animation:mcSentPackSticker 1.15s ease-in-out infinite;}
+@keyframes mcSentPackSticker{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}25%{transform:translateY(-3px) rotate(2deg) scale(1.025)}50%{transform:translateY(0) rotate(-1deg) scale(1.04)}75%{transform:translateY(-2px) rotate(2deg) scale(1.015)}}
+@media(prefers-reduced-motion:reduce){.mc-sent-sticker.mc-packed-sticker{animation:none!important;}}
