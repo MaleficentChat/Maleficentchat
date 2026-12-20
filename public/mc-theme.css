@@ -36910,25 +36910,32 @@ body .profile-modal .profile-action-drawer-layer .mc-user-actions-avatar>img{
 }
 
 
-/* YouTube/GIF picker: compact 60% width, capped to half the chat height.
-   It stays in normal layout flow above the composer and cannot overlay messages. */
+/* YouTube/GIF picker: centered floating panel directly below the site header,
+   matching the placement of the existing Actions panel. */
 body #mcComposerInlinePanel{
   display:block!important;
-  position:relative!important;
-  inset:auto!important;
-  float:none!important;
-  flex:0 0 auto!important;
-  width:60%!important;
+  position:fixed!important;
+  top:var(--mc-picker-top,72px)!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(560px,calc(100vw - 28px))!important;
   min-width:0!important;
-  max-width:60%!important;
+  max-width:calc(100vw - 28px)!important;
+  max-height:calc(100dvh - var(--mc-picker-top,72px) - 20px)!important;
   height:auto!important;
-  max-height:min(50vh,50%)!important;
-  margin:0 auto 8px 0!important;
+  margin:0!important;
   box-sizing:border-box!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
-  justify-self:start!important;
-  align-self:flex-start!important;
+  border:1px solid var(--border,rgba(255,255,255,.16))!important;
+  border-radius:16px!important;
+  background:var(--panel-bg,rgba(18,23,33,.97))!important;
+  box-shadow:0 14px 42px rgba(0,0,0,.38)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+  backdrop-filter:blur(18px)!important;
+  z-index:2147482500!important;
 }
 body #mcComposerInlinePanel .youtube-panel,
 body #mcComposerInlinePanel .gif-picker{
@@ -36939,8 +36946,8 @@ body #mcComposerInlinePanel .gif-picker{
 }
 @media(max-width:600px){
   body #mcComposerInlinePanel{
-    width:60%!important;
-    max-width:60%!important;
-    max-height:min(50vh,50%)!important;
+    width:calc(100vw - 24px)!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:calc(100dvh - var(--mc-picker-top,72px) - 14px)!important;
   }
 }
