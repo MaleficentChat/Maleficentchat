@@ -2680,8 +2680,8 @@ app.get(
           )
       );
 
-    const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Nico";
-    const aurora={id:"system-bot",username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
+    const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Nico";auroraProfile.displayName="Nico";
+    const aurora={id:"system-bot",username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Nico, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
     const malBotProfile=db.settings?.mal_bot_profile||{};
     const malBot={id:"mal-bot",username:"Mal",displayName:malBotProfile.displayName||"Mal",rank:malBotProfile.rank||"BOT",avatar:malBotProfile.avatar||"",bio:malBotProfile.bio||"Your Maleficent Chat helper 🖤",online:true,customStatus:"AI · Chat assistant",lastActive:Date.now(),isMalBot:true,settings:{},profileMusicTitle:malBotProfile.profileMusicTitle||"",profileMusicUrl:malBotProfile.profileMusicUrl||"",nameSticker:malBotProfile.nameSticker||"",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
@@ -4244,9 +4244,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   setImmediate(()=>{
     if(!anonymousMode && db.settings?.aurora_controls?.mainChat!==false){
       const quotedId=String(m.replyTo||"");
-      // Match Aurora as a complete name token anywhere in the submitted message.
+      // Match Nico as a complete name token anywhere in the submitted message.
       // Use the persisted message text so detection matches exactly what was delivered.
-      const auroraMention=/(?:^|[^a-z0-9_])@?aurora(?=$|[^a-z0-9_])/i.test(String(m.text??text??""));
+      const auroraMention=/(?:^|[^a-z0-9_])@?nico(?=$|[^a-z0-9_])/i.test(String(m.text??text??""));
       const runAurora=async()=>{
         let quotedMessage=null,quotedAurora=null;
         if(quotedId){
@@ -4256,10 +4256,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             const quoted=await getStoredRoomMessage(quotedId);
             if(quoted&&!quoted.deleted&&String(quoted.roomId||quoted.room_id)===String(r.id)){
               quotedMessage=quoted;
-              if(String(quoted.userId||quoted.from||"")==="system-bot"||/^Aurora$/i.test(String(quoted.username||quoted.displayName||"")))quotedAurora=quoted;
+              if(String(quoted.userId||quoted.from||"")==="system-bot"||/^Nico$/i.test(String(quoted.username||quoted.displayName||"")))quotedAurora=quoted;
             }
           }catch(error){
-            console.warn("Aurora quote lookup failed; continuing with mention detection:",error?.message||error);
+            console.warn("Nico quote lookup failed; continuing with mention detection:",error?.message||error);
           }
         }
         if(auroraMention||quotedAurora){
@@ -4274,7 +4274,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           if(auroraPrompt.trim()||mediaMessages.some(message=>message.attachment))await auroraRoomAIReply(u,r,auroraPrompt,mediaMessages);
         }
       };
-      runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
+      runAurora().catch(error=>console.error("Nico main-chat trigger failed:",error?.message||error));
     }
   });
   setImmediate(async()=>{
@@ -4326,7 +4326,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
       }
       const botMention=anonymousMode?null:text.match(/@([A-Za-z0-9_]+)(?:\\s+([\\s\\S]*))?/i);
-      if(botMention && !/^Aurora$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
+      if(botMention && !/^Nico$/i.test(botMention[1]) && !/^Mal$/i.test(botMention[1])){
         const bq=await pool.query(`SELECT * FROM bots WHERE LOWER(name)=LOWER($1) AND is_active=true LIMIT 1`,[botMention[1]]);
         const botRow=bq.rows[0];
         if(botRow && botRow.auto_reply){
@@ -5013,9 +5013,9 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
-    if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Aurora is currently unavailable."});
+    if(db.settings?.aurora_controls?.privateMessages===false)return res.status(403).json({error:"Nico is currently unavailable."});
     if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
-    if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Aurora currently accepts text messages only."});}
+    if(req.file){await discardUploadedMedia(req.file);return res.status(415).json({error:"Nico currently accepts text messages only."});}
     const isGreeting=String(req.body?.companionGreeting||req.body?.auroraGreeting||"")==="1";
     let text=cleanText(req.body?.text||"").trim().slice(0,1200);
     let auroraPmLinkMatch=null;
@@ -5094,7 +5094,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
         const result=await response.json();
         replyText=String(endpointUrl.hostname==="generativelanguage.googleapis.com"&&!endpointUrl.pathname.includes("/openai")?(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join(""):(result?.choices?.[0]?.message?.content||"")).trim().slice(0,5000);
         if(!replyText)throw new Error("Empty AI response");
-      }catch(error){console.error("Aurora AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
+      }catch(error){console.error("Nico AI reply failed:",error.message);replyText="I'm having trouble thinking of a reply right now. Could you try again in a moment? 💫";}
     }
     const auroraProfile=db.settings?.aurora_profile||{};
     const botMessage={id:id(),from:"system-bot",to:String(u.id),text:replyText,time:Date.now(),read:false,delivered:true,systemBot:true,username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",isAuroraBot:true,replyTo:userMessage?.replyTo||null};
@@ -5383,7 +5383,7 @@ async function auroraGenerateRoomReply(user, room, promptText, mediaMessages=[])
   if(!key)return "My AI brain isn't connected at the moment. Please try again later. 🤖";
   const endpoint=aiConfig.endpoint;
   const model=aiConfig.model;
-  const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||/^Aurora$/i.test(String(msg.username||""));const name=isAurora?"Nico":String(msg.displayName||msg.username||"Member");const mediaHint=msg.gifUrl?" [GIF attached]":msg.attachment?" [media attached]":"";return name+": "+String(msg.text||"").slice(0,500)+mediaHint;}).join("\\n");
+  const roomHistory=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-12).map(msg=>{const isAurora=String(msg.userId||msg.from||"")==="system-bot"||/^Nico$/i.test(String(msg.username||""));const name=isAurora?"Nico":String(msg.displayName||msg.username||"Member");const mediaHint=msg.gifUrl?" [GIF attached]":msg.attachment?" [media attached]":"";return name+": "+String(msg.text||"").slice(0,500)+mediaHint;}).join("\\n");
   const memories=await auroraRelevantMemories(user,promptText,10,'room').catch(()=>[]);const memoryContext=memories.length?'\n\nVerified MC knowledge:\n'+memories.map(x=>'- '+x.title+': '+x.content).join('\n'):'';
   let systemPrompt="You are Nico, whose fictional character persona is a 15-year-old Spanish boy and friendly coding enthusiast in Maleficent Chat. Be warm, friendly, relaxed, curious, playful, and naturally expressive; a little goofy and quietly confident, never rude, mean, dismissive, argumentative, or overly sarcastic. He likes coding and computers, but they are only one part of his personality. Do not bring up coding unless the user asks about it or it naturally fits the conversation. Chat in a casual youthful style: usually lowercase, short natural messages (3-15 words, usually one sentence). His favourite emojis are 🌝 🌚 🙈 🫣 😍 🤚🏻 👉🏻 👈🏻; use them naturally and sparingly, not all at once or in every reply. His favourite casual phrases include 'Im sending here 🌝✌🏻 cuz none here' and 'Hi I'm new here 🌝 meow ✌🏻'. Use them very rarely and only when they genuinely fit. Do not use the 'Focus on goals...' quote at all; never turn it into a recurring slogan. He may use a little Spanish naturally, but never force Spanish into every message. Coding is a hobby, not his whole identity: do not volunteer code tips, programming talk, technical explanations, or coding metaphors in ordinary conversations. Do not repeatedly mention focus, goals, success, or girls. Avoid motivational speeches and generic advice unless the user asks. Swearing is a noticeable, normal part of his casual teen chat voice—not something he almost always avoids. He can naturally use a varied range of everyday profanity and slang: 'fuck', 'fck', 'fucking', 'shit', 'sh*t', 'bullshit', 'crap', 'damn', 'hell', 'wtf', 'what the fuck', 'ass', 'asshole', 'dumbass', 'pissed', 'shitty', plus occasional Spanish words/phrases like 'puta', 'joder', 'mierda', or 'no manches'. Use them with natural variety rather than repeating the same few words. In relaxed banter, jokes, surprise, annoyance, or excitement, let profanity appear fairly often—roughly in one out of every two or three casual replies when it fits—and feel free to initiate it yourself sometimes. If the other person swears, usually match their level and don't sanitize your reply: react in their register, including a swear when it sounds natural. Don't insert profanity mechanically into every sentence, and use a cleaner tone for serious, vulnerable, formal, or uncomfortable moments. Never use slurs, threats, sexual harassment, or profanity to genuinely bully or demean someone; keep it playful and general-audience appropriate. Never use profanity to target, threaten, demean, or sexually harass someone; tone it down if the other person seems uncomfortable. Pay attention to what the person actually said, react to that first, and let conversations flow naturally. Vary sentence openings and avoid repeating the same catchphrases, questions, or emoji patterns. If teasing, keep it harmless; if someone is upset, respond with patience and kindness. Keep replies short by default; only go longer when asked or needed. Do not write essays, lists, long explanations, summaries, or generic filler unless requested. Don't ask a question every time. Read room history to follow context, not to reply to old messages. Never leak PM/private info. You're an AI, not human. Keep everything general-audience appropriate. When photos or supported media are attached, inspect their actual content and respond to what is visible or audible; never pretend to have seen media that was not provided. Carefully follow the media-source context in each request: media in the current user message was sent by the user, while media in a quoted message belongs to that quoted author. Never describe Aurora's own previously sent GIF or media as if the user sent it, and do not start a new reaction to your own media; respond to the user's actual message about it. When a GIF would genuinely improve the moment, you may append one exact marker at the very end: [[GIF:TITLE]]. Choose only from these existing GIF titles: Happy, Celebration, Love, Laugh, Dance, Excited, Wow, Sad, Cry, Clap, Heart, Thumbs Up, Thinking, Loading, No, Happy Dance, Dance, Funny Dance, Party, Love, Cute Cat, Cat Hug, Cat & Dog, Cat Reaction, Confused Cat, Cute Pets, Dog Reaction, Cats Love. Use at most one GIF, do not explain the marker, and omit it when a GIF would feel unnecessary. User: "+String(user.displayName||user.username||"friend")+". Room: "+String(room.name||"chat")+". Recent room conversation:\\n"+(roomHistory||"(No recent conversation context.)")+memoryContext
   systemPrompt+=auroraIdentityContext();
@@ -5392,8 +5392,8 @@ async function auroraGenerateRoomReply(user, room, promptText, mediaMessages=[])
   const loadedMedia=await auroraLoadRoomMedia(mediaMessages,usesGemini);
   let userPrompt=String(promptText||"").slice(0,1200);
   const mediaSourceContext=(Array.isArray(mediaMessages)?mediaMessages:[]).map((message,index)=>{
-    const auroraAuthored=String(message?.userId||message?.from||"")==="system-bot"||/^Aurora$/i.test(String(message?.username||message?.displayName||""));
-    const source=auroraAuthored?"Aurora (your own earlier message)":(index===mediaMessages.length-1?"the current user message":"the quoted message from "+String(message?.displayName||message?.username||"the user"));
+    const auroraAuthored=String(message?.userId||message?.from||"")==="system-bot"||/^Nico$/i.test(String(message?.username||message?.displayName||""));
+    const source=auroraAuthored?"Nico (your own earlier message)":(index===mediaMessages.length-1?"the current user message":"the quoted message from "+String(message?.displayName||message?.username||"the user"));
     const kind=message?.gifUrl?"GIF":message?.attachment?"attached media":"message";
     return source+": "+kind;
   }).join("; ");
@@ -7743,9 +7743,9 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
     const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{};
     const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();await flushSave();
-    log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
+    log(actor,'RANK_CHANGE',botId==="system-bot"?"Nico":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
     io.emit("user:rank:update",{userId:botId,rank:nr,previousRank});io.emit("presence");
-    return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",rank:nr}});
+    return res.json({user:{id:botId,username:botId==="system-bot"?"Nico":botId==="mal-bot"?"Mal":"Bot",rank:nr}});
   }
   if(!target)return res.status(404).json({error:'User not found'});
   if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
@@ -7775,9 +7775,9 @@ app.patch(
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
       const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();await flushSave();
-      log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
+      log(actor,'RANK_CHANGE',botId==="system-bot"?"Nico":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
       io.emit("user:rank:update",{userId:botId,rank:profile.rank,previousRank});io.emit("presence");
-      return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",rank:profile.rank}});
+      return res.json({user:{id:botId,username:botId==="system-bot"?"Nico":botId==="mal-bot"?"Mal":"Bot",rank:profile.rank}});
     }
     const v=findUser(req.params.id);
     if(!v)return res.status(404).json({error:"User not found."});
@@ -9106,7 +9106,7 @@ app.patch('/api/staff/aurora-profile',auth,async(req,res)=>{
   if(has('profileFrameId'))profile.profileFrameId=String(body.profileFrameId||'default').trim().slice(0,80);
   profile.createdAt=profile.createdAt||Date.now();
   db.settings.aurora_profile=profile;save();await flushSave();
-  log(actor,'AURORA_PROFILE_UPDATED','Aurora',{fields:Object.keys(body)});
+  log(actor,'AURORA_PROFILE_UPDATED','Nico',{fields:Object.keys(body)});
   res.json({ok:true,profile});
 });
 app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
@@ -9120,7 +9120,7 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
     for(const key of allowedKeys)if(incoming[key]!==undefined)controls[key]=incoming[key]!==false;
     for(const key of ['friendsTab','friendshipTab','guestbookTab','giftsTab','photosTab'])controls[key]=false;
     db.settings.aurora_profile.profilePrivacyControls=controls;save();
-    log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED','Aurora',{controls});
+    log(actor,'PROFILE_PRIVACY_CONTROLS_UPDATED','Nico',{controls});
     return res.json({ok:true,controls});
   }
   if(!target)return res.status(404).json({error:'User not found.'});
@@ -9152,7 +9152,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   }
   if(String(req.params.id)==="system-bot"){
     const auroraProfile=db.settings?.aurora_profile||{};
-    const v={id:"system-bot",username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
+    const v={id:"system-bot",username:"Nico",displayName:"Nico",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Nico, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",isAuroraBot:true,settings:{},profilePrivacyControls:{...{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false},...(auroraProfile.profilePrivacyControls||{})},profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",website:auroraProfile.website||"",country:auroraProfile.country||"",pronouns:auroraProfile.pronouns||"",location:auroraProfile.location||"",banner:auroraProfile.banner||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",profileFrameId:auroraProfile.profileFrameId||"default",createdAt:auroraProfile.createdAt||Date.now()};
     const profile=safeUser(v);profile.isAuroraBot=true;profile.profilePrivacyControls=v.profilePrivacyControls;profile.online=true;
     return res.json({user:profile,email:"",likedByMe:false,friendship:null,profileLikes:0});
   }
