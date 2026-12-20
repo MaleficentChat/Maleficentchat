@@ -37854,3 +37854,9 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionItem
   display:block!important;width:100%!important;min-width:0!important;
   min-height:0!important;overflow:visible!important;
 }
+
+
+/* Fixed 4x4 collection grid: no vertical scrolling needed for 16 stickers. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content.mc-sticker-collections-view{overflow-y:hidden!important;touch-action:pan-x!important;}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-content,
+body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionItems{overflow:visible!important;max-height:none!important;}
