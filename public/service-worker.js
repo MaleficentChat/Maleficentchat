@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v47-apostrophe-fix-20261219";
+const CACHE="maleficent-chat-v48-profile-editor-tabs-20261220";
 const ASSETS=[
   "/",
-  "/app.js?v=apostrophe-fix-20261219-1",
+  "/app.js?v=profile-editor-tabs-20261220-1",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
