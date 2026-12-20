@@ -8385,7 +8385,12 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     const exactName=String(username||selectedAccount?.username||"").trim().replace(/^@/,"");
     // Resolve by the stable username first; stale IDs can survive in a rendered
     // Staff Space row after account-list refreshes or account data migrations.
-    let user = selectedAccount && String(selectedAccount.id) === String(id) ? selectedAccount : null;
+    // The row already carries the complete safe account record. Prefer that
+    // record even if a legacy/migrated ID differs from the row's action ID;
+    // the clicked row ID remains authoritative for save/delete endpoints.
+    let user = selectedAccount && selectedAccount.username
+      ? { ...selectedAccount, id: String(id) }
+      : null;
     if (!user && exactName) {
       const data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName)+"&fresh="+Date.now());
       user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
