@@ -8382,19 +8382,21 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
     // Use the exact account object returned by the visible database-backed list.
     // This avoids a second lookup racing stale IDs or a changing database cache.
+    const exactName=String(username||selectedAccount?.username||"").trim().replace(/^@/,"");
+    // Resolve by the stable username first; stale IDs can survive in a rendered
+    // Staff Space row after account-list refreshes or account data migrations.
     let user = selectedAccount && String(selectedAccount.id) === String(id) ? selectedAccount : null;
+    if (!user && exactName) {
+      const data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName)+"&fresh="+Date.now());
+      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
+    }
     if (!user) {
-      let data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
+      const data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id))+"&fresh="+Date.now());
       user = (data.users || []).find(u => String(u.id) === String(id));
     }
-    if (!user && String(username||"").trim()) {
-      const exactName=String(username).trim();
-      let data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName));
+    if (!user && exactName) {
+      const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(exactName)+"&fresh="+Date.now());
       user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
-      if (!user) {
-        data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(exactName));
-        user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
-      }
     }
     if (!user) {
       toast("The selected account is no longer in the current user list. Refresh Staff Space and try again.");
