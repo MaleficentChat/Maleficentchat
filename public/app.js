@@ -2731,7 +2731,7 @@ if (mcGetById("topProfile")) mcGetById("topProfile").onclick = () => {
   box.classList.toggle("hidden",!opening);
 };
 document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
-function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); state.view="profile"; document.querySelectorAll(".nav[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="profile")); renderView(); }
+function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); renderUserProfileModal(state.user||{},{}); requestAnimationFrame(()=>mcGetById("profileEditBtn")?.click()); }
 function toggleProfileShortcutDropdown(kind){
  const level=mcGetById("profileLevelInfo"),wallet=mcGetById("profileWallet");
  const levelContent=mcGetById("profileLevelContent"),walletContent=mcGetById("profileWalletContent");
