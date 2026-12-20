@@ -8842,7 +8842,7 @@ function mcOpenComposerInlinePanel(html,kind){
     siteHeader.insertAdjacentElement("afterend",panel);
     const place=()=>{
       const rect=siteHeader.getBoundingClientRect();
-      panel.style.setProperty("--mc-picker-top",Math.max(0,rect.bottom+(String(kind||"")==="stickers"?0:8))+"px");
+      panel.style.setProperty("--mc-picker-top",Math.max(0,rect.bottom+8)+"px");
     };
     place();
     panel._mcPickerResize=place;
