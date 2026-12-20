@@ -369,7 +369,7 @@ const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
   "customised_text",
-  "command_rose","command_bread","command_brain","command_welcome","command_punch","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
+  "command_rose","command_bread","command_brain","command_welcome","command_punch","command_turn","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
   "mc_moments",
   "private_messages",
@@ -567,7 +567,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
 ].map(key=>[key,true])));
 
 const FEATURE_GRANT_POLICY_VERSION=16;
-const COMMAND_KEYS=["rose","bread","brain","welcome","punch","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+const COMMAND_KEYS=["rose","bread","brain","welcome","punch","turn","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
   return [...new Set((Array.isArray(values)?values:[]).map(value=>String(value||"").trim().toUpperCase().replace(/[\s-]+/g,"_")).filter(value=>valid.has(value)).map(value=>rankSystem.normalize(value)))];
@@ -663,6 +663,7 @@ function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
+    turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
     profileBorderId:u.profile_data?.profileBorderId||u.profileBorderId||"default",
@@ -3603,7 +3604,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const commandMatch=!req.file&&text.match(/^\/([a-z0-9]+)(?:\s+([\s\S]*))?$/i);
   if(commandMatch){
     const typedCommand=commandMatch[1].toLowerCase(),args=String(commandMatch[2]||"").trim();
-    const commandDefs=["rose","bread","brain","welcome","punch","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
+    const commandDefs=["rose","bread","brain","welcome","punch","turn","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
     if(typedCommand==="guide"){
       if(args)return res.status(400).json({error:"Use /guide without extra text."});
       const rank=rankSystem.normalize(u.rank);
@@ -3613,7 +3614,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         bread:{usage:"/bread [username]",description:"Send bread to yourself or another user."},
         brain:{usage:"/brain [username]",description:"Show brain power for a user."},
         welcome:{usage:"/welcome username",description:"Show the Welcome Back popup for a user."},
-        punch:{usage:"/punch username",description:"Playfully punch a user and mute them for 2 minutes."},
+        punch:{usage:"/punch username",description:"Punch a user and mute them for 2 minutes."},
+        turn:{usage:"/turn username",description:"Turn a user main chat and all room chats upside down for 2 minutes. Costs 20 Diamonds, 2,000 Gold and 2 Levels."},
         ship:{usage:"/ship username",description:"Check compatibility with a user."},
         bank:{usage:"/bank",description:"Show your Bank Balance with Diamonds, Gold and XP level."},
         convert:{usage:"/convert X",description:"Convert X Diamonds into Gold at 1 Diamond = 100 Gold."},
