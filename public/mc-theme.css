@@ -37357,3 +37357,30 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionGrid
   gap:7px!important;
   padding:5px!important;
 }
+
+
+/* Sticker picker follows the GIF picker: centered directly below the site header,
+   with a half-chat-height tray and one internal scrolling region. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers{
+  display:flex!important;
+  flex-direction:column!important;
+  height:var(--mc-sticker-tray-height,50dvh)!important;
+  max-height:calc(100dvh - var(--mc-picker-top,72px) - 20px)!important;
+  overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-picker,
+body #mcComposerInlinePanel.mc-composer-inline-stickers > .mc-sticker-picker{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  flex:1 1 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
