@@ -36828,3 +36828,41 @@ body .mc-user-actions-overlay .profile-action-drawer-close{
     width:min(290px,calc(100vw - 32px))!important;max-width:290px!important;
   }
 }
+
+
+/* Actions panel refinement: keep the target avatar only inside its header slot,
+   never as a drawer backdrop, and dock the panel below the site header. */
+body .mc-user-actions-overlay,
+body .profile-modal .profile-action-drawer-layer{
+  position:fixed!important;inset:0!important;
+  display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  padding:72px 12px 12px!important;box-sizing:border-box!important;
+  background:rgba(0,0,0,.08)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body .mc-user-actions-overlay .profile-drawer,
+body .profile-modal .profile-action-drawer-layer .profile-drawer{
+  background-image:none!important;
+  background-size:auto!important;
+  background-position:initial!important;
+  margin:0 auto!important;
+}
+body .mc-user-actions-overlay .mc-user-actions-avatar,
+body .profile-modal .profile-action-drawer-layer .mc-user-actions-avatar{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  position:relative!important;overflow:hidden!important;
+  background:rgba(255,255,255,.08)!important;background-image:none!important;
+}
+body .mc-user-actions-overlay .mc-user-actions-avatar>img,
+body .profile-modal .profile-action-drawer-layer .mc-user-actions-avatar>img{
+  display:block!important;position:static!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;border-radius:50%!important;
+}
+@media(max-width:520px){
+  body .mc-user-actions-overlay,
+  body .profile-modal .profile-action-drawer-layer{
+    padding-top:72px!important;
+  }
+}
