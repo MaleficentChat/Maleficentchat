@@ -661,18 +661,6 @@ async function convertDiamonds(u,amount){
 
 function safeUser(u){
   if(!u)return null;
-  const xpNow=new Date();
-  const xpDay=xpNow.toISOString().slice(0,10);
-  const xpWeekStart=new Date(Date.UTC(xpNow.getUTCFullYear(),xpNow.getUTCMonth(),xpNow.getUTCDate()-((xpNow.getUTCDay()+6)%7))).toISOString().slice(0,10);
-  const xpMonthStart=xpNow.toISOString().slice(0,7)+"-01";
-  const xpHistory=Array.isArray(u.xpHistory)?u.xpHistory:[];
-  const xpStats={
-    daily:xpHistory.filter(x=>String(x.day||"")===xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
-    weekly:xpHistory.filter(x=>String(x.day||"")>=xpWeekStart&&String(x.day||"")<=xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
-    monthly:xpHistory.filter(x=>String(x.day||"")>=xpMonthStart&&String(x.day||"")<=xpDay).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0),
-    perLevel:Math.max(1,Number(db.settings.xpPerLevel)||100)
-  };
-  if(String(u.xpDailyDay||"")===xpDay)xpStats.daily=Math.max(xpStats.daily,Math.max(0,Number(u.xpToday)||0));
   return {
     id:u.id,
     username:u.username,
@@ -710,7 +698,6 @@ function safeUser(u){
     lastRoomId:u.lastRoomId||u.last_room_id||null,
     level:u.level||1,
     xp:u.xp||0,
-    xpStats,
     gold:u.gold||0,
     diamonds:Number(u.diamonds||0),
     birth_date:u.birthDate||u.dateOfBirth||"",
@@ -733,6 +720,28 @@ function safeUser(u){
     privacy:{lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,...(u.privacy||{})}
   };
 }
+
+
+function buildXpStats(u){
+  const now=new Date(),day=now.toISOString().slice(0,10);
+  const weekStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-((now.getUTCDay()+6)%7))).toISOString().slice(0,10);
+  const monthStart=now.toISOString().slice(0,7)+"-01";
+  const history=Array.isArray(u?.xpHistory)?u.xpHistory:[];
+  const sum=predicate=>history.filter(predicate).reduce((total,item)=>total+Math.max(0,Number(item.amount)||0),0);
+  const daily=sum(item=>String(item.day||"")===day);
+  return {
+    daily:String(u?.xpDailyDay||"")===day?Math.max(daily,Math.max(0,Number(u?.xpToday)||0)):daily,
+    weekly:sum(item=>String(item.day||"")>=weekStart&&String(item.day||"")<=day),
+    monthly:sum(item=>String(item.day||"")>=monthStart&&String(item.day||"")<=day),
+    perLevel:Math.max(1,Number(db.settings.xpPerLevel)||100)
+  };
+}
+app.get('/api/me/xp-stats',auth,(req,res)=>{
+  const u=current(req);
+  if(!u)return res.status(401).json({error:"Please sign in again."});
+  res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.json({level:Number(u.level||1),xp:Number(u.xp||0),stats:buildXpStats(u)});
+});
 
 // Central audit adapter for existing feature endpoints.
 function log(actor, action, target, details = {}) {
