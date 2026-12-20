@@ -3205,19 +3205,19 @@ function setupStickerPicker(gridId,peerId=null){
   const target=mcGetById("mcStickerCollectionGrid");if(!target)return;
   renderStickerTab(target,collectionTab,peerId,packsLimit);
  };
- let shopPacks=[],shopPreviewPack="";
+ let shopPacks=[],shopPreviewPack="",shopPreviewLimit=12;
  const packEmojis=MC_STICKER_PACK_WEBP;
  const renderShop=()=>{
   grid.innerHTML='<div class="mc-sticker-shop"><div class="mc-sticker-shop-feature"><small>✨ Featured collections</small><b>New chibi sticker packs · 12 stickers per pack</b></div><div class="mc-sticker-pack-list">'+shopPacks.map(pack=>{
    const pid=String(pack.id),owned=!!pack.owned,emojis=packEmojis[pid]||[];
-   const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.map((emoji,index)=>{
+   const preview=shopPreviewPack===pid?'<div class="mc-sticker-pack-preview"><div class="mc-sticker-pack-preview-grid">'+emojis.slice(0,shopPreviewLimit).map((emoji,index)=>{
     const stickerId=(pack.stickers||[])[index]||"";
     const asset=mcStickerPackAsset(pid,index);
     const motion=(index%4)+1;
     const visual='<img src="'+asset+'" alt="" loading="lazy" decoding="async"><span class="mc-sticker-pack-fallback" hidden>'+emoji+'</span>';
     const mediaAttr=' data-sticker-media="'+asset+'" data-sticker-type="image/webp" data-sticker-title="'+esc(pack.name)+' sticker"';
     return '<button type="button" class="mc-sticker-choice mc-media-sticker mc-pack-sticker mc-pack-'+esc(pid)+'" data-motion="'+motion+'"'+mediaAttr+' data-sticker-pack-id="'+esc(pid)+'" data-sticker-id="'+esc(stickerId)+'" '+(owned?'':'disabled')+' aria-label="Sticker '+(index+1)+'">'+visual+'</button>';
-   }).join("")+'</div><small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
+   }).join("")+'</div>'+(emojis.length>shopPreviewLimit?'<button type="button" class="mc-sticker-pack-more" data-pack-preview-more="'+esc(pid)+'">Show 12 more · '+(emojis.length-shopPreviewLimit)+' left</button>':'')+'<small class="mc-sticker-pack-hint">'+(owned?'Tap a sticker to send it':'Collect this pack to use its stickers')+'</small></div>':'';
    const action=owned?'<button type="button" class="mc-sticker-preview-button is-owned" disabled>✓ Collected</button>':'<button type="button" class="mc-sticker-buy-button" data-pack-buy="'+esc(pid)+'">💎 Collect · '+Number(pack.price)+' Diamonds</button>';
    const cover=emojis.slice(0,4).map((emoji,index)=>'<img src="'+mcStickerPackAsset(pid,index)+'" alt="" loading="lazy" decoding="async">').join("");
    return '<article class="mc-sticker-pack-card"><div class="mc-sticker-pack-art mc-sticker-pack-cover">'+cover+'</div><div class="mc-sticker-pack-info"><b>'+esc(pack.name)+'</b><small>'+esc(pack.rarity)+'</small><span>12 stickers · '+Number(pack.price)+' Diamonds</span><button type="button" class="mc-sticker-preview-button" data-pack-preview="'+esc(pid)+'">'+(shopPreviewPack===pid?'Hide preview':'Preview pack')+'</button>'+action+'</div>'+preview+'</article>';
@@ -3241,7 +3241,8 @@ function setupStickerPicker(gridId,peerId=null){
   if(tab){collectionTab=tab.dataset.collectionTab;packsLimit=30;showCollections();return;}
   const more=event.target.closest("[data-sticker-more]");if(more){packsLimit=Number(more.dataset.stickerMore)||packsLimit+30;showCollections();return;}
   const preview=event.target.closest("[data-pack-preview]");
-  if(preview){shopPreviewPack=shopPreviewPack===preview.dataset.packPreview?"":preview.dataset.packPreview;renderShop();return;}
+  if(preview){shopPreviewPack=shopPreviewPack===preview.dataset.packPreview?"":preview.dataset.packPreview;shopPreviewLimit=12;renderShop();return;}
+  const packMore=event.target.closest("[data-pack-preview-more]");if(packMore){shopPreviewPack=packMore.dataset.packPreviewMore;shopPreviewLimit+=12;renderShop();return;}
   const buy=event.target.closest("[data-pack-buy]");
   if(buy){
    buy.disabled=true;
