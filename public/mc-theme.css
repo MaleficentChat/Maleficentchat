@@ -6342,7 +6342,6 @@ html[data-theme] .settings-tab.active {
   writing-mode:horizontal-tb;
   text-orientation:mixed;
   flex-direction:row;
-  white-space:nowrap;
   overflow:visible;
   display:inline-flex;
   align-items:center;
