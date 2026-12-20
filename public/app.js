@@ -8380,18 +8380,12 @@ async function loadAdditionalStaffTools(){
 
 async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
-    // Use the exact account object returned by the visible database-backed list.
-    // This avoids a second lookup racing stale IDs or a changing database cache.
+    // Always resolve the selected account against the current database-backed
+    // list. A rendered Staff Space row or cached account object may outlive an
+    // account refresh/migration and carry an obsolete ID.
     const exactName=String(username||selectedAccount?.username||"").trim().replace(/^@/,"");
-    // Resolve by the stable username first; stale IDs can survive in a rendered
-    // Staff Space row after account-list refreshes or account data migrations.
-    // The row already carries the complete safe account record. Prefer that
-    // record even if a legacy/migrated ID differs from the row's action ID;
-    // the clicked row ID remains authoritative for save/delete endpoints.
-    let user = selectedAccount && selectedAccount.username
-      ? { ...selectedAccount, id: String(id) }
-      : null;
-    if (!user && exactName) {
+    let user = null;
+    if (exactName) {
       const data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName)+"&fresh="+Date.now());
       user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
     }
