@@ -3294,8 +3294,21 @@ function openStickerPicker(){
  if(!state.currentRoom){toast("Join a room before sending a sticker.");return;}
  const panel=mcOpenComposerInlinePanel(stickerPickerMarkup("mcStickerGrid"),"stickers");
  if(!panel)return;
- const composer=mcGetById("composer");
- if(composer?.parentElement)composer.parentElement.insertBefore(panel,composer);
+ const composer=mcGetById("composer"),chatCard=composer?.closest(".chat-card");
+ if(!composer||!chatCard){mcCloseComposerInlinePanel();return;}
+ // Float the tray over only the lower 40% of the chat viewport, ending above the composer.
+ const placeStickerTray=()=>{
+   const chatRect=chatCard.getBoundingClientRect(),composerRect=composer.getBoundingClientRect();
+   const height=Math.max(120,Math.min(chatRect.height*.4,composerRect.top-chatRect.top-16));
+   panel.style.setProperty("--mc-sticker-tray-height",height+"px");
+   panel.style.top=Math.max(chatRect.top+8,composerRect.top-height-8)+"px";
+   panel.style.left=chatRect.left+"px";
+   panel.style.width=chatRect.width+"px";
+ };
+ placeStickerTray();
+ panel._mcPickerResize=placeStickerTray;
+ window.addEventListener("resize",placeStickerTray,{passive:true});
+ window.addEventListener("scroll",placeStickerTray,{passive:true});
  setupStickerPicker("mcStickerGrid");
 }
 document.addEventListener("click",event=>{
