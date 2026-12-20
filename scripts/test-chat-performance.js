@@ -77,4 +77,17 @@ assert.match(roomPush,/cooldownMs=60\*1000/,"public-room push fanout should be t
 assert.match(roomPush,/if\(now-lastSentAt<cooldownMs\)return/,"busy room messages should skip redundant push fanouts");
 assert.match(roomPush,/roomPushLastSentAt\.set\(roomKey,now\)/,"push throttle must reserve the room before async fanout");
 
+// Quiz guesses are checked against the in-memory active round first; wrong guesses must not read PostgreSQL.
+const quizSystem=fs.readFileSync("quiz-system.js","utf8");
+assert.match(quizSystem,/let activeQuestionCache = null/);
+const quizAnswerStart=quizSystem.indexOf("  async function handleAnswer(");
+const quizAnswerEnd=quizSystem.indexOf("\n  async function leaderboard(",quizAnswerStart);
+assert.ok(quizAnswerStart>=0&&quizAnswerEnd>quizAnswerStart,"quiz answer handler should be present");
+const quizAnswerHandler=quizSystem.slice(quizAnswerStart,quizAnswerEnd);
+assert.match(quizAnswerHandler,/const state = activeQuestionCache/);
+assert.match(quizAnswerHandler,/accepted\.some\(answer => normalizeAnswer\(answer\) === guess\)/);
+assert.doesNotMatch(quizAnswerHandler,/pool\.query\(/,"incorrect quiz guesses must not query PostgreSQL");
+assert.match(quizAnswerHandler,/UPDATE mc_quiz_state SET active_question_id=NULL/,"correct answers must still use the database's atomic round claim");
+assert.match(quizAnswerHandler,/activeQuestionCache = null/,"a successful winner should invalidate the cached round");
+
 console.log("Chat performance regression checks passed.");
