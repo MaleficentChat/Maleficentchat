@@ -6899,6 +6899,25 @@ async function openProfileActionDrawer(user,data={}){
     return layer;
   };
   const closeActionPanel=()=>{actionPanelLayer?.remove();actionPanelLayer=null;};
+  const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
+  if(!document.getElementById('mc-user-actions-redesign-style')){
+    const style=document.createElement('style');style.id='mc-user-actions-redesign-style';
+    style.textContent=[
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-action-menu{width:min(340px,calc(100vw - 34px));max-height:min(72dvh,560px);overflow:auto;padding:14px;border:1px solid var(--border,rgba(160,190,225,.22));border-radius:18px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-head{display:flex;align-items:center;gap:11px;padding:3px 34px 13px 2px;margin-bottom:11px;border-bottom:1px solid var(--border,rgba(255,255,255,.12))}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:13px;object-fit:cover}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-title{min-width:0;font-size:14px;font-weight:800;line-height:1.25}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-user{display:block;margin-top:3px;color:var(--muted,#9aa8ba);font-size:11px;font-weight:500;overflow-wrap:anywhere}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-group{display:grid;gap:5px;margin-top:10px}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-group-label{padding:0 3px 2px;color:var(--muted,#9aa8ba);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row{display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;background:rgba(255,255,255,.035);color:var(--text,var(--text-primary,#f3f6ff));text-align:left;transition:background .15s,border-color .15s,transform .15s}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:active{transform:scale(.985)}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>span{width:22px;flex:0 0 22px;text-align:center;font-size:17px}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>b{flex:1;font-size:12.5px;font-weight:700}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>i{font-size:18px;font-style:normal;color:var(--muted,#9aa8ba)}',
+      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:disabled{opacity:.55}'
+    ].join('');document.head.appendChild(style);
+  }
   const isSelf=String(user.id)===String(state.user.id);
 
   if(user.isAuroraBot||user.isMalBot||user.isBotBot){
@@ -6935,25 +6954,6 @@ async function openProfileActionDrawer(user,data={}){
   const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
   const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
   const friendAction=friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
-  if(!document.getElementById('mc-user-actions-redesign-style')){
-    const style=document.createElement('style');style.id='mc-user-actions-redesign-style';
-    style.textContent=[
-      '.profile-action-drawer-layer .quick-action-menu{width:min(340px,calc(100vw - 34px));max-height:min(72dvh,560px);overflow:auto;padding:14px;border:1px solid var(--border,rgba(160,190,225,.22));border-radius:18px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)',
-      '.profile-action-drawer-layer .mca-head{display:flex;align-items:center;gap:11px;padding:3px 34px 13px 2px;margin-bottom:11px;border-bottom:1px solid var(--border,rgba(255,255,255,.12))}',
-      '.profile-action-drawer-layer .mca-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:13px;object-fit:cover}',
-      '.profile-action-drawer-layer .mca-title{min-width:0;font-size:14px;font-weight:800;line-height:1.25}',
-      '.profile-action-drawer-layer .mca-user{display:block;margin-top:3px;color:var(--muted,#9aa8ba);font-size:11px;font-weight:500;overflow-wrap:anywhere}',
-      '.profile-action-drawer-layer .mca-group{display:grid;gap:5px;margin-top:10px}',
-      '.profile-action-drawer-layer .mca-group-label{padding:0 3px 2px;color:var(--muted,#9aa8ba);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}',
-      '.profile-action-drawer-layer .quick-user-row{display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;background:rgba(255,255,255,.035);color:var(--text,var(--text-primary,#f3f6ff));text-align:left;transition:background .15s,border-color .15s,transform .15s}',
-      '.profile-action-drawer-layer .quick-user-row:active{transform:scale(.985)}',
-      '.profile-action-drawer-layer .quick-user-row>span{width:22px;flex:0 0 22px;text-align:center;font-size:17px}',
-      '.profile-action-drawer-layer .quick-user-row>b{flex:1;font-size:12.5px;font-weight:700}',
-      '.profile-action-drawer-layer .quick-user-row>i{font-size:18px;font-style:normal;color:var(--muted,#9aa8ba)}',
-      '.profile-action-drawer-layer .quick-user-row:disabled{opacity:.55}'
-    ].join('');document.head.appendChild(style);
-  }
-  const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
   const rows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction+
     (canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'')+
     (canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+
