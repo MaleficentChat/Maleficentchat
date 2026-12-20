@@ -8128,23 +8128,38 @@ app.delete('/api/news/:newsId/comments/:commentId',auth,(req,res)=>{
 });
 
 
-app.get(
-  "/api/leaderboard",
-  auth,
-  (req,res)=>
-    res.json({
-      users:
-        [...db.users]
-          .filter(user=>!user.hideMode)
-          .sort(
-            (a,b)=>
-              (b.xp-a.xp)||
-              (b.gold-a.gold)
-          )
-          .slice(0,50)
-          .map(safeUser)
-    })
-);
+app.get("/api/leaderboard",auth,async(req,res)=>{
+  try{
+    const type=String(req.query.type||"xp");
+    const period=String(req.query.period||"all-time");
+    let users=(db.users||[]).filter(user=>!user.hideMode);
+    if(type==="xp"){
+      const now=new Date(),day=now.toISOString().slice(0,10);
+      const weekStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-((now.getUTCDay()+6)%7))).toISOString().slice(0,10);
+      const monthStart=day.slice(0,7)+"-01";
+      users=users.map(user=>{
+        const history=Array.isArray(user.xpHistory)?user.xpHistory:[];
+        const score=period==="weekly"?history.filter(x=>String(x.day||"")>=weekStart&&String(x.day||"")<=day).reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0)
+          :period==="monthly"?history.filter(x=>String(x.day||"")>=monthStart&&String(x.day||"")<=day).reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0):Number(user.xp||0);
+        return {...safeUser(user),score};
+      }).sort((a,b)=>b.score-a.score);
+    }else if(type==="level"){
+      users=users.map(user=>({...safeUser(user),score:Number(user.level||1)})).sort((a,b)=>b.score-a.score);
+    }else if(type==="gold"){
+      users=users.map(user=>({...safeUser(user),score:Number(user.gold||0)})).sort((a,b)=>b.score-a.score);
+    }else if(type==="likes"){
+      users=users.map(user=>({...safeUser(user),score:Number(user.profileLikes||0)})).sort((a,b)=>b.score-a.score);
+    }else if(type==="gifts"){
+      const {rows}=await pool.query("SELECT receiver_user_id,COUNT(*)::int AS total FROM user_gifts GROUP BY receiver_user_id");
+      const totals=new Map(rows.map(row=>[String(row.receiver_user_id),Number(row.total||0)]));
+      users=users.map(user=>({...safeUser(user),score:totals.get(String(user.id))||0})).sort((a,b)=>b.score-a.score);
+    }else{
+      return res.status(400).json({error:"Unknown leaderboard category."});
+    }
+    res.set("Cache-Control","no-store");
+    res.json({type,period,users:users.slice(0,50)});
+  }catch(error){console.error("[LEADERBOARD]",error?.message||error);res.status(500).json({error:"Could not load this leaderboard."});}
+});
 
 app.get("/api/quiz/leaderboard",auth,async(req,res)=>{
   try{
