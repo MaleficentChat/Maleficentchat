@@ -4461,7 +4461,7 @@ function messageHTML(message) {
     }else if(type.startsWith("video/")){
       attachment='<video class="message-video-attachment mc-compact-video" controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
     }else if(type.startsWith("image/")){
-      attachment=message.stickerMedia?(message.stickerPackId&&!String(url).startsWith("/sticker-assets/")?'<span class="mc-sent-sticker-fallback" aria-label="Sticker">'+mcStickerPackEmoji(message.stickerPackId,message.stickerId)+'</span>':'<img class="'+(message.stickerPackId?'mc-sent-sticker mc-packed-sticker-art':'mc-sent-sticker')+'" data-motion="'+(message.stickerPackId?((Number(String(message.stickerId||"").match(/(\d+)$/)?.[1]||1)-1)%4)+1:0)+'" src="'+esc(url)+'" alt="Sticker" loading="lazy">'):imageMediaPreviewHTML(url,"Attachment","main-image-preview");
+      attachment=(message.type==="sticker"||message.stickerMedia)?'<img class="mc-sent-sticker'+(message.stickerPackId?' mc-packed-sticker-art':'')+'" data-motion="'+(message.stickerPackId?((Number(String(message.stickerId||"").match(/(\d+)$/)?.[1]||1)-1)%4)+1:0)+'" src="'+esc(url)+'" alt="Sticker" loading="eager" decoding="async">':imageMediaPreviewHTML(url,"Attachment","main-image-preview");
     }else if(type.startsWith("audio/")){
       attachment='<audio class="mc-compact-audio" controls preload="metadata" src="'+esc(url)+'"></audio>';
     }else{
