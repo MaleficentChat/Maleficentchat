@@ -6952,17 +6952,13 @@ async function openProfileActionDrawer(user,data={}){
     ].join('');document.head.appendChild(style);
   }
   const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
-  const connectRows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction;
-  const walletRows=canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'';
-  const staffRows=(canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+(canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'');
-  const roomRows=(canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Actions'):'';
-  const blockRow=actionRow('drawerBlock','🚫','Block');
-  mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><div class="mca-head">'+avatar(user,'mca-avatar')+'<div class="mca-title">User actions<span class="mca-user">@'+esc(user.username||'user')+'</span></div></div>'+
-    (connectRows?'<section class="mca-group"><div class="mca-group-label">Connect</div>'+connectRows+'</section>':'')+
-    (walletRows?'<section class="mca-group"><div class="mca-group-label">Wallet</div>'+walletRows+'</section>':'')+
-    (staffRows?'<section class="mca-group"><div class="mca-group-label">Staff tools</div>'+staffRows+'</section>':'')+
-    (roomRows?'<section class="mca-group"><div class="mca-group-label">Room tools</div>'+roomRows+'</section>':'')+
-    '<section class="mca-group"><div class="mca-group-label">Personal</div>'+blockRow+'</section></div>');
+  const rows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction+
+    (canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'')+
+    (canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+
+    actionRow('drawerBlock','🚫','Block')+
+    (canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'')+
+    ((canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Action'):'');
+  mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+avatar(user,'mc-user-actions-avatar')+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+rows+'</div>');
   mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user));
   mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
   mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
