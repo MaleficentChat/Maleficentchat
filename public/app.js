@@ -6797,7 +6797,7 @@ function showCompactActionPanel(content,preserveModal=false){
     if(!document.getElementById("mc-compact-action-style")){
       const style=document.createElement("style");style.id="mc-compact-action-style";
       style.textContent=[
-        ".mc-compact-action-layer{position:fixed;z-index:1000000;top:calc(var(--mc-site-header-height,64px) + 7px);right:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow:auto;pointer-events:none}",
+        ".mc-compact-action-layer{position:fixed;z-index:1000000;top:calc(var(--mc-site-header-height,64px) + 7px);left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow:auto;pointer-events:none}",
         ".mc-compact-action-card{position:relative;pointer-events:auto;padding:13px 14px 14px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:15px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 12px 34px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}",
         ".mc-compact-action-card h2{margin:0 28px 10px 0;font-size:14px;line-height:1.3;font-weight:800}",
         ".mc-compact-action-card p.muted{margin:0 0 10px;font-size:11px;line-height:1.4;color:var(--muted,#9aa8ba)}",
@@ -6810,7 +6810,7 @@ function showCompactActionPanel(content,preserveModal=false){
         ".mc-compact-action-close{position:absolute;top:8px;right:9px;width:25px;height:25px;border:0;border-radius:7px;background:rgba(255,255,255,.07);color:inherit;font-size:18px;line-height:1}",
         ".mc-compact-action-card .toolbar,.mc-compact-action-card .mc-moderation-form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:10px}",
         ".mc-compact-action-card .wallet-transfer-limit{margin:7px 0;font-size:10px;color:var(--muted,#9aa8ba)}",
-        "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);right:8px;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}",
+        "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}",
       ].join("");document.head.appendChild(style);
     }
   }
