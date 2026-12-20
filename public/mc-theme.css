@@ -37819,3 +37819,38 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
 body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content > *{
   overflow:visible!important;max-height:none!important;
 }
+
+
+/* 20 Dec 2026 — restore two-axis tab swiping and reliable inner sticker scrolling. */
+body #mcComposerInlinePanel.mc-composer-inline-stickers,
+body #mcComposerInlinePanel.mc-composer-inline-stickers > .mc-sticker-picker{
+  min-width:0!important;min-height:0!important;box-sizing:border-box!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers > .mc-sticker-picker{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  height:100%!important;max-height:100%!important;overflow:hidden!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-content{
+  display:block!important;position:relative!important;flex:1 1 0%!important;
+  width:100%!important;height:1px!important;min-height:1px!important;
+  max-height:none!important;overflow-y:scroll!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  overscroll-behavior:contain!important;contain:none!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-tabs{
+  display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;
+  overscroll-behavior-x:contain!important;white-space:nowrap!important;
+  scrollbar-width:thin!important;pointer-events:auto!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-tabs button{
+  flex:0 0 auto!important;width:auto!important;min-width:max-content!important;
+  white-space:nowrap!important;touch-action:pan-x!important;
+}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-owned-pack-content,
+body #mcComposerInlinePanel.mc-composer-inline-stickers #mcStickerCollectionItems{
+  display:block!important;width:100%!important;min-width:0!important;
+  min-height:0!important;overflow:visible!important;
+}
