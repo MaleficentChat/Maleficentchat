@@ -38004,3 +38004,21 @@ body .mc-user-actions-overlay .profile-drawer{
     border-radius:0 0 14px 14px!important;
   }
 }
+
+
+/* Your Space: tappable profile identity, without the redundant Account shortcuts subtitle. */
+.profile-quick-dropdown .notification-dropdown-head{padding:5px 4px 9px}
+.mc-space-identity{
+  display:flex!important;align-items:center!important;gap:11px!important;
+  width:100%!important;min-width:0!important;padding:10px!important;margin:0 0 8px!important;
+  border:1px solid var(--border-strong,rgba(255,255,255,.12))!important;
+  border-radius:12px!important;background:rgba(255,255,255,.035)!important;
+  color:var(--text,#f1f1f1)!important;text-align:left!important;cursor:pointer!important;
+}
+.mc-space-identity:hover{background:var(--accent-soft,rgba(255,255,255,.08))!important}
+.mc-space-identity-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;overflow:hidden;border-radius:50%}
+.mc-space-identity-avatar>.avatar,.mc-space-identity-avatar img{width:42px!important;height:42px!important;min-width:42px!important;object-fit:cover!important;border-radius:50%!important}
+.mc-space-identity-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.mc-space-identity-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:750}
+.mc-space-identity-copy small{color:var(--muted,#aaa);font-size:11px}
+.mc-space-identity-chevron{font-size:23px;line-height:1;color:var(--muted,#aaa)}
