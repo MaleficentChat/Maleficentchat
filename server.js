@@ -3959,22 +3959,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("user:"+u.id).emit("gold:update",{gold:after});
       log(u,"GOLD_ABRAKADABRA",u.username,{before,after,delta:after-before});
       const outcome=after-before;
-      const abrakadabraMessage={
-        id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",
-        avatar:db.settings?.bot_bot_profile?.avatar||"",system:false,isBot:true,bot:"Bot",
-        abrakadabraCommand:true,abrakadabraUserId:String(u.id),
-        abrakadabraUsername:String(u.username||"User"),
-        abrakadabraDisplayName:String(u.displayName||u.username||"User"),
-        abrakadabraAvatar:String(u.avatar||""),
-        abrakadabraBeforeGold:before,abrakadabraAfterGold:after,abrakadabraDelta:outcome,
-        text:"Abrakadabra · "+String(u.username||"User")+" · "+(outcome>0?"+":outcome<0?"−":"")+Math.abs(outcome).toLocaleString()+" Gold",
-        reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
-      };
-      await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",
-        [abrakadabraMessage.id,Number(r.id),JSON.stringify(abrakadabraMessage)]);
-      db.messages.push(abrakadabraMessage);
-      io.to("room:"+r.id).emit("message",abrakadabraMessage);
-      return res.json({message:abrakadabraMessage,command:true,gold:after,delta:outcome});
+      const outcome=after-before;
+      return res.json({
+        command:true,
+        abrakadabra:{
+          userId:String(u.id),username:String(u.username||"User"),
+          displayName:String(u.displayName||u.username||"User"),avatar:String(u.avatar||""),
+          beforeGold:before,afterGold:after,delta:outcome
+        },
+        gold:after,delta:outcome
+      });
     }
     if(canonicalCommand==="bank"){
       if(args)return res.status(400).json({error:"Use /bank without a username or extra text."});
