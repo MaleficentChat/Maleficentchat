@@ -8570,23 +8570,22 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // that identifier, recover by exact username through the same PostgreSQL-
     // backed list endpoint used to render User Controls. This avoids leaving
     // Manage unusable when a legacy/cache ID differs from the current DB ID.
-    let data=null, lookupError=null;
-    try {
-      data=await api("/api/owner/user/"+encodeURIComponent(String(id??"").trim()));
-    } catch(error) {
-      lookupError=error;
-    }
-    let user=data?.user||null;
-    if(!user) {
-      const exactUsername=String(username||selectedAccount?.username||"").trim();
-      if(exactUsername) {
-        const fallback=await api("/api/owner/users?limit=2&username="+encodeURIComponent(exactUsername));
-        user=(fallback.users||[]).find(item=>String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||null;
-      }
+    let user=null, lookupError=null;
+    const exactUsername=String(username||selectedAccount?.username||"").trim();
+    // Resolve by exact username against PostgreSQL first; the cached ID can be stale.
+    if(exactUsername) {
+      try {
+        const result=await api("/api/owner/users?limit=1&username="+encodeURIComponent(exactUsername));
+        user=(result.users||[]).find(item=>String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||null;
+      } catch(error) { lookupError=error; }
     }
     if(!user) {
-      throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
+      try {
+        const result=await api("/api/owner/user/"+encodeURIComponent(String(id??"").trim()));
+        user=result?.user||null;
+      } catch(error) { lookupError=lookupError||error; }
     }
+    if(!user) throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
 
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     const selectedRank=rankSystem.normalize(user.rank);
