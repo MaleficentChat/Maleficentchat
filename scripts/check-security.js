@@ -602,7 +602,7 @@ console.log("Dedicated audit-log access grant check passed.");
 
 
 // Room-message Gold rewards must use an atomic, bounded database increment.
-const roomRewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage");
+const roomRewardStart=server.indexOf("const goldReward=Math.max(0,u.level-oldLevel)*Math.max(0,Math.floor(Number(db.settings?.gold_per_level");
 const roomRewardEnd=server.indexOf("// Push is best-effort",roomRewardStart);
 assert.ok(roomRewardStart>=0&&roomRewardEnd>roomRewardStart,"room-message reward persistence must exist");
 const roomRewardSource=server.slice(roomRewardStart,roomRewardEnd);
