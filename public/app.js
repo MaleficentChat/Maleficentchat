@@ -7917,8 +7917,17 @@ function renderAuditRow(x) {
   }else if(/RANK_CHANGE/.test(action)){
     sentence=name(actor)+" has changed rank of "+name(target)+" to "+String(newRank||"Unknown").replaceAll("_"," ");
     detail={"Previous rank":oldRank||"Not recorded"};
-  }else if(action==="PROFILE_EDIT"&&(oldName||newName)){
-    sentence=name(oldName||actor)+" has changed name to "+name(newName||target);
+  }else if(action==="PROFILE_EDIT"){
+    sentence=name(actor)+" has edited the profile of "+name(target);
+    const changes=Array.isArray(meta.changes)?meta.changes:[];
+    if(changes.length)detail=Object.fromEntries(changes.map(change=>[String(change.field||"Field"),"Before: "+String(change.before??"")+" · After: "+String(change.after??"")]));
+    else if(oldName||newName)detail={"Previous username":oldName||"Not recorded","New username":newName||target};
+  }else if(action==="RESTRICTED_USERNAME_ATTEMPT"){
+    sentence=name(target)+" attempted to use a restricted "+String(pick("field")||"username");
+    detail={"Attempted value":pick("attemptedUsername"),"Matched restriction":pick("matchedRule")};
+  }else if(action==="LINK_FILTER_BLOCK"){
+    sentence=name(target)+" attempted to share a restricted link";
+    detail={"Attempted link":pick("attemptedLink"),"Matched rule":pick("matchedRule"),"Mute":pick("muted")?"2 minutes":"Not applied","Original message":pick("originalMessage")};
   }else if(/USERNAME_CHANGE|ACCOUNT_USERNAME/.test(action)){
     sentence=name(actor)+" has changed name of "+name(target)+" to "+name(newName||pick("username"));
     detail=oldName?{"Previous username":oldName}:null;
