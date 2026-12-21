@@ -1929,7 +1929,9 @@ function clientBootstrapSettings(actor){
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
   return {
     feature_grants:settings.feature_grants||{},
-    linkFilter:!!settings.linkFilter
+    linkFilter:!!settings.linkFilter,
+    default_teen_room:String(settings.default_teen_room||"Teen Chat"),
+    default_adult_room:String(settings.default_adult_room||"Adult Chat")
   };
 }
 
