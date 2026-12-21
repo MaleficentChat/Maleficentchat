@@ -203,6 +203,7 @@ const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
 const phillipRoomCooldowns = new Map();
 const phillipRoomMessageCounts = new Map();
+const phillipRoomActiveConversations = new Map();
 const phillipRoomJoinCooldowns = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
@@ -670,7 +671,6 @@ function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
-    isPhillipBot:!!u.isPhillipBot,
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
@@ -872,7 +872,7 @@ function getPhillipBotAccount(){
   const bot=(db.users||[]).find(user=>user.isPhillipBot||String(user.username||"").toLowerCase()==="phillip");
   if(!bot)throw new Error("Phillip's reserved database account has not been initialized.");
   bot.isPhillipBot=true;
-  bot.rank=rankSystem.normalize(saved.rank||profile.rank||bot.rank||"MEMBER");
+  bot.rank=rankSystem.normalize(saved.rank||profile.rank||"MEMBER");
   bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;
   bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
   bot.displayName=profile.displayName||bot.displayName||"Phillip";bot.avatar=profile.avatar??bot.avatar??"";bot.bio=profile.bio||bot.bio||"Hey, I’m Phillip. Come chat with me! 😄";
@@ -4356,18 +4356,22 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const phillip=getPhillipBotAccount();
     if(anonymousMode||controls.active===false||controls.mainChat===false||phillip.banned||(Number(phillip.mutedUntil)>Date.now())||(Number(phillip.kickedUntil)>Date.now())||String(r.name||"").trim().toLowerCase()==="quiz room")return;
     const body=String(m.text??text??"").trim();if(!body||body.startsWith("/")||u.isPhillipBot)return;
-    const roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
+    const roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0),senderKey=String(u.id);
     const quotedMessage=m.replyTo?db.messages.find(item=>String(item.id)===String(m.replyTo)&&String(item.roomId||"")===roomKey):null;
     const repliedToPhillip=!!quotedMessage&&(String(quotedMessage.userId||"")===String(phillip.id)||quotedMessage.isPhillipBot===true||String(quotedMessage.username||"").toLowerCase()==="phillip");
     const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body);
-    // A direct quote-reply to Phillip always counts as addressing him, even without a name mention.
+    const active=phillipRoomActiveConversations.get(roomKey);
+    const continuingConversation=!!active&&String(active.userId)===senderKey&&now-Number(active.lastAt||0)<4*60*1000;
+    // Start naturally now and then; once Phillip is in a conversation with a member, understand their follow-ups without tags or quote replies.
     const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%3;phillipRoomMessageCounts.set(roomKey,count);
-    const naturalTurn=!mention&&!repliedToPhillip&&count===0&&body.length>=8&&body.length<=500&&!body.includes("http://")&&!body.includes("https://");
-    if(!mention&&!repliedToPhillip&&!naturalTurn)return;
-    if((mention||repliedToPhillip)&&now-last<8000)return;
-    if(!mention&&!repliedToPhillip&&now-last<25000)return;
-    const promptText=repliedToPhillip?"The member directly replied to your message. Quoted message from Phillip: \""+String(quotedMessage.text||"").slice(0,500)+"\". Their reply: "+body:body;
-    phillipRoomCooldowns.set(roomKey,now);io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:true});phillipRoomAIReply(u,r,promptText).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error)).finally(()=>io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:false}));
+    const naturalTurn=!mention&&!repliedToPhillip&&!continuingConversation&&count===0&&body.length>=4&&body.length<=500&&!body.includes("http://")&&!body.includes("https://");
+    const addressed=mention||repliedToPhillip||continuingConversation;
+    if(!addressed&&!naturalTurn)return;
+    if(addressed&&now-last<6500)return;
+    if(!addressed&&now-last<25000)return;
+    const promptText=repliedToPhillip?"The member directly replied to your message. Quoted message from Phillip: \""+String(quotedMessage.text||"").slice(0,500)+"\". Their reply: "+body:continuingConversation?"The same member is continuing the conversation with you. Understand this as their next conversational turn, using the recent room history. Their latest message: "+body:body;
+    phillipRoomActiveConversations.set(roomKey,{userId:senderKey,lastAt:now});
+    phillipRoomCooldowns.set(roomKey,now);io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:true});phillipRoomAIReply(u,r,promptText).then(()=>phillipRoomActiveConversations.set(roomKey,{userId:senderKey,lastAt:Date.now()})).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error)).finally(()=>io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:false}));
   });
   setImmediate(async()=>{
     try{
