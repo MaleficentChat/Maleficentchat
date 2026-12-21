@@ -203,6 +203,7 @@ const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
 const phillipRoomCooldowns = new Map();
 const phillipRoomMessageCounts = new Map();
+const phillipRoomJoinCooldowns = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
@@ -3381,6 +3382,24 @@ app.post(
     io.emit("presence");
 
     if(shouldAnnounceRoomEntry&&!u.hideMode&&!u.invisible)systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
+    if(shouldAnnounceRoomEntry&&!u.hideMode&&!u.invisible&&String(u.id)!==String(getPhillipBotAccount().id)&&String(r.name||"").trim().toLowerCase()!=="quiz room"){
+      const phillip=getPhillipBotAccount(),controls=db.settings?.phillip_controls||{},joinKey=String(r.id)+":"+String(u.id),lastJoin=Number(phillipRoomJoinCooldowns.get(joinKey)||0);
+      if(controls.active!==false&&controls.mainChat!==false&&!phillip.banned&&Number(phillip.mutedUntil)<=Date.now()&&Number(phillip.kickedUntil)<=Date.now()&&Date.now()-lastJoin>30*60*1000){
+        phillipRoomJoinCooldowns.set(joinKey,Date.now());
+        setImmediate(async()=>{
+          try{
+            if(featureGrantAllowed(phillip,"command_welcome")&&Math.random()<0.35){
+              const targetDisplayName=String(u.displayName||u.name||u.username||"User");
+              const welcomeMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",welcomeBack:true,welcomeTargetUsername:u.username,welcomeTargetDisplayName:targetDisplayName,welcomeTargetId:u.id,welcomeTargetAvatar:String(u.avatar||u.profile_data?.avatar||""),usernameColor:"#ff4fd8",text:"WELCOME BACK\n"+targetDisplayName,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+              await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[welcomeMessage.id,Number(r.id),JSON.stringify(welcomeMessage)]);
+              db.messages.push(welcomeMessage);io.to("room:"+r.id).emit("message",welcomeMessage);
+            }else{
+              await phillipRoomAIReply(u,r,"A member just joined this room: "+String(u.displayName||u.username||"Someone")+". Notice the recent conversation and greet them naturally if it fits. They may be returning, so a casual 'welcome back', 'hey', or 'hi' is fine. Do not repeat the system join notice, do not assume you know them, and do not restart the room conversation.");
+            }
+          }catch(error){console.warn("Phillip room-join greeting failed:",error?.message||error);}
+        });
+      }
+    }
     res.json({
       ok:true,
       joinToken:makeRoomJoinToken(u.id,r),
