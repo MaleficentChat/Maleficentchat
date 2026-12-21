@@ -7881,10 +7881,11 @@ app.patch(
   async(req,res)=>{
     const actor=current(req);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
-    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"){
+    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||botId==="phillip-bot"){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
+      if(botId==="phillip-bot"){const bot=getPhillipBotAccount(),previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:botId,rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
       const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();await flushSave();
       log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
