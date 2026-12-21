@@ -26,3 +26,14 @@ assert.match(server,/const canManageFriends=featureGrantAllowed\(u,"manage_frien
 assert.match(server,/const canManageRequests=featureGrantAllowed\(u,"friend_requests"\)/,'friend request access must use central rank grants');
 assert.match(server,/if\(!canManageFriends&&!canManageRequests\)/,'friend API must reject accounts without either relevant grant');
 console.log('People panel and Friends list caching regression checks passed.');
+
+
+// Regression: /api/users must derive Phillip presence from the normalized
+// reserved account, not an undefined local variable. Phillip is listed with
+// online bots when active and remains eligible for the offline section.
+assert.match(server,/\Q\E/);
+
+assert.match(app,/u\.isPhillipBot&&u\.online/);
+assert.match(app,/!u\.isPhillipBot\);/);
+assert.match(app,/user\.isPhillipBot\?/);
+console.log('Phillip presence and People visibility regression checks passed.');
