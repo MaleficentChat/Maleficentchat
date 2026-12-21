@@ -515,6 +515,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "staff_notifications",
   "manage_bans",
   "audit_log_access",
+  "audit_log_delete",
   "inspect_similar_ips",
   "site_hard_refresh",
   "manage_site_refresh",
@@ -6911,7 +6912,7 @@ function filterAuditRowsForRank(rows,user){
     return settings[key]?.enabled!==false;
   });
 }
-app.delete("/api/staff/system-center/audit/:id",auth,featureAllowed("audit_log_settings"),async(req,res)=>{
+app.delete("/api/staff/system-center/audit/:id",auth,featureAllowed("audit_log_delete"),async(req,res)=>{
   const id=String(req.params.id||"").trim();
   if(!/^\d+$/.test(id))return res.status(400).json({error:"Invalid audit log ID."});
   try{
