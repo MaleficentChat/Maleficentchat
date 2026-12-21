@@ -6927,7 +6927,7 @@ app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
       return {id:String(row.id),time:row.created_at?new Date(row.created_at).getTime():Date.now(),actor:row.performer_username||"SYSTEM",actorUsername:row.performer_username||"SYSTEM",action:row.action_type||"ACTION",target:row.target_username||details.target||String(row.target_user_id||""),reason:details.reason||details.message||"",source:details.source||"staff",meta:details};
     }));
     const visibleRows=filterAuditRowsForRank(rows,actor);
-    res.json({audit:visibleRows.filter(x=>!q||[x.target,x.actor,x.actorUsername,x.action,x.reason,x.source].some(v=>String(v||"").toLowerCase().includes(q)))});
+    res.json({audit:visibleRows.filter(x=>!q||[x.target,x.actor,x.actorUsername,x.action,x.reason,x.source,JSON.stringify(x.meta||{})].some(v=>String(v||"").toLowerCase().includes(q)))});
   }catch(error){console.error("Staff audit history lookup failed:",error);res.status(500).json({error:"Could not load audit history. Please try again."});}
 });
 
