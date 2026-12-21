@@ -4210,12 +4210,17 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const renderUserCard=(user,forceOnline=false)=>{
       const equippedBorder=(user?.isBotBot||user?.anonymous)?"default":String(user?.profileBorderId||user?.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
       const peopleCardBorder=equippedBorder!=="default"&&!/^ring-/.test(equippedBorder)?" mc-profile-border-"+equippedBorder:"";
+      const muted=Number(user?.mutedUntil||0)>Date.now();
+      const statusIcons=(user?.isBlockedByMe?'<span class="people-user-status-icon" title="Blocked by you" aria-label="Blocked by you">🚫</span>':"")+(muted?'<span class="people-user-status-icon" title="Muted" aria-label="Muted">🔇</span>':"");
+      const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
+      const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
       return `
       <div class="online-user${peopleCardBorder} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
         <div class="online-user-copy">
           <div class="online-user-heading">
             <b class="mc-username-effect-target mc-name-color-target" data-username="${esc(user.username)}" data-name-color="${esc(user.profileColor||user.settings?.usernameColor||'')}" data-name-gradient="${esc(user.settings?.usernameColorGradient||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-decoration-effect="${esc(user.settings?.usernameDecorationEffect||'')}" data-user-id="${esc(user.id)}" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}">${esc(user.displayName||user.username)}${nameStickerAccessory(user)}</b>
+            ${badgeMarkup}${statusIcons}
           </div>
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
