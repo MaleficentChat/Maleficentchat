@@ -3650,7 +3650,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const suspiciousShortener=/(?:bit[.]ly|tinyurl[.]com|t[.]co|is[.]gd|cutt[.]ly|rb[.]gy)/i.test(String(text||""));
     const flood=prev.times.length>floodThreshold || repeated>=duplicateThreshold || mentionCount>=7 || suspiciousShortener;
     const configured=db.settings?.system_moderation?.spam_flood;
-    if(flood && configured?.enabled===true){
+    if(flood){
       const applied=applySystemRule(u,configured,configured.reason||"Spam/flood detected","spam_flood");
       if(applied){
         if(String(configured.action).toUpperCase()==="WARN") return res.status(429).json({error:"AutoGuard warning: "+(configured.reason||"Please slow down.")});
@@ -5603,7 +5603,7 @@ async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
     const answer=await auroraGenerateRoomReply(user,room,promptText,mediaMessages);
     const gifMarker=answer.match(/\[\[GIF:([^\]]{1,60})\]\]/i);
     const replyText=answer.replace(/\s*\[\[GIF:[^\]]{1,60}\]\]/ig,"").trim();
-    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
+    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=db.settings?.aurora_gifs_enabled!==false&&gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";const bot={id:id(),system:false,isBot:true,isAuroraBot:true,userId:"system-bot",username:"Aurora",displayName:"Aurora",rank:rankSystem.normalize(auroraProfile.rank||"MEMBER"),bot:"Aurora",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"",profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",text:replyText,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false,...(selectedGif?{gifUrl:selectedGif.url}: {})};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
     db.messages.push(bot);
