@@ -4219,7 +4219,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
-        ${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
+        ${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot||user.isPhillipBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
       </div>`;};
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
@@ -4229,8 +4229,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot||(u.isPhillipBot&&u.online));
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot&&!u.isPhillipBot);
       const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
@@ -4251,7 +4251,11 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const sortSelect=mcGetById("onlineSortMode");if(sortSelect){sortSelect.value=onlineSortMode;sortSelect.onchange=()=>{onlineSortMode=sortSelect.value;renderOnline(onlinePanelTab);};}
     const overallCount=mcGetById("onlineCount");if(overallCount){overallCount.textContent="";overallCount.hidden=true;}
     document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
-  }catch{}
+  }catch(error){
+    console.warn("People panel render failed:",error?.message||error);
+    const usersList=mcGetById("onlineUsers");
+    if(usersList&&!usersList.children.length)usersList.innerHTML=`<div class="online-empty"><div>⚠️</div><b>Could not load users</b><span>Tap the People button to retry.</span></div>`;
+  }
 }
 
 function openOnlinePanelMenu(){
