@@ -8007,9 +8007,8 @@ function renderAuditRow(x) {
   const when=x.time?fmt(x.time):"";
   const evidenceId=String(x.id||"");
   return '<article class="system-audit-row"><div class="audit-row-header"><div class="audit-row-main"><div class="audit-sentence">'+esc(sentence)+'</div><time class="audit-source">'+esc(when)+'</time></div>'+
-    '<details class="audit-evidence-details"><summary class="audit-evidence-heading" aria-label="Show evidence and changes">▾ Evidence</summary><div class="audit-evidence-content">'+detailHtml+'</div></details>'+
     (canFeature("audit_log_delete")?'<button type="button" class="audit-delete-button" data-delete-audit="'+esc(evidenceId)+'" aria-label="Delete this audit entry" title="Delete this log">×</button>':'')+
-    '</div></article>';
+    '</div><details class="audit-evidence-details"><summary class="audit-evidence-heading" aria-label="Show evidence and changes">Evidence ▾</summary><div class="audit-evidence-content">'+detailHtml+'</div></details></article>';
 }
 
 /* ---------------- STAFF APPLICATION ---------------- */
