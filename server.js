@@ -9793,8 +9793,8 @@ app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);if(
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
-  const sharePermission=currency==='DIAMONDS'?'share_diamonds':'share_gold';
-  if(!featureGrantAllowed(u,sharePermission))return res.status(403).json({error:(currency==='DIAMONDS'?'Diamond':'Gold')+' sharing permission required.'});
+  // Wallet sharing is one feature: either legacy currency grant enables both Gold and Diamond transfers.
+  if(!featureGrantAllowed(u,'share_gold')&&!featureGrantAllowed(u,'share_diamonds'))return res.status(403).json({error:'Wallet sharing permission required.'});
   const dailyLimit=currency==='DIAMONDS'?100:10000,column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
