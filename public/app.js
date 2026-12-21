@@ -779,12 +779,11 @@ async function openProfileEffects(targetUser=null){
  const owned=Array.isArray(target.ownedProfileBorders)?target.ownedProfileBorders.slice():Array.isArray(target.profile_data?.ownedProfileBorders)?target.profile_data.ownedProfileBorders.slice():[];
  let frame=selected;
  const avatarMarkup=()=>{const src=String(target.avatar||"").trim();return src?'<img src="'+esc(src)+'" alt="">':esc((target.displayName||target.username||"You").slice(0,1).toUpperCase());};
- const preserveProfile=!!(mcGetById("modal")&&!mcGetById("modal").classList.contains("hidden")&&mcGetById("modal").classList.contains("profile-open"));
  const draw=()=>{
   const chosen=items.find(x=>x.id===selected)||items[0];
   const preview='<div class="mc-border-clean-avatar" style="--border-color:'+chosen.color+'">'+avatarMarkup()+'</div>';
   const tiles=items.map(x=>'<button type="button" class="mc-border-clean-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'" aria-label="'+esc(x.name)+'" style="--border-color:'+x.color+'"><span>'+x.icon+'</span></button>').join("");
-  showCompactActionPanel('<section class="mc-border-clean-panel"><h2>🖼️ Profile Border</h2><div class="mc-border-clean-preview">'+preview+'</div><div class="mc-border-clean-grid">'+tiles+'</div><button id="mcBorderApply" class="primary mc-border-clean-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>'+(frame===chosen.id?'Equipped':chosen.id==="default"?'Remove':'Apply')+'</button></section>',preserveProfile);
+  showCompactActionPanel('<section class="mc-border-clean-panel"><h2>🖼️ Profile Border</h2><div class="mc-border-clean-preview">'+preview+'</div><div class="mc-border-clean-grid">'+tiles+'</div><button id="mcBorderApply" class="primary mc-border-clean-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>'+(frame===chosen.id?'Equipped':chosen.id==="default"?'Remove':'Apply')+'</button></section>',false);
   document.querySelectorAll("#mcCompactActionPanel .mc-border-clean-tile").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
   const apply=async id=>{
    const button=mcGetById("mcBorderApply");if(button)button.disabled=true;
