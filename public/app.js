@@ -8568,8 +8568,11 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     const selectedRank=rankSystem.normalize(user.rank);
     if(!editableRanks.includes(selectedRank))editableRanks.push(selectedRank);
-    const safeId=String(user.id).replace(/[^0-9]/g,"");
-    if(!safeId)throw new Error("This account has an invalid database ID.");
+    // Owner endpoints resolve targets by either database ID or username.
+    // Use the exact username as the route key so no ID formatting or cache
+    // mismatch can redirect the Manage action to a different account.
+    const safeId=encodeURIComponent(String(user.username||"").trim());
+    if(!safeId)throw new Error("This account has no valid username.");
 
     modal(`
       <h2>Manage @${esc(user.username)}</h2>
