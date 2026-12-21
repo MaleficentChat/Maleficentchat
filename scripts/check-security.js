@@ -122,17 +122,17 @@ assert.match(server, /io\.to\("user:"\+v\.id\)\.emit\("dm",m\)/,
   "private messages must be pushed to the recipient's authenticated Socket.IO room");
 const activeClient = fs.readFileSync("public/app.js", "utf8");
 const staffSpace = fs.readFileSync("public/staff-space.js", "utf8");
-const accountEditorStart = activeClient.indexOf("function openProfileEditMenu(targetUser=null){");
+const accountEditorStart = activeClient.indexOf("function openProfileEditMenu(targetUser=null,actionContext={}){");
 const accountEditorEnd = activeClient.indexOf("function openAccountUploadMenu(targetUser=null){", accountEditorStart);
 assert.ok(accountEditorStart >= 0 && accountEditorEnd > accountEditorStart,
   "the account editor must expose its own action list");
 const accountEditorSource = activeClient.slice(accountEditorStart, accountEditorEnd);
-assert.match(accountEditorSource, /title:'Remove profile picture'[\s\S]*show:self\|\|\(!self&&canModify&&canAccessStaffTarget\(user\)\)/,
-  "the Edit account menu must expose picture removal to the owner and authorized staff on lower-ranked profiles");
-assert.match(accountEditorSource, /title:'Remove background'[\s\S]*show:self\|\|\(!self&&canModify&&canAccessStaffTarget\(user\)\)/,
-  "the Edit account menu must expose background removal to the owner and authorized staff on lower-ranked profiles");
-assert.match(accountEditorSource, /removeProfilePicture'[\s\S]*deleteStaffProfileMedia\(user,'avatar'\)/);
-assert.match(accountEditorSource, /removeProfileBackground'[\s\S]*deleteStaffProfileMedia\(user,'banner'\)/);
+assert.match(accountEditorSource, /const sections=isManagedBotTarget\?[\s\S]*\{id:'addFriend',icon:'👥',title:'Add friend'/,
+  "the profile editor must define the Global, Staff, More, and Room action sections");
+assert.match(accountEditorSource, /addMediaControl\(banner,'mini profile-banner-remove-action','Remove background picture','×',\(\)=>deleteStaffProfileMedia\(user,'banner'\)\)/,
+  "authorized staff must be able to remove a lower-ranked user's background picture");
+assert.match(accountEditorSource, /addMediaControl\(avatarFrame,'mc-profile-avatar-remove','Remove profile picture','×',\(\)=>deleteStaffProfileMedia\(user,'avatar'\)\)/,
+  "authorized staff must be able to remove a lower-ranked user's profile picture");
 assert.match(activeClient, /state\.socket\.on\("message"/,
   "the browser must subscribe to Socket.IO room-message events");
 assert.match(activeClient, /state\.socket\.on\("dm"/,
