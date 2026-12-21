@@ -4138,7 +4138,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       target.muteReason=reason;
       save();
       db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||actorName),target:String(target.id),targetUsername:String(target.username||targetName),action:"PUNCH_MUTE",reason,durationMinutes:minutes,source:"punch_command"});
-      log(u,"COMMAND_PUNCH",target.username,{minutes,until,roomId:String(r.id)});
+      log(u,"COMMAND_PUNCH",target.username,{minutes,until,roomId:String(r.id),cost:{gold:punchGoldCost,diamonds:punchDiamondCost,xp:punchXpCost}});
       const muteMessage="You were playfully punched by @"+String(u.username||"Someone")+" and muted for "+minutes+" minutes.";
       await notify(target.id,"moderation","👊 You got punched!",muteMessage);
       io.to("user:"+target.id).emit("mute-notice",{minutes,until,reason,message:muteMessage});
