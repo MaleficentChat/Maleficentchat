@@ -7914,6 +7914,9 @@ function renderAuditRow(x) {
     if(deletedText)detailHtmlOverride+='<div class="audit-detail-item"><b>Deleted message</b><div class="audit-detail-text">'+esc(String(deletedText))+'</div></div>';
     if(attachment){const mediaValue=typeof attachment==="string"?{url:attachment}:attachment;detailHtmlOverride+=auditMediaPreview(mediaValue,"Deleted media");}
     if(!deletedText&&!attachment)detail.Evidence="The original message content is not available.";
+  }else if(action==="ROOM_RANK_CHANGE"){
+    sentence=name(actor)+" has changed "+name(target)+"'s room rank";
+    detail={"Room":pick("roomName")||"Not recorded","Previous room rank":pick("previousRole")||"USER","New room rank":pick("newRole","role")||"Not recorded","Room ID":pick("roomId")||"Not recorded"};
   }else if(/RANK_CHANGE/.test(action)){
     sentence=name(actor)+" has changed rank of "+name(target)+" to "+String(newRank||"Unknown").replaceAll("_"," ");
     detail={"Previous rank":oldRank||"Not recorded","New rank":newRank||"Not recorded"};
@@ -7948,7 +7951,22 @@ function renderAuditRow(x) {
     sentence=name(target)+" has cancelled their scheduled account deletion";
   }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
   else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail={"Messages removed":pick("removed")||"Not recorded","Messages archived for evidence":pick("archivedMessageCount")||"Not recorded","Archived evidence ID":pick("evidenceId")||"Not recorded","Pinned messages preserved":pick("pinnedMessagesPreserved")===true?"Yes":"No","Room ID":pick("roomId")||"Not recorded"};}
-  else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
+  else if(action==="ROOM_STAFF_ACTION"){
+    const roomName=pick("roomName","room")||"Not recorded",moderationAction=String(pick("action")||"STAFF ACTION").toUpperCase();
+    sentence=name(actor)+" has "+({MUTE:"muted",KICK:"kicked",BLOCK:"blocked",UNBLOCK:"unblocked"}[moderationAction]||"performed "+moderationAction.toLowerCase()+" on")+" "+name(target)+" in "+roomName;
+    detail={"Room":roomName,"Action":moderationAction,"Reason":pick("reason")||"Not recorded","Duration":pick("durationMinutes")?String(pick("durationMinutes"))+" minutes":(moderationAction==="KICK"?"1 minute":moderationAction==="BLOCK"?"Until unblocked":"Not applicable"),"Previous block":pick("previouslyBlocked")===true?"Yes":"No","Previous mute":pick("previouslyMuted")===true?"Yes":"No","Previous kick":pick("previouslyKicked")===true?"Yes":"No","Room ID":pick("roomId")||"Not recorded"};
+  }
+  else if(action==="ROOM_EDIT"){
+    sentence=name(actor)+" has updated room settings for "+name(pick("roomName")||target);
+    const changes=pick("changes")&&typeof pick("changes")==="object"?pick("changes"):{};
+    detail={"Room":pick("roomName")||target,"Room ID":pick("roomId")||"Not recorded"};
+    Object.entries(changes).forEach(([field,value])=>{
+      if(value&&typeof value==="object"&&("from" in value||"to" in value)){
+        detail[field.replace(/([A-Z])/g," $1")]= "Before: "+String(value.from??"—")+" · After: "+String(value.to??"—");
+      }else if(value!==undefined)detail[field]=value;
+    });
+    if(!Object.keys(changes).length)detail["Changes"]="No effective settings changed";
+  }
   else if(action==="EMAIL_CHANGE")sentence=name(actor)+" has changed their email address";
   else if(action==="PASSWORD_CHANGE")sentence=name(actor)+" has changed their password";
   else if(/USER_BAN|^BAN$/.test(action))sentence=name(actor)+" has banned "+name(target);
