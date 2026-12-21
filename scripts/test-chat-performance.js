@@ -19,9 +19,9 @@ assert.doesNotMatch(fs.readFileSync("public/mc-theme.css","utf8"),/quiz-room-cha
 assert.match(app,/const pendingFeatureRoots=new Set\(\)/);
 assert.match(app,/requestAnimationFrame\(flushFeatureVisibility\)/);
 assert.match(app,/roots\.filter\(node=>node\.isConnected&&!roots\.some\(other=>other!==node&&other\.contains\(node\)\)\)/);
-assert.match(app,/function getMentionCandidates\(\)/);
-assert.match(app,/const candidates=getMentionCandidates\(\)\.filter\(candidate=>lower\.includes\(candidate\.lower\)\)/);
-assert.match(app,/Most messages mention nobody/);
+assert.match(app,/function formatMentions\(text,skipLoad=false,message=null\)/);
+assert.match(app,/const ownNames=\[state\.user\?\.username,state\.user\?\.displayName\]/);
+assert.match(app,/return raw\.replace\(pattern,/);
 assert.match(html,/content-visibility:\s*auto/);
 assert.match(html,/#messages > \.msg\[data-mid\], #dmMessages > \.dm-msg\[data-dmid\]/);
 assert.match(app,/__mcLastRoomPresenceFetchAt/);
