@@ -4913,7 +4913,7 @@ app.post(
     // Save an evidence snapshot in the same transaction before deleting visible room history.
     // A failed archive insert aborts the clear, so messages cannot be lost without evidence.
     const client=await pool.connect();
-    let evidenceId=null,removedCount=0;
+    let evidenceId=null,removedCount=0,evidenceMessages=[];
     const clearedBy=String(u.displayName||u.username||"Staff").trim()||"Staff";
     const clearNotice={
       id:id(),system:true,username:"System",displayName:"System",rank:"BOT",
@@ -4932,7 +4932,7 @@ app.post(
         "SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at ASC",
         [Number(room.id)]
       );
-      const evidenceMessages=stored.rows.map(row=>({
+      evidenceMessages=stored.rows.map(row=>({
         ...(row.data&&typeof row.data==="object"?row.data:{text:String(row.data||"")}),
         _evidenceMessageId:String(row.id),
         _evidenceCreatedAt:row.created_at
