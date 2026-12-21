@@ -31,7 +31,7 @@ console.log('People panel and Friends list caching regression checks passed.');
 // Regression: /api/users must derive Phillip presence from the normalized
 // reserved account, not an undefined local variable. Phillip is listed with
 // online bots when active and remains eligible for the offline section.
-assert.match(server,/\Q\E/);
+assert.match(server,/u\.isPhillipBot\?\{online:!!u\.online,isPhillipBot:true\}:\{\}/);
 
 assert.match(app,/u\.isPhillipBot&&u\.online/);
 assert.match(app,/!u\.isPhillipBot\);/);
