@@ -6937,140 +6937,14 @@ async function openDailyRewardsPanel(){
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
 async function openProfileActionDrawer(user,data={}){
-  let actionPanelLayer=null;
-  const mountProfileActionDrawer=(markup)=>{
-    const profile=document.querySelector('#modal .profile-modal');
-    actionPanelLayer?.remove();
-    const template=document.createElement('template');
-    template.innerHTML=markup;
-    const drawer=template.content.querySelector('.profile-drawer');
-    if(!drawer)throw new Error('Profile actions panel markup is missing.');
-    actionPanelLayer=showCompactActionPanel('<div class="mc-user-actions-menu">'+drawer.innerHTML+'</div>',!!profile);
-    return actionPanelLayer;
-  };
-  const closeActionPanel=()=>{closeCompactActionPanel();actionPanelLayer=null;};
-  const actionRow=(id,icon,label)=>'<button type="button" class="quick-user-row" id="'+id+'"><span>'+icon+'</span><b>'+label+'</b><i>›</i></button>';
-  if(!document.getElementById('mc-user-actions-redesign-style')){
-    const style=document.createElement('style');style.id='mc-user-actions-redesign-style';
-    style.textContent=[
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-action-menu{width:min(340px,calc(100vw - 34px));max-height:min(72dvh,560px);overflow:auto;padding:14px;border:1px solid var(--border,rgba(160,190,225,.22));border-radius:18px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-head{display:flex;align-items:center;gap:11px;padding:3px 34px 13px 2px;margin-bottom:11px;border-bottom:1px solid var(--border,rgba(255,255,255,.12))}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:13px;object-fit:cover}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-title{min-width:0;font-size:14px;font-weight:800;line-height:1.25}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-user{display:block;margin-top:3px;color:var(--muted,#9aa8ba);font-size:11px;font-weight:500;overflow-wrap:anywhere}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-group{display:grid;gap:5px;margin-top:10px}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .mca-group-label{padding:0 3px 2px;color:var(--muted,#9aa8ba);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row{display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;background:rgba(255,255,255,.035);color:var(--text,var(--text-primary,#f3f6ff));text-align:left;transition:background .15s,border-color .15s,transform .15s}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:active{transform:scale(.985)}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>span{width:22px;flex:0 0 22px;text-align:center;font-size:17px}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>b{flex:1;font-size:12.5px;font-weight:700}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row>i{font-size:18px;font-style:normal;color:var(--muted,#9aa8ba)}',
-      ':is(.profile-action-drawer-layer,.mc-user-actions-overlay) .quick-user-row:disabled{opacity:.55}',
-      '.mc-compact-action-card.mc-user-actions-card{padding:13px 14px 14px;border:1px solid rgba(160,190,225,.24);border-radius:17px;background:rgba(13,22,34,.98);color:#edf2fa;box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}',
-      '.mc-user-actions-menu .mc-user-actions-heading{display:flex;align-items:center;gap:11px;margin:0 27px 11px 0;padding:3px 0 12px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.25;font-weight:800}',
-      '.mc-user-actions-menu .mc-user-actions-avatar{position:relative!important;display:block!important;width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 32px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important;box-sizing:border-box!important;object-fit:cover!important}',
-      '.mc-user-actions-menu .mc-user-actions-avatar img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;border-radius:inherit!important;object-fit:cover!important;margin:0!important}',
-      '.mc-user-actions-menu .quick-user-row{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;margin:0;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:#edf2fa;text-align:left;box-shadow:none;transition:background .15s}',
-      '.mc-user-actions-menu .quick-user-row:active,.mc-user-actions-menu .quick-user-row:hover{background:rgba(255,255,255,.055);transform:none}',
-      '.mc-user-actions-menu .quick-user-row>span{width:22px;min-width:22px;flex:0 0 22px;text-align:center;font-size:19px}',
-      '.mc-user-actions-menu .quick-user-row>b{flex:1;font-size:14px;font-weight:650}',
-      '.mc-user-actions-menu .quick-user-row>i{font-size:19px;font-style:normal;color:#aab5c4}',
-      '.mc-user-actions-card .mc-compact-action-close{top:9px;right:9px}'
-    ].join('');document.head.appendChild(style);
+  if(!user)return;
+  if(state.user&&String(user.id)!==String(state.user.id)){
+    try{const response=await api('/api/users/blocked');state.user.blocked=(response.users||[]).map(item=>String(item.id));}catch{}
   }
-  const isSelf=String(user.id)===String(state.user.id);
-
-  if(user.isAuroraBot||user.isMalBot||user.isBotBot){
-    const botName=user.isAuroraBot?"Nico":user.isMalBot?"Mal":"Bot";
-    const chatButton=user.isAuroraBot?'<button class="quick-user-row" id="auroraDrawerChat"><span>💌</span><b>Chat with Nico</b><i>›</i></button>':"";
-    mountProfileActionDrawer('<div class="profile-drawer"><h2>🤖 '+botName+'</h2>'+chatButton+'<p class="muted">'+esc(botName)+' is a community bot.</p></div>');
-    mcGetById("auroraDrawerChat")?.addEventListener("click",()=>{closeModal();openDM("system-bot");});
-    return;
-  }
-  const id=String(user.id);
-  // Refresh the authoritative blocked list before building either Actions entry point.
-  try{
-    const blockedResponse=await api("/api/users/blocked");
-    if(state.user)state.user.blocked=(blockedResponse.users||[]).map(item=>String(item.id));
-  }catch{}
-  const blocked=(state.user?.blocked||[]).map(String).includes(id);
-  const isOwner=rankSystem.normalize(state.user?.rank)==='DEVELOPER' || (state.user?.username==='Maleficent' && rankSystem.normalize(state.user?.rank)==='OWNER');
-  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
-  const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
-  const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
-  const canShareWallet=!blocked;
-  if(blocked){
-    const unblockRow=actionRow('drawerUnblock','🚫','Unblock');
-    mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+""+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+unblockRow+'</div>');
-    mcGetById('drawerUnblock')?.addEventListener('click',async()=>{
-      if(!canFeature("block_users")){toast("Blocking users are not available for your rank.");return;}
-      try{
-        await api(`/api/users/${encodeURIComponent(id)}/block`,{method:"DELETE"});
-        state.user.blocked=(state.user.blocked||[]).map(String).filter(blockedId=>blockedId!==id);
-        toast("User unblocked.");
-        closeActionPanel();
-      }catch(error){toast(error.message);}
-    });
-    return;
-  }
-  const roomRole=String(state.currentRoomRole||'USER').toUpperCase();
-  const targetIsStaff=(rankOrder[rankSystem.normalize(user.rank)]??-1)>=(rankOrder.MOD??4)||String(user.username||'').toLowerCase()==='maleficent';
-  const hierarchyAllowsRoomActions=canActOnTarget&&(!targetIsStaff||canAccessStaffTarget(user));
-  const canGiveRank=hierarchyAllowsRoomActions&&canFeature('staff_rank_assignment');
-  const canRoomRank=hierarchyAllowsRoomActions&&canFeature('room_rank_assign');
-  const canRoomModerate=hierarchyAllowsRoomActions&&canFeature('room_moderate');
-  const canModerate=canActOnTarget&&(canFeature('moderate_users')||canFeature('moderate_users'))&&canAccessStaffTarget(user);
-  const canHistory=canActOnTarget&&canFeature('view_user_history')&&canAccessStaffTarget(user);
-  let friendship={friends:[],incoming:[],outgoing:[]};
-  try{const fr=await api('/api/friends');friendship={friends:fr.users||[],incoming:fr.incoming||[],outgoing:fr.outgoing||[]};}catch{}
-  const friendIds=new Set(friendship.friends.map(x=>String(x.id)));
-  const incomingIds=new Set(friendship.incoming.map(x=>String(x.id)));
-  const outgoingIds=new Set(friendship.outgoing.map(x=>String(x.id)));
-  const canRequestFriends=canFeature("friend_requests"),canManageFriends=canFeature("manage_friends");
-  const friendAction=isSelf?'<button class="quick-user-row" type="button" disabled><span>👥</span><b>Remove Friend</b><i>›</i></button>':friendIds.has(id)?(canManageFriends?'<button class="quick-user-row" id="drawerRemoveFriend"><span>👥</span><b>Remove Friend</b><i>›</i></button>':""):incomingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" id="drawerAcceptFriend"><span>👥</span><b>Accept Friend Request</b><i>›</i></button>':""):outgoingIds.has(id)?(canRequestFriends?'<button class="quick-user-row" disabled><span>⏳</span><b>Friend Request Pending</b></button>':""):(canRequestFriends?'<button class="quick-user-row" id="drawerAddFriend"><span>👥</span><b>Add Friend</b><i>›</i></button>':"");
-  const rows=(canFeature("private_messages")?actionRow('drawerSendPM','✉️','Send PM'):'')+friendAction+
-    (canShareWallet?actionRow('drawerWallet','🏧','Share Wallet'):'')+
-    (canGiveRank?actionRow('drawerGrantRank','🏅','Grant Rank'):'')+
-    (isSelf?'<button class="quick-user-row" type="button" disabled><span>🚫</span><b>Block</b><i>›</i></button>':actionRow('drawerBlock','🚫','Block'))+
-    (canModerate?actionRow('drawerModerateUser','🛡️','Moderate user'):'')+
-    ((canRoomRank||canRoomModerate)?actionRow('drawerRoomAction','✨','Room Action'):'');
-  mountProfileActionDrawer('<div class="profile-drawer quick-action-menu"><h2 class="mc-user-actions-heading">'+""+'<span>Actions · @'+esc(user.username||'user')+'</span></h2>'+rows+'</div>');
-  if(isSelf){
-    ['drawerSendPM','drawerWallet','drawerGrantRank','drawerModerateUser','drawerRoomAction'].forEach(actionId=>{const button=mcGetById(actionId);if(button){button.disabled=true;button.removeAttribute('id');}});
-    return;
-  }
-  mcGetById('drawerGrantRank')?.addEventListener('click',()=>rankFromProfile(user,true));
-  mcGetById('drawerSendPM')?.addEventListener('click',()=>{closeActionPanel();openDM(id);});
-  mcGetById('drawerAddFriend')?.addEventListener('click',async()=>{try{await friend(id);closeActionPanel();}catch(e){toast(e.message)}});
-  mcGetById('drawerAcceptFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}/accept`,{method:'POST'});toast('Friend request accepted.');closeActionPanel();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
-  mcGetById('drawerRemoveFriend')?.addEventListener('click',async()=>{try{await api(`/api/friends/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Friend removed.');closeActionPanel();await loadNotifications();if(state.currentRoom)renderOnline('friends');}catch(e){toast(e.message)}});
-  mcGetById('drawerBlock')?.addEventListener('click',async()=>{try{await block(id);closeActionPanel();}catch(e){toast(e.message)}});
-  mcGetById('drawerWallet')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();shareWalletModal(user);});
-  mcGetById('drawerRoomAction')?.addEventListener('click',()=>roomActionModal(user,{canRoomRank,canRoomModerate}));
-  mcGetById('drawerModerateUser')?.addEventListener('click',()=>moderate(id));
+  openProfileEditMenu(user,{friendship:data.friendship||''});
 }
 
-
-/* Dismiss only the in-profile action layer; keep the public profile open. */
-if(!window.__mcAccountDrawerOutsideCloseBound){
-  window.__mcAccountDrawerOutsideCloseBound=true;
-  document.addEventListener("pointerdown",event=>{
-    const overlay=mcGetById("modal"),layer=overlay?.querySelector(".profile-action-drawer-layer");
-    if(!overlay||overlay.classList.contains("hidden")||!layer)return;
-    if(layer.contains(event.target))return;
-    layer.remove();
-  },true);
-}
-
-function roomActionModal(user,permissions){
-  const actions=[];
-  if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><b>Room rank</b><i>›</i></button>');
-  if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><b>Room moderation</b><i>›</i></button>');
-  showCompactActionPanel(userActionPanelHeading(user,"✨ Room Action")+actions.join(''));
-  mcGetById('roomActionRank')?.addEventListener('click',()=>roomRankModal(user));
-  mcGetById('roomActionModerate')?.addEventListener('click',()=>roomModerationModal(user));
-}
-async function roomModerationModal(user){
+async function roomModerationModal(user,presetAction='MUTE'){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room){toast('Join a room first.');return;}
   showCompactActionPanel(userActionPanelHeading(user,"Room moderation")+`<p class="muted">Action applies to @${esc(user.username)} in <b>${esc(room.name)}</b> only.</p>
@@ -7078,7 +6952,9 @@ async function roomModerationModal(user){
     <label>Mute duration (minutes)<input id="roomModMinutes" type="number" min="1" max="60" value="5"></label>
     <label>Reason<textarea id="roomModReason" maxlength="240" placeholder="Explain the room rule violation"></textarea></label>
     <button class="primary" id="submitRoomMod">Apply action</button>`);
-  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeCompactActionPanel();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
+  const actionSelect=mcGetById('roomModAction');if(actionSelect){actionSelect.value=presetAction;Array.from(actionSelect.options).forEach(option=>{if(option.value!==presetAction)option.remove();});}
+  if(presetAction==='BLOCK')mcGetById('roomModMinutes')?.closest('label')?.remove();
+  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes')?.value)||5,reason})});closeCompactActionPanel();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
 async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
@@ -7192,7 +7068,7 @@ function addProfileEditPanelClose(){
   close.addEventListener('click',()=>closeModal());
   body.appendChild(close);
 }
-function openProfileEditMenu(targetUser=null){
+function openProfileEditMenu(targetUser=null,actionContext={}){
   const self=!targetUser||String(targetUser.id)===String(state.user?.id),user=self?(state.user||{}):targetUser;
   const canModify=self||canFeature('account_modifications'),canEditUsername=self||canFeature('manage_staff_accounts');
   const canEditEmail=self?canFeature('change_own_email'):canFeature('edit_email'),canChangePassword=self?canFeature('change_own_password'):canFeature('change_password');
@@ -7200,28 +7076,37 @@ function openProfileEditMenu(targetUser=null){
   const canDelete=self?(!['OWNER','DEVELOPER'].includes(rankSystem.normalize(user.rank))):(canFeature('delete_accounts')&&canAccessStaffTarget(user));
   const isAuroraTarget=!self&&!!user.isAuroraBot,isMalBotTarget=!self&&!!user.isMalBot,isBotBotTarget=!self&&!!user.isBotBot,isManagedBotTarget=isMalBotTarget||isBotBotTarget;
   const botLabel=isBotBotTarget?'Bot':'Mal';
+  const blocked=(state.user?.blocked||[]).map(String).includes(String(user.id));
+  const friendship=String(actionContext.friendship||'').toUpperCase();
+  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
+  const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
+  const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   const sections=isManagedBotTarget?[
-    {id:'editUpload',icon:'📤',title:'Profile Picture',tab:'profile'},
-    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'profile'},
-    {id:'editMalBotAbout',icon:'📝',title:'Bio',tab:'details'}
+    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'staff'},
+    {id:'editMalBotAbout',icon:'📝',title:'Bio',tab:'staff'}
   ]:isAuroraTarget?[
-    {id:'editUpload',icon:'📤',title:'Profile Picture',tab:'profile',show:canFeature('manage_owner_space')},
-    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'profile',show:canFeature('manage_owner_space')},
-    {id:'editAuroraAbout',icon:'📝',title:'Bio',tab:'details',show:canFeature('manage_owner_space')}
+    {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'staff',show:canFeature('manage_owner_space')},
+    {id:'editAuroraAbout',icon:'📝',title:'Bio',tab:'staff',show:canFeature('manage_owner_space')}
   ]:[
-    {id:'editUpload',icon:'📤',title:'Upload',tab:'profile',show:self||canModify},
-    {id:'removeProfilePicture',icon:'🗑️',title:'Remove profile picture',tab:'profile',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    {id:'removeProfileBackground',icon:'🗑️',title:'Remove background',tab:'profile',show:self||(!self&&canModify&&canAccessStaffTarget(user))},
-    {id:'editName',icon:'✏️',title:'Edit Name',tab:'profile',show:(canEditUsername||canModify)&&canFeature('account_modifications')&&!isAuroraTarget},
-    {id:'profileBorders',icon:'🖼️',title:'Profile Border',tab:'appearance',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
-    {id:'usernameStudio',icon:'✨',title:'Username Studio',tab:'appearance',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
-    {id:'animatedNameStickers',icon:'🎀',title:'Animated Name Stickers',tab:'appearance',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
-    {id:'editEmail',icon:'✉️',title:'Edit email',tab:'account',show:canEditEmail&&!isAuroraTarget},
-    {id:'editPassword',icon:'🔒',title:'Edit password',tab:'account',show:canChangePassword&&!isAuroraTarget},
-    {id:'viewAccount',icon:'👁️',title:'View account',tab:'account',show:canViewAccount&&!isAuroraTarget},
-    {id:'deleteAccount',icon:'🗑️',title:'Delete account',tab:'account',show:canDelete&&!isAuroraTarget},
-    {id:'editDetails',icon:'🪪',title:'Edit details',tab:'details',show:(self||canModify)&&!isAuroraTarget}
-  ].filter(x=>x.show);
+    {id:'addFriend',icon:'👥',title:'Add friend',tab:'global',show:!self&&canFeature('friend_requests')&&friendship!=='ACCEPTED'&&friendship!=='PENDING'},
+    {id:'sendPM',icon:'✉️',title:'Send PM',tab:'global',show:!self&&canFeature('private_messages')},
+    {id:'shareWallet',icon:'🏧',title:'Share wallet',tab:'global',show:!self&&!blocked},
+    {id:blocked?'unblock':'block',icon:'🚫',title:blocked?'Unblock':'Block',tab:'global',show:!self&&canFeature('block_users')},
+    {id:'profileBorders',icon:'🖼️',title:'Profile border',tab:'staff',show:(self&&canFeature('profile_frames'))||(!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user))},
+    {id:'usernameStudio',icon:'✨',title:'Username Studio',tab:'staff',show:(self&&canFeature('username_studio'))||(!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user))},
+    {id:'animatedNameStickers',icon:'🎀',title:'Animated name stickers',tab:'staff',show:(self&&canFeature('animated_name_stickers'))||(!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user))},
+    {id:'editEmail',icon:'✉️',title:'Edit email',tab:'staff',show:canEditEmail&&canAccessStaffTarget(user)&&!isAuroraTarget},
+    {id:'editPassword',icon:'🔒',title:'Edit password',tab:'staff',show:canChangePassword&&canAccessStaffTarget(user)&&!isAuroraTarget},
+    {id:'editDetails',icon:'🪪',title:'Edit details',tab:'staff',show:(self||canModify)&&canAccessStaffTarget(user)&&!isAuroraTarget},
+    {id:'viewAccount',icon:'👁️',title:'View account',tab:'staff',show:canViewAccount&&canAccessStaffTarget(user)&&!isAuroraTarget},
+    {id:'warn',icon:'⚠️',title:'Warn',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'mute',icon:'🔇',title:'Mute',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'kick',icon:'👢',title:'Kick',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'ban',icon:'⛔',title:'Ban',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'roomRank',icon:'🏅',title:'Room rank',tab:'room',show:!self&&canActOnTarget&&canFeature('room_rank_assign')&&canAccessStaffTarget(user)},
+    {id:'roomMute',icon:'🔇',title:'Room mute',tab:'room',show:!self&&canActOnTarget&&canFeature('room_moderate')&&canAccessStaffTarget(user)},
+    {id:'roomBlock',icon:'🚫',title:'Room block',tab:'room',show:!self&&canActOnTarget&&canFeature('room_moderate')&&canAccessStaffTarget(user)}
+  ].filter(item=>item.show);
   // Keep an existing public profile open behind this floating editor.
   // Child editors use modalHistory so closing them restores the exact profile.
 
@@ -7249,22 +7134,44 @@ function openProfileEditMenu(targetUser=null){
   }
   const title=self?'Edit account':'Edit @'+esc(user.username||'member');
   const panel=document.createElement('section');panel.id=panelId;panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title);
-  const tabs=(isManagedBotTarget||isAuroraTarget)?[['profile','Profile'],['details','Details']]:[['profile','Profile'],['appearance','Appearance'],['account','Account'],['details','Details']];
+  const tabs=[['global','Global'],['staff','Staff'],['more','More'],['room','Room']];
   panel.innerHTML='<div class="mcp-edit-head"><h2>✏️ '+title+'</h2><button class="mcp-edit-close" type="button" aria-label="Close">×</button></div><div class="mcp-edit-tabs">'+tabs.map(x=>'<button type="button" class="mcp-edit-tab" data-edit-tab="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="mcp-edit-list" id="mcpEditOptions"></div>';
   document.body.appendChild(panel);
-  const closePanel=()=>panel.remove();panel.querySelector('.mcp-edit-close').addEventListener('click',closePanel);
-  let activeTab='profile';
+  const mediaControls=[];
+  const closePanel=()=>{panel.remove();mediaControls.forEach(button=>button.remove());};
+  panel.querySelector('.mcp-edit-close').addEventListener('click',closePanel);
+  if(!self&&!isAuroraTarget&&!isManagedBotTarget&&canModify&&canAccessStaffTarget(user)){
+    const banner=document.querySelector('#modal .profile-modal .profile-banner');
+    const avatarFrame=banner?.querySelector('.equipped-profile-frame');
+    const addMediaControl=(parent,cls,label,glyph,handler)=>{if(!parent)return;const button=document.createElement('button');button.type='button';button.className=cls;button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closePanel();handler();});parent.appendChild(button);mediaControls.push(button);};
+    if(banner)banner.style.position='relative';
+    addMediaControl(banner,'mini profile-banner-camera-action','Change background picture','📷',()=>pickStaffAccountImage(user,'banner'));
+    if(user.banner)addMediaControl(banner,'mini profile-banner-remove-action','Remove background picture','×',()=>deleteStaffProfileMedia(user,'banner'));
+    mediaControls.filter(button=>button.classList.contains('profile-banner-camera-action')||button.classList.contains('profile-banner-remove-action')).forEach((button,index)=>{button.style.position='absolute';button.style.top='10px';button.style.right=(10+index*38)+'px';button.style.zIndex='10';});
+    addMediaControl(avatarFrame,'mc-profile-avatar-camera','Change profile picture','📷',()=>pickStaffAccountImage(user,'avatar'));
+    if(user.avatar)addMediaControl(avatarFrame,'mc-profile-avatar-remove','Remove profile picture','×',()=>deleteStaffProfileMedia(user,'avatar'));
+  }
+  let activeTab='global';
   const actions={
-    editUpload:()=>isManagedBotTarget?pickManagedBotMediaUpload(isBotBotTarget?'bot':'mal','avatar',user):openAccountUploadMenu(self?null:user),
-    removeProfilePicture:()=>self?deleteAvatar():(isAuroraTarget?removeAuroraMedia('avatar'):isManagedBotTarget?removeManagedBotMedia(isBotBotTarget?'bot':'mal','avatar'):deleteStaffProfileMedia(user,'avatar')),
-    removeProfileBackground:()=>self?deleteBanner():(isAuroraTarget?removeAuroraMedia('banner'):deleteStaffProfileMedia(user,'banner')),
-    profileMusic:()=>isManagedBotTarget?openManagedBotProfileMusicMenu(isBotBotTarget?'bot':'mal',user):isAuroraTarget?openAuroraProfileMusicMenu(user):openAccountProfileMusicMenu(),
-    editName:()=>openAccountNameEditor(self?null:user),usernameStudio:()=>openUsernameStudio(self?null:user),
+    addFriend:async()=>{await friend(user.id);closePanel();},
+    sendPM:()=>{closePanel();closeModal();openDM(user.id);},
+    shareWallet:()=>shareWalletModal(user),
+    block:async()=>{await block(user.id);closePanel();},
+    unblock:async()=>{try{await api('/api/users/'+encodeURIComponent(user.id)+'/block',{method:'DELETE'});if(state.user)state.user.blocked=(state.user.blocked||[]).map(String).filter(x=>x!==String(user.id));toast('User unblocked.');closePanel();}catch(error){toast(error.message||'Could not unblock user.');}},
+    profileBorders:()=>self?openProfileEffects():openProfileEffects(user),
+    usernameStudio:()=>openUsernameStudio(self?null:user),
     animatedNameStickers:()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)),
     editAuroraAbout:()=>openAuroraAboutEditor(user),editMalBotAbout:()=>openManagedBotAboutEditor(isBotBotTarget?'bot':'mal',user),
-    profileBorders:()=>self?openProfileEffects():openProfileEffects(user),editEmail:()=>openAccountEmailEditor(self?null:user),
-    editPassword:()=>openAccountPasswordEditor(self?null:user),editDetails:()=>openAccountDetailsEditor(self?null:user),
-    viewAccount:()=>viewAccountDetails(self?null:user),deleteAccount:()=>confirmAccountDeletion(self?null:user)
+    editEmail:()=>openAccountEmailEditor(self?null:user),editPassword:()=>openAccountPasswordEditor(self?null:user),
+    editDetails:()=>openAccountDetailsEditor(self?null:user),viewAccount:()=>viewAccountDetails(self?null:user),
+    warn:()=>openModerationAction(String(user.id),user,'WARN'),
+    mute:()=>openModerationAction(String(user.id),user,'MUTE'),
+    kick:()=>openModerationAction(String(user.id),user,'KICK'),
+    ban:()=>openModerationAction(String(user.id),user,'BAN'),
+    roomRank:()=>roomRankModal(user),
+    roomMute:()=>roomModerationModal(user,'MUTE'),
+    roomBlock:()=>roomModerationModal(user,'BLOCK'),
+    profileMusic:()=>isManagedBotTarget?openManagedBotProfileMusicMenu(isBotBotTarget?'bot':'mal',user):isAuroraTarget?openAuroraProfileMusicMenu(user):openAccountProfileMusicMenu()
   };
   const draw=()=>{
     panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.classList.toggle('active',b.dataset.editTab===activeTab));
