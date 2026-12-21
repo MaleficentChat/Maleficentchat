@@ -188,7 +188,7 @@ function load(){
     notifications:[], friends:[], goldTransactions:[], moderationHistory:[],
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
-      daily_reward_cooldown_hours:24, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500,
+      daily_reward_cooldown_hours:24, steal_required_gold:2000, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500,
       punch_gold_cost:100, punch_diamond_cost:1, punch_xp_cost:0, punch_mute_minutes:2,
       turn_gold_cost:2000, turn_diamond_cost:20, turn_level_cost:2, turn_duration_minutes:2,
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
@@ -3990,6 +3990,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
         targetBalance=balances.get(String(target.id));
         thiefBalance=balances.get(String(u.id));
+        const requiredStealGold=Math.max(0,Math.floor(Number(db.settings?.steal_required_gold??2000)));
+        if(thiefBalance<requiredStealGold){
+          await client.query("ROLLBACK");
+          return res.status(400).json({error:"You need at least "+requiredStealGold.toLocaleString()+" Gold to use /steal. Your balance is "+thiefBalance.toLocaleString()+" Gold."});
+        }
         targetDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(target.id))?.diamonds)||0));
         thiefDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(u.id))?.diamonds)||0));
         currency=Math.random()<0.35?"DIAMONDS":"GOLD";
@@ -7927,6 +7932,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15)),
     gold_per_level:Math.max(0,Math.floor(Number(b.goldPerLevel??db.settings.goldPerLevel??0))),
     daily_reward_cooldown_hours:Math.max(1,Math.min(168,Number(b.dailyRewardCooldownHours??db.settings.daily_reward_cooldown_hours??24))),
+    steal_required_gold:Math.max(0,Math.floor(Number(b.stealRequiredGold??db.settings.steal_required_gold??2000))),
     steal_min_gold:Math.max(1,Math.floor(Number(b.stealMinGold??db.settings.steal_min_gold??1))),
     steal_max_gold:Math.max(1,Math.floor(Number(b.stealMaxGold??db.settings.steal_max_gold??50000))),
     steal_min_diamonds:Math.max(1,Math.floor(Number(b.stealMinDiamonds??db.settings.steal_min_diamonds??1))),
