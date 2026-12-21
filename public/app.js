@@ -766,24 +766,24 @@ async function openProfileEffects(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser;
  if(!self&&!canFeature("manage_profile_borders")){toast("No permission to edit effects.");return;}
  const items=[
-  {id:"frame-azure",name:"Sapphire Neon",color:"#61dcff"},
-  {id:"frame-violet",name:"Amethyst Royale",color:"#df8cff"},
-  {id:"frame-emerald",name:"Emerald Luxe",color:"#61ffb1"},
-  {id:"frame-gold",name:"Golden Prestige",color:"#ffbf57"},
-  {id:"frame-orange",name:"Orange Glow",color:"#ff9d4d"},
-  {id:"frame-crimson",name:"Royal Blaze",color:"#ff718e"},
-  {id:"frame-silver",name:"Silver Sovereign",color:"#f2f5ff"}
+  {id:"frame-azure",name:"Sapphire Neon",color:"#61dcff",icon:"💎"},
+  {id:"frame-violet",name:"Amethyst Royale",color:"#df8cff",icon:"👑"},
+  {id:"frame-emerald",name:"Emerald Luxe",color:"#61ffb1",icon:"🌙"},
+  {id:"frame-gold",name:"Golden Prestige",color:"#ffbf57",icon:"🌹"},
+  {id:"frame-orange",name:"Orange Glow",color:"#ff9d4d",icon:"✨"},
+  {id:"frame-crimson",name:"Royal Blaze",color:"#ff718e",icon:"🦋"},
+  {id:"frame-silver",name:"Silver Sovereign",color:"#f2f5ff",icon:"❄️"}
  ];
  let selected="";
  const owned=Array.isArray(target.ownedProfileBorders)?target.ownedProfileBorders.slice():Array.isArray(target.profile_data?.ownedProfileBorders)?target.profile_data.ownedProfileBorders.slice():[];
  let frame=target.profileFrameId||target.profile_data?.profileFrameId||"default";
- const avatarMarkup=()=>{const src=String(target.avatar||"").trim();return src?'<img src="'+esc(src)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover" alt="">':esc((target.displayName||target.username||"You").slice(0,1).toUpperCase());};
+ const avatarMarkup=()=>{const src=String(target.avatar||"").trim();return src?'<img src="'+esc(src)+'" alt="">':esc((target.displayName||target.username||"You").slice(0,1).toUpperCase());};
  const draw=()=>{
   const chosen=items.find(x=>x.id===selected)||items.find(x=>x.id===frame)||items[0];
-  const preview='<div class="mc-border-style-preview mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'"><div class="mc-border-preview-top"><div class="mc-border-preview-avatar">'+avatarMarkup()+'</div><div><b>💎 VIP</b><strong>'+esc(target.displayName||target.username||"Member")+'</strong><small>Preview Mode</small></div></div><div class="mc-border-preview-tabs"><span>INFO</span><span>ABOUT</span><span>FRIENDS</span></div><div class="mc-border-preview-details"><span>🌍 Country <b>'+esc(target.country||"India")+'</b></span><span>⚧ Gender <b>'+esc(target.gender||"—")+'</b></span><span>💬 Language <b>English</b></span></div></div>';
-  const tiles=items.map(x=>'<button type="button" class="mc-effect-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'"><div class="mc-border-mini mc-border-preview-'+x.id+'" style="--frame-color:'+x.color+'"><span class="mc-border-mini-star">✦</span></div><b>'+x.name+'</b><small>Premium border</small></button>').join("");
-  modal('<section class="mc-effects-simple"><div class="mc-effects-head"><div><h2>🖼️ Profile Border</h2><p>Premium ornamental profile borders.</p></div><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Border">×</button></div><div class="mc-effects-preview"><small>LIVE PREVIEW</small>'+preview+'<b>'+chosen.name+'</b></div><div class="mc-effects-grid">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove border</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply border</button></div></section>');
-  document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
+  const preview='<div class="mc-border-live-avatar mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'">'+avatarMarkup()+'</div>';
+  const tiles=items.map(x=>'<button type="button" class="mc-border-choice '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'" aria-label="'+esc(x.name)+'"><span class="mc-border-choice-ring mc-border-preview-'+x.id+'" style="--frame-color:'+x.color+'">'+x.icon+'</span></button>').join("");
+  modal('<section class="mc-effects-simple mc-profile-border-panel"><div class="mc-effects-head"><h2>🖼️ Profile Border</h2><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Border">×</button></div><div class="mc-profile-border-live">'+preview+'<b>'+esc(target.displayName||target.username||"Maleficent")+'</b></div><div class="mc-profile-border-choices">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply</button></div></section>');
+  document.querySelectorAll(".mc-profile-border-choices [data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
   const apply=async id=>{
    const button=mcGetById("fx-apply");if(button)button.disabled=true;
    try{
@@ -799,9 +799,8 @@ async function openProfileEffects(targetUser=null){
   mcGetById("fx-apply").onclick=()=>apply(chosen.id);
   mcGetById("fx-remove").onclick=()=>apply("default");
  };
- try{draw();}catch(error){console.error("Profile Border render:",error);modal('<section class="mc-effects-simple"><h2>🖼️ Profile Border</h2><p>Unable to render profile borders.</p><button type="button" onclick="closeModal()">Close</button></section>');}
+ try{draw();}catch(error){console.error("Profile Border render:",error);modal('<section class="mc-effects-simple"><h2>🖼️ Profile Border</h2><button type="button" onclick="closeModal()">×</button></section>');}
 }
-
 
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
