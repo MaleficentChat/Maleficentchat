@@ -1103,14 +1103,18 @@ function roomJoinPolicyAllowed(user,room,{inviteToken="",existingJoinToken=false
   return existingJoinToken||verifyRoomInviteToken(inviteToken,room);
 }
 function roomAccessFingerprint(room){
+  // Every access-control setting is part of the signed join credential. A change
+  // to rank, age, friends-only, visibility, password or invite policy invalidates
+  // old credentials and forces already-connected clients to re-check access.
   return crypto.createHash("sha256").update(JSON.stringify([
     String(room.passwordHash||room.password_hash||"public"),
     roomIsPrivate(room),
-    String(room.inviteToken||room.invite_token||"")
+    String(room.inviteToken||room.invite_token||""),
+    rankSystem.normalize(room.rankRequired||room.rank_required||"MEMBER"),
+    Number(room.minAge??room.min_age??0),
+    Number(room.maxAge??room.max_age??120),
+    roomFriendsOnly(room)
   ])).digest("hex");
-}
-function legacyRoomAccessFingerprint(room){
-  return crypto.createHash("sha256").update(String(room.passwordHash||room.password_hash||"public")).digest("hex");
 }
 function makeRoomJoinToken(userId,room){
   const payload=Buffer.from(JSON.stringify({sub:String(userId),room:String(room.id),access:roomAccessFingerprint(room),exp:Math.floor(Date.now()/1000)+7*86400})).toString("base64url");
@@ -1123,8 +1127,7 @@ function verifyRoomJoinToken(token,userId,room){
     const expected=crypto.createHmac("sha256",TOKEN_SECRET).update(payload).digest("base64url");
     if(signature.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return false;
     const data=JSON.parse(Buffer.from(payload,"base64url").toString("utf8"));
-    const currentAccess=roomAccessFingerprint(room),legacyAccess=legacyRoomAccessFingerprint(room);
-    const accessMatches=data.access===currentAccess||(!roomIsPrivate(room)&&data.access===legacyAccess);
+    const accessMatches=data.access===roomAccessFingerprint(room);
     if(data.sub!==String(userId)||data.room!==String(room.id)||data.exp<Math.floor(Date.now()/1000)||!accessMatches)return false;
     const user=db.users.find(x=>String(x.id)===String(userId));
     return roomJoinPolicyAllowed(user,room,{existingJoinToken:true,bypassRestrictions:featureGrantAllowed(user,"bypass_room_restrictions")});
@@ -3237,8 +3240,9 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const targetIsStaff=(rankOrder[targetGlobalRank]??-1)>=(rankOrder["MOD"]??4)||target.username===DEFAULT_OWNER;
   if(targetIsStaff&&!canAccessStaffTarget(actor,target))return res.status(403).json({error:"The protected Developer/owner account cannot be assigned a room rank."});
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
+  const previousRole=String(settings.room_staff[key][String(target.id)]||"USER");
   if(role==="USER")delete settings.room_staff[key][String(target.id)];else settings.room_staff[key][String(target.id)]=role;
-  save();log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",role});
+  save();log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),roomName:String(room.name||""),previousRole,newRole:role,role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",previousRole,role});
   res.json({ok:true,roomId:String(room.id),userId:String(target.id),role,badge:role==="ROOM_ADMIN"?"👑":role==="ROOM_MODERATOR"?"🛡️":"⚡"});
 });
 app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
@@ -3256,11 +3260,16 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   const roomModerationEnabled=featureGrantAllowed(actor,"room_moderate");
   const actionPermission={MUTE:"mute",KICK:"kick",BLOCK:"block",UNBLOCK:"block"}[action];
   if(actionPermission&&(!roomModerationEnabled||(!global&&!roomRoleCan(room.id,actor.id,actionPermission))))return res.status(403).json({error:"This room role does not have permission for "+action.toLowerCase()+"."});
-  if(action==="MUTE"){settings.room_mutes[key] ||= {};settings.room_mutes[key][targetId]={until:Date.now()+Math.max(1,Math.min(60,Number(req.body.minutes)||5))*60000,reason,by:String(actor.id)};}
-  else if(action==="BLOCK"){settings.room_blocks[key] ||= {};settings.room_blocks[key][targetId]={reason,by:String(actor.id),time:Date.now()};} else if(action==="KICK"){settings.room_kicks[key] ||= {};settings.room_kicks[key][targetId]={reason,by:String(actor.id),until:Date.now()+60000};}
+  const priorBlock=settings.room_blocks[key]?.[targetId]||null;
+  const priorMute=settings.room_mutes[key]?.[targetId]||null;
+  const priorKick=settings.room_kicks[key]?.[targetId]||null;
+  let durationMinutes=null,until=null;
+  if(action==="MUTE"){durationMinutes=Math.max(1,Math.min(60,Number(req.body.minutes)||5));until=Date.now()+durationMinutes*60000;settings.room_mutes[key] ||= {};settings.room_mutes[key][targetId]={until,reason,by:String(actor.id)};}
+  else if(action==="BLOCK"){settings.room_blocks[key] ||= {};settings.room_blocks[key][targetId]={reason,by:String(actor.id),time:Date.now()};}
+  else if(action==="KICK"){until=Date.now()+60000;settings.room_kicks[key] ||= {};settings.room_kicks[key][targetId]={reason,by:String(actor.id),until};}
   else if(action==="UNBLOCK"){delete settings.room_blocks[key]?.[targetId];}
   else return res.status(400).json({error:"Unsupported room action."});
-  save();log(actor,"ROOM_STAFF_ACTION",target.username,{roomId:key,action,reason});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action,reason,minutes:action==="MUTE"?Math.max(1,Math.min(60,Number(req.body.minutes)||5)):undefined});
+  save();log(actor,"ROOM_STAFF_ACTION",target.username,{roomId:key,roomName:String(room.name||""),action,reason,durationMinutes,until,previouslyBlocked:!!priorBlock,previouslyMuted:!!priorMute,previouslyKicked:!!priorKick});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,roomName:String(room.name||""),action,reason,minutes:durationMinutes,until});
   if(action==="KICK"||action==="BLOCK"){
     for(const sock of io.sockets.sockets.values()){
       if(String(sock.data?.userId||sock.userId||sock.user?.id||"")!==targetId||String(sock.data?.roomId||"")!==key)continue;
