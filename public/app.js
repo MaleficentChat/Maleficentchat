@@ -4634,12 +4634,7 @@ function messageHTML(message) {
   if(message?.roseCommand && String(message.bot||message.username)==="Bot"){
     return mcCommandCard("rose","#fb7185","#e879f9",'<div class="mc-command-kicker">🤖 Bot · A flower for you</div><div class="mc-command-title">🌹 FOR YOU</div><div class="mc-command-icon">🌹</div><div class="mc-command-subject">'+esc(message.roseTargetDisplayName||message.roseTargetUsername||"")+'</div><div class="mc-command-copy">A little beauty, chosen just for you. ❤️</div>');
   }
-  if(message?.abrakadabraCommand && String(message.bot||message.username)==="Bot"){
-    const delta=Number(message.abrakadabraDelta)||0;
-    const sign=delta>0?"+":delta<0?"−":"";
-    const amount=Math.abs(delta).toLocaleString();
-    return mcCommandCard("abrakadabra","#a78bfa","#f0abfc",'<div class="mc-command-kicker">🤖 Bot · Gold luck</div><div class="mc-command-title">🪄 ABRAKADABRA</div><div class="mc-command-profile">'+mcCommandAvatar(message.abrakadabraUsername,message.abrakadabraDisplayName,message.abrakadabraAvatar,message.abrakadabraUserId)+'<div class="mc-command-profile-copy"><b>'+esc(message.abrakadabraDisplayName||message.abrakadabraUsername||"Player")+'</b><small>@'+esc(message.abrakadabraUsername||"")+'</small><div class="mc-command-copy">'+(delta>0?"✨ Your Gold increased!":delta<0?"🍂 Some Gold vanished!":"✨ Your balance stayed the same.")+'</div></div></div><div class="mc-command-grid"><div class="mc-command-stat">BEFORE<b>'+Math.max(0,Number(message.abrakadabraBeforeGold)||0).toLocaleString()+' Gold</b></div><div class="mc-command-stat">CHANGE<b>'+sign+amount+' Gold</b></div><div class="mc-command-stat">NOW<b>'+Math.max(0,Number(message.abrakadabraAfterGold)||0).toLocaleString()+' Gold</b></div></div>');
-  }
+
   if(message?.bankCommand && String(message.bot||message.username)==="Bot"){
     return mcCommandCard("bank","#eab308","#f59e0b",'<div class="mc-command-kicker">🤖 Bot · Your wallet</div><div class="mc-command-title">🏦 BANK SUMMARY</div><div class="mc-command-subject">'+esc(message.bankUsername||"User")+'</div><div class="mc-command-grid"><div class="mc-command-stat">💎 Diamonds<b>'+Math.max(0,Number(message.bankDiamonds)||0).toLocaleString()+'</b></div><div class="mc-command-stat">🪙 Gold<b>'+Math.max(0,Number(message.bankGold)||0).toLocaleString()+'</b></div><div class="mc-command-stat">⭐ Level<b>'+Math.max(1,Number(message.bankLevel)||1)+'</b></div></div><div class="mc-command-copy">'+Math.max(0,Number(message.bankXp)||0).toLocaleString()+' XP earned</div>');
   }
