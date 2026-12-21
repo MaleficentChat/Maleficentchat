@@ -2717,9 +2717,7 @@ app.get(
           )
       );
 
-    const phillipProfile=db.settings?.phillip_profile||{};
-    const phillipControls=db.settings?.phillip_controls||{};
-    const phillip={id:"phillip-bot",username:"Phillip",displayName:phillipProfile.displayName||"Phillip",rank:rankSystem.normalize(phillipProfile.rank||"MEMBER"),avatar:phillipProfile.avatar||"",bio:phillipProfile.bio||"Hey, I’m Phillip. Come chat with me! 😄",online:phillipControls.active!==false,customStatus:phillipControls.active===false?"AI · Offline":"AI · Around to chat",lastActive:Date.now(),isPhillipBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(phillipProfile.profilePrivacyControls||{})}};
+    const phillip=getPhillipBotAccount();
     if(!q||"phillip".includes(q)||"phillip ai".includes(q))arr.push(phillip);
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";
     const aurora={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
@@ -4329,7 +4327,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   });
   setImmediate(()=>{
     const controls=db.settings?.phillip_controls||{};
-    if(anonymousMode||controls.active===false||controls.mainChat===false||String(r.name||"").trim().toLowerCase()==="quiz room")return;
+    const phillip=getPhillipBotAccount();
+    if(anonymousMode||controls.active===false||controls.mainChat===false||phillip.banned||(Number(phillip.mutedUntil)>Date.now())||(Number(phillip.kickedUntil)>Date.now())||String(r.name||"").trim().toLowerCase()==="quiz room")return;
     const body=String(m.text??text??"").trim();if(!body||/^\//.test(body))return;
     const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
     const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%8;phillipRoomMessageCounts.set(roomKey,count);
@@ -5890,19 +5889,17 @@ app.post(
     // local state snapshots have synchronized.
     if(action==="BAN"){
       const banReason=cleanText(req.body.reason)||"BAN";
-      const claim=await pool.query(
-        "UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",
-        [Number(target.id),banReason]
-      );
-      if(!claim.rowCount){
-        const existing=await pool.query("SELECT COALESCE((profile_data->>'banned')::boolean,false) AS banned FROM users WHERE id=$1",[Number(target.id)]);
-        if(!existing.rowCount)return res.status(404).json({error:"User account not found."});
-        if(existing.rows[0].banned){
-          target.banned=true;
-          target.banReason=banReason;
-          return res.status(409).json({error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."});
+      if(!target.isPhillipBot){
+        const claim=await pool.query(
+          "UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",
+          [Number(target.id),banReason]
+        );
+        if(!claim.rowCount){
+          const existing=await pool.query("SELECT COALESCE((profile_data->>'banned')::boolean,false) AS banned FROM users WHERE id=$1",[Number(target.id)]);
+          if(!existing.rowCount)return res.status(404).json({error:"User account not found."});
+          if(existing.rows[0].banned){target.banned=true;target.banReason=banReason;return res.status(409).json({error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."});}
+          return res.status(409).json({error:"The ban could not be safely applied. Please try again."});
         }
-        return res.status(409).json({error:"The ban could not be safely applied. Please try again."});
       }
     }
 
@@ -5939,6 +5936,7 @@ app.post(
       // Auto-ban linked accounts only when public IP and browser user-agent recur together.
       // Shared IP alone is not enough to ban household or public-network users.
       try{
+        if(!target.isPhillipBot){
         const history=await pool.query("SELECT host(ip_address) AS ip, user_agent FROM user_ip_history WHERE user_id=$1 AND ip_address IS NOT NULL AND COALESCE(user_agent, chr(0))<>chr(0) ORDER BY recorded_at DESC LIMIT 100",[Number(target.id)]);
         const sep=String.fromCharCode(10);
         const signals=[...new Set(history.rows.map(row=>String(row.ip||"")+sep+String(row.user_agent||"")))];
@@ -5965,6 +5963,7 @@ app.post(
             io.to("user:"+linkedUser.id).emit("ban-lock",{reason:linkedUser.banReason});
           }
         }
+        }
       }catch(error){console.error("[LINKED_ACCOUNT_BAN] Automatic linked-account check failed:",error?.message||error);}
     }
 
@@ -5980,6 +5979,7 @@ app.post(
 
     if(action==="WARN"){
       target.warnings=(target.warnings||0)+1;
+      if(target.isPhillipBot)target.warnCount=target.warnings;
     }
 
     // Force every active session/socket out immediately; clients receive the full-screen lock panel first.
@@ -6021,6 +6021,7 @@ app.post(
     // The staff-action history entry above is the single source for this user's
     // moderation history. systemAudit() also appends there, which duplicated
     // every manual WARN/KICK/MUTE/BAN row (the second copy had no expiry).
+    if(target.isPhillipBot)persistPhillipAccount();
     save();
     // Broadcast successful MUTE, KICK, and BAN announcements to the main chat UI.
     // There is no room literally named "Main Chat" in the current room setup;
@@ -6037,18 +6038,18 @@ app.post(
     }
 
     const moderationReason=cleanText(req.body.reason)||"Community rules";
-    if(action==="WARN"){
+    if(action==="WARN"&&!target.isPhillipBot){
       const warningId=await notify(target.id,"warning","Warning ⚠️",moderationReason);
       io.to("user:"+target.id).emit("warning-popup",{id:String(warningId||""),reason:moderationReason});
-    }else if(action==="MUTE"){
+    }else if(action==="MUTE"&&!target.isPhillipBot){
       const minutes=Math.max(1,Number(req.body.minutes)||10);
       const muteMessage="You have been muted for "+minutes+" minutes";
       notify(target.id,"moderation","You have been muted",muteMessage);
       io.to("user:"+target.id).emit("mute-notice",{minutes,until:target.mutedUntil,reason:target.muteReason,message:muteMessage});
-    }else if(action==="KICK"){
+    }else if(action==="KICK"&&!target.isPhillipBot){
       notify(target.id,"moderation","You have been kicked",target.kickReason);
       io.to("user:"+target.id).emit("kick-lock",{until:target.kickedUntil,reason:target.kickReason});
-    }else if(action==="BAN"){
+    }else if(action==="BAN"&&!target.isPhillipBot){
       notify(target.id,"moderation","You have been banned",target.banReason);
       io.to("user:"+target.id).emit("ban-lock",{reason:target.banReason});
     }
