@@ -1904,3 +1904,15 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 .profile-rank-value{display:inline-flex;align-items:center;gap:7px;font-weight:800}
 @keyframes mc-profile-rank-emblem{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 2px currentColor)}50%{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 7px currentColor)}}
 @media(prefers-reduced-motion:reduce){.profile-rank-symbol{animation:none!important}}
+
+
+/* Room browser: restore an opaque, theme-aware surface above the page. */
+#kpRoomsPanel .kp-rooms-panel,
+.kp-rooms-overlay .kp-rooms-panel{
+  background-color:var(--panel-bg, #17191f)!important;
+  background-image:
+    radial-gradient(ellipse at 92% 0%,var(--kp-gold-soft,rgba(255,255,255,.08)),transparent 44%),
+    linear-gradient(155deg,var(--panel-bg, #17191f),var(--surface-2, #20232b))!important;
+  border:1px solid var(--accent-border,rgba(192,197,208,.24))!important;
+  isolation:isolate;
+}
