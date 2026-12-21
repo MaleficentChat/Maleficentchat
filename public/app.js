@@ -3,27 +3,29 @@ const mcQuotedProfileLoads = new Map();
 
 const mcGetById = id => document.getElementById(id);
 
-// Retry transient media failures before component-specific fallbacks hide the image.
-// This is deliberately a same-origin image retry; it does not change media permissions.
+// Retry at most once for remote images. Uploaded chat media is served by
+// our own database route; retrying its 404s generated extra DB reads for every
+// broken avatar/sticker and could amplify a temporary database slowdown.
 document.addEventListener("error",event=>{
   const img=event.target;
   if(!(img instanceof HTMLImageElement))return;
   const attempt=Number(img.dataset.mcMediaRetry||0);
-  if(attempt>=2)return;
+  if(attempt>=1)return;
   const source=img.dataset.mcMediaOriginal||img.currentSrc||img.src;
   if(!source)return;
+  let retryUrl;
+  try{
+    retryUrl=new URL(source,window.location.href);
+    if(retryUrl.origin===window.location.origin&&retryUrl.pathname.startsWith("/uploads/"))return;
+  }catch{return;}
   img.dataset.mcMediaOriginal=source;
-  img.dataset.mcMediaRetry=String(attempt+1);
+  img.dataset.mcMediaRetry="1";
   event.stopImmediatePropagation();
-  const delay=attempt===0?700:1800;
   window.setTimeout(()=>{
     if(!img.isConnected||img.dataset.mcMediaOriginal!==source)return;
-    try{
-      const retryUrl=new URL(source,window.location.href);
-      retryUrl.searchParams.set("mc_retry",String(Date.now()));
-      img.src=retryUrl.href;
-    }catch{img.src=source;}
-  },delay);
+    retryUrl.searchParams.set("mc_retry",String(Date.now()));
+    img.src=retryUrl.href;
+  },700);
 },true);
 
 // Message action panel: open by tapping the message itself (or its top ⋯),
