@@ -385,3 +385,36 @@
 #viewRooms:not(.chatting) .discover-head{padding-top:0!important;padding-bottom:4px!important}
 #viewRooms:not(.chatting) .discover-actions{margin-top:0!important}
 @media(max-width:620px){#viewRooms:not(.chatting) > .mc-room-directory{padding-top:2px!important}}
+
+
+/* Room browser readability: use solid surfaces so controls remain legible over glass themes. */
+#viewRooms .discover-search-toggle,
+#viewRooms .discover-create,
+#viewRooms .discover-refresh,
+#viewRooms .room-filter,
+#viewRooms .room-list-actions .room-action-icon,
+#viewRooms .mc-room-search-row button {
+  background:var(--panel-3,#303642)!important;
+  color:var(--text,#f4f5f8)!important;
+  border:1px solid var(--border-strong,rgba(255,255,255,.24))!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.22)!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#viewRooms .room-filter{background:var(--panel-2,#252b35)!important}
+#viewRooms .room-filter.active,
+#viewRooms .discover-search-toggle[aria-expanded="true"]{
+  background:var(--accent-soft,rgba(130,150,180,.28))!important;
+  border-color:var(--accent-2,#a9c4e8)!important;
+  color:var(--text,#fff)!important;
+}
+#viewRooms .discover-search-toggle:hover,
+#viewRooms .discover-create:hover,
+#viewRooms .discover-refresh:hover,
+#viewRooms .room-filter:hover,
+#viewRooms .room-list-actions .room-action-icon:hover{
+  background:var(--panel-2,#252b35)!important;
+  border-color:var(--accent-2,#a9c4e8)!important;
+  filter:brightness(1.12);
+}
+#viewRooms .room-list-actions .room-action-icon{min-width:32px!important;min-height:32px!important}
