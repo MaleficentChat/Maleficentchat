@@ -4341,9 +4341,13 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0),senderKey=String(u.id);
     const quotedMessage=m.replyTo?db.messages.find(item=>String(item.id)===String(m.replyTo)&&String(item.roomId||"")===roomKey):null;
     const repliedToPhillip=!!quotedMessage&&(String(quotedMessage.userId||"")===String(phillip.id)||quotedMessage.isPhillipBot===true||String(quotedMessage.username||"").toLowerCase()==="phillip");
-    const explicitMention=/(?:^|[^a-z0-9_])@phillip(?=$|[^a-z0-9_])/i.test(body);
-    const bareName=/(?:^|[.!?]\s*)phillip(?:[,:!?]|\s|$)/i.test(body)||/(?:^|\s)phillip[.!?,!?]*$/i.test(body);
-    const thirdPersonReference=/\b(?:that|this|the|he|him|his|about|said|says|thinks|needs|is|was)\s+(?:that\s+)?phillip\b/i.test(body);
+    const nameTokens=(body.toLowerCase().match(/@?[a-z]+/g)||[]).map(token=>({raw:token,word:token.replace(/^@/,"").replace(/(.)\1+/g,"$1").replace(/s$/,"") }));
+    const phillipSpellings=new Set(["phillip","philip","phlip","philp","phlp","phlps","philps"]);
+    const nameMatchIndex=nameTokens.findIndex(token=>phillipSpellings.has(token.word));
+    const explicitMention=nameTokens.some(token=>token.raw.startsWith("@")&&phillipSpellings.has(token.word));
+    const bareName=nameMatchIndex>=0;
+    const priorNameToken=nameMatchIndex>0?nameTokens[nameMatchIndex-1].word:"";
+    const thirdPersonReference=bareName&&/^(?:that|this|the|he|him|his|about|said|says|thinks|needs|is|was)$/.test(priorNameToken);
     const mention=explicitMention||(bareName&&!thirdPersonReference);
     const active=phillipRoomActiveConversations.get(roomKey);
     const previousRoomMessage=(Array.isArray(db.messages)?db.messages:[]).filter(item=>String(item.roomId||item.room_id||"")===roomKey&&!item.deleted&&!item.system&&String(item.id)!==String(m.id)).slice(-1)[0];
