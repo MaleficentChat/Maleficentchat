@@ -4843,6 +4843,9 @@ app.post(
     };
     try{
       await client.query("BEGIN");
+      await client.query("SELECT id FROM rooms WHERE id=$1 FOR UPDATE",[Number(room.id)]);
+      const priorClears=await client.query("SELECT COUNT(*)::int AS count FROM room_clear_evidence WHERE room_id=$1",[Number(room.id)]);
+      const preservePinned=Number(priorClears.rows[0]?.count||0)<1;
       const stored=await client.query(
         "SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at ASC",
         [Number(room.id)]
@@ -4852,15 +4855,16 @@ app.post(
         _evidenceMessageId:String(row.id),
         _evidenceCreatedAt:row.created_at
       }));
-      if(evidenceMessages.length){
-        const archived=await client.query(
-          "INSERT INTO room_clear_evidence(room_id,room_name,cleared_by,cleared_by_username,message_count,messages,cleared_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW()) RETURNING id",
-          [Number(room.id),String(room.name||"Unknown room"),Number(u.id)||null,String(u.username||"Unknown"),evidenceMessages.length,JSON.stringify(evidenceMessages)]
-        );
-        evidenceId=String(archived.rows[0].id);
-      }
-      const removed=await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
+      const archived=await client.query(
+        "INSERT INTO room_clear_evidence(room_id,room_name,cleared_by,cleared_by_username,message_count,messages,cleared_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,NOW()) RETURNING id",
+        [Number(room.id),String(room.name||"Unknown room"),Number(u.id)||null,String(u.username||"Unknown"),evidenceMessages.length,JSON.stringify(evidenceMessages)]
+      );
+      evidenceId=String(archived.rows[0].id);
+      const removed=preservePinned
+        ?await client.query("DELETE FROM room_messages WHERE room_id=$1 AND COALESCE(data->>'pinned','false')<>'true'",[Number(room.id)])
+        :await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
       removedCount=Number(removed.rowCount||0);
+      clearNotice.preservedPinned=preservePinned;
       await client.query(
         "INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())",
         [clearNotice.id,Number(room.id),JSON.stringify(clearNotice)]
@@ -4872,7 +4876,7 @@ app.post(
       return res.status(500).json({error:"Room was not cleared because its message evidence could not be safely archived."});
     }finally{client.release();}
 
-    db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id));
+    db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id)||(clearNotice.preservedPinned&&m.pinned&&!m.deleted));
     db.messages.push(clearNotice);
     await save();
     await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,evidenceId});
