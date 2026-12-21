@@ -7107,7 +7107,7 @@ async function loadProfile(user){
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><strong>›</strong></button>
       <button class="settings-row" onclick="openProfileEffects()"><span>🖼️</span><b>Profile border</b><strong>›</strong></button>
-      <button class="settings-row" onclick="openUsernameStudio()"><span>✨</span><b>Username studio</b><strong>›</strong></button>
+      <button class="settings-row" id="myProfileUsernameStudio" type="button"><span>✨</span><b>Username studio</b><strong>›</strong></button>
       <button class="settings-row" onclick="openAnimatedNameStickers()"><span>🎀</span><b>Animated name sticker</b><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
@@ -7120,6 +7120,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
+    mcGetById('myProfileUsernameStudio')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openUsernameStudio();});
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
