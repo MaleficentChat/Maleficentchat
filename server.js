@@ -4012,7 +4012,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           if(isDiamond){targetDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
           else{targetBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
           textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" "+unit+". You got nothing.";
-        }else if(mode<0.25){
+        }else if(mode<0.50){
           amount=Math.min(thiefFunds,Math.max(0,maxBalance-targetFunds),randomAmount());
           if(amount<1){outcome="blocked";textLine="🛡️ @"+target.username+"'s "+unit+" balance cannot receive more. No "+unit+" changed.";}
           else{
@@ -4021,7 +4021,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             else{thiefBalance-=amount;targetBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
             textLine="🔄 @"+target.username+" caught you and took "+amount.toLocaleString()+" "+unit+" from you.";
           }
-        }else if(mode<0.35){
+        }else if(mode<0.60){
           outcome="draw";amount=0;textLine="⚖️ It's a draw! Nobody wins or loses any "+unit+".";
         }else{
           amount=Math.min(targetFunds,Math.max(0,maxBalance-thiefFunds),randomAmount());
