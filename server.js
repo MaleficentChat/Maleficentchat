@@ -187,7 +187,14 @@ function load(){
     users:[], rooms:[], messages:[], privateMessages:[], reports:[], 
     notifications:[], friends:[], goldTransactions:[], moderationHistory:[],
     bannedWords:[], settings:{
-      xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
+      xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
+      daily_reward_cooldown_hours:24, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500,
+      punch_gold_cost:100, punch_diamond_cost:1, punch_xp_cost:0, punch_mute_minutes:2,
+      turn_gold_cost:2000, turn_diamond_cost:20, turn_level_cost:2, turn_duration_minutes:2,
+      max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
+      flood_message_threshold:6, flood_message_window_seconds:10,
+      quiz_question_interval_seconds:60, quiz_points_per_correct_answer:15, quiz_difficulty_distribution:{easy:34,medium:33,hard:33},
+      aurora_gifs_enabled:true, default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
       feature_grants:{}
     }
@@ -3617,6 +3624,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       text="This message has been removed.";
     }
   }
+  const maxMessageLength=Math.max(1,Math.min(10000,Number(db.settings?.max_message_length)||1000));
+  if(text.length>maxMessageLength)return res.status(400).json({error:"Messages are limited to "+maxMessageLength+" characters."});
   if(!text&&!req.file)return res.status(400).json({error:"Message is empty."});
   // Network-level burst guard: protect the message endpoint without treating shared IPs as proof of ban evasion.
   if(!req.file){
@@ -3628,14 +3637,18 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
   if(!req.file){
     const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
+    const floodWindowMs=Math.max(3,Math.min(120,Number(db.settings?.flood_message_window_seconds)||10))*1000;
+    const duplicateWindowMs=Math.max(5,Math.min(600,Number(db.settings?.duplicate_message_window_seconds)||60))*1000;
+    const floodThreshold=Math.max(2,Math.min(100,Number(db.settings?.flood_message_threshold)||6));
+    const duplicateThreshold=Math.max(2,Math.min(20,Number(db.settings?.duplicate_message_threshold)||4));
     const prev=systemModerationWindows.get(key)||{times:[],texts:[]};
-    prev.times=prev.times.filter(t=>now-t<10000); prev.times.push(now);
-    prev.texts=prev.texts.filter(x=>now-x.time<60000); prev.texts.push({text:signature,time:now});
+    prev.times=prev.times.filter(t=>now-t<floodWindowMs); prev.times.push(now);
+    prev.texts=prev.texts.filter(x=>now-x.time<duplicateWindowMs); prev.texts.push({text:signature,time:now});
     systemModerationWindows.set(key,prev);
     const repeated=prev.texts.filter(x=>x.text===signature).length;
     const mentionCount=(String(text||"").match(/@[A-Za-z0-9_]{2,24}/g)||[]).length;
     const suspiciousShortener=/(?:bit[.]ly|tinyurl[.]com|t[.]co|is[.]gd|cutt[.]ly|rb[.]gy)/i.test(String(text||""));
-    const flood=prev.times.length>6 || repeated>=4 || mentionCount>=7 || suspiciousShortener;
+    const flood=prev.times.length>floodThreshold || repeated>=duplicateThreshold || mentionCount>=7 || suspiciousShortener;
     const configured=db.settings?.system_moderation?.spam_flood;
     if(flood && configured?.enabled===true){
       const applied=applySystemRule(u,configured,configured.reason||"Spam/flood detected","spam_flood");
@@ -3875,7 +3888,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         const isDiamond=currency==="DIAMONDS",unit=isDiamond?"Diamonds":"Gold";
         const targetFunds=isDiamond?targetDiamonds:targetBalance,thiefFunds=isDiamond?thiefDiamonds:thiefBalance;
         const maxBalance=isDiamond?MAX_DIAMONDS:MAX_GOLD;
-        const mode=Math.random(),randomAmount=()=>isDiamond?Math.floor(Math.random()*500)+1:Math.floor(Math.random()*50000)+1;
+        const mode=Math.random();
+        const minStealAmount=Math.max(1,Math.floor(Number(isDiamond?db.settings?.steal_min_diamonds:db.settings?.steal_min_gold)||1));
+        const maxStealAmount=Math.max(minStealAmount,Math.floor(Number(isDiamond?db.settings?.steal_max_diamonds:db.settings?.steal_max_gold)||(isDiamond?500:50000)));
+        const randomAmount=()=>Math.floor(Math.random()*(maxStealAmount-minStealAmount+1))+minStealAmount;
         if(targetFunds<1){
           outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no "+unit+".";
         }else if(mode<0.15){
@@ -4045,20 +4061,25 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(String(target.id)===String(u.id))return res.status(400).json({error:"You cannot turn your own chat."});
       const actorRank=rankSystem.normalize(u.rank),targetRank=rankSystem.normalize(target.rank);
       if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1))return res.status(403).json({error:"You cannot target someone with a higher protected rank."});
-      const perLevel=Math.max(1,Number(db.settings?.xpPerLevel)||100),xpCost=perLevel*2,wallet=await pool.connect();let balances;
+      const perLevel=Math.max(1,Number(db.settings?.xpPerLevel)||100);
+      const goldCost=Math.max(0,Math.floor(Number(db.settings?.turn_gold_cost??2000)));
+      const diamondCost=Math.max(0,Math.floor(Number(db.settings?.turn_diamond_cost??20)));
+      const levelCost=Math.max(0,Math.floor(Number(db.settings?.turn_level_cost??2)));
+      const durationMinutes=Math.max(1,Math.min(1440,Number(db.settings?.turn_duration_minutes)||2));
+      const xpCost=perLevel*levelCost,wallet=await pool.connect();let balances;
       try{
         await wallet.query("BEGIN");
-        const charged=await wallet.query("UPDATE users SET gold=COALESCE(gold,0)-2000,diamonds=COALESCE(diamonds,0)-20,xp=COALESCE(xp,0)-$1 WHERE id=$2 AND COALESCE(gold,0)>=2000 AND COALESCE(diamonds,0)>=20 AND COALESCE(xp,0)>=$1 RETURNING gold,diamonds,xp",[xpCost,Number(u.id)]);
-        if(!charged.rowCount){const current=await wallet.query("SELECT gold,diamonds,xp FROM users WHERE id=$1",[Number(u.id)]);await wallet.query("ROLLBACK");if(!current.rowCount)return res.status(404).json({error:"Wallet account not found."});const row=current.rows[0],level=Math.floor((Number(row.xp)||0)/perLevel)+1;if(level<3)return res.status(400).json({error:"You need at least Level 3 to pay the 2-level cost."});return res.status(400).json({error:"/turn costs 20 Diamonds, 2,000 Gold and 2 Levels."});}
+        const charged=await wallet.query("UPDATE users SET gold=COALESCE(gold,0)-$1,diamonds=COALESCE(diamonds,0)-$2,xp=COALESCE(xp,0)-$3 WHERE id=$4 AND COALESCE(gold,0)>=$1 AND COALESCE(diamonds,0)>=$2 AND COALESCE(xp,0)>=$3 RETURNING gold,diamonds,xp",[goldCost,diamondCost,xpCost,Number(u.id)]);
+        if(!charged.rowCount){await wallet.query("ROLLBACK");return res.status(400).json({error:"/turn requires "+diamondCost+" Diamonds, "+goldCost.toLocaleString()+" Gold and "+levelCost+" Levels."});}
         balances=charged.rows[0];await wallet.query("COMMIT");
       }catch(error){await wallet.query("ROLLBACK").catch(()=>{});throw error;}finally{wallet.release();}
       u.gold=Number(balances.gold)||0;u.diamonds=Number(balances.diamonds)||0;u.xp=Number(balances.xp)||0;u.level=Math.floor(u.xp/perLevel)+1;
       io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
-      const until=Date.now()+120000;target.turnChatUntil=until;save();io.to("user:"+target.id).emit("chat:turn",{until});
+      const until=Date.now()+durationMinutes*60000;target.turnChatUntil=until;save();io.to("user:"+target.id).emit("chat:turn",{until});
       const actorName=String(u.displayName||u.name||u.username||"Someone"),targetName=String(target.displayName||target.name||target.username||"User");
-      const turnMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",turnCommand:true,turnTargetId:String(target.id),turnTargetUsername:String(target.username||targetName),turnTargetDisplayName:targetName,turnTargetAvatar:String(target.avatar||target.profilePicture||target.profilePic||""),turnActorDisplayName:actorName,text:actorName+" turned @"+String(target.username||targetName)+" chat upside down for 2 minutes.",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+      const turnMessage={id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",system:false,isBot:true,bot:"Bot",turnCommand:true,turnTargetId:String(target.id),turnTargetUsername:String(target.username||targetName),turnTargetDisplayName:targetName,turnTargetAvatar:String(target.avatar||target.profilePicture||target.profilePic||""),turnActorDisplayName:actorName,text:actorName+" turned @"+String(target.username||targetName)+" chat upside down for "+durationMinutes+" minutes.",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
       await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[turnMessage.id,Number(r.id),JSON.stringify(turnMessage)]);db.messages.push(turnMessage);io.to("room:"+r.id).emit("message",turnMessage);
-      log(u,"COMMAND_TURN",target.username,{until,cost:{diamonds:20,gold:2000,levels:2}});return res.json({message:turnMessage,command:true,until,targetId:String(target.id),gold:u.gold,diamonds:u.diamonds,xp:u.xp,level:u.level});
+      log(u,"COMMAND_TURN",target.username,{until,cost:{diamonds:diamondCost,gold:goldCost,levels:levelCost}});return res.json({message:turnMessage,command:true,until,targetId:String(target.id),gold:u.gold,diamonds:u.diamonds,xp:u.xp,level:u.level});
     }
     if(canonicalCommand==="punch"){
       if(!args)return res.status(400).json({error:"Use /punch username or display name."});
@@ -4071,33 +4092,37 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       if(targetRank==="DEVELOPER"||target.username===DEFAULT_OWNER||(rankOrder[targetRank]??999)>(rankOrder[actorRank]??-1)){
         return res.status(403).json({error:"You cannot punch someone with a higher protected rank."});
       }
+      const punchGoldCost=Math.max(0,Math.floor(Number(db.settings?.punch_gold_cost??100)));
+      const punchDiamondCost=Math.max(0,Math.floor(Number(db.settings?.punch_diamond_cost??1)));
+      const punchXpCost=Math.max(0,Math.floor(Number(db.settings?.punch_xp_cost??0)));
+      const punchMinutes=Math.max(1,Math.min(1440,Number(db.settings?.punch_mute_minutes)||2));
       const punchWallet=await pool.connect();
       let punchBalances;
       try{
         await punchWallet.query("BEGIN");
         const charged=await punchWallet.query(
-          "UPDATE users SET gold=COALESCE(gold,0)-100,diamonds=COALESCE(diamonds,0)-1 WHERE id=$1 AND COALESCE(gold,0)>=100 AND COALESCE(diamonds,0)>=1 RETURNING gold,diamonds",
-          [Number(u.id)]
+          "UPDATE users SET gold=COALESCE(gold,0)-$1,diamonds=COALESCE(diamonds,0)-$2,xp=COALESCE(xp,0)-$3 WHERE id=$4 AND COALESCE(gold,0)>=$1 AND COALESCE(diamonds,0)>=$2 AND COALESCE(xp,0)>=$3 RETURNING gold,diamonds,xp",
+          [punchGoldCost,punchDiamondCost,punchXpCost,Number(u.id)]
         );
         if(!charged.rowCount){
           const current=await punchWallet.query("SELECT gold,diamonds FROM users WHERE id=$1",[Number(u.id)]);
           await punchWallet.query("ROLLBACK");
           if(!current.rowCount)return res.status(404).json({error:"Your wallet account could not be found."});
           const gold=Math.max(0,Number(current.rows[0].gold)||0),diamonds=Math.max(0,Number(current.rows[0].diamonds)||0);
-          return res.status(400).json({error:"A punch costs 100 Gold and 1 Diamond. Your balance is "+gold.toLocaleString()+" Gold and "+diamonds.toLocaleString()+" Diamonds."});
+          return res.status(400).json({error:"A punch costs "+punchGoldCost.toLocaleString()+" Gold, "+punchDiamondCost.toLocaleString()+" Diamonds and "+punchXpCost.toLocaleString()+" XP. Your balance is "+gold.toLocaleString()+" Gold and "+diamonds.toLocaleString()+" Diamonds."});
         }
         punchBalances=charged.rows[0];
         await punchWallet.query(
-          "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PUNCH_COMMAND',-100,$2,'Punch command fee')",
-          [Number(u.id),punchBalances.gold]
+          "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'PUNCH_COMMAND',$2,$3,'Punch command fee')",
+          [Number(u.id),-punchGoldCost,punchBalances.gold]
         );
         await punchWallet.query("COMMIT");
       }catch(error){await punchWallet.query("ROLLBACK").catch(()=>{});throw error;}finally{punchWallet.release();}
       u.gold=Number(punchBalances.gold)||0;
-      u.diamonds=Number(punchBalances.diamonds)||0;
+      u.diamonds=Number(punchBalances.diamonds)||0;u.xp=Number(punchBalances.xp)||0;u.level=Math.floor(u.xp/(Number(db.settings?.xpPerLevel)||100))+1;
       io.to("user:"+u.id).emit("wallet:update",{userId:u.id,gold:u.gold,diamonds:u.diamonds});
       io.to("user:"+u.id).emit("gold:update",{gold:u.gold});
-      const minutes=2,until=Date.now()+minutes*60000;
+      const minutes=punchMinutes,until=Date.now()+minutes*60000;
       const hadActivePunch=Number(target.punchMuteUntil)>Date.now();
       const previousMutedUntil=hadActivePunch?Number(target.punchPreviousMutedUntil)||0:Number(target.mutedUntil)||0;
       const previousMuteReason=hadActivePunch?String(target.punchPreviousMuteReason||""):String(target.muteReason||"");
@@ -4112,7 +4137,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       save();
       db.moderationHistory.push({id:id(),time:Date.now(),actor:String(u.id),actorUsername:String(u.username||actorName),target:String(target.id),targetUsername:String(target.username||targetName),action:"PUNCH_MUTE",reason,durationMinutes:minutes,source:"punch_command"});
       log(u,"COMMAND_PUNCH",target.username,{minutes,until,roomId:String(r.id)});
-      const muteMessage="You were playfully punched by @"+String(u.username||"Someone")+" and muted for 2 minutes.";
+      const muteMessage="You were playfully punched by @"+String(u.username||"Someone")+" and muted for "+minutes+" minutes.";
       await notify(target.id,"moderation","👊 You got punched!",muteMessage);
       io.to("user:"+target.id).emit("mute-notice",{minutes,until,reason,message:muteMessage});
       io.emit("presence");
@@ -4122,7 +4147,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         punchActorUsername:String(u.username||"Someone"),punchActorDisplayName:actorName,
         punchTargetUsername:String(target.username||"User"),punchTargetDisplayName:targetName,
         punchTargetId:target.id,punchTargetAvatar:String(target.avatar||target.profile_data?.avatar||""),
-        punchMuteMinutes:minutes,text:actorName+" punched "+targetName+". A 2-minute timeout has been applied.",
+        punchMuteMinutes:minutes,text:actorName+" punched "+targetName+". A "+minutes+"-minute timeout has been applied.",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
       };
       await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,
@@ -4420,8 +4445,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       }
       u.stats ||= {messages:0,rooms:0,friends:0};
       u.stats.messages=(u.stats.messages||0)+1;
+      const oldLevel=Number(u.level)||1;
       awardXp(u,Number(db.settings.xpPerMessage||5));
-      const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage??db.settings.gold_per_message??0)||0));
+      const goldReward=Math.max(0,u.level-oldLevel)*Math.max(0,Math.floor(Number(db.settings?.goldPerLevel??0)));
 
       // Persist only this sender's message-progress fields. Gold is incremented
       // atomically in PostgreSQL so a concurrent transfer or purchase cannot be
@@ -4441,7 +4467,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         );
         if(!progressResult.rowCount)throw new Error("Message reward account no longer exists.");
         const creditedGold=Number(progressResult.rows[0].credited_gold||0);
-        if(creditedGold>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'MESSAGE_REWARD',$2,$3,'Room message reward')",[Number(u.id),creditedGold,Number(progressResult.rows[0].gold||0)]);
+        if(creditedGold>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'LEVEL_UP_REWARD',$2,$3,'Gold reward for level up')",[Number(u.id),creditedGold,Number(progressResult.rows[0].gold||0)]);
         await rewardClient.query("COMMIT");
       }catch(rewardError){await rewardClient.query("ROLLBACK").catch(()=>{});throw rewardError;}finally{rewardClient.release();}
       u.gold=Number(progressResult.rows[0].gold||0);
@@ -4510,7 +4536,11 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
     if(!room)return res.status(404).json({error:"Room not found"});
     if(!requirePrivateRoomAccess(req,res,room,u))return;
       if(!featureGrantAllowed(u,"edit_message"))return res.status(403).json({error:"Message editing has not been granted to your rank."});
-    const text=cleanText(req.body.text).slice(0,5000);
+    const editLimitMinutes=Math.max(0,Math.min(10080,Number(db.settings?.message_edit_limit_minutes??5)));
+    if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"You cannot edit another member's message."});
+    if(String(m.userId)===String(u.id)&&editLimitMinutes>0&&Date.now()-Number(m.time||0)>editLimitMinutes*60000)return res.status(403).json({error:"The message edit time limit has expired."});
+    const maxLength=Math.max(1,Math.min(10000,Number(db.settings?.max_message_length)||1000));
+    const text=cleanText(req.body.text).slice(0,maxLength);
     if(!text.trim()&&!m.attachment)return res.status(400).json({error:"Message text cannot be empty."});
     const updated={...m,text,edited:true,editedAt:Date.now()};
     const saved=await saveStoredRoomMessage(updated);
@@ -5673,9 +5703,12 @@ app.get('/api/daily/status',auth,async(req,res)=>{
   if(!featureGrantAllowed(current(req),"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});
   const q=await pool.query(`SELECT last_claim,streak,TO_CHAR(last_claim,'YYYY-MM-DD') AS claim_day FROM daily_rewards WHERE user_id=$1`,[Number(current(req).id)]);
   const days=await pool.query(`SELECT TO_CHAR((NOW() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS today,TO_CHAR((NOW() AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD') AS yesterday`);
-  const row=q.rows[0],today=days.rows[0].today,yesterday=days.rows[0].yesterday,claimed=!!(row&&row.claim_day===today);
-  const nextStreak=row&&row.claim_day===yesterday?Number(row.streak||0)+1:claimed?Number(row.streak||0)+1:1;
-  res.json({claimed,streak:Number(row?.streak||0),nextDiamonds:DAILY_DIAMOND_REWARDS[(nextStreak-1)%7],schedule:DAILY_DIAMOND_REWARDS});
+  const row=q.rows[0],today=days.rows[0].today,yesterday=days.rows[0].yesterday;
+  const cooldownHours=Math.max(1,Math.min(168,Number(db.settings?.daily_reward_cooldown_hours)||24));
+  const remainingMs=row?.last_claim?Math.max(0,new Date(row.last_claim).getTime()+cooldownHours*3600000-Date.now()):0;
+  const claimed=remainingMs>0;
+  const nextStreak=row&&row.claim_day===yesterday?Number(row.streak||0)+1:row&&row.claim_day===today?Number(row.streak||0):1;
+  res.json({claimed,streak:Number(row?.streak||0),nextDiamonds:DAILY_DIAMOND_REWARDS[(nextStreak-1)%7],schedule:DAILY_DIAMOND_REWARDS,cooldownHours,cooldownRemainingSeconds:Math.ceil(remainingMs/1000)});
 });
 app.post('/api/daily/claim',auth,async(req,res)=>{
   const u=current(req);if(!featureGrantAllowed(u,"daily_rewards"))return res.status(403).json({error:"Daily rewards have not been granted to your rank."});if(!u)return res.status(401).json({error:'Login required'});
@@ -5687,7 +5720,10 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
     const previous=await client.query(`SELECT last_claim,streak,TO_CHAR(last_claim,'YYYY-MM-DD') AS claim_day FROM daily_rewards WHERE user_id=$1 FOR UPDATE`,[Number(u.id)]);
     const days=await client.query(`SELECT TO_CHAR((NOW() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS today,TO_CHAR((NOW() AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD') AS yesterday`);
     const row=previous.rows[0],today=days.rows[0].today,yesterday=days.rows[0].yesterday;
-    if(row?.claim_day===today){await client.query('ROLLBACK');return res.status(409).json({error:'Already claimed today.',claimed:true,streak:Number(row.streak||0),diamonds:Number(u.diamonds||0),gold:Number(u.gold||0),xp:Number(u.xp||0)});}
+    const cooldownHours=Math.max(1,Math.min(168,Number(db.settings?.daily_reward_cooldown_hours)||24));
+    const lastClaimMs=row?.last_claim?new Date(row.last_claim).getTime():0;
+    const cooldownRemainingMs=lastClaimMs?Math.max(0,lastClaimMs+cooldownHours*3600000-Date.now()):0;
+    if(cooldownRemainingMs>0){await client.query('ROLLBACK');return res.status(409).json({error:'Daily reward is on cooldown for '+Math.ceil(cooldownRemainingMs/60000)+' more minutes.',claimed:true,cooldownRemainingSeconds:Math.ceil(cooldownRemainingMs/1000),streak:Number(row.streak||0),diamonds:Number(u.diamonds||0),gold:Number(u.gold||0),xp:Number(u.xp||0)});}
     streak=row?.claim_day===yesterday?Number(row.streak||0)+1:1;
     diamonds=DAILY_DIAMOND_REWARDS[(streak-1)%7];
     await client.query(`UPDATE daily_rewards SET last_claim=NOW() AT TIME ZONE 'UTC',streak=$2 WHERE user_id=$1`,[Number(u.id),streak]);
@@ -7728,21 +7764,50 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   const b=req.body||{};
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
-    gold_per_message:Math.max(0,Number(b.goldPerMessage??db.settings.gold_per_message??0)),
+    gold_per_minute:Math.max(0,Math.floor(Number(b.goldPerMinute??db.settings.goldPerMinute??1))),
     xp_per_message:Math.max(0,Number(b.xpPerMessage??db.settings.xp_per_message??5)),
     daily_xp_limit:Math.max(1,Number(b.dailyXpLimit??db.settings.daily_xp_limit??500)),
     filter_affected_ranks:GRANT_RANKS.filter(r=>Array.isArray(b.filterAffectedRanks)?b.filterAffectedRanks.map(x=>String(x).toUpperCase()).includes(r):true),
     filter_mute_duration:Math.min(10080,Math.max(1,Number(b.filterMuteDuration??db.settings.filter_mute_duration??5))),
     daily_reward_gold:Math.max(0,Number(b.dailyRewardGold??db.settings.daily_reward_gold??25)),
-    daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15))
+    daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15)),
+    gold_per_level:Math.max(0,Math.floor(Number(b.goldPerLevel??db.settings.goldPerLevel??0))),
+    daily_reward_cooldown_hours:Math.max(1,Math.min(168,Number(b.dailyRewardCooldownHours??db.settings.daily_reward_cooldown_hours??24))),
+    steal_min_gold:Math.max(1,Math.floor(Number(b.stealMinGold??db.settings.steal_min_gold??1))),
+    steal_max_gold:Math.max(1,Math.floor(Number(b.stealMaxGold??db.settings.steal_max_gold??50000))),
+    steal_min_diamonds:Math.max(1,Math.floor(Number(b.stealMinDiamonds??db.settings.steal_min_diamonds??1))),
+    steal_max_diamonds:Math.max(1,Math.floor(Number(b.stealMaxDiamonds??db.settings.steal_max_diamonds??500))),
+    punch_gold_cost:Math.max(0,Math.floor(Number(b.punchGoldCost??db.settings.punch_gold_cost??100))),
+    punch_diamond_cost:Math.max(0,Math.floor(Number(b.punchDiamondCost??db.settings.punch_diamond_cost??1))),
+    punch_xp_cost:Math.max(0,Math.floor(Number(b.punchXpCost??db.settings.punch_xp_cost??0))),
+    punch_mute_minutes:Math.max(1,Math.min(1440,Number(b.punchMuteMinutes??db.settings.punch_mute_minutes??2))),
+    turn_gold_cost:Math.max(0,Math.floor(Number(b.turnGoldCost??db.settings.turn_gold_cost??2000))),
+    turn_diamond_cost:Math.max(0,Math.floor(Number(b.turnDiamondCost??db.settings.turn_diamond_cost??20))),
+    turn_level_cost:Math.max(0,Math.floor(Number(b.turnLevelCost??db.settings.turn_level_cost??2))),
+    turn_duration_minutes:Math.max(1,Math.min(1440,Number(b.turnDurationMinutes??db.settings.turn_duration_minutes??2))),
+    max_message_length:Math.max(1,Math.min(10000,Math.floor(Number(b.maxMessageLength??db.settings.max_message_length??1000)))),
+    message_edit_limit_minutes:Math.max(0,Math.min(10080,Number(b.messageEditLimitMinutes??db.settings.message_edit_limit_minutes??5))),
+    duplicate_message_threshold:Math.max(2,Math.min(20,Math.floor(Number(b.duplicateMessageThreshold??db.settings.duplicate_message_threshold??4)))),
+    duplicate_message_window_seconds:Math.max(5,Math.min(600,Number(b.duplicateMessageWindowSeconds??db.settings.duplicate_message_window_seconds??60))),
+    flood_message_threshold:Math.max(2,Math.min(100,Math.floor(Number(b.floodMessageThreshold??db.settings.flood_message_threshold??6)))),
+    flood_message_window_seconds:Math.max(3,Math.min(120,Number(b.floodMessageWindowSeconds??db.settings.flood_message_window_seconds??10))),
+    quiz_question_interval_seconds:Math.max(10,Math.min(3600,Number(b.quizQuestionIntervalSeconds??db.settings.quiz_question_interval_seconds??60))),
+    quiz_points_per_correct_answer:Math.max(1,Math.min(1000,Math.floor(Number(b.quizPointsPerCorrectAnswer??db.settings.quiz_points_per_correct_answer??15)))),
+    quiz_difficulty_distribution:{easy:Math.max(0,Number(b.quizDifficultyEasy??db.settings.quiz_difficulty_distribution?.easy??34)),medium:Math.max(0,Number(b.quizDifficultyMedium??db.settings.quiz_difficulty_distribution?.medium??33)),hard:Math.max(0,Number(b.quizDifficultyHard??db.settings.quiz_difficulty_distribution?.hard??33))},
+    aurora_gifs_enabled:b.auroraGifsEnabled===undefined?db.settings.aurora_gifs_enabled!==false:!!b.auroraGifsEnabled,
+    default_teen_room:String(b.defaultTeenRoom??db.settings.default_teen_room??"Teen Chat").slice(0,80),
+    default_adult_room:String(b.defaultAdultRoom??db.settings.default_adult_room??"Adult Chat").slice(0,80)
   };
+  if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
+  const difficultyTotal=vals.quiz_difficulty_distribution.easy+vals.quiz_difficulty_distribution.medium+vals.quiz_difficulty_distribution.hard;
+  if(difficultyTotal<=0)return res.status(400).json({error:"Quiz difficulty distribution must total more than zero."});
   const settingEntries=Object.entries(vals);
   if(settingEntries.length){
     await pool.query(`INSERT INTO settings(key,value) SELECT key,value::jsonb FROM unnest($1::text[],$2::text[]) AS incoming(key,value) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[settingEntries.map(([key])=>key),settingEntries.map(([,value])=>JSON.stringify(value))]);
   }
 
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
-  db.settings={...db.settings,...cache,goldPerMessage:Number(cache.gold_per_message??vals.gold_per_message),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp)};
+  db.settings={...db.settings,...cache,goldPerMinute:Number(cache.gold_per_minute??vals.gold_per_minute),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp),...Object.fromEntries(Object.entries(vals).filter(([key])=>!["gif_cost","gold_per_minute","xp_per_message","daily_xp_limit","filter_affected_ranks","filter_mute_duration","daily_reward_gold","daily_reward_xp"].includes(key)))};
   res.json({ok:true,settings:db.settings});
 });
 
