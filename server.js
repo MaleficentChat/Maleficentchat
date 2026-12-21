@@ -4466,20 +4466,31 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         stats:u.stats,level:u.level,
         xpToday:u.xpToday,xpDailyDay:u.xpDailyDay
       };
-      const rewardClient=await pool.connect();let progressResult;
-      try{
-        await rewardClient.query("BEGIN");
-        progressResult=await rewardClient.query(
-          `WITH wallet AS (SELECT id,COALESCE(gold,0) AS old_gold FROM users WHERE id=$1 FOR UPDATE)
-           UPDATE users AS u SET gold=LEAST(2147483647::bigint,GREATEST(0,wallet.old_gold::bigint)+$2)::int,xp=$3,profile_data=COALESCE(u.profile_data,'{}'::jsonb) || $4::jsonb
-           FROM wallet WHERE u.id=wallet.id RETURNING u.gold,LEAST($2,GREATEST(0,2147483647-wallet.old_gold)) AS credited_gold`,
-          [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
-        );
-        if(!progressResult.rowCount)throw new Error("Message reward account no longer exists.");
-        const creditedGold=Number(progressResult.rows[0].credited_gold||0);
-        if(creditedGold>0)await rewardClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,NULL,'LEVEL_UP_REWARD',$2,$3,'Gold reward for level up')",[Number(u.id),creditedGold,Number(progressResult.rows[0].gold||0)]);
-        await rewardClient.query("COMMIT");
-      }catch(rewardError){await rewardClient.query("ROLLBACK").catch(()=>{});throw rewardError;}finally{rewardClient.release();}
+      // One PostgreSQL statement updates XP/profile progress and the wallet,
+      // then writes the matching ledger row in the same atomic statement. This
+      // replaces BEGIN + UPDATE + optional INSERT + COMMIT for every message.
+      const progressResult=await pool.query(
+        `WITH wallet AS (
+           SELECT id,COALESCE(gold,0)::bigint AS old_gold FROM users WHERE id=$1 FOR UPDATE
+         ),
+         updated AS (
+           UPDATE users AS u
+           SET gold=LEAST(2147483647::bigint,GREATEST(0,wallet.old_gold)+$2)::int,
+               xp=$3,
+               profile_data=COALESCE(u.profile_data,'{}'::jsonb) || $4::jsonb
+           FROM wallet WHERE u.id=wallet.id
+           RETURNING u.gold,LEAST($2::bigint,GREATEST(0,2147483647::bigint-wallet.old_gold)) AS credited_gold
+         ),
+         ledger AS (
+           INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description)
+           SELECT $1,NULL,'LEVEL_UP_REWARD',updated.credited_gold,updated.gold,'Gold reward for level up'
+           FROM updated WHERE updated.credited_gold>0
+           RETURNING id
+         )
+         SELECT updated.gold,updated.credited_gold FROM updated LEFT JOIN ledger ON TRUE`,
+        [Number(u.id),goldReward,Number(u.xp||0),JSON.stringify(progress)]
+      );
+      if(!progressResult.rowCount)throw new Error("Message reward account no longer exists.");
       u.gold=Number(progressResult.rows[0].gold||0);
 
       // Push is best-effort and never part of the message-send response path.
