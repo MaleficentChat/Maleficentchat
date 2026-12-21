@@ -2161,6 +2161,8 @@ app.post(
       passwordInput===configuredOwnerPassword
     );
     if(ownerPasswordLogin)passwordValid=true;
+    // Phillip is an AI-operated member profile, never a human login identity.
+    if(u?.isPhillipBot)passwordValid=false;
     if(!u||!passwordValid){
       recordLoginFailure(req,loginUsername);
       return res.status(401).json({error:"Invalid username or password."});
