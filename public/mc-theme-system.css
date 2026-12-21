@@ -1180,3 +1180,30 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(-
   }
 }
 
+/* 21 Dec 2026 — room/navigation panels must be fully opaque.
+   Keep the room/chat behind the panel from bleeding through its surface. */
+html body #sidebar.sidebar,
+html body #sidebar.sidebar.open,
+html body #sidebar.sidebar.mobile-open,
+html body .mc-nav-panel,
+html body .mc-room-options-drawer,
+html body .room-options-overlay .mc-room-options-drawer,
+html body .kp-rooms-overlay .kp-rooms-panel,
+html body .rooms-overlay .kp-rooms-panel {
+  background:var(--panel,#111827)!important;
+  background-color:var(--panel,#111827)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  opacity:1!important;
+}
+html body .mc-nav-panel-head,
+html body .mc-room-options-drawer .mc-nav-panel-head {
+  background:var(--panel,#111827)!important;
+  background-color:var(--panel,#111827)!important;
+}
+html body .mc-nav-panel-body,
+html body .mc-room-options-drawer .mc-nav-panel-body {
+  background:var(--panel,#111827)!important;
+  background-color:var(--panel,#111827)!important;
+}
