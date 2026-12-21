@@ -7107,7 +7107,7 @@ async function loadProfile(user){
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><strong>›</strong></button>
       <button class="settings-row" onclick="openProfileEffects()"><span>🖼️</span><b>Profile border</b><strong>›</strong></button>
-      <button class="settings-row" onclick="editUsername()"><span>✨</span><b>Username studio</b><strong>›</strong></button>
+      <button class="settings-row" onclick="openUsernameStudio()"><span>✨</span><b>Username studio</b><strong>›</strong></button>
       <button class="settings-row" onclick="openAnimatedNameStickers()"><span>🎀</span><b>Animated name sticker</b><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
