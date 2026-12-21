@@ -2602,7 +2602,7 @@ async function renderView() {
       target?.addEventListener("click",async event=>{
         const button=event.target instanceof Element?event.target.closest("[data-delete-audit]"):null;
         if(!button)return;
-        if(!canFeature("audit_log_settings")){toast("You do not have permission to delete audit entries.");return;}
+        if(!canFeature("audit_log_delete")){toast("You do not have permission to delete audit entries.");return;}
         const id=button.dataset.deleteAudit;
         if(!id||!confirm("Permanently delete this one audit entry?"))return;
         button.disabled=true;
@@ -7995,9 +7995,10 @@ function renderAuditRow(x) {
   const detailHtml=detailHtmlOverride||(detail?(typeof detail==="object"&&(detail.url||detail.mediaUrl)?auditMediaPreview(detail,"Attachment"):formatAuditDetail(detail)):"");
   const when=x.time?fmt(x.time):"";
   const evidenceId=String(x.id||"");
-  return '<article class="system-audit-row"><div class="audit-row-main"><div class="audit-sentence">'+esc(sentence)+'</div><time class="audit-source">'+esc(when)+'</time></div>'+
-    (detail?'<details class="audit-evidence-details"><summary class="audit-evidence-heading">Evidence <span>⌄</span></summary><div class="audit-evidence-content">'+detailHtml+'</div></details>':'')+
-    (canFeature("audit_log_settings")?'<button type="button" class="audit-delete-button" data-delete-audit="'+esc(evidenceId)+'" aria-label="Delete this audit entry" title="Delete this log">×</button>':'')+
+  return '<article class="system-audit-row"><div class="audit-row-header"><div class="audit-row-main"><div class="audit-sentence">'+esc(sentence)+'</div><time class="audit-source">'+esc(when)+'</time></div>'+
+    (canFeature("audit_log_delete")?'<button type="button" class="audit-delete-button" data-delete-audit="'+esc(evidenceId)+'" aria-label="Delete this audit entry" title="Delete this log">×</button>':'')+
+    '</div>'+
+    (detail?'<details class="audit-evidence-details"><summary class="audit-evidence-heading">Evidence &amp; changes</summary><div class="audit-evidence-content">'+detailHtml+'</div></details>':'')+
     '</article>';
 }
 
