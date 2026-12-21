@@ -1714,10 +1714,18 @@ app.get("/uploads/*",async(req,res,next)=>{
     res.set({"Content-Type":responseMime,"Accept-Ranges":"bytes","Cache-Control":(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff","Content-Disposition":(activeContent?"attachment":"inline")+'; filename="'+safeName+'"'});
     const range=String(req.headers.range||"");
     if(range){
-      const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
+      const match=/^bytes=(\d*)-(\d*)$/.exec(range);
       if(!match||!bytes.length)return res.status(416).set("Content-Range","bytes */"+bytes.length).end();
-      let start=match[1]?Number(match[1]):Math.max(0,bytes.length-Number(match[2]));
-      let end=match[2]?Number(match[2]):bytes.length-1;
+      let start,end;
+      if(match[1]===""){
+        const suffixLength=Number(match[2]);
+        if(!Number.isSafeInteger(suffixLength)||suffixLength<=0)return res.status(416).set("Content-Range","bytes */"+bytes.length).end();
+        start=Math.max(0,bytes.length-suffixLength);
+        end=bytes.length-1;
+      }else{
+        start=Number(match[1]);
+        end=match[2]!==""?Number(match[2]):bytes.length-1;
+      }
       if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=bytes.length)return res.status(416).set("Content-Range","bytes */"+bytes.length).end();
       end=Math.min(end,bytes.length-1);
       const part=bytes.subarray(start,end+1);
