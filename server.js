@@ -3369,6 +3369,7 @@ app.post(
     // whether this is a real entry. Check live Socket.IO membership as well:
     // a fresh visit/reconnect should announce, while a retried HTTP request
     // from a user already present in this room should not create a duplicate.
+    const memberLastSeenBeforeJoin=Number(u.lastSeen||0);
     const previousRoomId=String(u.roomId||"");
     const isNewRoomEntry=previousRoomId!==String(r.id);
     const alreadyPresentInRoom=Array.from(io.sockets.sockets.values()).some(socket=>
@@ -3394,7 +3395,7 @@ app.post(
           if(now-lastMemberJoin<8*60*1000||now-lastRoomJoin<20000)return;
           phillipRoomJoinCooldowns.set(memberJoinKey,now);phillipRoomJoinCooldowns.set(roomJoinKey,now);
           phillipRoomCooldowns.set(String(r.id),now);
-          const joinContext=(Number(u.lastSeen||0)>0&&now-Number(u.lastSeen)<24*60*60*1000)?"A familiar member has returned to the room.":"A member has just joined the room.";
+          const joinContext=(memberLastSeenBeforeJoin>0&&now-memberLastSeenBeforeJoin<30*24*60*60*1000)?"A familiar member has returned to the room.":"A member has just joined the room.";
           const joinPrompt=joinContext+" Welcome them naturally if it fits. If you recognize them from the room history or memory, make the greeting feel familiar; otherwise give a simple friendly welcome. Member: "+String(u.displayName||u.username||"Member")+". Do not make it sound like an automated join notice.";
           io.to("room:"+String(r.id)).emit("typing",{roomId:String(r.id),user:"Phillip",userId:String(phillip.id),typing:true});
           phillipRoomAIReply(u,r,joinPrompt).catch(error=>console.warn("Phillip room-join greeting failed:",error?.message||error)).finally(()=>io.to("room:"+String(r.id)).emit("typing",{roomId:String(r.id),user:"Phillip",userId:String(phillip.id),typing:false}));
