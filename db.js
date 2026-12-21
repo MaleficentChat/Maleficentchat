@@ -163,6 +163,10 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     CREATE INDEX IF NOT EXISTS room_messages_room_created_idx ON room_messages(room_id, created_at);
     CREATE INDEX IF NOT EXISTS room_messages_room_created_id_desc_idx ON room_messages(room_id,created_at DESC,id DESC);
     CREATE INDEX IF NOT EXISTS room_messages_room_updated_idx ON room_messages(room_id,updated_at,id);
+    -- Media lookups must not scan the full room history for deleted attachments.
+    CREATE INDEX IF NOT EXISTS room_messages_deleted_attachment_url_idx
+      ON room_messages ((data->'deletedSnapshot'->'attachment'->>'url'))
+      WHERE data->'deleted'='true'::jsonb;
     CREATE OR REPLACE FUNCTION mc_touch_room_message_updated_at() RETURNS trigger
       LANGUAGE plpgsql
       AS 'BEGIN NEW.updated_at = NOW(); RETURN NEW; END';
@@ -196,6 +200,13 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
     );
     CREATE INDEX IF NOT EXISTS private_messages_pair_idx ON private_messages(sender_id,receiver_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS private_messages_reverse_pair_idx ON private_messages(receiver_id,sender_id,created_at DESC);
+    -- Fast indexed lookups for private-message attachment authorization and tombstones.
+    CREATE INDEX IF NOT EXISTS private_messages_deleted_attachment_url_idx
+      ON private_messages ((data->'deletedSnapshot'->'attachment'->>'url'))
+      WHERE data->'deleted'='true'::jsonb;
+    CREATE INDEX IF NOT EXISTS private_messages_attachment_url_idx
+      ON private_messages ((data->'attachment'->>'url'))
+      WHERE data->'attachment'->>'url' IS NOT NULL;
 CREATE INDEX IF NOT EXISTS private_messages_receiver_unread_idx ON private_messages(receiver_id,created_at DESC) WHERE data->>'read' IS DISTINCT FROM 'true';
 
     CREATE TABLE IF NOT EXISTS native_device_tokens(
