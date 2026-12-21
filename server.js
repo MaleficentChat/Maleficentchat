@@ -3225,7 +3225,7 @@ function recordRoomModeration(roomId,entry){
   settings.room_moderation_logs[key] ||= [];settings.room_moderation_logs[key].push({...entry,time:Date.now()});
   if(settings.room_moderation_logs[key].length>500)settings.room_moderation_logs[key].splice(0,settings.room_moderation_logs[key].length-500);
 }
-app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
+app.put("/api/rooms/:id/staff/:userId",auth,async(req,res)=>{
   const actor=current(req),room=db.rooms.find(x=>String(x.id)===String(req.params.id)),target=db.users.find(x=>String(x.id)===String(req.params.userId));
   if(!room||!target)return res.status(404).json({error:"Room or user not found"});
   if(!requirePrivateRoomAccess(req,res,room,actor))return;
@@ -3242,7 +3242,7 @@ app.put("/api/rooms/:id/staff/:userId",auth,(req,res)=>{
   const settings=roomStaffStore(),key=String(room.id);settings.room_staff[key] ||= {};
   const previousRole=String(settings.room_staff[key][String(target.id)]||"USER");
   if(role==="USER")delete settings.room_staff[key][String(target.id)];else settings.room_staff[key][String(target.id)]=role;
-  save();log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),roomName:String(room.name||""),previousRole,newRole:role,role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",previousRole,role});
+  save();await log(actor,"ROOM_RANK_CHANGE",target.username,{roomId:String(room.id),roomName:String(room.name||""),previousRole,newRole:role,role});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,action:"RANK_CHANGE",previousRole,role});
   res.json({ok:true,roomId:String(room.id),userId:String(target.id),role,badge:role==="ROOM_ADMIN"?"👑":role==="ROOM_MODERATOR"?"🛡️":"⚡"});
 });
 app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
@@ -3269,7 +3269,7 @@ app.post("/api/rooms/:id/staff-action",auth,async(req,res)=>{
   else if(action==="KICK"){until=Date.now()+60000;settings.room_kicks[key] ||= {};settings.room_kicks[key][targetId]={reason,by:String(actor.id),until};}
   else if(action==="UNBLOCK"){delete settings.room_blocks[key]?.[targetId];}
   else return res.status(400).json({error:"Unsupported room action."});
-  save();log(actor,"ROOM_STAFF_ACTION",target.username,{roomId:key,roomName:String(room.name||""),action,reason,durationMinutes,until,previouslyBlocked:!!priorBlock,previouslyMuted:!!priorMute,previouslyKicked:!!priorKick});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,roomName:String(room.name||""),action,reason,minutes:durationMinutes,until});
+  save();await log(actor,"ROOM_STAFF_ACTION",target.username,{roomId:key,roomName:String(room.name||""),action,reason,durationMinutes,until,previouslyBlocked:!!priorBlock,previouslyMuted:!!priorMute,previouslyKicked:!!priorKick});recordRoomModeration(room.id,{actorId:String(actor.id),actorUsername:actor.username,targetId:String(target.id),targetUsername:target.username,roomName:String(room.name||""),action,reason,minutes:durationMinutes,until});
   if(action==="KICK"||action==="BLOCK"){
     for(const sock of io.sockets.sockets.values()){
       if(String(sock.data?.userId||sock.userId||sock.user?.id||"")!==targetId||String(sock.data?.roomId||"")!==key)continue;
@@ -3316,7 +3316,7 @@ app.put("/api/rooms/:id",auth,async(req,res)=>{
   evictRoomSocketsWithoutAccess(r);
   const roomChanges={};for(const key of Object.keys(fields)){if(String(roomBefore[key]??"")!==String(r[key]??""))roomChanges[key]={from:roomBefore[key]??"",to:r[key]??""};}
   if(req.body.friendsOnly!==undefined&&!!roomBefore.friendsOnly!==!!r.friendsOnly)roomChanges.friendsOnly={from:!!roomBefore.friendsOnly,to:!!r.friendsOnly};
-  log(u,"ROOM_EDIT",r.name,{changes:roomChanges});io.emit("rooms_updated");
+  await log(u,"ROOM_EDIT",r.name,{roomId:String(r.id),roomName:String(r.name||""),changes:roomChanges});io.emit("rooms_updated");
   res.json({room:{...r,passwordHash:undefined,inviteToken:undefined}});
 });
 
