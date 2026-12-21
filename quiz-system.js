@@ -325,6 +325,16 @@ function createQuizSystem({ pool, io, db, id }) {
   let busy = false;
   // Keep the current round in memory so incorrect guesses never query PostgreSQL.
   let activeQuestionCache = null;
+  function chooseQuestion(available){
+    const distribution=db.settings?.quiz_difficulty_distribution||{};
+    const weights={easy:Math.max(0,Number(distribution.easy??34)),medium:Math.max(0,Number(distribution.medium??33)),hard:Math.max(0,Number(distribution.hard??33))};
+    const groups={easy:available.filter(item=>String(item.difficulty).toLowerCase()==="easy"),medium:available.filter(item=>String(item.difficulty).toLowerCase()==="medium"),hard:available.filter(item=>String(item.difficulty).toLowerCase()==="hard")};
+    const usable=Object.entries(groups).filter(([key,items])=>items.length&&weights[key]>0);
+    if(!usable.length)return available[Math.floor(Math.random()*available.length)];
+    const total=usable.reduce((sum,[key])=>sum+weights[key],0);let pick=Math.random()*total;
+    for(const [key,items] of usable){pick-=weights[key];if(pick<=0)return items[Math.floor(Math.random()*items.length)];}
+    const last=usable[usable.length-1][1];return last[Math.floor(Math.random()*last.length)];
+  }
 
   async function ensureSchema() {
     await pool.query(`
@@ -432,14 +442,15 @@ function createQuizSystem({ pool, io, db, id }) {
             available = ACTIVE_QUESTIONS.slice();
           }
           {
-            const question = available[Math.floor(Math.random() * available.length)];
+            const question = chooseQuestion(available);
             await client.query(
               "INSERT INTO mc_quiz_used_questions(normalized_question,question_text) VALUES($1,$2) ON CONFLICT(normalized_question) DO NOTHING",
               [normalizeAnswer(question.question), question.question]
             );
             const questionId = id();
             const askedAt = new Date();
-            const next = new Date(now + 60 * 1000);
+            const intervalSeconds=Math.max(10,Math.min(3600,Number(db.settings?.quiz_question_interval_seconds)||60));
+            const next = new Date(now + intervalSeconds * 1000);
             const acceptedAnswers = [question.answer, ...(question.accepted || [])];
             await client.query(
               `UPDATE mc_quiz_state SET active_question_id=$1,question=$2,answer=$3,accepted_answers=$4::jsonb,
@@ -492,8 +503,8 @@ function createQuizSystem({ pool, io, db, id }) {
       );
       if (claimed.rowCount) {
         const award = await client.query(
-          "INSERT INTO mc_quiz_points_ledger(question_id,user_id,points) VALUES($1,$2,15) ON CONFLICT(question_id) DO NOTHING RETURNING id",
-          [state.active_question_id, Number(userId)]
+          "INSERT INTO mc_quiz_points_ledger(question_id,user_id,points) VALUES($1,$2,$3) ON CONFLICT(question_id) DO NOTHING RETURNING id",
+          [state.active_question_id, Number(userId), Math.max(1,Math.min(1000,Math.floor(Number(db.settings?.quiz_points_per_correct_answer)||15)))]
         );
         won = award.rowCount === 1;
         if (won) {
@@ -515,7 +526,7 @@ function createQuizSystem({ pool, io, db, id }) {
     const winner = String(user?.displayName || user?.username || "A player");
     const message = makeBotMessage(id, roomId,
       "🏆 " + winner + " wins this round! Their total is now " + totalPoints + " Quiz Points. Answer: " + state.answer + ".",
-      { quizWinner: true, quizWinnerId: String(userId), quizWinnerDisplayName: winner, quizPointsAwarded: 15 });
+      { quizWinner: true, quizWinnerId: String(userId), quizWinnerDisplayName: winner, quizPointsAwarded: Math.max(1,Math.min(1000,Math.floor(Number(db.settings?.quiz_points_per_correct_answer)||15))) });
     await saveAndBroadcast(message);
     io.emit("quiz:leaderboard-updated", { roomId: String(roomId) });
     return true;
