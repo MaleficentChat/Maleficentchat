@@ -78,7 +78,8 @@ for(const [route,grant] of [
 assert.match(server,/relation\?\.status==="PENDING"&&!featureGrantAllowed\(u,"friend_requests"\)/,"pending friend request removal must require friend_requests");
 assert.match(server,/relation\?\.status==="ACCEPTED"&&!featureGrantAllowed\(u,"manage_friends"\)/,"accepted friend removal must require manage_friends");
 assert.match(client,/if\(!canFeature\("block_users"\)\)/,"block actions must respect block_users in the client");
-assert.match(client,/const canRequestFriends=canFeature\("friend_requests"\),canManageFriends=canFeature\("manage_friends"\)/,"profile friend actions must respect friend grants");
+assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must be hidden when both friend grants are unavailable");
+assert.match(client,/const canManageRequests=canFeature\("friend_requests"\)/,"friend request actions must respect the friend_requests grant");
 assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
 assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");

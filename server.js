@@ -201,6 +201,8 @@ const systemModerationWindows = new Map();
 const systemNetworkWindows = new Map();
 const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
+const phillipRoomCooldowns = new Map();
+const phillipRoomMessageCounts = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
@@ -667,6 +669,8 @@ function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
+    isPhillipBot:!!u.isPhillipBot,
+    profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
@@ -862,13 +866,29 @@ async function sendWebPushToPublicRoom(room,message,senderId){
   }catch(error){console.error("Room Web Push fanout failed:",error?.message||error);}
 }
 
+function getPhillipBotAccount(){
+  const profile=db.settings?.phillip_profile||{},saved=db.settings?.phillip_account||{},controls=db.settings?.phillip_controls||{};
+  const bot=(db.users||[]).find(user=>user.isPhillipBot||String(user.username||"").toLowerCase()==="phillip");
+  if(!bot)throw new Error("Phillip's reserved database account has not been initialized.");
+  bot.isPhillipBot=true;
+  bot.rank=rankSystem.normalize(saved.rank||profile.rank||bot.rank||"MEMBER");
+  bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;
+  bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
+  bot.displayName=profile.displayName||bot.displayName||"Phillip";bot.avatar=profile.avatar??bot.avatar??"";bot.bio=profile.bio||bot.bio||"Hey, I’m Phillip. Come chat with me! 😄";
+  bot.profilePrivacyControls={accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(bot.profilePrivacyControls||{}),...(profile.profilePrivacyControls||{})};
+  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now())&&!(bot.mutedUntil>Date.now());
+  bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
+  return bot;
+}
+function persistPhillipAccount(){
+  const bot=getPhillipBotAccount();db.settings.phillip_account={rank:bot.rank,banned:!!bot.banned,mutedUntil:Number(bot.mutedUntil)||0,kickedUntil:Number(bot.kickedUntil)||0,warnCount:Number(bot.warnCount)||0,muteReason:bot.muteReason||"",banReason:bot.banReason||"",kickReason:bot.kickReason||""};
+}
 function findUser(x){
   const key=String(x??"").trim();
   if(!key)return undefined;
-  return db.users.find(u=>
-    String(u.id)===key||
-    String(u.username||"").toLowerCase()===key.toLowerCase()
-  );
+  const found=db.users.find(u=>String(u.id)===key||String(u.username||"").toLowerCase()===key.toLowerCase());
+  if(found)return found;
+  return undefined;
 }
 
 function getSessionSecret() {
@@ -1999,7 +2019,7 @@ app.post(
     const emailTaken=await pool.query(`SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1`,[normalizedEmail]);
     if(emailTaken.rows.length) return res.status(409).json({error:"Email is already registered."});
 
-    if(String(username).trim().toLowerCase()==="aurora")return res.status(409).json({error:"That username is reserved for Aurora."});
+    if(["aurora","phillip"].includes(String(username).trim().toLowerCase()))return res.status(409).json({error:String(username).trim().toLowerCase()==="aurora"?"That username is reserved for Aurora.":"That username is reserved for Phillip."});
     if(findUser(username)){
       return res.status(409).json({
         error:"Username already exists."
@@ -2141,6 +2161,8 @@ app.post(
       passwordInput===configuredOwnerPassword
     );
     if(ownerPasswordLogin)passwordValid=true;
+    // Phillip is an AI-operated member profile, never a human login identity.
+    if(u?.isPhillipBot)passwordValid=false;
     if(!u||!passwordValid){
       recordLoginFailure(req,loginUsername);
       return res.status(401).json({error:"Invalid username or password."});
@@ -2702,6 +2724,8 @@ app.get(
           )
       );
 
+    const phillip=getPhillipBotAccount();
+    if(!arr.some(user=>String(user.id)===String(phillip.id))&&(!q||"phillip".includes(q)||"phillip ai".includes(q)))arr.push(phillip);
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";
     const aurora={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
@@ -2720,6 +2744,7 @@ app.get(
       users:arr.map(u=>({
         ...safeUser(u),
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
+        ...(u.isPhillipBot?{online:phillipControls.active!==false,isPhillipBot:true}:{}),
         ...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),
         ...(u.isAuroraBot?{isAuroraBot:true}:{}),
         ...(u.isMalBot?{isMalBot:true}:{}),
@@ -4307,6 +4332,17 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
     }
   });
+  setImmediate(()=>{
+    const controls=db.settings?.phillip_controls||{};
+    const phillip=getPhillipBotAccount();
+    if(anonymousMode||controls.active===false||controls.mainChat===false||phillip.banned||(Number(phillip.mutedUntil)>Date.now())||(Number(phillip.kickedUntil)>Date.now())||String(r.name||"").trim().toLowerCase()==="quiz room")return;
+    const body=String(m.text??text??"").trim();if(!body||/^\//.test(body))return;
+    const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
+    const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%8;phillipRoomMessageCounts.set(roomKey,count);
+    const naturalTurn=!mention&&count===0&&body.length>=18&&body.length<=500&&!/https?:\/\//i.test(body);
+    if(!mention&&!naturalTurn)return;if(now-last<90000)return;
+    phillipRoomCooldowns.set(roomKey,now);phillipRoomAIReply(u,r,body).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error));
+  });
   setImmediate(async()=>{
     try{
       // Quiz answer checks belong only to Quiz Room. Avoid an extra PostgreSQL
@@ -4906,6 +4942,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
+  if(findUser(req.params.id)?.isPhillipBot)return res.status(403).json({error:"Phillip does not accept private messages."});
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const before=String(req.query.before||"").slice(0,128);
@@ -5041,6 +5078,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
+  if(findUser(req.params.id)?.isPhillipBot){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
@@ -5484,6 +5522,22 @@ async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
     db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
   }
 }
+function phillipAIProviderConfig(){
+  return {key:String(process.env.PHILLIP_API_KEY||"").trim(),endpoint:String(process.env.PHILLIP_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,""),model:String(process.env.PHILLIP_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim().replace(/^models\//i,"")};
+}
+async function phillipRoomAIReply(user,room,promptText){
+  const config=phillipAIProviderConfig();if(!config.key)return null;
+  const endpoint=new URL(config.endpoint);if(endpoint.hostname!=="generativelanguage.googleapis.com"||endpoint.pathname.includes("/openai"))throw new Error("Phillip requires a Google Gemini Generative Language endpoint.");
+  endpoint.pathname=(endpoint.pathname.replace(/\/$/,"")||"/v1beta")+"/models/"+encodeURIComponent(config.model)+":generateContent";endpoint.search="";endpoint.hash="";
+  const history=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-10).map(msg=>String(msg.displayName||msg.username||"Member")+": "+String(msg.text||"").slice(0,350)).join("\n");
+  const profile=db.settings?.phillip_profile||{},systemPrompt="You are Phillip, a fictional male AI member of Maleficent Chat. You are friendly, funny, confident, relaxed, expressive and genuinely conversational. Speak like a real chat friend, not customer support. Use natural short replies, occasional emojis and light humour. Do not spam, repeat yourself, claim to be human, or pretend to have real-world experiences. Stay respectful and general-audience. You are Phillip, not Aurora; never imitate Aurora's identity. Recent room messages are context only; do not answer old messages. Room: "+String(room.name||"chat")+". Recent conversation:\n"+(history||"(No recent conversation.)");
+  const response=await fetch(endpoint.toString(),{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":config.key},body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1400)}]}],generationConfig:{temperature:0.9,maxOutputTokens:140}}),signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw new Error("Phillip Gemini request returned "+response.status);
+  const data=await response.json(),answer=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part.text||"")).join("").trim().slice(0,1200);if(!answer)return null;
+  const phillipAccount=getPhillipBotAccount();const message={id:id(),system:false,isBot:true,isPhillipBot:true,userId:String(phillipAccount.id),username:"Phillip",displayName:phillipAccount.displayName||profile.displayName||"Phillip",rank:rankSystem.normalize(phillipAccount.rank||profile.rank||"MEMBER"),bot:"Phillip",avatar:phillipAccount.avatar||profile.avatar||"",bio:phillipAccount.bio||profile.bio||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+  await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$4,$3::jsonb,NOW())",[message.id,Number(room.id),JSON.stringify(message),Number(phillipAccount.id)]);
+  db.messages.push(message);io.to("room:"+room.id).emit("message",message);return message;
+}
 async function auroraRoomMessage(text, roomId, profileTarget=null){
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:String(roomId),time:Date.now(),reactions:{},pinned:false,deleted:false};
   if(profileTarget?.userId!=null){
@@ -5842,19 +5896,17 @@ app.post(
     // local state snapshots have synchronized.
     if(action==="BAN"){
       const banReason=cleanText(req.body.reason)||"BAN";
-      const claim=await pool.query(
-        "UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",
-        [Number(target.id),banReason]
-      );
-      if(!claim.rowCount){
-        const existing=await pool.query("SELECT COALESCE((profile_data->>'banned')::boolean,false) AS banned FROM users WHERE id=$1",[Number(target.id)]);
-        if(!existing.rowCount)return res.status(404).json({error:"User account not found."});
-        if(existing.rows[0].banned){
-          target.banned=true;
-          target.banReason=banReason;
-          return res.status(409).json({error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."});
+      if(!target.isPhillipBot){
+        const claim=await pool.query(
+          "UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",
+          [Number(target.id),banReason]
+        );
+        if(!claim.rowCount){
+          const existing=await pool.query("SELECT COALESCE((profile_data->>'banned')::boolean,false) AS banned FROM users WHERE id=$1",[Number(target.id)]);
+          if(!existing.rowCount)return res.status(404).json({error:"User account not found."});
+          if(existing.rows[0].banned){target.banned=true;target.banReason=banReason;return res.status(409).json({error:"@"+String(target.username||"This user")+" is already banned. No additional action was taken."});}
+          return res.status(409).json({error:"The ban could not be safely applied. Please try again."});
         }
-        return res.status(409).json({error:"The ban could not be safely applied. Please try again."});
       }
     }
 
@@ -5891,6 +5943,7 @@ app.post(
       // Auto-ban linked accounts only when public IP and browser user-agent recur together.
       // Shared IP alone is not enough to ban household or public-network users.
       try{
+        if(!target.isPhillipBot){
         const history=await pool.query("SELECT host(ip_address) AS ip, user_agent FROM user_ip_history WHERE user_id=$1 AND ip_address IS NOT NULL AND COALESCE(user_agent, chr(0))<>chr(0) ORDER BY recorded_at DESC LIMIT 100",[Number(target.id)]);
         const sep=String.fromCharCode(10);
         const signals=[...new Set(history.rows.map(row=>String(row.ip||"")+sep+String(row.user_agent||"")))];
@@ -5917,6 +5970,7 @@ app.post(
             io.to("user:"+linkedUser.id).emit("ban-lock",{reason:linkedUser.banReason});
           }
         }
+        }
       }catch(error){console.error("[LINKED_ACCOUNT_BAN] Automatic linked-account check failed:",error?.message||error);}
     }
 
@@ -5932,6 +5986,7 @@ app.post(
 
     if(action==="WARN"){
       target.warnings=(target.warnings||0)+1;
+      if(target.isPhillipBot)target.warnCount=target.warnings;
     }
 
     // Force every active session/socket out immediately; clients receive the full-screen lock panel first.
@@ -5973,6 +6028,7 @@ app.post(
     // The staff-action history entry above is the single source for this user's
     // moderation history. systemAudit() also appends there, which duplicated
     // every manual WARN/KICK/MUTE/BAN row (the second copy had no expiry).
+    if(target.isPhillipBot)persistPhillipAccount();
     save();
     // Broadcast successful MUTE, KICK, and BAN announcements to the main chat UI.
     // There is no room literally named "Main Chat" in the current room setup;
@@ -5989,18 +6045,18 @@ app.post(
     }
 
     const moderationReason=cleanText(req.body.reason)||"Community rules";
-    if(action==="WARN"){
+    if(action==="WARN"&&!target.isPhillipBot){
       const warningId=await notify(target.id,"warning","Warning ⚠️",moderationReason);
       io.to("user:"+target.id).emit("warning-popup",{id:String(warningId||""),reason:moderationReason});
-    }else if(action==="MUTE"){
+    }else if(action==="MUTE"&&!target.isPhillipBot){
       const minutes=Math.max(1,Number(req.body.minutes)||10);
       const muteMessage="You have been muted for "+minutes+" minutes";
       notify(target.id,"moderation","You have been muted",muteMessage);
       io.to("user:"+target.id).emit("mute-notice",{minutes,until:target.mutedUntil,reason:target.muteReason,message:muteMessage});
-    }else if(action==="KICK"){
+    }else if(action==="KICK"&&!target.isPhillipBot){
       notify(target.id,"moderation","You have been kicked",target.kickReason);
       io.to("user:"+target.id).emit("kick-lock",{until:target.kickedUntil,reason:target.kickReason});
-    }else if(action==="BAN"){
+    }else if(action==="BAN"&&!target.isPhillipBot){
       notify(target.id,"moderation","You have been banned",target.banReason);
       io.to("user:"+target.id).emit("ban-lock",{reason:target.banReason});
     }
@@ -7799,9 +7855,10 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id),botId=String(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
-  if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"){
+  if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||target?.isPhillipBot){
     if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
+    if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
     const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{};
     const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();await flushSave();
     log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
@@ -7828,12 +7885,13 @@ app.patch(
   "/api/owner/user/:id/rank",
   auth,
   async(req,res)=>{
-    const actor=current(req);
+    const actor=current(req),ownerTarget=findUser(req.params.id);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
-    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"){
+    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||ownerTarget?.isPhillipBot){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
+      if(ownerTarget?.isPhillipBot){const bot=ownerTarget,previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
       const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();await flushSave();
       log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
@@ -9135,6 +9193,27 @@ app.patch('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=cur
 app.delete('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const q=await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1 AND status='active' AND owner_user_id IS NULL RETURNING title",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Memory not found.'});log(actor,'AURORA_MEMORY_DELETED',String(req.params.id),{title:q.rows[0].title});res.json({ok:true});}catch(e){console.error('Aurora memory delete failed:',e.message||e);res.status(500).json({error:'Could not delete Aurora memory.'});}});
 app.get('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});const controls=db.settings?.aurora_controls||{};res.json({mainChat:controls.mainChat!==false,privateMessages:controls.privateMessages!==false});});
 app.put('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(typeof req.body?.mainChat!=='boolean'||typeof req.body?.privateMessages!=='boolean')return res.status(400).json({error:'Both Aurora channel controls must be boolean.'});db.settings.aurora_controls={mainChat:req.body.mainChat,privateMessages:req.body.privateMessages};save();log(actor,'AURORA_CHANNEL_CONTROLS_UPDATED','Aurora',db.settings.aurora_controls);res.json({ok:true,...db.settings.aurora_controls});});
+app.get('/api/staff/phillip-controls',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  const controls=db.settings?.phillip_controls||{};res.json({active:controls.active!==false,mainChat:controls.mainChat!==false,privateMessages:false});
+});
+app.put('/api/staff/phillip-controls',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  if(typeof req.body?.active!=='boolean'||typeof req.body?.mainChat!=='boolean')return res.status(400).json({error:'Phillip online and main-chat controls must be boolean.'});
+  db.settings.phillip_controls={active:req.body.active,mainChat:req.body.mainChat,privateMessages:false};save();log(actor,'PHILLIP_CONTROLS_UPDATED','Phillip',db.settings.phillip_controls);io.emit('presence');res.json({ok:true,...db.settings.phillip_controls});
+});
+app.get('/api/staff/phillip-profile',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  res.json({profile:db.settings?.phillip_profile||{displayName:'Phillip',bio:'Hey, I’m Phillip. Come chat with me! 😄',avatar:''}});
+});
+app.patch('/api/staff/phillip-profile',auth,async(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  const body=req.body||{},profile=db.settings.phillip_profile||{};
+  if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);
+  if(Object.prototype.hasOwnProperty.call(body,'avatar')){const avatar=String(body.avatar||'').trim().slice(0,1000);if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}profile.avatar=avatar;}
+  if(Object.prototype.hasOwnProperty.call(body,'displayName'))profile.displayName=cleanText(String(body.displayName||'Phillip')).trim().slice(0,40)||'Phillip';
+  db.settings.phillip_profile=profile;save();await flushSave();log(actor,'PHILLIP_PROFILE_UPDATED','Phillip',{fields:Object.keys(body)});res.json({ok:true,profile});
+});
 app.get('/api/staff/aurora-daily-count',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{const result=await pool.query("WITH pm AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM private_messages WHERE COALESCE(data->>'isAuroraBot','false')='true' AND COALESCE(data->>'from','')='system-bot' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1), room AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM room_messages WHERE COALESCE(data->>'userId','')='system-bot' AND COALESCE(data->>'isBot','false')='true' AND COALESCE(data->>'system','false')<>'true' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1) SELECT COALESCE(pm.day,room.day) AS day,COALESCE(room.count,0)::int AS main_chat,COALESCE(pm.count,0)::int AS pms,(COALESCE(room.count,0)+COALESCE(pm.count,0))::int AS total FROM pm FULL OUTER JOIN room ON room.day=pm.day ORDER BY day DESC");const today=(new Date()).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const days=result.rows.map(r=>({day:String(r.day).slice(0,10),mainChat:Number(r.main_chat)||0,pms:Number(r.pms)||0,count:Number(r.total)||0}));const t=days.find(d=>d.day===today)||{count:0,mainChat:0,pms:0};res.json({today,countToday:t.count,mainChatToday:t.mainChat,pmsToday:t.pms,limit:500,days});}catch(error){console.error('Aurora daily count failed:',error.message);res.status(500).json({error:'Could not load Aurora message counts.'});}});app.post('/api/staff/bot-profile/:bot/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Unknown bot profile field.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else{const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}save();await flushSave();const label=bot==='mal'?'Mal':'Bot';log(actor,'BOT_PROFILE_MEDIA_UPDATED',label,{kind,operation:'upload'});res.json({ok:true,profile});});
 app.delete('/api/staff/bot-profile/:bot/:kind',auth,async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown bot profile field.'});const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};if(kind==='music'){db.settings[key].profileMusicTitle='';db.settings[key].profileMusicUrl='';}else db.settings[key].avatar='';save();await flushSave();log(actor,'BOT_PROFILE_MEDIA_UPDATED',bot==='mal'?'Mal':'Bot',{kind,operation:'remove'});res.json({ok:true,profile:db.settings[key]});});
 app.patch('/api/staff/bot-profile/:bot',auth,async(req,res)=>{const actor=current(req),bot=String(req.params.bot||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot))return res.status(400).json({error:'Unknown bot profile.'});const body=req.body||{},key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);save();await flushSave();log(actor,'BOT_PROFILE_UPDATED',bot==='mal'?'Mal':'Bot',{fields:Object.keys(body)});res.json({ok:true,profile});});
@@ -9785,6 +9864,16 @@ app.get('/api/me/account',auth,async(req,res)=>{
 
     // Initialize system rooms before accepting traffic; preserve existing room data.
     await ensureSystemRooms();
+
+    // Phillip is a reserved, non-login account stored in the same users table as every member.
+    // A NULL password prevents password authentication; registration also reserves this username.
+    await pool.query(
+      "INSERT INTO users(username,password,rank,profile_data) VALUES('Phillip',NULL,'member',$1::jsonb) ON CONFLICT(username) DO NOTHING",
+      [JSON.stringify({isPhillipBot:true,displayName:"Phillip",bio:"Hey, I’m Phillip. Come chat with me! 😄",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true}})]
+    );
+    const phillipAccountRow=await pool.query("SELECT id,profile_data FROM users WHERE LOWER(username)='phillip' LIMIT 1");
+    if(!phillipAccountRow.rowCount)throw new Error("Phillip database account could not be created.");
+    if(phillipAccountRow.rows[0].profile_data?.isPhillipBot!==true)throw new Error("The reserved Phillip username is already owned by a non-bot account; refusing to take it over.");
 
     db = await loadState(load());
     quizSystem=createQuizSystem({pool,io,db,id});
