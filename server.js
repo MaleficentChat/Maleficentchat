@@ -895,12 +895,39 @@ function persistPhillipAccount(account=null){
   if(!bot)throw new Error("Phillip's reserved database account has not been initialized.");
   db.settings.phillip_account={rank:rankSystem.normalize(bot.rank||"MEMBER"),banned:!!bot.banned,mutedUntil:Number(bot.mutedUntil)||0,kickedUntil:Number(bot.kickedUntil)||0,warnCount:Number(bot.warnCount)||0,muteReason:bot.muteReason||"",banReason:bot.banReason||"",kickReason:bot.kickReason||""};
 }
+// Most request and Socket.IO handlers resolve users by ID. Keep a small in-memory
+// index so packet handling does not scan the entire user array on every event.
+// Rebuild when the array or its length changes; invalidate explicitly on username
+// edits and same-length account-cache reconciliation.
+let userLookupIndex=new Map();
+let userLookupSource=null;
+let userLookupLength=-1;
+function invalidateUserLookupIndex(){
+  userLookupSource=null;
+  userLookupLength=-1;
+  userLookupIndex.clear();
+}
+function getUserLookupIndex(){
+  const users=Array.isArray(db.users)?db.users:[];
+  if(userLookupSource!==users||userLookupLength!==users.length){
+    const next=new Map();
+    for(const user of users){
+      const idKey=String(user.id??"").trim();
+      const usernameKey=String(user.username??"").trim().toLowerCase();
+      if(idKey&&!next.has(idKey))next.set(idKey,user);
+      if(usernameKey&&!next.has(usernameKey))next.set(usernameKey,user);
+    }
+    userLookupIndex=next;
+    userLookupSource=users;
+    userLookupLength=users.length;
+  }
+  return userLookupIndex;
+}
 function findUser(x){
   const key=String(x??"").trim();
   if(!key)return undefined;
-  const found=db.users.find(u=>String(u.id)===key||String(u.username||"").toLowerCase()===key.toLowerCase());
-  if(found)return found;
-  return undefined;
+  const index=getUserLookupIndex();
+  return index.get(key)||index.get(key.toLowerCase());
 }
 // Login accepts a username, display name, or email address. Usernames and
 // emails are preferred when an identifier overlaps; display names must be
@@ -2421,6 +2448,7 @@ app.patch(
       const previousUsername=u.username;
       u.usernameHistory.push({from:previousUsername,to:String(req.body.username),username:previousUsername,time:Date.now()});
       u.username=String(req.body.username);
+      invalidateUserLookupIndex();
     }
 
     if(req.body.displayName!==undefined && oldDisplayName!==u.displayName){
@@ -7714,6 +7742,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
       if(existing)Object.assign(existing,user);
       else db.users.push(user);
     }
+    invalidateUserLookupIndex();
     res.set("Cache-Control","no-store");
     res.json({users:users.map(user=>({...safeUser(user),email:user.email||""})),total,hasMore:offset+users.length<total});
   }catch(error){
@@ -7992,6 +8021,7 @@ app.patch('/api/staff/user/:id/account',auth,(req,res)=>{
       target.usernameHistory ||= [];
       target.usernameHistory.push({from:previousUsername,to:nu,time:Date.now(),changedBy:actor.username});
       target.username=nu;
+      invalidateUserLookupIndex();
       systemNotice(`@${previousUsername} has changed username to @${nu}.`);
     }
   }
@@ -9140,6 +9170,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(u.username===DEFAULT_OWNER && nu!==DEFAULT_OWNER) return res.status(403).json({error:'The permanent owner username cannot be changed.'});
     if(nu!==oldUsername){
       u.username=nu;
+      invalidateUserLookupIndex();
       u.usernameHistory ||= [];
       u.usernameHistory.push({from:oldUsername,to:nu,time:Date.now()});
     }
