@@ -38224,3 +38224,26 @@ body .mc-user-actions-overlay .profile-drawer{
   min-width:48px!important;min-height:48px!important;padding:0!important;
   overflow:hidden!important;border-radius:50%!important;
 }
+
+
+/* Final profile-header close control sizing: keep it identical to the compact edit/menu controls. */
+#modal:has(.profile-modal) .profile-action-group > #profileHeaderClose{
+  position:static!important;inset:auto!important;display:inline-flex!important;
+  box-sizing:border-box!important;flex:0 0 34px!important;
+  width:34px!important;min-width:34px!important;max-width:34px!important;
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  margin:0!important;padding:0!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(137,180,226,.34)!important;
+  border-radius:11px!important;
+  background:linear-gradient(135deg,rgba(39,76,112,.96),rgba(19,43,67,.98))!important;
+  color:#edf5ff!important;font-size:18px!important;font-weight:700!important;
+  line-height:1!important;box-shadow:0 5px 16px rgba(0,0,0,.2)!important;
+}
+@media(max-width:430px){
+  #modal:has(.profile-modal) .profile-action-group > #profileHeaderClose{
+    flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;
+    height:31px!important;min-height:31px!important;max-height:31px!important;
+    font-size:16px!important;border-radius:10px!important;
+  }
+}
