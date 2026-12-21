@@ -4539,7 +4539,6 @@ app.patch("/api/messages/:id",auth,featureAllowed("edit_message"),async(req,res)
     if(!requirePrivateRoomAccess(req,res,room,u))return;
       if(!featureGrantAllowed(u,"edit_message"))return res.status(403).json({error:"Message editing has not been granted to your rank."});
     const editLimitMinutes=Math.max(0,Math.min(10080,Number(db.settings?.message_edit_limit_minutes??5)));
-    if(String(m.userId)!==String(u.id)&&!hasRank(u,"MOD"))return res.status(403).json({error:"You cannot edit another member's message."});
     if(String(m.userId)===String(u.id)&&editLimitMinutes>0&&Date.now()-Number(m.time||0)>editLimitMinutes*60000)return res.status(403).json({error:"The message edit time limit has expired."});
     const maxLength=Math.max(1,Math.min(10000,Number(db.settings?.max_message_length)||1000));
     const text=cleanText(req.body.text).slice(0,maxLength);
