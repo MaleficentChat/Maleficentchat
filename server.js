@@ -5533,7 +5533,7 @@ async function phillipRoomAIReply(user,room,promptText){
   if(!response.ok)throw new Error("Phillip Gemini request returned "+response.status);
   const data=await response.json(),answer=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part.text||"")).join("").trim().slice(0,1200);if(!answer)return null;
   const phillipAccount=getPhillipBotAccount();const message={id:id(),system:false,isBot:true,isPhillipBot:true,userId:String(phillipAccount.id),username:"Phillip",displayName:phillipAccount.displayName||profile.displayName||"Phillip",rank:rankSystem.normalize(phillipAccount.rank||profile.rank||"MEMBER"),bot:"Phillip",avatar:phillipAccount.avatar||profile.avatar||"",bio:phillipAccount.bio||profile.bio||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
-  await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[message.id,Number(room.id),JSON.stringify(message)]);
+  await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$4,$3::jsonb,NOW())",[message.id,Number(room.id),JSON.stringify(message),Number(phillipAccount.id)]);
   db.messages.push(message);io.to("room:"+room.id).emit("message",message);return message;
 }
 async function auroraRoomMessage(text, roomId, profileTarget=null){
@@ -9867,7 +9867,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
     // A NULL password prevents password authentication; registration also reserves this username.
     await pool.query(
       "INSERT INTO users(username,password,rank,profile_data) VALUES('Phillip',NULL,'member',$1::jsonb) ON CONFLICT(username) DO NOTHING",
-      [JSON.stringify({isPhillipBot:true,displayName:"Phillip",bio:"Hey, I’m Phillip. Come chat with me! 😄",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}})]
+      [JSON.stringify({isPhillipBot:true,displayName:"Phillip",bio:"Hey, I’m Phillip. Come chat with me! 😄",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true}})]
     );
     const phillipAccountRow=await pool.query("SELECT id,profile_data FROM users WHERE LOWER(username)='phillip' LIMIT 1");
     if(!phillipAccountRow.rowCount)throw new Error("Phillip database account could not be created.");
