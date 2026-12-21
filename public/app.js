@@ -2613,6 +2613,17 @@ async function renderView() {
         catch(error){target.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
       };
       target?.addEventListener("click",async event=>{
+        const evidenceButton=event.target instanceof Element?event.target.closest("[data-toggle-audit-evidence]"):null;
+        if(evidenceButton){
+          const content=evidenceButton.nextElementSibling;
+          if(content?.classList.contains("audit-evidence-content")){
+            const expanded=evidenceButton.getAttribute("aria-expanded")==="true";
+            evidenceButton.setAttribute("aria-expanded",String(!expanded));
+            evidenceButton.textContent=expanded?"Evidence ▾":"Evidence ▴";
+            content.hidden=expanded;
+          }
+          return;
+        }
         const button=event.target instanceof Element?event.target.closest("[data-delete-audit]"):null;
         if(!button)return;
         if(!canFeature("audit_log_delete")){toast("You do not have permission to delete audit entries.");return;}
@@ -8025,7 +8036,7 @@ function renderAuditRow(x) {
   const evidenceId=String(x.id||"");
   return '<article class="system-audit-row"><div class="audit-row-header"><div class="audit-row-main"><div class="audit-sentence">'+esc(sentence)+'</div><time class="audit-source">'+esc(when)+'</time></div>'+
     (canFeature("audit_log_delete")?'<button type="button" class="audit-delete-button" data-delete-audit="'+esc(evidenceId)+'" aria-label="Delete this audit entry" title="Delete this log">×</button>':'')+
-    '</div><details class="audit-evidence-details"><summary class="audit-evidence-heading" aria-label="Show evidence and changes">Evidence ▾</summary><div class="audit-evidence-content">'+detailHtml+'</div></details></article>';
+    '</div><button type="button" class="audit-evidence-toggle" data-toggle-audit-evidence aria-expanded="false">Evidence ▾</button><div class="audit-evidence-content" hidden>'+detailHtml+'</div></article>';
 }
 
 /* ---------------- STAFF APPLICATION ---------------- */
