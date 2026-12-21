@@ -21,6 +21,7 @@ assert.doesNotMatch(server.slice(overviewStart, overviewEnd), /db\.users\.map\(u
 console.log('Owner account and Admin Logs batching checks passed.');
 
 const app = fs.readFileSync('public/app.js', 'utf8');
-assert.match(app, /selectedAccount &&[\\s\\S]*?String\\(selectedAccount\\.id\\) === String\\(id\\)/);
-assert.match(app, /String\\(selectedAccount\\.username\\|\\|""\\)\\.toLowerCase\\(\\) === exactName\\.toLowerCase\\(\\)/);
+assert.ok(app.includes('if (!user && selectedAccount &&'));
+assert.ok(app.includes('String(selectedAccount.id) === String(id)'));
+assert.ok(app.includes('String(selectedAccount.username||"").toLowerCase() === exactName.toLowerCase()'));
 console.log('Owner Manage dialog selected-row fallback checks passed.');
