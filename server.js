@@ -3959,7 +3959,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("user:"+u.id).emit("gold:update",{gold:after});
       log(u,"GOLD_ABRAKADABRA",u.username,{before,after,delta:after-before});
       const outcome=after-before;
-      const outcome=after-before;
       return res.json({
         command:true,
         abrakadabra:{
