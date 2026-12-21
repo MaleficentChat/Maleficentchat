@@ -6980,6 +6980,7 @@ function showCompactActionPanel(content,preserveModal=false){
       const style=document.createElement("style");style.id="mc-compact-action-style";
       style.textContent=[
         ".mc-compact-action-layer{position:fixed;z-index:1000000;top:calc(var(--mc-site-header-height,64px) + 7px);left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow:auto;pointer-events:none}",
+        ".mc-compact-action-layer.mc-room-code-panel{left:12px;right:auto;transform:none;width:min(330px,calc(100vw - 24px))}",
         ".mc-compact-action-card{position:relative;pointer-events:auto;padding:13px 14px 14px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:15px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 12px 34px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}",
         ".mc-compact-action-card h2{margin:0 28px 10px 0;font-size:14px;line-height:1.3;font-weight:800}",
         ".mc-compact-action-card p.muted{margin:0 0 10px;font-size:11px;line-height:1.4;color:var(--muted,#9aa8ba)}",
@@ -9557,6 +9558,7 @@ async function showInvite(roomOrId=state.currentRoom) {
   const code=String(room.roomCode||"").trim();
   if(!/^\d{5} \d{5}$/.test(code)){toast("Room code is not available yet. Refresh the room list and try again.");return;}
   showCompactActionPanel("<div class=\"room-code-share\"><h2>🔐 Room code</h2><p class=\"muted\">Share this code with people you want to invite to "+esc(room.name||"this room")+". They can enter it from the Rooms panel.</p><div class=\"room-code-display\" id=\"roomCodeDisplay\">"+esc(code)+"</div><div class=\"toolbar\"><button type=\"button\" class=\"primary\" id=\"copyRoomCode\">⧉ Copy room code</button></div></div>");
+  mcGetById("mcCompactActionPanel")?.classList.add("mc-room-code-panel");
   mcGetById("copyRoomCode")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);toast("Room code copied.");}catch{toast("Room code: "+code);}});
 }
 /* ---------------- CREATE ROOM ---------------- */
