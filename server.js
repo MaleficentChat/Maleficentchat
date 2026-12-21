@@ -3930,7 +3930,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       io.to("user:"+u.id).emit("gold:update",{gold:after});
       log(u,"GOLD_ABRAKADABRA",u.username,{before,after,delta:after-before});
       const outcome=after-before;
-      const response="🪄 Abrakadabra! "+(outcome>0?"You gained "+outcome.toLocaleString()+" Gold!":outcome<0?"You lost "+Math.abs(outcome).toLocaleString()+" Gold!":"Your Gold balance stayed the same.")+" Balance: "+after.toLocaleString()+" Gold.";
+      const response="🪄 @"+String(u.username||"User")+" ✨\n"+(outcome>0?"+":outcome<0?"−":"")+Math.abs(outcome).toLocaleString()+" Gold";
       const notice=await auroraRoomMessage(response,r.id);
       return res.json({message:notice,command:true,gold:after,delta:outcome});
     }
