@@ -7847,18 +7847,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
     ]);
     let total=Number(countResult.rows[0]?.total||0);
     let sourceRows=userResult.rows;
-    if(total===0&&Array.isArray(db.users)&&db.users.length){
-      const needle=(exactId||exactUsername||q).toLowerCase();
-      const cached=db.users.filter(user=>exactId?String(user.id)===exactId:exactUsername?String(user.username||"").toLowerCase()===needle:(!needle||[user.username,user.displayName,user.rank,user.id].some(value=>String(value??"").toLowerCase().includes(needle))));
-      if(cached.length){
-        total=cached.length;
-        sourceRows=cached.slice(offset,offset+limit).map(user=>({
-          id:user.id,username:user.username,rank:user.rank,gold:user.gold,diamonds:user.diamonds,xp:user.xp,level:user.level,
-          avatar:user.avatar,birth_date:user.birthDate,gender:user.gender,bio:user.bio,email:user.email,
-          vip_expires_at:user.vipExpiresAt,is_premium:user.isPremium,created_at:user.createdAt,profile_data:user
-        }));
-      }
-    }
+
     const users=sourceRows.map(row=>{
       const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
       const user={
