@@ -8572,21 +8572,13 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // The User Controls list is already populated from the database-backed
     // /api/owner/users endpoint. Open the exact row that was clicked instead
     // of doing a second lookup that can race with cache hydration or refresh.
-    const exactName=String(username||selectedAccount?.username||"").trim().replace(/^@/,"");
     let user=null;
-    if(selectedAccount &&
-       String(selectedAccount.id)===String(id) &&
-       exactName &&
-       String(selectedAccount.username||"").toLowerCase()===exactName.toLowerCase()) {
-      user=selectedAccount;
-    }
-    if(!user && exactName) {
-      const data=await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName));
-      user=(data.users||[]).find(u=>String(u.username||"").toLowerCase()===exactName.toLowerCase())||null;
-    }
-    if(!user) {
-      const data=await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
-      user=(data.users||[]).find(u=>String(u.id)===String(id))||null;
+    if(selectedAccount && String(selectedAccount.id)===String(id))user=selectedAccount;
+    // Always resolve by the selected row's immutable database ID, never by a
+    // username search or the current page of the user list.
+    if(!user){
+      const data=await api("/api/owner/user/"+encodeURIComponent(String(id)));
+      user=data.user||null;
     }
     if(!user) {
       toast("This account could not be loaded. Refresh User controls and try again.");
@@ -8600,7 +8592,7 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // Use the exact username as the route key so no ID formatting or cache
     // mismatch can redirect the Manage action to a different account.
     const safeId=encodeURIComponent(String(user.id||"").trim());
-    if(!safeId)throw new Error("This account has no valid username.");
+    if(!safeId)throw new Error("This account has no valid database ID.");
 
     modal(`
       <h2>Manage @${esc(user.username)}</h2>
