@@ -9,8 +9,8 @@
   var staffTabs = new Set(["management"]);
   var style = document.createElement("style");
   style.textContent = `
-    .mc-nav-panel-overlay{position:fixed;inset:var(--header-h,52px) 0 0 0;z-index:1200;display:flex;justify-content:flex-end;background:rgba(4,5,12,.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:mcNavFade .16s ease-out}
-    .mc-nav-panel{width:min(900px,calc(100vw - 76px));height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--panel-bg,var(--card-bg,#171522));border-left:1px solid var(--border,rgba(255,255,255,.12));box-shadow:-18px 0 55px rgba(0,0,0,.32);animation:mcNavSlide .2s ease-out}
+    .mc-nav-panel-overlay{position:fixed;inset:var(--header-h,52px) 0 0 0;z-index:1200;display:flex;justify-content:flex-end;background:rgba(4,5,12,.56);animation:mcNavFade .12s ease-out;contain:paint}
+    .mc-nav-panel{width:min(900px,calc(100vw - 76px));height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--panel-bg,var(--card-bg,#171522));border-left:1px solid var(--border,rgba(255,255,255,.12));box-shadow:-8px 0 24px rgba(0,0,0,.24);animation:mcNavSlide .14s ease-out;contain:layout paint}
     .mc-nav-panel-head{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 18px;border-bottom:1px solid var(--border,rgba(255,255,255,.1));background:var(--panel-head-bg,rgba(255,255,255,.035));position:relative;z-index:2}
     .mc-nav-panel-title{font-size:16px;font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text,#fff)}
     .mc-nav-panel-close{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:11px;background:var(--card-bg,rgba(255,255,255,.09));color:var(--text,#fff);font-size:25px;line-height:1;cursor:pointer;display:grid;place-items:center;visibility:visible;opacity:1}
@@ -52,6 +52,7 @@
     var old = active;
     active = null;
     old.requestId++;
+    if(old.keyHandler)document.removeEventListener("keydown",old.keyHandler);
     restoreView(old);
     old.overlay.remove();
     document.body.classList.remove("mc-nav-panel-open");
@@ -111,10 +112,11 @@
     var panelState = {overlay:overlay,title:title,body:body,close:close,view:null,placeholder:null,requestId:0};
     close.addEventListener("click", function(){closePanel(true);});
     overlay.addEventListener("click", function(e){if(e.target===overlay)closePanel(true);});
-    document.addEventListener("keydown", function onKey(e){
+    panelState.keyHandler=function onKey(e){
       if(active!==panelState){document.removeEventListener("keydown",onKey);return;}
-      if(e.key==="Escape"){document.removeEventListener("keydown",onKey);closePanel(true);}
-    });
+      if(e.key==="Escape")closePanel(true);
+    };
+    document.addEventListener("keydown",panelState.keyHandler);
     active=panelState;
     document.body.classList.add("mc-nav-panel-open");
     return panelState;
@@ -194,8 +196,8 @@
     "#viewManagement .mc-staff-dashboard-content details>summary{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content details:not([open])>:not(summary){display:block!important}",
     "#viewManagement .mc-staff-dashboard-back{align-self:flex-start;width:auto;margin:0 0 2px}",
-    ".mc-staff-nav-overlay{position:fixed;inset:0;z-index:1800;background:rgba(4,9,20,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}",
-    ".mc-staff-nav-panel{position:fixed!important;left:50%!important;right:auto!important;top:12px!important;bottom:12px!important;transform:translateX(-50%)!important;width:min(620px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-right:0!important;border-radius:18px 0 0 18px!important;background:var(--panel-bg,var(--card-bg,#171522))!important;box-shadow:-18px 0 55px rgba(0,0,0,.42)!important}",
+    ".mc-staff-nav-overlay{position:fixed;inset:0;z-index:1800;background:rgba(4,9,20,.65);contain:paint}",
+    ".mc-staff-nav-panel{position:fixed!important;left:50%!important;right:auto!important;top:12px!important;bottom:12px!important;transform:translateX(-50%)!important;width:min(620px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-right:0!important;border-radius:18px 0 0 18px!important;background:var(--panel-bg,var(--card-bg,#171522))!important;box-shadow:-8px 0 24px rgba(0,0,0,.28)!important}",
     ".mc-staff-nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 4px 14px;border-bottom:1px solid var(--border,rgba(255,255,255,.14));flex:0 0 auto}",
     ".mc-staff-nav-title{color:var(--text,#f4f8ff);font-size:16px;font-weight:750}",
     ".mc-staff-nav-close{width:40px;height:40px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:11px;background:var(--card-bg,rgba(255,255,255,.07));color:var(--text,#fff);font-size:24px}",
@@ -397,10 +399,12 @@
     installPanel(root);
   }
   window.refreshStaffDashboardNavigation=apply;
+  // Staff navigation only depends on direct dashboard children. Observing the
+  // entire document made every chat message, toast, and modal mutation trigger
+  // a full staff-dashboard scan and repeated innerText layout reads.
   var observer=new MutationObserver(apply);
-  observer.observe(document.body,{childList:true,subtree:true});
+  var staffRoot=document.getElementById("staff"),ownerRoot=document.getElementById("owner");
+  if(staffRoot)observer.observe(staffRoot,{childList:true});
+  if(ownerRoot)observer.observe(ownerRoot,{childList:true});
   apply();
-  document.addEventListener("click",function(event){
-    if(event.target&&event.target.closest&&event.target.closest('[data-view="management"]'))setTimeout(apply,0);
-  },true);
 })();
