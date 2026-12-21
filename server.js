@@ -4886,7 +4886,7 @@ app.post(
     db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id)||(clearNotice.preservedPinned&&m.pinned&&!m.deleted));
     db.messages.push(clearNotice);
     await save();
-    await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,evidenceId});
+    await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,archivedMessageCount:evidenceMessages.length,evidenceId,pinnedMessagesPreserved:clearNotice.preservedPinned===true});
     io.to("room:"+room.id).emit("room:clear",clearNotice);
     res.json({ok:true,removed:removedCount,evidenceId,notice:clearNotice});
   }
