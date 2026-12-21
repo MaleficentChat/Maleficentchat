@@ -881,8 +881,12 @@ function getPhillipBotAccount(){
   bot.customStatus=bot.online?"Around to chat":"Offline";
   return bot;
 }
-function persistPhillipAccount(){
-  const bot=getPhillipBotAccount();db.settings.phillip_account={rank:bot.rank,banned:!!bot.banned,mutedUntil:Number(bot.mutedUntil)||0,kickedUntil:Number(bot.kickedUntil)||0,warnCount:Number(bot.warnCount)||0,muteReason:bot.muteReason||"",banReason:bot.banReason||"",kickReason:bot.kickReason||""};
+function persistPhillipAccount(account=null){
+  // Do not rehydrate through getPhillipBotAccount() here: that would overwrite
+  // a just-assigned rank with the previous value from phillip_account.
+  const bot=account||((db.users||[]).find(user=>user.isPhillipBot||String(user.username||"").toLowerCase()==="phillip"));
+  if(!bot)throw new Error("Phillip's reserved database account has not been initialized.");
+  db.settings.phillip_account={rank:rankSystem.normalize(bot.rank||"MEMBER"),banned:!!bot.banned,mutedUntil:Number(bot.mutedUntil)||0,kickedUntil:Number(bot.kickedUntil)||0,warnCount:Number(bot.warnCount)||0,muteReason:bot.muteReason||"",banReason:bot.banReason||"",kickReason:bot.kickReason||""};
 }
 function findUser(x){
   const key=String(x??"").trim();
@@ -7903,7 +7907,7 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||target?.isPhillipBot){
     if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-    if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
+    if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount(bot);save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
     const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{};
     const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();await flushSave();
     log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
@@ -7936,7 +7940,7 @@ app.patch(
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
-      if(ownerTarget?.isPhillipBot){const bot=ownerTarget,previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
+      if(ownerTarget?.isPhillipBot){const bot=ownerTarget,previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount(bot);save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
       const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();await flushSave();
       log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
