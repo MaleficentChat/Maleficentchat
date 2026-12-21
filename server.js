@@ -6911,6 +6911,15 @@ function filterAuditRowsForRank(rows,user){
     return settings[key]?.enabled!==false;
   });
 }
+app.delete("/api/staff/system-center/audit/:id",auth,featureAllowed("audit_log_settings"),async(req,res)=>{
+  const id=String(req.params.id||"").trim();
+  if(!/^\d+$/.test(id))return res.status(400).json({error:"Invalid audit log ID."});
+  try{
+    const deleted=await pool.query("DELETE FROM admin_logs WHERE id=$1",[id]);
+    if(!deleted.rowCount)return res.status(404).json({error:"This audit entry no longer exists."});
+    res.json({ok:true,id});
+  }catch(error){console.error("Single audit entry deletion failed:",error);res.status(500).json({error:"Could not delete this audit entry."});}
+});
 app.post("/api/staff/system-center/audit/clear",auth,featureAllowed("audit_log_settings"),async(req,res)=>{
   if(String(req.body.confirmation||"")!=="CLEAR AUDIT LOGS")return res.status(400).json({error:"Confirmation phrase did not match."});
   try{
