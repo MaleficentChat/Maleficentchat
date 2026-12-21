@@ -8003,11 +8003,11 @@ function renderAuditRow(x) {
     const safe={};Object.entries(meta).forEach(([key,value])=>{if(!ignored.has(key)&&value!=null&&value!==""&&typeof value!=="object")safe[key.replace(/([A-Z])/g," $1").replace(/[_-]+/g," ")]=value;});
     detail=Object.keys(safe).length?safe:null;
   }
-  const detailHtml=detailHtmlOverride||(detail?(typeof detail==="object"&&(detail.url||detail.mediaUrl)?auditMediaPreview(detail,"Attachment"):formatAuditDetail(detail)):"");
+  const detailHtml=detailHtmlOverride||(detail?(typeof detail==="object"&&(detail.url||detail.mediaUrl)?auditMediaPreview(detail,"Attachment"):formatAuditDetail(detail)):"")||'<div class="audit-detail-empty">No additional evidence was recorded for this action.</div>';
   const when=x.time?fmt(x.time):"";
   const evidenceId=String(x.id||"");
   return '<article class="system-audit-row"><div class="audit-row-header"><div class="audit-row-main"><div class="audit-sentence">'+esc(sentence)+'</div><time class="audit-source">'+esc(when)+'</time></div>'+
-    (detail?'<details class="audit-evidence-details"><summary class="audit-evidence-heading" aria-label="Show evidence and changes">Evidence</summary><div class="audit-evidence-content">'+detailHtml+'</div></details>':'')+
+    '<details class="audit-evidence-details"><summary class="audit-evidence-heading" aria-label="Show evidence and changes">▾ Evidence</summary><div class="audit-evidence-content">'+detailHtml+'</div></details>'+
     (canFeature("audit_log_delete")?'<button type="button" class="audit-delete-button" data-delete-audit="'+esc(evidenceId)+'" aria-label="Delete this audit entry" title="Delete this log">×</button>':'')+
     '</div></article>';
 }
