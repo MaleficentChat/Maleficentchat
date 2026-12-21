@@ -4419,8 +4419,11 @@ function formatMentions(text,skipLoad=false,message=null){
   const slash=String.fromCharCode(92);
   const escapePattern=value=>Array.from(value).map(ch=>".*+?^$(){}|[]".includes(ch)||ch===slash?slash+ch:ch).join("");
   const names=Array.from(new Set(ownNames)).sort((a,b)=>b.length-a.length);
-  const pattern=new RegExp("(^|[^A-Za-z0-9_])@("+names.map(escapePattern).join("|")+")(?=$|[^A-Za-z0-9_])","gi");
-  return raw.replace(pattern,(match,prefix,name)=>prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">@'+name+"</span>");
+  // Mentions are inserted as plain names (without @) by the tag picker.
+  // Match both legacy @Name tags and the current plain-name format, but only
+  // on word boundaries so ordinary substrings are never highlighted.
+  const pattern=new RegExp("(^|[^A-Za-z0-9_])(@?)("+names.map(escapePattern).join("|")+")(?=$|[^A-Za-z0-9_])","gi");
+  return raw.replace(pattern,(match,prefix,at,name)=>prefix+'<span class="mention-blue" style="color:#75c5ff!important;background:rgba(52,152,255,.22);border:1px solid rgba(102,183,255,.48);border-radius:5px;padding:1px 4px;font-weight:850!important;text-shadow:0 0 5px rgba(65,160,255,.75),0 0 12px rgba(65,160,255,.45);box-shadow:0 0 8px rgba(65,160,255,.28)">'+at+name+"</span>");
 }
 
 function imageMediaPreviewHTML(url,alt="Image",className=""){
