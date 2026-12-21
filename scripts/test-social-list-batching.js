@@ -34,7 +34,7 @@ console.log('People panel and Friends list caching regression checks passed.');
 assert.match(server,/\.\.\.\(u\.isPhillipBot\?\{online:!!u\.online\}:\{\}\)/);
 assert.match(server,/\.\.\.\(u\.isPhillipBot\?\{isPhillipBot:true\}:\{\}\)/);
 
-assert.match(app,/u\.isPhillipBot&&u\.online/);
-assert.match(app,/!u\.isPhillipBot\);/);
-assert.match(app,/user\.isPhillipBot\?/);
+assert.match(app,/const visibleOnline=onlinePanelCache\.filter\(u=>u\.online&&!u\.invisible&&!u\.isAuroraBot&&!u\.isMalBot&&!u\.isBotBot&&!u\.isQuizBot\)/);
+assert.match(app,/const visibleOffline=onlinePanelCache\.filter\(u=>!u\.online&&!u\.invisible&&!u\.isAuroraBot&&!u\.isMalBot&&!u\.isBotBot&&!u\.isQuizBot\)/);
+assert.doesNotMatch(app,/!u\.isPhillipBot/,"Phillip must remain in the normal online/offline People sections");
 console.log('Phillip presence and People visibility regression checks passed.');
