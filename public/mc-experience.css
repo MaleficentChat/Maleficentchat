@@ -1916,3 +1916,9 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
   border:1px solid var(--accent-border,rgba(192,197,208,.24))!important;
   isolation:isolate;
 }
+
+
+/* Keep the profile's single close control at the banner's top-right corner. */
+#modal.profile-open .modal-close{display:none!important}
+#modal.profile-open .profile-modal .profile-banner{position:relative!important}
+#modal.profile-open .profile-modal .profile-header-close{position:absolute!important;top:16px!important;right:16px!important;left:auto!important;z-index:30!important;width:48px!important;height:48px!important;border-radius:15px!important;display:grid!important;place-items:center!important}
