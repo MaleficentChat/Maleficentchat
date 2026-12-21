@@ -4336,7 +4336,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const controls=db.settings?.phillip_controls||{};
     const phillip=getPhillipBotAccount();
     if(anonymousMode||controls.active===false||controls.mainChat===false||phillip.banned||(Number(phillip.mutedUntil)>Date.now())||(Number(phillip.kickedUntil)>Date.now())||String(r.name||"").trim().toLowerCase()==="quiz room")return;
-    const body=String(m.text??text??"").trim();if(!body||/^\\//.test(body)||u.isPhillipBot)return;
+    const body=String(m.text??text??"").trim();if(!body||body.startsWith("/")||u.isPhillipBot)return;
     const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
     // Phillip should feel present in the room without needing a tag, but avoid replying to every single line.
     const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%3;phillipRoomMessageCounts.set(roomKey,count);
