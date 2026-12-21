@@ -6879,6 +6879,9 @@ app.get("/api/staff/system-center",auth,async(req,res)=>{
 function auditVisibilityKey(row){
   const action=String(row?.action||"").toUpperCase();
   const source=String(row?.source||"").toUpperCase();
+  // Room moderation also contains words such as MUTE/KICK/BLOCK; classify it
+  // as a room event before the generic moderation/rank category checks.
+  if(/^ROOM_/.test(action))return "room_changes";
   if(/FEATURE_ACCESS/.test(action))return "feature_permissions";
   if(/INVISIBLE_MODE/.test(action))return null;
   if(/LOGIN|LOGOUT/.test(action)&&!/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return null;
