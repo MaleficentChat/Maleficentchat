@@ -7119,7 +7119,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="privacyModal()"><span>🔐</span><b>Privacy controls</b><strong>›</strong></button>
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
-    mcGetById('myProfileEditName')?.addEventListener('click',()=>openUsernameStudio());
+    mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
