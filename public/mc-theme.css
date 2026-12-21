@@ -38391,12 +38391,15 @@ body .mc-user-actions-overlay .profile-drawer{
 
 /* Compact Staff Space audit feed: one-line event, thin evidence toggle, adjacent delete. */
 .system-audit-row{
-  display:block!important;position:relative;min-width:0;margin:0!important;
-  padding:8px 2px!important;border:0!important;border-bottom:1px solid var(--border,rgba(255,255,255,.12))!important;
+  display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;column-gap:8px!important;row-gap:3px!important;
+  position:relative;min-width:0;margin:0!important;padding:8px 2px!important;
+  border:0!important;border-bottom:1px solid var(--border,rgba(255,255,255,.12))!important;
   border-radius:0!important;background:transparent!important;overflow-wrap:anywhere;
 }
 .audit-row-header{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
-.audit-row-main{display:grid;gap:2px;flex:1 1 auto;min-width:0}
+.audit-row-main{order:1;display:grid;gap:2px;flex:1 1 0;min-width:0}
+.audit-evidence-details{order:3;flex:0 0 100%;min-width:0}
+.system-audit-row>.audit-delete-button{order:2;align-self:flex-start}
 .audit-sentence{font-size:12px!important;line-height:1.35!important;font-weight:550!important;overflow-wrap:anywhere}
 .system-audit-row .audit-source{display:block!important;margin:0!important;padding:0!important;border:0!important;font-size:10px!important;line-height:1.2;color:var(--muted,#9ba8b8)!important}
 .audit-delete-button{
