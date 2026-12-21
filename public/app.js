@@ -1800,14 +1800,16 @@ async function start() {
     const roomId=String(state.currentRoom);
     if(!notice||String(notice.roomId)!==roomId)return;
     // Finish removing stale local history before rendering/persisting the new notice.
+    const preservedPinned=notice.preservedPinned?(state.messages||[]).filter(m=>String(m.roomId)===roomId&&m.pinned&&!m.deleted):[];
     await mcClearRoomHistory(roomId).catch(()=>false);
-    state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
+    state.messages=preservedPinned.slice();
     roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
     roomMessageSyncSignature="";
     roomMessageSyncItemSignatures=new Map();
-    resetRoomMessageIdSet(roomId,[]);
+    resetRoomMessageIdSet(roomId,preservedPinned);
     const list=mcGetById("messages");
     if(list)list.innerHTML="";
+    for(const pinnedMessage of preservedPinned){appendMessage(pinnedMessage);await mcPersistRoomMessage(pinnedMessage).catch(()=>{});}
     state.lastRoomClearNoticeId=String(notice.id||"");
     appendMessage({...notice,system:true});
     await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
