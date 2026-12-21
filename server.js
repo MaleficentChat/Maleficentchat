@@ -369,7 +369,8 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
   staff_dashboard_access:"view_staff_dashboard",
   reports_management:"manage_reports",
   teen_chat_access:"age_restriction_bypass",
-  adult_chat_access:"age_restriction_bypass"
+  adult_chat_access:"age_restriction_bypass",
+  bypass_media_filter:"bypass_filter_media"
 });
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
@@ -423,6 +424,11 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "premium_granting",
   "moderate_users",
   "bypass_filter_words",
+  "bypass_filter_media",
+  "bypass_filter_reports",
+  "bypass_filter_usernames",
+  "bypass_filter_links",
+  "bypass_filter_emails",
   "bypass_mute",
   "share_gold",
   "share_diamonds",
@@ -1433,7 +1439,8 @@ async function restrictedNameMatch(value){
   }
   return null;
 }
-async function reportOnlyFilteredWord(text){
+async function reportOnlyFilteredWord(text,user){
+  if(user&&featureGrantAllowed(user,"bypass_filter_reports"))return null;
   const low=cleanText(text).toLowerCase();
   const entries=await storedFilterEntries();
   for(const raw of entries){
@@ -1445,7 +1452,8 @@ async function reportOnlyFilteredWord(text){
   }
   return null;
 }
-async function filteredWord(text){
+async function filteredWord(text,user){
+  if(user&&featureGrantAllowed(user,"bypass_filter_words"))return null;
   const t=cleanText(text);
   const low=t.toLowerCase();
   const entries=await storedFilterEntries();
@@ -1489,11 +1497,8 @@ async function restrictedEmailMatch(email){
 }
 async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
-  if(!match)return null;
-  const affected=(db.settings.filter_affected_ranks||[]).map(value=>rankSystem.normalize(value));
-  // Restricted-link matches always carry the requested fixed two-minute mute.
-  // Preserve explicit rank exclusions when the setting is configured.
-  const shouldMute=!affected.length||affected.includes(rankSystem.normalize(user.rank));
+  if(!match||featureGrantAllowed(user,"bypass_filter_links"))return null;
+  const shouldMute=true;
   const minutes=2;
   const reason="Restricted link rule L:"+match.rule+" matched URL "+match.url+" | Original message: "+String(messageText||"").slice(0,1200);
   db.moderationHistory ||= [];
@@ -1611,7 +1616,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   // Some Android/browser upload paths label real photos as
   // application/octet-stream. Detect them by extension as well as MIME.
   if(!mime.startsWith("image/")&&!imageExtensions.has(ext))return false;
-  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -1633,7 +1638,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   }
 }
 async function checkRestrictedMediaBuffer(res,user,buffer){
-  if(!user||featureGrantAllowed(user,"bypass_media_filter"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -4398,7 +4403,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if((r.locked||db.settings?.locked_rooms?.[String(r.id)]) && !featureGrantAllowed(u,"bypass_room_lock"))return res.status(403).json({error:"Your rank has not been granted access to locked rooms."});
 
   // Report-only filter words use the "r:" prefix. Keep the message unchanged and do not notify the sender.
-  const reportOnlyMatch=await reportOnlyFilteredWord(text);
+  const reportOnlyMatch=await reportOnlyFilteredWord(text,u);
   if(reportOnlyMatch){
     const autoReport={
       id:id(),time:Date.now(),reporter:null,reporterUsername:"System filter",
@@ -4415,10 +4420,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       save();
     }catch(e){console.error("Report-only filter persistence failed:",e?.message||e);}
   }
-  const matchedFilter=await filteredWord(text);
-  const affected=(db.settings.filter_affected_ranks||[]).map(x=>String(x).toUpperCase());
+  const matchedFilter=await filteredWord(text,u);
   let autoMuted=false;
-  if(matchedFilter && affected.map(x=>rankSystem.normalize(x)).includes(rankSystem.normalize(u.rank))){
+  if(matchedFilter){
     const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
@@ -7899,7 +7903,6 @@ app.patch("/api/owner/settings",auth,featureAllowed("manage_settings"),async(req
   if(req.body.goldPerMinute!==undefined){db.settings.gold_per_minute=Math.max(0,Math.floor(Number(req.body.goldPerMinute)||0));db.settings.goldPerMinute=db.settings.gold_per_minute;}
   if(req.body.xpPerMessage!==undefined){db.settings.xp_per_message=Math.max(0,Number(req.body.xpPerMessage)||0);db.settings.xpPerMessage=db.settings.xp_per_message;}
   if(req.body.dailyXpLimit!==undefined){db.settings.daily_xp_limit=Math.max(1,Number(req.body.dailyXpLimit)||500);db.settings.dailyXpLimit=db.settings.daily_xp_limit;}
-  if(req.body.filterAffectedRanks!==undefined) db.settings.filter_affected_ranks=GRANT_RANKS.filter(r=>Array.isArray(req.body.filterAffectedRanks)&&req.body.filterAffectedRanks.map(x=>rankSystem.normalize(x)).includes(r));
   if(req.body.filterMuteDuration!==undefined){db.settings.filter_mute_duration=Math.min(10080,Math.max(1,Number(req.body.filterMuteDuration)||5));db.settings.filterMuteDurationMinutes=db.settings.filter_mute_duration;}
   if(req.body.xpPerLevel!==undefined) db.settings.xpPerLevel=Math.max(10,Number(req.body.xpPerLevel));
   if(req.body.goldPerMinute!==undefined) db.settings.goldPerMinute=Math.max(0,Number(req.body.goldPerMinute));
@@ -7907,9 +7910,9 @@ app.patch("/api/owner/settings",auth,featureAllowed("manage_settings"),async(req
   if(req.body.filterMuteMinRank!==undefined && ranks.includes(String(req.body.filterMuteMinRank))) db.settings.filterMuteMinRank=String(req.body.filterMuteMinRank);
   if(req.body.filterMuteDurationMinutes!==undefined){db.settings.filterMuteDurationMinutes=Math.min(10080,Math.max(1,Number(req.body.filterMuteDurationMinutes)||5));db.settings.filter_mute_duration=db.settings.filterMuteDurationMinutes;}
   await pool.query(`INSERT INTO settings(key,value) VALUES
-    ('gold_per_minute',$1::jsonb),('xp_per_message',$2::jsonb),('daily_xp_limit',$3::jsonb),('filter_affected_ranks',$4::jsonb),('filter_mute_duration',$5::jsonb)
+    ('gold_per_minute',$1::jsonb),('xp_per_message',$2::jsonb),('daily_xp_limit',$3::jsonb),('filter_mute_duration',$4::jsonb)
     ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,
-    [JSON.stringify(Number(db.settings.gold_per_minute??db.settings.goldPerMinute??1)),JSON.stringify(Number(db.settings.xp_per_message||5)),JSON.stringify(Number(db.settings.daily_xp_limit||500)),JSON.stringify(db.settings.filter_affected_ranks||GRANT_RANKS),JSON.stringify(Number(db.settings.filter_mute_duration||5))]);
+    [JSON.stringify(Number(db.settings.gold_per_minute??db.settings.goldPerMinute??1)),JSON.stringify(Number(db.settings.xp_per_message||5)),JSON.stringify(Number(db.settings.daily_xp_limit||500)),JSON.stringify(Number(db.settings.filter_mute_duration||5))]);
   save(); res.json({settings:db.settings});
 });
 app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,res)=>{
@@ -7919,7 +7922,6 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     gold_per_minute:Math.max(0,Math.floor(Number(b.goldPerMinute??db.settings.goldPerMinute??1))),
     xp_per_message:Math.max(0,Number(b.xpPerMessage??db.settings.xp_per_message??5)),
     daily_xp_limit:Math.max(1,Number(b.dailyXpLimit??db.settings.daily_xp_limit??500)),
-    filter_affected_ranks:GRANT_RANKS.filter(r=>Array.isArray(b.filterAffectedRanks)?b.filterAffectedRanks.map(x=>String(x).toUpperCase()).includes(r):true),
     filter_mute_duration:Math.min(10080,Math.max(1,Number(b.filterMuteDuration??db.settings.filter_mute_duration??5))),
     daily_reward_gold:Math.max(0,Number(b.dailyRewardGold??db.settings.daily_reward_gold??25)),
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15)),
@@ -7964,7 +7966,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   }
 
   const rows=(await pool.query(`SELECT key,value FROM settings`)).rows; const cache={}; for(const r of rows)cache[r.key]=r.value;
-  db.settings={...db.settings,...cache,goldPerMinute:Number(cache.gold_per_minute??vals.gold_per_minute),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filter_affected_ranks:cache.filter_affected_ranks??vals.filter_affected_ranks,filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp),...Object.fromEntries(Object.entries(vals).filter(([key])=>!["gif_cost","gold_per_minute","xp_per_message","daily_xp_limit","filter_affected_ranks","filter_mute_duration","daily_reward_gold","daily_reward_xp"].includes(key)))};
+  db.settings={...db.settings,...cache,goldPerMinute:Number(cache.gold_per_minute??vals.gold_per_minute),xpPerMessage:Number(cache.xp_per_message??vals.xp_per_message),dailyXpLimit:Number(cache.daily_xp_limit??vals.daily_xp_limit),filterMuteDurationMinutes:Number(cache.filter_mute_duration??vals.filter_mute_duration),daily_reward_gold:Number(cache.daily_reward_gold??vals.daily_reward_gold),daily_reward_xp:Number(cache.daily_reward_xp??vals.daily_reward_xp),...Object.fromEntries(Object.entries(vals).filter(([key])=>!["gif_cost","gold_per_minute","xp_per_message","daily_xp_limit","filter_mute_duration","daily_reward_gold","daily_reward_xp"].includes(key)))};
   res.json({ok:true,settings:db.settings});
 });
 
@@ -9246,8 +9248,8 @@ app.put('/api/profile',auth,async(req,res)=>{
   const oldUsername=u.username;
   // Enforce u: restrictions on both public display names and account usernames
   // on every profile-edit route, not only the legacy /api/me endpoint.
-  if((req.body.username!==undefined && String(req.body.username).trim()!==String(u.username||"") && await restrictedNameMatch(req.body.username)) ||
-     (req.body.displayName!==undefined && await restrictedNameMatch(req.body.displayName))){
+  if(!featureGrantAllowed(u,"bypass_filter_usernames")&&((req.body.username!==undefined && String(req.body.username).trim()!==String(u.username||"") && await restrictedNameMatch(req.body.username)) ||
+     (req.body.displayName!==undefined && await restrictedNameMatch(req.body.displayName)))){
     return res.status(400).json({error:"This username or display name doesn't fall under site rules. Try a different one."});
   }
   if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
