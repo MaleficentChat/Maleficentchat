@@ -29,7 +29,25 @@ function databaseConnectionConfig() {
   }
 }
 
-const pool = new Pool(databaseConnectionConfig());
+const pool = new Pool({
+  ...databaseConnectionConfig(),
+  // Keep a small, predictable connection pool on the single-instance free service.
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000
+});
+// node-postgres emits Pool "error" for a network failure on an idle client.
+// Without a listener Node treats it as an unhandled EventEmitter error and can
+// terminate the whole chat process. The pool discards the failed idle client;
+// log only the code/message and allow later requests to acquire a fresh client.
+pool.on("error", error => {
+  console.warn("[POSTGRES_POOL] Idle client connection failed; client discarded:", {
+    code: error?.code || "UNKNOWN",
+    message: error?.message || "Unknown PostgreSQL connection error"
+  });
+});
 
 
 async function initDB() {
