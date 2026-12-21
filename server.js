@@ -1695,7 +1695,18 @@ app.get("/uploads/*",async(req,res,next)=>{
     }
     if(!found.rowCount){console.info("[MEDIA_DIAG] missing_after_database_and_disk_lookup");return next();}
     const row=found.rows[0],bytes=row.content;
-    const mime=String(row.mime_type||"application/octet-stream");
+    // Profile music is always an audio resource. Some mobile browsers and
+    // upload providers label common audio extensions with video/* or
+    // application/octet-stream; use the known file extension as the reliable
+    // fallback so the player receives an inline, playable audio MIME type.
+    const mediaExtension=path.extname(mediaKey).toLowerCase();
+    const audioMimeByExtension={
+      ".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",
+      ".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",
+      ".webm":"audio/webm",".opus":"audio/opus",".flac":"audio/flac"
+    };
+    const storedMime=String(row.mime_type||"application/octet-stream").toLowerCase();
+    const mime=audioMimeByExtension[mediaExtension]||storedMime;
     const safeInlineMime=/^(image\/(png|jpeg|gif|webp|avif|bmp|tiff|heic|heif)|audio\/(mpeg|mp4|aac|ogg|wav|flac|webm|opus)|video\/(mp4|webm|quicktime|ogg))$/i.test(mime);
     const activeContent=!safeInlineMime;
     const responseMime=activeContent?"application/octet-stream":mime;
