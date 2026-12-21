@@ -939,7 +939,7 @@ assert.ok(uploadStart>=0&&uploadEnd>uploadStart,"custom upload handler must exis
 const uploadRoute=server.slice(uploadStart,uploadEnd);
 assert.ok(uploadRoute.includes("private_messages WHERE data->'attachment'->>'url'=$1"),"upload handler must identify private-message attachments");
 assert.ok(uploadRoute.includes("if(!viewer)return res.sendStatus(401)"),"private-message media requires authentication");
-assert.ok(uploadRoute.includes("const isParticipant=privateMessageMedia.rows.some"),"private-message media must be limited to sender or receiver");
+assert.ok(uploadRoute.includes("const isParticipant=privateMessageRows.some"),"private-message media must be limited to sender or receiver");
 assert.ok(uploadRoute.includes('if(!isParticipant){console.info("[MEDIA_DIAG] blocked_private_message_participant");return res.sendStatus(404);}'),"non-participants must not retrieve private-message media");
 assert.ok(uploadRoute.includes("presentedVersion!==Number(version.rows[0].auth_token_version||0)"),"private-message media access must respect revoked authentication versions");
 assert.ok(uploadRoute.includes('(privateMedia||isPrivateMessageMedia)?"private, no-store":"public, max-age=31536000, immutable"'),"private-message media must not be stored in shared caches");
