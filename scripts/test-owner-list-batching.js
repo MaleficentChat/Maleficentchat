@@ -19,3 +19,8 @@ const overviewEnd = server.indexOf('app.patch("/api/owner/settings"', overviewSt
 assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
 assert.doesNotMatch(server.slice(overviewStart, overviewEnd), /db\.users\.map\(u=>\(\{\.\.\.safeUser/);
 console.log('Owner account and Admin Logs batching checks passed.');
+
+const app = fs.readFileSync('public/app.js', 'utf8');
+assert.match(app, /selectedAccount &&[\\s\\S]*?String\\(selectedAccount\\.id\\) === String\\(id\\)/);
+assert.match(app, /String\\(selectedAccount\\.username\\|\\|""\\)\\.toLowerCase\\(\\) === exactName\\.toLowerCase\\(\\)/);
+console.log('Owner Manage dialog selected-row fallback checks passed.');
