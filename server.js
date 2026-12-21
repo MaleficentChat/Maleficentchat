@@ -3739,9 +3739,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         bread:{usage:"/bread [username]",description:"Send bread to yourself or another user."},
         brain:{usage:"/brain [username]",description:"Show brain power for a user."},
         welcome:{usage:"/welcome username",description:"Show the Welcome Back popup for a user."},
-        punch:{usage:"/punch username",description:"Punch a user and mute them for 2 minutes."},
+        punch:{usage:"/punch username",description:"Punch a user and mute them for "+(Number(db.settings?.punch_mute_minutes)||2)+" minutes. Costs "+Number(db.settings?.punch_gold_cost??100)+" Gold, "+Number(db.settings?.punch_diamond_cost??1)+" Diamonds and "+Number(db.settings?.punch_xp_cost??0)+" XP."},
         punchoff:{usage:"/punchoff username",description:"Remove a user's punch mute before it expires."},
-        turn:{usage:"/turn username",description:"Turn a user main chat and all room chats upside down for 2 minutes. Costs 20 Diamonds, 2,000 Gold and 2 Levels."},
+        turn:{usage:"/turn username",description:"Turn a user's chat upside down for "+(Number(db.settings?.turn_duration_minutes)||2)+" minutes. Costs "+Number(db.settings?.turn_diamond_cost??20)+" Diamonds, "+Number(db.settings?.turn_gold_cost??2000).toLocaleString()+" Gold and "+Number(db.settings?.turn_level_cost??2)+" Levels."},
         turnoff:{usage:"/turnoff username",description:"Restore a user's chat interface before the turn effect expires."},
         ship:{usage:"/ship username",description:"Check compatibility with a user."},
         bank:{usage:"/bank",description:"Show your Bank Balance with Diamonds, Gold and XP level."},
@@ -7801,6 +7801,11 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     default_adult_room:String(b.defaultAdultRoom??db.settings.default_adult_room??"Adult Chat").slice(0,80)
   };
   if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
+  if(!vals.default_teen_room||!vals.default_adult_room||vals.default_teen_room.toLowerCase()===vals.default_adult_room.toLowerCase())return res.status(400).json({error:"Choose two different default rooms for teen and adult registrations."});
+  const roomDefaults=await pool.query("SELECT name,min_age,max_age FROM rooms WHERE LOWER(name)=ANY($1::text[])",[[vals.default_teen_room.toLowerCase(),vals.default_adult_room.toLowerCase()]]);
+  const teenDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_teen_room.toLowerCase());
+  const adultDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_adult_room.toLowerCase());
+  if(!teenDefault||Number(teenDefault.min_age)>19||Number(teenDefault.max_age)<0||!adultDefault||Number(adultDefault.min_age)>20||Number(adultDefault.max_age)<20)return res.status(400).json({error:"The selected teen room must allow ages 0–19 and the adult room must allow age 20 or above."});
   const difficultyTotal=vals.quiz_difficulty_distribution.easy+vals.quiz_difficulty_distribution.medium+vals.quiz_difficulty_distribution.hard;
   if(difficultyTotal<=0)return res.status(400).json({error:"Quiz difficulty distribution must total more than zero."});
   const settingEntries=Object.entries(vals);
