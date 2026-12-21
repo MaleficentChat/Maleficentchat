@@ -864,13 +864,26 @@ async function sendWebPushToPublicRoom(room,message,senderId){
   }catch(error){console.error("Room Web Push fanout failed:",error?.message||error);}
 }
 
+function getPhillipBotAccount(){
+  const profile=db.settings?.phillip_profile||{},saved=db.settings?.phillip_account||{},controls=db.settings?.phillip_controls||{};
+  if(!globalThis.__mcPhillipBotAccount){
+    globalThis.__mcPhillipBotAccount={id:"phillip-bot",username:"Phillip",displayName:profile.displayName||"Phillip",rank:rankSystem.normalize(saved.rank||profile.rank||"MEMBER"),avatar:profile.avatar||"",bio:profile.bio||"Hey, I’m Phillip. Come chat with me! 😄",online:controls.active!==false,customStatus:controls.active===false?"AI · Offline":"AI · Around to chat",lastActive:Date.now(),isPhillipBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(profile.profilePrivacyControls||{})},banned:!!saved.banned,mutedUntil:Number(saved.mutedUntil)||0,kickedUntil:Number(saved.kickedUntil)||0,warnCount:Number(saved.warnCount)||0,muteReason:saved.muteReason||"",banReason:saved.banReason||"",kickReason:saved.kickReason||""};
+  }
+  const bot=globalThis.__mcPhillipBotAccount;
+  bot.displayName=profile.displayName||"Phillip";bot.avatar=profile.avatar||"";bot.bio=profile.bio||"Hey, I’m Phillip. Come chat with me! 😄";
+  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now());bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
+  return bot;
+}
+function persistPhillipAccount(){
+  const bot=getPhillipBotAccount();db.settings.phillip_account={rank:bot.rank,banned:!!bot.banned,mutedUntil:Number(bot.mutedUntil)||0,kickedUntil:Number(bot.kickedUntil)||0,warnCount:Number(bot.warnCount)||0,muteReason:bot.muteReason||"",banReason:bot.banReason||"",kickReason:bot.kickReason||""};
+}
 function findUser(x){
   const key=String(x??"").trim();
   if(!key)return undefined;
-  return db.users.find(u=>
-    String(u.id)===key||
-    String(u.username||"").toLowerCase()===key.toLowerCase()
-  );
+  const found=db.users.find(u=>String(u.id)===key||String(u.username||"").toLowerCase()===key.toLowerCase());
+  if(found)return found;
+  const phillip=getPhillipBotAccount();
+  return String(phillip.id)===key||String(phillip.username).toLowerCase()===key.toLowerCase()?phillip:undefined;
 }
 
 function getSessionSecret() {
