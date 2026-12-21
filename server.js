@@ -8422,11 +8422,12 @@ app.delete(
   auth,
   featureAllowed("delete_accounts"),
   async (req,res)=>{
+    const actor=current(req);
     const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
-
     if(!v || v.username===DEFAULT_OWNER || String(v.rank).toUpperCase()==="DEVELOPER"){
       return res.status(400).json({error:"Cannot delete permanent owner"});
     }
+    if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You cannot delete an equal or higher-rank account."});
 
     try{
       const deleted=await permanentlyDeleteAccountRecord(v.id);
