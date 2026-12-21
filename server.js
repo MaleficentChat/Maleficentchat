@@ -4449,7 +4449,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       u.stats.messages=(u.stats.messages||0)+1;
       const oldLevel=Number(u.level)||1;
       awardXp(u,Number(db.settings.xpPerMessage||5));
-      const goldReward=Math.max(0,u.level-oldLevel)*Math.max(0,Math.floor(Number(db.settings?.goldPerLevel??0)));
+      const goldReward=Math.max(0,u.level-oldLevel)*Math.max(0,Math.floor(Number(db.settings?.gold_per_level??db.settings?.goldPerLevel??0)));
 
       // Persist only this sender's message-progress fields. Gold is incremented
       // atomically in PostgreSQL so a concurrent transfer or purchase cannot be
@@ -8692,7 +8692,7 @@ app.post(
 
 // Passive gold collection: online users receive configured gold every minute.
 setInterval(()=>{
-  const amount=Math.max(0,Math.floor(Number(db.settings.goldPerMinute||0)));
+  const amount=Math.max(0,Math.floor(Number(db.settings.gold_per_minute??db.settings.goldPerMinute??0)));
   if(!amount) return;
   let changed=false;
   for(const u of db.users){
@@ -10083,7 +10083,9 @@ app.get('/api/me/account',auth,async(req,res)=>{
       linkFilter: false,
       filterMuteMinRank: "MEMBER",
       filterMuteDurationMinutes: 5,
-      ...(db.settings || {})
+      ...(db.settings || {}),
+      goldPerMinute:Number(db.settings?.gold_per_minute??db.settings?.goldPerMinute??1),
+      goldPerLevel:Number(db.settings?.gold_per_level??db.settings?.goldPerLevel??0)
     };
 
     ensureFeatureGrants();
