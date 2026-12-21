@@ -8541,111 +8541,52 @@ async function loadAdditionalStaffTools(){
 
 async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
-    // Always resolve the selected account against the current database-backed
-    // list. A rendered Staff Space row or cached account object may outlive an
-    // account refresh/migration and carry an obsolete ID.
+    // The User Controls list is already populated from the database-backed
+    // /api/owner/users endpoint. Open the exact row that was clicked instead
+    // of doing a second lookup that can race with cache hydration or refresh.
     const exactName=String(username||selectedAccount?.username||"").trim().replace(/^@/,"");
-    let user = null;
-    if (exactName) {
-      const data = await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName)+"&fresh="+Date.now());
-      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
+    let user=null;
+    if(selectedAccount &&
+       String(selectedAccount.id)===String(id) &&
+       exactName &&
+       String(selectedAccount.username||"").toLowerCase()===exactName.toLowerCase()) {
+      user=selectedAccount;
     }
-    if (!user) {
-      const data = await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id))+"&fresh="+Date.now());
-      user = (data.users || []).find(u => String(u.id) === String(id));
+    if(!user && exactName) {
+      const data=await api("/api/owner/users?limit=5&offset=0&username="+encodeURIComponent(exactName));
+      user=(data.users||[]).find(u=>String(u.username||"").toLowerCase()===exactName.toLowerCase())||null;
     }
-    if (!user && exactName) {
-      const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(exactName)+"&fresh="+Date.now());
-      user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
+    if(!user) {
+      const data=await api("/api/owner/users?limit=1&offset=0&id="+encodeURIComponent(String(id)));
+      user=(data.users||[]).find(u=>String(u.id)===String(id))||null;
     }
-    // The Manage button is rendered from the latest database-backed page and
-    // passes that exact row from ownerUserCache. If a follow-up lookup races
-    // with a refresh or a transient cache/database sync, use that selected row
-    // rather than rejecting a valid click. Never accept a mismatched identity.
-    if (!user && selectedAccount &&
-        String(selectedAccount.id) === String(id) &&
-        exactName &&
-        String(selectedAccount.username||"").toLowerCase() === exactName.toLowerCase()) {
-      user = selectedAccount;
-    }
-    if (!user) {
-      toast("Could not find this account. Refresh the user list and try again.");
+    if(!user) {
+      toast("This account could not be loaded. Refresh User controls and try again.");
       return;
     }
 
-    const editableRanks = [
-      "MEMBER",
-      "VIP",
-      "PREMIUM",
-      "MOD",
-      "ADMIN",
-      "SUPER_ADMIN",
-      "ELITE",
-      "COOWNER",
-      "OWNER"
-    ];
+    const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+    const selectedRank=rankSystem.normalize(user.rank);
+    if(!editableRanks.includes(selectedRank))editableRanks.push(selectedRank);
+    const safeId=String(user.id).replace(/[^0-9]/g,"");
+    if(!safeId)throw new Error("This account has an invalid database ID.");
 
     modal(`
       <h2>Manage @${esc(user.username)}</h2>
       <p class="muted">${user.username==="Maleficent" ? "Permanent Developer account. Its identity and rank are protected." : "Manage this account’s rank, Gold, Diamonds, XP and level."}</p>
-
-      <p class="muted">Birth date: ${esc(user.birthDate||user.birth_date||'—')} · Gender: ${esc(user.gender||'—')}</p>
-      <select id="orank">
-
-        ${
-          editableRanks
-            .map(r => `
-              <option
-                value="${r}"
-                ${
-                  r === user.rank
-                    ? "selected"
-                    : ""
-                }
-              >
-                ${r}
-              </option>
-            `)
-            .join("")
-        }
-
-      </select>
-
-      <label>Gold<input id="ogold" type="number" min="0" value="${user.gold || 0}" placeholder="Gold"></label>
-      <label>Diamonds<input id="odiamonds" type="number" min="0" value="${Number(user.diamonds||0)}" placeholder="Diamonds"></label>
-      <label>XP<input id="oxp" type="number" min="0" value="${Number(user.xp||0)}"></label>
-      <label>Level<input id="olevel" type="number" min="1" value="${Number(user.level||1)}"></label>
-
+      <p class="muted">Birth date: ${esc(user.birthDate||user.birth_date||"—")} · Gender: ${esc(user.gender||"—")}</p>
+      <label>Rank<select id="orank">${editableRanks.map(r=>`<option value="${r}" ${r===selectedRank?"selected":""}>${r.replaceAll("_"," ")}</option>`).join("")}</select></label>
+      <label>Gold<input id="ogold" type="number" min="0" step="1" value="${Math.max(0,Number(user.gold)||0)}"></label>
+      <label>Diamonds<input id="odiamonds" type="number" min="0" step="1" value="${Math.max(0,Number(user.diamonds)||0)}"></label>
+      <label>XP<input id="oxp" type="number" min="0" step="1" value="${Math.max(0,Number(user.xp)||0)}"></label>
+      <label>Level<input id="olevel" type="number" min="1" step="1" value="${Math.max(1,Number(user.level)||1)}"></label>
       <div class="toolbar">
-
-        <button
-          class="primary"
-          onclick="saveOwnerUser(
-            '${esc(user.id)}'
-          )"
-        >
-          Save
-        </button>
-
-        ${
-          user.username !== "Maleficent"
-            ? `
-              <button
-                class="mini danger"
-                onclick="ownerDelete(
-                  '${esc(user.id)}'
-                )"
-              >
-                Delete account
-              </button>
-            `
-            : ""
-        }
-
+        <button class="primary" type="button" onclick="saveOwnerUser('${safeId}')">Save changes</button>
+        ${user.username!=="Maleficent" && selectedRank!=="DEVELOPER" ? `<button class="mini danger" type="button" onclick="ownerDelete('${safeId}')">Delete account</button>` : ""}
       </div>
     `);
-  } catch (error) {
-    toast(error.message);
+  } catch(error) {
+    toast(error?.message||"Could not open this account.");
   }
 }
 
