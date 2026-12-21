@@ -2375,10 +2375,10 @@ async function openRoomsSidePanel(toggle){
   if(document.getElementById("mc-rooms-side-panel-styles"))return;
   const style=document.createElement("style");style.id="mc-rooms-side-panel-styles";
   style.textContent=`
-    .mc-rooms-side-panel{position:fixed;z-index:1600;top:var(--header-h,52px);bottom:0;left:0;width:min(360px,100vw);min-width:0;display:flex;flex-direction:column;overflow:hidden;background:rgba(9,19,29,.24)!important;background-color:rgba(9,19,29,.24)!important;-webkit-backdrop-filter:blur(28px) saturate(160%)!important;backdrop-filter:blur(28px) saturate(160%)!important;color:var(--text,#f4f4f4);border-right:1px solid rgba(255,255,255,.16);box-shadow:12px 0 30px rgba(0,0,0,.16)}
+    .mc-rooms-side-panel{position:fixed;z-index:1600;top:var(--header-h,52px);bottom:0;left:0;width:min(360px,100vw);min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--panel-bg,#101b29)!important;background-color:var(--panel-bg,#101b29)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--text,#f4f4f4);border-right:1px solid rgba(255,255,255,.16);box-shadow:12px 0 30px rgba(0,0,0,.16)}
     body.mc-rooms-panel-open #sidebar{transform:translateX(-105%)!important;visibility:hidden!important;pointer-events:none!important;transition:transform .2s ease,visibility .2s ease}
     body.mc-rooms-panel-open .sidebar-backdrop{display:none!important}
-    .mc-rooms-side-panel-head{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid rgba(255,255,255,.12);background:rgba(9,19,29,.12)!important}
+    .mc-rooms-side-panel-head{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid rgba(255,255,255,.12);background:var(--surface-secondary,var(--panel-bg,#101b29))!important}
     .mc-rooms-side-panel-head strong{font-size:16px;font-weight:800}
     .mc-rooms-side-panel-close{width:36px;height:36px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--surface-bg,rgba(255,255,255,.06));color:inherit;font-size:24px;line-height:1}
     .mc-rooms-side-panel-hint{padding:10px 14px 6px;color:var(--muted,#aaa);font-size:11px}
@@ -7916,7 +7916,7 @@ function renderAuditRow(x) {
     if(!deletedText&&!attachment)detail.Evidence="The original message content is not available.";
   }else if(/RANK_CHANGE/.test(action)){
     sentence=name(actor)+" has changed rank of "+name(target)+" to "+String(newRank||"Unknown").replaceAll("_"," ");
-    detail={"Previous rank":oldRank||"Not recorded"};
+    detail={"Previous rank":oldRank||"Not recorded","New rank":newRank||"Not recorded"};
   }else if(action==="PROFILE_EDIT"){
     sentence=name(actor)+" has edited the profile of "+name(target);
     const changes=Array.isArray(meta.changes)?meta.changes:[];
@@ -7927,7 +7927,7 @@ function renderAuditRow(x) {
     detail={"Attempted value":pick("attemptedUsername"),"Matched restriction":pick("matchedRule")};
   }else if(action==="LINK_FILTER_BLOCK"){
     sentence=name(target)+" attempted to share a restricted link";
-    detail={"Attempted link":pick("attemptedLink"),"Matched rule":pick("matchedRule"),"Mute":pick("muted")?"2 minutes":"Not applied","Original message":pick("originalMessage")};
+    detail={"Attempted link":pick("attemptedLink")||"Not recorded","Matched rule":pick("matchedRule")||"Not recorded","Mute":pick("muted")?"2 minutes":"Not applied","Original message":pick("originalMessage")||"Not recorded","Source":pick("source")||"Not recorded"};
   }else if(/USERNAME_CHANGE|ACCOUNT_USERNAME/.test(action)){
     sentence=name(actor)+" has changed name of "+name(target)+" to "+name(newName||pick("username"));
     detail=oldName?{"Previous username":oldName}:null;
@@ -7947,7 +7947,7 @@ function renderAuditRow(x) {
   }else if(action==="ACCOUNT_DELETION_CANCEL"){
     sentence=name(target)+" has cancelled their scheduled account deletion";
   }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
-  else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail=pick("removed")?{"Messages removed":pick("removed")}:null;}
+  else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail={"Messages removed":pick("removed")||"Not recorded","Archived evidence ID":pick("evidenceId")||"Not recorded","Room ID":pick("roomId")||"Not recorded"};}
   else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
   else if(action==="EMAIL_CHANGE")sentence=name(actor)+" has changed their email address";
   else if(action==="PASSWORD_CHANGE")sentence=name(actor)+" has changed their password";
@@ -7964,7 +7964,7 @@ function renderAuditRow(x) {
   const detailHtml=detailHtmlOverride||(detail?(typeof detail==="object"&&(detail.url||detail.mediaUrl)?auditMediaPreview(detail,"Attachment"):formatAuditDetail(detail)):"");
   const when=x.time?fmt(x.time):"";
   return '<article class="system-audit-row"><div class="audit-sentence">'+esc(sentence)+'</div>'+
-    (detail?'<details class="audit-evidence-details"><summary>Details</summary><div class="audit-evidence-content">'+detailHtml+'</div></details>':'')+
+    (detail?'<section class="audit-evidence-details audit-evidence-visible"><b class="audit-evidence-heading">Evidence &amp; changes</b><div class="audit-evidence-content">'+detailHtml+'</div></section>':'')+
     '<time class="audit-source">'+esc(when)+'</time></article>';
 }
 
