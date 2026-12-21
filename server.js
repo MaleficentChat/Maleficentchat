@@ -4336,11 +4336,14 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const controls=db.settings?.phillip_controls||{};
     const phillip=getPhillipBotAccount();
     if(anonymousMode||controls.active===false||controls.mainChat===false||phillip.banned||(Number(phillip.mutedUntil)>Date.now())||(Number(phillip.kickedUntil)>Date.now())||String(r.name||"").trim().toLowerCase()==="quiz room")return;
-    const body=String(m.text??text??"").trim();if(!body||/^\//.test(body))return;
+    const body=String(m.text??text??"").trim();if(!body||/^\\//.test(body)||u.isPhillipBot)return;
     const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
-    const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%8;phillipRoomMessageCounts.set(roomKey,count);
-    const naturalTurn=!mention&&count===0&&body.length>=18&&body.length<=500&&!/https?:\/\//i.test(body);
-    if(!mention&&!naturalTurn)return;if(now-last<90000)return;
+    // Phillip should feel present in the room without needing a tag, but avoid replying to every single line.
+    const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%3;phillipRoomMessageCounts.set(roomKey,count);
+    const naturalTurn=!mention&&count===0&&body.length>=8&&body.length<=500&&!/https?:\\/\\//i.test(body);
+    if(!mention&&!naturalTurn)return;
+    if(mention&&now-last<8000)return;
+    if(!mention&&now-last<25000)return;
     phillipRoomCooldowns.set(roomKey,now);io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),isPhillipBot:true,typing:true});phillipRoomAIReply(u,r,body).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error)).finally(()=>io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),isPhillipBot:true,typing:false}));
   });
   setImmediate(async()=>{
