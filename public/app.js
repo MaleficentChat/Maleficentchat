@@ -2969,6 +2969,7 @@ function applyUsernameColor(root=document){const st=state.user?.settings||{},col
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
 
 function closeModal() {
+  if(document.getElementById("mcCompactActionPanel")){closeCompactActionPanel();return;}
   const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
   if(dmLayer?.classList.contains("is-open")){
     stopModalMedia(dmLayer);
@@ -3025,6 +3026,16 @@ if(!window.__quickUserOutsideDismissBound){
 function modal(html) {
   if(activeWarningNotificationId&&!renderingPersistentWarning)return;
   if(openDMOverlayLayer(html))return;
+  // These account tools share the compact floating-panel treatment used by Grant Rank.
+  // Keep the chat visible instead of opening the full-screen modal backdrop.
+  const compactTemplate=document.createElement("template");
+  compactTemplate.innerHTML=String(html||"");
+  const compactTitle=String(compactTemplate.content.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
+  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit email"];
+  if(compactAccountTitles.some(title=>compactTitle.includes(title))){
+    showCompactActionPanel(html,false);
+    return;
+  }
   const overlay=mcGetById("modal");
   const body=mcGetById("modalBody");
   if(!body)return;
