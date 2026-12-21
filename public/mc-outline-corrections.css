@@ -2137,7 +2137,8 @@ body [data-room-filter]:active{
 }
 #modal .profile-modal.kp-public-profile .profile-stats .profile-hamburger,
 #modal .profile-modal.kp-public-profile .profile-stats .profile-rank-btn,
-#modal .profile-modal.kp-public-profile .profile-stats .profile-edit-btn{
+#modal .profile-modal.kp-public-profile .profile-stats .profile-edit-btn,
+#modal .profile-modal.kp-public-profile .profile-stats .profile-header-close{
   display:inline-grid!important;place-items:center!important;
   width:42px!important;height:42px!important;min-width:42px!important;
   border:1px solid rgba(229,193,126,.7)!important;border-radius:13px!important;
