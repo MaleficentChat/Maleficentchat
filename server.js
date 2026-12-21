@@ -946,7 +946,7 @@ async function resolveOwnerUserFromDatabase(identifier){
   if(!key)return null;
   const numeric=/^\\d+$/.test(key);
   const result=await pool.query(
-    "SELECT id,username,rank,gold,diamonds,xp,level,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE "+(numeric?"id::text=$1":"LOWER(username)=LOWER($1)")+" LIMIT 1",
+    "SELECT id,username,rank,gold,diamonds,xp,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE "+(numeric?"id::text=$1":"LOWER(username)=LOWER($1)")+" LIMIT 1",
     [key]
   );
   const row=result.rows[0];
@@ -955,7 +955,7 @@ async function resolveOwnerUserFromDatabase(identifier){
   const user={
     ...profile,id:String(row.id),username:row.username,rank:row.rank,
     displayName:profile.displayName||row.username,
-    gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(row.level)||1),
+    gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(profile.level)||1),
     avatar:row.avatar||"",birthDate:row.birth_date||"",gender:row.gender||"",bio:row.bio||"",
     email:row.email||"",vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
     createdAt:row.created_at||profile.createdAt||null
@@ -7843,7 +7843,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
     const filterValues=[exactId||exactUsername||q];
     const [countResult,userResult]=await Promise.all([
       pool.query("SELECT COUNT(*)::int AS total FROM users u WHERE "+filter,filterValues),
-      pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.level,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[...filterValues,limit,offset])
+      pool.query("SELECT u.id,u.username,u.rank,u.gold,u.diamonds,u.xp,u.avatar,u.birth_date,u.gender,u.bio,u.email,u.vip_expires_at,u.is_premium,u.created_at,u.profile_data FROM users u WHERE "+filter+" ORDER BY u.id LIMIT $2 OFFSET $3",[...filterValues,limit,offset])
     ]);
     let total=Number(countResult.rows[0]?.total||0);
     let sourceRows=userResult.rows;
@@ -8410,9 +8410,9 @@ app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),
  if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the progress of an equal or higher-rank account.'});
  const xp=Number(req.body.xp),level=Number(req.body.level);
  if(!Number.isSafeInteger(xp)||!Number.isSafeInteger(level)||xp<0||level<1||xp>2147483647||level>1000000)return res.status(400).json({error:'Enter valid XP and level values.'});
- const updated=await pool.query('UPDATE users SET xp=$1,level=$2 WHERE id=$3 RETURNING xp,level',[xp,level,Number(v.id)]);
+ const updated=await pool.query("UPDATE users SET xp=$1,profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('level',$2) WHERE id=$3 RETURNING xp,profile_data",[xp,level,Number(v.id)]);
  if(!updated.rowCount)return res.status(404).json({error:'User not found in the database.'});
- v.xp=Number(updated.rows[0].xp||0);v.level=Math.max(1,Number(updated.rows[0].level)||1);
+ v.xp=Number(updated.rows[0].xp||0);v.level=Math.max(1,Number(updated.rows[0].profile_data?.level)||1);
  save();log(actor,'XP_LEVEL_EDIT',v.username,{xp:v.xp,level:v.level});
  return res.json({ok:true,user:safeUser(v)});
 });
