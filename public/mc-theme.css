@@ -38247,3 +38247,143 @@ body .mc-user-actions-overlay .profile-drawer{
     font-size:16px!important;border-radius:10px!important;
   }
 }
+
+
+/* MC SOLID PANELS OVERRIDE — 2026-12-21 */
+/* Use opaque theme surfaces for every floating panel, drawer, card and room list.
+   Keep the page/chat background visible only outside panel boundaries. */
+:root{
+  --mc-solid-panel:var(--panel-bg,var(--panel,#142131));
+  --mc-solid-panel-raised:var(--card-bg,var(--panel-2,#1b2b3d));
+  --mc-solid-panel-active:var(--surface-2,var(--panel-3,#24394f));
+}
+.mc-rooms-side-panel,
+.mc-leadership-panel,
+.rooms-more-panel,
+#roomsMorePanel,
+.panel,
+.card,
+.modal-card,
+.notification-dropdown,
+.profile-quick-dropdown,
+.profile-drawer,
+.mc-user-actions-overlay .profile-drawer,
+.staff-note-entry,
+.feature-row,
+.room,
+.user-card,
+.online-panel,
+.chat-card,
+.chat-head,
+.panel-head,
+#topMessagesDropdown,
+#topNotificationsDropdown,
+#topProfileDropdown,
+#topSettingsDropdown,
+#topMenuDropdown,
+#onlinePanel,
+#roomsMoreContent{
+  background-color:var(--mc-solid-panel)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  color:var(--text,#f2f5fa)!important;
+}
+.mc-rooms-side-panel,
+.mc-leadership-panel,
+.rooms-more-panel,
+#roomsMorePanel,
+.panel,
+.card,
+.modal-card,
+.notification-dropdown,
+.profile-quick-dropdown,
+.profile-drawer,
+.staff-note-entry,
+.feature-row,
+.room,
+.user-card{
+  border-color:var(--border-strong,rgba(255,255,255,.16))!important;
+}
+.mc-rooms-side-panel-head,
+.mc-leadership-panel-head,
+.chat-head,
+.panel-head{
+  background:var(--mc-solid-panel-raised)!important;
+  background-image:none!important;
+}
+.mc-rooms-side-panel #roomsNavList .rooms-nav-card,
+.mc-rooms-side-panel #roomsNavList .rooms-nav-item,
+#roomsMoreContent .rooms-nav-card,
+#roomsMoreContent .rooms-nav-item,
+.room,
+.room-card,
+.rooms-list-item{
+  background:var(--mc-solid-panel-raised)!important;
+  background-image:none!important;
+  color:var(--text,#f2f5fa)!important;
+  border:1px solid var(--border-strong,rgba(255,255,255,.16))!important;
+}
+.mc-rooms-side-panel #roomsNavList .rooms-nav-card .rooms-nav-item{
+  background:transparent!important;
+  border:0!important;
+}
+.mc-rooms-side-panel button,
+.mc-leadership-panel button,
+#roomsMorePanel button,
+#roomsMoreContent button,
+.panel button,
+.card button,
+.modal-card button,
+.notification-dropdown button,
+.profile-quick-dropdown button,
+.profile-drawer button,
+#topMessagesDropdown button,
+#topNotificationsDropdown button{
+  color:var(--text,#f2f5fa)!important;
+}
+.mc-rooms-side-panel .mc-rooms-side-panel-tab,
+.mc-rooms-side-panel .rooms-nav-action-button,
+.mc-leadership-panel button:not(.mc-leaderboard-back),
+#roomsMorePanel button,
+#roomsMoreContent button,
+.panel button:not(.modal-close),
+.card button:not(.modal-close),
+.modal-card button:not(.modal-close),
+.notification-dropdown button:not(.modal-close),
+.profile-quick-dropdown button:not(.modal-close),
+.profile-drawer button:not(.modal-close){
+  background:var(--mc-solid-panel-raised)!important;
+  background-image:none!important;
+  border:1px solid var(--border-strong,rgba(255,255,255,.18))!important;
+  color:var(--text,#f2f5fa)!important;
+}
+.mc-rooms-side-panel .mc-rooms-side-panel-tab.active,
+.mc-rooms-side-panel .mc-rooms-side-panel-add,
+.mc-rooms-side-panel #roomsNavList .rooms-nav-item.active,
+.mc-leadership-panel button.active,
+.panel button.primary,
+.card button.primary,
+.modal-card button.primary{
+  background:var(--accent,var(--mc-solid-panel-active))!important;
+  border-color:var(--accent-2,var(--border-strong))!important;
+  color:#fff!important;
+}
+.mc-rooms-side-panel button.danger,
+#roomsMorePanel button.danger,
+#roomsMoreContent button.danger,
+.panel button.danger,
+.card button.danger,
+.modal-card button.danger,
+.profile-drawer button.danger{
+  background:#54262d!important;
+  border-color:#8a414b!important;
+  color:#fff!important;
+}
+.mc-rooms-side-panel button:disabled,
+.mc-leadership-panel button:disabled,
+.panel button:disabled,
+.card button:disabled,
+.modal-card button:disabled{
+  opacity:.55!important;
+}
