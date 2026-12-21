@@ -895,6 +895,21 @@ function findUser(x){
   if(found)return found;
   return undefined;
 }
+// Login accepts a username, display name, or email address. Usernames and
+// emails are preferred when an identifier overlaps; display names must be
+// unique so one person's credentials can never open another account.
+function findLoginUser(identifier){
+  const key=String(identifier??"").trim();
+  if(!key)return undefined;
+  const normalized=key.toLocaleLowerCase();
+  const users=Array.isArray(db.users)?db.users:[];
+  const byUsername=users.find(user=>String(user.username||"").trim().toLocaleLowerCase()===normalized);
+  if(byUsername)return byUsername;
+  const byEmail=users.find(user=>String(user.email||"").trim().toLocaleLowerCase()===normalized);
+  if(byEmail)return byEmail;
+  const displayMatches=users.filter(user=>String(user.displayName||user.display_name||"").trim().toLocaleLowerCase()===normalized);
+  return displayMatches.length===1?displayMatches[0]:undefined;
+}
 
 function getSessionSecret() {
   const configured = process.env.SESSION_SECRET;
@@ -2139,7 +2154,7 @@ app.post(
     if(!loginUsername||!passwordInput){
       return res.status(400).json({error:"Enter both your username and password."});
     }
-    const u=findUser(loginUsername);
+    const u=findLoginUser(loginUsername);
     let passwordValid=!!(u?.password && passwordInput===String(u.password));
 
     // Some older accounts may contain a malformed legacy hash. A bad stored
