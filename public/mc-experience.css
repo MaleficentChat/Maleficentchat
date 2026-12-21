@@ -1924,3 +1924,8 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #modal.profile-open>.modal-card>.modal-close{display:none!important}
 #modal.profile-open .profile-modal .profile-action-group{display:flex!important;align-items:center!important;gap:8px!important}
 #modal.profile-open .profile-modal .profile-header-close{position:static!important;inset:auto!important;width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+
+/* A profile dialog has exactly one visible close control: the compact X beside Edit Profile. */
+#modal.profile-open>.modal-card>.modal-close{display:none!important}
+#modal.profile-open .profile-modal button[aria-label*="Close"]:not(#profileHeaderClose){display:none!important}
+#modal.profile-open .profile-modal #profileHeaderClose{display:inline-flex!important}
