@@ -8588,25 +8588,23 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     const selectedRank=rankSystem.normalize(user.rank);
     if(!editableRanks.includes(selectedRank))editableRanks.push(selectedRank);
-    // Owner endpoints resolve targets by either database ID or username.
-    // Use the exact username as the route key so no ID formatting or cache
-    // mismatch can redirect the Manage action to a different account.
     const safeId=encodeURIComponent(String(user.id||"").trim());
     if(!safeId)throw new Error("This account has no valid database ID.");
+    const canEditRank=canFeature("staff_rank_assignment");
+    const canEditGold=canFeature("manage_gold");
+    const canEditDiamonds=canFeature("manage_diamonds");
+    const canEditProgress=canFeature("manage_xp_level");
+    const canDelete=canFeature("delete_accounts")&&user.username!=="Maleficent"&&selectedRank!=="DEVELOPER";
 
     modal(`
       <h2>Manage @${esc(user.username)}</h2>
       <p class="muted">${user.username==="Maleficent" ? "Permanent Developer account. Its identity and rank are protected." : "Manage this account’s rank, Gold, Diamonds, XP and level."}</p>
       <p class="muted">Birth date: ${esc(user.birthDate||user.birth_date||"—")} · Gender: ${esc(user.gender||"—")}</p>
-      <label>Rank<select id="orank">${editableRanks.map(r=>`<option value="${r}" ${r===selectedRank?"selected":""}>${r.replaceAll("_"," ")}</option>`).join("")}</select></label>
-      <label>Gold<input id="ogold" type="number" min="0" step="1" value="${Math.max(0,Number(user.gold)||0)}"></label>
-      <label>Diamonds<input id="odiamonds" type="number" min="0" step="1" value="${Math.max(0,Number(user.diamonds)||0)}"></label>
-      <label>XP<input id="oxp" type="number" min="0" step="1" value="${Math.max(0,Number(user.xp)||0)}"></label>
-      <label>Level<input id="olevel" type="number" min="1" step="1" value="${Math.max(1,Number(user.level)||1)}"></label>
-      <div class="toolbar">
-        <button class="primary" type="button" onclick="saveOwnerUser('${safeId}')">Save changes</button>
-        ${user.username!=="Maleficent" && selectedRank!=="DEVELOPER" ? `<button class="mini danger" type="button" onclick="ownerDelete('${safeId}')">Delete account</button>` : ""}
-      </div>
+      ${canEditRank?`<label>Rank<select id="orank" data-original-value="${selectedRank}">${editableRanks.map(r=>`<option value="${r}" ${r===selectedRank?"selected":""}>${r.replaceAll("_"," ")}</option>`).join("")}</select></label>`:""}
+      ${canEditGold?`<label>Gold<input id="ogold" type="number" min="0" step="1" data-original-value="${Math.max(0,Number(user.gold)||0)}" value="${Math.max(0,Number(user.gold)||0)}"></label>`:""}
+      ${canEditDiamonds?`<label>Diamonds<input id="odiamonds" type="number" min="0" step="1" data-original-value="${Math.max(0,Number(user.diamonds)||0)}" value="${Math.max(0,Number(user.diamonds)||0)}"></label>`:""}
+      ${canEditProgress?`<label>XP<input id="oxp" type="number" min="0" step="1" data-original-value="${Math.max(0,Number(user.xp)||0)}" value="${Math.max(0,Number(user.xp)||0)}"></label><label>Level<input id="olevel" type="number" min="1" step="1" data-original-value="${Math.max(1,Number(user.level)||1)}" value="${Math.max(1,Number(user.level)||1)}"></label>`:""}
+      ${canEditRank||canEditGold||canEditDiamonds||canEditProgress||canDelete?`<div class="toolbar"><button class="primary" type="button" onclick="saveOwnerUser('${safeId}')">Save changes</button>${canDelete?`<button class="mini danger" type="button" onclick="ownerDelete('${safeId}')">Delete account</button>`:""}</div>`:'<p class="muted">No management actions have been granted to your rank.</p>'}
     `);
   } catch(error) {
     toast(error?.message||"Could not open this account.");
@@ -8615,27 +8613,31 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
 
 async function saveOwnerUser(id) {
   try {
-    if(!(String(id)===String(state.user?.id) && state.user?.username==="Maleficent" && state.user?.rank==="OWNER")){
-      await api(`/api/owner/user/${id}/rank`,{method:"PATCH",body:JSON.stringify({rank:mcGetById("orank").value})});
+    let changed=false;
+    const rankInput=mcGetById("orank");
+    if(rankInput&&rankInput.value!==rankInput.dataset.originalValue){
+      await api(`/api/owner/user/${id}/rank`,{method:"PATCH",body:JSON.stringify({rank:rankInput.value})});
+      changed=true;
     }
-
-    await api(
-      `/api/owner/user/${id}/gold`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({
-          amount: mcGetById("ogold").value
-        })
-      }
-    );
-
-    await api(`/api/owner/user/${id}/diamonds`,{method:"PATCH",body:JSON.stringify({amount:mcGetById("odiamonds").value})});
-    if(mcGetById("oxp") && mcGetById("olevel")) await api(`/api/owner/user/${id}/progress`,{method:"PATCH",body:JSON.stringify({xp:mcGetById("oxp").value,level:mcGetById("olevel").value})});
-
-    if(id===state.user?.id){const refreshed=await api("/api/me");if(refreshed.user){state.user=refreshed.user;updateNav();}}
+    const goldInput=mcGetById("ogold");
+    if(goldInput&&String(goldInput.value)!==String(goldInput.dataset.originalValue)){
+      await api(`/api/owner/user/${id}/gold`,{method:"PATCH",body:JSON.stringify({amount:goldInput.value})});
+      changed=true;
+    }
+    const diamondsInput=mcGetById("odiamonds");
+    if(diamondsInput&&String(diamondsInput.value)!==String(diamondsInput.dataset.originalValue)){
+      await api(`/api/owner/user/${id}/diamonds`,{method:"PATCH",body:JSON.stringify({amount:diamondsInput.value})});
+      changed=true;
+    }
+    const xpInput=mcGetById("oxp"),levelInput=mcGetById("olevel");
+    if(xpInput&&levelInput&&(String(xpInput.value)!==String(xpInput.dataset.originalValue)||String(levelInput.value)!==String(levelInput.dataset.originalValue))){
+      await api(`/api/owner/user/${id}/progress`,{method:"PATCH",body:JSON.stringify({xp:xpInput.value,level:levelInput.value})});
+      changed=true;
+    }
+    if(String(id)===String(state.user?.id)){const refreshed=await api("/api/me");if(refreshed.user){state.user=refreshed.user;updateNav();}}
     closeModal();
     await loadAdditionalStaffTools();
-    toast("User updated.");
+    toast(changed?"User updated.":"No changes to save.");
   } catch (error) {
     toast(error.message);
   }
