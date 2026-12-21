@@ -1207,3 +1207,31 @@ html body .mc-room-options-drawer .mc-nav-panel-body {
   background:var(--panel,#111827)!important;
   background-color:var(--panel,#111827)!important;
 }
+
+
+/* Compact audit history: one-line event rows with evidence on demand. */
+.admin-activity-logs-card .system-audit-row{
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+  gap:8px;padding:8px 34px 8px 10px;margin:0;border:1px solid var(--border,var(--panel-border,rgba(150,170,195,.18)));
+  border-radius:10px;background:var(--panel-bg,var(--panel,#142131));min-width:0;
+}
+.admin-activity-logs-card .audit-row-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.admin-activity-logs-card .audit-sentence{font-size:13px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.admin-activity-logs-card .audit-source{font-size:11px;white-space:nowrap;opacity:.72}
+.admin-activity-logs-card .audit-evidence-details{margin:0;min-width:0}
+.admin-activity-logs-card .audit-evidence-heading{display:inline-flex;align-items:center;gap:5px;cursor:pointer;list-style:none;
+  font-size:11px;font-weight:700;white-space:nowrap;padding:4px 7px;border:1px solid var(--border,rgba(150,170,195,.25));border-radius:7px;background:var(--panel-raised,var(--panel,#1b2a3b))}
+.admin-activity-logs-card .audit-evidence-heading::-webkit-details-marker{display:none}
+.admin-activity-logs-card .audit-evidence-details[open] .audit-evidence-heading span{transform:rotate(180deg)}
+.admin-activity-logs-card .audit-evidence-content{grid-column:1/-1;margin-top:7px;padding:8px 9px;border-radius:8px;background:var(--panel-raised,var(--panel,#1b2a3b));font-size:12px;max-width:100%;overflow-wrap:anywhere}
+.admin-activity-logs-card .audit-delete-button{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:22px;height:22px;padding:0;
+  display:grid;place-items:center;border:1px solid rgba(235,95,105,.38);border-radius:6px;background:rgba(190,55,65,.13);
+  color:#ff8e98;font-size:18px;line-height:1;cursor:pointer}
+.admin-activity-logs-card .audit-delete-button:hover{background:rgba(190,55,65,.28)}
+.admin-activity-logs-card .audit-delete-button:disabled{opacity:.45;cursor:wait}
+@media(max-width:600px){
+ .admin-activity-logs-card .system-audit-row{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 32px 8px 8px}
+ .admin-activity-logs-card .audit-row-main{display:block}
+ .admin-activity-logs-card .audit-source{display:block;margin-top:3px}
+ .admin-activity-logs-card .audit-evidence-details{grid-column:1/-1}
+}
