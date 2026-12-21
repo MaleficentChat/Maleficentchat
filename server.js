@@ -944,11 +944,15 @@ function findUser(x){
 async function resolveOwnerUserFromDatabase(identifier){
   const key=String(identifier??"").trim();
   if(!key)return null;
-  const numeric=/^[0-9]+$/.test(key);
-  const result=await pool.query(
-    "SELECT id,username,rank,gold,diamonds,xp,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE "+(numeric?"id::text=$1":"LOWER(username)=LOWER($1)")+" LIMIT 1",
-    [key]
-  );
+  const columns="id,username,rank,gold,diamonds,xp,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data";
+  // Manage buttons pass the immutable database ID, which may be a UUID as
+  // well as a numeric ID. Do not classify every non-numeric ID as a username:
+  // that made UUID-backed accounts impossible to open from User Controls.
+  // Resolve IDs first, then retain username lookup for legacy callers.
+  let result=await pool.query("SELECT "+columns+" FROM users WHERE id::text=$1 LIMIT 1",[key]);
+  if(!result.rows[0]){
+    result=await pool.query("SELECT "+columns+" FROM users WHERE LOWER(username)=LOWER($1) LIMIT 1",[key]);
+  }
   const row=result.rows[0];
   if(!row)return null;
   const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
