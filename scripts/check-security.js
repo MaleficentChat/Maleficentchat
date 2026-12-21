@@ -263,7 +263,7 @@ vm.runInNewContext(`${server.slice(bootstrapStart, bootstrapEnd + 2)}\nglobalThi
 assert.deepEqual(JSON.parse(JSON.stringify(bootstrapContext.clientBootstrapSettings(null))), {},
   "unauthenticated bootstrap must not expose global settings");
 const safeBootstrap = JSON.parse(JSON.stringify(bootstrapContext.clientBootstrapSettings({id: "1"})));
-assert.deepEqual(Object.keys(safeBootstrap).sort(), ["feature_grants", "linkFilter"],
+assert.deepEqual(Object.keys(safeBootstrap).sort(), ["default_adult_room", "default_teen_room", "feature_grants", "linkFilter"],
   "authenticated bootstrap must exclude retired mode permissions and return only client settings that the UI needs");
 assert.equal(safeBootstrap.room_moderation_logs, undefined,
   "bootstrap must not expose private room moderation logs");
