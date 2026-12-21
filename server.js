@@ -7853,7 +7853,7 @@ app.patch('/api/staff/user/:id/email',auth,async(req,res)=>{
 
 app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   const actor=current(req),target=findUser(req.params.id),botId=String(req.params.id),rawRank=String(req.body.rank||'').trim().toUpperCase().replace(/[\s-]+/g,"_"),nr=rankSystem.normalize(rawRank);
-  if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||botId==="phillip-bot"){
+  if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||target?.isPhillipBot){
     if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
     if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
@@ -7885,7 +7885,7 @@ app.patch(
   async(req,res)=>{
     const actor=current(req);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
-    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||botId==="phillip-bot"){
+    if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||target?.isPhillipBot){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
