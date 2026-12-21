@@ -1704,17 +1704,23 @@ app.get("/uploads/*",async(req,res,next)=>{
         privateMedia=true;
       }
     }
-    // These independent relationship checks used to run one after another for
-    // every image. Run them concurrently while retaining every access check.
-    const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all([
-      pool.query("SELECT id FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
-      pool.query("SELECT id FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1 LIMIT 1",[mediaUrl]),
-      pool.query("SELECT sender_id,receiver_id FROM private_messages WHERE data->'attachment'->>'url'=$1",[mediaUrl]),
-      pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey])
-    ]);
-    if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount){console.info("[MEDIA_DIAG] deleted_message_attachment");return res.sendStatus(404);}
+    // Resolve stored bytes and all message-attachment privacy metadata in one
+    // indexed database round trip. Avatars are requested frequently, so separate
+    // queries here multiplied database latency across every chat render.
+    const mediaLookup=await pool.query(`
+      SELECT
+        EXISTS(SELECT 1 FROM room_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1) AS deleted_room_media,
+        EXISTS(SELECT 1 FROM private_messages WHERE data->'deleted'='true'::jsonb AND data->'deletedSnapshot'->'attachment'->>'url'=$1) AS deleted_private_message_media,
+        COALESCE((SELECT json_agg(json_build_object('sender_id',sender_id,'receiver_id',receiver_id)) FROM private_messages WHERE data->'attachment'->>'url'=$1),'[]'::json) AS private_message_media,
+        sm.mime_type,sm.original_name,sm.content
+      FROM (SELECT 1) AS seed
+      LEFT JOIN stored_media sm ON sm.media_key=$2
+    `,[mediaUrl,mediaKey]);
+    const mediaRecord=mediaLookup.rows[0]||{};
+    if(mediaRecord.deleted_room_media||mediaRecord.deleted_private_message_media){console.info("[MEDIA_DIAG] deleted_message_attachment");return res.sendStatus(404);}
+    const privateMessageRows=Array.isArray(mediaRecord.private_message_media)?mediaRecord.private_message_media:[];
     let isPrivateMessageMedia=false;
-    if(privateMessageMedia.rowCount){
+    if(privateMessageRows.length){
       isPrivateMessageMedia=true;
       const viewer=current(req);
       if(!viewer)return res.sendStatus(401);
@@ -1725,10 +1731,12 @@ app.get("/uploads/*",async(req,res,next)=>{
         const presentedVersion=matchingToken?Number(matchingToken.ver||0):Number(req.session?.authTokenVersion||0);
         if(!version.rowCount||presentedVersion!==Number(version.rows[0].auth_token_version||0))return res.sendStatus(401);
       }
-      const isParticipant=privateMessageMedia.rows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
+      const isParticipant=privateMessageRows.some(row=>String(row.sender_id||"")===String(viewer.id)||String(row.receiver_id||"")===String(viewer.id));
       if(!isParticipant){console.info("[MEDIA_DIAG] blocked_private_message_participant");return res.sendStatus(404);}
     }
-    let found=storedMedia;
+    let found=mediaRecord.content
+      ?{rowCount:1,rows:[{mime_type:mediaRecord.mime_type,original_name:mediaRecord.original_name,content:mediaRecord.content}]}
+      :{rowCount:0,rows:[]};
     if(!found.rowCount){
       const localPath=path.resolve(UP,...mediaKey.split("/"));
       if(localPath!==UP&&!localPath.startsWith(UP+path.sep))return res.sendStatus(404);
