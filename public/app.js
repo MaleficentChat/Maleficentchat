@@ -3033,7 +3033,9 @@ function modal(html) {
   const compactTitle=String(compactTemplate.content.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
   const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit email"];
   if(compactAccountTitles.some(title=>compactTitle.includes(title))){
-    showCompactActionPanel(html,false);
+    const profileOverlay=mcGetById("modal");
+    const preserveProfile=!!(profileOverlay&&!profileOverlay.classList.contains("hidden")&&profileOverlay.classList.contains("profile-open"));
+    showCompactActionPanel(html,preserveProfile);
     return;
   }
   const overlay=mcGetById("modal");
