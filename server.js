@@ -868,13 +868,16 @@ async function sendWebPushToPublicRoom(room,message,senderId){
 
 function getPhillipBotAccount(){
   const profile=db.settings?.phillip_profile||{},saved=db.settings?.phillip_account||{},controls=db.settings?.phillip_controls||{};
-  if(!globalThis.__mcPhillipBotAccount){
-    globalThis.__mcPhillipBotAccount={id:"phillip-bot",username:"Phillip",displayName:profile.displayName||"Phillip",rank:rankSystem.normalize(saved.rank||profile.rank||"MEMBER"),avatar:profile.avatar||"",bio:profile.bio||"Hey, I’m Phillip. Come chat with me! 😄",online:controls.active!==false,customStatus:controls.active===false?"AI · Offline":"AI · Around to chat",lastActive:Date.now(),isPhillipBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(profile.profilePrivacyControls||{})},banned:!!saved.banned,mutedUntil:Number(saved.mutedUntil)||0,kickedUntil:Number(saved.kickedUntil)||0,warnCount:Number(saved.warnCount)||0,muteReason:saved.muteReason||"",banReason:saved.banReason||"",kickReason:saved.kickReason||""};
-  }
-  const bot=globalThis.__mcPhillipBotAccount;
-  bot.rank=rankSystem.normalize(saved.rank||bot.rank||profile.rank||"MEMBER");bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
-  bot.displayName=profile.displayName||"Phillip";bot.avatar=profile.avatar||"";bot.bio=profile.bio||"Hey, I’m Phillip. Come chat with me! 😄";
-  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now())&&!(bot.mutedUntil>Date.now());bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
+  const bot=(db.users||[]).find(user=>user.isPhillipBot||String(user.username||"").toLowerCase()==="phillip");
+  if(!bot)throw new Error("Phillip's reserved database account has not been initialized.");
+  bot.isPhillipBot=true;
+  bot.rank=rankSystem.normalize(saved.rank||profile.rank||bot.rank||"MEMBER");
+  bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;
+  bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
+  bot.displayName=profile.displayName||bot.displayName||"Phillip";bot.avatar=profile.avatar??bot.avatar??"";bot.bio=profile.bio??bot.bio??"Hey, I’m Phillip. Come chat with me! 😄";
+  bot.profilePrivacyControls={accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(bot.profilePrivacyControls||{}),...(profile.profilePrivacyControls||{})};
+  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now())&&!(bot.mutedUntil>Date.now());
+  bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
   return bot;
 }
 function persistPhillipAccount(){
@@ -885,8 +888,7 @@ function findUser(x){
   if(!key)return undefined;
   const found=db.users.find(u=>String(u.id)===key||String(u.username||"").toLowerCase()===key.toLowerCase());
   if(found)return found;
-  const phillip=getPhillipBotAccount();
-  return String(phillip.id)===key||String(phillip.username).toLowerCase()===key.toLowerCase()?phillip:undefined;
+  return undefined;
 }
 
 function getSessionSecret() {
@@ -2017,7 +2019,7 @@ app.post(
     const emailTaken=await pool.query(`SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1`,[normalizedEmail]);
     if(emailTaken.rows.length) return res.status(409).json({error:"Email is already registered."});
 
-    if(String(username).trim().toLowerCase()==="aurora")return res.status(409).json({error:"That username is reserved for Aurora."});
+    if(["aurora","phillip"].includes(String(username).trim().toLowerCase()))return res.status(409).json({error:String(username).trim().toLowerCase()==="aurora"?"That username is reserved for Aurora.":"That username is reserved for Phillip."});
     if(findUser(username)){
       return res.status(409).json({
         error:"Username already exists."
@@ -2721,7 +2723,7 @@ app.get(
       );
 
     const phillip=getPhillipBotAccount();
-    if(!q||"phillip".includes(q)||"phillip ai".includes(q))arr.push(phillip);
+    if(!arr.some(user=>String(user.id)===String(phillip.id))&&(!q||"phillip".includes(q)||"phillip ai".includes(q)))arr.push(phillip);
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";
     const aurora={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
@@ -4938,7 +4940,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
-  if(String(req.params.id)==="phillip-bot")return res.status(403).json({error:"Phillip does not accept private messages."});
+  if(findUser(req.params.id)?.isPhillipBot)return res.status(403).json({error:"Phillip does not accept private messages."});
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const before=String(req.query.before||"").slice(0,128);
@@ -5074,7 +5076,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
-  if(String(req.params.id)==="phillip-bot"){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
+  if(findUser(req.params.id)?.isPhillipBot){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
@@ -7854,7 +7856,7 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||botId==="phillip-bot"){
     if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
     if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-    if(botId==="phillip-bot"){const bot=getPhillipBotAccount(),previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:botId,rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
+    if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=nr;persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:nr,previousRank,via:"STAFF_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:nr,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
     const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{};
     const previousRank=rankSystem.normalize(profile.rank||"BOT");profile.rank=nr;db.settings[key]=profile;save();await flushSave();
     log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:nr,previousRank,via:'STAFF_BOT_PROFILE'});
@@ -7887,7 +7889,7 @@ app.patch(
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
       const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
       if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,requestedRank)||(requestedRank==="DEVELOPER"&&!developerGrantAllowed))return res.status(400).json({error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid rank."});
-      if(botId==="phillip-bot"){const bot=getPhillipBotAccount(),previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:botId,rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
+      if(target?.isPhillipBot){const bot=target,previousRank=rankSystem.normalize(bot.rank);bot.rank=rankSystem.normalize(requestedRank);persistPhillipAccount();save();await flushSave();log(actor,"RANK_CHANGE","Phillip",{rank:bot.rank,previousRank,via:"OWNER_BOT_PROFILE"});io.emit("user:rank:update",{userId:String(bot.id),rank:bot.rank,previousRank});io.emit("presence");return res.json({user:safeUser(bot)});}
       const key=botId==="system-bot"?"aurora_profile":botId==="mal-bot"?"mal_bot_profile":"bot_bot_profile",profile=db.settings[key]||{},previousRank=rankSystem.normalize(profile.rank||"BOT");
       profile.rank=rankSystem.normalize(requestedRank);db.settings[key]=profile;save();await flushSave();
       log(actor,'RANK_CHANGE',botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",{rank:profile.rank,previousRank,via:'OWNER_BOT_PROFILE'});
@@ -9860,6 +9862,16 @@ app.get('/api/me/account',auth,async(req,res)=>{
 
     // Initialize system rooms before accepting traffic; preserve existing room data.
     await ensureSystemRooms();
+
+    // Phillip is a reserved, non-login account stored in the same users table as every member.
+    // A NULL password prevents password authentication; registration also reserves this username.
+    await pool.query(
+      "INSERT INTO users(username,password,rank,profile_data) VALUES('Phillip',NULL,'member',$1::jsonb) ON CONFLICT(username) DO NOTHING",
+      [JSON.stringify({isPhillipBot:true,displayName:"Phillip",bio:"Hey, I’m Phillip. Come chat with me! 😄",profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}})]
+    );
+    const phillipAccountRow=await pool.query("SELECT id,profile_data FROM users WHERE LOWER(username)='phillip' LIMIT 1");
+    if(!phillipAccountRow.rowCount)throw new Error("Phillip database account could not be created.");
+    if(phillipAccountRow.rows[0].profile_data?.isPhillipBot!==true)throw new Error("The reserved Phillip username is already owned by a non-bot account; refusing to take it over.");
 
     db = await loadState(load());
     quizSystem=createQuizSystem({pool,io,db,id});
