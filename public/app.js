@@ -2946,24 +2946,89 @@ function openUsernameStudio(targetUser=null){
  let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
  const colors=["#ff69b4","#b56cff","#55dcff","#b8f2ff","#ffd166","#55e6a5","#ff5c70","#65a9ff","#ff9d4d","#ffffff","#d2b4ff","#ff3cac"];
  const effects={none:"◯ None",glow:"✨ Soft Glow",pulse:"💓 Pulse",rainbow:"🌈 Rainbow",shimmer:"💫 Shimmer",sparkle:"✧ Sparkle",stardust:"🌌 Stardust",electric:"⚡ Electric",fire:"🔥 Flame Aura",frost:"❄ Frost Aura",heartbeat:"💗 Heartbeat",orbit:"🪐 Orbit Glow",glitch:"👾 Glitch",aurora:"🌈 Aurora Flow",gold:"👑 Golden Shine",shadow:"🌑 Shadow Aura"};
- const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><small>'+esc(x.status)+'</small><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
+ const profileOpen=!!(mcGetById("modal")&&!mcGetById("modal").classList.contains("hidden")&&mcGetById("modal").classList.contains("profile-open"));
+ if(!document.getElementById("mc-username-studio-style")){
+  const style=document.createElement("style");style.id="mc-username-studio-style";
+  style.textContent=[
+   "#mcCompactActionPanel.mc-username-studio-layer{width:min(560px,calc(100vw - 24px));max-height:min(76dvh,620px);overflow:hidden;pointer-events:none}",
+   "#mcCompactActionPanel.mc-username-studio-layer .mc-compact-action-card{display:flex;flex-direction:column;gap:9px;max-height:min(76dvh,620px);overflow:hidden;padding:12px}",
+   ".mc-username-studio{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:hidden}",
+   ".mc-username-studio h2{margin:0!important;font-size:15px!important;padding-right:26px}",
+   ".mc-username-studio .mc-studio-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--surface-2,rgba(255,255,255,.045))}",
+   ".mc-username-studio .mc-studio-preview small{font-size:9px;letter-spacing:.08em;color:var(--muted,#9aa8ba)}",
+   ".mc-username-studio .mc-studio-preview strong{font-size:20px;line-height:1.2;font-weight:850}",
+   ".mc-username-studio .mc-studio-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}",
+   ".mc-username-studio .mc-studio-tabs button{min-width:0;min-height:34px;padding:6px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;font-size:11px;font-weight:750;cursor:pointer}",
+   ".mc-username-studio .mc-studio-tabs button.active{background:var(--accent-soft,rgba(120,160,220,.18));border-color:var(--accent,var(--primary,#8ba9d8))}",
+   ".mc-username-studio .mc-studio-tab-panel{min-height:0;max-height:210px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:1px 2px 4px}",
+   ".mc-username-studio .mc-studio-tab-panel h3{font-size:11px;margin:2px 0 8px;font-weight:750}",
+   ".mc-username-studio .mc-color-palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:5px 2px}",
+   ".mc-username-studio .mc-color-dot{display:grid;place-items:center;width:100%;aspect-ratio:1;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:50%;background:transparent;padding:4px;cursor:pointer}",
+   ".mc-username-studio .mc-color-dot.active{outline:2px solid var(--accent,#8ba9d8);outline-offset:2px}",
+   ".mc-username-studio .mc-color-swatch{display:block;width:100%;height:100%;border-radius:50%}",
+   ".mc-username-studio .mc-custom-color{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:7px 0 0!important;font-size:11px!important}",
+   ".mc-username-studio .mc-custom-color input{width:42px!important;min-width:42px;height:30px;min-height:30px!important;margin:0!important;padding:2px!important}",
+   ".mc-username-studio .mc-color-effects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}",
+   ".mc-username-studio .mc-color-effect{min-width:0;min-height:31px;padding:5px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:8px;background:rgba(255,255,255,.035);color:inherit;font-size:10px;line-height:1.2;cursor:pointer;overflow-wrap:anywhere}",
+   ".mc-username-studio .mc-color-effect.active{border-color:var(--accent,var(--primary,#8ba9d8));background:var(--accent-soft,rgba(120,160,220,.18))}",
+   ".mc-username-studio .mc-studio-style-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}",
+   ".mc-username-studio .mc-studio-style{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:8px;background:rgba(255,255,255,.035);text-align:center}",
+   ".mc-username-studio .mc-studio-style.selected{border-color:var(--accent,var(--primary,#8ba9d8));background:var(--accent-soft,rgba(120,160,220,.18))}",
+   ".mc-username-studio .mc-studio-style-preview{width:100%;min-height:27px;display:grid;place-items:center;border-radius:5px;font-size:12px;font-weight:800;overflow:hidden}",
+   ".mc-username-studio .mc-studio-style b{font-size:10px;line-height:1.2}",
+   ".mc-username-studio .mc-studio-style .mc-studio-select{min-height:24px;padding:3px 7px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:6px;background:rgba(255,255,255,.06);color:inherit;font-size:9px;line-height:1.1}",
+   ".mc-username-studio .mc-studio-footer{display:flex;justify-content:flex-end;padding-top:2px;border-top:1px solid var(--border,rgba(255,255,255,.1))}",
+   ".mc-username-studio .mc-studio-footer button{min-height:34px;padding:7px 16px;border-radius:9px;font-size:11px}",
+   "@media(max-width:600px){#mcCompactActionPanel.mc-username-studio-layer{width:calc(100vw - 20px);max-height:calc(76dvh)}#mcCompactActionPanel.mc-username-studio-layer .mc-compact-action-card{max-height:76dvh}.mc-username-studio .mc-studio-tab-panel{max-height:190px}}"
+  ].join("");
+  document.head.appendChild(style);
+ }
+ const layer=showCompactActionPanel('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+esc(target?.displayName||target?.username||"Your name")+'</strong></div><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="colors" role="tab" aria-selected="true">🎨 Color</button><button data-tab="effects" role="tab" aria-selected="false">✨ Effects</button><button data-tab="decorations" role="tab" aria-selected="false">🪽 Decorations</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>',profileOpen);
+ layer.classList.add("mc-username-studio-layer");
+ const panel=mcGetById("mcStudioTabPanel");
+ const sampleName=esc(target?.displayName||target?.username||"Your name");
+ const effectButtons=Object.entries(effects).map(([id,label])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+label+'</button>').join("");
  const colorButtons=colors.map(c=>'<button type="button" class="mc-color-dot'+(color===c?' active':'')+'" data-color="'+c+'" aria-label="'+c+'" title="'+c+'" aria-pressed="'+(color===c)+'"><span class="mc-color-swatch" style="background-color:'+c+' !important"></span></button>').join("");
- const effectButtons=Object.entries(effects).map(([id,n])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+n+'</button>').join("");
- modal('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="styles" role="tab">🪽 Styles</button><button data-tab="colors" role="tab">🎨 Colors</button><button data-tab="effects" role="tab">✨ Effects</button><button data-tab="settings" role="tab">⚡ Settings</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>');
- 
- const panel=mcGetById("mcStudioTabPanel"),sampleName=esc(target?.displayName||target?.username||"Your name");
- function preview(){const sample=panel.querySelector("#mcStudioSample");if(!sample)return;sample.classList.add("mc-name-color-target","mc-username-effect-target");sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.decorationEffect=selected;sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);sample.style.setProperty("color",color);sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");if(effect==="rainbow"||effect==="shimmer"||effect==="gold")sample.style.removeProperty("color");}
- function showTab(tab){document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- if(tab==="styles"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><div class="mc-studio-style-grid">'+styles+'</div>';preview();panel.querySelectorAll("[data-style]").forEach(card=>card.querySelector("button").onclick=()=>{selected=card.dataset.style;panel.querySelectorAll("[data-style]").forEach(x=>{x.classList.toggle("selected",x.dataset.style===selected);x.querySelector("button").textContent=x.dataset.style===selected?"✓ Selected":"Select";});preview();});return;}
- if(tab==="colors"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Color palette</h3><div class="mc-color-palette">'+colorButtons+'</div><label class="mc-custom-color">Custom color <input id="mcStudioCustom" type="color" value="'+color+'"></label>';panel.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x===b));panel.querySelector("#mcStudioCustom").value=color;preview();});panel.querySelector("#mcStudioCustom").oninput=e=>{color=e.target.value;panel.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("active",x.dataset.color===color));preview();};preview();return;}
- if(tab==="effects"){panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Choose one animation</h3><div class="mc-color-effects">'+effectButtons+'</div>';panel.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{effect=b.dataset.effect;panel.querySelectorAll("[data-effect]").forEach(x=>x.classList.toggle("active",x===b));preview();});preview();return;}
- panel.innerHTML='<div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+sampleName+'</strong></div><h3>Effect intensity</h3><label class="mc-studio-slider">Subtle <input id="mcStudioIntensity" type="range" min="10" max="100" step="5" value="'+strength+'"> Strong <b id="mcStudioIntensityVal">'+strength+'%</b></label><h3>Animation speed</h3><label class="mc-studio-slider">Slow <input id="mcStudioSpeed" type="range" min="10" max="100" step="5" value="'+speed+'"> Fast <b id="mcStudioSpeedVal">'+speed+'%</b></label>';panel.querySelector("#mcStudioIntensity").oninput=e=>{strength=+e.target.value;panel.querySelector("#mcStudioIntensityVal").textContent=strength+"%";preview();};panel.querySelector("#mcStudioSpeed").oninput=e=>{speed=+e.target.value;panel.querySelector("#mcStudioSpeedVal").textContent=speed+"%";preview();};preview();}
- document.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));showTab("styles");
- mcGetById("mcStudioSave").onclick=async function(){this.disabled=true;try{const payload={usernameColor:color,profileColor:color,usernameColorGradient:"",usernameColorEffect:effect,usernameColorIntensity:strength,usernameColorSpeed:speed,usernameDecorationEffect:selected};
- const r=self?await api("/api/settings",{method:"PUT",body:JSON.stringify(payload)}):await api("/api/staff/user/"+encodeURIComponent(target.id)+"/username-style",{method:"PATCH",body:JSON.stringify(payload)});
- if(self){state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...payload};state.user.profileColor=color;mcApplyUsernameEffect(selected);applyUsernameColor();}
- else {Object.assign(target,r.user||{});}
- closeModal();if(!self)await openUser(target.id);toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");}catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}};
+ const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
+ function preview(){
+  const sample=layer.querySelector("#mcStudioSample");if(!sample)return;
+  sample.classList.add("mc-name-color-target","mc-username-effect-target");
+  sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";
+  sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.decorationEffect=selected;
+  sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;
+  sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);
+  sample.style.setProperty("color",color);sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");
+  if(effect==="rainbow"||effect==="shimmer"||effect==="gold")sample.style.removeProperty("color");
+ }
+ function showTab(tab){
+  layer.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
+  if(tab==="colors"){
+   panel.innerHTML='<h3>Choose a username color</h3><div class="mc-color-palette">'+colorButtons+'</div><label class="mc-custom-color">Custom color <input id="mcStudioCustom" type="color" value="'+color+'"></label>';
+   panel.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;panel.querySelectorAll("[data-color]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b));});panel.querySelector("#mcStudioCustom").value=color;preview();});
+   panel.querySelector("#mcStudioCustom").oninput=e=>{color=e.target.value;panel.querySelectorAll("[data-color]").forEach(x=>{x.classList.toggle("active",x.dataset.color===color);x.setAttribute("aria-pressed",String(x.dataset.color===color));});preview();};
+  }else if(tab==="effects"){
+   panel.innerHTML='<h3>Choose one animation</h3><div class="mc-color-effects">'+effectButtons+'</div>';
+   panel.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{effect=b.dataset.effect;panel.querySelectorAll("[data-effect]").forEach(x=>x.classList.toggle("active",x===b));preview();});
+  }else{
+   panel.innerHTML='<h3>Choose a decoration</h3><div class="mc-studio-style-grid">'+styles+'</div>';
+   panel.querySelectorAll("[data-style]").forEach(card=>card.querySelector("button").onclick=()=>{selected=card.dataset.style;panel.querySelectorAll("[data-style]").forEach(x=>{x.classList.toggle("selected",x.dataset.style===selected);x.querySelector("button").textContent=x.dataset.style===selected?"✓ Selected":"Select";});preview();});
+  }
+  preview();panel.scrollTop=0;
+ }
+ layer.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+ showTab("colors");
+ layer.querySelector("#mcStudioSave").onclick=async function(){
+  this.disabled=true;
+  try{
+   const payload={usernameColor:color,profileColor:color,usernameColorGradient:"",usernameColorEffect:effect,usernameColorIntensity:strength,usernameColorSpeed:speed,usernameDecorationEffect:selected};
+   const r=self?await api("/api/settings",{method:"PUT",body:JSON.stringify(payload)}):await api("/api/staff/user/"+encodeURIComponent(target.id)+"/username-style",{method:"PATCH",body:JSON.stringify(payload)});
+   if(self){state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...payload};state.user.profileColor=color;mcApplyUsernameEffect(selected);applyUsernameColor();}
+   else Object.assign(target,r.user||{});
+   closeCompactActionPanel();
+   if(!self)await openUser(target.id);
+   toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");
+  }catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}
+ };
 }
 function applyUsernameColor(root=document){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");const targets=[];if(root?.matches?.(".mc-name-color-target"))targets.push(root);root?.querySelectorAll?.(".mc-name-color-target").forEach(el=>targets.push(el));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
