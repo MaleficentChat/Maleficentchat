@@ -212,7 +212,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     }
 
     let loadAdminActivityLogs=async()=>{};
-    if(canViewActiveModeration){
+    if(canViewActiveModeration||canUseAdminPanel){
       const auditTarget=mcGetById('systemAuditRows');
       let auditRowsCache=[],auditVisibleCount=30;
       const renderAdminAuditBatch=()=>{
@@ -226,6 +226,20 @@ window.loadStaffSpace = async function loadStaffSpace() {
         try{const d=await api('/api/staff/system-center/audit'+(query?'?q='+encodeURIComponent(query):''));auditRowsCache=d.audit||[];auditVisibleCount=30;renderAdminAuditBatch();}
         catch(error){auditTarget.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
       };
+      auditTarget?.addEventListener('click',async event=>{
+        const button=event.target instanceof Element?event.target.closest('[data-delete-audit]'):null;
+        if(!button)return;
+        if(!hasFeatureGrant('audit_log_settings')){toast('You do not have permission to delete audit entries.');return;}
+        const id=button.dataset.deleteAudit;
+        if(!id||!confirm('Permanently delete this one audit entry?'))return;
+        button.disabled=true;
+        try{
+          await api('/api/staff/system-center/audit/'+encodeURIComponent(id),{method:'DELETE'});
+          auditRowsCache=auditRowsCache.filter(row=>String(row.id)!==String(id));
+          renderAdminAuditBatch();
+          toast('Audit entry deleted.');
+        }catch(error){button.disabled=false;toast(error.message||'Could not delete this audit entry.');}
+      });
       const logsDropdown=mcGetById('adminActivityLogsDropdown');
       if(logsDropdown&&!logsDropdown.dataset.auditLoaded){
         logsDropdown.addEventListener('toggle',()=>{if(logsDropdown.open&&!logsDropdown.dataset.auditLoaded){logsDropdown.dataset.auditLoaded='1';loadAdminActivityLogs();}}, {once:false});
