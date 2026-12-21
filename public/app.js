@@ -8572,14 +8572,10 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // The User Controls list is already populated from the database-backed
     // /api/owner/users endpoint. Open the exact row that was clicked instead
     // of doing a second lookup that can race with cache hydration or refresh.
-    let user=null;
-    if(selectedAccount && String(selectedAccount.id)===String(id))user=selectedAccount;
-    // Always resolve by the selected row's immutable database ID, never by a
-    // username search or the current page of the user list.
-    if(!user){
-      const data=await api("/api/owner/user/"+encodeURIComponent(String(id)));
-      user=data.user||null;
-    }
+    // Always load a fresh account record from PostgreSQL using the exact
+    // immutable ID from the Manage button. Never trust a stale list/cache row.
+    const data=await api("/api/owner/user/"+encodeURIComponent(String(id)));
+    const user=data.user||null;
     if(!user) {
       toast("This account could not be loaded. Refresh User controls and try again.");
       return;
