@@ -4229,8 +4229,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot||(u.isPhillipBot&&u.online));
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot&&!u.isPhillipBot);
+      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
+      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
       const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
