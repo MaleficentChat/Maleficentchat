@@ -320,12 +320,16 @@ CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_
       user_id INT REFERENCES users(id) ON DELETE CASCADE,
       actor_user_id INT REFERENCES users(id) ON DELETE SET NULL,
       entry_type TEXT NOT NULL,
-      amount INT NOT NULL,
-      balance_after INT NOT NULL,
+      amount BIGINT NOT NULL,
+      balance_after BIGINT NOT NULL,
       item_id TEXT,
       description TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    -- Upgrade existing ledger columns too; CREATE TABLE IF NOT EXISTS alone
+    -- does not change the types on databases created by older deployments.
+    ALTER TABLE gold_ledger ALTER COLUMN amount TYPE BIGINT USING amount::BIGINT;
+    ALTER TABLE gold_ledger ALTER COLUMN balance_after TYPE BIGINT USING balance_after::BIGINT;
     CREATE INDEX IF NOT EXISTS gold_ledger_user_created_idx ON gold_ledger(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS cosmetic_items(
       id TEXT PRIMARY KEY,
