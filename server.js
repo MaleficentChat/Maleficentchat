@@ -874,7 +874,7 @@ function getPhillipBotAccount(){
   const bot=globalThis.__mcPhillipBotAccount;
   bot.rank=rankSystem.normalize(saved.rank||bot.rank||profile.rank||"MEMBER");bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
   bot.displayName=profile.displayName||"Phillip";bot.avatar=profile.avatar||"";bot.bio=profile.bio||"Hey, I’m Phillip. Come chat with me! 😄";
-  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now());bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
+  bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now())&&!(bot.mutedUntil>Date.now());bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
   return bot;
 }
 function persistPhillipAccount(){
