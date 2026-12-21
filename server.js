@@ -2754,7 +2754,9 @@ app.get(
         ...(u.isAuroraBot?{isAuroraBot:true}:{}),
         ...(u.isMalBot?{isMalBot:true}:{}),
         ...(u.isBotBot?{isBotBot:true}:{}),
-        ...(u.isQuizBot?{isQuizBot:true}:{})
+        ...(u.isQuizBot?{isQuizBot:true}:{}),
+        ...(u.isPhillipBot?{isPhillipBot:true}:{}),
+        isBlockedByMe:Array.isArray(viewer?.blocked)&&viewer.blocked.some(blockedId=>String(blockedId)===String(u.id))
       }))
     });
   }
@@ -5583,7 +5585,7 @@ async function phillipRoomAIReply(user,room,promptText){
   const data=await response.json(),answer=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part.text||"")).join("").trim().slice(0,1200);if(!answer||/^\[NO_REPLY\]$/i.test(answer))return null;
   // Give Phillip a short, natural pause before posting, like someone reading and typing.
   await new Promise(resolve=>setTimeout(resolve,Math.min(3200,900+answer.length*22)));
-  const phillipAccount=getPhillipBotAccount();const message={id:id(),system:false,isPhillipBot:true,userId:String(phillipAccount.id),username:"Phillip",displayName:phillipAccount.displayName||profile.displayName||"Phillip",rank:rankSystem.normalize(phillipAccount.rank||profile.rank||"MEMBER"),bot:"Phillip",avatar:phillipAccount.avatar||profile.avatar||"",bio:phillipAccount.bio||profile.bio||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+  const phillipAccount=getPhillipBotAccount();const phillipSettings=phillipAccount.settings||{};const message={id:id(),system:false,isPhillipBot:true,userId:String(phillipAccount.id),username:"Phillip",displayName:phillipAccount.displayName||profile.displayName||"Phillip",rank:rankSystem.normalize(phillipAccount.rank||profile.rank||"MEMBER"),bot:"Phillip",avatar:phillipAccount.avatar||profile.avatar||"",bio:phillipAccount.bio||profile.bio||"",profileColor:phillipAccount.profileColor||phillipSettings.profileColor||"",usernameColor:phillipSettings.usernameColor||phillipAccount.profileColor||"",usernameColorGradient:phillipSettings.usernameColorGradient||"",usernameColorEffect:phillipSettings.usernameColorEffect||"none",usernameColorIntensity:Number(phillipSettings.usernameColorIntensity||65),usernameColorSpeed:Number(phillipSettings.usernameColorSpeed||50),usernameDecorationEffect:phillipSettings.usernameDecorationEffect||"",settings:{usernameColor:phillipSettings.usernameColor||"",usernameColorEffect:phillipSettings.usernameColorEffect||"none",usernameColorIntensity:Number(phillipSettings.usernameColorIntensity||65),usernameColorSpeed:Number(phillipSettings.usernameColorSpeed||50),usernameDecorationEffect:phillipSettings.usernameDecorationEffect||""},text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
   await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$4,$3::jsonb,NOW())",[message.id,Number(room.id),JSON.stringify(message),Number(phillipAccount.id)]);
   db.messages.push(message);io.to("room:"+room.id).emit("message",message);return message;
 }
