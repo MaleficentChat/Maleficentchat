@@ -2043,7 +2043,9 @@ app.post(
       deviceFingerprint
     }=req.body;
 
-    if(await restrictedNameMatch(username)||await restrictedNameMatch(displayName)){
+    const restrictedRegistrationRule=await restrictedNameMatch(username)||await restrictedNameMatch(displayName);
+    if(restrictedRegistrationRule){
+      await log("SYSTEM","RESTRICTED_USERNAME_ATTEMPT",String(username||displayName||"unknown"),{attemptedUsername:String(username||displayName||"").slice(0,80),matchedRule:restrictedRegistrationRule,field:username?"username":"displayName",source:"registration"});
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
     }
 
