@@ -1819,7 +1819,7 @@ async function start() {
     if(!indicator)return;
     clearTimeout(state.roomTypingResetTimer);
     indicator.textContent=data?.typing? `${esc(data?.isBotBot||String(data?.userId||"")==="bot-bot"?"Bot":data.user)} is typing…`:"";
-    if(data?.typing)state.roomTypingResetTimer=setTimeout(()=>{if(indicator.isConnected)indicator.textContent="";},3500);
+    if(data?.typing)state.roomTypingResetTimer=setTimeout(()=>{if(indicator.isConnected)indicator.textContent="";},35000);
   });
 
   state.socket.on("notification", data => {
