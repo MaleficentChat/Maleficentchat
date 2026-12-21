@@ -7138,7 +7138,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
       '#'+panelId+' *{box-sizing:border-box}',
       '#'+panelId+' .mcp-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}',
       '#'+panelId+' .mcp-edit-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800;overflow-wrap:anywhere}',
-      '#'+panelId+' .mcp-edit-close{width:34px;height:34px;flex:0 0 34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:19px;line-height:1;cursor:pointer}',
+      '#'+panelId+' .mcp-edit-close{width:34px;height:34px;min-width:34px;flex:0 0 34px;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:19px;line-height:1}',
       '#'+panelId+' .mcp-edit-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}',
       '#'+panelId+' .mcp-edit-tab{min-width:0;padding:8px 3px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;font-size:11px;font-weight:700;cursor:pointer}',
       '#'+panelId+' .mcp-edit-tab.active{background:var(--accent-soft,rgba(120,160,220,.18));border-color:var(--accent,var(--primary,#8ba9d8))}',
@@ -7155,7 +7155,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   const title=self?'Edit account':'Edit @'+esc(user.username||'member');
   const panel=document.createElement('section');panel.id=panelId;panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title);
   const tabs=[['global','Global'],['staff','Staff'],['more','More'],['room','Room']];
-  panel.innerHTML='<div class="mcp-edit-head"><h2>✏️ '+title+'</h2><button class="mcp-edit-close" type="button" aria-label="Close">×</button></div><div class="mcp-edit-tabs">'+tabs.map(x=>'<button type="button" class="mcp-edit-tab" data-edit-tab="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="mcp-edit-list" id="mcpEditOptions"></div>';
+  panel.innerHTML='<div class="mcp-edit-head"><h2>✏️ '+title+'</h2><button class="mini mcp-edit-close" type="button" aria-label="Close">×</button></div><div class="mcp-edit-tabs">'+tabs.map(x=>'<button type="button" class="mcp-edit-tab" data-edit-tab="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="mcp-edit-list" id="mcpEditOptions"></div>';
   document.body.appendChild(panel);
   const mediaControls=[];
   const closePanel=()=>{panel.remove();mediaControls.forEach(button=>button.remove());};
