@@ -38398,8 +38398,8 @@ body .mc-user-actions-overlay .profile-drawer{
 }
 .audit-row-header{order:1;flex:1 1 100%;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0}
 .audit-row-main{order:1;display:grid;gap:2px;flex:1 1 0;min-width:0}
-.audit-evidence-details{order:3;flex:0 0 100%;min-width:0}
-.system-audit-row>.audit-delete-button{order:2;align-self:flex-start}
+.audit-evidence-details{order:2;flex:0 0 auto;min-width:0}
+.audit-row-header>.audit-delete-button{order:3;align-self:center}
 .audit-sentence{font-size:12px!important;line-height:1.35!important;font-weight:550!important;overflow-wrap:anywhere}
 .system-audit-row .audit-source{display:block!important;margin:0!important;padding:0!important;border:0!important;font-size:10px!important;line-height:1.2;color:var(--muted,#9ba8b8)!important}
 .audit-delete-button{
