@@ -3914,7 +3914,9 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         before=Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(locked.rows[0].gold)||0)));
         const direction=Math.random()<0.5?-1:1;
         const available=direction<0?before:Number.MAX_SAFE_INTEGER-before;
-        const magnitude=available>0?Math.floor(Math.random()*available)+1:0;
+        const minAmount=Math.max(1,Math.floor(Number(db.settings?.abrakadabra_min_gold??1)));
+        const maxAmount=Math.max(minAmount,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(db.settings?.abrakadabra_max_gold??50000))));
+        const magnitude=available>0?Math.min(available,Math.floor(Math.random()*(maxAmount-minAmount+1))+minAmount):0;
         const delta=direction*magnitude;
         after=before+delta;
         await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2",[after,Number(u.id)]);
@@ -4018,10 +4020,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           if(noticeLimit.rowCount){outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no Gold or Diamonds available to steal.";}
           else{outcome="draw";amount=0;textLine="⚖️ No heist this time. Try your luck again later.";}
         }else if(mode<0.13){
-          outcome="bail";amount=Math.min(targetFunds,randomAmount());
-          if(isDiamond){targetDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
-          else{targetBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
-          textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" "+unit+". You got nothing.";
+          outcome="bail";amount=Math.min(thiefFunds,randomAmount());
+          if(isDiamond){thiefDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[thiefDiamonds,Number(u.id)]);}
+          else{thiefBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);}
+          textLine=amount>0?"🚨 Bail fee: You lost "+amount.toLocaleString()+" "+unit+". @"+target.username+" lost nothing.":"🚨 Bail fee! You had no "+unit+" to pay. @"+target.username+" lost nothing.";
         }else if(mode<0.50){
           amount=Math.min(thiefFunds,Math.max(0,maxBalance-targetFunds),randomAmount());
           if(amount<1){outcome="blocked";textLine="🛡️ @"+target.username+"'s "+unit+" balance cannot receive more. No "+unit+" changed.";}
@@ -4046,10 +4048,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         if(amount>0){
           let senderId,recipientId,transactionType,note,ledgerEntries=[];
           if(outcome==="bail"){
-            senderId=Number(target.id);recipientId=null;transactionType="STEAL_BAIL";
-            note="Bail fee from /steal command";
-            ledgerEntries=[{userId:Number(target.id),delta:-amount,balance:targetBalance,type:"STEAL_BAIL"}];
-            if(currency==="GOLD")legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:target.id,type:"STEAL_BAIL",delta:-amount,from:target.id});
+            senderId=Number(u.id);recipientId=null;transactionType="STEAL_BAIL";
+            note="Bail fee paid by /steal command user";
+            ledgerEntries=[{userId:Number(u.id),delta:-amount,balance:isDiamond?thiefDiamonds:thiefBalance,type:"STEAL_BAIL"}];
+            if(currency==="GOLD")legacyTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"STEAL_BAIL",delta:-amount});
           }else if(outcome==="reverse"){
             senderId=Number(u.id);recipientId=Number(target.id);transactionType="STEAL_REVERSE";
             note=currency+" reversed by /steal command";
@@ -7937,6 +7939,8 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     steal_max_gold:Math.max(1,Math.floor(Number(b.stealMaxGold??db.settings.steal_max_gold??50000))),
     steal_min_diamonds:Math.max(1,Math.floor(Number(b.stealMinDiamonds??db.settings.steal_min_diamonds??1))),
     steal_max_diamonds:Math.max(1,Math.floor(Number(b.stealMaxDiamonds??db.settings.steal_max_diamonds??500))),
+    abrakadabra_min_gold:Math.max(1,Math.floor(Number(b.abrakadabraMinGold??db.settings.abrakadabra_min_gold??1))),
+    abrakadabra_max_gold:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.abrakadabraMaxGold??db.settings.abrakadabra_max_gold??50000))),
     punch_gold_cost:Math.max(0,Math.floor(Number(b.punchGoldCost??db.settings.punch_gold_cost??100))),
     punch_diamond_cost:Math.max(0,Math.floor(Number(b.punchDiamondCost??db.settings.punch_diamond_cost??1))),
     punch_xp_cost:Math.max(0,Math.floor(Number(b.punchXpCost??db.settings.punch_xp_cost??0))),
@@ -7959,6 +7963,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     default_adult_room:String(b.defaultAdultRoom??db.settings.default_adult_room??"Adult Chat").slice(0,80)
   };
   if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
+  if(vals.abrakadabra_max_gold<vals.abrakadabra_min_gold)return res.status(400).json({error:"Abrakadabra maximum Gold must be greater than or equal to its minimum Gold."});
   if(!vals.default_teen_room||!vals.default_adult_room||vals.default_teen_room.toLowerCase()===vals.default_adult_room.toLowerCase())return res.status(400).json({error:"Choose two different default rooms for teen and adult registrations."});
   const roomDefaults=await pool.query("SELECT name,min_age,max_age FROM rooms WHERE LOWER(name)=ANY($1::text[])",[[vals.default_teen_room.toLowerCase(),vals.default_adult_room.toLowerCase()]]);
   const teenDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_teen_room.toLowerCase());
