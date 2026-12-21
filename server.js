@@ -415,6 +415,11 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "view_invisible_users",
   "invisible_mode",
   "manage_filter_words",
+  "manage_filter_reports",
+  "manage_filter_usernames",
+  "manage_filter_media",
+  "manage_filter_links",
+  "manage_filter_emails",
   "premium_granting",
   "moderate_users",
   "bypass_filter_words",
@@ -582,7 +587,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=17;
+const FEATURE_GRANT_POLICY_VERSION=18;
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
