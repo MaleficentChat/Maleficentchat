@@ -6944,25 +6944,6 @@ async function openProfileActionDrawer(user,data={}){
   openProfileEditMenu(user,{friendship:data.friendship||''});
 }
 
-/* Dismiss only the in-profile action layer; keep the public profile open. */
-if(!window.__mcAccountDrawerOutsideCloseBound){
-  window.__mcAccountDrawerOutsideCloseBound=true;
-  document.addEventListener("pointerdown",event=>{
-    const overlay=mcGetById("modal"),layer=overlay?.querySelector(".profile-action-drawer-layer");
-    if(!overlay||overlay.classList.contains("hidden")||!layer)return;
-    if(layer.contains(event.target))return;
-    layer.remove();
-  },true);
-}
-
-function roomActionModal(user,permissions){
-  const actions=[];
-  if(permissions.canRoomRank)actions.push('<button type="button" class="quick-user-row" id="roomActionRank"><b>Room rank</b><i>›</i></button>');
-  if(permissions.canRoomModerate)actions.push('<button type="button" class="quick-user-row" id="roomActionModerate"><b>Room moderation</b><i>›</i></button>');
-  showCompactActionPanel(userActionPanelHeading(user,"✨ Room Action")+actions.join(''));
-  mcGetById('roomActionRank')?.addEventListener('click',()=>roomRankModal(user));
-  mcGetById('roomActionModerate')?.addEventListener('click',()=>roomModerationModal(user));
-}
 async function roomModerationModal(user,presetAction='MUTE'){
   const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));
   if(!room){toast('Join a room first.');return;}
@@ -7158,7 +7139,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   if(!self&&!isAuroraTarget&&!isManagedBotTarget&&canModify&&canAccessStaffTarget(user)){
     const banner=document.querySelector('#modal .profile-modal .profile-banner');
     const avatarFrame=banner?.querySelector('.equipped-profile-frame');
-    const addMediaControl=(parent,cls,label,glyph,handler)=>{if(!parent)return;const button=document.createElement('button');button.type='button';button.className=cls;button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handler();});parent.appendChild(button);mediaControls.push(button);};
+    const addMediaControl=(parent,cls,label,glyph,handler)=>{if(!parent)return;const button=document.createElement('button');button.type='button';button.className=cls;button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closePanel();handler();});parent.appendChild(button);mediaControls.push(button);};
     if(banner)banner.style.position='relative';
     addMediaControl(banner,'mini profile-banner-camera-action','Change background picture','📷',()=>pickStaffAccountImage(user,'banner'));
     if(user.banner)addMediaControl(banner,'mini profile-banner-remove-action','Remove background picture','×',()=>deleteStaffProfileMedia(user,'banner'));
@@ -7168,11 +7149,11 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   }
   let activeTab='global';
   const actions={
-    addFriend:async()=>{await friend(user.id);panel.remove();},
-    sendPM:()=>{panel.remove();closeModal();openDM(user.id);},
+    addFriend:async()=>{await friend(user.id);closePanel();},
+    sendPM:()=>{closePanel();closeModal();openDM(user.id);},
     shareWallet:()=>shareWalletModal(user),
-    block:async()=>{await block(user.id);panel.remove();},
-    unblock:async()=>{try{await api('/api/users/'+encodeURIComponent(user.id)+'/block',{method:'DELETE'});if(state.user)state.user.blocked=(state.user.blocked||[]).map(String).filter(x=>x!==String(user.id));toast('User unblocked.');panel.remove();}catch(error){toast(error.message||'Could not unblock user.');}},
+    block:async()=>{await block(user.id);closePanel();},
+    unblock:async()=>{try{await api('/api/users/'+encodeURIComponent(user.id)+'/block',{method:'DELETE'});if(state.user)state.user.blocked=(state.user.blocked||[]).map(String).filter(x=>x!==String(user.id));toast('User unblocked.');closePanel();}catch(error){toast(error.message||'Could not unblock user.');}},
     profileBorders:()=>self?openProfileEffects():openProfileEffects(user),
     usernameStudio:()=>openUsernameStudio(self?null:user),
     animatedNameStickers:()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)),
