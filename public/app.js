@@ -7077,6 +7077,9 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   const botLabel=isBotBotTarget?'Bot':'Mal';
   const blocked=(state.user?.blocked||[]).map(String).includes(String(user.id));
   const friendship=String(actionContext.friendship||'').toUpperCase();
+  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
+  const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
+  const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   const sections=isManagedBotTarget?[
     {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'staff'},
     {id:'editMalBotAbout',icon:'📝',title:'Bio',tab:'staff'}
@@ -7095,13 +7098,13 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'editPassword',icon:'🔒',title:'Edit password',tab:'staff',show:canChangePassword&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'editDetails',icon:'🪪',title:'Edit details',tab:'staff',show:(self||canModify)&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'viewAccount',icon:'👁️',title:'View account',tab:'staff',show:canViewAccount&&canAccessStaffTarget(user)&&!isAuroraTarget},
-    {id:'warn',icon:'⚠️',title:'Warn',tab:'more',show:!self&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
-    {id:'mute',icon:'🔇',title:'Mute',tab:'more',show:!self&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
-    {id:'kick',icon:'👢',title:'Kick',tab:'more',show:!self&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
-    {id:'ban',icon:'⛔',title:'Ban',tab:'more',show:!self&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
-    {id:'roomRank',icon:'🏅',title:'Room rank',tab:'room',show:!self&&canFeature('room_rank_assign')&&canAccessStaffTarget(user)},
-    {id:'roomMute',icon:'🔇',title:'Room mute',tab:'room',show:!self&&canFeature('room_moderate')&&canAccessStaffTarget(user)},
-    {id:'roomBlock',icon:'🚫',title:'Room block',tab:'room',show:!self&&canFeature('room_moderate')&&canAccessStaffTarget(user)}
+    {id:'warn',icon:'⚠️',title:'Warn',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'mute',icon:'🔇',title:'Mute',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'kick',icon:'👢',title:'Kick',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'ban',icon:'⛔',title:'Ban',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
+    {id:'roomRank',icon:'🏅',title:'Room rank',tab:'room',show:!self&&canActOnTarget&&canFeature('room_rank_assign')&&canAccessStaffTarget(user)},
+    {id:'roomMute',icon:'🔇',title:'Room mute',tab:'room',show:!self&&canActOnTarget&&canFeature('room_moderate')&&canAccessStaffTarget(user)},
+    {id:'roomBlock',icon:'🚫',title:'Room block',tab:'room',show:!self&&canActOnTarget&&canFeature('room_moderate')&&canAccessStaffTarget(user)}
   ].filter(item=>item.show);
   // Keep an existing public profile open behind this floating editor.
   // Child editors use modalHistory so closing them restores the exact profile.
