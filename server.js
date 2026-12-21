@@ -929,6 +929,52 @@ function findUser(x){
   const index=getUserLookupIndex();
   return index.get(key)||index.get(key.toLowerCase());
 }
+let roomLatestMessageSource=null;
+let roomLatestMessageLength=-1;
+let roomLatestMessageIndex=new Map();
+function rebuildRoomLatestMessageIndex(messages){
+  const next=new Map();
+  for(let i=0;i<messages.length;i++){
+    const message=messages[i];
+    if(!message||message.deleted||message.system)continue;
+    const roomId=String(message.roomId||message.room_id||"");
+    if(!roomId)continue;
+    const entry=next.get(roomId)||{latest:null,previous:null};
+    entry.previous=entry.latest;
+    entry.latest={message,index:i};
+    next.set(roomId,entry);
+  }
+  roomLatestMessageIndex=next;
+  roomLatestMessageSource=messages;
+  roomLatestMessageLength=messages.length;
+}
+function getPreviousRoomMessage(roomId,excludedMessageId){
+  const messages=Array.isArray(db.messages)?db.messages:[];
+  if(roomLatestMessageSource!==messages||messages.length<roomLatestMessageLength||messages.length>roomLatestMessageLength+1){
+    rebuildRoomLatestMessageIndex(messages);
+  }else if(messages.length===roomLatestMessageLength+1){
+    const index=messages.length-1,message=messages[index];
+    if(message&&!message.deleted&&!message.system){
+      const key=String(message.roomId||message.room_id||"");
+      if(key){
+        const entry=roomLatestMessageIndex.get(key)||{latest:null,previous:null};
+        entry.previous=entry.latest;
+        entry.latest={message,index};
+        roomLatestMessageIndex.set(key,entry);
+      }
+    }
+    roomLatestMessageLength=messages.length;
+  }
+  const key=String(roomId||"");
+  let entry=roomLatestMessageIndex.get(key);
+  if(entry&&((entry.latest&&messages[entry.latest.index]!==entry.latest.message)||(entry.previous&&messages[entry.previous.index]!==entry.previous.message))){
+    rebuildRoomLatestMessageIndex(messages);
+    entry=roomLatestMessageIndex.get(key);
+  }
+  if(!entry)return null;
+  if(String(entry.latest?.message?.id||"")!==String(excludedMessageId||""))return entry.latest?.message||null;
+  return entry.previous?.message||null;
+}
 // Login accepts a username, display name, or email address. Usernames and
 // emails are preferred when an identifier overlaps; display names must be
 // unique so one person's credentials can never open another account.
@@ -4454,7 +4500,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const thirdPersonReference=bareName&&/^(?:that|this|the|he|him|his|about|said|says|thinks|needs|is|was)$/.test(priorNameToken);
     const mention=explicitMention||(bareName&&!thirdPersonReference);
     const active=phillipRoomActiveConversations.get(roomKey);
-    const previousRoomMessage=(Array.isArray(db.messages)?db.messages:[]).filter(item=>String(item.roomId||item.room_id||"")===roomKey&&!item.deleted&&!item.system&&String(item.id)!==String(m.id)).slice(-1)[0];
+    const previousRoomMessage=getPreviousRoomMessage(roomKey,m.id);
     const previousWasPhillip=!!previousRoomMessage&&(previousRoomMessage.isPhillipBot===true||String(previousRoomMessage.username||"").toLowerCase()==="phillip"||String(previousRoomMessage.userId||"")===String(phillip.id));
     const continuingConversation=!!active&&String(active.userId)===senderKey&&now-Number(active.lastAt||0)<180000;
     const immediateFollowup=previousWasPhillip&&now-Number(previousRoomMessage?.time||0)<60000;
