@@ -8404,7 +8404,7 @@ app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),
  io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(actor,'DIAMONDS_EDIT',v.username,{before:previous,after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});
 });
 app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),async(req,res)=>{
- const actor=current(req),v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
+ const actor=current(req),v=await resolveOwnerUserFromDatabase(req.params.id);
  if(!v)return res.status(404).json({error:'User not found'});
  if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
  if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the progress of an equal or higher-rank account.'});
