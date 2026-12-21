@@ -8610,7 +8610,21 @@ function updateOwnerFilterRanksSummary(){const selected=[...document.querySelect
 document.addEventListener("click",event=>{const option=event.target.closest("#ownerFilterRanksDropdown [data-filter-rank]");if(!option)return;option.classList.toggle("selected");option.setAttribute("aria-pressed",option.classList.contains("selected"));updateOwnerFilterRanksSummary();});
 async function saveOwnerSiteState(){
   try{
-    await api("/api/settings/save",{method:"POST",body:JSON.stringify({gifCost:mcGetById("ownerGifCost")?.value||10,goldPerMessage:mcGetById("ownerGoldPerMessage")?.value||0,xpPerMessage:mcGetById("ownerXpPerMessage")?.value||5,dailyXpLimit:mcGetById("ownerDailyXp")?.value||500,filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15})});
+    await api("/api/settings/save",{method:"POST",body:JSON.stringify({
+      gifCost:mcGetById("ownerGifCost")?.value||10,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
+      xpPerMessage:mcGetById("ownerXpPerMessage")?.value||5,dailyXpLimit:mcGetById("ownerDailyXp")?.value||500,
+      filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,
+      dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15,dailyRewardCooldownHours:mcGetById("ownerDailyCooldown")?.value||24,
+      stealMinGold:mcGetById("ownerStealMinGold")?.value||1,stealMaxGold:mcGetById("ownerStealMaxGold")?.value||50000,stealMinDiamonds:mcGetById("ownerStealMinDiamonds")?.value||1,stealMaxDiamonds:mcGetById("ownerStealMaxDiamonds")?.value||500,
+      punchGoldCost:mcGetById("ownerPunchGold")?.value||0,punchDiamondCost:mcGetById("ownerPunchDiamonds")?.value||0,punchXpCost:mcGetById("ownerPunchXp")?.value||0,punchMuteMinutes:mcGetById("ownerPunchMinutes")?.value||2,
+      turnGoldCost:mcGetById("ownerTurnGold")?.value||0,turnDiamondCost:mcGetById("ownerTurnDiamonds")?.value||0,turnLevelCost:mcGetById("ownerTurnLevels")?.value||0,turnDurationMinutes:mcGetById("ownerTurnMinutes")?.value||2,
+      maxMessageLength:mcGetById("ownerMaxMessageLength")?.value||1000,messageEditLimitMinutes:mcGetById("ownerEditLimit")?.value||5,
+      duplicateMessageThreshold:mcGetById("ownerDuplicateThreshold")?.value||4,duplicateMessageWindowSeconds:mcGetById("ownerDuplicateWindow")?.value||60,
+      floodMessageThreshold:mcGetById("ownerFloodThreshold")?.value||6,floodMessageWindowSeconds:mcGetById("ownerFloodWindow")?.value||10,
+      quizQuestionIntervalSeconds:mcGetById("ownerQuizInterval")?.value||60,quizPointsPerCorrectAnswer:mcGetById("ownerQuizPoints")?.value||15,
+      quizDifficultyEasy:mcGetById("ownerQuizEasy")?.value||0,quizDifficultyMedium:mcGetById("ownerQuizMedium")?.value||0,quizDifficultyHard:mcGetById("ownerQuizHard")?.value||0,
+      auroraGifsEnabled:!!mcGetById("ownerAuroraGifs")?.checked,defaultTeenRoom:mcGetById("ownerTeenRoom")?.value||"Teen Chat",defaultAdultRoom:mcGetById("ownerAdultRoom")?.value||"Adult Chat"
+    })});
     toast("Site settings saved.");
   }catch(e){toast(e.message)}
 }
