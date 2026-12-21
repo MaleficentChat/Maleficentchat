@@ -6111,6 +6111,7 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
+  if(String(id)==="phillip-bot"){toast("Phillip does not accept private messages.");return;}
   if(!canFeature("private_messages"))return;
   try {
     let user;
