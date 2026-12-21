@@ -7805,7 +7805,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   const roomDefaults=await pool.query("SELECT name,min_age,max_age FROM rooms WHERE LOWER(name)=ANY($1::text[])",[[vals.default_teen_room.toLowerCase(),vals.default_adult_room.toLowerCase()]]);
   const teenDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_teen_room.toLowerCase());
   const adultDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_adult_room.toLowerCase());
-  if(!teenDefault||Number(teenDefault.min_age)>19||Number(teenDefault.max_age)<0||!adultDefault||Number(adultDefault.min_age)>20||Number(adultDefault.max_age)<20)return res.status(400).json({error:"The selected teen room must allow ages 0–19 and the adult room must allow age 20 or above."});
+  if(!teenDefault||Number(teenDefault.min_age)>0||Number(teenDefault.max_age)>19||!adultDefault||Number(adultDefault.min_age)<20||Number(adultDefault.max_age)<20)return res.status(400).json({error:"The selected teen room must be restricted to ages 0–19 and the adult room to ages 20 or above."});
   const difficultyTotal=vals.quiz_difficulty_distribution.easy+vals.quiz_difficulty_distribution.medium+vals.quiz_difficulty_distribution.hard;
   if(difficultyTotal<=0)return res.status(400).json({error:"Quiz difficulty distribution must total more than zero."});
   const settingEntries=Object.entries(vals);
