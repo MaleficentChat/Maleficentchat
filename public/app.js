@@ -7947,7 +7947,7 @@ function renderAuditRow(x) {
   }else if(action==="ACCOUNT_DELETION_CANCEL"){
     sentence=name(target)+" has cancelled their scheduled account deletion";
   }else if(/STAFF_ACCOUNT_DELETE|ACCOUNT_DELETE/.test(action))sentence=name(actor)+" has deleted account "+name(target);
-  else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail={"Messages removed":pick("removed")||"Not recorded","Archived evidence ID":pick("evidenceId")||"Not recorded","Room ID":pick("roomId")||"Not recorded"};}
+  else if(action==="ROOM_CLEAR"){sentence=name(actor)+" has cleared messages in room "+name(target);detail={"Messages removed":pick("removed")||"Not recorded","Messages archived for evidence":pick("archivedMessageCount")||"Not recorded","Archived evidence ID":pick("evidenceId")||"Not recorded","Pinned messages preserved":pick("pinnedMessagesPreserved")===true?"Yes":"No","Room ID":pick("roomId")||"Not recorded"};}
   else if(action==="ROOM_STAFF_ACTION"){sentence=name(actor)+" has performed "+String(pick("action")||"a staff action").toLowerCase()+" on "+name(target);detail=pick("reason")?{Reason:pick("reason")}:null;}
   else if(action==="EMAIL_CHANGE")sentence=name(actor)+" has changed their email address";
   else if(action==="PASSWORD_CHANGE")sentence=name(actor)+" has changed their password";
