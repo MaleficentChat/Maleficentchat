@@ -6986,7 +6986,7 @@ async function loadProfile(user){
   mcGetById('profile').innerHTML=`<div class="my-profile-wrap"><div class="profile-settings-card ${profileTheme?esc(profileTheme.id):''} profile-theme-${['obsidian','midnight','rose','emerald'].includes(user.theme)?esc(user.theme):'obsidian'}">
     <div class="profile-settings-head" ${banner}>
       ${user.banner?'<img class="profile-cover-image" src="'+esc(user.banner)+'" alt="" aria-hidden="true" loading="eager">':''}
-      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-public-preview" id="profilePublicPreviewBtn" type="button" title="View public profile" aria-label="View public profile">👁️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button><button class="mini profile-settings-close" id="myProfileCloseBtn" type="button" title="Close profile" aria-label="Close profile">×</button></div>
+      <div class="profile-settings-top"><span>⭐ ${user.level||1}</span><span>❤️ ${user.profileLikes||0}</span><button class="mini profile-public-preview" id="profilePublicPreviewBtn" type="button" title="View public profile" aria-label="View public profile">👁️</button><button class="mini" id="myProfileMenuBtn" title="More">☰</button><button class="mini profile-header-close" id="myProfileCloseBtn" type="button" title="Close profile" aria-label="Close profile">×</button></div>
       <div class="profile-media-actions"><button class="mini profile-media-action" type="button" onclick="uploadBanner()">🖼️ Change background</button>${user.banner?'<button class="mini danger profile-media-action" type="button" onclick="deleteBanner()">Remove background</button>':''}</div>
       <div class="mc-profile-avatar-edit-wrap"><div class="mc-profile-avatar-image">${avatar(user,'big-avatar')}</div><div class="mc-profile-avatar-actions"><button class="mc-profile-avatar-camera" id="myProfileAvatarUpload" type="button" title="Change profile picture" aria-label="Change profile picture">📷</button>${user.avatar?'<button class="mc-profile-avatar-remove" id="myProfileAvatarRemove" type="button" title="Remove profile picture" aria-label="Remove profile picture">×</button>':''}</div></div>
       <div class="profile-name" style="color:${esc(user.profileColor||user.settings?.usernameColor||'')}" >${esc(user.displayName)}</div><div class="profile-handle">@${esc(user.username)}${user.privacy?.pronouns!==false&&user.pronouns?` · ${esc(user.pronouns)}`:''}</div><div class="profile-extra">${user.privacy?.country!==false&&user.country?`<span class="profile-country">${esc(countryFlagFor(user.country))} ${esc(user.country)}</span>`:''}${user.privacy?.mood!==false&&user.mood?`<span>☻ ${esc(user.mood)}</span>`:''}${user.privacy?.relationship!==false&&user.relationship?`<span>♥ ${esc(user.relationship)}</span>`:''}${user.privacy?.location!==false&&user.location?`<span>📍 ${esc(user.location)}</span>`:''}${user.privacy?.website!==false&&user.website?`<span>🔗 <a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">Website</a></span>`:''}</div>
@@ -7058,15 +7058,34 @@ function editMood(){
 window.__mcRoomContext=()=>({userId:String(state.user?.id||''),roomId:String(state.currentRoom||''),socket:state.socket});
 function addProfileEditPanelClose(){
   const body=mcGetById('modalBody');
-  if(!body||body.querySelector(':scope > .profile-edit-panel-close'))return;
+  const content=body?.firstElementChild;
+  if(!content||content.querySelector('.profile-edit-dialog-close'))return;
+  let heading=content.querySelector('h2');
+  let header=heading?.parentElement;
+  if(!heading){
+    header=document.createElement('div');
+    content.insertBefore(header,content.firstChild);
+  }else{
+    header=document.createElement('div');
+    header.className='profile-edit-dialog-head';
+    heading.parentNode.insertBefore(header,heading);
+    header.appendChild(heading);
+  }
+  header.classList.add('profile-edit-dialog-head');
   const close=document.createElement('button');
   close.type='button';
-  close.className='profile-edit-panel-close';
+  close.className='mini profile-edit-dialog-close';
   close.setAttribute('aria-label','Close this edit panel');
   close.title='Close panel';
   close.textContent='×';
-  close.addEventListener('click',()=>closeModal());
-  body.appendChild(close);
+  close.addEventListener('click',closeModal);
+  header.appendChild(close);
+  if(!document.getElementById('mcProfileEditDialogCloseStyles')){
+    const style=document.createElement('style');
+    style.id='mcProfileEditDialogCloseStyles';
+    style.textContent='.profile-edit-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 10px}.profile-edit-dialog-head h2{margin:0;min-width:0}.profile-edit-dialog-close{flex:0 0 34px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1}';
+    document.head.appendChild(style);
+  }
 }
 function openProfileEditMenu(targetUser=null,actionContext={}){
   const self=!targetUser||String(targetUser.id)===String(state.user?.id),user=self?(state.user||{}):targetUser;
@@ -7119,7 +7138,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
       '#'+panelId+' *{box-sizing:border-box}',
       '#'+panelId+' .mcp-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}',
       '#'+panelId+' .mcp-edit-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800;overflow-wrap:anywhere}',
-      '#'+panelId+' .mcp-edit-close{width:29px;height:29px;flex:0 0 29px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:19px;cursor:pointer}',
+      '#'+panelId+' .mcp-edit-close{width:34px;height:34px;flex:0 0 34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:19px;line-height:1;cursor:pointer}',
       '#'+panelId+' .mcp-edit-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}',
       '#'+panelId+' .mcp-edit-tab{min-width:0;padding:8px 3px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;font-size:11px;font-weight:700;cursor:pointer}',
       '#'+panelId+' .mcp-edit-tab.active{background:var(--accent-soft,rgba(120,160,220,.18));border-color:var(--accent,var(--primary,#8ba9d8))}',
