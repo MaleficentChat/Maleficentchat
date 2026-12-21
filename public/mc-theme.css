@@ -38396,7 +38396,7 @@ body .mc-user-actions-overlay .profile-drawer{
   border:0!important;border-bottom:1px solid var(--border,rgba(255,255,255,.12))!important;
   border-radius:0!important;background:transparent!important;overflow-wrap:anywhere;
 }
-.audit-row-header{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
+.audit-row-header{order:1;flex:1 1 100%;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0}
 .audit-row-main{order:1;display:grid;gap:2px;flex:1 1 0;min-width:0}
 .audit-evidence-details{order:3;flex:0 0 100%;min-width:0}
 .system-audit-row>.audit-delete-button{order:2;align-self:flex-start}
