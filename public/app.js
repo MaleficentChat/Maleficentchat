@@ -783,7 +783,20 @@ async function openProfileEffects(targetUser=null){
   const chosen=items.find(x=>x.id===selected)||items[0];
   const preview='<div class="mc-border-clean-avatar" style="--border-color:'+chosen.color+'">'+avatarMarkup()+'</div>';
   const tiles=items.map(x=>'<button type="button" class="mc-border-clean-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'" aria-label="'+esc(x.name)+'" style="--border-color:'+x.color+'"><span>'+x.icon+'</span></button>').join("");
-  showCompactActionPanel('<section class="mc-border-clean-panel"><h2>🖼️ Profile Border</h2><div class="mc-border-clean-preview">'+preview+'</div><div class="mc-border-clean-grid">'+tiles+'</div><button id="mcBorderApply" class="primary mc-border-clean-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>'+(frame===chosen.id?'Equipped':chosen.id==="default"?'Remove':'Apply')+'</button></section>',false);
+  const panelLayer=showCompactActionPanel('<section class="mc-border-clean-panel"><h2>🖼️ Profile Border</h2><div class="mc-border-clean-preview">'+preview+'</div><div class="mc-border-clean-grid">'+tiles+'</div><button id="mcBorderApply" class="primary mc-border-clean-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>'+(frame===chosen.id?'Equipped':chosen.id==="default"?'Remove':'Apply')+'</button></section>',false);
+  if(panelLayer){
+    panelLayer.classList.add("mc-profile-border-layer");
+    panelLayer.style.setProperty("position","fixed","important");
+    panelLayer.style.setProperty("top","calc(env(safe-area-inset-top, 0px) + var(--mc-site-header-height, 64px) + 7px)","important");
+    panelLayer.style.setProperty("left","50%","important");
+    panelLayer.style.setProperty("right","auto","important");
+    panelLayer.style.setProperty("bottom","auto","important");
+    panelLayer.style.setProperty("transform","translateX(-50%)","important");
+    panelLayer.style.setProperty("z-index","1000000","important");
+    panelLayer.style.setProperty("max-height","calc(100dvh - var(--mc-site-header-height, 64px) - 84px)","important");
+  }
+  const profileModal=mcGetById("modal");
+  if(profileModal){profileModal.classList.add("hidden");profileModal.classList.remove("profile-open","warning-modal");profileModal.setAttribute("aria-hidden","true");}
   document.querySelectorAll("#mcCompactActionPanel .mc-border-clean-tile").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
   const apply=async id=>{
    const button=mcGetById("mcBorderApply");if(button)button.disabled=true;
