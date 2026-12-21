@@ -1962,3 +1962,9 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
     max-height:calc(100dvh - 82px)!important;
   }
 }
+
+
+/* Admin Logs evidence: full-width horizontal disclosure row. */
+#staff .admin-activity-logs-card .audit-evidence-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:42px!important;box-sizing:border-box!important;margin:10px 0 0!important;padding:10px 14px!important;border:1px solid rgba(185,185,185,.22)!important;border-radius:10px!important;background:rgba(100,100,100,.16)!important;color:#f1f1f1!important;text-align:left!important;font-size:12px!important;font-weight:800!important;cursor:pointer!important;}
+#staff .admin-activity-logs-card .audit-evidence-content{display:block!important;width:100%!important;box-sizing:border-box!important;margin:0!important;padding:14px!important;border:1px solid rgba(185,185,185,.16)!important;border-top:0!important;border-radius:0 0 10px 10px!important;background:rgba(12,12,12,.24)!important;overflow-wrap:anywhere!important;}
+#staff .admin-activity-logs-card .audit-evidence-content[hidden]{display:none!important;}
