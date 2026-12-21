@@ -665,10 +665,10 @@ const giftStart=server.indexOf("app.post('/api/users/:id/gifts'");
 const giftEnd=server.indexOf("app.patch('/api/users/me/gift-visibility'",giftStart);
 const giftSource=server.slice(giftStart,giftEnd);
 assert.ok(giftSource.includes("PROFILE_GIFT")&&giftSource.includes("RETURNING gold"),"Profile gifts must debit Gold and ledger it atomically");
-const rewardStart=server.indexOf("const goldReward=Math.max(0,Math.floor(Number(db.settings.goldPerMessage");
+const rewardStart=server.indexOf("const goldReward=Math.max(0,u.level-oldLevel)");
 const rewardEnd=server.indexOf("// Push is best-effort",rewardStart);
 const rewardSource=server.slice(rewardStart,rewardEnd);
-assert.ok(rewardSource.includes("MESSAGE_REWARD")&&rewardSource.includes('await rewardClient.query("COMMIT")'),"Room-message rewards must ledger the capped Gold credit in their transaction");
+assert.ok(rewardSource.includes("ledger AS (")&&rewardSource.includes("INSERT INTO gold_ledger")&&rewardSource.includes("updated.credited_gold>0"),"Room-message rewards must ledger the capped Gold credit atomically with the wallet update");
 
 
 // Direct Gold gifts must lock both accounts, cap recipient balance, and ledger both sides.
