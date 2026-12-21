@@ -8566,16 +8566,26 @@ async function loadAdditionalStaffTools(){
 
 async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
-    // The User Controls list is already populated from the database-backed
-    // /api/owner/users endpoint. Open the exact row that was clicked instead
-    // of doing a second lookup that can race with cache hydration or refresh.
-    // Always load a fresh account record from PostgreSQL using the exact
-    // immutable ID from the Manage button. Never trust a stale list/cache row.
-    const data=await api("/api/owner/user/"+encodeURIComponent(String(id)));
-    const user=data.user||null;
+    // Prefer the immutable database ID. If the detail endpoint cannot resolve
+    // that identifier, recover by exact username through the same PostgreSQL-
+    // backed list endpoint used to render User Controls. This avoids leaving
+    // Manage unusable when a legacy/cache ID differs from the current DB ID.
+    let data=null, lookupError=null;
+    try {
+      data=await api("/api/owner/user/"+encodeURIComponent(String(id??"").trim()));
+    } catch(error) {
+      lookupError=error;
+    }
+    let user=data?.user||null;
     if(!user) {
-      toast("This account could not be loaded. Refresh User controls and try again.");
-      return;
+      const exactUsername=String(username||selectedAccount?.username||"").trim();
+      if(exactUsername) {
+        const fallback=await api("/api/owner/users?limit=2&username="+encodeURIComponent(exactUsername));
+        user=(fallback.users||[]).find(item=>String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||null;
+      }
+    }
+    if(!user) {
+      throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
     }
 
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
