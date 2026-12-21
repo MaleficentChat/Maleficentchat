@@ -38458,3 +38458,12 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal .mc-profile-border-panel .mc-effects-actions{grid-template-columns:1fr 1fr!important;gap:8px!important;position:sticky!important;bottom:-12px!important;padding:10px 0 0!important;background:#0b1b2b!important}
 #modal .mc-profile-border-panel .mc-effects-actions button{padding:10px!important;min-height:40px!important}
 @media(max-width:480px){#modal .mc-profile-border-choices{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}#modal .mc-border-choice{min-height:52px!important}}
+
+
+/* Keep audit evidence control visible and easy to reach on narrow screens. */
+.system-audit-row .audit-row-header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important;}
+.system-audit-row .audit-row-main{flex:1 1 calc(100% - 34px)!important;min-width:0!important;}
+.system-audit-row .audit-delete-button{order:2!important;flex:0 0 22px!important;}
+.system-audit-row .audit-evidence-details{order:3!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;margin:2px 0 0!important;}
+.system-audit-row .audit-evidence-details>summary{display:inline-flex!important;visibility:visible!important;opacity:1!important;min-height:22px!important;padding:3px 9px!important;font-size:10px!important;font-weight:750!important;color:var(--text,var(--text-primary,#f3f6ff))!important;}
+.system-audit-row .audit-evidence-content{width:100%!important;box-sizing:border-box!important;padding:8px 9px!important;margin-top:5px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:8px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;}
