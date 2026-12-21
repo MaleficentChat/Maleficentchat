@@ -721,7 +721,7 @@ function mcApplyUsernameEffect(effectId){
     applyUsernameColor(root);
   };
   decorate();
-  if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(records=>{const roots=new Set();for(const record of records){if(record.type==="attributes"){if(record.target?.nodeType===1)roots.add(record.target);continue;}for(const node of record.addedNodes||[])if(node.nodeType===1&&(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)))roots.add(node);}if(roots.size&&!window.__mcUsernameEffectFrame){window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{window.__mcUsernameEffectFrame=0;for(const root of roots)if(root.isConnected)decorate(root);});}});window.__mcUsernameEffectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}
+  if(!window.__mcUsernameEffectObserver&&document.body){window.__mcUsernameEffectObserver=new MutationObserver(records=>{const roots=new Set();for(const record of records){if(record.type==="attributes"){if(record.target?.nodeType===1)roots.add(record.target);continue;}for(const node of record.addedNodes||[])if(node.nodeType===1&&(node.matches?.(nameSelector)||node.querySelector?.(nameSelector)))roots.add(node);}if(roots.size&&!window.__mcUsernameEffectFrame){window.__mcUsernameEffectFrame=requestAnimationFrame(()=>{window.__mcUsernameEffectFrame=0;for(const root of roots)if(root.isConnected)decorate(root);});}});for(const root of [document.getElementById("app"),document.getElementById("modal")])if(root)window.__mcUsernameEffectObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["data-username","data-user-id","data-decoration-effect"]});}
   try{safeStorage.setItem("mc_username_effect",id);}catch{}
 }
 function openAnimatedNameStickers(){modal('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>');loadNameStickerShop("mcNameStickerShop");}
@@ -968,7 +968,7 @@ if(!window.__mcFeatureVisibilityObserver&&document.body){
       featureVisibilityFrame=requestAnimationFrame(flushFeatureVisibility);
     }
   });
-  observer.observe(document.body,{childList:true,subtree:true});
+  for(const root of [document.getElementById("app"),document.getElementById("modal")])if(root)observer.observe(root,{childList:true,subtree:true});
   window.__mcFeatureVisibilityObserver=observer;
 }
 
