@@ -4040,24 +4040,28 @@ function roomInviteFromHash(){
     return roomId?{roomId,inviteToken:String(params.get("invite")||"")}:null;
   }catch{return null;}
 }
-function postRoomAnnouncementForRoom(roomId){
-   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
-
-  const text=prompt("Share an announcement in this room:","");
-  if(!text?.trim())return;
-  api(`/api/rooms/${encodeURIComponent(roomId)}/announcements`,{method:"POST",body:JSON.stringify({text:text.trim()})})
-    .then(()=>{toast("Room announcement shared.");loadRoomAnnouncements(roomId);})
-    .catch(error=>toast(error.message||"Could not post an announcement."));
+function openRoomAnnouncementPanel(roomId){
+  if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
+  if(!roomId){toast("Join a room before posting an announcement.");return;}
+  const layer=showCompactActionPanel('<div class="mc-room-announcement-compose"><h2>📢 Room Announcement</h2><textarea id="mcRoomAnnouncementText" rows="3" maxlength="2000" placeholder="Write your announcement..." aria-label="Announcement message"></textarea><div class="toolbar"><button type="button" class="primary" id="mcRoomAnnouncementPost">📢 Post</button></div></div>');
+  const input=layer.querySelector("#mcRoomAnnouncementText");
+  const post=layer.querySelector("#mcRoomAnnouncementPost");
+  if(input){input.style.minHeight="76px";input.style.marginTop="0";input.style.resize="vertical";}
+  post?.addEventListener("click",async()=>{
+    const text=String(input?.value||"").trim();
+    if(!text){toast("Write an announcement first.");input?.focus();return;}
+    post.disabled=true;post.textContent="Posting…";
+    try{
+      await api(`/api/rooms/${encodeURIComponent(roomId)}/announcements`,{method:"POST",body:JSON.stringify({text})});
+      closeCompactActionPanel();toast("Room announcement shared.");await loadRoomAnnouncements(roomId);
+    }catch(error){post.disabled=false;post.textContent="📢 Post";toast(error.message||"Could not post an announcement.");}
+  });
+  input?.focus();
 }
+function postRoomAnnouncementForRoom(roomId){openRoomAnnouncementPanel(roomId);}
 function postRoomAnnouncement(){
-   if(!canFeature("room_announcement")){toast("Room announcements have not been granted to your rank.");return;}
-
   if(!state.currentRoom){toast("Join a room before posting an announcement.");return;}
-  const text=prompt("Share an announcement in this room:","");
-  if(!text?.trim())return;
-  api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/announcements`,{method:"POST",body:JSON.stringify({text:text.trim()})})
-    .then(()=>{toast("Room announcement shared.");loadRoomAnnouncements(state.currentRoom);})
-    .catch(error=>toast(error.message||"Could not post announcement."));
+  openRoomAnnouncementPanel(state.currentRoom);
 }
 window.canPostRoomAnnouncement=()=>canFeature("room_announcement");
 
