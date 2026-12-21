@@ -504,7 +504,7 @@ function createQuizSystem({ pool, io, db, id }) {
       if (claimed.rowCount) {
         const award = await client.query(
           "INSERT INTO mc_quiz_points_ledger(question_id,user_id,points) VALUES($1,$2,$3) ON CONFLICT(question_id) DO NOTHING RETURNING id",
-          [state.active_question_id, Number(userId), Math.max(1,Math.min(1000,Math.floor(Number(db.settings?.quiz_points_per_correct_answer)||15)))]
+          [state.activeQuestionId, Number(userId), Math.max(1,Math.min(1000,Math.floor(Number(db.settings?.quiz_points_per_correct_answer)||15)))]
         );
         won = award.rowCount === 1;
         if (won) {
