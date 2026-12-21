@@ -316,10 +316,39 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
           <summary hidden>Site settings</summary>
           <div class="owner-settings-content">
             <div class="owner-settings-grid">
-<label>Gold cost per GIF<input id="ownerGifCost" type="number" min="0" value="${Number(data.settings?.gif_cost??10)}"></label><label>Gold per message<input id="ownerGoldPerMessage" type="number" min="0" value="${Number(data.settings?.gold_per_message??data.settings?.goldPerMessage??0)}"></label>
+<label>Gold cost per GIF<input id="ownerGifCost" type="number" min="0" value="${Number(data.settings?.gif_cost??10)}"></label>
 <label>XP per message<input id="ownerXpPerMessage" type="number" min="0" value="${Number(data.settings?.xp_per_message??data.settings?.xpPerMessage??5)}"></label>
 <label>Daily XP limit<input id="ownerDailyXp" type="number" min="1" value="${Number(data.settings?.daily_xp_limit??data.settings?.dailyXpLimit??500)}"></label><label>Daily reward gold<input id="ownerDailyRewardGold" type="number" min="0" value="${Number(data.settings?.daily_reward_gold??25)}"></label><label>Daily reward XP<input id="ownerDailyRewardXp" type="number" min="0" value="${Number(data.settings?.daily_reward_xp??15)}"></label>
 <label>Filter mute duration (minutes)<input id="ownerFilterDuration" type="number" min="1" value="${Number(data.settings?.filter_mute_duration??data.settings?.filterMuteDurationMinutes??5)}"></label>
+<label>Gold per minute<input id="ownerGoldPerMinute" type="number" min="0" value="${Number(data.settings?.gold_per_minute??data.settings?.goldPerMinute??1)}"></label>
+<label>Gold reward per level<input id="ownerGoldPerLevel" type="number" min="0" value="${Number(data.settings?.gold_per_level??data.settings?.goldPerLevel??0)}"></label>
+<label>Daily reward cooldown (hours)<input id="ownerDailyCooldown" type="number" min="1" max="168" value="${Number(data.settings?.daily_reward_cooldown_hours??24)}"></label>
+<label>Minimum Gold for /steal<input id="ownerStealMinGold" type="number" min="1" value="${Number(data.settings?.steal_min_gold??1)}"></label>
+<label>Maximum Gold for /steal<input id="ownerStealMaxGold" type="number" min="1" value="${Number(data.settings?.steal_max_gold??50000)}"></label>
+<label>Minimum Diamonds for /steal<input id="ownerStealMinDiamonds" type="number" min="1" value="${Number(data.settings?.steal_min_diamonds??1)}"></label>
+<label>Maximum Diamonds for /steal<input id="ownerStealMaxDiamonds" type="number" min="1" value="${Number(data.settings?.steal_max_diamonds??500)}"></label>
+<label>/punch Gold charge<input id="ownerPunchGold" type="number" min="0" value="${Number(data.settings?.punch_gold_cost??100)}"></label>
+<label>/punch Diamond charge<input id="ownerPunchDiamonds" type="number" min="0" value="${Number(data.settings?.punch_diamond_cost??1)}"></label>
+<label>/punch XP deduction<input id="ownerPunchXp" type="number" min="0" value="${Number(data.settings?.punch_xp_cost??0)}"></label>
+<label>/punch mute duration (minutes)<input id="ownerPunchMinutes" type="number" min="1" max="1440" value="${Number(data.settings?.punch_mute_minutes??2)}"></label>
+<label>/turn Gold charge<input id="ownerTurnGold" type="number" min="0" value="${Number(data.settings?.turn_gold_cost??2000)}"></label>
+<label>/turn Diamond charge<input id="ownerTurnDiamonds" type="number" min="0" value="${Number(data.settings?.turn_diamond_cost??20)}"></label>
+<label>/turn level deduction<input id="ownerTurnLevels" type="number" min="0" value="${Number(data.settings?.turn_level_cost??2)}"></label>
+<label>/turn duration (minutes)<input id="ownerTurnMinutes" type="number" min="1" max="1440" value="${Number(data.settings?.turn_duration_minutes??2)}"></label>
+<label>Maximum message length<input id="ownerMaxMessageLength" type="number" min="1" max="10000" value="${Number(data.settings?.max_message_length??1000)}"></label>
+<label>Message edit limit (minutes)<input id="ownerEditLimit" type="number" min="0" max="10080" value="${Number(data.settings?.message_edit_limit_minutes??5)}"></label>
+<label>Duplicate message threshold<input id="ownerDuplicateThreshold" type="number" min="2" max="20" value="${Number(data.settings?.duplicate_message_threshold??4)}"></label>
+<label>Duplicate detection window (seconds)<input id="ownerDuplicateWindow" type="number" min="5" max="600" value="${Number(data.settings?.duplicate_message_window_seconds??60)}"></label>
+<label>Flood threshold (messages)<input id="ownerFloodThreshold" type="number" min="2" max="100" value="${Number(data.settings?.flood_message_threshold??6)}"></label>
+<label>Flood detection window (seconds)<input id="ownerFloodWindow" type="number" min="3" max="120" value="${Number(data.settings?.flood_message_window_seconds??10)}"></label>
+<label>Quiz question interval (seconds)<input id="ownerQuizInterval" type="number" min="10" max="3600" value="${Number(data.settings?.quiz_question_interval_seconds??60)}"></label>
+<label>Quiz points per correct answer<input id="ownerQuizPoints" type="number" min="1" max="1000" value="${Number(data.settings?.quiz_points_per_correct_answer??15)}"></label>
+<label>Quiz Easy distribution (%)<input id="ownerQuizEasy" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.easy??34)}"></label>
+<label>Quiz Medium distribution (%)<input id="ownerQuizMedium" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.medium??33)}"></label>
+<label>Quiz Hard distribution (%)<input id="ownerQuizHard" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.hard??33)}"></label>
+<label class="check-row"><input id="ownerAuroraGifs" type="checkbox" ${data.settings?.aurora_gifs_enabled===false?"":"checked"}> Aurora may use GIFs</label>
+<label>Default room for teen registrations<input id="ownerTeenRoom" type="text" maxlength="80" value="${esc(data.settings?.default_teen_room??"Teen Chat")}"></label>
+<label>Default room for adult registrations<input id="ownerAdultRoom" type="text" maxlength="80" value="${esc(data.settings?.default_adult_room??"Adult Chat")}"></label>
 </div><div class="owner-filter-ranks"><label class="owner-filter-ranks-label">Filter word affected ranks</label><details id="ownerFilterRanksDropdown" class="owner-filter-ranks-dropdown"><summary><span id="ownerFilterRanksSummary">${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).map(r=>({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',VERIFIED:'Verified',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)).join(', ')||'Select affected ranks'}</span><span aria-hidden="true">▾</span></summary><div class="owner-filter-ranks-list">${['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].map(r=>`<button type="button" class="owner-filter-rank-option ${((data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)?'selected':'')}" data-filter-rank="${r}" aria-pressed="${(data.settings?.filter_affected_ranks||['MEMBER','VIP','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER']).includes(r)}">${({MEMBER:'Member',VIP:'VIP',PREMIUM:'Premium',VERIFIED:'Verified',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[r]||r)}</button>`).join('')}</div></details></div><button class="primary" onclick="saveOwnerSiteState()">Save Site Settings</button>
           </div>
         </details>
