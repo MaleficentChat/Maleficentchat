@@ -820,5 +820,41 @@ button#installAppButton,
   contain-intrinsic-size: auto 112px;
 }
 </style>
+
+<style id="mc-browse-rooms-opaque-controls">
+/* Final cascade override: opaque Browse Rooms controls for clear labels on every theme. */
+#viewRooms:not(.chatting) .discover-actions button,
+#viewRooms:not(.chatting) .room-filter-tabs button,
+#viewRooms:not(.chatting) .room-list-actions button,
+#viewRooms:not(.chatting) .mc-room-search-row button,
+#viewRooms:not(.chatting) .room-section-heading button {
+  background-color:var(--panel-3,#303642)!important;
+  background-image:none!important;
+  color:var(--text,#f4f5f8)!important;
+  border:1px solid var(--border-strong,rgba(255,255,255,.32))!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.3)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#viewRooms:not(.chatting) .room-filter-tabs button {background-color:var(--panel-2,#252b35)!important}
+#viewRooms:not(.chatting) .room-filter-tabs button.active,
+#viewRooms:not(.chatting) .room-filter-tabs button[aria-pressed="true"] {
+  background-color:var(--accent,#7186a5)!important;
+  color:#fff!important;
+  border-color:var(--accent-2,#a9c4e8)!important;
+}
+#viewRooms:not(.chatting) .discover-actions button:hover,
+#viewRooms:not(.chatting) .room-filter-tabs button:hover,
+#viewRooms:not(.chatting) .room-list-actions button:hover {
+  filter:brightness(1.15);
+  border-color:var(--accent-2,#a9c4e8)!important;
+}
+#viewRooms:not(.chatting) .discover-actions button *,
+#viewRooms:not(.chatting) .room-filter-tabs button *,
+#viewRooms:not(.chatting) .room-list-actions button * {color:inherit!important;opacity:1!important}
+</style>
+
 </body>
 </html>
