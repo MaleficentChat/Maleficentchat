@@ -1746,9 +1746,9 @@ app.get("/uploads/*",async(req,res,next)=>{
         const types={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".mp4":"video/mp4",".webm":"video/webm",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",".opus":"audio/opus",".flac":"audio/flac"};
         await storeMediaBuffer(mediaKey,bytes,types[ext]||"application/octet-stream",path.basename(mediaKey));
         found=await pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey]);
-      }catch(error){if(error.code==="ENOENT"){console.info("[MEDIA_DIAG] missing_from_database_and_local_disk");return next();}throw error;}
+      }catch(error){if(error.code==="ENOENT"){console.info("[MEDIA_DIAG] missing_from_database_and_local_disk");return res.status(404).set("Cache-Control","public, max-age=60").end();}throw error;}
     }
-    if(!found.rowCount){console.info("[MEDIA_DIAG] missing_after_database_and_disk_lookup");return next();}
+    if(!found.rowCount){console.info("[MEDIA_DIAG] missing_after_database_and_disk_lookup");return res.status(404).set("Cache-Control","public, max-age=60").end();}
     const row=found.rows[0],bytes=row.content;
     // Profile music is always an audio resource. Some mobile browsers and
     // upload providers label common audio extensions with video/* or
