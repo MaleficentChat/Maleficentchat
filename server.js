@@ -7940,7 +7940,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     steal_min_diamonds:Math.max(1,Math.floor(Number(b.stealMinDiamonds??db.settings.steal_min_diamonds??1))),
     steal_max_diamonds:Math.max(1,Math.floor(Number(b.stealMaxDiamonds??db.settings.steal_max_diamonds??500))),
     abrakadabra_min_gold:Math.max(1,Math.floor(Number(b.abrakadabraMinGold??db.settings.abrakadabra_min_gold??1))),
-    abrakadabra_max_gold:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.abrakadabraMaxGold??db.settings.abrakadabra_max_gold??50000))),
+    abrakadabra_max_gold:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.abrakadabraMaxGold??db.settings.abrakadabra_max_gold??50000)))),
     punch_gold_cost:Math.max(0,Math.floor(Number(b.punchGoldCost??db.settings.punch_gold_cost??100))),
     punch_diamond_cost:Math.max(0,Math.floor(Number(b.punchDiamondCost??db.settings.punch_diamond_cost??1))),
     punch_xp_cost:Math.max(0,Math.floor(Number(b.punchXpCost??db.settings.punch_xp_cost??0))),
