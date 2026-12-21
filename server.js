@@ -4341,7 +4341,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%8;phillipRoomMessageCounts.set(roomKey,count);
     const naturalTurn=!mention&&count===0&&body.length>=18&&body.length<=500&&!/https?:\/\//i.test(body);
     if(!mention&&!naturalTurn)return;if(now-last<90000)return;
-    phillipRoomCooldowns.set(roomKey,now);phillipRoomAIReply(u,r,body).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error));
+    phillipRoomCooldowns.set(roomKey,now);io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),isPhillipBot:true,typing:true});phillipRoomAIReply(u,r,body).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error)).finally(()=>io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),isPhillipBot:true,typing:false}));
   });
   setImmediate(async()=>{
     try{
