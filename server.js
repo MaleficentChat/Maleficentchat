@@ -1482,8 +1482,10 @@ async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
   if(!match)return null;
   const affected=(db.settings.filter_affected_ranks||[]).map(value=>rankSystem.normalize(value));
-  const shouldMute=affected.includes(rankSystem.normalize(user.rank));
-  const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
+  // Restricted-link matches always carry the requested fixed two-minute mute.
+  // Preserve explicit rank exclusions when the setting is configured.
+  const shouldMute=!affected.length||affected.includes(rankSystem.normalize(user.rank));
+  const minutes=2;
   const reason="Restricted link rule L:"+match.rule+" matched URL "+match.url+" | Original message: "+String(messageText||"").slice(0,1200);
   db.moderationHistory ||= [];
   db.moderationHistory.push({
@@ -1495,8 +1497,10 @@ async function applyRestrictedLinkRule(user,messageText,source){
   if(shouldMute){
     user.mutedUntil=Date.now()+minutes*60000;
     user.muteReason="Automatic restricted-link protection";
-    notify(user.id,"moderation","Auto-mute","Your message contained a restricted link. You were muted for "+minutes+" minute"+(minutes===1?"":"s")+".");
+    notify(user.id,"moderation","Auto-mute","Your message contained a restricted link. You were muted for "+minutes+" minutes.");
+    systemNotice("@"+String(user.username||"A member")+" was muted for 2 minutes for attempting to share a restricted link.");
   }
+  await log("SYSTEM","LINK_FILTER_BLOCK",user.username,{userId:String(user.id),attemptedLink:match.url,matchedRule:match.rule,originalMessage:String(messageText||"").slice(0,1200),durationMinutes:shouldMute?2:0,muted:shouldMute,source:"link_filter_"+String(source||"message")});
   save();
   return match;
 }
@@ -2438,6 +2442,7 @@ app.patch(
     const u=current(req);
     const oldDisplayName=u.displayName||"";
     const oldUsername=u.username||"";
+    const profileBefore={displayName:oldDisplayName,bio:String(u.bio||""),pronouns:String(u.pronouns||""),birthday:String(u.birthday||""),banner:String(u.banner||""),theme:String(u.theme||""),profileColor:String(u.profileColor||""),badge:String(u.badge||""),username:oldUsername};
     if((req.body.username!==undefined||req.body.displayName!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,"account_modifications"))return res.status(403).json({error:"Account modifications have not been granted to your rank."});
     if(req.body.bio!==undefined&&!featureGrantAllowed(u,"change_bio"))return res.status(403).json({error:"Bio changes have not been granted to your rank."});
     if(req.body.pronouns!==undefined&&!featureGrantAllowed(u,"profile_pronouns"))return res.status(403).json({error:"Profile pronoun changes have not been granted to your rank."});
@@ -2446,8 +2451,9 @@ app.patch(
     if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
     if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))return res.status(403).json({error:"Profile badge changes have not been granted to your rank."});
 
-    if((req.body.username&&req.body.username!==u.username&&await restrictedNameMatch(req.body.username))||
-       (req.body.displayName!==undefined&&await restrictedNameMatch(req.body.displayName))){
+    const restrictedAttempt=req.body.username&&req.body.username!==u.username?await restrictedNameMatch(req.body.username):(req.body.displayName!==undefined?await restrictedNameMatch(req.body.displayName):null);
+    if(restrictedAttempt){
+      await log(u,"RESTRICTED_USERNAME_ATTEMPT",u.username,{attemptedUsername:String(req.body.username!==undefined?req.body.username:req.body.displayName||"").slice(0,80),matchedRule:restrictedAttempt,field:req.body.username!==undefined?"username":"displayName",source:"profile_edit"});
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
     }
 
@@ -2506,11 +2512,9 @@ app.patch(
 
     save();
 
-    log(
-      u,
-      "PROFILE_EDIT",
-      u.username
-    );
+    const profileAfter={displayName:String(u.displayName||""),bio:String(u.bio||""),pronouns:String(u.pronouns||""),birthday:String(u.birthday||""),banner:String(u.banner||""),theme:String(u.theme||""),profileColor:String(u.profileColor||""),badge:String(u.badge||""),username:String(u.username||"")};
+    const profileChanges=Object.keys(profileAfter).filter(key=>profileBefore[key]!==profileAfter[key]).map(key=>({field:key,before:profileBefore[key],after:profileAfter[key]}));
+    await log(u,"PROFILE_EDIT",u.username,{changes:profileChanges,previousUsername:oldUsername,newUsername:u.username});
 
     res.json({
       user:safeUser(u)
