@@ -201,6 +201,8 @@ const systemModerationWindows = new Map();
 const systemNetworkWindows = new Map();
 const roomMessageLastSent = new Map();
 const auroraRoomCooldowns = new Map();
+const phillipRoomCooldowns = new Map();
+const phillipRoomMessageCounts = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
@@ -2702,6 +2704,10 @@ app.get(
           )
       );
 
+    const phillipProfile=db.settings?.phillip_profile||{};
+    const phillipControls=db.settings?.phillip_controls||{};
+    const phillip={id:"phillip-bot",username:"Phillip",displayName:phillipProfile.displayName||"Phillip",rank:rankSystem.normalize(phillipProfile.rank||"MEMBER"),avatar:phillipProfile.avatar||"",bio:phillipProfile.bio||"Hey, I’m Phillip. Come chat with me! 😄",online:phillipControls.active!==false,customStatus:phillipControls.active===false?"AI · Offline":"AI · Around to chat",lastActive:Date.now(),isPhillipBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(phillipProfile.profilePrivacyControls||{})}};
+    if(!q||"phillip".includes(q)||"phillip ai".includes(q))arr.push(phillip);
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";
     const aurora={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
@@ -2720,6 +2726,7 @@ app.get(
       users:arr.map(u=>({
         ...safeUser(u),
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
+        ...(u.isPhillipBot?{online:phillipControls.active!==false,isPhillipBot:true}:{}),
         ...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),
         ...(u.isAuroraBot?{isAuroraBot:true}:{}),
         ...(u.isMalBot?{isMalBot:true}:{}),
@@ -4307,6 +4314,16 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       runAurora().catch(error=>console.error("Aurora main-chat trigger failed:",error?.message||error));
     }
   });
+  setImmediate(()=>{
+    const controls=db.settings?.phillip_controls||{};
+    if(anonymousMode||controls.active===false||controls.mainChat===false||String(r.name||"").trim().toLowerCase()==="quiz room")return;
+    const body=String(m.text??text??"").trim();if(!body||/^\//.test(body))return;
+    const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
+    const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%8;phillipRoomMessageCounts.set(roomKey,count);
+    const naturalTurn=!mention&&count===0&&body.length>=18&&body.length<=500&&!/https?:\/\//i.test(body);
+    if(!mention&&!naturalTurn)return;if(now-last<90000)return;
+    phillipRoomCooldowns.set(roomKey,now);phillipRoomAIReply(u,r,body).catch(error=>console.warn("Phillip public-room AI reply failed:",error?.message||error));
+  });
   setImmediate(async()=>{
     try{
       // Quiz answer checks belong only to Quiz Room. Avoid an extra PostgreSQL
@@ -4906,6 +4923,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
+  if(String(req.params.id)==="phillip-bot")return res.status(403).json({error:"Phillip does not accept private messages."});
   const requestedLimit=Number.parseInt(req.query.limit,10);
   const limit=Number.isFinite(requestedLimit)?Math.max(10,Math.min(100,requestedLimit)):50;
   const before=String(req.query.before||"").slice(0,128);
@@ -5041,6 +5059,7 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
+  if(String(req.params.id)==="phillip-bot"){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
@@ -5483,6 +5502,22 @@ async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
     await pool.query(`INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())`,[fallback.id,Number(room.id),JSON.stringify(fallback)]);
     db.messages.push(fallback);io.to("room:"+room.id).emit("message",fallback);return fallback;
   }
+}
+function phillipAIProviderConfig(){
+  return {key:String(process.env.PHILLIP_API_KEY||"").trim(),endpoint:String(process.env.PHILLIP_API_URL||"https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/,""),model:String(process.env.PHILLIP_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash-lite").trim().replace(/^models\//i,"")};
+}
+async function phillipRoomAIReply(user,room,promptText){
+  const config=phillipAIProviderConfig();if(!config.key)return null;
+  const endpoint=new URL(config.endpoint);if(endpoint.hostname!=="generativelanguage.googleapis.com"||endpoint.pathname.includes("/openai"))throw new Error("Phillip requires a Google Gemini Generative Language endpoint.");
+  endpoint.pathname=(endpoint.pathname.replace(/\/$/,"")||"/v1beta")+"/models/"+encodeURIComponent(config.model)+":generateContent";endpoint.search="";endpoint.hash="";
+  const history=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&!msg.deleted&&!msg.system).slice(-10).map(msg=>String(msg.displayName||msg.username||"Member")+": "+String(msg.text||"").slice(0,350)).join("\n");
+  const profile=db.settings?.phillip_profile||{},systemPrompt="You are Phillip, a fictional male AI member of Maleficent Chat. You are friendly, funny, confident, relaxed, expressive and genuinely conversational. Speak like a real chat friend, not customer support. Use natural short replies, occasional emojis and light humour. Do not spam, repeat yourself, claim to be human, or pretend to have real-world experiences. Stay respectful and general-audience. You are Phillip, not Aurora; never imitate Aurora's identity. Recent room messages are context only; do not answer old messages. Room: "+String(room.name||"chat")+". Recent conversation:\n"+(history||"(No recent conversation.)");
+  const response=await fetch(endpoint.toString(),{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":config.key},body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:"user",parts:[{text:String(promptText||"").slice(0,1400)}]}],generationConfig:{temperature:0.9,maxOutputTokens:140}}),signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw new Error("Phillip Gemini request returned "+response.status);
+  const data=await response.json(),answer=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part.text||"")).join("").trim().slice(0,1200);if(!answer)return null;
+  const message={id:id(),system:false,isBot:true,isPhillipBot:true,userId:"phillip-bot",username:"Phillip",displayName:profile.displayName||"Phillip",rank:rankSystem.normalize(profile.rank||"MEMBER"),bot:"Phillip",avatar:profile.avatar||"",bio:profile.bio||"",text:answer,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false};
+  await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[message.id,Number(room.id),JSON.stringify(message)]);
+  db.messages.push(message);io.to("room:"+room.id).emit("message",message);return message;
 }
 async function auroraRoomMessage(text, roomId, profileTarget=null){
   const notice={id:id(),system:true,username:'Aurora',displayName:'Aurora',rank:'BOT',text:String(text),roomId:String(roomId),time:Date.now(),reactions:{},pinned:false,deleted:false};
@@ -9135,6 +9170,23 @@ app.patch('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=cur
 app.delete('/api/staff/aurora-memories/:id',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{await ensureAuroraMemoryTable();const q=await pool.query("UPDATE aurora_memories SET status='deleted',updated_at=NOW() WHERE id=$1 AND status='active' AND owner_user_id IS NULL RETURNING title",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Memory not found.'});log(actor,'AURORA_MEMORY_DELETED',String(req.params.id),{title:q.rows[0].title});res.json({ok:true});}catch(e){console.error('Aurora memory delete failed:',e.message||e);res.status(500).json({error:'Could not delete Aurora memory.'});}});
 app.get('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});const controls=db.settings?.aurora_controls||{};res.json({mainChat:controls.mainChat!==false,privateMessages:controls.privateMessages!==false});});
 app.put('/api/staff/aurora-controls',auth,(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(typeof req.body?.mainChat!=='boolean'||typeof req.body?.privateMessages!=='boolean')return res.status(400).json({error:'Both Aurora channel controls must be boolean.'});db.settings.aurora_controls={mainChat:req.body.mainChat,privateMessages:req.body.privateMessages};save();log(actor,'AURORA_CHANNEL_CONTROLS_UPDATED','Aurora',db.settings.aurora_controls);res.json({ok:true,...db.settings.aurora_controls});});
+app.get('/api/staff/phillip-controls',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  const controls=db.settings?.phillip_controls||{};res.json({active:controls.active!==false,mainChat:controls.mainChat!==false,privateMessages:false});
+});
+app.put('/api/staff/phillip-controls',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  if(typeof req.body?.active!=='boolean'||typeof req.body?.mainChat!=='boolean')return res.status(400).json({error:'Phillip online and main-chat controls must be boolean.'});
+  db.settings.phillip_controls={active:req.body.active,mainChat:req.body.mainChat,privateMessages:false};save();log(actor,'PHILLIP_CONTROLS_UPDATED','Phillip',db.settings.phillip_controls);io.emit('presence');res.json({ok:true,...db.settings.phillip_controls});
+});
+app.patch('/api/staff/phillip-profile',auth,async(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  const body=req.body||{},profile=db.settings.phillip_profile||{};
+  if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);
+  if(Object.prototype.hasOwnProperty.call(body,'avatar')){const avatar=String(body.avatar||'').trim().slice(0,1000);if(avatar&&!avatar.startsWith('/uploads/')){try{const parsed=new URL(avatar);if(parsed.protocol!=='https:')return res.status(400).json({error:'Avatar must be an HTTPS URL or an uploaded image.'});}catch{return res.status(400).json({error:'Avatar URL is invalid.'});}}profile.avatar=avatar;}
+  if(Object.prototype.hasOwnProperty.call(body,'displayName'))profile.displayName=cleanText(String(body.displayName||'Phillip')).trim().slice(0,40)||'Phillip';
+  db.settings.phillip_profile=profile;save();await flushSave();log(actor,'PHILLIP_PROFILE_UPDATED','Phillip',{fields:Object.keys(body)});res.json({ok:true,profile});
+});
 app.get('/api/staff/aurora-daily-count',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});try{const result=await pool.query("WITH pm AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM private_messages WHERE COALESCE(data->>'isAuroraBot','false')='true' AND COALESCE(data->>'from','')='system-bot' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1), room AS (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,COUNT(*)::int AS count FROM room_messages WHERE COALESCE(data->>'userId','')='system-bot' AND COALESCE(data->>'isBot','false')='true' AND COALESCE(data->>'system','false')<>'true' AND created_at>=NOW()-INTERVAL '14 days' GROUP BY 1) SELECT COALESCE(pm.day,room.day) AS day,COALESCE(room.count,0)::int AS main_chat,COALESCE(pm.count,0)::int AS pms,(COALESCE(room.count,0)+COALESCE(pm.count,0))::int AS total FROM pm FULL OUTER JOIN room ON room.day=pm.day ORDER BY day DESC");const today=(new Date()).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const days=result.rows.map(r=>({day:String(r.day).slice(0,10),mainChat:Number(r.main_chat)||0,pms:Number(r.pms)||0,count:Number(r.total)||0}));const t=days.find(d=>d.day===today)||{count:0,mainChat:0,pms:0};res.json({today,countToday:t.count,mainChatToday:t.mainChat,pmsToday:t.pms,limit:500,days});}catch(error){console.error('Aurora daily count failed:',error.message);res.status(500).json({error:'Could not load Aurora message counts.'});}});app.post('/api/staff/bot-profile/:bot/:kind',auth,upload.single('file'),async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});}if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Unknown bot profile field.'});}const file=req.file;if(!file)return res.status(400).json({error:'Choose a file to upload.'});if(await checkRestrictedMediaUpload(req,res,actor,file))return;const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(kind==='avatar'){if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(file.mimetype||'')){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported image file.'});}profile.avatar='/uploads/'+file.filename;}else{const extensions=new Set(['.mp3','.m4a','.aac','.ogg','.oga','.wav','.webm','.opus','.flac']);const ext=path.extname(String(file.originalname||'')).toLowerCase(),mime=String(file.mimetype||'').toLowerCase();if(!extensions.has(ext)||(!mime.startsWith('audio/')&&!['application/ogg','application/octet-stream','video/webm'].includes(mime))){await discardUploadedMedia(file);return res.status(400).json({error:'Upload a supported audio file.'});}profile.profileMusicTitle=path.basename(String(file.originalname||'Profile music'),ext).replace(/[_-]+/g,' ').trim().slice(0,100)||'Profile music';profile.profileMusicUrl='/uploads/'+file.filename;}save();await flushSave();const label=bot==='mal'?'Mal':'Bot';log(actor,'BOT_PROFILE_MEDIA_UPDATED',label,{kind,operation:'upload'});res.json({ok:true,profile});});
 app.delete('/api/staff/bot-profile/:bot/:kind',auth,async(req,res)=>{const actor=current(req),bot=String(req.params.bot||''),kind=String(req.params.kind||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot)||!['avatar','music'].includes(kind))return res.status(400).json({error:'Unknown bot profile field.'});const key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};if(kind==='music'){db.settings[key].profileMusicTitle='';db.settings[key].profileMusicUrl='';}else db.settings[key].avatar='';save();await flushSave();log(actor,'BOT_PROFILE_MEDIA_UPDATED',bot==='mal'?'Mal':'Bot',{kind,operation:'remove'});res.json({ok:true,profile:db.settings[key]});});
 app.patch('/api/staff/bot-profile/:bot',auth,async(req,res)=>{const actor=current(req),bot=String(req.params.bot||'');if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});if(!['mal','bot'].includes(bot))return res.status(400).json({error:'Unknown bot profile.'});const body=req.body||{},key=bot==='mal'?'mal_bot_profile':'bot_bot_profile';db.settings[key]||={};const profile=db.settings[key];if(Object.prototype.hasOwnProperty.call(body,'bio'))profile.bio=cleanText(String(body.bio??'')).trim().slice(0,500);save();await flushSave();log(actor,'BOT_PROFILE_UPDATED',bot==='mal'?'Mal':'Bot',{fields:Object.keys(body)});res.json({ok:true,profile});});
