@@ -4520,6 +4520,22 @@ async function translateMessageText(messageId,scope){
   try{const result=await api("/api/translate",{method:"POST",body:JSON.stringify({text:original})});target.textContent="🇬🇧 "+result.translated;target.dataset.translated="true";target.title="Automatically detected language: "+(result.detectedLanguage||"unknown")+" · English";}
   catch(error){target.textContent=error.message||"Translation failed."; }
 }
+// Cache quote lookups per immutable message-array snapshot. Rebuilding a Map
+// for each quoted message caused repeated linear scans when rendering chat history.
+const mcRoomMessageLookupCache=new WeakMap();
+const mcDMMessageLookupCache=new WeakMap();
+function cachedMessageLookup(messages,cache){
+  if(!Array.isArray(messages))return new Map();
+  const first=messages[0],last=messages[messages.length-1];
+  const cached=cache.get(messages);
+  if(cached&&cached.length===messages.length&&cached.first===first&&cached.last===last)return cached.map;
+  const map=new Map(messages.map(item=>[String(item?.id||""),item]));
+  cache.set(messages,{map,length:messages.length,first,last});
+  return map;
+}
+const roomMessageLookup=messages=>cachedMessageLookup(messages,mcRoomMessageLookupCache);
+const dmMessageLookup=messages=>cachedMessageLookup(messages,mcDMMessageLookupCache);
+
 function messageHTML(message) {
   if(isFireworksWishMessage(message))return "";
   if(message?.quizWinner||message?.quizAnswerReveal){
@@ -4719,10 +4735,7 @@ function messageHTML(message) {
        ${
   message.replyTo
     ? (() => {
-        const quoted =
-          state.messages.find(
-            m => m.id === message.replyTo
-          );
+        const quoted=roomMessageLookup(state.messages).get(String(message.replyTo));
 
         if (!quoted) {
           if(state.deletedRoomMessageIds?.has(String(message.replyTo)))return "";
@@ -6104,7 +6117,7 @@ function dmMessageHTML(message, messages, user) {
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
   const quoted = message.replyTo
-    ? messages.find(m => String(m.id) === String(message.replyTo))
+    ? dmMessageLookup(messages).get(String(message.replyTo))||null
     : null;
 
   const quoteAuthor = quoted
