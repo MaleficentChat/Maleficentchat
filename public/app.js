@@ -766,6 +766,7 @@ async function openProfileEffects(targetUser=null){
  const self=!targetUser,target=self?(state.user||{}):targetUser;
  if(!self&&!canFeature("manage_profile_borders")){toast("No permission to edit effects.");return;}
  const items=[
+  {id:"default",name:"Classic",color:"#8995a8",icon:"◯"},
   {id:"frame-azure",name:"Sapphire Neon",color:"#61dcff",icon:"💎"},
   {id:"frame-violet",name:"Amethyst Royale",color:"#df8cff",icon:"👑"},
   {id:"frame-emerald",name:"Emerald Luxe",color:"#61ffb1",icon:"🌙"},
@@ -774,32 +775,33 @@ async function openProfileEffects(targetUser=null){
   {id:"frame-crimson",name:"Royal Blaze",color:"#ff718e",icon:"🦋"},
   {id:"frame-silver",name:"Silver Sovereign",color:"#f2f5ff",icon:"❄️"}
  ];
- let selected="";
+ let selected=String(target.profileFrameId||target.profile_data?.profileFrameId||"default");
  const owned=Array.isArray(target.ownedProfileBorders)?target.ownedProfileBorders.slice():Array.isArray(target.profile_data?.ownedProfileBorders)?target.profile_data.ownedProfileBorders.slice():[];
- let frame=target.profileFrameId||target.profile_data?.profileFrameId||"default";
+ let frame=selected;
  const avatarMarkup=()=>{const src=String(target.avatar||"").trim();return src?'<img src="'+esc(src)+'" alt="">':esc((target.displayName||target.username||"You").slice(0,1).toUpperCase());};
+ const preserveProfile=!!(mcGetById("modal")&&!mcGetById("modal").classList.contains("hidden")&&mcGetById("modal").classList.contains("profile-open"));
  const draw=()=>{
-  const chosen=items.find(x=>x.id===selected)||items.find(x=>x.id===frame)||items[0];
-  const preview='<div class="mc-border-live-avatar mc-border-preview-'+chosen.id+'" style="--frame-color:'+chosen.color+'">'+avatarMarkup()+'</div>';
-  const tiles=items.map(x=>'<button type="button" class="mc-border-choice '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'" aria-label="'+esc(x.name)+'"><span class="mc-border-choice-ring mc-border-preview-'+x.id+'" style="--frame-color:'+x.color+'">'+x.icon+'</span></button>').join("");
-  modal('<section class="mc-effects-simple mc-profile-border-panel"><div class="mc-effects-head"><h2>🖼️ Profile Border</h2><button class="mini" type="button" onclick="closeModal()" aria-label="Close Profile Border">×</button></div><div class="mc-profile-border-live">'+preview+'<b>'+esc(target.displayName||target.username||"Maleficent")+'</b></div><div class="mc-profile-border-choices">'+tiles+'</div><div class="mc-effects-actions"><button id="fx-remove" type="button">Remove</button><button id="fx-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>Apply</button></div></section>');
-  document.querySelectorAll(".mc-profile-border-choices [data-fx]").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
+  const chosen=items.find(x=>x.id===selected)||items[0];
+  const preview='<div class="mc-border-clean-avatar" style="--border-color:'+chosen.color+'">'+avatarMarkup()+'</div>';
+  const tiles=items.map(x=>'<button type="button" class="mc-border-clean-tile '+(selected===x.id?'selected':'')+'" data-fx="'+x.id+'" aria-label="'+esc(x.name)+'" style="--border-color:'+x.color+'"><span>'+x.icon+'</span></button>').join("");
+  showCompactActionPanel('<section class="mc-border-clean-panel"><h2>🖼️ Profile Border</h2><div class="mc-border-clean-preview">'+preview+'</div><div class="mc-border-clean-grid">'+tiles+'</div><button id="mcBorderApply" class="primary mc-border-clean-apply" type="button" '+(frame===chosen.id?'disabled':'')+'>'+(frame===chosen.id?'Equipped':chosen.id==="default"?'Remove':'Apply')+'</button></section>',preserveProfile);
+  document.querySelectorAll("#mcCompactActionPanel .mc-border-clean-tile").forEach(b=>b.onclick=()=>{selected=b.dataset.fx;draw();});
   const apply=async id=>{
-   const button=mcGetById("fx-apply");if(button)button.disabled=true;
+   const button=mcGetById("mcBorderApply");if(button)button.disabled=true;
    try{
     const endpoint=self?"/api/profile-borders/equip":"/api/staff/user/"+encodeURIComponent(target.id||target.userId||target._id)+"/profile-borders";
     const result=await api(endpoint,{method:"POST",body:JSON.stringify({borderId:id,effectSlot:"frame"})});
     if(result?.equipped&&result.equipped!==id)throw Error("Border change was not confirmed.");
     frame=id;target.profileFrameId=id;target.profile_data={...(target.profile_data||{}),profileFrameId:id};
     if(self){if(id!=="default"&&!owned.includes(id))owned.push(id);state.user.profileFrameId=frame;state.user.ownedProfileBorders=owned;state.user.profile_data={...(state.user.profile_data||{}),profileFrameId:frame,ownedProfileBorders:owned};}
-    toast(id==="default"?"Profile border removed.":"Profile border applied.");closeModal();
+    closeCompactActionPanel();
     const uid=target.id||target.userId||target._id;if(uid)await openUser(uid);
+    else toast(id==="default"?"Profile border removed.":"Profile border applied.");
    }catch(error){toast(error.message||"Could not save profile border.");if(button)button.disabled=false;}
   };
-  mcGetById("fx-apply").onclick=()=>apply(chosen.id);
-  mcGetById("fx-remove").onclick=()=>apply("default");
+  mcGetById("mcBorderApply").onclick=()=>apply(chosen.id);
  };
- try{draw();}catch(error){console.error("Profile Border render:",error);modal('<section class="mc-effects-simple"><h2>🖼️ Profile Border</h2><button type="button" onclick="closeModal()">×</button></section>');}
+ try{draw();}catch(error){console.error("Profile Border render:",error);toast("Could not open Profile Border.");}
 }
 
 document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
@@ -6963,6 +6965,17 @@ function showCompactActionPanel(content,preserveModal=false){
         ".mc-compact-action-close{position:absolute;top:8px;right:9px;width:25px;height:25px;border:0;border-radius:7px;background:rgba(255,255,255,.07);color:inherit;font-size:18px;line-height:1}",
         ".mc-compact-action-card .toolbar,.mc-compact-action-card .mc-moderation-form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:10px}",
         ".mc-compact-action-card .wallet-transfer-limit{margin:7px 0;font-size:10px;color:var(--muted,#9aa8ba)}",
+        ".mc-border-clean-panel{display:flex;flex-direction:column;gap:10px}",
+        ".mc-border-clean-panel h2{margin:0 30px 0 0;font-size:14px;font-weight:800}",
+        ".mc-border-clean-preview{display:flex;align-items:center;justify-content:center;padding:8px 0 4px}",
+        ".mc-border-clean-avatar{width:88px;height:88px;flex:0 0 88px;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:3px solid var(--border-color);border-radius:20px;box-shadow:0 0 0 2px rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.24);font-size:32px;font-weight:800}",
+        ".mc-border-clean-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px}",
+        ".mc-border-clean-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}",
+        ".mc-border-clean-tile{height:48px;min-width:0;display:grid;place-items:center;border:1px solid var(--border,rgba(160,190,225,.2));border-radius:11px;background:var(--panel-2,rgba(255,255,255,.045));color:inherit;font-size:23px}",
+        ".mc-border-clean-tile.selected{border:2px solid var(--border-color);background:color-mix(in srgb,var(--border-color) 13%,var(--panel-2,rgba(255,255,255,.05)));box-shadow:0 0 0 1px var(--border-color)}",
+        ".mc-border-clean-apply{width:100%;margin-top:1px}",
+        ".mc-border-clean-apply:disabled{opacity:.75;cursor:default}",
+
         "@media(max-width:600px){.mc-compact-action-layer{top:calc(var(--mc-site-header-height,60px) + 6px);left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}}",
       ].join("");document.head.appendChild(style);
     }
