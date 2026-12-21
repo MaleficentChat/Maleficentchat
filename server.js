@@ -941,6 +941,35 @@ function findUser(x){
   const index=getUserLookupIndex();
   return index.get(key)||index.get(key.toLowerCase());
 }
+async function resolveOwnerUserFromDatabase(identifier){
+  const key=String(identifier??"").trim();
+  if(!key)return null;
+  const numeric=/^\\d+$/.test(key);
+  const result=await pool.query(
+    "SELECT id,username,rank,gold,diamonds,xp,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE "+(numeric?"id::text=$1":"LOWER(username)=LOWER($1)")+" LIMIT 1",
+    [key]
+  );
+  const row=result.rows[0];
+  if(!row)return null;
+  const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
+  const user={
+    ...profile,id:String(row.id),username:row.username,rank:row.rank,
+    displayName:profile.displayName||row.username,
+    gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),
+    avatar:row.avatar||"",birthDate:row.birth_date||"",gender:row.gender||"",bio:row.bio||"",
+    email:row.email||"",vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
+    createdAt:row.created_at||profile.createdAt||null
+  };
+  if(!Array.isArray(db.users))db.users=[];
+  const usernameKey=String(user.username||"").toLowerCase();
+  for(let i=db.users.length-1;i>=0;i--){
+    const cached=db.users[i];
+    if(String(cached.id)===String(user.id)||String(cached.username||"").toLowerCase()===usernameKey)db.users.splice(i,1);
+  }
+  db.users.push(user);
+  invalidateUserLookupIndex();
+  return user;
+}
 let roomLatestMessageSource=null;
 let roomLatestMessageLength=-1;
 let roomLatestMessageIndex=new Map();
@@ -8220,7 +8249,7 @@ app.patch(
   "/api/owner/user/:id/rank",
   auth,
   async(req,res)=>{
-    const actor=current(req),ownerTarget=findUser(req.params.id);
+    const actor=current(req);let ownerTarget=findUser(req.params.id);if(!ownerTarget)ownerTarget=await resolveOwnerUserFromDatabase(req.params.id);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
     if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||ownerTarget?.isPhillipBot){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
@@ -8233,7 +8262,7 @@ app.patch(
       io.emit("user:rank:update",{userId:botId,rank:profile.rank,previousRank});io.emit("presence");
       return res.json({user:{id:botId,username:botId==="system-bot"?"Aurora":botId==="mal-bot"?"Mal":"Bot",rank:profile.rank}});
     }
-    const v=findUser(req.params.id);
+    const v=ownerTarget||await resolveOwnerUserFromDatabase(req.params.id);
     if(!v)return res.status(404).json({error:"User not found."});
     if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
     if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected."});
@@ -8288,9 +8317,7 @@ app.patch(
   auth,
   featureAllowed("manage_gold"),
   async(req,res)=>{
-    const v=findUser(
-      req.params.id
-    );
+    const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
 
     if(!v){
       return res.status(404).json({
@@ -8354,7 +8381,7 @@ app.patch(
 );
 
 app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),async(req,res)=>{
- const actor=current(req),v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
+ const actor=current(req),v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
  const client=await pool.connect();let previous=0,committed=0;
  try{
@@ -8371,7 +8398,7 @@ app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),
  io.to('user:'+v.id).emit('wallet:update',{userId:v.id,diamonds:v.diamonds,gold:v.gold});log(actor,'DIAMONDS_EDIT',v.username,{before:previous,after:v.diamonds});save();return res.json({ok:true,user:safeUser(v)});
 });
 app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),async(req,res)=>{
- const v=findUser(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
+ const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
  const xp=Number(req.body.xp),level=Number(req.body.level);if(!Number.isFinite(xp)||!Number.isFinite(level)||xp<0||level<1||xp>2147483647||level>1000000)return res.status(400).json({error:'Enter valid XP and level values.'});v.xp=Math.floor(xp);v.level=Math.floor(level);await pool.query('UPDATE users SET xp=$1 WHERE id=$2',[v.xp,Number(v.id)]);save();res.json({ok:true,user:safeUser(v)});
 });
 
@@ -8380,7 +8407,7 @@ app.delete(
   auth,
   featureAllowed("delete_accounts"),
   async (req,res)=>{
-    const v=findUser(req.params.id);
+    const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
 
     if(!v || v.username===DEFAULT_OWNER || String(v.rank).toUpperCase()==="DEVELOPER"){
       return res.status(400).json({error:"Cannot delete permanent owner"});
