@@ -140,7 +140,7 @@ assert.doesNotMatch(server,/RANK_TIERS\.(royal|commissor|instructor)\b/);
 assert.ok(!server.includes('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))return res.status(403)'),"an unavailable optional message effect must never block a plain message send");
 assert.equal(server.split('if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";').length-1,6,"unavailable optional message effects must be stripped on every message send route");
 
-assert.match(server,/const recentAuroraReplies=.*\.slice\(-14\);const gifCooldownActive=recentAuroraReplies\.some\(msg=>Boolean\(msg\.gifUrl\)\);const selectedGif=gifMarker&&!gifCooldownActive\?/,"Aurora GIFs must be suppressed when one appeared in her previous fourteen room replies");
+assert.match(server,/const recentAuroraReplies=.*\.slice\(-14\);const gifCooldownActive=recentAuroraReplies\.some\(msg=>Boolean\(msg\.gifUrl\)\);const selectedGif=db\.settings\?\.aurora_gifs_enabled!==false&&gifMarker&&!gifCooldownActive\?/,"Aurora GIFs must be suppressed when one appeared in her previous fourteen room replies");
 
 assert.ok(server.includes("async function auroraLoadRoomMedia(messages,allowMultimodal)"),"Aurora must load attached room media before generating a reply");
 assert.ok(server.includes("inlineData:{mimeType:item.mimeType,data:item.data}"),"Gemini Aurora replies must receive attached media bytes");
