@@ -8253,7 +8253,7 @@ app.patch(
   "/api/owner/user/:id/rank",
   auth,
   async(req,res)=>{
-    const actor=current(req);let ownerTarget=findUser(req.params.id);if(!ownerTarget)ownerTarget=await resolveOwnerUserFromDatabase(req.params.id);
+    const actor=current(req);const ownerTarget=await resolveOwnerUserFromDatabase(req.params.id);
     const botId=String(req.params.id),requestedRank=String(req.body.rank||"").trim().toUpperCase().replace(/[\s-]+/g,"_");
     if(botId==="system-bot"||botId==="mal-bot"||botId==="bot-bot"||ownerTarget?.isPhillipBot){
       if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
@@ -8292,7 +8292,7 @@ app.patch(
 
     if(rankSystem.normalize(v.rank)==="DEVELOPER")return res.status(403).json({error:"The permanent Developer account is protected."});
     const previousRank=rankSystem.normalize(v.rank);
-    const rankUpdate=await pool.query("UPDATE users SET rank=$1 WHERE id=$2 RETURNING id,rank",[requestedRank,Number(v.id)]);
+    const rankUpdate=await pool.query("UPDATE users SET rank=$1 WHERE id=$2 RETURNING id,rank",[requestedRank,String(v.id)]);
     if(!rankUpdate.rowCount)return res.status(404).json({error:"Account no longer exists in the database."});
     v.rank=rankUpdate.rows[0].rank;
 
@@ -8323,7 +8323,7 @@ app.patch(
   auth,
   featureAllowed("manage_gold"),
   async(req,res)=>{
-    const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
+    const v=await resolveOwnerUserFromDatabase(req.params.id);
 
     if(!v){
       return res.status(404).json({
@@ -8347,12 +8347,12 @@ app.patch(
     const walletClient=await pool.connect();let before=0;
     try{
       await walletClient.query("BEGIN");
-      const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[Number(v.id)]);
+      const locked=await walletClient.query("SELECT gold FROM users WHERE id=$1 FOR UPDATE",[String(v.id)]);
       if(!locked.rowCount){await walletClient.query("ROLLBACK");return res.status(404).json({error:"User not found"});}
       before=Number(locked.rows[0].gold)||0;
-      const walletUpdate=await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,Number(v.id)]);
+      const walletUpdate=await walletClient.query("UPDATE users SET gold=$1 WHERE id=$2 RETURNING gold",[nextGold,String(v.id)]);
       const committedGold=Number(walletUpdate.rows[0].gold||0);
-      await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[Number(v.id),Number(current(req).id),committedGold-before,committedGold]);
+      await walletClient.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$2,'OWNER_EDIT',$3,$4,'Owner adjusted Gold balance')",[String(v.id),String(current(req).id),committedGold-before,committedGold]);
       await walletClient.query("COMMIT");
       v.gold=committedGold;
     }catch(error){await walletClient.query("ROLLBACK").catch(()=>{});throw error;}finally{walletClient.release();}
@@ -8387,7 +8387,7 @@ app.patch(
 );
 
 app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),async(req,res)=>{
- const actor=current(req),v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
+ const actor=current(req),v=await resolveOwnerUserFromDatabase(req.params.id);if(!v)return res.status(404).json({error:'User not found'});if(String(v.rank).toUpperCase()==='DEVELOPER'||v.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the wallet of an equal or higher-rank account.'});
  const amount=Number(req.body?.amount);if(!Number.isSafeInteger(amount)||amount<0)return res.status(400).json({error:'Enter a valid non-negative Diamond balance.'});
  const client=await pool.connect();let previous=0,committed=0;
  try{
@@ -8397,7 +8397,7 @@ app.patch('/api/owner/user/:id/diamonds',auth,featureAllowed('manage_diamonds'),
   previous=Number(locked.rows[0].diamonds||0);
   const updated=await client.query('UPDATE users SET diamonds=$1 WHERE id=$2 RETURNING diamonds,gold',[amount,Number(v.id)]);
   committed=Number(updated.rows[0].diamonds||0);
-  if(committed!==previous)await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'DIAMONDS',$4,'ADMIN_BALANCE_SET',$5)",[id(),Number(actor.id),Number(v.id),Math.abs(committed-previous),"Owner changed Diamond balance from "+previous+" to "+committed]);
+  if(committed!==previous)await client.query("INSERT INTO wallet_transactions(id,sender_id,recipient_id,currency,amount,type,note) VALUES($1,$2,$3,'DIAMONDS',$4,'ADMIN_BALANCE_SET',$5)",[id(),String(actor.id),String(v.id),Math.abs(committed-previous),"Owner changed Diamond balance from "+previous+" to "+committed]);
   await client.query('COMMIT');
   v.diamonds=committed;v.gold=Number(updated.rows[0].gold||0);
  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Owner Diamond edit failed:',error);return res.status(500).json({error:'Could not update Diamonds.'});}finally{client.release();}
@@ -8410,7 +8410,7 @@ app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),
  if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:'You cannot modify the progress of an equal or higher-rank account.'});
  const xp=Number(req.body.xp),level=Number(req.body.level);
  if(!Number.isSafeInteger(xp)||!Number.isSafeInteger(level)||xp<0||level<1||xp>2147483647||level>1000000)return res.status(400).json({error:'Enter valid XP and level values.'});
- const updated=await pool.query("UPDATE users SET xp=$1,profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('level',$2) WHERE id=$3 RETURNING xp,profile_data",[xp,level,Number(v.id)]);
+ const updated=await pool.query("UPDATE users SET xp=$1,profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('level',$2) WHERE id=$3 RETURNING xp,profile_data",[xp,level,String(v.id)]);
  if(!updated.rowCount)return res.status(404).json({error:'User not found in the database.'});
  v.xp=Number(updated.rows[0].xp||0);v.level=Math.max(1,Number(updated.rows[0].profile_data?.level)||1);
  save();log(actor,'XP_LEVEL_EDIT',v.username,{xp:v.xp,level:v.level});
@@ -8423,14 +8423,14 @@ app.delete(
   featureAllowed("delete_accounts"),
   async (req,res)=>{
     const actor=current(req);
-    const v=findUser(req.params.id)||await resolveOwnerUserFromDatabase(req.params.id);
+    const v=await resolveOwnerUserFromDatabase(req.params.id);
     if(!v || v.username===DEFAULT_OWNER || String(v.rank).toUpperCase()==="DEVELOPER"){
       return res.status(400).json({error:"Cannot delete permanent owner"});
     }
     if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You cannot delete an equal or higher-rank account."});
 
     try{
-      const deleted=await permanentlyDeleteAccountRecord(v.id);
+      const deleted=await permanentlyDeleteAccountRecord(String(v.id));
       if(!deleted)return res.status(404).json({error:"Account not found in the database; no changes were made."});
       removeDeletedAccountFromMemory(v);
       log(current(req),"ACCOUNT_DELETE",v.username,{userId:String(v.id)});
