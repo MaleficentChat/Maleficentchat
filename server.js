@@ -4340,7 +4340,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const mention=/(?:^|[^a-z0-9_])@?phillip(?=$|[^a-z0-9_])/i.test(body),roomKey=String(r.id),now=Date.now(),last=Number(phillipRoomCooldowns.get(roomKey)||0);
     // Phillip should feel present in the room without needing a tag, but avoid replying to every single line.
     const count=(Number(phillipRoomMessageCounts.get(roomKey)||0)+1)%3;phillipRoomMessageCounts.set(roomKey,count);
-    const naturalTurn=!mention&&count===0&&body.length>=8&&body.length<=500&&!/https?:\\/\\//i.test(body);
+    const naturalTurn=!mention&&count===0&&body.length>=8&&body.length<=500&&!body.includes("http://")&&!body.includes("https://");
     if(!mention&&!naturalTurn)return;
     if(mention&&now-last<8000)return;
     if(!mention&&now-last<25000)return;
