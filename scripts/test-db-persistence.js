@@ -1,5 +1,9 @@
 const assert=require("node:assert/strict");
 const {pool,persistState}=require("../db");
+assert.ok(pool.listenerCount("error")>0,"idle PostgreSQL client errors must be handled without crashing Node");
+assert.equal(pool.options.keepAlive,true,"PostgreSQL connections should use TCP keepalive");
+assert.equal(pool.options.connectionTimeoutMillis,5000,"database connection attempts must have a bounded timeout");
+assert.equal(pool.options.idleTimeoutMillis,30000,"idle pool clients should be recycled predictably");
 
 function fakeClient({failOnUserUpdate=false}={}){
   const calls=[];let released=false;
