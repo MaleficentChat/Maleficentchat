@@ -8796,6 +8796,7 @@ async function saveOwnerSiteState(){
       filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,
       dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15,dailyRewardCooldownHours:mcGetById("ownerDailyCooldown")?.value||24,
       stealRequiredGold:mcGetById("ownerStealRequiredGold")?.value??2000,stealMinGold:mcGetById("ownerStealMinGold")?.value||1,stealMaxGold:mcGetById("ownerStealMaxGold")?.value||50000,stealMinDiamonds:mcGetById("ownerStealMinDiamonds")?.value||1,stealMaxDiamonds:mcGetById("ownerStealMaxDiamonds")?.value||500,
+      abrakadabraMinGold:mcGetById("ownerAbrakadabraMinGold")?.value||1,abrakadabraMaxGold:mcGetById("ownerAbrakadabraMaxGold")?.value||50000,
       punchGoldCost:mcGetById("ownerPunchGold")?.value||0,punchDiamondCost:mcGetById("ownerPunchDiamonds")?.value||0,punchXpCost:mcGetById("ownerPunchXp")?.value||0,punchMuteMinutes:mcGetById("ownerPunchMinutes")?.value||2,
       turnGoldCost:mcGetById("ownerTurnGold")?.value||0,turnDiamondCost:mcGetById("ownerTurnDiamonds")?.value||0,turnLevelCost:mcGetById("ownerTurnLevels")?.value||0,turnDurationMinutes:mcGetById("ownerTurnMinutes")?.value||2,
       maxMessageLength:mcGetById("ownerMaxMessageLength")?.value||1000,messageEditLimitMinutes:mcGetById("ownerEditLimit")?.value||5,
