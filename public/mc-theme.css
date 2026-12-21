@@ -38487,3 +38487,22 @@ body .mc-user-actions-overlay .profile-drawer{
 .system-audit-row>.audit-evidence-toggle:focus-visible{outline:2px solid var(--accent,#7db8ff)!important;outline-offset:2px!important;}
 .system-audit-row>.audit-evidence-content[hidden]{display:none!important;}
 .system-audit-row>.audit-evidence-content:not([hidden]){display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;padding:8px 9px!important;margin-top:5px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:8px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;}
+
+/* Room code share panel: compact, opaque and aligned below the site header. */
+.mc-compact-action-card:has(.room-code-share){
+  background:var(--panel-bg,var(--card-bg,#171e2b))!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-color:var(--border,rgba(160,190,225,.28))!important;
+}
+.mc-compact-action-card .room-code-share{display:flex;flex-direction:column;gap:9px}
+.mc-compact-action-card .room-code-share h2{margin:0 28px 0 0}
+.mc-compact-action-card .room-code-share p.muted{margin:0}
+.mc-compact-action-card .room-code-display{
+  margin:2px 0;padding:13px 10px;border-radius:11px;
+  background:var(--panel-2,#222d3d);border:1px solid var(--border,rgba(160,190,225,.25));
+  text-align:center;font-size:clamp(23px,7vw,30px);font-weight:850;
+  letter-spacing:.12em;font-variant-numeric:tabular-nums;
+}
+.mc-compact-action-card .room-code-share .toolbar{display:flex;justify-content:stretch;margin-top:0}
+.mc-compact-action-card .room-code-share .toolbar button{width:100%}
