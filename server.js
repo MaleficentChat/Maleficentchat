@@ -944,7 +944,7 @@ function findUser(x){
 async function resolveOwnerUserFromDatabase(identifier){
   const key=String(identifier??"").trim();
   if(!key)return null;
-  const numeric=/^\\d+$/.test(key);
+  const numeric=/^[0-9]+$/.test(key);
   const result=await pool.query(
     "SELECT id,username,rank,gold,diamonds,xp,avatar,birth_date,gender,bio,email,vip_expires_at,is_premium,created_at,profile_data FROM users WHERE "+(numeric?"id::text=$1":"LOWER(username)=LOWER($1)")+" LIMIT 1",
     [key]
