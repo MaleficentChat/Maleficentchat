@@ -227,6 +227,17 @@ window.loadStaffSpace = async function loadStaffSpace() {
         catch(error){auditTarget.innerHTML='<p class="error">'+esc(error.message||'Could not load admin activity logs.')+'</p>';}
       };
       auditTarget?.addEventListener('click',async event=>{
+        const evidenceButton=event.target instanceof Element?event.target.closest('[data-toggle-audit-evidence]'):null;
+        if(evidenceButton){
+          const content=evidenceButton.nextElementSibling;
+          if(content?.classList.contains('audit-evidence-content')){
+            const expanded=evidenceButton.getAttribute('aria-expanded')==='true';
+            evidenceButton.setAttribute('aria-expanded',String(!expanded));
+            evidenceButton.textContent=expanded?'Evidence ▾':'Evidence ▴';
+            content.hidden=expanded;
+          }
+          return;
+        }
         const button=event.target instanceof Element?event.target.closest('[data-delete-audit]'):null;
         if(!button)return;
         if(!hasFeatureGrant('audit_log_delete')){toast('You do not have permission to delete audit entries.');return;}
@@ -337,7 +348,8 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <label>Gold per minute<input id="ownerGoldPerMinute" type="number" min="0" value="${Number(data.settings?.gold_per_minute??data.settings?.goldPerMinute??1)}"></label>
 <label>Gold reward per level<input id="ownerGoldPerLevel" type="number" min="0" value="${Number(data.settings?.gold_per_level??data.settings?.goldPerLevel??0)}"></label>
 <label>Daily reward cooldown (hours)<input id="ownerDailyCooldown" type="number" min="1" max="168" value="${Number(data.settings?.daily_reward_cooldown_hours??24)}"></label>
-<label>Minimum Gold for /steal<input id="ownerStealMinGold" type="number" min="1" value="${Number(data.settings?.steal_min_gold??1)}"></label>
+<label>Minimum wallet Gold required to use /steal<input id="ownerStealRequiredGold" type="number" min="0" value="${Number(data.settings?.steal_required_gold??2000)}"></label>
+<label>Minimum Gold amount /steal can take<input id="ownerStealMinGold" type="number" min="1" value="${Number(data.settings?.steal_min_gold??1)}"></label>
 <label>Maximum Gold for /steal<input id="ownerStealMaxGold" type="number" min="1" value="${Number(data.settings?.steal_max_gold??50000)}"></label>
 <label>Minimum Diamonds for /steal<input id="ownerStealMinDiamonds" type="number" min="1" value="${Number(data.settings?.steal_min_diamonds??1)}"></label>
 <label>Maximum Diamonds for /steal<input id="ownerStealMaxDiamonds" type="number" min="1" value="${Number(data.settings?.steal_max_diamonds??500)}"></label>
