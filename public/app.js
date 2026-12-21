@@ -220,6 +220,17 @@ function ensureUploadProgressRoot(){
   document.body.appendChild(uploadProgressRoot);
   return uploadProgressRoot;
 }
+function clearUploadFileSelection(file){
+  if(!file)return;
+  document.querySelectorAll('input[type="file"]').forEach(input=>{
+    const selected=input.files?.[0];
+    if(!selected)return;
+    const sameFile=selected===file||(selected.name===file.name&&selected.size===file.size&&selected.lastModified===file.lastModified);
+    if(!sameFile)return;
+    input.value="";
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+}
 function uploadProgressCard(id,fileName){
   const root=ensureUploadProgressRoot();
   const card=document.createElement("article");
@@ -236,8 +247,8 @@ function uploadProgressCard(id,fileName){
   details.append(status,size);
   const cancel=document.createElement("button");cancel.type="button";cancel.className="mc-upload-cancel";cancel.textContent="Cancel upload";
   card.append(heading,track,details,cancel);root.appendChild(card);
-  const item={card,fill,percent,status,size,cancel,xhr:null,cancelled:false};
-  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}});
+  const item={card,fill,percent,status,size,cancel,xhr:null,cancelled:false,file:null};
+  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;clearUploadFileSelection(item.file);cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}});
   activeUploadCards.set(id,item);
   return item;
 }
@@ -246,6 +257,7 @@ function uploadWithProgress(url,options={}){
     const id="upload-"+Date.now()+"-"+Math.random().toString(36).slice(2);
     const file=options.body instanceof FormData?[...options.body.values()].find(value=>value instanceof File):null;
     const item=uploadProgressCard(id,file?.name||"Uploading attachment");
+    item.file=file||null;
     const xhr=new XMLHttpRequest();item.xhr=xhr;
     xhr.open(options.method||"POST",url,true);
     xhr.withCredentials=true;
@@ -259,6 +271,7 @@ function uploadWithProgress(url,options={}){
     xhr.upload.addEventListener("progress",event=>{if(event.lengthComputable)setProgress(event.loaded,event.total);});
     xhr.addEventListener("load",()=>{
       let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch{}
+      if(data.restrictedMedia===true)clearUploadFileSelection(file);
       if(xhr.status>=200&&xhr.status<300){
         item.fill.style.width="100%";item.percent.textContent="100%";item.status.textContent="Completed ✓";item.status.classList.add("is-success");
         if(file)item.size.textContent=formatUploadBytes(file.size)+" uploaded";
@@ -9000,7 +9013,9 @@ async function toggleNotificationDropdown(){
   box.innerHTML='<div class="notification-dropdown-head"><b>🔔 Notifications</b></div><p class="muted notification-empty">Loading notifications…</p>';
   box.classList.remove('hidden');
   try{
-    // Opening notifications is view-only; users remove unwanted items with × or Clear all.
+    // Opening the notification centre marks ordinary notifications as read.
+    // Mandatory staff warnings retain their explicit acknowledgement flow.
+    await api('/api/notifications/read',{method:'POST'});
     await loadNotifications();
     const data=await api('/api/notifications');
     const rows=Array.isArray(data.notifications)?data.notifications.slice(0,20):[];
