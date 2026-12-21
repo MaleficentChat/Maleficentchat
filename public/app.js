@@ -4389,21 +4389,6 @@ document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(btn=>{
 
 /* ---------------- MESSAGES ---------------- */
 
-let mcMentionPatternCache={mentionUsers:null,onlineUsers:null,user:null,dmPeer:null,ownName:"",ownDisplay:"",peerName:"",peerDisplay:"",candidates:[]};
-function getMentionCandidates(){
-  const ownName=String(state.user?.username||""),ownDisplay=String(state.user?.displayName||"");
-  const peerName=String(state.dmPeerUser?.username||""),peerDisplay=String(state.dmPeerUser?.displayName||"");
-  const cache=mcMentionPatternCache;
-  if(cache.mentionUsers===(state.mentionUsers||null)&&cache.onlineUsers===(onlinePanelCache||null)&&cache.user===state.user&&cache.dmPeer===state.dmPeerUser&&cache.ownName===ownName&&cache.ownDisplay===ownDisplay&&cache.peerName===peerName&&cache.peerDisplay===peerDisplay)return cache.candidates;
-  const users=[...(Array.isArray(state.mentionUsers)?state.mentionUsers:[]),...(Array.isArray(onlinePanelCache)?onlinePanelCache:[]),state.user,state.dmPeerUser,{username:"Nico",displayName:"Nico"},{username:"Stefan",displayName:"Stefan"}];
-  const names=new Map();
-  users.forEach(user=>[user?.username,user?.displayName].forEach(value=>{const name=String(value||"").trim();if(name.length>=2&&name.length<=48)names.set(name.toLocaleLowerCase(),name);}));
-  const slash=String.fromCharCode(92);
-  const escapePattern=value=>Array.from(value).map(ch=>".*+?^$(){}|[]".includes(ch)||ch===slash?slash+ch:ch).join("");
-  const candidates=Array.from(names.values()).sort((a,b)=>b.length-a.length).map(name=>({lower:name.toLocaleLowerCase(),escaped:escapePattern(esc(name))}));
-  mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,candidates};
-  return candidates;
-}
 function formatMentions(text,skipLoad=false,message=null){
   if(!skipLoad)ensureMentionUsersLoaded();
   const source=String(text||"");
