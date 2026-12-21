@@ -3,6 +3,7 @@ const fs=require("node:fs");
 const app=fs.readFileSync("public/app.js","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 const server=fs.readFileSync("server.js","utf8");
+const database=fs.readFileSync("db.js","utf8");
 assert.match(app,/const roomById=new Map\(\(state\.messages\|\|\[\]\)\.map/);
 assert.match(app,/const dmById=new Map\(\(state\.dmMessages\|\|\[\]\)\.map/);
 assert.match(app,/dmById\.get\(id\):roomById\.get\(id\)/);
@@ -99,5 +100,19 @@ assert.match(profileUpdateHandler,/const visibleNodes=new Map/,"profile styling 
 assert.match(profileUpdateHandler,/existing\.replaceWith\(replacement\)/,"profile styling updates should patch affected messages in place");
 assert.doesNotMatch(profileUpdateHandler,/refreshRoomMessageList|api\(/,"profile updates must not refetch room history or make an HTTP request");
 assert.match(app,/if\(state\.socket\?\.connected\)return;/,"presence recovery polling should defer to a healthy Socket.IO connection");
+const mediaRouteStart=server.indexOf('app.get("/uploads/*"');
+const mediaRouteEnd=server.indexOf("// Cache static files briefly",mediaRouteStart);
+assert.ok(mediaRouteStart>=0&&mediaRouteEnd>mediaRouteStart,"uploaded media route should be present");
+const mediaRoute=server.slice(mediaRouteStart,mediaRouteEnd);
+assert.match(mediaRoute,/const mediaLookup=await pool\.query/,"media storage and privacy checks should share one indexed lookup");
+assert.match(mediaRoute,/deleted_room_media/);
+assert.match(mediaRoute,/deleted_private_message_media/);
+assert.match(mediaRoute,/private_message_media/);
+assert.doesNotMatch(mediaRoute,/Promise\.all\(\[/,"media requests must not fan out four independent database queries");
+assert.match(database,/pool\.on\("error"/,"idle PostgreSQL disconnects must not crash the server");
+assert.match(database,/room_messages_deleted_attachment_url_idx/);
+assert.match(database,/private_messages_deleted_attachment_url_idx/);
+assert.match(database,/private_messages_attachment_url_idx/);
+assert.match(app,/retryUrl\.pathname\.startsWith\("\/uploads\/"\)\)return/,"failed uploaded media must not trigger retry storms");
 
 console.log("Chat performance regression checks passed.");
