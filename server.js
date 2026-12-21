@@ -2744,7 +2744,7 @@ app.get(
       users:arr.map(u=>({
         ...safeUser(u),
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
-        ...(u.isPhillipBot?{online:phillipControls.active!==false,isPhillipBot:true}:{}),
+        ...(u.isPhillipBot?{online:!!u.online,isPhillipBot:true}:{}),
         ...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),
         ...(u.isAuroraBot?{isAuroraBot:true}:{}),
         ...(u.isMalBot?{isMalBot:true}:{}),
