@@ -38441,3 +38441,20 @@ body .mc-user-actions-overlay .profile-drawer{
 .system-audit-row .audit-evidence-content{padding:6px 0 2px!important;max-width:100%;}
 .system-audit-row .audit-delete-button{flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;}
 @media(max-width:560px){.system-audit-row{padding:7px 1px!important}.system-audit-row .audit-row-header{gap:5px!important}.system-audit-row .audit-sentence{font-size:11.5px!important}}
+
+
+/* Compact Profile Border picker */
+#modal .mc-profile-border-panel{gap:12px!important;padding:12px!important;max-height:min(76vh,620px)!important;overflow-y:auto!important}
+#modal .mc-profile-border-panel .mc-effects-head{min-height:28px!important}
+#modal .mc-profile-border-panel .mc-effects-head h2{font-size:17px!important;margin:0!important}
+#modal .mc-profile-border-live{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px!important;background:#091a2a!important;border:1px solid #34516e!important;border-radius:14px!important}
+#modal .mc-border-live-avatar{width:88px!important;height:88px!important;box-sizing:border-box!important;border:4px solid var(--frame-color)!important;border-radius:50%!important;display:grid!important;place-items:center!important;overflow:visible!important;padding:4px!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--frame-color) 38%,transparent),0 0 18px color-mix(in srgb,var(--frame-color) 45%,transparent)!important;color:#fff!important;font-size:28px!important;font-weight:700!important}
+#modal .mc-border-live-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;display:block!important}
+#modal .mc-profile-border-live>b{font-size:14px!important}
+#modal .mc-profile-border-choices{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important;max-height:220px!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:2px!important}
+#modal .mc-border-choice{min-width:0!important;min-height:58px!important;padding:7px!important;display:grid!important;place-items:center!important;background:#0d2033!important;border:1px solid #34516e!important;border-radius:12px!important}
+#modal .mc-border-choice.selected{border-color:#6dd8ff!important;box-shadow:0 0 0 1px #6dd8ff66!important}
+#modal .mc-border-choice-ring{width:38px!important;height:38px!important;border:3px solid var(--frame-color)!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:18px!important;box-shadow:0 0 10px color-mix(in srgb,var(--frame-color) 45%,transparent)!important}
+#modal .mc-profile-border-panel .mc-effects-actions{grid-template-columns:1fr 1fr!important;gap:8px!important;position:sticky!important;bottom:-12px!important;padding:10px 0 0!important;background:#0b1b2b!important}
+#modal .mc-profile-border-panel .mc-effects-actions button{padding:10px!important;min-height:40px!important}
+@media(max-width:480px){#modal .mc-profile-border-choices{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}#modal .mc-border-choice{min-height:52px!important}}
