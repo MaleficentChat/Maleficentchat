@@ -62,7 +62,7 @@ function renderUserProfileModalImpl(user,data={}){
       ${user.banner?`<img class="public-profile-cover-image" src="${esc(user.banner)}" alt="" aria-hidden="true" loading="eager">`: ""}
       <div class="equipped-profile-frame mc-equipped-ring-${esc(profileRingId)}" title="Profile avatar">${avatar(user,'avatar big-avatar mc-public-profile-avatar')}</div>
 
-      <div class="profile-stats" ${user.profilePrivacyControls?.accountTab===false&&!isSelf?'hidden':''}><div class="profile-stat-group">${user.profilePrivacyControls?.levelXp===false&&!isSelf?'':`<span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>`}${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit profile" aria-label="Edit profile">✏️</button><button type="button" class="mini profile-banner-camera-action" id="profileBannerCamera" title="Change background picture" aria-label="Change background picture" hidden style="display:none!important">📷</button><button type="button" class="mini profile-banner-remove-action" id="profileBannerRemove" title="Remove background picture" aria-label="Remove background picture" hidden style="display:none!important">×</button><button type="button" class="mini profile-back-action" id="profileBackBtn" title="Back to public profile" aria-label="Back to public profile" hidden style="display:none!important">↩</button>':'<button class="mini profile-edit-btn" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">✏️</button>'+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")||((user.isAuroraBot||user.isMalBot||user.isBotBot)&&canFeature("manage_owner_space"))) && (canAccessStaffTarget(user)|| ((user.isAuroraBot||user.isMalBot||user.isBotBot)&&canFeature("manage_owner_space"))) ? '' : '')}<button type="button" class="mini profile-header-close" id="profileHeaderClose" title="Close profile" aria-label="Close profile">×</button></div></div>
+      <div class="profile-stats" ${user.profilePrivacyControls?.accountTab===false&&!isSelf?'hidden':''}><div class="profile-stat-group">${user.profilePrivacyControls?.levelXp===false&&!isSelf?'':`<span class="profile-stat"><span class="profile-stat-icon">⭐</span><span>${user.level||1}</span></span><span class="profile-stat"><span class="profile-stat-icon">✦</span><span>XP ${user.xp||0}</span></span>`}${!isSelf?`<button type="button" class="profile-stat profile-like-trigger" id="profileLikeBtn" aria-label="Like profile" aria-pressed="${liked}"><span class="profile-stat-icon">❤️</span><span class="profile-like-count">${Number(data.profileLikes??user.profileLikes??0).toLocaleString()}</span></button>`:""}</div><div class="profile-action-group">${isSelf?'<button class="mini profile-edit-btn" id="profileEditBtn" title="Edit profile" aria-label="Edit profile">✏️</button><button type="button" class="mini profile-banner-camera-action" id="profileBannerCamera" title="Change background picture" aria-label="Change background picture" hidden style="display:none!important">📷</button><button type="button" class="mini profile-banner-remove-action" id="profileBannerRemove" title="Remove background picture" aria-label="Remove background picture" hidden style="display:none!important">×</button><button type="button" class="mini profile-back-action" id="profileBackBtn" title="Back to public profile" aria-label="Back to public profile" hidden style="display:none!important">↩</button>':'<button class="mini profile-edit-btn" id="profileMenuBtn" title="Profile actions" aria-label="Profile actions">☰</button>'+((canFeature("account_modifications")&&canAccessStaffTarget(user)&&(canFeature("manage_avatar")||canFeature("profile_backgrounds")))?'<button type="button" class="mini profile-media-controls-btn" id="profileMediaControlsBtn" title="Show picture controls" aria-label="Show picture controls" aria-pressed="false">✏️</button>':'')+((canFeature("account_modifications")||canFeature("edit_email")||canFeature("change_password")||canFeature("manage_staff_accounts")||((user.isAuroraBot||user.isMalBot||user.isBotBot)&&canFeature("manage_owner_space"))) && (canAccessStaffTarget(user)|| ((user.isAuroraBot||user.isMalBot||user.isBotBot)&&canFeature("manage_owner_space"))) ? '' : '')}<button type="button" class="mini profile-header-close" id="profileHeaderClose" title="Close profile" aria-label="Close profile">×</button></div></div>
       <div class="profile-rank mc-rank-${rankSystem.normalize(user.rank).toLowerCase()}">${(user.isAuroraBot||user.isMalBot||user.isBotBot)?'<span class="profile-rank-symbol mc-rank-badge-icon mc-rank-motion">'+esc(rankSystem.icon(user.rank))+'</span>'+esc(rankSystem.label(user.rank))+' · 🤖 '+(user.isAuroraBot?'AI Companion':user.isMalBot?'Chat Assistant':'Bot'):user.profilePrivacyControls?.rankBadge===false&&!isSelf?'':'<span class="profile-rank-symbol mc-rank-badge-icon mc-rank-motion">'+esc(rankSystem.icon(user.rank))+'</span>'+esc(rankSystem.label(user.rank))+(user.verified?' · ✓ Verified':'')}</div>
       <div class="profile-name mc-name-color-target mc-username-effect-target" data-username="${esc(user.username)}" data-user-id="${esc(user.id)}" data-name-color="${esc(user.settings?.usernameColor||user.profileColor||'')}" data-name-animation="${esc(user.settings?.usernameColorEffect||'none')}" data-color-effect="${esc(user.settings?.usernameColorEffect||'none')}" data-mc-effect="${esc(user.settings?.usernameDecorationEffect||'')}" style="--mc-color:${esc(user.settings?.usernameColor||user.profileColor||'currentColor')};--mc-strength:${Number(user.settings?.usernameColorIntensity||65)/100};--mc-speed:${Number(user.settings?.usernameColorSpeed||50)/100}">${esc(user.displayName)}${user._nickname?` <span class="nickname-badge">“${esc(user._nickname)}”</span>`:''}${nameStickerAccessory(user)}</div></div>
     <div class="profile-tabs${user.isAuroraBot?' profile-tabs-aurora':''}" ${user.isAuroraBot?'style="display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin"':''}>
@@ -411,6 +411,52 @@ function renderUserProfileModalImpl(user,data={}){
     mcGetById('profileModerateBtn')?.addEventListener('click',()=>moderate(user.id));
 
     mcGetById('profileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(user,data));
+    const profileMediaControlsButton=mcGetById('profileMediaControlsBtn');
+    if(profileMediaControlsButton){
+      let mediaControlsVisible=false;
+      const actionGroup=profileMediaControlsButton.closest('.profile-action-group');
+      const avatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
+      const canEditAvatar=canFeature('account_modifications')&&canFeature('manage_avatar')&&canAccessStaffTarget(user);
+      const canEditBanner=canFeature('account_modifications')&&canFeature('profile_backgrounds')&&canAccessStaffTarget(user);
+      const makeControl=(className,label,text,handler)=>{
+        const button=document.createElement('button');
+        button.type='button';button.className=className;button.title=label;button.setAttribute('aria-label',label);button.textContent=text;
+        button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handler();});
+        return button;
+      };
+      const toggleProfileMediaControls=()=>{
+        mediaControlsVisible=!mediaControlsVisible;
+        profileMediaControlsButton.setAttribute('aria-pressed',String(mediaControlsVisible));
+        profileMediaControlsButton.title=mediaControlsVisible?'Hide picture controls':'Show picture controls';
+        profileMediaControlsButton.setAttribute('aria-label',profileMediaControlsButton.title);
+        actionGroup?.querySelectorAll('.mc-staff-profile-banner-control').forEach(button=>button.remove());
+        avatarFrame?.querySelectorAll('.mc-staff-profile-avatar-control').forEach(button=>button.remove());
+        if(!mediaControlsVisible)return;
+        if(canEditBanner&&actionGroup){
+          const camera=makeControl('mini profile-banner-camera-action mc-staff-profile-banner-control','Change background picture','📷',()=>{
+            modal('<h2>Profile background</h2><p class="muted">Choose a new background picture.</p><input type="file" id="staffProfileBannerFile" accept="image/*"><div class="toolbar"><button type="button" class="primary" id="staffProfileBannerSave">Upload</button></div>');
+            addProfileEditPanelClose();
+            mcGetById('staffProfileBannerSave')?.addEventListener('click',async()=>{
+              const file=mcGetById('staffProfileBannerFile')?.files?.[0];
+              if(!file){toast('Choose a picture first.');return;}
+              const form=new FormData();form.append('file',file);
+              const saveButton=mcGetById('staffProfileBannerSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Uploading…';}
+              try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/banner',{method:'POST',body:form,uploadProgress:true});closeModal();await openUser(user.id);toast('Member profile background saved.');}
+              catch(error){if(saveButton){saveButton.disabled=false;saveButton.textContent='Upload';}toast(error.message||'Could not save profile background.');}
+            });
+          });
+          const remove=makeControl('mini profile-banner-remove-action mc-staff-profile-banner-control','Remove background picture','×',()=>deleteStaffProfileMedia(user,'banner'));
+          actionGroup.insertBefore(camera,profileMediaControlsButton.nextSibling);
+          actionGroup.insertBefore(remove,camera.nextSibling);
+        }
+        if(canEditAvatar&&avatarFrame){
+          const camera=makeControl('mc-profile-avatar-camera mc-staff-profile-avatar-control','Change profile picture','📷',()=>uploadAvatar(user));
+          const remove=makeControl('mc-profile-avatar-remove mc-staff-profile-avatar-control','Remove profile picture','×',()=>deleteStaffProfileMedia(user,'avatar'));
+          avatarFrame.append(camera,remove);
+        }
+      };
+      profileMediaControlsButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleProfileMediaControls();});
+    }
     mcGetById('profileHeaderClose')?.addEventListener('click',closeModal);
     const selfEditButton=mcGetById('profileEditBtn');
      const selfProfileTabs=document.querySelector('#modal .profile-modal .profile-tabs');
