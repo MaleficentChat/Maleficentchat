@@ -669,6 +669,8 @@ function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
+    isPhillipBot:!!u.isPhillipBot,
+    profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
     nameSticker:u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||'',
@@ -9192,6 +9194,10 @@ app.put('/api/staff/phillip-controls',auth,(req,res)=>{
   const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
   if(typeof req.body?.active!=='boolean'||typeof req.body?.mainChat!=='boolean')return res.status(400).json({error:'Phillip online and main-chat controls must be boolean.'});
   db.settings.phillip_controls={active:req.body.active,mainChat:req.body.mainChat,privateMessages:false};save();log(actor,'PHILLIP_CONTROLS_UPDATED','Phillip',db.settings.phillip_controls);io.emit('presence');res.json({ok:true,...db.settings.phillip_controls});
+});
+app.get('/api/staff/phillip-profile',auth,(req,res)=>{
+  const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
+  res.json({profile:db.settings?.phillip_profile||{displayName:'Phillip',bio:'Hey, I’m Phillip. Come chat with me! 😄',avatar:''}});
 });
 app.patch('/api/staff/phillip-profile',auth,async(req,res)=>{
   const actor=current(req);if(!featureGrantAllowed(actor,'manage_owner_space'))return res.status(403).json({error:'Owner-space management has not been granted to your rank.'});
