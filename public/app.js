@@ -6938,6 +6938,9 @@ document.addEventListener('click',event=>{const button=event.target.closest('#to
 
 async function openProfileActionDrawer(user,data={}){
   if(!user)return;
+  if(state.user&&String(user.id)!==String(state.user.id)){
+    try{const response=await api('/api/users/blocked');state.user.blocked=(response.users||[]).map(item=>String(item.id));}catch{}
+  }
   openProfileEditMenu(user,{friendship:data.friendship||''});
 }
 
@@ -7156,8 +7159,10 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     const banner=document.querySelector('#modal .profile-modal .profile-banner');
     const avatarFrame=banner?.querySelector('.equipped-profile-frame');
     const addMediaControl=(parent,cls,label,glyph,handler)=>{if(!parent)return;const button=document.createElement('button');button.type='button';button.className=cls;button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handler();});parent.appendChild(button);mediaControls.push(button);};
+    if(banner)banner.style.position='relative';
     addMediaControl(banner,'mini profile-banner-camera-action','Change background picture','📷',()=>pickStaffAccountImage(user,'banner'));
     if(user.banner)addMediaControl(banner,'mini profile-banner-remove-action','Remove background picture','×',()=>deleteStaffProfileMedia(user,'banner'));
+    mediaControls.filter(button=>button.classList.contains('profile-banner-camera-action')||button.classList.contains('profile-banner-remove-action')).forEach((button,index)=>{button.style.position='absolute';button.style.top='10px';button.style.right=(10+index*38)+'px';button.style.zIndex='10';});
     addMediaControl(avatarFrame,'mc-profile-avatar-camera','Change profile picture','📷',()=>pickStaffAccountImage(user,'avatar'));
     if(user.avatar)addMediaControl(avatarFrame,'mc-profile-avatar-remove','Remove profile picture','×',()=>deleteStaffProfileMedia(user,'avatar'));
   }
