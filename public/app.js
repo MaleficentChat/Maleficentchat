@@ -3185,6 +3185,7 @@ mcGetById("authForm").onsubmit = async e => {
       const boot = await api("/api/bootstrap");
       state.user = boot.user || result.user;
 
+      state.settings = boot.settings || {};
       state.featureGrants = boot.settings?.feature_grants || {};
           } catch (bootstrapError) {
       console.warn("Login succeeded but bootstrap failed; continuing with the authenticated user.", bootstrapError);
@@ -3617,7 +3618,7 @@ function roomForAgeRouting() {
   const age=maleficentUserAge();
   const ageBypass=canFeature("age_restriction_bypass");
   if(!ageBypass&&age===null)throw new Error("Your date of birth is unavailable. Please update your account details before choosing an age-based chat.");
-  const targetName=!ageBypass&&age<=19?"Teen Chat":"Adult Chat";
+  const targetName=!ageBypass&&age<=19?String(state.settings?.default_teen_room||"Teen Chat"):String(state.settings?.default_adult_room||"Adult Chat");
   const room=(state.rooms||[]).find(item=>String(item?.name||"").replace("🏠","").trim().toLowerCase()===targetName.toLowerCase());
   if(!room)throw new Error(targetName+" could not be found. Please ask staff to check the room setup.");
   return room;
