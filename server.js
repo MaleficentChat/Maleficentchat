@@ -10065,6 +10065,18 @@ app.post('/api/suggestions',auth,async(req,res)=>{
   try{await ensureSuggestionsTable();const q=await pool.query('INSERT INTO feature_suggestions(user_id,username,category,description) VALUES($1,$2,$3,$4) RETURNING id,user_id,username,category,description,status,created_at',[String(u.id),String(u.username||'Unknown'),category,description]);res.status(201).json({ok:true,suggestion:q.rows[0]});}
   catch(e){console.error('[SUGGESTIONS] submit:',e?.message||e);res.status(500).json({error:'Could not save your suggestion.'});}
 });
+app.delete('/api/suggestions/:id',auth,async(req,res)=>{
+  const actor=current(req);
+  try{
+    await ensureSuggestionsTable();
+    const canReview=featureGrantAllowed(actor,'suggestions_review');
+    const q=canReview
+      ? await pool.query('DELETE FROM feature_suggestions WHERE id=$1 RETURNING id',[req.params.id])
+      : await pool.query('DELETE FROM feature_suggestions WHERE id=$1 AND user_id=$2 RETURNING id',[req.params.id,String(actor.id)]);
+    if(!q.rowCount)return res.status(404).json({error:'Suggestion not found or you do not have permission to delete it.'});
+    res.json({ok:true,deleted:true});
+  }catch(e){console.error('[SUGGESTIONS] delete:',e?.message||e);res.status(500).json({error:'Could not delete suggestion.'});}
+});
 app.patch('/api/suggestions/:id',auth,async(req,res)=>{
   const actor=current(req);if(!featureGrantAllowed(actor,'suggestions_set_status'))return res.status(403).json({error:'Suggestion status changes have not been granted to your rank.'});
   const status=String(req.body.status||'').trim();if(!['Rejected','Feature added','Approved'].includes(status))return res.status(400).json({error:'Invalid suggestion status.'});
