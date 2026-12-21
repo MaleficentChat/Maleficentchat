@@ -38480,3 +38480,10 @@ body .mc-user-actions-overlay .profile-drawer{
 .system-audit-row>.audit-evidence-details>summary::-webkit-details-marker{display:none!important;}
 .system-audit-row>.audit-evidence-details>.audit-evidence-content{display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;padding:8px 9px!important;margin-top:5px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:8px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;}
 @media(max-width:560px){.system-audit-row .audit-delete-button{flex-basis:24px!important;width:24px!important;height:24px!important;min-height:24px!important}.system-audit-row>.audit-evidence-details>summary{min-height:25px!important}}
+
+
+/* Reliable Admin Logs evidence toggle: use a real button rather than native details/summary. */
+.system-audit-row>.audit-evidence-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;min-height:27px!important;margin:6px 0 0!important;padding:4px 10px!important;border:1px solid var(--border,rgba(255,255,255,.2))!important;border-radius:7px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;color:var(--text,var(--text-primary,#f3f6ff))!important;font-size:11px!important;font-weight:750!important;line-height:1.2!important;cursor:pointer!important;box-sizing:border-box!important;}
+.system-audit-row>.audit-evidence-toggle:focus-visible{outline:2px solid var(--accent,#7db8ff)!important;outline-offset:2px!important;}
+.system-audit-row>.audit-evidence-content[hidden]{display:none!important;}
+.system-audit-row>.audit-evidence-content:not([hidden]){display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;padding:8px 9px!important;margin-top:5px!important;border:1px solid var(--border,rgba(255,255,255,.12))!important;border-radius:8px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;}
