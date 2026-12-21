@@ -7865,7 +7865,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
         ...profile,
         id:String(row.id),username:row.username,rank:row.rank,
         displayName:profile.displayName||row.username,
-        gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(row.level)||1),
+        gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(profile.level)||1),
         avatar:row.avatar||"",birthDate:row.birth_date||"",
         gender:row.gender||"",bio:row.bio||"",email:row.email||"",
         vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
