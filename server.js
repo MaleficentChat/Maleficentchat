@@ -9255,6 +9255,22 @@ app.put('/api/staff/phillip-controls',auth,(req,res)=>{
       const phillip=getPhillipBotAccount();
       phillip.roomId=String(room.id);phillip.lastRoomId=String(room.id);
       systemNotice(`${phillip.displayName||'Phillip'} has joined the room ${room.name}.`,room.id,{userId:phillip.id,username:'Phillip',displayName:phillip.displayName||'Phillip'});
+      if(req.body.mainChat&&db.settings?.phillip_controls?.mainChat!==false&&!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now()){
+        const roomKey=String(room.id),onlineKey=roomKey+":phillip-online";
+        const now=Date.now(),lastOnlineGreeting=Number(phillipRoomJoinCooldowns.get(onlineKey)||0);
+        if(now-lastOnlineGreeting>2*60*1000){
+          phillipRoomJoinCooldowns.set(onlineKey,now);
+          setTimeout(()=>{
+            const currentControls=db.settings?.phillip_controls||{};
+            if(currentControls.active===false||currentControls.mainChat===false)return;
+            const latestRoom=db.rooms.find(item=>String(item.id)===roomKey);
+            if(!latestRoom)return;
+            const onlinePrompt="You have just come online and joined the room. The join announcement has already been posted, so do not repeat it. Start a natural, playful conversation with everyone in the room as a returning member. You can say something like 'who missed me 😂', ask what the tea is, joke that everyone got quiet, or simply welcome yourself back. Pick ONE line that fits the recent room conversation and your personality; vary it, don't copy examples mechanically, and don't ask for attention repeatedly. If the room conversation is serious or the timing is awkward, choose a gentle natural opener. This is your own initiative, not a reply to a tag.";
+            io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:true});
+            phillipRoomAIReply({displayName:phillip.displayName||"Phillip",username:"Phillip"},latestRoom,onlinePrompt).catch(error=>console.warn("Phillip online opener failed:",error?.message||error)).finally(()=>io.to("room:"+roomKey).emit("typing",{roomId:roomKey,user:"Phillip",userId:String(phillip.id),typing:false}));
+          },2500);
+        }
+      }
     }
   }
   save();log(actor,'PHILLIP_CONTROLS_UPDATED','Phillip',db.settings.phillip_controls);io.emit('presence');res.json({ok:true,...db.settings.phillip_controls});
