@@ -3988,6 +3988,10 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         targetDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(target.id))?.diamonds)||0));
         thiefDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(u.id))?.diamonds)||0));
         currency=Math.random()<0.35?"DIAMONDS":"GOLD";
+        // Prefer a currency the target actually owns. This prevents a false
+        // "empty wallet" result when the other wallet balance is available.
+        if(currency==="DIAMONDS"&&targetDiamonds<1&&targetBalance>0)currency="GOLD";
+        else if(currency==="GOLD"&&targetBalance<1&&targetDiamonds>0)currency="DIAMONDS";
         const isDiamond=currency==="DIAMONDS",unit=isDiamond?"Diamonds":"Gold";
         const targetFunds=isDiamond?targetDiamonds:targetBalance,thiefFunds=isDiamond?thiefDiamonds:thiefBalance;
         const maxBalance=isDiamond?MAX_DIAMONDS:MAX_GOLD;
@@ -3996,13 +4000,19 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         const maxStealAmount=Math.max(minStealAmount,Math.floor(Number(isDiamond?db.settings?.steal_max_diamonds:db.settings?.steal_max_gold)||(isDiamond?500:50000)));
         const randomAmount=()=>Math.floor(Math.random()*(maxStealAmount-minStealAmount+1))+minStealAmount;
         if(targetFunds<1){
-          outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no "+unit+".";
-        }else if(mode<0.15){
+          await client.query("CREATE TABLE IF NOT EXISTS steal_empty_notice_limits (actor_user_id BIGINT NOT NULL,target_user_id BIGINT NOT NULL,last_notified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(actor_user_id,target_user_id))");
+          const noticeLimit=await client.query(
+            "INSERT INTO steal_empty_notice_limits(actor_user_id,target_user_id,last_notified_at) VALUES($1,$2,NOW()) ON CONFLICT(actor_user_id,target_user_id) DO UPDATE SET last_notified_at=NOW() WHERE steal_empty_notice_limits.last_notified_at < NOW()-INTERVAL '12 hours' RETURNING actor_user_id",
+            [Number(u.id),Number(target.id)]
+          );
+          if(noticeLimit.rowCount){outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no Gold or Diamonds available to steal.";}
+          else{outcome="draw";amount=0;textLine="⚖️ No heist this time. Try your luck again later.";}
+        }else if(mode<0.13){
           outcome="bail";amount=Math.min(targetFunds,randomAmount());
           if(isDiamond){targetDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[targetDiamonds,Number(target.id)]);}
           else{targetBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
           textLine="🚨 Bail fee: @"+target.username+" lost "+amount.toLocaleString()+" "+unit+". You got nothing.";
-        }else if(mode<0.35){
+        }else if(mode<0.25){
           amount=Math.min(thiefFunds,Math.max(0,maxBalance-targetFunds),randomAmount());
           if(amount<1){outcome="blocked";textLine="🛡️ @"+target.username+"'s "+unit+" balance cannot receive more. No "+unit+" changed.";}
           else{
@@ -4011,7 +4021,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             else{thiefBalance-=amount;targetBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
             textLine="🔄 @"+target.username+" caught you and took "+amount.toLocaleString()+" "+unit+" from you.";
           }
-        }else if(mode<0.50){
+        }else if(mode<0.35){
           outcome="draw";amount=0;textLine="⚖️ It's a draw! Nobody wins or loses any "+unit+".";
         }else{
           amount=Math.min(targetFunds,Math.max(0,maxBalance-thiefFunds),randomAmount());
