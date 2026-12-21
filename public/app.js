@@ -8429,8 +8429,18 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
       const data = await api("/api/owner/users?limit=100&offset=0&q="+encodeURIComponent(exactName)+"&fresh="+Date.now());
       user = (data.users || []).find(u => String(u.username||"").toLowerCase() === exactName.toLowerCase());
     }
+    // The Manage button is rendered from the latest database-backed page and
+    // passes that exact row from ownerUserCache. If a follow-up lookup races
+    // with a refresh or a transient cache/database sync, use that selected row
+    // rather than rejecting a valid click. Never accept a mismatched identity.
+    if (!user && selectedAccount &&
+        String(selectedAccount.id) === String(id) &&
+        exactName &&
+        String(selectedAccount.username||"").toLowerCase() === exactName.toLowerCase()) {
+      user = selectedAccount;
+    }
     if (!user) {
-      toast("The selected account is no longer in the current user list. Refresh Staff Space and try again.");
+      toast("Could not find this account. Refresh the user list and try again.");
       return;
     }
 
