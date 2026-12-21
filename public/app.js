@@ -6952,8 +6952,9 @@ async function roomModerationModal(user,presetAction='MUTE'){
     <label>Mute duration (minutes)<input id="roomModMinutes" type="number" min="1" max="60" value="5"></label>
     <label>Reason<textarea id="roomModReason" maxlength="240" placeholder="Explain the room rule violation"></textarea></label>
     <button class="primary" id="submitRoomMod">Apply action</button>`);
-  const actionSelect=mcGetById('roomModAction');if(actionSelect)actionSelect.value=presetAction;
-  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes').value)||5,reason})});closeCompactActionPanel();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
+  const actionSelect=mcGetById('roomModAction');if(actionSelect){actionSelect.value=presetAction;Array.from(actionSelect.options).forEach(option=>{if(option.value!==presetAction)option.remove();});}
+  if(presetAction==='BLOCK')mcGetById('roomModMinutes')?.closest('label')?.remove();
+  mcGetById('submitRoomMod').onclick=async()=>{const action=mcGetById('roomModAction').value,reason=mcGetById('roomModReason').value.trim();if(!reason){toast('Please provide a reason.');return;}try{await api(`/api/rooms/${encodeURIComponent(room.id)}/staff-action`,{method:'POST',body:JSON.stringify({userId:user.id,action,minutes:Number(mcGetById('roomModMinutes')?.value)||5,reason})});closeCompactActionPanel();toast('Room moderation action recorded.');}catch(e){toast(e.message)}};
 }
 async function viewCurrentRoomModerationLog(){const room=state.rooms.find(r=>String(r.id)===String(state.currentRoom));if(!room)return toast("Join a room first.");try{const d=await api("/api/rooms/"+encodeURIComponent(room.id)+"/moderation-log");const rows=(d.logs||[]).map(x=>esc(x.action||"ACTION")+" · "+esc(x.actorUsername||"Staff")+" → "+esc(x.targetUsername||"User")+" · "+fmt(x.time)+" · "+esc(x.reason||x.role||"")).join("\n");alert(room.name+" moderation log\n\n"+(rows||"No room moderation actions recorded."));}catch(e){toast(e.message);}}
 async function roomRankModal(user){
