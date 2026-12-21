@@ -6134,6 +6134,10 @@ async function openDM(id) {
       toast("User not found.");
       return;
     }
+    if(user.isPhillipBot){
+      toast("Phillip does not accept private messages.");
+      return;
+    }
 
     const nextPeerId=String(id);
     if(String(state.dmUserId||"")!==nextPeerId){
