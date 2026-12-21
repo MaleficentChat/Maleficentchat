@@ -7120,7 +7120,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
-    mcGetById('myProfileUsernameStudio')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openUsernameStudio();});
+    mcGetById('myProfileUsernameStudio')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openProfileEditMenu(state.user,{launchAction:'usernameStudio'});});
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
@@ -7304,6 +7304,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];if(!action)return;/* Keep the editor mounted while its child screen is open. The modal sits above this panel; when it closes, the same tab and panel are still here. */panel.style.zIndex='79';action();}));
   };
   panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.editTab;draw();}));draw();
+  if(actionContext.launchAction&&actions[actionContext.launchAction]){panel.style.zIndex='79';actions[actionContext.launchAction]();}
 }
 window.openManagedBotEditor=async function(kind){
   const id=kind==="aurora"?"system-bot":kind==="mal"?"mal-bot":"";
