@@ -1586,11 +1586,9 @@ function restrictedMediaMatches(ocrText,phrases){
 }
 async function sendRestrictedMediaBotMessage(user){
   const text="The File Contains Restricted Content. Try Different One";
-  const message={id:id(),from:"system-bot",to:user.id,text,time:Date.now(),read:false,delivered:true,systemBot:true,restrictedMediaNotice:true};
-  await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,NULL,$2,$3,$4::jsonb,NOW())",[message.id,Number(user.id),text,JSON.stringify(message)]);
-  db.privateMessages.push(message);
-  notify(user.id,"private-message","System Bot",text);
-  io.to("user:"+user.id).emit("dm",message);
+  // Restricted-media feedback belongs in the notification centre only; do not
+  // create a private conversation or emit a system-bot DM.
+  await notify(user.id,"system","Media sharing restricted",text);
 }
 async function checkRestrictedMediaUpload(req,res,user,file){
   if(!file)return false;
