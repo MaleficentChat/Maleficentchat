@@ -4086,13 +4086,12 @@ let onlinePanelCache=[];
 
 let mentionUsersLoaded=false,mentionUsersLoadPromise=null;
 function refreshVisibleMentionHighlights(){
-  // Index once instead of running Array.find() for every rendered message.
+  // Room mentions are recipient-only; private messages never render tag highlights.
   const roomById=new Map((state.messages||[]).map(message=>[String(message.id),message]));
-  const dmById=new Map((state.dmMessages||[]).map(message=>[String(message.id),message]));
-  document.querySelectorAll("#messages .msg[data-mid] .msg-text,#dmMessages .dm-msg[data-dmid] .msg-text").forEach(node=>{
-    const messageNode=node.closest(".msg"),id=String(messageNode?.dataset.mid||messageNode?.dataset.dmid||"");
-    const message=messageNode?.dataset.dmid?dmById.get(id):roomById.get(id);
-    if(message?.text)node.innerHTML=formatMentions(message.text,true);
+  document.querySelectorAll("#messages .msg[data-mid] .msg-text").forEach(node=>{
+    const messageNode=node.closest(".msg"),id=String(messageNode?.dataset.mid||"");
+    const message=roomById.get(id);
+    if(message?.text)node.innerHTML=formatMentions(message.text,true,message);
   });
 }
 function ensureMentionUsersLoaded(){
@@ -4322,16 +4321,23 @@ function getMentionCandidates(){
   mcMentionPatternCache={mentionUsers:state.mentionUsers||null,onlineUsers:onlinePanelCache||null,user:state.user,dmPeer:state.dmPeerUser,ownName,ownDisplay,peerName,peerDisplay,candidates};
   return candidates;
 }
-function formatMentions(text,skipLoad=false){
+function formatMentions(text,skipLoad=false,message=null){
   if(!skipLoad)ensureMentionUsersLoaded();
   const source=String(text||"");
   const raw=esc(source);
-  const lower=source.toLocaleLowerCase();
-  // Most messages mention nobody: avoid running a huge all-user regex over every chat line.
-  const candidates=getMentionCandidates().filter(candidate=>lower.includes(candidate.lower));
-  if(!candidates.length)return raw;
-  const pattern=new RegExp("(^|[^A-Za-z0-9_])("+candidates.map(candidate=>candidate.escaped).join("|")+")(?=$|[^A-Za-z0-9_])","gi");
-  return raw.replace(pattern,(match,prefix,name)=>{const label=prefix.endsWith("@")?"@"+name:name;return prefix.endsWith("@")?prefix.slice(0,-1)+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>":prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">'+label+"</span>";});
+  // Only the person explicitly tagged sees the blue highlight. Self-tags,
+  // ordinary name mentions, and all DM messages remain unhighlighted.
+  const authorId=message?.userId??message?.senderId??message?.user?.id;
+  if(!message || String(authorId??"")===String(state.user?.id??""))return raw;
+  const ownNames=[state.user?.username,state.user?.displayName]
+    .map(value=>String(value||"").trim())
+    .filter(value=>value.length>=2);
+  if(!ownNames.length)return raw;
+  const slash=String.fromCharCode(92);
+  const escapePattern=value=>Array.from(value).map(ch=>".*+?^$(){}|[]".includes(ch)||ch===slash?slash+ch:ch).join("");
+  const names=Array.from(new Set(ownNames)).sort((a,b)=>b.length-a.length);
+  const pattern=new RegExp("(^|[^A-Za-z0-9_])@("+names.map(escapePattern).join("|")+")(?=$|[^A-Za-z0-9_])","gi");
+  return raw.replace(pattern,(match,prefix,name)=>prefix+'<span class="mention-blue" style="color:#66b7ff!important;background:rgba(52,152,255,.18);border:1px solid rgba(102,183,255,.35);border-radius:4px;padding:0 3px;font-weight:800!important;text-shadow:0 0 8px rgba(65,160,255,.3)">@'+name+"</span>");
 }
 
 function imageMediaPreviewHTML(url,alt="Image",className=""){
@@ -4695,7 +4701,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String(message.messageTextEffect||""))?" mc-text-effect-"+message.messageTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}">${formatMentions(message.text)}</span></div>`
+            ? `<div class="msg-text"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String(message.messageTextEffect||""))?" mc-text-effect-"+message.messageTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}" >${formatMentions(message.text,false,message)}</span></div>`
             : ""
         }
 
@@ -6062,7 +6068,7 @@ function dmMessageHTML(message, messages, user) {
 
         ${
           !message.deleted && message.text && !message.youtube?.videoId && !dmTextIsMedia(message.text)
-            ? `<div class="msg-text">${formatMentions(message.text)}</div>`
+            ? `<div class="msg-text">${esc(message.text)}</div>`
             : ""
         }
 
