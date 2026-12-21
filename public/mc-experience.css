@@ -1929,3 +1929,36 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #modal.profile-open>.modal-card>.modal-close{display:none!important}
 #modal.profile-open .profile-modal button[aria-label*="Close"]:not(#profileHeaderClose){display:none!important}
 #modal.profile-open .profile-modal #profileHeaderClose{display:inline-flex!important}
+
+
+/* Account edit dialogs: align with the centered panel position directly below the sticky site header. */
+#modal.account-edit-panel{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  padding:calc(68px + 12px) 14px 16px!important;
+}
+#modal.account-edit-panel .modal-card{
+  position:relative!important;
+  width:min(440px,calc(100vw - 28px))!important;
+  max-width:min(440px,calc(100vw - 28px))!important;
+  max-height:calc(100dvh - 96px)!important;
+  margin:0 auto!important;
+  overflow-y:auto!important;
+  border-radius:16px!important;
+  background:color-mix(in srgb,var(--panel-2,var(--panel,#17293d)) 60%,transparent)!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+  border:1px solid rgba(190,211,235,.24)!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.38)!important;
+}
+#modal.account-edit-panel .modal-close{top:9px!important;right:10px!important}
+@media(max-width:800px){
+  #modal.account-edit-panel{padding:calc(59px + 10px) 8px 12px!important}
+  #modal.account-edit-panel .modal-card{
+    width:min(440px,calc(100vw - 16px))!important;
+    max-width:min(440px,calc(100vw - 16px))!important;
+    max-height:calc(100dvh - 82px)!important;
+  }
+}
