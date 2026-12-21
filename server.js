@@ -874,8 +874,8 @@ function getPhillipBotAccount(){
   bot.rank=rankSystem.normalize(saved.rank||profile.rank||bot.rank||"MEMBER");
   bot.banned=!!saved.banned;bot.mutedUntil=Number(saved.mutedUntil)||0;bot.kickedUntil=Number(saved.kickedUntil)||0;bot.warnCount=Number(saved.warnCount)||0;
   bot.muteReason=saved.muteReason||"";bot.banReason=saved.banReason||"";bot.kickReason=saved.kickReason||"";
-  bot.displayName=profile.displayName||bot.displayName||"Phillip";bot.avatar=profile.avatar??bot.avatar??"";bot.bio=profile.bio??bot.bio??"Hey, I’m Phillip. Come chat with me! 😄";
-  bot.profilePrivacyControls={accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(bot.profilePrivacyControls||{}),...(profile.profilePrivacyControls||{})};
+  bot.displayName=profile.displayName||bot.displayName||"Phillip";bot.avatar=profile.avatar??bot.avatar??"";bot.bio=profile.bio||bot.bio||"Hey, I’m Phillip. Come chat with me! 😄";
+  bot.profilePrivacyControls={accountTab:true,aboutTab:true,friendsTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(bot.profilePrivacyControls||{}),...(profile.profilePrivacyControls||{})};
   bot.online=controls.active!==false&&!bot.banned&&!(bot.kickedUntil>Date.now())&&!(bot.mutedUntil>Date.now());
   bot.customStatus=bot.online?"AI · Around to chat":"AI · Offline";
   return bot;
