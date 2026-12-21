@@ -1048,10 +1048,10 @@ console.log("Additional security review regression assertions passed.");
 
 
 // Deleted message attachment URLs must not expose retained media through direct uploads.
-assert.ok(server.includes("const [deletedRoomMedia,deletedPrivateMessageMedia,privateMessageMedia,storedMedia]=await Promise.all(["));
+assert.ok(server.includes("const mediaLookup=await pool.query("));
 assert.ok(server.includes("data->'deletedSnapshot'->'attachment'->>'url'=$1"));
 assert.ok(server.includes("'deletedSnapshot',jsonb_build_object('attachment',data->'attachment')"));
-assert.ok(server.includes("if(deletedRoomMedia.rowCount||deletedPrivateMessageMedia.rowCount)")&&server.includes("return res.sendStatus(404)"),"deleted room and private-message attachments must return 404");
+assert.ok(server.includes("if(mediaRecord.deleted_room_media||mediaRecord.deleted_private_message_media)")&&server.includes("return res.sendStatus(404)"),"deleted room and private-message attachments must return 404");
 console.log("Deleted message attachment privacy regression checks passed.");
 
 
