@@ -4422,6 +4422,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
     let list=[];
     let title="Online";
+    const isPeopleBot=user=>!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
 
     if(tab==="all"){ list=onlinePanelCache; title="All users"; }
     else if(tab==="offline"){ list=offline; title="Offline users"; }
@@ -4463,7 +4464,6 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const memberRankSections=[
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
-    const isPeopleBot=user=>!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
     if(tab==="users"){
       // Online membership is live; offline membership uses the last room visited.
       const roomBots=onlinePanelCache.filter(user=>(user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot)&&String(user.peopleRoomId||user.activeRoomId||"")===roomId&&user.online&&!user.invisible);
