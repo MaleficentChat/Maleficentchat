@@ -3812,12 +3812,17 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     const flood=prev.times.length>floodThreshold || repeated>=duplicateThreshold || mentionCount>=7 || suspiciousShortener;
     const configured=db.settings?.system_moderation?.spam_flood;
     if(flood){
-      const applied=applySystemRule(u,configured,configured.reason||"Spam/flood detected","spam_flood");
-      if(applied){
-        if(String(configured.action).toUpperCase()==="WARN") return res.status(429).json({error:"AutoGuard warning: "+(configured.reason||"Please slow down.")});
-        if(String(configured.action).toUpperCase()==="MUTE") return res.status(429).json({error:"AutoGuard muted you for "+(configured.durationMinutes||5)+" minutes."});
-        if(String(configured.action).toUpperCase()==="KICK") return res.status(429).json({error:"AutoGuard temporarily kicked you."});
-        if(String(configured.action).toUpperCase()==="BAN") return res.status(403).json({error:"AutoGuard blocked this account."});
+      // Spam protection settings may be absent on older databases. A missing
+      // rule should still rate-limit repeated messages, never throw a 500.
+      if(configured&&typeof configured==="object"){
+        const ruleReason=configured.reason||"Spam/flood detected";
+        const applied=applySystemRule(u,configured,ruleReason,"spam_flood");
+        if(applied){
+          if(String(configured.action||"").toUpperCase()==="WARN") return res.status(429).json({error:"AutoGuard warning: "+(configured.reason||"Please slow down.")});
+          if(String(configured.action||"").toUpperCase()==="MUTE") return res.status(429).json({error:"AutoGuard muted you for "+(configured.durationMinutes||5)+" minutes."});
+          if(String(configured.action||"").toUpperCase()==="KICK") return res.status(429).json({error:"AutoGuard temporarily kicked you."});
+          if(String(configured.action||"").toUpperCase()==="BAN") return res.status(403).json({error:"AutoGuard blocked this account."});
+        }
       }
       return res.status(429).json({error:"Please slow down and avoid repeating messages."});
     }
