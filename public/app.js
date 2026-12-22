@@ -8606,7 +8606,18 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
         user=(result.users||[]).find(item=>String(item.id)===exactId)||null;
       } catch(error) { lookupError=lookupError||error; }
     }
-    if(!user) throw lookupError||new Error("This account could not be loaded from the current account list. Refresh User controls and try again.");
+    // Last-resort recovery: search the same PostgreSQL-backed list used by the
+    // visible User Controls table. This also recovers if a stale row/cache key
+    // prevented the selected record from being passed to this dialog.
+    if(!user&&(exactUsername||exactId)) {
+      try {
+        const searchTerm=exactUsername||exactId;
+        const result=await api("/api/owner/users?limit=100&q="+encodeURIComponent(searchTerm));
+        const rows=Array.isArray(result.users)?result.users:[];
+        user=rows.find(item=>(exactUsername&&String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||(exactId&&String(item.id)===exactId))||null;
+      } catch(error) { lookupError=lookupError||error; }
+    }
+    if(!user) throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
 
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     const selectedRank=rankSystem.normalize(user.rank);
