@@ -7853,6 +7853,12 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
     ]);
     let total=Number(countResult.rows[0]?.total||0);
     let sourceRows=userResult.rows;
+    const quizPointTotals=new Map();
+    if(sourceRows.length){
+      const ids=sourceRows.map(row=>Number(row.id));
+      const pointsResult=await pool.query("SELECT user_id,COALESCE(SUM(points),0)::bigint AS total FROM mc_quiz_points_ledger WHERE user_id=ANY($1::int[]) GROUP BY user_id",[ids]);
+      for(const row of pointsResult.rows)quizPointTotals.set(String(row.user_id),Number(row.total||0));
+    }
 
     const users=sourceRows.map(row=>{
       const profile=row.profile_data&&typeof row.profile_data==="object"?row.profile_data:{};
@@ -7861,6 +7867,7 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
         id:String(row.id),username:row.username,rank:row.rank,
         displayName:profile.displayName||row.username,
         gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(profile.level)||1),
+        quizPoints:quizPointTotals.get(String(row.id))||0,
         avatar:row.avatar||"",birthDate:row.birth_date||"",
         gender:row.gender||"",bio:row.bio||"",email:row.email||"",
         vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
