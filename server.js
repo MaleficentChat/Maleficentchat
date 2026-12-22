@@ -3996,6 +3996,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       const walletMessage={
         id:id(),roomId:String(r.id),userId:null,username:"Bot",displayName:"Bot",rank:"BOT",avatar:db.settings?.bot_bot_profile?.avatar||"",
         system:false,isBot:true,bot:"Bot",walletCommand:true,walletCommandTitle:"CONVERSION SUCCESSFUL",
+        walletCommandUsername:String(u.username||"User"),walletCommandUserAvatar:String(u.avatar||""),walletCommandUserId:String(u.id||""),
         walletCommandDiamonds:amount,walletCommandGold:amount*100,
         text:u.username+" has converted "+amount.toLocaleString()+" "+(amount===1?"Diamond":"Diamonds")+" into "+(amount*100).toLocaleString()+" Gold.",
         reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true
