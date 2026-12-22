@@ -1749,6 +1749,7 @@ async function start() {
   });
 
   state.socket.on("message", message => {
+    if(String(message.userId||"")!==String(state.user?.id)){mcPlayChatSound("chat");if(String(message.text||"").toLowerCase().includes("@"+String(state.user?.username||"").toLowerCase()))mcPlayChatSound("username");}
     if (String(message.roomId) === String(state.currentRoom)) {
       const messageId=String(message.id||"");
       const alreadyRendered=messageId&&roomMessageIdSetRoom===String(state.currentRoom)&&roomMessageIdSet.has(messageId);
@@ -1853,6 +1854,7 @@ async function start() {
   });
 
   state.socket.on("notification", data => {
+    mcPlayChatSound("notification");
     loadNotifications();
     if(document.hidden)showSiteNotification(data?.title||"Maleficent Chat",String(data?.message||data?.body||"You have a new notification").slice(0,180),"notifications",undefined,data?.id!=null?"mc-notification-"+String(data.id):undefined);
   });
@@ -1913,6 +1915,7 @@ async function start() {
     loadDMList().catch(()=>{});
   });
   state.socket.on("dm", message => {
+    if(String(message?.from??message?.senderId??"")!==String(state.user?.id??""))mcPlayChatSound("private");
     refreshTopDMUnreadBadge();
     const from=String(message?.from??message?.senderId??message?.fromId??"");
     const to=String(message?.to??message?.receiverId??message?.toId??"");
@@ -2854,6 +2857,88 @@ mcGetById("profileInstallMC")?.addEventListener("click",async()=>{
  alert(isIOS?"To install MC: tap Share, then choose Add to Home Screen.":"To install MC: open the browser menu (⋮) and choose Install app or Add to Home screen.");
 });
 mcGetById("profileLogout")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); mcGetById("logout")?.click(); });
+
+// Chat options: account-level sound preferences and the sender's own bubble colour.
+const mcChatSoundDefaults={chat:true,private:true,notification:true,username:true};
+function mcPlayChatSound(kind){
+ const prefs=state.user?.settings?.chatSoundPrefs||mcChatSoundDefaults;
+ if(prefs[kind]===false)return;
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  const ctx=new AudioContextClass();
+  const patterns={chat:[[520,0,.075]],private:[[660,0,.09],[820,.11,.1]],notification:[[740,0,.08],[980,.12,.12]],username:[[880,0,.07],[1175,.1,.13]]};
+  for(const [frequency,delay,duration] of (patterns[kind]||patterns.chat)){
+   const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+   oscillator.type="sine";oscillator.frequency.value=frequency;
+   gain.gain.setValueAtTime(.0001,ctx.currentTime+delay);
+   gain.gain.exponentialRampToValueAtTime(.075,ctx.currentTime+delay+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+delay+duration);
+   oscillator.connect(gain);gain.connect(ctx.destination);
+   oscillator.start(ctx.currentTime+delay);oscillator.stop(ctx.currentTime+delay+duration+.02);
+  }
+  window.setTimeout(()=>ctx.close().catch(()=>{}),650);
+ }catch(error){console.warn("MC sound playback unavailable:",error?.message||error);}
+}
+function openMcChatOptions(){
+ mcGetById("mcChatOptionsPanel")?.remove();
+ const prefs={...mcChatSoundDefaults,...(state.user?.settings?.chatSoundPrefs||{})};
+ const colors=[["Default",""],["Sky Blue","#60A5FA"],["Cyan","#38D9FF"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
+ let selected=String(state.user?.settings?.bubbleColor||"");
+ if(!mcGetById("mcChatOptionsStyles")){
+  const style=document.createElement("style");style.id="mcChatOptionsStyles";
+  style.textContent="#mcChatOptionsPanel{position:fixed;z-index:1600;top:64px;right:12px;width:min(360px,calc(100vw - 20px));max-height:min(70dvh,560px);overflow:auto;box-sizing:border-box;padding:14px;border:1px solid var(--border,rgba(150,190,225,.25));border-radius:17px;background:var(--panel-bg,var(--card-bg,rgba(18,27,40,.97)));color:var(--text,var(--text-primary,#f3f7ff));box-shadow:0 14px 42px rgba(0,0,0,.28);animation:mcChatOptionsIn .18s ease-out}#mcChatOptionsPanel .mcco-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}#mcChatOptionsPanel h2{font-size:16px;margin:0}#mcChatOptionsPanel .mcco-close{border:0;background:transparent;color:inherit;font-size:25px;line-height:1;cursor:pointer}#mcChatOptionsPanel .mcco-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}#mcChatOptionsPanel .mcco-tab{border:1px solid var(--border,rgba(150,190,225,.25));border-radius:10px;padding:9px;background:var(--surface-secondary,rgba(255,255,255,.05));color:inherit;font-weight:750;cursor:pointer}#mcChatOptionsPanel .mcco-tab.active{background:var(--accent,rgba(80,150,220,.2));border-color:var(--accent,#60a5fa)}#mcChatOptionsPanel .mcco-sound-row{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid var(--border,rgba(150,190,225,.13))}#mcChatOptionsPanel .mcco-sound-copy{flex:1;min-width:0}#mcChatOptionsPanel .mcco-sound-copy b{display:block;font-size:13px}#mcChatOptionsPanel .mcco-sound-copy small{display:block;opacity:.68;font-size:11px;margin-top:2px}#mcChatOptionsPanel .mcco-preview{border:1px solid var(--border,rgba(150,190,225,.25));border-radius:9px;padding:6px 9px;background:transparent;color:inherit;cursor:pointer;font-size:11px}#mcChatOptionsPanel .mcco-toggle{position:relative;width:42px;height:24px;flex:0 0 42px;border:0;border-radius:20px;background:#64748b;padding:3px;cursor:pointer}#mcChatOptionsPanel .mcco-toggle:after{content:'';display:block;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .16s}#mcChatOptionsPanel .mcco-toggle[aria-pressed=true]{background:#16a36a}#mcChatOptionsPanel .mcco-toggle[aria-pressed=true]:after{transform:translateX(18px)}#mcChatOptionsPanel .mcco-palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}#mcChatOptionsPanel .mcco-color{display:flex;align-items:center;gap:6px;min-width:0;border:1px solid var(--border,rgba(150,190,225,.2));border-radius:9px;padding:7px 5px;background:transparent;color:inherit;font-size:11px;cursor:pointer}#mcChatOptionsPanel .mcco-color.selected{outline:2px solid var(--accent,#60a5fa);outline-offset:1px}#mcChatOptionsPanel .mcco-dot{width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:var(--swatch,transparent);border:1px solid rgba(255,255,255,.35)}#mcChatOptionsPanel .mcco-save{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:var(--accent,#347fae);color:white;font-weight:800;cursor:pointer}@keyframes mcChatOptionsIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@media(max-width:480px){#mcChatOptionsPanel{right:10px;width:calc(100vw - 20px);max-height:68dvh}}";
+  document.head.appendChild(style);
+ }
+ const panel=document.createElement("section");panel.id="mcChatOptionsPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Chat options");
+ const header=document.querySelector(".top-header");
+ const position=()=>{panel.style.top=Math.max(8,(header?.getBoundingClientRect().bottom??56)+7)+"px";};
+ panel.innerHTML='<div class="mcco-head"><h2>💬 Chat options</h2><button type="button" class="mcco-close" aria-label="Close">×</button></div><div class="mcco-tabs"><button type="button" class="mcco-tab active" data-tab="sounds">🔊 Sounds</button><button type="button" class="mcco-tab" data-tab="bubble">💬 Chat bubble</button></div><div id="mccoContent"></div>';
+ document.body.appendChild(panel);position();
+ const content=mcGetById("mccoContent");
+ const render=tab=>{
+  panel.querySelectorAll(".mcco-tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab));
+  if(tab==="sounds"){
+   const rows=[["chat","Chat sounds","When a message is received in the site."],["private","Private sounds","When someone sends you a private message."],["notification","Notification sounds","When a notification appears."],["username","Username sounds","When someone tags you."]];
+   content.innerHTML=rows.map(([key,name,description])=>'<div class="mcco-sound-row"><div class="mcco-sound-copy"><b>'+name+'</b><small>'+description+'</small></div><button type="button" class="mcco-preview" data-preview="'+key+'">▶ Test</button><button type="button" class="mcco-toggle" data-toggle="'+key+'" aria-label="Toggle '+name+'" aria-pressed="'+(prefs[key]!==false)+'"></button></div>').join("");
+   content.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>mcPlayChatSound(button.dataset.preview)));
+   content.querySelectorAll("[data-toggle]").forEach(button=>button.addEventListener("click",async()=>{
+    const key=button.dataset.toggle;prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));
+    try{await api("/api/settings",{method:"PUT",body:JSON.stringify({chatSoundPrefs:prefs})});state.user.settings=state.user.settings||{};state.user.settings.chatSoundPrefs={...prefs};}
+    catch(error){prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));toast(error.message||"Could not save sound preference.");}
+   }));
+  }else{
+   content.innerHTML='<p class="muted" style="font-size:12px;margin:2px 0 8px">Choose the colour of the message bubbles you send. Other members’ message bubbles will not change.</p><div class="mcco-palette">'+colors.map(([name,color])=>'<button type="button" class="mcco-color'+(selected===color?" selected":"")+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="mcco-dot" style="--swatch:'+(color||"transparent")+'"></span><span>'+name+'</span></button>').join("")+'</div><button type="button" class="mcco-save" id="mccoSave">Save bubble colour</button>';
+   content.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.color;content.querySelectorAll("[data-color]").forEach(item=>{const active=item.dataset.color===selected;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});}));
+   mcGetById("mccoSave")?.addEventListener("click",async buttonEvent=>{
+    const button=buttonEvent.currentTarget;button.disabled=true;button.textContent="Saving…";
+    try{
+     await api("/api/settings",{method:"PUT",body:JSON.stringify({bubbleColor:selected})});
+     state.user.settings=state.user.settings||{};state.user.settings.bubbleColor=selected;
+     refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});
+     close();toast("Your chat bubble colour was saved.");
+    }catch(error){toast(error.message||"Could not save bubble colour.");}
+    finally{if(button.isConnected){button.disabled=false;button.textContent="Save bubble colour";}}
+   });
+  }
+ };
+ const close=()=>{window.removeEventListener("resize",position);window.removeEventListener("scroll",position,true);document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",escape);panel.remove();};
+ const outside=event=>{if(!panel.contains(event.target)&&!event.target.closest?.("#profileChatOptions"))close();};
+ const escape=event=>{if(event.key==="Escape")close();};
+ panel.querySelector(".mcco-close").addEventListener("click",close);
+ panel.querySelectorAll(".mcco-tab").forEach(button=>button.addEventListener("click",()=>render(button.dataset.tab)));
+ document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",escape);
+ window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
+ render("sounds");
+}
+document.addEventListener("click",event=>{
+ const button=event.target instanceof Element?event.target.closest("#profileChatOptions"):null;
+ if(!button)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ mcGetById("topProfileDropdown")?.classList.add("hidden");
+ openMcChatOptions();
+},true);
+
 function openCustomisedText(){
  if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
  const presets=[["Default",""],["Cyan","#38D9FF"],["Sky Blue","#60A5FA"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
@@ -4844,7 +4929,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String(message.messageTextEffect||""))?" mc-text-effect-"+message.messageTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}" >${formatMentions(message.text,false,message)}</span></div>`
+            ? `<div class="msg-text" style="${String(message.userId)===String(state.user?.id)&&/^#[0-9a-f]{6}$/i.test(String(state.user?.settings?.bubbleColor||""))?`background-color:${esc(state.user.settings.bubbleColor)};padding:7px 10px;border-radius:12px;`:""}"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String(message.messageTextEffect||""))?" mc-text-effect-"+message.messageTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String(message.messageTextColor||""))?`color:${esc(message.messageTextColor)} !important;`:""}${message.messageFont?`font-family:${esc(message.messageFont)} !important;`:""}`:""}" >${formatMentions(message.text,false,message)}</span></div>`
             : ""
         }
 
