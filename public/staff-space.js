@@ -501,43 +501,108 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       }finally{if(request===mcUserRequest)mcUserLoading=false;}
     };
     const openMcUserEditor=user=>{
-      if(!user||!String(user.id||"").trim()){toast("This account row has no database ID. Refresh the list.");return;}
-      const protectedUser=mcProtectedUser(user);
+      if(!user||!String(user.id||"").trim()){toast("This account has no database ID. Refresh the list.");return;}
+      const protectedUser=mcProtectedUser(user),id=encodeURIComponent(String(user.id));
       const ranks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
       const selectedRank=rankSystem.normalize(user.rank);
       if(!ranks.includes(selectedRank)&&selectedRank!=="DEVELOPER")ranks.push(selectedRank);
-      const canRank=canFeature("staff_rank_assignment")&&!protectedUser;
-      const canGold=canFeature("manage_gold")&&!protectedUser;
-      const canDiamonds=canFeature("manage_diamonds")&&!protectedUser;
-      const canProgress=canFeature("manage_xp_level")&&!protectedUser;
-      const canDelete=canFeature("delete_accounts")&&!protectedUser;
-      const id=encodeURIComponent(String(user.id));
-      modal('<h2>MC User Control</h2><p class="muted">Managing @'+esc(user.username)+'</p><div class="mc-user-editor-summary"><b>'+esc(user.displayName||user.username)+'</b><span>'+rank(user.rank)+'</span><small>Account ID: '+esc(user.id)+'</small></div>'+
-        (canRank?'<label>Rank<select id="mcucRank" data-original="'+esc(selectedRank)+'">'+ranks.map(value=>'<option value="'+value+'" '+(value===selectedRank?'selected':'')+'>'+value.replaceAll("_"," ")+'</option>').join("")+'</select></label>':'')+
-        (canGold?'<label>Gold<input id="mcucGold" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.gold)||0)+'" value="'+Math.max(0,Number(user.gold)||0)+'"></label>':'')+
-        (canDiamonds?'<label>Diamonds<input id="mcucDiamonds" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.diamonds)||0)+'" value="'+Math.max(0,Number(user.diamonds)||0)+'"></label>':'')+
-        (canProgress?'<label>XP<input id="mcucXp" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.xp)||0)+'" value="'+Math.max(0,Number(user.xp)||0)+'"></label><label>Level<input id="mcucLevel" type="number" min="1" step="1" data-original="'+Math.max(1,Number(user.level)||1)+'" value="'+Math.max(1,Number(user.level)||1)+'"></label>':'')+
-        (canRank||canGold||canDiamonds||canProgress?'<div class="toolbar"><button class="primary" type="button" id="mcucSave">Save changes</button></div>':'<p class="muted">No editing permissions are currently granted to your rank.</p>')+
-        (canDelete?'<div class="toolbar"><button class="mini danger" type="button" id="mcucDelete">Delete account</button></div>':'')+
-        '<p id="mcucStatus" class="muted" role="status"></p>');
-      const save=mcGetById("mcucSave"),status=mcGetById("mcucStatus");
-      save?.addEventListener("click",async()=>{
-        save.disabled=true;save.textContent="Saving…";if(status)status.textContent="";
-        try{
-          const rankInput=mcGetById("mcucRank"),goldInput=mcGetById("mcucGold"),diamondInput=mcGetById("mcucDiamonds"),xpInput=mcGetById("mcucXp"),levelInput=mcGetById("mcucLevel");
-          let changed=false;
-          if(rankInput&&rankInput.value!==rankInput.dataset.original){await api("/api/owner/user/"+id+"/rank",{method:"PATCH",body:JSON.stringify({rank:rankInput.value})});changed=true;}
-          if(goldInput&&goldInput.value!==goldInput.dataset.original){await api("/api/owner/user/"+id+"/gold",{method:"PATCH",body:JSON.stringify({amount:goldInput.value})});changed=true;}
-          if(diamondInput&&diamondInput.value!==diamondInput.dataset.original){await api("/api/owner/user/"+id+"/diamonds",{method:"PATCH",body:JSON.stringify({amount:diamondInput.value})});changed=true;}
-          if(xpInput&&levelInput&&(xpInput.value!==xpInput.dataset.original||levelInput.value!==levelInput.dataset.original)){await api("/api/owner/user/"+id+"/progress",{method:"PATCH",body:JSON.stringify({xp:xpInput.value,level:levelInput.value})});changed=true;}
-          closeModal();await loadMcUsers(true);toast(changed?"Account updated successfully.":"No changes to save.");
-        }catch(error){if(status)status.textContent=error.message||"Could not save account changes.";toast(error.message||"Could not save account changes.");save.disabled=false;save.textContent="Save changes";}
-      });
-      mcGetById("mcucDelete")?.addEventListener("click",async()=>{
-        if(!confirm('Permanently delete @'+user.username+'? This cannot be undone.'))return;
-        const button=mcGetById("mcucDelete");button.disabled=true;button.textContent="Deleting…";
+      const editable=!protectedUser&&canAccessStaffTarget(user);
+      const canRank=editable&&canFeature("staff_rank_assignment");
+      const canGold=editable&&canFeature("manage_gold");
+      const canDiamonds=editable&&canFeature("manage_diamonds");
+      const canProgress=editable&&canFeature("manage_xp_level");
+      const canProfile=editable&&canFeature("account_modifications");
+      const canAccount=editable&&canFeature("manage_staff_accounts");
+      const canEmail=editable&&canFeature("edit_email");
+      const canPassword=editable&&canFeature("change_password");
+      const canNote=editable&&canFeature("profile_note");
+      const canDelete=editable&&canFeature("delete_accounts");
+      const n=(value)=>String(value??"");
+      const field=(label,key,value,type="text",attrs="")=>'<label class="mcuc-field"><span>'+label+'</span><input id="mcuc-'+key+'" type="'+type+'" value="'+esc(n(value))+'" '+attrs+'></label>';
+      const section=(name,title,body,saveId)=>'<section class="mcuc-tab-panel" data-mcuc-panel="'+name+'" '+(name==="overview"?"":"hidden")+'><div class="mcuc-section-title"><h3>'+title+'</h3>'+(saveId?'<button class="primary mini" type="button" id="'+saveId+'">Save changes</button>':'')+'</div>'+body+'</section>';
+      const summary='<div class="mcuc-profile-head">'+avatar(user,"mcuc-avatar")+'<div class="mcuc-profile-info"><b>'+esc(user.displayName||user.username)+'</b><span>@'+esc(user.username)+'</span><span>'+rank(user.rank)+'</span><small>Account ID: '+esc(user.id)+'</small></div><span class="mcuc-protection">'+(protectedUser?"Protected account":"Manageable account")+'</span></div>';
+      const overviewBody=
+        (canRank?'<label class="mcuc-field"><span>Rank</span><select id="mcuc-rank" data-original="'+esc(selectedRank)+'">'+ranks.map(value=>'<option value="'+value+'" '+(value===selectedRank?'selected':'')+'>'+value.replaceAll("_"," ")+'</option>').join("")+'</select></label>':'')+
+        (canGold?field("Gold","gold",Math.max(0,Number(user.gold)||0),"number",'min="0" step="1" data-original="'+Math.max(0,Number(user.gold)||0)+'"'):'')+
+        (canDiamonds?field("Diamonds","diamonds",Math.max(0,Number(user.diamonds)||0),"number",'min="0" step="1" data-original="'+Math.max(0,Number(user.diamonds)||0)+'"'):'')+
+        (canProgress?field("XP","xp",Math.max(0,Number(user.xp)||0),"number",'min="0" step="1" data-original="'+Math.max(0,Number(user.xp)||0)+'"')+field("Level","level",Math.max(1,Number(user.level)||1),"number",'min="1" step="1" data-original="'+Math.max(1,Number(user.level)||1)+'"'):'')+
+        (!canRank&&!canGold&&!canDiamonds&&!canProgress?'<p class="muted">Your rank does not currently have permission to edit rank, wallet or progress.</p>':'');
+      const profileBody=canProfile?
+        field("Display name","displayName",user.displayName||user.username,"text",'maxlength="32"')+
+        field("Gender","gender",user.gender,"text",'maxlength="50"')+
+        field("Mood","mood",user.mood,"text",'maxlength="80"')+
+        '<label class="mcuc-field mcuc-wide"><span>Bio</span><textarea id="mcuc-bio" maxlength="500" rows="3">'+esc(n(user.bio))+'</textarea></label>'+
+        field("Pronouns","pronouns",user.pronouns,"text",'maxlength="60"')+
+        field("Birthday","birthDate",user.birthDate||user.birthday,"date")+
+        field("Location","location",user.location,"text",'maxlength="120"')+
+        field("Country","country",user.country,"text",'maxlength="80"')+
+        field("Website","website",user.website,"url",'maxlength="240"')+
+        field("Relationship","relationship",user.relationship,"text",'maxlength="80"')+
+        '<label class="mcuc-field mcuc-wide"><span>Interests (comma separated)</span><input id="mcuc-interests" type="text" value="'+esc(Array.isArray(user.interests)?user.interests.join(", "):n(user.interests))+'"></label>'
+        :'<p class="muted">Profile editing is not currently granted to your rank.</p>';
+      const accountBody=(canAccount?field("Username","username",user.username,"text",'minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}"'):'')+
+        (canEmail?field("Email address","email",user.email||"","email"):'')+
+        (canPassword?field("Set new password","password","","password",'minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current password"'):'')+
+        (!canAccount&&!canEmail&&!canPassword?'<p class="muted">Account identity and security editing is not granted to your rank.</p>':'');
+      const staffBody=(canNote?'<label class="mcuc-field mcuc-wide"><span>Staff note</span><textarea id="mcuc-note" rows="5" maxlength="4000" placeholder="Internal staff note…"></textarea></label><div class="mcuc-note-meta" id="mcuc-note-meta">Loading note…</div><button class="primary mini" type="button" id="mcuc-save-note">Save staff note</button>':'<p class="muted">Staff notes are not granted to your rank.</p>')+
+        (canDelete?'<div class="mcuc-danger-zone"><div><b>Delete account</b><p>This permanently removes this user and their account data.</p></div><button class="danger mini" type="button" id="mcuc-delete">Delete account</button></div>':'');
+      modal('<div class="mcuc-editor">'+
+        '<header class="mcuc-editor-header"><div><span class="mcuc-eyebrow">STAFF SPACE / USER MANAGEMENT</span><h2>MC User Control</h2><p>Managing @'+esc(user.username)+'</p></div><button class="mcuc-close" type="button" id="mcuc-close" aria-label="Close MC User Control" title="Close">×</button></header>'+
+        summary+
+        '<nav class="mcuc-tabs" aria-label="User management sections"><button type="button" class="active" data-mcuc-tab="overview">Overview</button><button type="button" data-mcuc-tab="profile">Profile</button><button type="button" data-mcuc-tab="account">Account</button><button type="button" data-mcuc-tab="staff">Staff tools</button></nav>'+
+        section("overview","Rank, wallet & progress",overviewBody,"mcuc-save-overview")+
+        section("profile","Profile details",profileBody,"mcuc-save-profile")+
+        section("account","Account & security",accountBody,"mcuc-save-account")+
+        section("staff","Staff tools",staffBody,"")+
+        '<p class="mcuc-status" id="mcuc-status" role="status" aria-live="polite"></p></div>');
+      const status=mcGetById("mcuc-status");
+      const setStatus=message=>{if(status)status.textContent=message||"";};
+      mcGetById("mcuc-close")?.addEventListener("click",closeModal);
+      mcGetById("modal")?.querySelectorAll("[data-mcuc-tab]").forEach(button=>button.addEventListener("click",()=>{
+        const tab=button.dataset.mcucTab;
+        mcGetById("modalBody")?.querySelectorAll("[data-mcuc-tab]").forEach(item=>item.classList.toggle("active",item===button));
+        mcGetById("modalBody")?.querySelectorAll("[data-mcuc-panel]").forEach(panel=>panel.hidden=panel.dataset.mcucPanel!==tab);
+      }));
+      const runSave=async(button,work,success)=>{
+        if(!button)return;
+        button.disabled=true;const label=button.textContent;button.textContent="Saving…";setStatus("");
+        try{await work();setStatus(success);toast(success);await loadMcUsers(true);}
+        catch(error){setStatus(error.message||"Could not save changes.");toast(error.message||"Could not save changes.");}
+        finally{button.disabled=false;button.textContent=label;}
+      };
+      mcGetById("mcuc-save-overview")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-overview"),async()=>{
+        const rankInput=mcGetById("mcuc-rank"),goldInput=mcGetById("mcuc-gold"),diamondInput=mcGetById("mcuc-diamonds"),xpInput=mcGetById("mcuc-xp"),levelInput=mcGetById("mcuc-level");
+        if(rankInput&&rankInput.value!==rankInput.dataset.original)await api("/api/owner/user/"+id+"/rank",{method:"PATCH",body:JSON.stringify({rank:rankInput.value})});
+        if(goldInput&&goldInput.value!==goldInput.dataset.original)await api("/api/owner/user/"+id+"/gold",{method:"PATCH",body:JSON.stringify({amount:goldInput.value})});
+        if(diamondInput&&diamondInput.value!==diamondInput.dataset.original)await api("/api/owner/user/"+id+"/diamonds",{method:"PATCH",body:JSON.stringify({amount:diamondInput.value})});
+        if(xpInput&&levelInput&&(xpInput.value!==xpInput.dataset.original||levelInput.value!==levelInput.dataset.original))await api("/api/owner/user/"+id+"/progress",{method:"PATCH",body:JSON.stringify({xp:xpInput.value,level:levelInput.value})});
+      },"Account changes saved."));
+      mcGetById("mcuc-save-profile")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-profile"),async()=>{
+        const value=key=>mcGetById("mcuc-"+key)?.value??"";
+        await api("/api/staff/user/"+id+"/profile",{method:"PATCH",body:JSON.stringify({displayName:value("displayName"),gender:value("gender"),mood:value("mood"),bio:value("bio"),pronouns:value("pronouns"),birthDate:value("birthDate"),location:value("location"),country:value("country"),website:value("website"),relationship:value("relationship"),interests:value("interests")})});
+      },"Profile updated."));
+      mcGetById("mcuc-save-account")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-account"),async()=>{
+        const username=mcGetById("mcuc-username")?.value.trim(),email=mcGetById("mcuc-email")?.value.trim(),password=mcGetById("mcuc-password")?.value||"";
+        if(username&&username!==user.username)await api("/api/staff/user/"+id+"/account",{method:"PATCH",body:JSON.stringify({username})});
+        if(email!==undefined&&mcGetById("mcuc-email")&&email!==(user.email||""))await api("/api/staff/user/"+id+"/email",{method:"PATCH",body:JSON.stringify({email})});
+        if(password)await api("/api/staff/user/"+id+"/password",{method:"PATCH",body:JSON.stringify({password})});
+      },"Account settings updated."));
+      if(canNote){
+        api("/api/staff/user/"+id+"/note").then(data=>{
+          const note=mcGetById("mcuc-note");if(note)note.value=data.note||"";
+          const meta=mcGetById("mcuc-note-meta");if(meta)meta.textContent=data.updatedBy?"Last updated by "+data.updatedBy:"No staff note saved.";
+        }).catch(error=>{const meta=mcGetById("mcuc-note-meta");if(meta)meta.textContent=error.message||"Could not load staff note.";});
+        mcGetById("mcuc-save-note")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-note"),async()=>{
+          const note=mcGetById("mcuc-note")?.value||"";
+          await api("/api/staff/user/"+id+"/note",{method:"PATCH",body:JSON.stringify({note})});
+        },"Staff note saved."));
+      }
+      mcGetById("mcuc-delete")?.addEventListener("click",async()=>{
+        const confirmName=prompt('Type "'+user.username+'" to permanently delete this account.');
+        if(confirmName!==user.username)return;
+        const button=mcGetById("mcuc-delete");button.disabled=true;button.textContent="Deleting…";setStatus("");
         try{await api("/api/owner/user/"+id,{method:"DELETE"});closeModal();await loadMcUsers(true);toast("Account deleted.");}
-        catch(error){if(status)status.textContent=error.message||"Could not delete this account.";toast(error.message||"Could not delete this account.");button.disabled=false;button.textContent="Delete account";}
+        catch(error){setStatus(error.message||"Could not delete this account.");toast(error.message||"Could not delete this account.");button.disabled=false;button.textContent="Delete account";}
       });
     };
     mcUserRows?.addEventListener("click",event=>{
