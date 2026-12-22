@@ -4480,7 +4480,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(user=>renderUserCard(user,false)).join("")}</div></section>`:"";
       mcGetById("onlinePanelTitle").textContent="Room users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
-    lse{
+    }else{
       list.sort((a,b)=>(a.isAuroraBot?-4:b.isAuroraBot?4:a.isMalBot?-3:b.isMalBot?3:a.isBotBot?-2:b.isBotBot?2:a.isQuizBot?-1:b.isQuizBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
