@@ -513,6 +513,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       const canProgress=editable&&canFeature("manage_xp_level");
       const canProfile=editable&&canFeature("account_modifications");
       const canAccount=editable&&canFeature("manage_staff_accounts");
+      const canUsername=canAccount&&canProfile;
       const canEmail=editable&&canFeature("edit_email");
       const canPassword=editable&&canFeature("change_password");
       const canNote=editable&&canFeature("profile_note");
@@ -540,10 +541,10 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         field("Relationship","relationship",user.relationship,"text",'maxlength="80"')+
         '<label class="mcuc-field mcuc-wide"><span>Interests (comma separated)</span><input id="mcuc-interests" type="text" value="'+esc(Array.isArray(user.interests)?user.interests.join(", "):n(user.interests))+'"></label>'
         :'<p class="muted">Profile editing is not currently granted to your rank.</p>';
-      const accountBody=(canAccount?field("Username","username",user.username,"text",'minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}"'):'')+
+      const accountBody=(canUsername?field("Username","username",user.username,"text",'minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}"'):'')+
         (canEmail?field("Email address","email",user.email||"","email"):'')+
         (canPassword?field("Set new password","password","","password",'minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current password"'):'')+
-        (!canAccount&&!canEmail&&!canPassword?'<p class="muted">Account identity and security editing is not granted to your rank.</p>':'');
+        (!canUsername&&!canEmail&&!canPassword?'<p class="muted">Account identity and security editing is not granted to your rank.</p>':'');
       const staffBody=(canNote?'<label class="mcuc-field mcuc-wide"><span>Staff note</span><textarea id="mcuc-note" rows="5" maxlength="4000" placeholder="Internal staff note…"></textarea></label><div class="mcuc-note-meta" id="mcuc-note-meta">Loading note…</div><button class="primary mini" type="button" id="mcuc-save-note">Save staff note</button>':'<p class="muted">Staff notes are not granted to your rank.</p>')+
         (canDelete?'<div class="mcuc-danger-zone"><div><b>Delete account</b><p>This permanently removes this user and their account data.</p></div><button class="danger mini" type="button" id="mcuc-delete">Delete account</button></div>':'');
       modal('<div class="mcuc-editor">'+
@@ -579,7 +580,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       },"Account changes saved."));
       mcGetById("mcuc-save-profile")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-profile"),async()=>{
         const value=key=>mcGetById("mcuc-"+key)?.value??"";
-        await api("/api/staff/user/"+id+"/profile",{method:"PATCH",body:JSON.stringify({displayName:value("displayName"),gender:value("gender"),mood:value("mood"),bio:value("bio"),pronouns:value("pronouns"),birthDate:value("birthDate"),location:value("location"),country:value("country"),website:value("website"),relationship:value("relationship"),interests:value("interests")})});
+        const profileUpdate={displayName:value("displayName"),gender:value("gender"),mood:value("mood"),bio:value("bio"),birthDate:value("birthDate"),location:value("location"),country:value("country"),website:value("website"),relationship:value("relationship"),interests:value("interests")};if(canFeature("profile_pronouns"))profileUpdate.pronouns=value("pronouns");await api("/api/staff/user/"+id+"/profile",{method:"PATCH",body:JSON.stringify(profileUpdate)});
       },"Profile updated."));
       mcGetById("mcuc-save-account")?.addEventListener("click",()=>runSave(mcGetById("mcuc-save-account"),async()=>{
         const username=mcGetById("mcuc-username")?.value.trim(),email=mcGetById("mcuc-email")?.value.trim(),password=mcGetById("mcuc-password")?.value||"";
