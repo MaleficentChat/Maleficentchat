@@ -8829,6 +8829,21 @@ app.get("/api/leaderboard",auth,async(req,res)=>{
   }catch(error){console.error("[LEADERBOARD]",error?.message||error);res.status(500).json({error:"Could not load this leaderboard."});}
 });
 
+app.patch("/api/owner/user/:id/quiz-points",auth,featureAllowed("manage_xp_level"),async(req,res)=>{
+  try{
+    const actor=current(req),target=await resolveOwnerUserFromDatabase(req.params.id);
+    if(!target)return res.status(404).json({error:"User not found"});
+    if(String(target.rank).toUpperCase()==="DEVELOPER"||target.username===DEFAULT_OWNER)return res.status(403).json({error:"Developer account is protected."});
+    if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:"You cannot modify Quiz Room points for this account."});
+    const points=Number(req.body?.points);
+    if(!Number.isSafeInteger(points)||points<0||points>2147483647)return res.status(400).json({error:"Quiz points must be a valid whole number."});
+    const result=await quizSystem.setUserTotalPoints(target.id,points);
+    log(actor,"QUIZ_POINTS_EDIT",target.username,result);
+    io.emit("quiz:leaderboard-updated",{});
+    return res.json({ok:true,...result});
+  }catch(error){console.error("[QUIZ] points update failed:",error?.message||error);return res.status(500).json({error:error.message||"Could not update Quiz Room points."});}
+});
+
 app.get("/api/quiz/leaderboard",auth,async(req,res)=>{
   try{
     const period=["daily","weekly","monthly","all-time"].includes(String(req.query.period||""))?String(req.query.period):"all-time";
