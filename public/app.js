@@ -3260,6 +3260,14 @@ function modal(html) {
   body.innerHTML=html;
   const accountEditTitle=String(body.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
   overlay.classList.toggle("account-edit-panel",["edit name","change password","edit password","edit email","edit relationship"].some(title=>accountEditTitle.includes(title)));
+  const isDailyRewards=!!body.querySelector(".mc-daily-rewards");
+  overlay.classList.toggle("daily-rewards-open",isDailyRewards);
+  if(isDailyRewards&&!overlay.dataset.dailyBackdropDismissBound){
+    overlay.dataset.dailyBackdropDismissBound="1";
+    overlay.addEventListener("click",event=>{
+      if(event.target===overlay&&overlay.classList.contains("daily-rewards-open"))closeModal();
+    });
+  }
   overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
   // Keep shortcut dialogs self-contained: remove legacy navigation actions if an
   // older template or extension injects them into these compact summaries.
