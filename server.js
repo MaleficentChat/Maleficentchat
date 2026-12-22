@@ -194,7 +194,7 @@ function load(){
     notifications:[], friends:[], goldTransactions:[], moderationHistory:[],
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15, daily_gold_sharing_limit:10000, daily_diamonds_sharing_limit:100,
-      daily_reward_cooldown_hours:24, steal_required_gold:2000, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500,
+      daily_reward_cooldown_hours:24, steal_required_gold:2000, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500, steal_success_percent:40, steal_reverse_percent:37, steal_draw_percent:10, steal_bail_percent:13, steal_bail_fee_percent:100, steal_diamond_chance_percent:35,
       punch_gold_cost:100, punch_diamond_cost:1, punch_xp_cost:0, punch_mute_minutes:2,
       turn_gold_cost:2000, turn_diamond_cost:20, turn_level_cost:2, turn_duration_minutes:2,
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
@@ -4064,7 +4064,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         }
         targetDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(target.id))?.diamonds)||0));
         thiefDiamonds=Math.max(0,Math.floor(Number(locked.rows.find(row=>String(row.id)===String(u.id))?.diamonds)||0));
-        currency=Math.random()<0.35?"DIAMONDS":"GOLD";
+        currency=Math.random()*100<Math.max(0,Math.min(100,Number(db.settings?.steal_diamond_chance_percent??35)))?"DIAMONDS":"GOLD";
         // Prefer a currency the target actually owns. This prevents a false
         // "empty wallet" result when the other wallet balance is available.
         if(currency==="DIAMONDS"&&targetDiamonds<1&&targetBalance>0)currency="GOLD";
@@ -4072,7 +4072,11 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         const isDiamond=currency==="DIAMONDS",unit=isDiamond?"Diamonds":"Gold";
         const targetFunds=isDiamond?targetDiamonds:targetBalance,thiefFunds=isDiamond?thiefDiamonds:thiefBalance;
         const maxBalance=isDiamond?MAX_DIAMONDS:MAX_GOLD;
-        const mode=Math.random();
+        const mode=Math.random()*100;
+        const bailChance=Math.max(0,Number(db.settings?.steal_bail_percent??13));
+        const reverseChance=Math.max(0,Number(db.settings?.steal_reverse_percent??37));
+        const drawChance=Math.max(0,Number(db.settings?.steal_draw_percent??10));
+        const successChance=Math.max(0,Number(db.settings?.steal_success_percent??40));
         const minStealAmount=Math.max(1,Math.floor(Number(isDiamond?db.settings?.steal_min_diamonds:db.settings?.steal_min_gold)||1));
         const maxStealAmount=Math.max(minStealAmount,Math.floor(Number(isDiamond?db.settings?.steal_max_diamonds:db.settings?.steal_max_gold)||(isDiamond?500:50000)));
         const randomAmount=()=>Math.floor(Math.random()*(maxStealAmount-minStealAmount+1))+minStealAmount;
@@ -4084,12 +4088,12 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
           );
           if(noticeLimit.rowCount){outcome="empty";amount=0;textLine="🪙 @"+target.username+" has no Gold or Diamonds available to steal.";}
           else{outcome="draw";amount=0;textLine="⚖️ No heist this time. Try your luck again later.";}
-        }else if(mode<0.13){
-          outcome="bail";amount=Math.min(thiefFunds,randomAmount());
+        }else if(mode<bailChance){
+          outcome="bail";amount=Math.min(thiefFunds,Math.floor(randomAmount()*Math.max(0,Math.min(100,Number(db.settings?.steal_bail_fee_percent??100)))/100));
           if(isDiamond){thiefDiamonds-=amount;await client.query("UPDATE users SET diamonds=$1 WHERE id=$2",[thiefDiamonds,Number(u.id)]);}
           else{thiefBalance-=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);}
           textLine=amount>0?"🚨 Bail fee: You lost "+amount.toLocaleString()+" "+unit+". @"+target.username+" lost nothing.":"🚨 Bail fee! You had no "+unit+" to pay. @"+target.username+" lost nothing.";
-        }else if(mode<0.50){
+        }else if(mode<bailChance+reverseChance){
           amount=Math.min(thiefFunds,Math.max(0,maxBalance-targetFunds),randomAmount());
           if(amount<1){outcome="blocked";textLine="🛡️ @"+target.username+"'s "+unit+" balance cannot receive more. No "+unit+" changed.";}
           else{
@@ -4098,7 +4102,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
             else{thiefBalance-=amount;targetBalance+=amount;await client.query("UPDATE users SET gold=$1 WHERE id=$2",[thiefBalance,Number(u.id)]);await client.query("UPDATE users SET gold=$1 WHERE id=$2",[targetBalance,Number(target.id)]);}
             textLine="🔄 @"+target.username+" caught you and took "+amount.toLocaleString()+" "+unit+" from you.";
           }
-        }else if(mode<0.60){
+        }else if(mode<bailChance+reverseChance+drawChance){
           outcome="draw";amount=0;textLine="⚖️ It's a draw! Nobody wins or loses any "+unit+".";
         }else{
           amount=Math.min(targetFunds,Math.max(0,maxBalance-thiefFunds),randomAmount());
@@ -8002,6 +8006,12 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     steal_max_gold:Math.max(1,Math.floor(Number(b.stealMaxGold??db.settings.steal_max_gold??50000))),
     steal_min_diamonds:Math.max(1,Math.floor(Number(b.stealMinDiamonds??db.settings.steal_min_diamonds??1))),
     steal_max_diamonds:Math.max(1,Math.floor(Number(b.stealMaxDiamonds??db.settings.steal_max_diamonds??500))),
+    steal_success_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealSuccessPercent??db.settings.steal_success_percent??40)))),
+    steal_reverse_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealReversePercent??db.settings.steal_reverse_percent??37)))),
+    steal_draw_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealDrawPercent??db.settings.steal_draw_percent??10)))),
+    steal_bail_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealBailPercent??db.settings.steal_bail_percent??13)))),
+    steal_bail_fee_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealBailFeePercent??db.settings.steal_bail_fee_percent??100)))),
+    steal_diamond_chance_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealDiamondChancePercent??db.settings.steal_diamond_chance_percent??35)))),
     abrakadabra_min_gold:Math.max(1,Math.floor(Number(b.abrakadabraMinGold??db.settings.abrakadabra_min_gold??1))),
     abrakadabra_max_gold:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.abrakadabraMaxGold??db.settings.abrakadabra_max_gold??50000)))),
     punch_gold_cost:Math.max(0,Math.floor(Number(b.punchGoldCost??db.settings.punch_gold_cost??100))),
@@ -8026,6 +8036,8 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     default_adult_room:String(b.defaultAdultRoom??db.settings.default_adult_room??"Adult Chat").slice(0,80)
   };
   if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
+  const stealOutcomeTotal=vals.steal_success_percent+vals.steal_reverse_percent+vals.steal_draw_percent+vals.steal_bail_percent;
+  if(stealOutcomeTotal!==100)return res.status(400).json({error:"The /steal outcome percentages must add up to exactly 100%."});
   if(vals.abrakadabra_max_gold<vals.abrakadabra_min_gold)return res.status(400).json({error:"Abrakadabra maximum Gold must be greater than or equal to its minimum Gold."});
   if(!vals.default_teen_room||!vals.default_adult_room||vals.default_teen_room.toLowerCase()===vals.default_adult_room.toLowerCase())return res.status(400).json({error:"Choose two different default rooms for teen and adult registrations."});
   const roomDefaults=await pool.query("SELECT name,min_age,max_age FROM rooms WHERE LOWER(name)=ANY($1::text[])",[[vals.default_teen_room.toLowerCase(),vals.default_adult_room.toLowerCase()]]);
