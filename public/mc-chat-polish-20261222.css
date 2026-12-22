@@ -26,14 +26,14 @@
   max-width:min(78%,720px)!important;min-width:0!important;
   padding:10px 13px!important;box-sizing:border-box!important;
   border:1px solid var(--border,rgba(160,190,225,.18))!important;
-  border-radius:18px 18px 18px 5px!important;
+  border-radius:20px!important;
   background:var(--panel-2,rgba(35,49,68,.94))!important;
   box-shadow:0 3px 14px rgba(0,0,0,.18)!important;
   overflow-wrap:anywhere!important;
 }
 #messages>.msg.mine .msg-body{
   margin-left:auto!important;
-  border-radius:18px 18px 5px 18px!important;
+  border-radius:20px!important;
   background:var(--bubble-color,var(--accent,#416d9e))!important;
   border-color:color-mix(in srgb,var(--bubble-color,var(--accent,#416d9e)) 72%,white 28%)!important;
 }
