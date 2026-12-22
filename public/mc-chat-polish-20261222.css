@@ -50,3 +50,41 @@
 
 #messages .msg .msg-body::before,#messages .msg .msg-body::after{content:none!important;display:none!important;}
 #messages .msg.mine .msg-body{border-radius:22px!important;}
+
+
+/* Final Chat Options alignment and single-layer outgoing bubbles. */
+#mcChatOptionsPanel{
+  left:50%!important;right:auto!important;
+  width:min(340px,calc(100vw - 24px))!important;
+  max-width:340px!important;
+  transform:translateX(-50%)!important;
+  margin-inline:auto!important;
+  box-sizing:border-box!important;
+}
+#mcChatOptionsPanel .notification-dropdown-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:34px!important;
+}
+#mcChatOptionsPanel .notification-dropdown-head>div{flex:1!important;text-align:center!important}
+#mcChatOptionsPanel .notification-dropdown-head .mcco-close{flex:0 0 28px!important}
+#messages .msg .msg-body{
+  border-radius:22px!important;
+  overflow:visible!important;
+  background-clip:border-box!important;
+}
+#messages .msg .msg-text{
+  display:block!important;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow-wrap:anywhere!important;
+}
+#messages .msg.mine .msg-body{
+  border-radius:22px!important;
+  background:var(--bubble-color,var(--accent,#416d9e))!important;
+}
+@media(max-width:520px){
+  #mcChatOptionsPanel{width:calc(100vw - 24px)!important;max-width:340px!important}
+  #messages .msg .msg-body{max-width:min(84%,720px)!important}
+}
