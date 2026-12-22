@@ -8588,7 +8588,11 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // The User Controls row is already hydrated from PostgreSQL and carries
     // the complete editable account record. Use that exact selected record first
     // instead of re-resolving it through a second lookup that can mismatch IDs.
-    let user=selectedAccount&&String(selectedAccount.username||"").trim()?selectedAccount:null;
+    // Always resolve the selected account from PostgreSQL first. The visible
+    // list is paginated and its in-memory row cache can contain an old ID after
+    // account migrations; using that cached object first can open the wrong
+    // record or report a false "account could not be loaded" error.
+    let user=null;
     let lookupError=null;
     const exactId=String(id??"").trim();
     const exactUsername=String(username||selectedAccount?.username||"").trim();
