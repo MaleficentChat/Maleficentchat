@@ -382,20 +382,13 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         </details>
       </div>
 
-      <div class="card owner-user-controls-card" ${canManageOwnerSpace?"":"hidden"}>
-        <h3 ${canManageOwnerSpace?"":"hidden"}>👥 User controls</h3>
-        <details class="filter-words-details owner-user-controls-dropdown" ${canManageOwnerSpace?"":"hidden"}>
-          <summary>Manage accounts</summary>
-          <div class="owner-user-controls-content">
-            <div class="owner-user-search">
-              <input id="ownerUserSearch" type="search" placeholder="🔎 Search users by username, display name, or rank…" autocomplete="off" aria-label="Search user controls">
-              <span id="ownerUserSearchCount" class="muted">Loading accounts…</span>
-            </div>
-            <div id="ownerUserRows"><p class="muted">Loading accounts…</p></div>
-            <button class="mini" type="button" id="ownerLoadMoreUsers" hidden>Load 30 more</button>
-          </div>
-        </details>
-      </div>
+      <section class="card mc-user-control-card" ${canManageOwnerSpace?"":"hidden"} id="mcUserControl">
+        <div class="mc-user-control-heading"><div><h3>👥 MC User Control</h3><p class="muted">Search accounts and manage rank, wallet and progress from one place.</p></div><button class="mini" type="button" id="mcUserControlRefresh">↻ Refresh</button></div>
+        <div class="mc-user-control-search"><input id="mcUserControlSearch" type="search" placeholder="Search username, display name, rank or account ID…" autocomplete="off" aria-label="Search MC User Control"><span id="mcUserControlCount" class="muted" aria-live="polite">Loading accounts…</span></div>
+        <div id="mcUserControlRows" class="mc-user-control-rows" aria-live="polite"><p class="muted">Loading accounts…</p></div>
+        <button class="mini" type="button" id="mcUserControlMore" hidden>Load more accounts</button>
+        <p id="mcUserControlStatus" class="muted" role="status"></p>
+      </section>
 
 
     `;
@@ -470,27 +463,97 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       catch(error){mcGetById("ownerAuditSaveStatus").textContent="Save failed: "+(error.message||"Unknown error");toast(error.message||"Could not save audit settings.");}
       finally{btn.disabled=false;}
     });
-    const ownerUserSearch=mcGetById('ownerUserSearch'),ownerUserRows=mcGetById('ownerUserRows'),ownerLoadMore=mcGetById('ownerLoadMoreUsers');
-    let ownerUserOffset=0,ownerUserQuery='',ownerUserLoading=false,ownerUserRequestId=0;
-    const ownerUserCache=new Map();
-    const renderOwnerUserRow=user=>`<div class="user-card owner-user-control-row" data-owner-user-id="${esc(user.id)}">${avatar(user)}<div style="flex:1"><b>${esc(user.displayName||user.username)}</b><br>@${esc(user.username)}<br>${rank(user.rank)} · 🪙 ${user.gold||0} · 💎 ${user.diamonds||0} · Lv ${user.level||1}</div>${user.username==="Maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER"?'<button class="mini" type="button" disabled title="Permanent Developer account is protected">Protected</button>':'<button class="mini" type="button" data-owner-edit-user="${esc(user.id)}" data-owner-edit-username="${esc(user.username)}">Manage</button>'}</div>`;
-    const loadOwnerUsers=async(reset=false)=>{
-      if(ownerUserLoading&&!reset)return;ownerUserLoading=true;const requestId=++ownerUserRequestId,query=ownerUserQuery,offset=reset?0:ownerUserOffset;
-      if(reset){ownerUserOffset=0;ownerUserCache.clear();ownerUserRows.innerHTML='<p class="muted">Loading accounts…</p>';}
-      try{const d=await api('/api/owner/users?limit=30&offset='+offset+'&q='+encodeURIComponent(query));
-        if(requestId!==ownerUserRequestId)return;
-        if(reset)ownerUserRows.innerHTML='';
-        for(const user of (d.users||[]))ownerUserCache.set(String(user.id),user);
-        ownerUserRows.insertAdjacentHTML('beforeend',(d.users||[]).map(renderOwnerUserRow).join(''));
-        ownerUserOffset+=(d.users||[]).length;ownerLoadMore.hidden=!d.hasMore;
-        mcGetById('ownerUserSearchCount').textContent=(Number(d.total||0)).toLocaleString()+(ownerUserQuery?' matching users':' users');
-      }catch(error){if(reset)ownerUserRows.innerHTML='<p class="error">'+esc(error.message||'Could not load accounts.')+'</p>';toast(error.message||'Could not load accounts.');}
-      finally{if(requestId===ownerUserRequestId)ownerUserLoading=false;}
+    // MC User Control is intentionally independent from the legacy ownerEdit dialog.
+    // Each Manage action uses the exact PostgreSQL row already returned by the list.
+    const mcUserSearch=mcGetById("mcUserControlSearch");
+    const mcUserRows=mcGetById("mcUserControlRows");
+    const mcUserCount=mcGetById("mcUserControlCount");
+    const mcUserMore=mcGetById("mcUserControlMore");
+    const mcUserStatus=mcGetById("mcUserControlStatus");
+    const mcUserRefresh=mcGetById("mcUserControlRefresh");
+    let mcUserOffset=0,mcUserQuery="",mcUserLoading=false,mcUserRequest=0,mcUserTimer=null;
+    const mcUserRecords=new Map();
+    const mcProtectedUser=user=>String(user.username||"").toLowerCase()==="maleficent"||rankSystem.normalize(user.rank)==="DEVELOPER";
+    const renderMcUser=user=>{
+      const protectedUser=mcProtectedUser(user);
+      return '<article class="user-card mc-user-control-row" data-mc-user-id="'+esc(user.id)+'">'+avatar(user)+'<div class="mc-user-control-identity"><b>'+esc(user.displayName||user.username)+'</b><span>@'+esc(user.username)+'</span><span>'+rank(user.rank)+'</span><small>🪙 '+Number(user.gold||0).toLocaleString()+' · 💎 '+Number(user.diamonds||0).toLocaleString()+' · Lv '+Math.max(1,Number(user.level)||1)+'</small></div>'+(protectedUser?'<span class="muted mc-user-protected">Protected</span>':'<button class="mini primary" type="button" data-mc-user-manage="'+esc(user.id)+'">Manage</button>')+'</article>';
     };
-    ownerUserRows?.addEventListener('click',event=>{const button=event.target.closest('[data-owner-edit-user]');if(button)ownerEdit(button.dataset.ownerEditUser,button.dataset.ownerEditUsername||'',ownerUserCache.get(String(button.dataset.ownerEditUser))||null);});
-    ownerUserSearch?.addEventListener('input',()=>{ownerUserQuery=ownerUserSearch.value.trim();loadOwnerUsers(true);});
-    ownerLoadMore?.addEventListener('click',()=>loadOwnerUsers(false));
-    loadOwnerUsers(true);
+    const loadMcUsers=async(reset=false)=>{
+      if(!mcUserRows)return;
+      if(mcUserLoading&&!reset)return;
+      mcUserLoading=true;
+      const request=++mcUserRequest,query=mcUserQuery,offset=reset?0:mcUserOffset;
+      if(reset){mcUserOffset=0;mcUserRecords.clear();mcUserRows.innerHTML='<p class="muted">Loading accounts…</p>';mcUserMore.hidden=true;}
+      if(mcUserStatus)mcUserStatus.textContent="";
+      try{
+        const data=await api("/api/owner/users?limit=30&offset="+offset+"&q="+encodeURIComponent(query));
+        if(request!==mcUserRequest)return;
+        const users=Array.isArray(data.users)?data.users:[];
+        if(reset)mcUserRows.innerHTML="";
+        users.forEach(user=>mcUserRecords.set(String(user.id),user));
+        mcUserRows.insertAdjacentHTML("beforeend",users.map(renderMcUser).join(""));
+        if(!users.length&&reset)mcUserRows.innerHTML='<p class="muted">No matching accounts found.</p>';
+        mcUserOffset+=users.length;
+        mcUserMore.hidden=!data.hasMore;
+        if(mcUserCount)mcUserCount.textContent=Number(data.total||0).toLocaleString()+(query?" matching accounts":" accounts");
+      }catch(error){
+        if(request===mcUserRequest){mcUserRows.innerHTML='<p class="error">'+esc(error.message||"Could not load accounts. Please retry.")+'</p>';if(mcUserCount)mcUserCount.textContent="Account list unavailable";if(mcUserStatus)mcUserStatus.textContent="No account data was changed.";}
+      }finally{if(request===mcUserRequest)mcUserLoading=false;}
+    };
+    const openMcUserEditor=user=>{
+      if(!user||!String(user.id||"").trim()){toast("This account row has no database ID. Refresh the list.");return;}
+      const protectedUser=mcProtectedUser(user);
+      const ranks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+      const selectedRank=rankSystem.normalize(user.rank);
+      if(!ranks.includes(selectedRank)&&selectedRank!=="DEVELOPER")ranks.push(selectedRank);
+      const canRank=canFeature("staff_rank_assignment")&&!protectedUser;
+      const canGold=canFeature("manage_gold")&&!protectedUser;
+      const canDiamonds=canFeature("manage_diamonds")&&!protectedUser;
+      const canProgress=canFeature("manage_xp_level")&&!protectedUser;
+      const canDelete=canFeature("delete_accounts")&&!protectedUser;
+      const id=encodeURIComponent(String(user.id));
+      modal('<h2>MC User Control</h2><p class="muted">Managing @'+esc(user.username)+'</p><div class="mc-user-editor-summary"><b>'+esc(user.displayName||user.username)+'</b><span>'+rank(user.rank)+'</span><small>Account ID: '+esc(user.id)+'</small></div>'+
+        (canRank?'<label>Rank<select id="mcucRank" data-original="'+esc(selectedRank)+'">'+ranks.map(value=>'<option value="'+value+'" '+(value===selectedRank?'selected':'')+'>'+value.replaceAll("_"," ")+'</option>').join("")+'</select></label>':'')+
+        (canGold?'<label>Gold<input id="mcucGold" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.gold)||0)+'" value="'+Math.max(0,Number(user.gold)||0)+'"></label>':'')+
+        (canDiamonds?'<label>Diamonds<input id="mcucDiamonds" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.diamonds)||0)+'" value="'+Math.max(0,Number(user.diamonds)||0)+'"></label>':'')+
+        (canProgress?'<label>XP<input id="mcucXp" type="number" min="0" step="1" data-original="'+Math.max(0,Number(user.xp)||0)+'" value="'+Math.max(0,Number(user.xp)||0)+'"></label><label>Level<input id="mcucLevel" type="number" min="1" step="1" data-original="'+Math.max(1,Number(user.level)||1)+'" value="'+Math.max(1,Number(user.level)||1)+'"></label>':'')+
+        (canRank||canGold||canDiamonds||canProgress?'<div class="toolbar"><button class="primary" type="button" id="mcucSave">Save changes</button></div>':'<p class="muted">No editing permissions are currently granted to your rank.</p>')+
+        (canDelete?'<div class="toolbar"><button class="mini danger" type="button" id="mcucDelete">Delete account</button></div>':'')+
+        '<p id="mcucStatus" class="muted" role="status"></p>');
+      const save=mcGetById("mcucSave"),status=mcGetById("mcucStatus");
+      save?.addEventListener("click",async()=>{
+        save.disabled=true;save.textContent="Saving…";if(status)status.textContent="";
+        try{
+          const rankInput=mcGetById("mcucRank"),goldInput=mcGetById("mcucGold"),diamondInput=mcGetById("mcucDiamonds"),xpInput=mcGetById("mcucXp"),levelInput=mcGetById("mcucLevel");
+          let changed=false;
+          if(rankInput&&rankInput.value!==rankInput.dataset.original){await api("/api/owner/user/"+id+"/rank",{method:"PATCH",body:JSON.stringify({rank:rankInput.value})});changed=true;}
+          if(goldInput&&goldInput.value!==goldInput.dataset.original){await api("/api/owner/user/"+id+"/gold",{method:"PATCH",body:JSON.stringify({amount:goldInput.value})});changed=true;}
+          if(diamondInput&&diamondInput.value!==diamondInput.dataset.original){await api("/api/owner/user/"+id+"/diamonds",{method:"PATCH",body:JSON.stringify({amount:diamondInput.value})});changed=true;}
+          if(xpInput&&levelInput&&(xpInput.value!==xpInput.dataset.original||levelInput.value!==levelInput.dataset.original)){await api("/api/owner/user/"+id+"/progress",{method:"PATCH",body:JSON.stringify({xp:xpInput.value,level:levelInput.value})});changed=true;}
+          closeModal();await loadMcUsers(true);toast(changed?"Account updated successfully.":"No changes to save.");
+        }catch(error){if(status)status.textContent=error.message||"Could not save account changes.";toast(error.message||"Could not save account changes.");save.disabled=false;save.textContent="Save changes";}
+      });
+      mcGetById("mcucDelete")?.addEventListener("click",async()=>{
+        if(!confirm('Permanently delete @'+user.username+'? This cannot be undone.'))return;
+        const button=mcGetById("mcucDelete");button.disabled=true;button.textContent="Deleting…";
+        try{await api("/api/owner/user/"+id,{method:"DELETE"});closeModal();await loadMcUsers(true);toast("Account deleted.");}
+        catch(error){if(status)status.textContent=error.message||"Could not delete this account.";toast(error.message||"Could not delete this account.");button.disabled=false;button.textContent="Delete account";}
+      });
+    };
+    mcUserRows?.addEventListener("click",event=>{
+      const button=event.target.closest("[data-mc-user-manage]");
+      if(!button)return;
+      const user=mcUserRecords.get(String(button.dataset.mcUserManage));
+      openMcUserEditor(user);
+    });
+    mcUserSearch?.addEventListener("input",()=>{
+      mcUserQuery=mcUserSearch.value.trim();
+      clearTimeout(mcUserTimer);
+      mcUserTimer=setTimeout(()=>loadMcUsers(true),220);
+    });
+    mcUserMore?.addEventListener("click",()=>loadMcUsers(false));
+    mcUserRefresh?.addEventListener("click",()=>loadMcUsers(true));
+    loadMcUsers(true);
     if(mcGetById('addBulkFilter')) mcGetById('addBulkFilter').onclick=async()=>{try{await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:mcGetById('bulkFilterWords').value})});mcGetById('bulkFilterWords').value='';toast('Filter entries saved.');await window.loadAdditionalStaffTools();}catch(e){toast(e.message)}};
     const addQuickFilterEntry=async(inputId,prefix,label)=>{const input=mcGetById(inputId),value=String(input?.value||'').trim();if(!value){toast('Enter a word or phrase first.');input?.focus();return;}const entry=prefix+value;const button=input?.parentElement?.nextElementSibling;try{if(button){button.disabled=true;button.textContent='Saving…';}await api('/api/filter-words/bulk',{method:'POST',body:JSON.stringify({text:entry})});toast(label+' saved.');await window.loadAdditionalStaffTools();}catch(e){toast(e.message||'Could not save filter entry.');}finally{if(button){button.disabled=false;button.textContent=label;}}};
     if(mcGetById('filterSearch')) mcGetById('filterSearch').oninput=()=>{const q=mcGetById('filterSearch').value.toLowerCase();const rows=[...document.querySelectorAll('.filter-table-row')];let showing=0;rows.forEach(r=>{const show=r.dataset.word.toLowerCase().includes(q);r.style.display=show?'':'none';if(show)showing++});mcGetById('filterCounts').textContent=`Total: ${rows.length} | Showing: ${showing}`};
