@@ -104,7 +104,7 @@
 @media(prefers-reduced-motion:reduce){#messages .mc-message-text-content[class*=mc-text-effect-]{animation:none!important}}
 
 /* Daily rewards: floating panel below the site header; keep the live site visible. */
-#modal.daily-rewards-open{position:fixed!important;inset:0!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:calc(var(--header-h,56px) + 10px) 12px 16px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;z-index:12000!important;overflow-y:auto!important;}
+#modal.daily-rewards-open{position:fixed!important;inset:0!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:calc(var(--header-h,56px) + 10px) 12px 16px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:auto!important;z-index:12000!important;overflow-y:auto!important;}
 #modal.daily-rewards-open .modal-card{width:min(440px,calc(100vw - 24px))!important;max-width:440px!important;max-height:calc(100dvh - var(--header-h,56px) - 26px)!important;margin:0 auto!important;overflow-y:auto!important;pointer-events:auto!important;border-radius:18px!important;}
 #modal.daily-rewards-open #modalBody{width:100%!important;}
 #modal.daily-rewards-open .mc-daily-rewards{width:100%!important;box-sizing:border-box!important;}
