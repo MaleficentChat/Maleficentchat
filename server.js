@@ -1552,6 +1552,7 @@ async function applyRestrictedLinkRule(user,messageText,source){
     user.mutedUntil=Date.now()+minutes*60000;
     user.muteReason="Automatic restricted-link protection";
     notify(user.id,"moderation","Auto-mute","Your message contained a restricted link. You were muted for "+minutes+" minutes.");
+    io.to("user:"+user.id).emit("mute-notice",{minutes,until:user.mutedUntil,reason:user.muteReason,message:"Your message contained a restricted link. You were muted for "+minutes+" minutes."});
     systemNotice("@"+String(user.username||"A member")+" was muted for 2 minutes for attempting to share a restricted link.");
   }
   await log("SYSTEM","LINK_FILTER_BLOCK",user.username,{userId:String(user.id),attemptedLink:match.url,matchedRule:match.rule,originalMessage:String(messageText||"").slice(0,1200),durationMinutes:shouldMute?2:0,muted:shouldMute,source:"link_filter_"+String(source||"message")});
@@ -4510,6 +4511,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     text=text.replace(re,stars); u.mutedUntil=Date.now()+minutes*60000; u.muteReason="Automatic filtered-word protection"; autoMuted=true;
     db.moderationHistory.push({id:id(),time:Date.now(),target:u.id,actor:"SYSTEM",action:"AUTO_MUTE",reason:`Filtered word: ${matchedFilter}`,minutes});
     notify(u.id,"moderation","Auto-mute",`Your message matched the room filter and you were muted for ${minutes} minute${minutes===1?"":"s"}.`);
+    io.to("user:"+u.id).emit("mute-notice",{minutes,until:u.mutedUntil,reason:u.muteReason,message:`Your message matched the room filter and you were muted for ${minutes} minute${minutes===1?"":"s"}.`});
   }
   const roomRank=roomRole(r.id,u.id);
   const anonymousMode=!!(u.hideMode||u.deadMode);
