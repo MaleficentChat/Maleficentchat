@@ -2920,7 +2920,6 @@ app.get(
     if(!q||"bot bot".includes(q)||"botbot".includes(q))arr.push(botBot);
     const quizBot={id:"quiz-bot",username:"Quiz bot",displayName:"Quiz bot",rank:"BOT",avatar:"/quiz-bot-avatar.webp",bio:"Your Quiz Room host. Fresh questions, fair scoring, and no repeated questions. 🧠",online:true,customStatus:"Quiz host · Always online",lastActive:Date.now(),isQuizBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:false,profileCustomization:false,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false}};
     if(!q||"quiz bot".includes(q)||"quizbot".includes(q))arr.push(quizBot);
-    const peopleMainRoom=db.rooms.find(room=>["main room","main chat"].includes(String(room.name||"").trim().toLowerCase()));
     const peopleQuizRoom=db.rooms.find(room=>String(room.name||"").trim().toLowerCase()==="quiz room");
     // Attach each user's currently connected room for the room-scoped People tab.
     const activeRoomByUser=new Map();
@@ -2934,7 +2933,7 @@ app.get(
       users:arr.map(u=>({
         ...safeUser(u),
         activeRoomId:activeRoomByUser.get(String(u.id))||null,
-        peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):((u.isAuroraBot||u.isMalBot||u.isBotBot)?(peopleMainRoom?String(peopleMainRoom.id):null):null),
+        peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):((u.isAuroraBot||u.isMalBot||u.isBotBot)?"*":null),
         lastRoomId:u.lastRoomId||u.roomId||null,
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
         ...(u.isPhillipBot?{online:!!u.online}:{}),
