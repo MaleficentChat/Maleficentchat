@@ -261,7 +261,7 @@ function applySystemRule(target, rule, reason, source){
   const why=cleanText(reason||rule.reason||"Automated moderation").slice(0,240);
   if(rankSystem.normalize(target.rank)==="DEVELOPER") return false;
   if(action==="WARN"){target.warnings=(target.warnings||0)+1;target.lastWarningReason=why;}
-  else if(action==="MUTE"){target.mutedUntil=until;target.muteReason=why;}
+  else if(action==="MUTE"){target.mutedUntil=until;target.muteReason=why;io.to("user:"+target.id).emit("mute-notice",{minutes,until,reason:why,message:"You have been muted for "+minutes+" minutes"});}
   else if(action==="KICK"){target.kickedUntil=until;target.kickReason=why;target.online=false;}
   else if(action==="BAN"){target.banned=true;target.banReason=why;target.online=false;}
   else return false;
