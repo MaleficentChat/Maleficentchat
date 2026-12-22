@@ -355,6 +355,13 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <label>Maximum Gold for /steal<input id="ownerStealMaxGold" type="number" min="1" value="${Number(data.settings?.steal_max_gold??50000)}"></label>
 <label>Minimum Diamonds for /steal<input id="ownerStealMinDiamonds" type="number" min="1" value="${Number(data.settings?.steal_min_diamonds??1)}"></label>
 <label>Maximum Diamonds for /steal<input id="ownerStealMaxDiamonds" type="number" min="1" value="${Number(data.settings?.steal_max_diamonds??500)}"></label>
+<label>/steal Successful heist chance (%)<input id="ownerStealSuccessPercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_success_percent??40)}"></label>
+<label>/steal Reverse heist chance (%)<input id="ownerStealReversePercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_reverse_percent??37)}"></label>
+<label>/steal Draw chance (%)<input id="ownerStealDrawPercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_draw_percent??10)}"></label>
+<label>/steal Bail fee event chance (%)<input id="ownerStealBailPercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_bail_percent??13)}"></label>
+<label>/steal Bail fee amount (% of random amount)<input id="ownerStealBailFeePercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_bail_fee_percent??100)}"></label>
+<label>/steal Diamonds chance (%)<input id="ownerStealDiamondChancePercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.steal_diamond_chance_percent??35)}"></label>
+<small>Successful + Reverse + Draw + Bail chances must total exactly 100%.</small>
 <label>Minimum Gold gained or lost by /abrakadabra<input id="ownerAbrakadabraMinGold" type="number" min="1" value="${Number(data.settings?.abrakadabra_min_gold??1)}"></label>
 <label>Maximum Gold gained or lost by /abrakadabra<input id="ownerAbrakadabraMaxGold" type="number" min="1" value="${Number(data.settings?.abrakadabra_max_gold??50000)}"></label>
 <label>/punch Gold charge<input id="ownerPunchGold" type="number" min="0" value="${Number(data.settings?.punch_gold_cost??100)}"></label>
