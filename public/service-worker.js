@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v55-steal-odds-settings-20261222";
+const CACHE="maleficent-chat-v56-abrakadabra-avatar-scope-20261222";
 const ASSETS=[
   "/",
-  "/app.js?v=steal-odds-settings-20261222-1",
+  "/app.js?v=abrakadabra-avatar-scope-20261222-1",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
