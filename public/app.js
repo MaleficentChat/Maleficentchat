@@ -4463,9 +4463,12 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
     if(tab==="users"){
-      const bots=onlinePanelCache.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
-      const visibleOnline=onlinePanelCache.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
-      const visibleOffline=onlinePanelCache.filter(u=>!u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
+      // Users tab shows only live members of the currently selected room.
+      // All, Staff, Friends and the remaining directory tabs stay global.
+      const roomMembers=roomId?onlinePanelCache.filter(u=>String(u.activeRoomId||"")===roomId):[];
+      const bots=roomMembers.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
+      const visibleOnline=roomMembers.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
+      const visibleOffline=[];
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
@@ -4475,8 +4478,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const memberSections=renderRankSections(memberRankSections);
       const botSection=bots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${bots.length}</b></div><div class="online-user-grid">${bots.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
       const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(u=>renderUserCard(u,false)).join("")}</div></section>`:"";
-      mcGetById("onlinePanelTitle").textContent="Users";
-      mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
+      mcGetById("onlinePanelTitle").textContent="Room users";
+      mcGetById("onlineUsers").innerHTML=roomMembers.length?`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}</div>`:`<div class="online-empty"><div>👥</div><b>No members in this room</b><span>Only people currently inside this room appear here.</span></div>`;
     }else{
       list.sort((a,b)=>(a.isAuroraBot?-4:b.isAuroraBot?4:a.isMalBot?-3:b.isMalBot?3:a.isBotBot?-2:b.isBotBot?2:a.isQuizBot?-1:b.isQuizBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
