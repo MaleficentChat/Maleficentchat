@@ -4339,7 +4339,7 @@ function isStaffUser(user){
 let onlineSortMode="online-rank";
 
 async function renderOnline(tab=onlinePanelTab,searchQuery=""){
-  if(tab==="online"||tab==="offline"||tab==="recent")tab="users";
+  if(tab==="online")tab="users";
   onlinePanelTab=tab;
   try{
     // Fetch only what the selected tab needs. Keep a short-lived shared cache
@@ -4422,7 +4422,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
     let list=[];
     let title="Online";
-    const isPeopleBot=user=>!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
+    const PEOPLE_BOT_IDS=new Set(["system-bot","mal-bot","bot-bot","quiz-bot","phillip-bot"]);
+    const isPeopleBot=user=>PEOPLE_BOT_IDS.has(String(user?.id||""))||!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
 
     if(tab==="all"){ list=onlinePanelCache; title="All users"; }
     else if(tab==="offline"){ list=offline; title="Offline users"; }
@@ -4467,8 +4468,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     if(tab==="users"){
       // Online membership is live; offline membership uses the last room visited.
       const roomBots=onlinePanelCache.filter(user=>(user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot)&&(String(user.peopleRoomId||user.activeRoomId||"")===roomId||String(user.peopleRoomId||"")==="*")&&user.online&&!user.invisible);
-      const visibleOnline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&user.online&&!user.invisible&&String(user.activeRoomId||"")===roomId);
-      const visibleOffline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&!user.online&&!user.invisible&&String(user.lastRoomId||user.roomId||"")===roomId);
+      const visibleOnline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&user.online&&!user.invisible&&String(user.activeRoomId||user.roomId||"")===roomId);
+      const visibleOffline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&!user.online&&!user.invisible&&String(user.lastRoomId||user.last_room_id||user.roomId||"")===roomId);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(user=>rankSystem.normalize(user.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
@@ -4477,7 +4478,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const staffSections=renderRankSections(staffRankSections);
       const memberSections=renderRankSections(memberRankSections);
       const botSection=roomBots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${roomBots.length}</b></div><div class="online-user-grid">${roomBots.map(user=>renderUserCard(user,true)).join("")}</div></section>`:"";
-      const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(user=>renderUserCard(user,false)).join("")}</div></section>`:"";
+      const offlineSection=`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(user=>renderUserCard(user,false)).join("")||`<div class="online-empty"><span>No offline members</span></div>`}</div></section>`;
       mcGetById("onlinePanelTitle").textContent="Room users";
       mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
     }else{
