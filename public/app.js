@@ -6989,15 +6989,18 @@ async function staffProfileNoteModal(user){try{const d=await api('/api/staff/use
 let mcCompactActionPreviousModalState=null;
 function showCompactActionPanel(content,preserveModal=false){
   let layer=document.getElementById("mcCompactActionPanel");
-  if(!layer){
-    const overlay=mcGetById("modal"),body=mcGetById("modalBody");
-    if(preserveModal&&overlay&&!overlay.classList.contains("hidden")){
+  const overlay=mcGetById("modal"),body=mcGetById("modalBody");
+  // Always clear/hide the full-screen modal before showing a compact panel.
+  // This must run even when the reusable compact layer already exists.
+  if(preserveModal&&overlay&&!overlay.classList.contains("hidden")){
+    if(!mcCompactActionPreviousModalState){
       mcCompactActionPreviousModalState={overlay,display:overlay.style.display,visibility:overlay.style.visibility,pointerEvents:overlay.style.pointerEvents,ariaHidden:overlay.getAttribute("aria-hidden")};
-      /* display:none hides the entire profile subtree, including descendants with explicit visibility:visible rules. */
-      overlay.style.display="none";overlay.style.visibility="hidden";overlay.style.pointerEvents="none";overlay.setAttribute("aria-hidden","true");
-    }else if(!preserveModal&&overlay&&!overlay.classList.contains("hidden")){
-      stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;
     }
+    overlay.style.display="none";overlay.style.visibility="hidden";overlay.style.pointerEvents="none";overlay.setAttribute("aria-hidden","true");
+  }else if(overlay&&!overlay.classList.contains("hidden")){
+    stopModalMedia(body);overlay.classList.remove("profile-open","warning-modal");overlay.classList.add("hidden");overlay.style.display="";overlay.style.visibility="";overlay.style.pointerEvents="";overlay.setAttribute("aria-hidden","true");if(body)body.replaceChildren();modalHistory.length=0;mcCompactActionPreviousModalState=null;
+  }
+  if(!layer){
     layer=document.createElement("div");layer.id="mcCompactActionPanel";layer.className="mc-compact-action-layer";document.body.appendChild(layer);
     if(!document.getElementById("mc-compact-action-style")){
       const style=document.createElement("style");style.id="mc-compact-action-style";
@@ -7032,6 +7035,16 @@ function showCompactActionPanel(content,preserveModal=false){
       ].join("");document.head.appendChild(style);
     }
   }
+  // Anchor the panel to the real header edge instead of a guessed fixed offset.
+  const header=document.querySelector(".top-header");
+  const headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):64;
+  layer.style.setProperty("top",(headerBottom+7)+"px","important");
+  layer.style.setProperty("left","50%","important");
+  layer.style.setProperty("right","auto","important");
+  layer.style.setProperty("bottom","auto","important");
+  layer.style.setProperty("transform","translateX(-50%)","important");
+  layer.style.setProperty("z-index","1000000","important");
+  layer.style.setProperty("max-height","calc(100dvh - "+(headerBottom+19)+"px)","important");
   layer.innerHTML="<div class=\"mc-compact-action-card\">"+content+"<button type=\"button\" class=\"mc-compact-action-close\" aria-label=\"Close\">×</button></div>";
   if(layer.querySelector(".mc-user-actions-menu"))layer.querySelector(".mc-compact-action-card")?.classList.add("mc-user-actions-card");
   layer.querySelector(".mc-compact-action-close")?.addEventListener("click",closeCompactActionPanel);
