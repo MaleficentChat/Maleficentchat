@@ -8591,21 +8591,26 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     // backed list endpoint used to render User Controls. This avoids leaving
     // Manage unusable when a legacy/cache ID differs from the current DB ID.
     let user=null, lookupError=null;
+    const exactId=String(id??"").trim();
     const exactUsername=String(username||selectedAccount?.username||"").trim();
-    // Resolve by exact username against PostgreSQL first; the cached ID can be stale.
-    if(exactUsername) {
+    // Resolve the selected row by its exact database ID through the same
+    // PostgreSQL-backed listing endpoint. This avoids a second detail lookup
+    // that could reject an otherwise valid account-list result.
+    if(exactId) {
+      try {
+        const result=await api("/api/owner/users?limit=1&id="+encodeURIComponent(exactId));
+        user=(result.users||[]).find(item=>String(item.id)===exactId)||null;
+      } catch(error) { lookupError=error; }
+    }
+    // Legacy rows can carry an outdated cached ID; exact username is the
+    // safe fallback, still resolved against PostgreSQL rather than memory.
+    if(!user&&exactUsername) {
       try {
         const result=await api("/api/owner/users?limit=1&username="+encodeURIComponent(exactUsername));
         user=(result.users||[]).find(item=>String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||null;
-      } catch(error) { lookupError=error; }
-    }
-    if(!user) {
-      try {
-        const result=await api("/api/owner/user/"+encodeURIComponent(String(id??"").trim()));
-        user=result?.user||null;
       } catch(error) { lookupError=lookupError||error; }
     }
-    if(!user) throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
+    if(!user) throw lookupError||new Error("This account could not be loaded from the current account list. Refresh User controls and try again.");
 
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
     const selectedRank=rankSystem.normalize(user.rank);
@@ -9414,7 +9419,7 @@ function editRoom() {
           <span class="room-editor-photo-label">Room profile photo</span>
           <div class="room-editor-photo-row">
             <div class="room-editor-photo-preview" id="roomPhotoPreview">${initialPhoto?`<img src="${esc(initialPhoto)}" alt="Room profile photo">`:'<span aria-hidden="true">▧</span>'}</div>
-            <input id="roomPictureEdit" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+            <input id="roomPictureEdit" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden style="display:none!important">
             <div class="room-editor-photo-actions">
               <button type="button" class="mini" id="addRoomPhoto">Add photo</button>
               <button type="button" class="mini danger" id="deleteRoomPhoto" ${initialPhoto?'':'hidden'}>Delete photo</button>
@@ -9545,7 +9550,7 @@ async function deleteRoom() {
 async function showInvite(roomOrId=state.currentRoom) {
   const room=roomOrId&&typeof roomOrId==="object"?roomOrId:state.rooms.find(r=>String(r.id)===String(roomOrId));
   if(!room)return;
-  if(room.public!==false){modal("<h2>Public room</h2><p class=\"muted\">This room is public and does not need an access code.</p>");return;}
+  if(room.public!==false){showCompactActionPanel("<div class=\"room-code-share\"><h2>🔐 Room code</h2><p class=\"muted\">This room is public and does not need an access code.</p></div>");return;}
   if(String(room.ownerId||"")!==String(state.user?.id)&&!["OWNER","DEVELOPER"].includes(rankSystem.normalize(state.user?.rank))){toast("Only the room owner, Owner, or Developer can view this room code.");return;}
   const code=String(room.roomCode||"").trim();
   if(!/^\d{5} \d{5}$/.test(code)){toast("Room code is not available yet. Refresh the room list and try again.");return;}
