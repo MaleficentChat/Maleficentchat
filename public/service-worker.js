@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v59-chat-options-bubbles-20261222";
+const CACHE="maleficent-chat-v58-chat-live-polish-20261222";
 const ASSETS=[
   "/",
-  "/app.js?v=chat-options-bubbles-20261222-2",
+  "/app.js?v=chat-live-polish-20261222-1",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
@@ -10,7 +10,7 @@ const ASSETS=[
   "/mc-app-icon.svg",
   "/robots.txt",
   "/sitemap.xml",
-  "/mc-theme.css?v=remove-legacy-avatar-overrides-20261215-1",
+  "/mc-theme.css?v=audit-compact-20261221-1",
   "/mc-theme-system.css?v=full-palette-bridge-20261213-6"
 ];
 
