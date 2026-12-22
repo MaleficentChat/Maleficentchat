@@ -3105,7 +3105,7 @@ function closeModal() {
     body.replaceChildren(...previousNodes);
     const floatingProfileEditor=document.getElementById("mcProfileEditFloatingPanel");
     if(floatingProfileEditor)floatingProfileEditor.style.zIndex="999999";
-    overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
+    overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));\n  const profileCloseControl=overlay.querySelector(".modal-close");\n  if(profileCloseControl){if(body.querySelector(".profile-modal"))profileCloseControl.style.setProperty("display","none","important");else profileCloseControl.style.removeProperty("display");}
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden","false");
     return;
