@@ -8586,28 +8586,25 @@ async function loadAdditionalStaffTools(){
 
 async function ownerEdit(id, username = "", selectedAccount = null) {
   try {
-    // Prefer the immutable database ID. If the detail endpoint cannot resolve
-    // that identifier, recover by exact username through the same PostgreSQL-
-    // backed list endpoint used to render User Controls. This avoids leaving
-    // Manage unusable when a legacy/cache ID differs from the current DB ID.
-    let user=null, lookupError=null;
+    // The User Controls row is already hydrated from PostgreSQL and carries
+    // the complete editable account record. Use that exact selected record first
+    // instead of re-resolving it through a second lookup that can mismatch IDs.
+    let user=selectedAccount&&String(selectedAccount.username||"").trim()?selectedAccount:null;
+    let lookupError=null;
     const exactId=String(id??"").trim();
     const exactUsername=String(username||selectedAccount?.username||"").trim();
-    // Resolve the selected row by its exact database ID through the same
-    // PostgreSQL-backed listing endpoint. This avoids a second detail lookup
-    // that could reject an otherwise valid account-list result.
-    if(exactId) {
-      try {
-        const result=await api("/api/owner/users?limit=1&id="+encodeURIComponent(exactId));
-        user=(result.users||[]).find(item=>String(item.id)===exactId)||null;
-      } catch(error) { lookupError=error; }
-    }
-    // Legacy rows can carry an outdated cached ID; exact username is the
-    // safe fallback, still resolved against PostgreSQL rather than memory.
+    // If this function is called without a hydrated row, resolve by username
+    // first (stable across legacy ID migrations), then by immutable database ID.
     if(!user&&exactUsername) {
       try {
         const result=await api("/api/owner/users?limit=1&username="+encodeURIComponent(exactUsername));
         user=(result.users||[]).find(item=>String(item.username||"").toLowerCase()===exactUsername.toLowerCase())||null;
+      } catch(error) { lookupError=error; }
+    }
+    if(!user&&exactId) {
+      try {
+        const result=await api("/api/owner/users?limit=1&id="+encodeURIComponent(exactId));
+        user=(result.users||[]).find(item=>String(item.id)===exactId)||null;
       } catch(error) { lookupError=lookupError||error; }
     }
     if(!user) throw lookupError||new Error("This account could not be loaded from the current account list. Refresh User controls and try again.");
