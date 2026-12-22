@@ -95,6 +95,11 @@ for (const method of ["get","post","put","patch","delete","options","head","all"
 const PORT=process.env.PORT||3000;
 const UP=path.resolve(process.env.UPLOAD_DIR || path.join(process.env.PERSISTENT_DATA_DIR || path.join(__dirname,"uploads"),"uploads"));
 fs.mkdirSync(UP,{recursive:true});
+// Short negative cache for legacy/missing media URLs. Prevents repeated DB + disk
+// lookups when stale avatars or attachments are still referenced by old messages.
+const missingMediaCache=new Map();
+const mediaFailureLogAt=new Map();
+const MISSING_MEDIA_TTL_MS=120000;
 
 // Uploaded media is stored in PostgreSQL, not only on Render's replaceable
 // application filesystem. media_key remains the public /uploads/... URL path.
@@ -107,6 +112,7 @@ async function storeMediaBuffer(mediaKey,buffer,mimeType,originalName){
     "INSERT INTO stored_media(media_key,mime_type,original_name,byte_size,content) VALUES($1,$2,$3,$4,$5) ON CONFLICT(media_key) DO NOTHING",
     [key,String(mimeType||"application/octet-stream").slice(0,160),String(originalName||path.basename(key)).slice(0,255),bytes.length,bytes]
   );
+  missingMediaCache.delete(key);
   return key;
 }
 async function persistUploadedMedia(file,mediaKey){
@@ -187,7 +193,7 @@ function load(){
     users:[], rooms:[], messages:[], privateMessages:[], reports:[], 
     notifications:[], friends:[], goldTransactions:[], moderationHistory:[],
     bannedWords:[], settings:{
-      xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15,
+      xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15, daily_gold_sharing_limit:10000, daily_diamonds_sharing_limit:100,
       daily_reward_cooldown_hours:24, steal_required_gold:2000, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500,
       punch_gold_cost:100, punch_diamond_cost:1, punch_xp_cost:0, punch_mute_minutes:2,
       turn_gold_cost:2000, turn_diamond_cost:20, turn_level_cost:2, turn_duration_minutes:2,
@@ -1802,7 +1808,11 @@ app.use(session({
 // Record failed media responses without logging filenames, URLs, or private media identifiers.
 app.use("/uploads",(req,res,next)=>{
   res.on("finish",()=>{
-    if(res.statusCode>=400)console.warn("[MEDIA_HTTP] request failed",res.statusCode,req.method);
+    if(res.statusCode>=400){
+      const key=String(req.path||"")+":"+res.statusCode,now=Date.now(),last=mediaFailureLogAt.get(key)||0;
+      if(now-last>60000){mediaFailureLogAt.set(key,now);console.warn("[MEDIA_HTTP] request failed",res.statusCode,req.method);}
+      if(mediaFailureLogAt.size>2000){for(const [entry,time] of mediaFailureLogAt){if(now-time>300000)mediaFailureLogAt.delete(entry);if(mediaFailureLogAt.size<=1500)break;}}
+    }
   });
   next();
 });
@@ -1827,6 +1837,10 @@ app.get("/uploads/*",async(req,res,next)=>{
         privateMedia=true;
       }
     }
+    // Repeated stale media URLs should not hit PostgreSQL and disk on every render.
+    const missingUntil=missingMediaCache.get(mediaKey);
+    if(missingUntil&&missingUntil>Date.now())return res.status(404).set("Cache-Control","public, max-age=120").end();
+    if(missingUntil)missingMediaCache.delete(mediaKey);
     // Resolve stored bytes and all message-attachment privacy metadata in one
     // indexed database round trip. Avatars are requested frequently, so separate
     // queries here multiplied database latency across every chat render.
@@ -1869,7 +1883,12 @@ app.get("/uploads/*",async(req,res,next)=>{
         const types={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".mp4":"video/mp4",".webm":"video/webm",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".ogg":"audio/ogg",".oga":"audio/ogg",".wav":"audio/wav",".opus":"audio/opus",".flac":"audio/flac"};
         await storeMediaBuffer(mediaKey,bytes,types[ext]||"application/octet-stream",path.basename(mediaKey));
         found=await pool.query("SELECT mime_type,original_name,content FROM stored_media WHERE media_key=$1",[mediaKey]);
-      }catch(error){if(error.code==="ENOENT"){console.info("[MEDIA_DIAG] missing_from_database_and_local_disk");return res.status(404).set("Cache-Control","public, max-age=60").end();}throw error;}
+      }catch(error){if(error.code==="ENOENT"){
+        if(missingMediaCache.size>5000){const first=missingMediaCache.keys().next().value;if(first!==undefined)missingMediaCache.delete(first);}
+        missingMediaCache.set(mediaKey,Date.now()+MISSING_MEDIA_TTL_MS);
+        console.info("[MEDIA_DIAG] missing_from_database_and_local_disk");
+        return res.status(404).set("Cache-Control","public, max-age=120").end();
+      }throw error;}
     }
     if(!found.rowCount){console.info("[MEDIA_DIAG] missing_after_database_and_disk_lookup");return res.status(404).set("Cache-Control","public, max-age=60").end();}
     const row=found.rows[0],bytes=row.content;
@@ -7969,6 +7988,8 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     filter_mute_duration:Math.min(10080,Math.max(1,Number(b.filterMuteDuration??db.settings.filter_mute_duration??5))),
     daily_reward_gold:Math.max(0,Number(b.dailyRewardGold??db.settings.daily_reward_gold??25)),
     daily_reward_xp:Math.max(0,Number(b.dailyRewardXp??db.settings.daily_reward_xp??15)),
+    daily_gold_sharing_limit:Math.max(0,Math.min(2147483647,Math.floor(Number(b.dailyGoldSharingLimit??db.settings.daily_gold_sharing_limit??10000)))),
+    daily_diamonds_sharing_limit:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.dailyDiamondsSharingLimit??db.settings.daily_diamonds_sharing_limit??100)))),
     gold_per_level:Math.max(0,Math.floor(Number(b.goldPerLevel??db.settings.goldPerLevel??0))),
     daily_reward_cooldown_hours:Math.max(1,Math.min(168,Number(b.dailyRewardCooldownHours??db.settings.daily_reward_cooldown_hours??24))),
     steal_required_gold:Math.max(0,Math.floor(Number(b.stealRequiredGold??db.settings.steal_required_gold??2000))),
@@ -9887,7 +9908,7 @@ async function walletTransferHandler(req,res){
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
   // Wallet sharing is one feature: either legacy currency grant enables both Gold and Diamond transfers.
   if(!featureGrantAllowed(u,'share_gold')&&!featureGrantAllowed(u,'share_diamonds'))return res.status(403).json({error:'Wallet sharing permission required.'});
-  const dailyLimit=currency==='DIAMONDS'?100:10000,column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
+  const dailyLimit=Math.max(0,Math.floor(Number(currency==='DIAMONDS'?(db.settings?.daily_diamonds_sharing_limit??100):(db.settings?.daily_gold_sharing_limit??10000)))),column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
     await client.query('BEGIN');
