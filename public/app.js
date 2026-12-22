@@ -3105,7 +3105,16 @@ function closeModal() {
     body.replaceChildren(...previousNodes);
     const floatingProfileEditor=document.getElementById("mcProfileEditFloatingPanel");
     if(floatingProfileEditor)floatingProfileEditor.style.zIndex="999999";
-    overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
+    const isProfileModal=!!body.querySelector(".profile-modal");
+  overlay.classList.toggle("profile-open",isProfileModal);
+  // The global modal × is outside .profile-modal, so CSS scoped to the profile
+  // subtree can miss it. Hide that exact control while a public profile is open.
+  const globalModalClose=overlay.querySelector(".modal-close");
+  if(globalModalClose){
+    globalModalClose.hidden=isProfileModal;
+    if(isProfileModal)globalModalClose.style.setProperty("display","none","important");
+    else globalModalClose.style.removeProperty("display");
+  }
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden","false");
     return;
@@ -6014,7 +6023,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=profile-close-universal-20261222-20";
+      script.src="/profile-view.js?v=profile-close-universal-20261222-21";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
