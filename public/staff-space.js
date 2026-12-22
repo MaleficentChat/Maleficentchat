@@ -344,6 +344,8 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <label>Gold cost per GIF<input id="ownerGifCost" type="number" min="0" value="${Number(data.settings?.gif_cost??10)}"></label>
 <label>XP per message<input id="ownerXpPerMessage" type="number" min="0" value="${Number(data.settings?.xp_per_message??data.settings?.xpPerMessage??5)}"></label>
 <label>Daily XP limit<input id="ownerDailyXp" type="number" min="1" value="${Number(data.settings?.daily_xp_limit??data.settings?.dailyXpLimit??500)}"></label><label>Daily reward gold<input id="ownerDailyRewardGold" type="number" min="0" value="${Number(data.settings?.daily_reward_gold??25)}"></label><label>Daily reward XP<input id="ownerDailyRewardXp" type="number" min="0" value="${Number(data.settings?.daily_reward_xp??15)}"></label>
+<label>Daily Gold Sharing Limit<input id="ownerDailyGoldSharingLimit" type="number" min="0" max="2147483647" step="1" value="${Number(data.settings?.daily_gold_sharing_limit??10000)}"></label>
+<label>Daily Diamonds Sharing Limit<input id="ownerDailyDiamondsSharingLimit" type="number" min="0" max="9007199254740991" step="1" value="${Number(data.settings?.daily_diamonds_sharing_limit??100)}"></label>
 <label>Filter mute duration (minutes)<input id="ownerFilterDuration" type="number" min="1" value="${Number(data.settings?.filter_mute_duration??data.settings?.filterMuteDurationMinutes??5)}"></label>
 <label>Gold per minute<input id="ownerGoldPerMinute" type="number" min="0" value="${Number(data.settings?.gold_per_minute??data.settings?.goldPerMinute??1)}"></label>
 <label>Gold reward per level<input id="ownerGoldPerLevel" type="number" min="0" value="${Number(data.settings?.gold_per_level??data.settings?.goldPerLevel??0)}"></label>
