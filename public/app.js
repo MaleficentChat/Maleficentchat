@@ -8316,7 +8316,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=mc-user-control-numeric-game-20261222-4";
+      script.src="/staff-space.js?v=mc-user-control-quiz-points-20261222-5";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
