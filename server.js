@@ -8419,9 +8419,10 @@ app.patch('/api/owner/user/:id/game-stats',auth,featureAllowed('manage_xp_level'
   if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify game stats of an equal or higher-rank account.'});
   const body=req.body||{},keys=['played','wins','losses','draws'],next={};
   for(const key of keys){const value=Number(body[key]);if(!Number.isSafeInteger(value)||value<0||value>2147483647)return res.status(400).json({error:'Game '+key+' must be a whole number between 0 and 2,147,483,647.'});next[key]=value;}
-  target.gameStats={...(target.gameStats||{played:0,wins:0,losses:0,draws:0}),...next};
+  const before={...(target.gameStats||{played:0,wins:0,losses:0,draws:0})};
+  target.gameStats={...before,...next};
   save();await flushSave();
-  log(actor,'GAME_STATS_EDIT',target.username,{before:target.gameStats,after:next});
+  log(actor,'GAME_STATS_EDIT',target.username,{before,after:next});
   return res.json({ok:true,user:safeUser(target)});
 });
 
