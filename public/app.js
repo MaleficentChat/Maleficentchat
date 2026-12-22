@@ -9383,7 +9383,7 @@ function editRoom() {
   const rankChoices=ranks.includes(savedRequiredRank)?ranks:[savedRequiredRank,...ranks];
   const savedAgeCriteria=Number(room.minAge??0)>=20?"adult":Number(room.maxAge??120)<=19?"teen":"global";
   const initialPhoto=String(room.banner||"");
-  modal(`
+  showCompactActionPanel(`
     <div class="room-editor room-editor-edit">
       <header class="room-editor-edit-head">
         <p class="room-editor-eyebrow">ROOM CONTROL</p>
@@ -9415,6 +9415,8 @@ function editRoom() {
         <button type="button" class="primary" id="saveRoomChanges">Save changes</button>
       </footer>
     </div>`);
+  const editorLayer=mcGetById("mcCompactActionPanel");
+  if(editorLayer){editorLayer.classList.add("mc-room-editor-panel");editorLayer.style.width="min(430px,calc(100vw - 24px))";editorLayer.style.maxHeight="calc(100dvh - var(--mc-site-header-height,64px) - 20px)";}
   const pictureInput=mcGetById("roomPictureEdit");
   const picturePreview=mcGetById("roomPhotoPreview");
   const deletePhotoButton=mcGetById("deleteRoomPhoto");
