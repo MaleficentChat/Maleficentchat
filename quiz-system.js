@@ -548,6 +548,21 @@ function createQuizSystem({ pool, io, db, id }) {
     }).filter(Boolean);
   }
 
+  async function setUserTotalPoints(userId,totalPoints){
+    const targetId=Number(userId),desired=Number(totalPoints);
+    if(!Number.isSafeInteger(targetId)||targetId<=0||!Number.isSafeInteger(desired)||desired<0||desired>2147483647)throw new Error("Quiz points must be a whole number between 0 and 2,147,483,647.");
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const current=await client.query("SELECT COALESCE(SUM(points),0)::bigint AS total FROM mc_quiz_points_ledger WHERE user_id=$1",[targetId]);
+      const before=Number(current.rows[0]?.total||0),delta=desired-before;
+      if(delta!==0)await client.query("INSERT INTO mc_quiz_points_ledger(question_id,user_id,points) VALUES($1,$2,$3)",["manual-adjustment:"+id(),targetId,delta]);
+      await client.query("COMMIT");
+      return {before,total:desired,delta};
+    }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
+    finally{client.release();}
+  }
+
   async function start() {
     if (timer) clearInterval(timer);
     await tick();
@@ -555,7 +570,7 @@ function createQuizSystem({ pool, io, db, id }) {
     timer.unref?.();
   }
 
-  return { ensureSchema, start, handleAnswer, leaderboard };
+  return { ensureSchema, start, handleAnswer, leaderboard, setUserTotalPoints };
 }
 
 module.exports = { createQuizSystem };
