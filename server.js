@@ -727,6 +727,7 @@ function safeUser(u){
     lastRoomId:u.lastRoomId||u.last_room_id||null,
     level:u.level||1,
     xp:u.xp||0,
+    gameStats:{played:Math.max(0,Number(u.gameStats?.played)||0),wins:Math.max(0,Number(u.gameStats?.wins)||0),losses:Math.max(0,Number(u.gameStats?.losses)||0),draws:Math.max(0,Number(u.gameStats?.draws)||0)},
     gold:u.gold||0,
     diamonds:Number(u.diamonds||0),
     birth_date:u.birthDate||u.dateOfBirth||"",
@@ -8409,6 +8410,19 @@ app.patch('/api/owner/user/:id/progress',auth,featureAllowed('manage_xp_level'),
  v.xp=Number(updated.rows[0].xp||0);v.level=Math.max(1,Number(updated.rows[0].profile_data?.level)||1);
  save();log(actor,'XP_LEVEL_EDIT',v.username,{xp:v.xp,level:v.level});
  return res.json({ok:true,user:safeUser(v)});
+});
+
+app.patch('/api/owner/user/:id/game-stats',auth,featureAllowed('manage_xp_level'),async(req,res)=>{
+  const actor=current(req),target=await resolveOwnerUserFromDatabase(req.params.id);
+  if(!target)return res.status(404).json({error:'User not found'});
+  if(String(target.rank).toUpperCase()==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
+  if(!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot modify game stats of an equal or higher-rank account.'});
+  const body=req.body||{},keys=['played','wins','losses','draws'],next={};
+  for(const key of keys){const value=Number(body[key]);if(!Number.isSafeInteger(value)||value<0||value>2147483647)return res.status(400).json({error:'Game '+key+' must be a whole number between 0 and 2,147,483,647.'});next[key]=value;}
+  target.gameStats={...(target.gameStats||{played:0,wins:0,losses:0,draws:0}),...next};
+  save();await flushSave();
+  log(actor,'GAME_STATS_EDIT',target.username,{before:target.gameStats,after:next});
+  return res.json({ok:true,user:safeUser(target)});
 });
 
 app.delete(
