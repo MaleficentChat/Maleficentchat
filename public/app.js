@@ -4430,6 +4430,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else if(tab==="recent"){list=[...onlinePanelCache].filter(u=>u.lastActive).sort((a,b)=>Number(b.lastActive)-Number(a.lastActive)).slice(0,30);title="Recently active";}
     else if(tab==="friends"){ list=onlinePanelCache.filter(u=>friendIds.has(u.id)); title="Friends"; }
     else { list=online; title="Online"; }
+    if(tab!=="users")list=list.filter(user=>!isPeopleBot(user));
 
     if(onlineSortMode==="global-rank")list.sort((a,b)=>(rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1)||a.username.localeCompare(b.username));
     else if(onlineSortMode==="room-rank")list.sort((a,b)=>(({ROOM_ADMIN:3,ROOM_MODERATOR:2,ROOM_OWNER:4}[roomRoleByUser[String(b.id)]||"USER"]||0)-({ROOM_ADMIN:3,ROOM_MODERATOR:2,ROOM_OWNER:4}[roomRoleByUser[String(a.id)]||"USER"]||0))||a.username.localeCompare(b.username));
@@ -4462,25 +4463,24 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const memberRankSections=[
       ["EMERALD","💚"],["PREMIUM","⚜️"],["VERIFIED","✅"],["VIP","💎"],["MEMBER","⚡"]
     ];
+    const isPeopleBot=user=>!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
     if(tab==="users"){
-      // Users tab shows only live members of the currently selected room.
-      // All, Staff, Friends and the remaining directory tabs stay global.
-      const roomMembers=roomId?onlinePanelCache.filter(u=>String(u.activeRoomId||"")===roomId):[];
-      const bots=roomMembers.filter(u=>u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot);
-      const visibleOnline=roomMembers.filter(u=>u.online&&!u.invisible&&!u.isAuroraBot&&!u.isMalBot&&!u.isBotBot&&!u.isQuizBot);
-      const visibleOffline=[];
+      // Online membership is live; offline membership uses the last room visited.
+      const roomBots=onlinePanelCache.filter(user=>(user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot)&&String(user.peopleRoomId||user.activeRoomId||"")===roomId&&user.online&&!user.invisible);
+      const visibleOnline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&user.online&&!user.invisible&&String(user.activeRoomId||"")===roomId);
+      const visibleOffline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&!user.online&&!user.invisible&&String(user.lastRoomId||user.roomId||"")===roomId);
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
-        const members=visibleOnline.filter(u=>rankSystem.normalize(u.rank)===rank);
+        const members=visibleOnline.filter(user=>rankSystem.normalize(user.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
-        return members.length?`<section class="people-rank-section"><div class="people-rank-capsule"><span>${emoji} ${esc(label)}</span><b>${members.length}</b></div><div class="online-user-grid">${members.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
+        return members.length?`<section class="people-rank-section"><div class="people-rank-capsule"><span>${emoji} ${esc(label)}</span><b>${members.length}</b></div><div class="online-user-grid">${members.map(user=>renderUserCard(user,true)).join("")}</div></section>`:"";
       }).join("");
       const staffSections=renderRankSections(staffRankSections);
       const memberSections=renderRankSections(memberRankSections);
-      const botSection=bots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${bots.length}</b></div><div class="online-user-grid">${bots.map(u=>renderUserCard(u,true)).join("")}</div></section>`:"";
-      const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(u=>renderUserCard(u,false)).join("")}</div></section>`:"";
+      const botSection=roomBots.length?`<section class="people-rank-section people-bots-section"><div class="people-rank-capsule"><span>🤖 BOTS</span><b>${roomBots.length}</b></div><div class="online-user-grid">${roomBots.map(user=>renderUserCard(user,true)).join("")}</div></section>`:"";
+      const offlineSection=visibleOffline.length?`<section class="people-rank-section people-offline-section"><div class="people-rank-capsule"><span>🌙 OFFLINE</span><b>${visibleOffline.length}</b></div><div class="online-user-grid">${visibleOffline.map(user=>renderUserCard(user,false)).join("")}</div></section>`:"";
       mcGetById("onlinePanelTitle").textContent="Room users";
-      mcGetById("onlineUsers").innerHTML=roomMembers.length?`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}</div>`:`<div class="online-empty"><div>👥</div><b>No members in this room</b><span>Only people currently inside this room appear here.</span></div>`;
-    }else{
+      mcGetById("onlineUsers").innerHTML=`<div class="people-rank-groups">${staffSections}${botSection}${memberSections}${offlineSection}</div>`;
+    lse{
       list.sort((a,b)=>(a.isAuroraBot?-4:b.isAuroraBot?4:a.isMalBot?-3:b.isMalBot?3:a.isBotBot?-2:b.isBotBot?2:a.isQuizBot?-1:b.isQuizBot?1:0));
       mcGetById("onlinePanelTitle").textContent=esc(title);
       mcGetById("onlineUsers").innerHTML=`<div class="online-user-grid">${list.map(user=>renderUserCard(user)).join("") || `<div class="online-empty"><div>${tab==="staff"?"🛡️":tab==="friends"?"💜":"👥"}</div><b>No users here</b><span>Try another tab.</span></div>`}</div>`;
