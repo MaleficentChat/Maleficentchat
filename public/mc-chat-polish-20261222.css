@@ -1,0 +1,53 @@
+/* Maleficent Chat: consistent chat bubbles, panels and upload placement. */
+#mcChatOptionsPanel{
+  width:min(290px,calc(100vw - 24px))!important;
+  max-width:290px!important;
+  box-sizing:border-box!important;
+  top:calc(var(--header-h,56px) + 8px)!important;
+  right:12px!important;
+  padding:13px!important;
+  border-radius:14px!important;
+}
+#mcChatOptionsPanel .profile-quick-item{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  width:100%!important;min-height:40px!important;padding:9px 10px!important;
+  border:0!important;border-radius:9px!important;background:transparent!important;
+  color:var(--text,#fff)!important;text-align:left!important;font:inherit!important;
+  font-size:13px!important;cursor:pointer!important;
+}
+#mcChatOptionsPanel .profile-quick-item:hover{background:var(--hover-bg,rgba(255,255,255,.07))!important}
+#messages>.msg{
+  display:flex!important;align-items:flex-end!important;gap:9px!important;
+  width:100%!important;box-sizing:border-box!important;margin:12px 0!important;
+}
+#messages>.msg .msg-body{
+  display:flex!important;flex:0 1 auto!important;flex-direction:column!important;
+  align-items:stretch!important;width:fit-content!important;
+  max-width:min(78%,720px)!important;min-width:0!important;
+  padding:10px 13px!important;box-sizing:border-box!important;
+  border:1px solid var(--border,rgba(160,190,225,.18))!important;
+  border-radius:18px 18px 18px 5px!important;
+  background:var(--panel-2,rgba(35,49,68,.94))!important;
+  box-shadow:0 3px 14px rgba(0,0,0,.18)!important;
+  overflow-wrap:anywhere!important;
+}
+#messages>.msg.mine .msg-body{
+  margin-left:auto!important;
+  border-radius:18px 18px 5px 18px!important;
+  background:var(--bubble-color,var(--accent,#416d9e))!important;
+  border-color:color-mix(in srgb,var(--bubble-color,var(--accent,#416d9e)) 72%,white 28%)!important;
+}
+#messages>.msg .msg-text,#messages>.msg .message-text{
+  display:block!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+}
+#mcUploadProgress{
+  top:calc(var(--header-h,56px) + 8px)!important;
+  bottom:auto!important;right:12px!important;left:auto!important;
+  width:min(370px,calc(100vw - 24px))!important;
+  max-height:calc(100dvh - var(--header-h,56px) - 20px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+@media(max-width:520px){
+  #mcUploadProgress{top:calc(var(--header-h,56px) + 8px)!important;right:12px!important;left:auto!important;width:calc(100vw - 24px)!important;bottom:auto!important}
+  #messages>.msg .msg-body{max-width:min(84%,720px)!important}
+}
