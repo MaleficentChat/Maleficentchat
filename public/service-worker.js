@@ -1,4 +1,4 @@
-const CACHE="maleficent-chat-v58-chat-live-polish-20261222";
+const CACHE="maleficent-chat-v59-room-people-filter-20261222";
 const ASSETS=[
   "/",
   "/app.js?v=chat-live-polish-20261222-1",
