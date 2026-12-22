@@ -4718,6 +4718,17 @@ function messageHTML(message) {
   if(message?.welcomeBack && String(message.bot||message.username)==="Bot"){
     return mcCommandCard("welcome","#f472b6","#a78bfa",'<div class="mc-command-kicker">🤖 Bot · A warm welcome</div><div class="mc-command-title">✦ WELCOME BACK ✦</div><div class="mc-command-profile">'+mcCommandAvatar(message.welcomeTargetUsername,message.welcomeTargetDisplayName,message.welcomeTargetAvatar,message.welcomeTargetId)+'<div class="mc-command-profile-copy"><b>'+esc(message.welcomeTargetDisplayName||message.welcomeTargetUsername||"")+'</b><small>@'+esc(message.welcomeTargetUsername||"")+'</small><div class="mc-command-copy">The room is brighter with you here. 💗</div></div></div>');
   }
+  if(message?.abrakadabraCommand && String(message.bot||message.username)==="Bot"){
+    const delta=Number(message.abrakadabraDelta)||0;
+    const positive=delta>0,negative=delta<0;
+    const change=(delta>0?"+":delta<0?"−":"")+Math.abs(delta).toLocaleString();
+    const before=Math.max(0,Number(message.abrakadabraBeforeGold)||0);
+    const after=Math.max(0,Number(message.abrakadabraAfterGold)||0);
+    return mcCommandCard("abrakadabra","#a78bfa","#60a5fa",
+      '<div class="mc-command-kicker">🤖 Bot · Gold luck</div><div class="mc-command-title">🪄 ABRAKADABRA</div>'+
+      '<div class="mc-command-profile">'+mcCommandAvatar(message.abrakadabraUsername,message.abrakadabraDisplayName,message.abrakadabraAvatar,message.abrakadabraUserId)+'<div class="mc-command-profile-copy"><b>'+esc(message.abrakadabraDisplayName||message.abrakadabraUsername||"User")+'</b><small>@'+esc(message.abrakadabraUsername||"")+'</small><div class="mc-command-copy">'+(positive?"✨ Magic worked in their favour!":negative?"🍂 The magic took some Gold away.":"✨ Their Gold balance stayed the same.")+'</div></div></div>'+
+      '<div class="mc-command-grid"><div class="mc-command-stat">BEFORE<b>'+before.toLocaleString()+' Gold</b></div><div class="mc-command-stat">CHANGE<b style="color:'+(positive?"#6ee7b7":negative?"#fda4af":"#c4b5fd")+'">'+change+' Gold</b></div><div class="mc-command-stat">NOW<b>'+after.toLocaleString()+' Gold</b></div></div>');
+  }
   if(message?.punchCommand && String(message.bot||message.username)==="Bot"){
     return mcCommandCard("punch","#777777","#a3a3a3",'<div class="mc-command-kicker">SYSTEM · PUNCH</div><div class="mc-command-title">✖ PUNCHED</div><div class="mc-command-profile">'+mcCommandMarkedAvatar(message.punchTargetUsername,message.punchTargetDisplayName,message.punchTargetAvatar,message.punchTargetId)+'<div class="mc-command-profile-copy"><b>'+esc(message.punchTargetDisplayName||message.punchTargetUsername||"User")+'</b><small>@'+esc(message.punchTargetUsername||"")+'</small><div class="mc-command-copy">'+esc(message.punchActorDisplayName||message.punchActorUsername||"Someone")+' landed the hit.</div></div></div><div class="mc-command-divider"></div><div class="mc-command-copy">2-minute timeout applied.</div>');
   }
@@ -5653,27 +5664,9 @@ if(composer && !composer.dataset.submitBound){
         input?.focus();
         return;
       }
-      if(result.abrakadabra){
-        const resultData=result.abrakadabra;
-        if(state.user)state.user.gold=Number(resultData.afterGold)||0;
+      if(result.gold!==undefined){
+        if(state.user)state.user.gold=Number(result.gold)||0;
         updateNav();
-        const delta=Number(resultData.delta)||0;
-        const positive=delta>0,negative=delta<0;
-        const change=(delta>0?"+":delta<0?"−":"")+Math.abs(delta).toLocaleString();
-        modal('<div class="abrakadabra-result-panel" style="max-width:440px;margin:auto;padding:18px;border:1px solid rgba(167,139,250,.35);border-radius:20px;background:linear-gradient(145deg,rgba(88,28,135,.20),rgba(15,23,42,.96));box-shadow:0 18px 55px rgba(0,0,0,.32)">'+
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="font-size:12px;letter-spacing:.14em;color:#c4b5fd;font-weight:800">GOLD LUCK</span><span style="font-size:12px;color:var(--muted)">PERSONAL RESULT</span></div>'+
-          '<div style="text-align:center;padding:16px 0 12px"><div style="font-size:42px;line-height:1.2">🪄</div><h2 style="margin:8px 0 4px;font-size:24px">ABRAKADABRA</h2><p style="margin:0;color:var(--muted)">'+(positive?"✨ Magic worked in your favour!":negative?"🍂 The magic took some Gold away.":"✨ Your Gold balance stayed the same.")+'</p></div>'+
-          '<div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.055);margin-bottom:12px">'+avatar({id:resultData.userId||"",username:resultData.username||"",displayName:resultData.displayName||resultData.username||"You",avatar:resultData.avatar||""},"avatar mc-command-avatar")+'<div style="min-width:0"><b style="display:block">'+esc(resultData.displayName||resultData.username||"You")+'</b><span style="font-size:12px;color:var(--muted)">@'+esc(resultData.username||"")+'</span></div></div>'+
-          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+
-          '<div style="padding:11px 7px;text-align:center;border-radius:12px;background:rgba(255,255,255,.055)"><small style="display:block;color:var(--muted);font-size:10px">BEFORE</small><b style="display:block;margin-top:5px;font-size:14px">'+Number(resultData.beforeGold||0).toLocaleString()+'</b><small style="color:var(--muted)">Gold</small></div>'+
-          '<div style="padding:11px 7px;text-align:center;border-radius:12px;background:rgba(167,139,250,.13)"><small style="display:block;color:var(--muted);font-size:10px">CHANGE</small><b style="display:block;margin-top:5px;font-size:14px;color:'+(positive?"#6ee7b7":negative?"#fda4af":"#c4b5fd")+'">'+change+'</b><small style="color:var(--muted)">Gold</small></div>'+
-          '<div style="padding:11px 7px;text-align:center;border-radius:12px;background:rgba(255,255,255,.055)"><small style="display:block;color:var(--muted);font-size:10px">NOW</small><b style="display:block;margin-top:5px;font-size:14px">'+Number(resultData.afterGold||0).toLocaleString()+'</b><small style="color:var(--muted)">Gold</small></div></div>'+
-          '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="primary" type="button" onclick="closeModal()">Done</button></div></div>');
-        if(fileInput)fileInput.value="";
-        const fileName=mcGetById("fileName");if(fileName)fileName.textContent="";
-        if(state.replyTo!==null&&typeof cancelReply==="function")cancelReply();
-        input?.focus();
-        return;
       }
       if(result.message)appendMessage(result.message);
       // The API response renders the sender copy; Socket.IO delivers it to other room members.
