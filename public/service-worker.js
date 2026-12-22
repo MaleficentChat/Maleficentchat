@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v58-chat-bubble-width-fix-20261222";
+const CACHE="maleficent-chat-v59-chat-options-bubbles-20261222";
 const ASSETS=[
   "/",
-  "/app.js?v=chat-bubble-width-fix-20261222-1",
+  "/app.js?v=chat-options-bubbles-20261222-2",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
