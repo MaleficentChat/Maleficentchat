@@ -9409,10 +9409,6 @@ function editRoom() {
   const initialPhoto=String(room.banner||"");
   showCompactActionPanel(`
     <div class="room-editor room-editor-edit">
-      <header class="room-editor-edit-head">
-        <p class="room-editor-eyebrow">ROOM CONTROL</p>
-        <h2>Manage your room settings.</h2>
-      </header>
       <div class="room-editor-fields">
         <label>Room name<input id="rn" maxlength="50" required value="${esc(room.name||"")}" placeholder="Room name"></label>
         <div class="room-editor-photo-field">
