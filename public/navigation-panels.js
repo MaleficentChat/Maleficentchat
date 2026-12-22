@@ -174,6 +174,9 @@
     var button=event.target&&event.target.closest?event.target.closest(".nav[data-view]"):null;
     if(!button)return;
     if(button.dataset.view==="rooms"&&suppressNextRoomsClick)return;
+    // Leadership already renders its own full-page leaderboard surface. Do not
+    // wrap it in the generic navigation drawer, which leaves a second empty panel.
+    if(button.dataset.view==="leaderboard")return;
     if(staffTabs.has(button.dataset.view))return;
     openPanel(button,event);
   },true);
