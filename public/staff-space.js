@@ -533,7 +533,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
         field("Gender","gender",user.gender,"text",'maxlength="50"')+
         field("Mood","mood",user.mood,"text",'maxlength="80"')+
         '<label class="mcuc-field mcuc-wide"><span>Bio</span><textarea id="mcuc-bio" maxlength="500" rows="3">'+esc(n(user.bio))+'</textarea></label>'+
-        field("Pronouns","pronouns",user.pronouns,"text",'maxlength="60"')+
+        (canFeature("profile_pronouns")?field("Pronouns","pronouns",user.pronouns,"text",'maxlength="60"'):"")+
         field("Birthday","birthDate",user.birthDate||user.birthday,"date")+
         field("Location","location",user.location,"text",'maxlength="120"')+
         field("Country","country",user.country,"text",'maxlength="80"')+
