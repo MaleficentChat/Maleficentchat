@@ -7413,7 +7413,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'staff',show:canFeature('manage_owner_space')},
     {id:'editAuroraAbout',icon:'📝',title:'Bio',tab:'staff',show:canFeature('manage_owner_space')}
   ]:[
-    {id:'addFriend',icon:'👥',title:'Add friend',tab:'global',show:!self&&canFeature('friend_requests')&&friendship!=='ACCEPTED'&&friendship!=='PENDING'},
+    {id:'addFriend',icon:'👥',title:'Add friend',tab:'global',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&friendship!=='ACCEPTED'&&friendship!=='PENDING'},
     {id:'sendPM',icon:'✉️',title:'Send PM',tab:'global',show:!self&&canFeature('private_messages')},
     {id:'shareWallet',icon:'🏧',title:'Share wallet',tab:'global',show:!self&&!blocked},
     {id:blocked?'unblock':'block',icon:'🚫',title:blocked?'Unblock':'Block',tab:'global',show:!self&&canFeature('block_users')},
