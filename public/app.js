@@ -3264,9 +3264,24 @@ function modal(html) {
   overlay.classList.toggle("daily-rewards-open",isDailyRewards);
   if(isDailyRewards&&!overlay.dataset.dailyBackdropDismissBound){
     overlay.dataset.dailyBackdropDismissBound="1";
-    overlay.addEventListener("click",event=>{
-      if(event.target===overlay&&overlay.classList.contains("daily-rewards-open"))closeModal();
-    });
+    const dismissDailyRewards=event=>{
+      if(event.target!==overlay||!overlay.classList.contains("daily-rewards-open"))return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      // Daily rewards is a standalone floating panel, not a nested modal.
+      // Clear its content directly so stale modal-history nodes cannot reopen
+      // or trap the page when the transparent backdrop is tapped.
+      const body=mcGetById("modalBody");
+      stopModalMedia(body);
+      modalHistory.length=0;
+      overlay.classList.remove("daily-rewards-open","account-edit-panel","profile-open","warning-modal");
+      overlay.classList.add("hidden");
+      overlay.setAttribute("aria-hidden","true");
+      if(body)body.replaceChildren();
+    };
+    overlay.addEventListener("pointerdown",dismissDailyRewards,true);
+    overlay.addEventListener("click",dismissDailyRewards,true);
   }
   overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
   // Keep shortcut dialogs self-contained: remove legacy navigation actions if an
@@ -4893,7 +4908,7 @@ function messageHTML(message) {
     >
       <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}',this)" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
 
-      <div class="msg-body">
+      <div class="msg-body" style="${safeBubbleColor?"background:"+esc(safeBubbleColor)+" !important;border-radius:22px !important;":""}">
 
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
