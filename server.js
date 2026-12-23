@@ -7911,7 +7911,16 @@ app.get("/api/owner/users",auth,featureAllowed("manage_owner_space"),async(req,r
         id:String(row.id),username:row.username,rank:row.rank,
         displayName:profile.displayName||row.username,
         gold:Number(row.gold||0),diamonds:Number(row.diamonds||0),xp:Number(row.xp||0),level:Math.max(1,Number(profile.level)||1),
-        quizPoints:quizPointTotals.get(String(row.id))||0,
+        // Preserve legacy/profile-backed Quiz Room totals while preferring the
+        // durable ledger total when it is higher. Older quiz versions stored
+        // the accumulated score in profile_data, so defaulting a missing ledger
+        // row to zero incorrectly erased the value in MC User Control.
+        quizPoints:Math.max(
+          0,
+          Number(quizPointTotals.get(String(row.id))||0),
+          Number(profile.quizPoints??profile.quiz_points??0)||0,
+          Number((db.users||[]).find(cached=>String(cached.id)===String(row.id))?.quizPoints??0)||0
+        ),
         avatar:row.avatar||"",birthDate:row.birth_date||"",
         gender:row.gender||"",bio:row.bio||"",email:row.email||"",
         vipExpiresAt:row.vip_expires_at||null,isPremium:!!row.is_premium,
