@@ -8375,7 +8375,8 @@ async function loadStaffFilterManagement(){
     {id:"link",label:"Link Restrictions",prefix:"L:",placeholder:"Enter a domain, URL fragment or link keyword",help:"Only matching URLs are blocked. The sender sees a removal placeholder; staff moderation history retains the original message and URL."},
     {id:"username",label:"Username Restrictions",prefix:"U:",placeholder:"Enter a restricted username pattern",help:"Prevents matching usernames and display names."},
     {id:"picture",label:"Picture Restrictions",prefix:"P:",placeholder:"Enter text to detect in uploaded media",help:"OCR checks uploaded images for matching text."},
-    {id:"email",label:"Email Restrictions",prefix:"E:",placeholder:"Enter an email word or pattern",help:"Prevents registration with an email address containing this pattern."}
+    {id:"email",label:"Email Restrictions",prefix:"E:",placeholder:"Enter an email word or pattern",help:"Prevents registration with an email address containing this pattern."},
+    {id:"system",label:"System Action",prefix:"sa:",placeholder:"Trigger word or phrase",help:"Automatically applies a moderation action when a message contains this trigger."}
   ];
   let words=[],active="word",search="";
   const categoryFor=word=>{
@@ -8385,6 +8386,7 @@ async function loadStaffFilterManagement(){
     if(/^u\s*:/i.test(value))return "username";
     if(/^p\s*:/i.test(value))return "picture";
     if(/^e\s*:/i.test(value))return "email";
+    if(/^sa\s*:/i.test(value))return "system";
     return "word";
   };
   const render=()=>{
