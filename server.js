@@ -1509,6 +1509,15 @@ async function filteredWord(text,user){
   return null;
 }
 
+function normalizeFilterMatchText(value){
+  return String(value??"").normalize("NFKC").toLowerCase();
+}
+function filterRuleMatches(candidate,rule){
+  const text=normalizeFilterMatchText(candidate);
+  const needle=normalizeFilterMatchText(rule).trim();
+  // Entries are literal trigger fragments: ".com" matches ".com" directly.
+  return !!needle&&text.includes(needle);
+}
 async function storedFilterEntries(){
   try{
     const {rows}=await pool.query("SELECT word FROM filter_words");
@@ -1519,15 +1528,23 @@ async function storedFilterEntries(){
   }
 }
 async function restrictedLinkMatch(messageText){
-  const urls=String(messageText||"").match(/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi)||[];
-  const cleanUrls=urls.map(value=>value.replace(/[),.!?;:]+$/g,"")).filter(Boolean);
-  if(!cleanUrls.length)return null;
+  const original=String(messageText||"");
+  const urls=original.match(/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi)||[];
+  const cleanUrls=urls.map(value=>value.replace(/[),!?;:]+$/g,"")).filter(Boolean);
   const entries=await storedFilterEntries();
-  const rules=entries.filter(raw=>/^l\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^l\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
-  for(const url of cleanUrls){
-    const normalized=url.toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"");
-    const matched=rules.find(rule=>normalized.includes(rule.replace(/^https?:\/\//,"").replace(/^www\./,"")));
-    if(matched)return {url,rule:matched};
+  const rules=entries.filter(raw=>/^l\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^l\s*:\s*/i,"").trim()).filter(Boolean);
+  for(const rule of rules){
+    // Check the original message before URL parsing so partial triggers such
+    // as ".com" do not need a preceding domain character or a full URL.
+    if(filterRuleMatches(original,rule)){
+      const url=cleanUrls.find(value=>filterRuleMatches(value,rule))||cleanUrls[0]||original.slice(0,500);
+      return {url,rule};
+    }
+    for(const url of cleanUrls){
+      const normalized=url.replace(/^https?:\/\//i,"").replace(/^www\./i,"");
+      const needle=rule.replace(/^https?:\/\//i,"").replace(/^www\./i,"");
+      if(filterRuleMatches(normalized,needle))return {url,rule};
+    }
   }
   return null;
 }
