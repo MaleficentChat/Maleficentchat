@@ -1532,11 +1532,11 @@ async function restrictedLinkMatch(messageText){
   return null;
 }
 async function restrictedEmailMatch(email){
-  const normalized=String(email||"").trim().toLowerCase();
+  const normalized=String(email||"").normalize("NFKC").trim().toLowerCase();
   if(!normalized)return null;
   const entries=await storedFilterEntries();
-  const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
-  return rules.find(rule=>normalized.includes(rule))||null;
+  const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").normalize("NFKC").trim().toLowerCase().replace(/^@/,"")).filter(Boolean);
+  return rules.find(rule=>normalized===rule||normalized.endsWith("@"+rule)||normalized.includes(rule))||null;
 }
 async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
@@ -7329,7 +7329,7 @@ function normalizeAllowedRanks(v, fallback){
 }
 
 const FILTER_TYPE_GRANTS=Object.freeze({r:"manage_filter_reports",u:"manage_filter_usernames",p:"manage_filter_media",l:"manage_filter_links",e:"manage_filter_emails"});
-function filterTypeForEntry(value){const match=String(value||"").trim().match(/^([ruple]):/i);return match?match[1].toLowerCase():"";}
+function filterTypeForEntry(value){const match=String(value||"").trim().match(/^([ruple])\s*:/i);return match?match[1].toLowerCase():"";}
 function canManageFilterEntry(user,value){const type=filterTypeForEntry(value);return featureGrantAllowed(user,"manage_filter_words")||!!(type&&featureGrantAllowed(user,FILTER_TYPE_GRANTS[type]));}
 function filterWordsManager(req,res,next){const u=current(req);if(!u||(!featureGrantAllowed(u,"manage_filter_words")&&!Object.values(FILTER_TYPE_GRANTS).some(key=>featureGrantAllowed(u,key))))return res.status(403).json({error:"Filter restriction management has not been granted to your rank."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
