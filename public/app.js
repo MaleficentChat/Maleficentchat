@@ -9467,15 +9467,15 @@ function applyRoomTheme(){
 }
 function openRoomThemePicker(){
  const selected=String(state.user?.settings?.theme||state.user?.theme||"obsidian").toLowerCase();
- const layer=showCompactActionPanel(`<div class="room-theme-picker mc-site-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose a complete Maleficent Chat color palette. This replaces the interface colors across login, chat, people, profiles, staff tools, menus and settings for your account.</p><div class="room-theme-grid">${ROOM_THEMES.map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.palette.bg};--preview-bubble:${t.palette.bubble};--preview-accent:${t.palette.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"✓ Selected":"Apply theme"}</button></div></article>`).join("")}</div></div>`);
- layer?.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
+ modal(`<div class="room-theme-picker mc-site-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose a complete Maleficent Chat color palette. This replaces the interface colors across login, chat, people, profiles, staff tools, menus and settings for your account.</p><div class="room-theme-grid">${ROOM_THEMES.map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.palette.bg};--preview-bubble:${t.palette.bubble};--preview-accent:${t.palette.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"✓ Selected":"Apply theme"}</button></div></article>`).join("")}</div></div>`);
+ document.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
   const themeId=button.dataset.applySiteTheme;button.disabled=true;
   try{
    const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({theme:themeId})});
    state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),theme:themeId};state.user.theme=themeId;
    applyTheme(themeId);applyRoomTheme();
    const current=mcGetById("siteThemeCurrent");if(current)current.textContent=ROOM_THEMES.find(t=>t.id===themeId)?.name||"Obsidian";
-   closeCompactActionPanel();toast("Your full-site theme has been saved.");
+   closeModal();toast("Your full-site theme has been saved.");
   }catch(e){toast(e.message||"Could not save site theme.");button.disabled=false;}
  }));
 }
