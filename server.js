@@ -1463,7 +1463,8 @@ function cleanText(s){
   return String(s??"").slice(0,4000);
 }
 
-async function restrictedNameMatch(value){
+async function restrictedNameMatch(value,user=null){
+  if(user&&featureGrantAllowed(user,"bypass_filter_usernames"))return null;
   const candidate=String(value??"").normalize("NFKC").trim().toLowerCase();
   if(!candidate)return null;
   let storedWords=[];
@@ -2523,7 +2524,7 @@ app.patch(
     if(req.body.profileColor!==undefined&&!featureGrantAllowed(u,"profile_colors"))return res.status(403).json({error:"Profile color changes have not been granted to your rank."});
     if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))return res.status(403).json({error:"Profile badge changes have not been granted to your rank."});
 
-    const restrictedAttempt=req.body.username&&req.body.username!==u.username?await restrictedNameMatch(req.body.username):(req.body.displayName!==undefined?await restrictedNameMatch(req.body.displayName):null);
+    const restrictedAttempt=req.body.username&&req.body.username!==u.username?await restrictedNameMatch(req.body.username,u):(req.body.displayName!==undefined?await restrictedNameMatch(req.body.displayName,u):null);
     if(restrictedAttempt){
       await log(u,"RESTRICTED_USERNAME_ATTEMPT",u.username,{attemptedUsername:String(req.body.username!==undefined?req.body.username:req.body.displayName||"").slice(0,80),matchedRule:restrictedAttempt,field:req.body.username!==undefined?"username":"displayName",source:"profile_edit"});
       return res.status(400).json({error:"This username doesn't fall under site rules. Try different one"});
@@ -4516,7 +4517,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const matchedFilter=await filteredWord(text,u);
   let autoMuted=false;
   if(matchedFilter){
-    const minutes=Math.max(1,Number(db.settings.filterMuteDurationMinutes||5));
+    const minutes=Math.max(1,Math.min(10080,Number(db.settings.filter_mute_duration??db.settings.filterMuteDurationMinutes??5)));
     const stars="*".repeat(Math.max(3,String(matchedFilter).length));
     const re=new RegExp(String(matchedFilter).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
     text=text.replace(re,stars); u.mutedUntil=Date.now()+minutes*60000; u.muteReason="Automatic filtered-word protection"; autoMuted=true;
