@@ -2894,11 +2894,14 @@ function openMcChatOptions(){
   document.head.appendChild(style);
  }
  panel.classList.add("mc-chat-options-mode");
+ const head=document.createElement("div");head.className="notification-dropdown-head";
+ const content=document.createElement("div");content.id="mccoContent";
+ panel.replaceChildren(head,content);
  const restore=hide=>{panel.replaceChildren(...mcProfileDropdownOriginalNodes);panel.classList.remove("mc-chat-options-mode");document.removeEventListener("keydown",escape);document.removeEventListener("pointerdown",outside,true);if(hide)panel.classList.add("hidden");};
  const escape=e=>{if(e.key==="Escape")restore(true);};
  const outside=e=>{if(!panel.contains(e.target)&&!e.target.closest?.("#topProfile"))restore(true);};
- const setHeader=(title,back)=>{const head=panel.querySelector(".notification-dropdown-head");head.innerHTML=(back?'<button type="button" class="mcco-back" aria-label="Back to chat options">‹ Back</button>':'')+'<div><b>'+title+'</b></div><button type="button" class="mcco-close" aria-label="Close">×</button>';head.querySelector(".mcco-close").addEventListener("click",()=>restore(true));head.querySelector(".mcco-back")?.addEventListener("click",()=>render("home"));};
- const getContent=()=>{let node=panel.querySelector("#mccoContent");if(!node){node=document.createElement("div");node.id="mccoContent";panel.appendChild(node);}return node;};
+ const setHeader=(title,back)=>{head.innerHTML=(back?'<button type="button" class="mcco-back" aria-label="Back to chat options">‹ Back</button>':'')+'<div><b>'+title+'</b></div><button type="button" class="mcco-close" aria-label="Close">×</button>';head.querySelector(".mcco-close").addEventListener("click",()=>restore(true));head.querySelector(".mcco-back")?.addEventListener("click",()=>render("home"));};
+ const getContent=()=>content;
  const render=tab=>{
   const body=getContent();
   if(tab==="home"){
