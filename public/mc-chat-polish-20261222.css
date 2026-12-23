@@ -232,3 +232,37 @@ html body #chatWrap #messages .msg.mine.own-message .msg-body .msg-text .mc-mess
 @keyframes mcMessagePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.78;transform:scale(1.015)}}
 @keyframes mcMessageRainbow{from{background-position:0 0}to{background-position:300% 0}}
 @keyframes mcMessageAura{from{filter:brightness(1)}to{filter:brightness(1.28)}}
+
+/* Animated per-message effects selected from the composer. These styles are
+   intentionally applied to every rendered message carrying the effect ID. */
+#chatWrap #messages .msg[data-mc-effect="golden-shine"] .msg-body{
+  animation:mcSelectedGoldenShine 2.6s ease-in-out infinite!important;
+}
+#chatWrap #messages .msg[data-mc-effect="emerald-aura"] .msg-body{
+  animation:mcSelectedEmeraldAura 2.9s ease-in-out infinite!important;
+}
+#chatWrap #messages .msg[data-mc-effect="frost"] .msg-body{
+  animation:mcSelectedFrost 3.2s ease-in-out infinite!important;
+}
+#chatWrap #messages .msg[data-mc-effect="royal-shine"] .msg-body{
+  animation:mcSelectedRoyalShine 2.8s ease-in-out infinite!important;
+}
+@keyframes mcSelectedGoldenShine{
+  0%,100%{box-shadow:0 0 7px rgba(255,196,75,.3),inset 0 0 8px rgba(255,220,130,.08);border-color:rgba(255,211,112,.55)}
+  50%{box-shadow:0 0 19px rgba(255,196,75,.72),inset 0 0 18px rgba(255,220,130,.22);border-color:rgba(255,231,160,1)}
+}
+@keyframes mcSelectedEmeraldAura{
+  0%,100%{box-shadow:0 0 7px rgba(45,220,130,.25),inset 0 0 8px rgba(75,230,157,.08);border-color:rgba(75,230,157,.48)}
+  50%{box-shadow:0 0 20px rgba(45,220,130,.68),inset 0 0 17px rgba(75,230,157,.22);border-color:rgba(145,255,195,1)}
+}
+@keyframes mcSelectedFrost{
+  0%,100%{box-shadow:0 0 7px rgba(130,210,255,.25),inset 0 0 8px rgba(170,230,255,.08);border-color:rgba(150,220,255,.5)}
+  50%{box-shadow:0 0 20px rgba(130,210,255,.72),inset 0 0 18px rgba(190,240,255,.24);border-color:rgba(225,250,255,1)}
+}
+@keyframes mcSelectedRoyalShine{
+  0%,100%{box-shadow:0 0 8px rgba(175,125,255,.28),inset 0 0 9px rgba(205,170,255,.08);border-color:rgba(205,170,255,.55)}
+  50%{box-shadow:0 0 22px rgba(175,125,255,.76),inset 0 0 19px rgba(225,195,255,.24);border-color:rgba(245,225,255,1)}
+}
+@media(prefers-reduced-motion:reduce){
+  #chatWrap #messages .msg[data-mc-effect] .msg-body{animation:none!important}
+}
