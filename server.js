@@ -4568,7 +4568,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
     }catch(e){console.error("Report-only filter persistence failed:",e?.message||e);}
   }
   const systemActionMatch=await applySystemActionFilter(text,u);
-  if(systemActionMatch)return res.status(403).json({error:"Your message triggered an automatic "+systemActionMatch.action.toLowerCase()+" action."});
+  if(systemActionMatch&&systemActionMatch.action!=="WARN")return res.status(403).json({error:"Your message triggered an automatic "+systemActionMatch.action.toLowerCase()+" action."});
   const matchedFilter=await filteredWord(text,u);
   let autoMuted=false;
   if(matchedFilter){
