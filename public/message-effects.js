@@ -61,8 +61,9 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closePopups();});
 window.addEventListener("storage",()=>{activeUser=currentUserId();loadSelection();updateTriggers();});
 function decorate(html,message){
- const effectId=String(message?.effectId||"");if(!EFFECTS.some(item=>item.id===effectId)||!html)return html;
- return String(html).replace(/(<div\b[^>]*class="[^"]*\bmsg\b[^"]*"[^>]*)(>)/,function(_,opening,close){if(/\\bdata-mc-effect=/.test(opening))return opening+close;return opening+' data-mc-effect="'+effectId+'"'+close;});
+ // The main renderer writes data-mc-effect directly on the message root.
+ // Keep this compatibility helper from adding a duplicate HTML attribute.
+ return html;
 }
 if(typeof window.messageHTML==="function"){const original=window.messageHTML;window.messageHTML=function(message){return decorate(original.apply(this,arguments),message);};}
 
