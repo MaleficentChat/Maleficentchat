@@ -1580,6 +1580,42 @@ async function applyRestrictedLinkRule(user,messageText,source){
   return match;
 }
 
+async function applySystemActionFilter(text,user){
+  if(!user||featureGrantAllowed(user,"bypass_filter_words"))return null;
+  const entries=await storedFilterEntries();
+  for(const raw of entries){
+    if(!/^sa\s*:/i.test(raw))continue;
+    let rule;try{rule=JSON.parse(raw.replace(/^sa\s*:\s*/i,""));}catch{continue;}
+    const trigger=String(rule.trigger||"").trim(),action=String(rule.action||"").toUpperCase(),reason=cleanText(rule.reason)||"Automatic system action";
+    if(!trigger||!filterRuleMatches(text,trigger)||!["WARN","MUTE","KICK","BAN"].includes(action))continue;
+    if(rankSystem.normalize(user.rank)==="DEVELOPER"||String(user.username||"").toLowerCase()==="maleficent")continue;
+    const minutes=Math.max(1,Math.min(10080,Number(rule.minutes)||10)),until=Date.now()+minutes*60000;
+    if(action==="WARN"){
+      user.warnings=(user.warnings||0)+1;
+      if(!user.isPhillipBot){const warningId=await notify(user.id,"warning","Warning ⚠️",reason);io.to("user:"+user.id).emit("warning-popup",{id:String(warningId||""),reason});}
+    }else if(action==="MUTE"){
+      user.mutedUntil=until;user.muteReason=reason;user.online=false;
+      notify(user.id,"moderation","You have been muted",reason);
+      io.to("user:"+user.id).emit("mute-notice",{minutes,until,reason,message:"You have been muted for "+minutes+" minutes"});
+    }else if(action==="KICK"){
+      user.kickedUntil=until;user.kickReason=reason;user.online=false;
+      notify(user.id,"moderation","You have been kicked",reason);
+      io.to("user:"+user.id).emit("kick-lock",{until,reason});
+      for(const sock of io.sockets.sockets.values()){const sid=String(sock.data?.userId||sock.userId||sock.user?.id||"");if(sid===String(user.id)){sock.emit("kick-lock",{until,reason});for(const joined of [...sock.rooms])if(joined!==sock.id)sock.leave(joined);setTimeout(()=>{try{sock.disconnect(true);}catch{}} ,150);}}
+    }else{
+      if(!user.isPhillipBot){const claim=await pool.query("UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",[Number(user.id),reason]);if(!claim.rowCount)continue;}
+      user.banned=true;user.banReason=reason;user.online=false;
+      notify(user.id,"moderation","You have been banned",reason);io.to("user:"+user.id).emit("ban-lock",{reason});
+      for(const sock of io.sockets.sockets.values()){const sid=String(sock.data?.userId||sock.userId||sock.user?.id||"");if(sid===String(user.id)){sock.emit("ban-lock",{reason});for(const joined of [...sock.rooms])if(joined!==sock.id)sock.leave(joined);setTimeout(()=>{try{sock.disconnect(true);}catch{}} ,150);}}
+    }
+    db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:user.id,action,reason,expiresAt:["MUTE","KICK"].includes(action)?until:null,minutes:["MUTE","KICK"].includes(action)?minutes:0,source:"system_action_filter",matchedTrigger:trigger});
+    await log("SYSTEM","AUTO_"+action,user.username,{reason,matchedTrigger:trigger,durationMinutes:["MUTE","KICK"].includes(action)?minutes:0});
+    if(["MUTE","KICK","BAN"].includes(action))systemNotice(String(user.username||"A user")+" has been "+({MUTE:"muted",KICK:"kicked",BAN:"banned"}[action])+" by an automatic system action.");
+    save();io.emit("presence");
+    return {trigger,action};
+  }
+  return null;
+}
 async function filtered(text){
   return !!(await filteredWord(text));
 }
@@ -4531,6 +4567,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       save();
     }catch(e){console.error("Report-only filter persistence failed:",e?.message||e);}
   }
+  const systemActionMatch=await applySystemActionFilter(text,u);
+  if(systemActionMatch)return res.status(403).json({error:"Your message triggered an automatic "+systemActionMatch.action.toLowerCase()+" action."});
   const matchedFilter=await filteredWord(text,u);
   let autoMuted=false;
   if(matchedFilter){
