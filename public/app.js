@@ -4700,10 +4700,10 @@ const dmMessageLookup=messages=>cachedMessageLookup(messages,mcDMMessageLookupCa
 function messageHTML(message) {
   const isOwnMessage=String(message?.userId||"")===String(state.user?.id||"");
   const ownSettings=isOwnMessage?(state.user?.settings||{}):{};
-  const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor??""): "";
-  const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor??message?.messageTextColor??""):String(message?.messageTextColor||"");
-  const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont??message?.messageFont??""):String(message?.messageFont||"");
-  const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect??message?.messageTextEffect??""):String(message?.messageTextEffect||"");
+  const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor||state.user?.bubbleColor||message?.bubbleColor||""): "";
+  const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor||state.user?.messageTextColor||message?.messageTextColor||""):String(message?.messageTextColor||"");
+  const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont||state.user?.messageFont||message?.messageFont||""):String(message?.messageFont||"");
+  const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect||state.user?.messageTextEffect||message?.messageTextEffect||""):String(message?.messageTextEffect||"");
   const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
   const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
   const safeTextEffect=["glow","shimmer","pulse","rainbow","shadow-aura"].includes(effectiveTextEffect)?effectiveTextEffect:"";
