@@ -2881,77 +2881,43 @@ function mcPlayChatSound(kind){
   window.setTimeout(()=>ctx.close().catch(()=>{}),650);
  }catch(error){console.warn("MC sound playback unavailable:",error?.message||error);}
 }
+let mcProfileDropdownOriginalMarkup=null;
 function openMcChatOptions(){
- mcGetById("mcChatOptionsPanel")?.remove();
+ const panel=mcGetById("topProfileDropdown");if(!panel)return;
+ if(mcProfileDropdownOriginalMarkup===null)mcProfileDropdownOriginalMarkup=panel.innerHTML;
  const prefs={...mcChatSoundDefaults,...(state.user?.settings?.chatSoundPrefs||{})};
  const colors=[["Default",""],["Sky Blue","#60A5FA"],["Cyan","#38D9FF"],["Purple","#B78AFF"],["Pink","#FF78B7"],["Rose","#FB7185"],["Red","#F87171"],["Orange","#FB923C"],["Yellow","#FACC15"],["Green","#4ADE80"],["Emerald","#34D399"],["White","#FFFFFF"]];
  let selected=String(state.user?.settings?.bubbleColor||"");
- if(!mcGetById("mcChatOptionsStyles")){
-  const style=document.createElement("style");style.id="mcChatOptionsStyles";
-  style.textContent="#mcChatOptionsPanel{z-index:2000;width:min(320px,calc(100vw - 20px));max-height:70vh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:12px;background:var(--panel);color:var(--text);border:1px solid var(--border-strong);border-radius:18px;box-shadow:var(--shadow);animation:mcChatOptionsIn .18s ease-out}#mcChatOptionsPanel .mcco-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}#mcChatOptionsPanel h2{font-size:16px;margin:0}#mcChatOptionsPanel .mcco-close{border:0;background:transparent;color:inherit;font-size:25px;line-height:1;cursor:pointer}#mcChatOptionsPanel .mcco-back{border:0;background:transparent;color:inherit;font-size:13px;font-weight:700;padding:0 8px 0 0;cursor:pointer}#mcChatOptionsPanel .mcco-nav{display:flex;align-items:center;gap:10px;width:100%;padding:13px 10px;border:1px solid var(--border,rgba(150,190,225,.2));border-radius:11px;background:var(--surface-secondary,rgba(255,255,255,.045));color:inherit;text-align:left;font-size:14px;font-weight:750;cursor:pointer;margin:7px 0}#mcChatOptionsPanel .mcco-nav span:last-child{margin-left:auto;opacity:.6}#mcChatOptionsPanel .mcco-sound-row{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid var(--border,rgba(150,190,225,.13))}#mcChatOptionsPanel .mcco-sound-copy{flex:1;min-width:0}#mcChatOptionsPanel .mcco-sound-copy b{display:block;font-size:13px}#mcChatOptionsPanel .mcco-sound-copy small{display:block;opacity:.68;font-size:11px;margin-top:2px}#mcChatOptionsPanel .mcco-preview{border:1px solid var(--border,rgba(150,190,225,.25));border-radius:9px;padding:6px 9px;background:transparent;color:inherit;cursor:pointer;font-size:11px}#mcChatOptionsPanel .mcco-toggle{position:relative;width:42px;height:24px;flex:0 0 42px;border:0;border-radius:20px;background:#64748b;padding:3px;cursor:pointer}#mcChatOptionsPanel .mcco-toggle:after{content:'';display:block;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .16s}#mcChatOptionsPanel .mcco-toggle[aria-pressed=true]{background:#16a36a}#mcChatOptionsPanel .mcco-toggle[aria-pressed=true]:after{transform:translateX(18px)}#mcChatOptionsPanel .mcco-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}#mcChatOptionsPanel .mcco-color{display:flex;align-items:center;gap:6px;min-width:0;border:1px solid var(--border,rgba(150,190,225,.2));border-radius:9px;padding:7px 5px;background:transparent;color:inherit;font-size:11px;cursor:pointer}#mcChatOptionsPanel .mcco-color.selected{outline:2px solid var(--accent,#60a5fa);outline-offset:1px}#mcChatOptionsPanel .mcco-dot{width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:var(--swatch,transparent);border:1px solid rgba(255,255,255,.35)}#mcChatOptionsPanel .mcco-live-preview{display:flex;justify-content:flex-end;padding:12px 8px;margin:9px 0 4px;border:1px solid var(--border,rgba(150,190,225,.16));border-radius:11px;background:var(--surface-secondary,rgba(255,255,255,.035))}#mcChatOptionsPanel .mcco-live-bubble{max-width:85%;padding:8px 11px;border-radius:13px;background:var(--surface-tertiary,rgba(100,140,180,.2));overflow-wrap:anywhere;font-size:13px}#mcChatOptionsPanel .mcco-save{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:var(--accent,#347fae);color:white;font-weight:800;cursor:pointer}#mcChatOptionsPanel .mcco-save:disabled{opacity:.65;cursor:wait}@keyframes mcChatOptionsIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@media(max-width:700px){#mcChatOptionsPanel{max-height:58vh}}";
-  document.head.appendChild(style);
- }
- const panel=document.createElement("section");panel.id="mcChatOptionsPanel";panel.className="notification-dropdown profile-quick-dropdown";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Chat options");
- panel.innerHTML='<div class="notification-dropdown-head"><div><b>💬 Chat options</b></div><button type="button" class="mcco-close" aria-label="Close">×</button></div><div id="mccoContent"></div>';
- const accountDropdown=mcGetById("topProfileDropdown");
- (accountDropdown?.parentElement||document.body).appendChild(panel);
- const content=mcGetById("mccoContent");
- const setHeader=(title,back)=>{const head=panel.querySelector(".notification-dropdown-head");head.innerHTML=(back?'<button type="button" class="mcco-back" aria-label="Back to chat options">‹ Back</button>':'')+'<div><b>'+title+'</b></div><button type="button" class="mcco-close" aria-label="Close">×</button>';head.querySelector(".mcco-close").addEventListener("click",close);head.querySelector(".mcco-back")?.addEventListener("click",()=>render("home"));};
+ panel.classList.add("mc-chat-options-mode");
+ const restore=hide=>{panel.innerHTML=mcProfileDropdownOriginalMarkup;panel.classList.remove("mc-chat-options-mode");document.removeEventListener("keydown",escape);if(hide)panel.classList.add("hidden");};
+ const escape=e=>{if(e.key==="Escape")restore(true);};
+ const setHeader=(title,back)=>{const head=panel.querySelector(".notification-dropdown-head");head.innerHTML=(back?'<button type="button" class="mcco-back" aria-label="Back to chat options">‹ Back</button>':'')+'<div><b>'+title+'</b></div><button type="button" class="mcco-close" aria-label="Close">×</button>';head.querySelector(".mcco-close").addEventListener("click",()=>restore(true));head.querySelector(".mcco-back")?.addEventListener("click",()=>render("home"));};
+ const getContent=()=>{let node=panel.querySelector("#mccoContent");if(!node){node=document.createElement("div");node.id="mccoContent";panel.appendChild(node);}return node;};
  const render=tab=>{
+  const body=getContent();
   if(tab==="home"){
    setHeader("💬 Chat options",false);
-   content.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button>';
-   content.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{
-    const destination=button.dataset.open;
-    if(destination==="theme"){close();openRoomThemePicker();return;}
-    if(destination==="customised-text"){close();openCustomisedText();return;}
-    render(destination);
-   }));
+   body.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button>';
+   body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="theme"){restore(true);openRoomThemePicker();return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}render(destination);}));
    return;
   }
   if(tab==="sounds"){
    setHeader("🔊 Sounds",true);
    const rows=[["chat","Chat sounds","When a message is received in the site."],["private","Private sounds","When someone sends you a private message."],["notification","Notification sounds","When a notification appears."],["username","Username sounds","When someone tags you."]];
-   content.innerHTML=rows.map(([key,name,description])=>'<div class="mcco-sound-row"><div class="mcco-sound-copy"><b>'+name+'</b><small>'+description+'</small></div><button type="button" class="mcco-preview" data-preview="'+key+'">▶ Test</button><button type="button" class="mcco-toggle" data-toggle="'+key+'" aria-label="Toggle '+name+'" aria-pressed="'+(prefs[key]!==false)+'"></button></div>').join("");
-   content.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>mcPlayChatSound(button.dataset.preview)));
-   content.querySelectorAll("[data-toggle]").forEach(button=>button.addEventListener("click",async()=>{
-    const key=button.dataset.toggle;prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));
-    try{await api("/api/settings",{method:"PUT",body:JSON.stringify({chatSoundPrefs:prefs})});state.user.settings=state.user.settings||{};state.user.settings.chatSoundPrefs={...prefs};}
-    catch(error){prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));toast(error.message||"Could not save sound preference.");}
-   }));
+   body.innerHTML=rows.map(([key,name,description])=>'<div class="mcco-sound-row"><div class="mcco-sound-copy"><b>'+name+'</b><small>'+description+'</small></div><button type="button" class="mcco-preview" data-preview="'+key+'">▶ Test</button><button type="button" class="mcco-toggle" data-toggle="'+key+'" aria-label="Toggle '+name+'" aria-pressed="'+(prefs[key]!==false)+'"></button></div>').join("");
+   body.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>mcPlayChatSound(button.dataset.preview)));
+   body.querySelectorAll("[data-toggle]").forEach(button=>button.addEventListener("click",async()=>{const key=button.dataset.toggle;prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));try{await api("/api/settings",{method:"PUT",body:JSON.stringify({chatSoundPrefs:prefs})});state.user.settings=state.user.settings||{};state.user.settings.chatSoundPrefs={...prefs};}catch(error){prefs[key]=!prefs[key];button.setAttribute("aria-pressed",String(prefs[key]));toast(error.message||"Could not save sound preference.");}}));
    return;
   }
   setHeader("💬 Chat bubble",true);
-  content.innerHTML='<p class="muted" style="font-size:12px;margin:2px 0 8px">Choose the colour of messages you send. This changes only your own outgoing message bubbles.</p><div class="mcco-live-preview"><div class="mcco-live-bubble" id="mccoLiveBubble">Hey! How are you? 😊</div></div><div class="muted" style="font-size:11px;text-align:right">Live preview · Your message</div><div class="mcco-palette">'+colors.map(([name,color])=>'<button type="button" class="mcco-color'+(selected===color?" selected":"")+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="mcco-dot" style="--swatch:'+(color||"transparent")+'"></span><span>'+name+'</span></button>').join("")+'</div><button type="button" class="mcco-save" id="mccoSave">Save bubble colour</button>';
-  const updatePreview=()=>{const preview=mcGetById("mccoLiveBubble");if(!preview)return;preview.style.backgroundColor=selected||"";preview.style.color=selected==="#FFFFFF"?"#172033":"";};
-  updatePreview();
-  content.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.color;content.querySelectorAll("[data-color]").forEach(item=>{const active=item.dataset.color===selected;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});updatePreview();}));
-  mcGetById("mccoSave")?.addEventListener("click",async buttonEvent=>{
-   const button=buttonEvent.currentTarget;button.disabled=true;button.textContent="Saving…";
-   try{
-    await api("/api/settings",{method:"PUT",body:JSON.stringify({bubbleColor:selected})});
-    state.user.settings=state.user.settings||{};state.user.settings.bubbleColor=selected;
-    refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});
-    close();toast("Your chat bubble colour was saved.");
-   }catch(error){toast(error.message||"Could not save bubble colour.");}
-   finally{if(button.isConnected){button.disabled=false;button.textContent="Save bubble colour";}}
-  });
+  body.innerHTML='<p class="muted" style="font-size:12px;margin:2px 0 8px">Choose the colour of messages you send. This changes only your own outgoing message bubbles.</p><div class="mcco-live-preview"><div class="mcco-live-bubble" id="mccoLiveBubble">Hey! How are you? 😊</div></div><div class="muted" style="font-size:11px;text-align:right">Live preview · Your message</div><div class="mcco-palette">'+colors.map(([name,color])=>'<button type="button" class="mcco-color'+(selected===color?" selected":"")+'" data-color="'+esc(color)+'" aria-pressed="'+(selected===color)+'"><span class="mcco-dot" style="--swatch:'+(color||"transparent")+'"></span><span>'+name+'</span></button>').join("")+'</div><button type="button" class="mcco-save" id="mccoSave">Save bubble colour</button>';
+  const updatePreview=()=>{const preview=body.querySelector("#mccoLiveBubble");if(preview){preview.style.backgroundColor=selected||"";preview.style.color=selected==="#FFFFFF"?"#172033":"";}};updatePreview();
+  body.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.color;body.querySelectorAll("[data-color]").forEach(item=>{const active=item.dataset.color===selected;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});updatePreview();}));
+  body.querySelector("#mccoSave")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Saving…";try{await api("/api/settings",{method:"PUT",body:JSON.stringify({bubbleColor:selected})});state.user.settings=state.user.settings||{};state.user.settings.bubbleColor=selected;refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});restore(true);toast("Your chat bubble colour was saved.");}catch(error){toast(error.message||"Could not save bubble colour.");button.disabled=false;button.textContent="Save bubble colour";}});
  };
- const close=()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",escape);panel.remove();};
- const outside=event=>{if(!panel.contains(event.target)&&!event.target.closest?.("#profileChatOptions"))close();};
- const escape=event=>{if(event.key==="Escape")close();};
- panel.querySelector(".mcco-close").addEventListener("click",close);
- document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",escape);
- 
- render("home");
+ panel.classList.remove("hidden");document.addEventListener("keydown",escape);render("home");
 }
-document.addEventListener("click",event=>{
- const button=event.target instanceof Element?event.target.closest("#profileChatOptions"):null;
- if(!button)return;
- event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- mcGetById("topProfileDropdown")?.classList.add("hidden");
- openMcChatOptions();
-},true);
+document.addEventListener("click",event=>{const button=event.target instanceof Element?event.target.closest("#profileChatOptions"):null;if(!button)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();openMcChatOptions();},true);
 
 function openCustomisedText(){
  if(!canFeature("customised_text")){toast("Customised Text is not available for your rank.");return;}
@@ -9479,15 +9445,15 @@ function applyRoomTheme(){
 }
 function openRoomThemePicker(){
  const selected=String(state.user?.settings?.theme||state.user?.theme||"obsidian").toLowerCase();
- modal(`<div class="room-theme-picker mc-site-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose a complete Maleficent Chat color palette. This replaces the interface colors across login, chat, people, profiles, staff tools, menus and settings for your account.</p><div class="room-theme-grid">${ROOM_THEMES.map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.palette.bg};--preview-bubble:${t.palette.bubble};--preview-accent:${t.palette.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"✓ Selected":"Apply theme"}</button></div></article>`).join("")}</div></div>`);
- document.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
+ const layer=showCompactActionPanel(`<div class="room-theme-picker mc-site-theme-picker"><h2>🎨 Site Theme</h2><p class="muted">Choose a complete Maleficent Chat color palette. This replaces the interface colors across login, chat, people, profiles, staff tools, menus and settings for your account.</p><div class="room-theme-grid">${ROOM_THEMES.map(t=>`<article class="room-theme-card ${t.id===selected?"selected":""}"><div class="room-theme-preview" style="--preview-bg:${t.palette.bg};--preview-bubble:${t.palette.bubble};--preview-accent:${t.palette.accent}"><span>${t.emoji} ${esc(t.name)}</span><i></i><i></i><b></b></div><div class="room-theme-card-footer"><strong>${esc(t.name)}</strong><button type="button" class="mini" data-apply-site-theme="${t.id}">${t.id===selected?"✓ Selected":"Apply theme"}</button></div></article>`).join("")}</div></div>`);
+ layer?.querySelectorAll("[data-apply-site-theme]").forEach(button=>button.addEventListener("click",async()=>{
   const themeId=button.dataset.applySiteTheme;button.disabled=true;
   try{
    const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({theme:themeId})});
    state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),theme:themeId};state.user.theme=themeId;
    applyTheme(themeId);applyRoomTheme();
    const current=mcGetById("siteThemeCurrent");if(current)current.textContent=ROOM_THEMES.find(t=>t.id===themeId)?.name||"Obsidian";
-   closeModal();toast("Your full-site theme has been saved.");
+   closeCompactActionPanel();toast("Your full-site theme has been saved.");
   }catch(e){toast(e.message||"Could not save site theme.");button.disabled=false;}
  }));
 }
