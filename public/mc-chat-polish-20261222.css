@@ -80,13 +80,25 @@
   box-shadow:none!important;
   overflow-wrap:anywhere!important;
 }
-#messages .msg.mine .msg-body{
-  border-radius:22px!important;
-  background:var(--bubble-color,var(--accent,#416d9e))!important;
-}
 @media(max-width:520px){
   #mcChatOptionsPanel{width:calc(100vw - 24px)!important;max-width:340px!important}
   #messages .msg .msg-body{max-width:min(84%,720px)!important}
+}
+
+/* Own message bubble: override the neutral text wrapper without touching the header. */
+#messages .msg .msg-text.mc-own-message-bubble{
+  display:inline-block!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  min-width:0!important;
+  padding:8px 12px!important;
+  margin:4px 0 0!important;
+  border:0!important;
+  border-radius:16px!important;
+  background:var(--mc-own-message-bubble-color,transparent)!important;
+  box-shadow:none!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
 }
 
 /* Customised Text: effects must style the actual message content, not only the settings preview. */
