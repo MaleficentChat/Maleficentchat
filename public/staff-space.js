@@ -347,6 +347,14 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <label>Daily Gold Sharing Limit<input id="ownerDailyGoldSharingLimit" type="number" min="0" max="2147483647" step="1" value="${Number(data.settings?.daily_gold_sharing_limit??10000)}"></label>
 <label>Daily Diamonds Sharing Limit<input id="ownerDailyDiamondsSharingLimit" type="number" min="0" max="9007199254740991" step="1" value="${Number(data.settings?.daily_diamonds_sharing_limit??100)}"></label>
 <label>Filter mute duration (minutes)<input id="ownerFilterDuration" type="number" min="1" value="${Number(data.settings?.filter_mute_duration??data.settings?.filterMuteDurationMinutes??5)}"></label>
+<label class="check-row"><input id="ownerFilterWordsEnabled" type="checkbox" ${data.settings?.filter_words_enabled===false?"":"checked"}> Block filtered words in messages</label>
+<label class="check-row"><input id="ownerFilterLinksEnabled" type="checkbox" ${data.settings?.filter_links_enabled===false?"":"checked"}> Block restricted links (l:)</label>
+<label class="check-row"><input id="ownerFilterLinkMute" type="checkbox" ${data.settings?.filter_link_mute_enabled===false?"":"checked"}> Also mute users who send restricted links</label>
+<label>Restricted-link mute duration (minutes)<input id="ownerFilterLinkDuration" type="number" min="1" max="10080" value="${Number(data.settings?.filter_link_mute_duration??2)}"></label>
+<label class="check-row"><input id="ownerFilterNamesEnabled" type="checkbox" ${data.settings?.filter_usernames_enabled===false?"":"checked"}> Block restricted usernames and display names (u:)</label>
+<label class="check-row"><input id="ownerFilterMediaEnabled" type="checkbox" ${data.settings?.filter_media_enabled===false?"":"checked"}> Block restricted media uploads (p:)</label>
+<label class="check-row"><input id="ownerFilterEmailsEnabled" type="checkbox" ${data.settings?.filter_emails_enabled===false?"":"checked"}> Block restricted registration emails (e:)</label>
+<label class="check-row"><input id="ownerFilterReportsEnabled" type="checkbox" ${data.settings?.filter_reports_enabled===false?"":"checked"}> Create staff reports for report-only words (r:)</label>
 <label>Gold per minute<input id="ownerGoldPerMinute" type="number" min="0" value="${Number(data.settings?.gold_per_minute??data.settings?.goldPerMinute??1)}"></label>
 <label>Gold reward per level<input id="ownerGoldPerLevel" type="number" min="0" value="${Number(data.settings?.gold_per_level??data.settings?.goldPerLevel??0)}"></label>
 <label>Daily reward cooldown (hours)<input id="ownerDailyCooldown" type="number" min="1" max="168" value="${Number(data.settings?.daily_reward_cooldown_hours??24)}"></label>
@@ -383,9 +391,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <label>Quiz Easy distribution (%)<input id="ownerQuizEasy" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.easy??34)}"></label>
 <label>Quiz Medium distribution (%)<input id="ownerQuizMedium" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.medium??33)}"></label>
 <label>Quiz Hard distribution (%)<input id="ownerQuizHard" type="number" min="0" value="${Number(data.settings?.quiz_difficulty_distribution?.hard??33)}"></label>
-<label class="check-row"><input id="ownerAuroraGifs" type="checkbox" ${data.settings?.aurora_gifs_enabled===false?"":"checked"}> Aurora may use GIFs</label>
-<label>Default room for teen registrations<input id="ownerTeenRoom" type="text" maxlength="80" value="${esc(data.settings?.default_teen_room??"Teen Chat")}"></label>
-<label>Default room for adult registrations<input id="ownerAdultRoom" type="text" maxlength="80" value="${esc(data.settings?.default_adult_room??"Adult Chat")}"></label>
+
 </div><button class="primary" onclick="saveOwnerSiteState()">Save Site Settings</button>
           </div>
         </details>
