@@ -531,6 +531,10 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_mutes",
   "manage_kicks",
   "manage_warnings",
+  "system_action_target_warning",
+  "system_action_target_mute",
+  "system_action_target_kick",
+  "system_action_target_ban",
   "staff_notifications",
   "manage_bans",
   "audit_log_access",
@@ -601,7 +605,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=18;
+const FEATURE_GRANT_POLICY_VERSION=19;
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -1589,6 +1593,8 @@ async function applySystemActionFilter(text,user){
     const trigger=String(rule.trigger||"").trim(),action=String(rule.action||"").toUpperCase(),reason=cleanText(rule.reason)||"Automatic system action";
     if(!trigger||!filterRuleMatches(text,trigger)||!["WARN","MUTE","KICK","BAN"].includes(action))continue;
     if(rankSystem.normalize(user.rank)==="DEVELOPER"||String(user.username||"").toLowerCase()==="maleficent")continue;
+    const targetGrant=({WARN:"system_action_target_warning",MUTE:"system_action_target_mute",KICK:"system_action_target_kick",BAN:"system_action_target_ban"})[action];
+    if(!targetGrant||!featureGrantAllowed(user,targetGrant))continue;
     const minutes=Math.max(1,Math.min(10080,Number(rule.minutes)||10)),until=Date.now()+minutes*60000;
     if(action==="WARN"){
       user.warnings=(user.warnings||0)+1;
