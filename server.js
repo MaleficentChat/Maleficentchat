@@ -200,8 +200,10 @@ function load(){
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
       flood_message_threshold:6, flood_message_window_seconds:10,
       quiz_question_interval_seconds:60, quiz_points_per_correct_answer:15, quiz_difficulty_distribution:{easy:34,medium:33,hard:33},
-      aurora_gifs_enabled:true, default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
+      default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
+      filter_words_enabled:true,filter_links_enabled:true,filter_link_mute_enabled:true,filter_link_mute_duration:2,
+      filter_usernames_enabled:true,filter_media_enabled:true,filter_emails_enabled:true,filter_reports_enabled:true,
       feature_grants:{}
     }
   };
@@ -1463,7 +1465,7 @@ function cleanText(s){
 
 async function restrictedNameMatch(value){
   const candidate=String(value??"").normalize("NFKC").trim().toLowerCase();
-  if(!candidate)return null;
+  if(!candidate||db.settings?.filter_usernames_enabled===false)return null;
   let storedWords=[];
   try{
     const {rows}=await pool.query("SELECT word FROM filter_words");
@@ -1480,7 +1482,7 @@ async function restrictedNameMatch(value){
   return null;
 }
 async function reportOnlyFilteredWord(text,user){
-  if(user&&featureGrantAllowed(user,"bypass_filter_reports"))return null;
+  if(db.settings?.filter_reports_enabled===false||user&&featureGrantAllowed(user,"bypass_filter_reports"))return null;
   const low=cleanText(text).toLowerCase();
   const entries=await storedFilterEntries();
   for(const raw of entries){
@@ -1493,7 +1495,7 @@ async function reportOnlyFilteredWord(text,user){
   return null;
 }
 async function filteredWord(text,user){
-  if(user&&featureGrantAllowed(user,"bypass_filter_words"))return null;
+  if(db.settings?.filter_words_enabled===false||user&&featureGrantAllowed(user,"bypass_filter_words"))return null;
   const t=cleanText(text);
   const low=t.toLowerCase();
   const entries=await storedFilterEntries();
@@ -1530,16 +1532,16 @@ async function restrictedLinkMatch(messageText){
 }
 async function restrictedEmailMatch(email){
   const normalized=String(email||"").trim().toLowerCase();
-  if(!normalized)return null;
+  if(!normalized||db.settings?.filter_emails_enabled===false)return null;
   const entries=await storedFilterEntries();
   const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
   return rules.find(rule=>normalized.includes(rule))||null;
 }
 async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
-  if(!match||featureGrantAllowed(user,"bypass_filter_links"))return null;
-  const shouldMute=true;
-  const minutes=2;
+  if(!match||db.settings?.filter_links_enabled===false||featureGrantAllowed(user,"bypass_filter_links"))return null;
+  const shouldMute=db.settings?.filter_link_mute_enabled!==false;
+  const minutes=Math.max(1,Math.min(10080,Number(db.settings?.filter_link_mute_duration)||2));
   const reason="Restricted link rule L:"+match.rule+" matched URL "+match.url+" | Original message: "+String(messageText||"").slice(0,1200);
   db.moderationHistory ||= [];
   db.moderationHistory.push({
@@ -1553,7 +1555,7 @@ async function applyRestrictedLinkRule(user,messageText,source){
     user.muteReason="Automatic restricted-link protection";
     notify(user.id,"moderation","Auto-mute","Your message contained a restricted link. You were muted for "+minutes+" minutes.");
     io.to("user:"+user.id).emit("mute-notice",{minutes,until:user.mutedUntil,reason:user.muteReason,message:"Your message contained a restricted link. You were muted for "+minutes+" minutes."});
-    systemNotice("@"+String(user.username||"A member")+" was muted for 2 minutes for attempting to share a restricted link.");
+    systemNotice("@"+String(user.username||"A member")+" was muted for "+minutes+" minute"+(minutes===1?"":"s")+" for attempting to share a restricted link.");
   }
   await log("SYSTEM","LINK_FILTER_BLOCK",user.username,{userId:String(user.id),attemptedLink:match.url,matchedRule:match.rule,originalMessage:String(messageText||"").slice(0,1200),durationMinutes:shouldMute?2:0,muted:shouldMute,source:"link_filter_"+String(source||"message")});
   save();
@@ -1657,7 +1659,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   // Some Android/browser upload paths label real photos as
   // application/octet-stream. Detect them by extension as well as MIME.
   if(!mime.startsWith("image/")&&!imageExtensions.has(ext))return false;
-  if(!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
+  if(db.settings?.filter_media_enabled===false||!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -5829,7 +5831,7 @@ async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
     const answer=await auroraGenerateRoomReply(user,room,promptText,mediaMessages);
     const gifMarker=answer.match(/\[\[GIF:([^\]]{1,60})\]\]/i);
     const replyText=answer.replace(/\s*\[\[GIF:[^\]]{1,60}\]\]/ig,"").trim();
-    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=db.settings?.aurora_gifs_enabled!==false&&gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
+    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";const bot={id:id(),system:false,isBot:true,isAuroraBot:true,userId:"system-bot",username:"Aurora",displayName:"Aurora",rank:rankSystem.normalize(auroraProfile.rank||"MEMBER"),bot:"Aurora",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"",profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",text:replyText,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false,...(selectedGif?{gifUrl:selectedGif.url}: {})};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
     db.messages.push(bot);
@@ -8056,19 +8058,20 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     quiz_question_interval_seconds:Math.max(10,Math.min(3600,Number(b.quizQuestionIntervalSeconds??db.settings.quiz_question_interval_seconds??60))),
     quiz_points_per_correct_answer:Math.max(1,Math.min(1000,Math.floor(Number(b.quizPointsPerCorrectAnswer??db.settings.quiz_points_per_correct_answer??15)))),
     quiz_difficulty_distribution:{easy:Math.max(0,Number(b.quizDifficultyEasy??db.settings.quiz_difficulty_distribution?.easy??34)),medium:Math.max(0,Number(b.quizDifficultyMedium??db.settings.quiz_difficulty_distribution?.medium??33)),hard:Math.max(0,Number(b.quizDifficultyHard??db.settings.quiz_difficulty_distribution?.hard??33))},
-    aurora_gifs_enabled:b.auroraGifsEnabled===undefined?db.settings.aurora_gifs_enabled!==false:!!b.auroraGifsEnabled,
-    default_teen_room:String(b.defaultTeenRoom??db.settings.default_teen_room??"Teen Chat").slice(0,80),
-    default_adult_room:String(b.defaultAdultRoom??db.settings.default_adult_room??"Adult Chat").slice(0,80)
+    filter_words_enabled:b.filterWordsEnabled===undefined?db.settings.filter_words_enabled!==false:!!b.filterWordsEnabled,
+    filter_links_enabled:b.filterLinksEnabled===undefined?db.settings.filter_links_enabled!==false:!!b.filterLinksEnabled,
+    filter_link_mute_enabled:b.filterLinkMuteEnabled===undefined?db.settings.filter_link_mute_enabled!==false:!!b.filterLinkMuteEnabled,
+    filter_link_mute_duration:Math.max(1,Math.min(10080,Number(b.filterLinkMuteDuration??db.settings.filter_link_mute_duration??2))),
+    filter_usernames_enabled:b.filterUsernamesEnabled===undefined?db.settings.filter_usernames_enabled!==false:!!b.filterUsernamesEnabled,
+    filter_media_enabled:b.filterMediaEnabled===undefined?db.settings.filter_media_enabled!==false:!!b.filterMediaEnabled,
+    filter_emails_enabled:b.filterEmailsEnabled===undefined?db.settings.filter_emails_enabled!==false:!!b.filterEmailsEnabled,
+    filter_reports_enabled:b.filterReportsEnabled===undefined?db.settings.filter_reports_enabled!==false:!!b.filterReportsEnabled
   };
   if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
   const stealOutcomeTotal=vals.steal_success_percent+vals.steal_reverse_percent+vals.steal_draw_percent+vals.steal_bail_percent;
   if(stealOutcomeTotal!==100)return res.status(400).json({error:"The /steal outcome percentages must add up to exactly 100%."});
   if(vals.abrakadabra_max_gold<vals.abrakadabra_min_gold)return res.status(400).json({error:"Abrakadabra maximum Gold must be greater than or equal to its minimum Gold."});
-  if(!vals.default_teen_room||!vals.default_adult_room||vals.default_teen_room.toLowerCase()===vals.default_adult_room.toLowerCase())return res.status(400).json({error:"Choose two different default rooms for teen and adult registrations."});
-  const roomDefaults=await pool.query("SELECT name,min_age,max_age FROM rooms WHERE LOWER(name)=ANY($1::text[])",[[vals.default_teen_room.toLowerCase(),vals.default_adult_room.toLowerCase()]]);
-  const teenDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_teen_room.toLowerCase());
-  const adultDefault=roomDefaults.rows.find(room=>String(room.name).toLowerCase()===vals.default_adult_room.toLowerCase());
-  if(!teenDefault||Number(teenDefault.min_age)>0||Number(teenDefault.max_age)>19||!adultDefault||Number(adultDefault.min_age)<20||Number(adultDefault.max_age)<20)return res.status(400).json({error:"The selected teen room must be restricted to ages 0–19 and the adult room to ages 20 or above."});
+
   const difficultyTotal=vals.quiz_difficulty_distribution.easy+vals.quiz_difficulty_distribution.medium+vals.quiz_difficulty_distribution.hard;
   if(difficultyTotal<=0)return res.status(400).json({error:"Quiz difficulty distribution must total more than zero."});
   const settingEntries=Object.entries(vals);
