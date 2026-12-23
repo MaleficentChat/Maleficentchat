@@ -1478,7 +1478,7 @@ async function restrictedNameMatch(value,user=null){
     const entry=String(raw||"").trim();
     if(!/^u\s*:\s*/i.test(entry))continue;
     const word=entry.replace(/^u\s*:\s*/i,"").normalize("NFKC").trim().toLowerCase();
-    if(word&&candidate.includes(word))return word;
+    if(filterRuleMatches(candidate,word))return word;
   }
   return null;
 }
@@ -1490,7 +1490,7 @@ async function reportOnlyFilteredWord(text,user){
     const entry=String(raw||"").trim();
     if(/^r\s*:\s*/i.test(entry)){
       const word=entry.replace(/^r\s*:\s*/i,"").trim();
-      if(word&&low.includes(word.toLowerCase())) return word;
+      if(filterRuleMatches(low,word)) return word;
     }
   }
   return null;
@@ -1503,7 +1503,7 @@ async function filteredWord(text,user){
   for(const raw of entries){
     const entry=String(raw||"").trim();
     if(!entry||/^(?:r|u|p|l|e)\s*:\s*/i.test(entry)) continue;
-    if(low.includes(entry.toLowerCase())) return entry;
+    if(filterRuleMatches(low,entry)) return entry;
   }
   if(db.settings.linkFilter && /https?:\/\/|www\./i.test(t)) return "link";
   return null;
@@ -1553,7 +1553,7 @@ async function restrictedEmailMatch(email){
   if(!normalized)return null;
   const entries=await storedFilterEntries();
   const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").normalize("NFKC").trim().toLowerCase().replace(/^@/,"")).filter(Boolean);
-  return rules.find(rule=>normalized===rule||normalized.endsWith("@"+rule)||normalized.includes(rule))||null;
+  return rules.find(rule=>filterRuleMatches(normalized,rule))||null;
 }
 async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
@@ -1652,7 +1652,7 @@ function restrictedMediaMatches(ocrText,phrases){
   return phrases.some(raw=>{
     const phrase=normalizeRestrictedOcrText(raw);
     if(!phrase)return false;
-    if(normalized.includes(phrase))return true;
+    if(filterRuleMatches(normalized,phrase))return true;
     // OCR commonly confuses one character (e.g. 0/O, 1/I). Match the
     // complete phrase word-by-word with at most one edit per word.
     const wanted=phrase.split(" ").filter(Boolean);
