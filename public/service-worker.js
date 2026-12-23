@@ -1,7 +1,7 @@
-const CACHE="maleficent-chat-v60-profile-tools-chat-options-20261223";
+const CACHE="maleficent-chat-v61-system-action-compact-20261223";
 const ASSETS=[
   "/",
-  "/app.js?v=chat-live-polish-20261222-1",
+  "/app.js?v=system-action-compact-20261223-2",
   "/rank-system.js?v=rank-rebuild-20261129-1",
   "/message-effects.js?v=member-restrictions-20261209-2",
   "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
