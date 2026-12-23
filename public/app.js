@@ -1289,7 +1289,8 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     if(isFireworksWishMessage(message)&&!knownIds.has(String(message.id)))showFireworksWishPopup(message);
   }
   const messageSignatures=new Map();
-  const signature=requestedRoom+":"+reconciled.map(m=>{
+  const ownStyleKey=JSON.stringify([state.user?.settings?.bubbleColor||"",state.user?.settings?.messageTextColor||"",state.user?.settings?.messageFont||"",state.user?.settings?.messageTextEffect||""]);
+  const signature=requestedRoom+":"+ownStyleKey+":"+reconciled.map(m=>{
     const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont,m.messageTextEffect]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
