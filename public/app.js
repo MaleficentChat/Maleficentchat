@@ -6746,20 +6746,29 @@ function replyDMMsg(messageId, userId) {
     message.text ||
     (message.attachment ? "📎 Attachment" : "Message");
 
-  openDM(userId);
+  // If this conversation is already open, show the reply preview inline.
+  // Reopening openDM() here used to replace the conversation with a second modal.
+  if (String(state.dmUserId||"") === String(userId) && mcGetById("dmForm")) {
+    const form=mcGetById("dmForm");
+    mcGetById("dmReplybar")?.remove();
+    const bar=document.createElement("div");
+    bar.id="dmReplybar";bar.className="dm-replybar";
+    bar.innerHTML='<div class="dm-reply-content"><div><strong>↪ Replying to '+esc(state.dmReplyAuthor||"User")+'</strong><div class="dm-reply-preview">'+esc(state.dmReplyText||"Message")+'</div></div><button type="button" class="mini danger" id="dmCancelReply" aria-label="Cancel reply">×</button></div>';
+    form.parentNode.insertBefore(bar,form);
+    mcGetById("dmCancelReply")?.addEventListener("click",cancelDMReply);
+    mcGetById("dmText")?.focus();
+  } else {
+    openDM(userId);
+  }
 }
 
 function cancelDMReply() {
-  const userId = state.dmReplyUser || state.dmUserId;
-
   state.dmReplyTo = null;
   state.dmReplyUser = null;
   state.dmReplyAuthor = null;
   state.dmReplyText = null;
-
-  if (userId) {
-    openDM(userId);
-  }
+  mcGetById("dmReplybar")?.remove();
+  mcGetById("dmText")?.focus();
 }
 
 async function jumpToDMMessage(id) {
