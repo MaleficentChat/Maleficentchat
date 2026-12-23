@@ -6420,6 +6420,7 @@ function openDMVoiceRecorder(peerId){
 }
 
 async function openDM(id) {
+  const openRequest=(window.__mcDMOpenRequest=(Number(window.__mcDMOpenRequest)||0)+1);
   if(String(id)==="phillip-bot"){toast("Phillip does not accept private messages.");return;}
   if(!canFeature("private_messages"))return;
   try {
@@ -6448,6 +6449,7 @@ async function openDM(id) {
       return;
     }
 
+    if(openRequest!==window.__mcDMOpenRequest)return;
     const nextPeerId=String(id);
     if(String(state.dmUserId||"")!==nextPeerId){
       // Never let a recovery request for the newly selected peer merge with
@@ -6460,9 +6462,10 @@ async function openDM(id) {
     if(state.user?.id)safeStorage.setItem("mc_dm_last_opened_"+String(state.user.id),String(id));
 
     const [data,nickData]=await Promise.all([
-      api(`/api/dm/${id}?limit=${CHAT_HISTORY_PAGE_SIZE}`),
+      api(`/api/dm/${encodeURIComponent(id)}?limit=${CHAT_HISTORY_PAGE_SIZE}`),
       api('/api/private-nicknames').catch(()=>({nicknames:{}}))
     ]);
+    if(openRequest!==window.__mcDMOpenRequest)return;
     const messages = data.messages || [];
     state.dmMessages = messages;
     dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
@@ -6529,13 +6532,12 @@ async function openDM(id) {
           : ""
       }
 
-      <form id="dmForm" class="composer dm-composer">
+      <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
       </form>
-      <div class="dm-bottom-controls" aria-hidden="true"></div>
     `);
 
     mcGetById('modalBody')?.querySelectorAll('[data-dm-bottom-action]').forEach(button=>{
@@ -6566,9 +6568,6 @@ async function openDM(id) {
       mcGetById('dmMessages')?.querySelectorAll('.dm-msg.dm-actions-open').forEach(node=>node.classList.remove('dm-actions-open'));
       if(!wasActive)message.classList.add('dm-actions-open');
     });
-    document.querySelectorAll('[data-dm-open-profile]').forEach(link=>link.addEventListener('click',event=>{
-      event.preventDefault();openUser(link.dataset.dmOpenProfile);
-    }));
     mcGetById('dmMessages')?.addEventListener("click",async event=>{
       const button=event.target?.closest?.("[data-dm-delete]");
       if(!button)return;
@@ -6632,10 +6631,15 @@ async function openDM(id) {
     if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.addEventListener("input",()=>{if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
     mcGetById("dmForm").onsubmit = async e => {
       e.preventDefault();
+      const form=mcGetById("dmForm");
+      if(!form||form.dataset.sending==="1")return;
       const input = mcGetById("dmText");
       const file = mcGetById("dmFile")?.files?.[0];
-      const text = input.value.trim();
+      const text = input?.value.trim()||"";
       if (!text && !file) return;
+      const sendButton=form.querySelector('button[type="submit"]');
+      form.dataset.sending="1";
+      if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
       try {
         const fd = new FormData();
         fd.append("text", text);
@@ -6667,6 +6671,9 @@ async function openDM(id) {
         // The API response renders the sender copy; Socket.IO delivers it to the recipient and other devices.
         loadDMList().catch(()=>{});
       } catch(error){ toast(error.message); }
+      finally{
+        if(form.isConnected){form.dataset.sending="0";if(sendButton){sendButton.disabled=false;sendButton.textContent="Send ↗";}}
+      }
     };
     mcGetById("reportDmBtn")?.addEventListener("click",async()=>{const reason=prompt("Reason for reporting this private conversation:","Inappropriate private message");if(reason===null)return;try{await api("/api/report",{method:"POST",body:JSON.stringify({reportedUserId:id,conversationWithId:state.user.id,reason})});toast("Report submitted.");}catch(e){toast(e.message)}});
     mcGetById("dmText")?.focus();
@@ -6746,10 +6753,12 @@ function replyDMMsg(messageId, userId) {
     message.text ||
     (message.attachment ? "📎 Attachment" : "Message");
 
-  // If this conversation is already open, show the reply preview inline.
-  // Reopening openDM() here used to replace the conversation with a second modal.
-  if (String(state.dmUserId||"") === String(userId) && mcGetById("dmForm")) {
-    const form=mcGetById("dmForm");
+  // A reply action belongs to the conversation currently rendered.
+  // Use the form's peer ID as the source of truth; never stack a second modal.
+  const form=mcGetById("dmForm");
+  if(form){
+    const activePeer=String(form.dataset.peerId||state.dmUserId||"");
+    if(activePeer)state.dmUserId=activePeer;
     mcGetById("dmReplybar")?.remove();
     const bar=document.createElement("div");
     bar.id="dmReplybar";bar.className="dm-replybar";
