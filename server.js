@@ -1502,7 +1502,7 @@ async function filteredWord(text,user){
   const entries=await storedFilterEntries();
   for(const raw of entries){
     const entry=String(raw||"").trim();
-    if(!entry||/^(?:r|u|p|l|e)\s*:\s*/i.test(entry)) continue;
+    if(!entry||/^(?:r|u|p|l|e|sa)\s*:\s*/i.test(entry)) continue;
     if(filterRuleMatches(low,entry)) return entry;
   }
   if(db.settings.linkFilter && /https?:\/\/|www\./i.test(t)) return "link";
