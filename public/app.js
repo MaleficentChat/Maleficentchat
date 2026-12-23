@@ -4908,7 +4908,7 @@ function messageHTML(message) {
     >
       <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}',this)" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
 
-      <div class="msg-body" style="${safeBubbleColor?"background:"+esc(safeBubbleColor)+" !important;border-radius:22px !important;":""}">
+      <div class="msg-body">
 
         <div class="msg-top">
           <span class="msg-time-side">${fmt(message.time)}${message.edited ? " · edited" : ""}</span>
@@ -4987,7 +4987,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-             ? `<div class="msg-text"><span class="mc-message-text-content${safeTextEffect&&!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?" mc-text-effect-"+safeTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?messageVisualStyle:""}">${formatMentions(message.text,false,message)}</span></div>`
+             ? `<div class="msg-text${safeBubbleColor&&!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?" mc-own-message-bubble":""}" ${safeBubbleColor&&!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`style="background:${esc(safeBubbleColor)} !important;border-radius:16px !important;padding:8px 12px !important;margin-top:4px !important;max-width:100%;width:fit-content;box-sizing:border-box;overflow-wrap:anywhere;"`: ""}><span class="mc-message-text-content${safeTextEffect&&!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?" mc-text-effect-"+safeTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?messageVisualStyle:""}">${formatMentions(message.text,false,message)}</span></div>`
             : ""
         }
 
