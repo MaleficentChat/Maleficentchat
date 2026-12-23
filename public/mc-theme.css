@@ -38697,3 +38697,60 @@ body .mc-user-actions-overlay .profile-drawer{
 @media(min-width:701px){
   #modal:has(#modalBody .dm-chat-header)>.modal-card{height:66dvh!important;max-height:760px!important}
 }
+
+
+/* Private-message inbox and contact search: match the rebuilt conversation sheet. */
+#dmList .dm-inbox-list,#topMessagesDropdown .dm-inbox-list{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+  width:100%!important;padding:8px!important;box-sizing:border-box!important;
+}
+#dmList .dm-inbox-card,#topMessagesDropdown .dm-inbox-card{
+  display:flex!important;align-items:center!important;gap:11px!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  margin:0!important;padding:11px!important;
+  border:1px solid rgba(137,163,213,.16)!important;border-radius:14px!important;
+  background:#111827!important;color:#f4f6fb!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.16)!important;
+}
+#dmList .dm-inbox-card>.dm-inbox-avatar{
+  flex:0 0 46px!important;width:46px!important;height:46px!important;
+  min-width:46px!important;min-height:46px!important;border-radius:50%!important;
+}
+#dmList .dm-contact-copy{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  gap:4px!important;min-width:0!important;
+}
+#dmList .dm-inbox-title{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+#dmList .dm-inbox-title>b{
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#f5f7ff!important;font-size:14px!important;font-weight:700!important;
+}
+#dmList .dm-inbox-handle,#dmList .dm-inbox-time{
+  color:#8e9aaf!important;font-size:10px!important;line-height:1.25!important;
+}
+#dmList .dm-inbox-preview{
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#c0c8d7!important;font-size:12px!important;max-width:100%!important;
+}
+#dmList .dm-unread-badge{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:19px!important;height:19px!important;padding:0 5px!important;
+  border-radius:999px!important;background:#078f9b!important;color:#fff!important;
+  font-size:10px!important;font-weight:750!important;
+}
+#dmList .dm-inbox-card>[data-open-dm]{
+  flex:0 0 auto!important;min-width:55px!important;min-height:34px!important;
+  padding:7px 11px!important;border:0!important;border-radius:10px!important;
+  background:#087f91!important;color:#fff!important;font-size:12px!important;font-weight:700!important;
+}
+#dmList .dm-empty{padding:24px 12px!important;color:#9aa4b5!important;text-align:center!important}
+#dmUserSearch{
+  width:100%!important;min-height:43px!important;box-sizing:border-box!important;
+  padding:10px 13px!important;border:1px solid rgba(117,150,207,.24)!important;
+  border-radius:12px!important;background:#111b2d!important;color:#f5f7ff!important;
+}
+#dmSearchResults>.user-card{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  margin:6px 0!important;padding:10px!important;border:1px solid rgba(137,163,213,.16)!important;
+  border-radius:12px!important;background:#111827!important;color:#f4f6fb!important;
+}
