@@ -85,6 +85,21 @@
   #messages .msg .msg-body{max-width:min(84%,720px)!important}
 }
 
+/* Keep the message header outside the user's coloured bubble. Older theme rules painted the whole .msg-body. */
+html body #messages .msg.mine .msg-body{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+#viewRooms.chatting #messages .msg.mine .msg-body{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+
 /* Own message bubble: override the neutral text wrapper without touching the header. */
 #messages .msg .msg-text.mc-own-message-bubble{
   display:inline-block!important;
