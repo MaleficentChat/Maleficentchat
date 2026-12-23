@@ -8910,7 +8910,10 @@ async function saveOwnerSiteState(){
       floodMessageThreshold:mcGetById("ownerFloodThreshold")?.value||6,floodMessageWindowSeconds:mcGetById("ownerFloodWindow")?.value||10,
       quizQuestionIntervalSeconds:mcGetById("ownerQuizInterval")?.value||60,quizPointsPerCorrectAnswer:mcGetById("ownerQuizPoints")?.value||15,
       quizDifficultyEasy:mcGetById("ownerQuizEasy")?.value||0,quizDifficultyMedium:mcGetById("ownerQuizMedium")?.value||0,quizDifficultyHard:mcGetById("ownerQuizHard")?.value||0,
-      auroraGifsEnabled:!!mcGetById("ownerAuroraGifs")?.checked,defaultTeenRoom:mcGetById("ownerTeenRoom")?.value||"Teen Chat",defaultAdultRoom:mcGetById("ownerAdultRoom")?.value||"Adult Chat"
+      filterWordsEnabled:!!mcGetById("ownerFilterWordsEnabled")?.checked,filterLinksEnabled:!!mcGetById("ownerFilterLinksEnabled")?.checked,
+      filterLinkMuteEnabled:!!mcGetById("ownerFilterLinkMute")?.checked,filterLinkMuteDuration:mcGetById("ownerFilterLinkDuration")?.value||2,
+      filterUsernamesEnabled:!!mcGetById("ownerFilterNamesEnabled")?.checked,filterMediaEnabled:!!mcGetById("ownerFilterMediaEnabled")?.checked,
+      filterEmailsEnabled:!!mcGetById("ownerFilterEmailsEnabled")?.checked,filterReportsEnabled:!!mcGetById("ownerFilterReportsEnabled")?.checked
     })});
     toast("Site settings saved.");
   }catch(e){toast(e.message)}
