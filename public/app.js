@@ -6772,7 +6772,22 @@ function replyDMMsg(messageId, userId) {
     mcGetById("dmCancelReply")?.addEventListener("click",cancelDMReply);
     mcGetById("dmText")?.focus();
   } else {
-    openDM(userId);
+    // A reply action must never open or stack another conversation modal.
+    // If the composer was temporarily detached, recover the existing DM form
+    // from the active modal body and attach the reply bar there.
+    const activeBody=mcGetById("modalBody");
+    const activeForm=activeBody?.querySelector("#dmForm.dm-composer");
+    if(activeForm){
+      const bar=document.createElement("div");
+      bar.id="dmReplybar";bar.className="dm-replybar";
+      bar.innerHTML='<div class="dm-reply-content"><div><strong>↪ Replying to '+esc(state.dmReplyAuthor||"User")+'</strong><div class="dm-reply-preview">'+esc(state.dmReplyText||"Message")+'</div></div><button type="button" class="mini danger" id="dmCancelReply" aria-label="Cancel reply">×</button></div>';
+      activeForm.parentNode.insertBefore(bar,activeForm);
+      mcGetById("dmCancelReply")?.addEventListener("click",cancelDMReply);
+      activeForm.querySelector("#dmText")?.focus();
+    }else{
+      state.dmReplyTo=null;state.dmReplyUser=null;state.dmReplyAuthor=null;state.dmReplyText=null;
+      toast("This conversation is no longer open. Reopen it from your inbox to reply.");
+    }
   }
 }
 
