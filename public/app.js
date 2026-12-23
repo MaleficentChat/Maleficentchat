@@ -2906,8 +2906,8 @@ function openMcChatOptions(){
   const body=getContent();
   if(tab==="home"){
    setHeader("💬 Chat options",false);
-   body.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button>';
-   body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="theme"){render("theme");return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}render(destination);}));
+   body.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="profile-border">🖼️ Profile border <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="username-studio">✨ Username studio <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="name-sticker">🎀 Animated name sticker <span style="margin-left:auto;opacity:.6">›</span></button>';
+   body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="theme"){render("theme");return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}if(["profile-border","username-studio","name-sticker"].includes(destination)){restore(true);if(destination==="profile-border")openProfileEffects();else if(destination==="username-studio")openUsernameStudio();else openAnimatedNameStickers();return;}render(destination);}));
    return;
   }
   if(tab==="theme"){
@@ -7345,9 +7345,6 @@ async function loadProfile(user){
     document.querySelectorAll('.settings-tab').forEach(b=>b.classList.toggle('active',b.dataset.st===tab));
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><strong>›</strong></button>
-      <button class="settings-row" onclick="openProfileEffects()"><span>🖼️</span><b>Profile border</b><strong>›</strong></button>
-      <button class="settings-row" id="myProfileUsernameStudio" type="button"><span>✨</span><b>Username studio</b><strong>›</strong></button>
-      <button class="settings-row" onclick="openAnimatedNameStickers()"><span>🎀</span><b>Animated name sticker</b><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
@@ -7359,7 +7356,6 @@ async function loadProfile(user){
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
-    mcGetById('myProfileUsernameStudio')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openProfileEditMenu(state.user,{launchAction:'usernameStudio'});});
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
