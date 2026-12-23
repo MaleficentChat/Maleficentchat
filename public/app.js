@@ -4683,6 +4683,16 @@ const roomMessageLookup=messages=>cachedMessageLookup(messages,mcRoomMessageLook
 const dmMessageLookup=messages=>cachedMessageLookup(messages,mcDMMessageLookupCache);
 
 function messageHTML(message) {
+  const isOwnMessage=String(message?.userId||"")===String(state.user?.id||"");
+  const ownSettings=isOwnMessage?(state.user?.settings||{}):{};
+  const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor??""): "";
+  const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor??message?.messageTextColor??""):String(message?.messageTextColor||"");
+  const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont??message?.messageFont??""):String(message?.messageFont||"");
+  const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect??message?.messageTextEffect??""):String(message?.messageTextEffect||"");
+  const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
+  const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
+  const safeTextEffect=["glow","shimmer","pulse","rainbow","shadow-aura"].includes(effectiveTextEffect)?effectiveTextEffect:"";
+  const messageVisualStyle=(safeTextColor?"color:"+esc(safeTextColor)+" !important;":"")+(effectiveMessageFont?"font-family:"+esc(effectiveMessageFont)+" !important;":"");
   if(isFireworksWishMessage(message))return "";
   if(message?.quizWinner||message?.quizAnswerReveal){
     const winner=!!message.quizWinner;
@@ -4878,7 +4888,7 @@ function messageHTML(message) {
   return `
     <div
       class="msg ${String(message.userId)===String(state.user?.id)?"mine own-message":"theirs"}"
-      style="${String(message.userId)===String(state.user?.id)&&/^#[0-9a-f]{6}$/i.test(String(state.user?.settings?.bubbleColor||""))?"--bubble-color:"+esc(state.user.settings.bubbleColor)+";":""}"
+      style="${safeBubbleColor?"--mc-own-bubble-color:"+esc(safeBubbleColor)+";":""}"
       data-mid="${esc(message.id)}"
     >
       <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}',this)" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
@@ -4962,7 +4972,7 @@ function messageHTML(message) {
         ${message.stickerEmoji && !message.stickerMedia ? `<div class="mc-animated-sticker" data-motion="${Number(message.stickerMotion||1)}" aria-label="Animated sticker"><span>${esc(message.stickerEmoji)}</span></div>` : ""}
         ${
           message.text && message.type !== "gif"
-            ? `<div class="msg-text"><span class="mc-message-text-content${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal&&["glow","shimmer","pulse","rainbow","shadow-aura"].includes(String((String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageTextEffect||message.messageTextEffect):message.messageTextEffect)||""))?" mc-text-effect-"+(String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageTextEffect||message.messageTextEffect):message.messageTextEffect):""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?`${/^#[0-9a-f]{6}$/i.test(String((String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageTextColor||message.messageTextColor):message.messageTextColor)||""))?`color:${esc(String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageTextColor||message.messageTextColor||""):message.messageTextColor)} !important;`:""}${((String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageFont||message.messageFont):message.messageFont)?`font-family:${esc(String(message.userId)===String(state.user?.id)?(state.user?.settings?.messageFont||message.messageFont):message.messageFont)} !important;`:"")}`:""}" >${formatMentions(message.text,false,message)}</span></div>`
+             ? `<div class="msg-text"><span class="mc-message-text-content${safeTextEffect&&!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?" mc-text-effect-"+safeTextEffect:""}" style="${!message.system&&!message.isBot&&!message.isQuizBot&&!message.quizWinner&&!message.quizAnswerReveal?messageVisualStyle:""}">${formatMentions(message.text,false,message)}</span></div>`
             : ""
         }
 
