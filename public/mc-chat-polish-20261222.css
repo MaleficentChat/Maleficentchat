@@ -158,3 +158,70 @@ html body #messages .msg.mine .msg-body{
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f)!important;background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:mcMessageRainbow 5s linear infinite!important;}
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed!important;animation:mcMessageAura 3s ease-in-out infinite alternate!important;}
 @media(prefers-reduced-motion:reduce){.msg-text .mc-message-text-content[class*=mc-text-effect-]{animation:none!important}}
+
+
+/* Final high-specificity fix for per-account outgoing bubbles and text effects.
+   Keep the username/header outside the coloured message-text bubble. */
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text.mc-own-message-bubble {
+  display:inline-block!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  min-width:0!important;
+  padding:8px 12px!important;
+  margin:4px 0 0!important;
+  border:0!important;
+  border-radius:16px!important;
+  background:var(--mc-own-message-bubble-color,transparent)!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content {
+  display:inline-block!important;
+  max-width:100%!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content.mc-text-effect-glow {
+  text-shadow:0 0 5px currentColor,0 0 11px currentColor!important;
+  animation:mcMessageGlow 2.4s ease-in-out infinite alternate!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content.mc-text-effect-shimmer {
+  background-image:linear-gradient(100deg,currentColor 0%,currentColor 35%,#fff 50%,currentColor 65%,currentColor 100%)!important;
+  background-size:250% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;
+  animation:mcMessageShimmer 2.8s linear infinite!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content.mc-text-effect-pulse {
+  animation:mcMessagePulse 2.1s ease-in-out infinite!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content.mc-text-effect-rainbow {
+  background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f)!important;
+  background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;
+  animation:mcMessageRainbow 5s linear infinite!important;
+}
+html body #viewRooms.chatting #messages .msg.mine.own-message .msg-body .msg-text .mc-message-text-content.mc-text-effect-shadow-aura {
+  text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed!important;
+  animation:mcMessageAura 3s ease-in-out infinite alternate!important;
+}
+
+/* Composer-selected per-message effects need visible rendering as well as the
+   data attribute added by message-effects.js. */
+#viewRooms.chatting #messages .msg[data-mc-effect="golden-shine"] .msg-body {
+  border:1px solid rgba(255,211,112,.8)!important;
+  box-shadow:0 0 9px rgba(255,196,75,.38),inset 0 0 12px rgba(255,220,130,.12)!important;
+}
+#viewRooms.chatting #messages .msg[data-mc-effect="emerald-aura"] .msg-body {
+  border:1px solid rgba(75,230,157,.78)!important;
+  box-shadow:0 0 10px rgba(45,220,130,.35),inset 0 0 12px rgba(75,230,157,.12)!important;
+}
+#viewRooms.chatting #messages .msg[data-mc-effect="frost"] .msg-body {
+  border:1px solid rgba(150,220,255,.82)!important;
+  box-shadow:0 0 10px rgba(130,210,255,.38),inset 0 0 12px rgba(170,230,255,.14)!important;
+}
+#viewRooms.chatting #messages .msg[data-mc-effect="royal-shine"] .msg-body {
+  border:1px solid rgba(205,170,255,.85)!important;
+  box-shadow:0 0 11px rgba(175,125,255,.42),inset 0 0 14px rgba(205,170,255,.15)!important;
+}
