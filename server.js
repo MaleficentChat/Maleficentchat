@@ -1557,7 +1557,7 @@ async function applyRestrictedLinkRule(user,messageText,source){
     io.to("user:"+user.id).emit("mute-notice",{minutes,until:user.mutedUntil,reason:user.muteReason,message:"Your message contained a restricted link. You were muted for "+minutes+" minutes."});
     systemNotice("@"+String(user.username||"A member")+" was muted for "+minutes+" minute"+(minutes===1?"":"s")+" for attempting to share a restricted link.");
   }
-  await log("SYSTEM","LINK_FILTER_BLOCK",user.username,{userId:String(user.id),attemptedLink:match.url,matchedRule:match.rule,originalMessage:String(messageText||"").slice(0,1200),durationMinutes:shouldMute?2:0,muted:shouldMute,source:"link_filter_"+String(source||"message")});
+  await log("SYSTEM","LINK_FILTER_BLOCK",user.username,{userId:String(user.id),attemptedLink:match.url,matchedRule:match.rule,originalMessage:String(messageText||"").slice(0,1200),durationMinutes:shouldMute?minutes:0,muted:shouldMute,source:"link_filter_"+String(source||"message")});
   save();
   return match;
 }
