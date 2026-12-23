@@ -2901,8 +2901,13 @@ function openMcChatOptions(){
  const render=tab=>{
   if(tab==="home"){
    setHeader("💬 Chat options",false);
-   content.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button>';
-   content.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>render(button.dataset.open)));
+   content.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button>';
+   content.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{
+    const destination=button.dataset.open;
+    if(destination==="theme"){close();openRoomThemePicker();return;}
+    if(destination==="customised-text"){close();openCustomisedText();return;}
+    render(destination);
+   }));
    return;
   }
   if(tab==="sounds"){
