@@ -1465,7 +1465,7 @@ function cleanText(s){
 
 async function restrictedNameMatch(value){
   const candidate=String(value??"").normalize("NFKC").trim().toLowerCase();
-  if(!candidate||db.settings?.filter_usernames_enabled===false)return null;
+  if(!candidate)return null;
   let storedWords=[];
   try{
     const {rows}=await pool.query("SELECT word FROM filter_words");
@@ -1482,7 +1482,7 @@ async function restrictedNameMatch(value){
   return null;
 }
 async function reportOnlyFilteredWord(text,user){
-  if(db.settings?.filter_reports_enabled===false||user&&featureGrantAllowed(user,"bypass_filter_reports"))return null;
+  if(user&&featureGrantAllowed(user,"bypass_filter_reports"))return null;
   const low=cleanText(text).toLowerCase();
   const entries=await storedFilterEntries();
   for(const raw of entries){
@@ -1495,7 +1495,7 @@ async function reportOnlyFilteredWord(text,user){
   return null;
 }
 async function filteredWord(text,user){
-  if(db.settings?.filter_words_enabled===false||user&&featureGrantAllowed(user,"bypass_filter_words"))return null;
+  if(user&&featureGrantAllowed(user,"bypass_filter_words"))return null;
   const t=cleanText(text);
   const low=t.toLowerCase();
   const entries=await storedFilterEntries();
@@ -1532,15 +1532,15 @@ async function restrictedLinkMatch(messageText){
 }
 async function restrictedEmailMatch(email){
   const normalized=String(email||"").trim().toLowerCase();
-  if(!normalized||db.settings?.filter_emails_enabled===false)return null;
+  if(!normalized)return null;
   const entries=await storedFilterEntries();
   const rules=entries.filter(raw=>/^e\s*:\s*/i.test(raw)).map(raw=>raw.replace(/^e\s*:\s*/i,"").trim().toLowerCase()).filter(Boolean);
   return rules.find(rule=>normalized.includes(rule))||null;
 }
 async function applyRestrictedLinkRule(user,messageText,source){
   const match=await restrictedLinkMatch(messageText);
-  if(!match||db.settings?.filter_links_enabled===false||featureGrantAllowed(user,"bypass_filter_links"))return null;
-  const shouldMute=db.settings?.filter_link_mute_enabled!==false;
+  if(!match||featureGrantAllowed(user,"bypass_filter_links"))return null;
+  const shouldMute=true;
   const minutes=Math.max(1,Math.min(10080,Number(db.settings?.filter_link_mute_duration)||2));
   const reason="Restricted link rule L:"+match.rule+" matched URL "+match.url+" | Original message: "+String(messageText||"").slice(0,1200);
   db.moderationHistory ||= [];
@@ -1659,7 +1659,7 @@ async function checkRestrictedMediaUpload(req,res,user,file){
   // Some Android/browser upload paths label real photos as
   // application/octet-stream. Detect them by extension as well as MIME.
   if(!mime.startsWith("image/")&&!imageExtensions.has(ext))return false;
-  if(db.settings?.filter_media_enabled===false||!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
+  if(!user||featureGrantAllowed(user,"bypass_filter_media"))return false;
   const phrases=await restrictedMediaPhrases();
   if(!phrases.length)return false;
   try{
@@ -8058,14 +8058,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     quiz_question_interval_seconds:Math.max(10,Math.min(3600,Number(b.quizQuestionIntervalSeconds??db.settings.quiz_question_interval_seconds??60))),
     quiz_points_per_correct_answer:Math.max(1,Math.min(1000,Math.floor(Number(b.quizPointsPerCorrectAnswer??db.settings.quiz_points_per_correct_answer??15)))),
     quiz_difficulty_distribution:{easy:Math.max(0,Number(b.quizDifficultyEasy??db.settings.quiz_difficulty_distribution?.easy??34)),medium:Math.max(0,Number(b.quizDifficultyMedium??db.settings.quiz_difficulty_distribution?.medium??33)),hard:Math.max(0,Number(b.quizDifficultyHard??db.settings.quiz_difficulty_distribution?.hard??33))},
-    filter_words_enabled:b.filterWordsEnabled===undefined?db.settings.filter_words_enabled!==false:!!b.filterWordsEnabled,
-    filter_links_enabled:b.filterLinksEnabled===undefined?db.settings.filter_links_enabled!==false:!!b.filterLinksEnabled,
-    filter_link_mute_enabled:b.filterLinkMuteEnabled===undefined?db.settings.filter_link_mute_enabled!==false:!!b.filterLinkMuteEnabled,
-    filter_link_mute_duration:Math.max(1,Math.min(10080,Number(b.filterLinkMuteDuration??db.settings.filter_link_mute_duration??2))),
-    filter_usernames_enabled:b.filterUsernamesEnabled===undefined?db.settings.filter_usernames_enabled!==false:!!b.filterUsernamesEnabled,
-    filter_media_enabled:b.filterMediaEnabled===undefined?db.settings.filter_media_enabled!==false:!!b.filterMediaEnabled,
-    filter_emails_enabled:b.filterEmailsEnabled===undefined?db.settings.filter_emails_enabled!==false:!!b.filterEmailsEnabled,
-    filter_reports_enabled:b.filterReportsEnabled===undefined?db.settings.filter_reports_enabled!==false:!!b.filterReportsEnabled
+    filter_link_mute_duration:Math.max(1,Math.min(10080,Number(b.filterLinkMuteDuration??db.settings.filter_link_mute_duration??2)))
   };
   if(vals.steal_max_gold<vals.steal_min_gold||vals.steal_max_diamonds<vals.steal_min_diamonds)return res.status(400).json({error:"Steal maximums must be greater than or equal to their minimums."});
   const stealOutcomeTotal=vals.steal_success_percent+vals.steal_reverse_percent+vals.steal_draw_percent+vals.steal_bail_percent;
