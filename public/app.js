@@ -4906,6 +4906,7 @@ function messageHTML(message) {
       class="msg ${String(message.userId)===String(state.user?.id)?"mine own-message":"theirs"}"
       style="${safeBubbleColor?"--mc-own-bubble-color:"+esc(safeBubbleColor)+";":""}"
       data-mid="${esc(message.id)}"
+      data-mc-effect="${esc(message.effectId||"")}"
     >
       <button class="message-avatar-button" onclick="openQuickUserCard('${esc(user.id)}',this)" title="Quick profile actions">${avatar(user,"avatar dm-peer-avatar")}</button>
 
