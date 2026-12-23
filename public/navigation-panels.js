@@ -348,6 +348,16 @@
       var body=document.createElement("nav");body.className="mc-staff-nav-body";
       groupDefs.forEach(function(def){
         var groupItems=items.filter(function(item){return item.group===def.key;});
+        if(def.key==="quick"){
+          // Keep Feature Granting immediately below Admin Logs in Staff Space.
+          var adminIndex=groupItems.findIndex(function(item){return /admin\\s*logs/i.test(String(item.label||""));});
+          var featureIndex=groupItems.findIndex(function(item){return item.node?.id==="featureGrantingNav"||/feature\\s*granting/i.test(String(item.label||""));});
+          if(adminIndex>=0&&featureIndex>=0&&featureIndex!==adminIndex+1){
+            var featureItem=groupItems.splice(featureIndex,1)[0];
+            adminIndex=groupItems.findIndex(function(item){return /admin\\s*logs/i.test(String(item.label||""));});
+            groupItems.splice(adminIndex+1,0,featureItem);
+          }
+        }
         if(!groupItems.length)return;
         var group=document.createElement("section");group.className="mc-staff-nav-group"+(def.key==="quick"?" quick-access":"");
         var heading=document.createElement("button");heading.type="button";heading.className="mc-staff-nav-group-toggle";heading.textContent=def.label;heading.setAttribute("aria-expanded","false");
