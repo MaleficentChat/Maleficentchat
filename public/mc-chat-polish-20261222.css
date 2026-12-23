@@ -114,3 +114,20 @@
 @media(max-width:480px){#modal.daily-rewards-open{padding:calc(var(--header-h,56px) + 7px) 9px 12px!important}#modal.daily-rewards-open .modal-card{width:calc(100vw - 18px)!important;max-height:calc(100dvh - var(--header-h,56px) - 19px)!important}#modal.daily-rewards-open .mc-daily-rewards .daily-reward-grid{gap:6px}}
 /* Keep individual chat rows isolated to reduce unnecessary layout recalculation. */
 #messages>.msg{contain:layout style;}
+
+
+/* Reliable main-chat rendering for per-account outgoing bubble and text styling. */
+#messages>.msg.mine.own-message>.msg-body{
+  background:var(--mc-own-bubble-color,var(--bubble-color,var(--accent,#416d9e)))!important;
+  border:1px solid color-mix(in srgb,var(--mc-own-bubble-color,var(--bubble-color,var(--accent,#416d9e))) 72%,white 28%)!important;
+  border-radius:22px!important;
+}
+#messages .msg .msg-body .msg-text .mc-message-text-content{
+  display:inline-block!important;max-width:100%;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+}
+#messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-glow{ text-shadow:0 0 5px currentColor,0 0 11px currentColor!important;animation:mcMessageGlow 2.4s ease-in-out infinite alternate!important; }
+#messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-shimmer{background-image:linear-gradient(100deg,currentColor 0%,currentColor 35%,#fff 50%,currentColor 65%,currentColor 100%)!important;background-size:250% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:mcMessageShimmer 2.8s linear infinite!important;}
+#messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-pulse{animation:mcMessagePulse 2.1s ease-in-out infinite!important;}
+#messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f)!important;background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:mcMessageRainbow 5s linear infinite!important;}
+#messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed!important;animation:mcMessageAura 3s ease-in-out infinite alternate!important;}
+@media(prefers-reduced-motion:reduce){#messages .mc-message-text-content[class*=mc-text-effect-]{animation:none!important}}
