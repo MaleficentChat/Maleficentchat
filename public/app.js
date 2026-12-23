@@ -6648,6 +6648,9 @@ async function openDM(id) {
         if (state.dmReplyTo) fd.append("replyTo", state.dmReplyTo);
         if (file) fd.append("file", file);
         const sent = await api(`/api/dm/${encodeURIComponent(id)}`, {method:"POST",body:fd,uploadProgress:!!file});
+        // A fast conversation switch must never render the previous peer's send
+        // response inside the newly opened conversation.
+        if(String(state.dmUserId)!==String(id)||mcGetById("dmForm")!==form)return;
         // Reconcile only this private conversation after a successful send.
         // The refresh updates the open message list, not the website or modal.
         // Render the acknowledged message immediately instead of reloading users,
