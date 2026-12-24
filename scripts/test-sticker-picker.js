@@ -25,4 +25,11 @@ assert.match(app,/items\.slice\(0,shopPreviewLimit\)/,"Sticker shop previews mus
 assert.match(app,/items\.length>shopPreviewLimit/,"Sticker shop must offer more items when a pack exceeds its preview batch");
 assert.match(app,/\/api\/sticker-packs\/shop/,"Ordinary sticker collections must keep their shop endpoint");
 assert.match(server,/\/api\/sticker-packs\/shop/,"Sticker pack shop API must remain available");
+assert.match(app,/data-sticker-section="yellow-angel"/,"Yellow Angel must have its own sticker-picker tab");
+assert.match(app,/showYellowAngel/,"Yellow Angel tab must render its dedicated pack");
+assert.match(app,/yellow-angel-\\"\+code\+\\"\.svg/,"Yellow Angel stickers must use the local artwork assets");
+assert.match(server,/id:"yellow-angel",name:"Yellow Angel Stickers"/,"Yellow Angel must be registered as a separate pack");
+assert.match(server,/VALUES\(\$1,'yellow-angel'\) ON CONFLICT/,"Yellow Angel must be auto-granted as a free starter pack");
+assert.match(server,/\(\?:webp\|svg\)/,"Local SVG sticker media must be accepted for public chat and DMs");
+
 console.log("Alternate Dimensions and long-press sticker reactions removed; ordinary sticker composer preserved.");
