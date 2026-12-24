@@ -1,28 +1,10 @@
-const CACHE="maleficent-chat-v61-system-action-compact-20261223";
-const ASSETS=[
-  "/",
-  "/app.js?v=system-action-compact-20261223-2",
-  "/rank-system.js?v=rank-rebuild-20261129-1",
-  "/message-effects.js?v=member-restrictions-20261209-2",
-  "/navigation-panels.js?v=staff-nav-current-layout-20261212-1",
-  "/manifest.json",
-  "/mc-brand-icon.webp",
-  "/mc-app-icon.svg",
-  "/robots.txt",
-  "/sitemap.xml",
-  "/mc-theme.css?v=audit-compact-20261221-1",
-  "/mc-theme-system.css?v=full-palette-bridge-20261213-6"
-];
+const CACHE="maleficent-chat-v62-versioned-assets-20261225";
 
+// Do not pre-download the multi-megabyte application bundles during service-worker
+// installation. Versioned JS/CSS are cached on first use and reused thereafter.
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE);
-    await Promise.all(ASSETS.map(async asset=>{
-      try{
-        const response=await fetch(asset,{cache:"no-cache"});
-        if(response.ok)await cache.put(asset,response);
-      }catch(error){console.warn("Optional offline asset skipped:",asset,error);}
-    }));
+    await caches.open(CACHE);
     await self.skipWaiting();
   })());
 });
@@ -30,22 +12,42 @@ self.addEventListener("install",event=>{
 self.addEventListener("fetch",event=>{
   if(event.request.method!=="GET")return;
   const url=new URL(event.request.url);
-  // Never cache API responses: cached empty/stale history made room and private
-  // messages appear to disappear after a reload even when PostgreSQL had them.
-  if(url.origin===self.location.origin && url.pathname.startsWith("/api/")) return;
-  // Always revalidate the document shell and executable/presentation assets.
-  // This prevents a long-lived Chrome service worker from mixing old JS/CSS
-  // with the current HTML after a deployment. Keep API and socket traffic out.
-  const refreshable=url.origin===self.location.origin && (
-    event.request.mode==="navigate" ||
-    ["script","style"].includes(event.request.destination) ||
-    /\\.(?:js|css|html)$/i.test(url.pathname) ||
+  const sameOrigin=url.origin===self.location.origin;
+
+  // Never cache API responses: stale history can make room and private messages
+  // appear to disappear after a reload. Socket traffic is also left untouched.
+  if(sameOrigin&&(url.pathname.startsWith("/api/")||url.pathname.startsWith("/socket.io/")))return;
+
+  const isScriptOrStyle=sameOrigin&&["script","style"].includes(event.request.destination);
+  const hasImmutableVersion=url.searchParams.has("v")||url.searchParams.has("version");
+
+  // HTML changes the version query whenever an asset changes. Such URLs are
+  // immutable: serve the exact cached build immediately, fetching only on a miss.
+  if(isScriptOrStyle&&hasImmutableVersion){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      const cached=await cache.match(event.request);
+      if(cached)return cached;
+      try{
+        const response=await fetch(event.request);
+        if(response.ok)await cache.put(event.request,response.clone());
+        return response;
+      }catch{
+        return cached||Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Keep the document shell and unversioned executable assets network-first so
+  // deployments and emergency fixes are picked up without stale-code mixing.
+  const refreshable=sameOrigin&&(
+    event.request.mode==="navigate"||
+    ["script","style"].includes(event.request.destination)||
+    /\\.(?:js|css|html)$/i.test(url.pathname)||
     ["/","/index.html","/manifest.json","/mc-brand-icon.webp","/robots.txt","/sitemap.xml"].includes(url.pathname)
   );
-
   if(refreshable){
-    // Network-first for application code and the page shell prevents a
-    // service worker from pinning users to an older deployment indefinitely.
     event.respondWith(
       fetch(new Request(event.request,{cache:"no-cache"}))
         .then(response=>{
@@ -60,10 +62,11 @@ self.addEventListener("fetch",event=>{
     return;
   }
 
+  // Images and other non-API static resources retain cache-first behavior.
   event.respondWith(
     caches.match(event.request)
       .then(cached=>cached||fetch(event.request).then(response=>{
-        if(response.ok&&url.origin===self.location.origin){
+        if(response.ok&&sameOrigin){
           const copy=response.clone();
           caches.open(CACHE).then(cache=>cache.put(event.request,copy)).catch(()=>{});
         }
