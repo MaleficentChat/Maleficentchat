@@ -39417,3 +39417,19 @@ body .mc-user-actions-overlay .profile-drawer{
   margin-left:0!important;
   margin-right:auto!important;
 }
+
+
+/* Active PM stylesheet override: keep outgoing avatar pinned to the right edge. */
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine{
+ position:relative!important;display:flex!important;flex-direction:row!important;
+ justify-content:flex-end!important;width:100%!important;min-height:38px!important;
+ padding-right:38px!important;box-sizing:border-box!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body{
+ order:0!important;flex:0 1 auto!important;width:fit-content!important;
+ max-width:100%!important;margin:0!important;align-self:flex-end!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.dm-message-avatar{
+ position:absolute!important;right:0!important;bottom:0!important;left:auto!important;top:auto!important;
+ order:0!important;margin:0!important;z-index:2!important;
+}
