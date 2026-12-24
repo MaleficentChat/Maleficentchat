@@ -8193,13 +8193,23 @@ async function deleteAccount() {
 
 async function moderate(id) {
   try{
+    // Always read the current profile state before building the action buttons.
     const d=await api(`/api/users/${encodeURIComponent(id)}/profile`),target=d.user||{};
-    const now=Date.now(),expiry=value=>{const n=Number(value);if(Number.isFinite(n)&&n>0)return n;const parsed=Date.parse(value||"");return Number.isFinite(parsed)?parsed:0;},activeMute=expiry(target.mutedUntil)>now,activeKick=expiry(target.kickedUntil)>now,activeBan=!!target.banned;
+    const now=Date.now(),expiry=value=>{
+      if(value==null||value==="")return 0;
+      const n=Number(value);
+      if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;
+      const parsed=Date.parse(value);
+      return Number.isFinite(parsed)?parsed:0;
+    };
+    const activeMute=expiry(target.mutedUntil)>now;
+    const activeKick=expiry(target.kickedUntil)>now;
+    const activeBan=target.banned===true||target.banned==="true"||target.banned===1;
     const actions=[
-      ["WARN","Warn","WARN"],
-      [activeMute?"UNMUTE":"MUTE",activeMute?"Unmute":"Mute",activeMute?"UNMUTE":"MUTE"],
-      [activeKick?"REVOKE_KICK":"KICK",activeKick?"Unkick":"Kick",activeKick?"REVOKE_KICK":"KICK"],
-      [activeBan?"REVOKE_BAN":"BAN",activeBan?"Unban":"Ban",activeBan?"REVOKE_BAN":"BAN"]
+      ["WARN","Warn"],
+      [activeMute?"UNMUTE":"MUTE",activeMute?"Unmute":"Mute"],
+      [activeKick?"REVOKE_KICK":"KICK",activeKick?"Unkick":"Kick"],
+      [activeBan?"REVOKE_BAN":"BAN",activeBan?"Unban":"Ban"]
     ].map(([action,label])=>`<button type="button" class="quick-user-row" data-mod-action="${action}"><b>${label}</b><i>›</i></button>`).join("");
     showCompactActionPanel(userActionPanelHeading(target,"Moderate user")+actions);
     document.querySelector("#mcCompactActionPanel")?.querySelectorAll("[data-mod-action]").forEach(button=>button.addEventListener("click",()=>{
@@ -8238,7 +8248,11 @@ function openModerationAction(id,target,action){
 async function doModerate(id,action,reason="",minutes=0){
   try{
     await api(`/api/moderation/${action.toLowerCase()}`,{method:"POST",body:JSON.stringify({userId:id,reason,minutes})});
-    closeCompactActionPanel();toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
+    toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
+    // Keep the moderation controls open and immediately flip Mute/Kick/Ban
+    // into Unmute/Unkick/Unban using the freshly saved profile state.
+    if(action==="MUTE"||action==="KICK"||action==="BAN")await moderate(id);
+    else closeCompactActionPanel();
   }catch(error){toast(error.message||"Moderation action failed.");}
 }
 
