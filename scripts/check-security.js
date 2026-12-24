@@ -27,7 +27,7 @@ assert.match(database, /SELECT l\.id,l\.action_type[\s\S]*FROM admin_logs l/,
   "audit history must be restored from PostgreSQL");
 assert.match(server, /const auditRows=await pool\.query\(["']SELECT l\.id,l\.action_type/,
   "staff dashboard must read audit history from PostgreSQL");
-assert.match(server,/async function reportOnlyFilteredWord\(text\)[\s\S]*?const entries=await storedFilterEntries\(\)/,
+assert.match(server,/async function reportOnlyFilteredWord\(text(?:,user)?\)[\s\S]*?const entries=await storedFilterEntries\(\)/,
   "report-only filters must read durable PostgreSQL entries after restarts");
 assert.match(server,/async function filteredWord\(text\)[\s\S]*?const entries=await storedFilterEntries\(\)/,
   "message filters must read durable PostgreSQL entries after restarts");
