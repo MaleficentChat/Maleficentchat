@@ -39755,3 +39755,28 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
     max-height:min(260px,calc(100dvh - 120px))!important;
   }
 }
+
+
+/* Final PM viewport guard: keep the composer fully visible with a 40px bottom gutter. */
+@media(max-width:768px){
+  html body #modal:has(#modalBody>.dm-chat-header){
+    bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;
+    height:auto!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
+    height:100%!important;max-height:100%!important;min-height:0!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
+    display:flex!important;flex-direction:column!important;
+    min-height:0!important;height:100%!important;overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
+    flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
+    flex:0 0 auto!important;margin-bottom:0!important;
+    padding-bottom:10px!important;box-sizing:border-box!important;
+  }
+}
