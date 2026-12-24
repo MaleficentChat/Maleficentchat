@@ -39853,3 +39853,25 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     z-index:20!important;
   }
 }
+
+
+/* PM message-list endpoint: keep the final message fully above the raised composer. */
+@media(max-width:700px){
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
+    display:flex!important;flex-direction:column!important;min-height:0!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
+    flex:1 1 0!important;min-height:0!important;height:auto!important;
+    margin:0!important;padding-bottom:5px!important;
+    box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;
+    scroll-padding-bottom:5px!important;
+    -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg:last-child{
+    scroll-margin-bottom:5px!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
+    flex:0 0 auto!important;position:relative!important;top:-60px!important;
+    margin-bottom:-60px!important;z-index:20!important;
+  }
+}
