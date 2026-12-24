@@ -5395,11 +5395,11 @@ function appendMessage(message) {
   state.messages.push(message);
   if(messageId)roomMessageIdSet.add(messageId);
   if(!list)return;
-  const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
   const html=messageHTML(message);
   if(html)list.insertAdjacentHTML("beforeend",html);
-  // Preserve a reader's position; only follow new messages when already at the bottom.
-  if(nearBottom){pruneRoomMessageWindow(list);scheduleRoomMessageScroll(list);}
+  // Keep the live room view pinned to the latest message as messages arrive.
+  pruneRoomMessageWindow(list);
+  scheduleRoomMessageScroll(list);
 }
 
 function canUsePresenceMode(mode){
