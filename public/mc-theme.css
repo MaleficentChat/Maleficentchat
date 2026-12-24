@@ -39908,3 +39908,69 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     min-height:68px!important;padding:8px 9px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:7px!important;
   }
 }
+
+
+/* 2026-12-25 FINAL PM composer clearance:
+   Earlier mobile overrides lifted the composer by 60px with a negative top
+   and negative margin, placing it over the last messages. Cancel those offsets.
+   The message list now owns the remaining scroll height and ends 30px before
+   the composer, so the final bubble is reachable and never obscured. */
+@media(max-width:700px){
+  html body #modal:has(#modalBody>.dm-chat-header){
+    align-items:stretch!important;
+    justify-content:flex-end!important;
+    padding:0!important;
+    top:0!important;
+    bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;
+    height:auto!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
+    flex:1 1 auto!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
+    display:block!important;
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0 0 30px!important;
+    padding:8px 8px 20px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
+    box-sizing:border-box!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
+    position:relative!important;
+    inset:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-height:68px!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:8px 9px calc(10px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+    z-index:5!important;
+  }
+}
