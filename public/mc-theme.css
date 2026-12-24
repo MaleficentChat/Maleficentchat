@@ -39197,3 +39197,119 @@ body .mc-user-actions-overlay .profile-drawer{
     min-height:91px!important;padding:6px 7px calc(40px + env(safe-area-inset-bottom,0px))!important;
   }
 }
+
+
+/* Final PM interaction correction: collapsed tools consume no message space. */
+#modal:has(#modalBody>.dm-chat-header) #dmMessages{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:7px!important;
+  padding:8px 8px 12px!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg{
+  margin:0!important;
+  padding:0!important;
+  min-height:0!important;
+  height:auto!important;
+  flex:0 0 auto!important;
+  align-items:flex-start!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .dm-message-actions{
+  display:none!important;
+  visibility:hidden!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.dm-actions-open .dm-message-actions{
+  display:flex!important;
+  visibility:visible!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:7px 0 0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .msg-body{
+  min-height:0!important;
+  padding:0!important;
+  gap:0!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .msg-text{
+  margin:0!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .dm-message-avatar{
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine{
+  flex-direction:row-reverse!important;
+  justify-content:flex-start!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.theirs{
+  flex-direction:row!important;
+  justify-content:flex-start!important;
+}
+/* Keep minimized conversations in the header, not over the message composer. */
+#modal:has(#modalBody>.dm-chat-header){position:relative!important;}
+#modal:has(#modalBody>.dm-chat-header) #dmMinimizedDock{
+  position:absolute!important;
+  top:10px!important;
+  right:88px!important;
+  bottom:auto!important;
+  left:auto!important;
+  transform:none!important;
+  z-index:30!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:4px!important;
+  width:auto!important;
+  max-width:min(34vw,150px)!important;
+  height:34px!important;
+  max-height:34px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#modal:has(#modalBody>.dm-chat-header) #dmMinimizedDock .dm-minimized-avatar{
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+  max-width:30px!important;
+  height:30px!important;
+  min-height:30px!important;
+  max-height:30px!important;
+  padding:1px!important;
+  border-width:1px!important;
+}
+@media(max-width:700px){
+  #modal:has(#modalBody>.dm-chat-header) #dmMinimizedDock{
+    top:9px!important;
+    right:82px!important;
+    max-width:28vw!important;
+    height:32px!important;
+    max-height:32px!important;
+  }
+  #modal:has(#modalBody>.dm-chat-header) #dmMinimizedDock .dm-minimized-avatar{
+    flex-basis:28px!important;
+    width:28px!important;
+    min-width:28px!important;
+    max-width:28px!important;
+    height:28px!important;
+    min-height:28px!important;
+    max-height:28px!important;
+  }
+}
