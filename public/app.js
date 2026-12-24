@@ -6407,7 +6407,7 @@ function dmMessageHTML(message, messages, user) {
       class="msg dm-msg ${isMine ? "mine" : "theirs"}"
       data-dmid="${esc(message.id)}"
     >
-      ${isMine ? "" : avatarHTML}
+      ${avatarHTML}
       <div class="msg-body">
         ${
           message.replyTo && quoted && !quoted.deleted
