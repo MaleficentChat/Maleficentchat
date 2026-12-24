@@ -39051,3 +39051,10 @@ body .mc-user-actions-overlay .profile-drawer{
     max-width:78%!important;
   }
 }
+
+
+/* PM interaction fix: keep per-message tools hidden until that message is tapped. */
+#dmMessages .dm-msg .dm-message-actions{display:none!important;}
+#dmMessages .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;}
+/* Preserve a deliberate 40px breathing space beneath the private-message composer. */
+#dmForm.dm-composer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}
