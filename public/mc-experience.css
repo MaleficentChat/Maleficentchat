@@ -2125,3 +2125,37 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
 #dmMessages .dm-msg.mine .dm-message-actions{left:auto!important;right:0!important}
 #dmMessages .dm-msg.dm-actions-open .dm-message-actions{display:flex!important}
 #dmMessages .dm-message-actions button{min-width:32px!important;min-height:32px!important}
+
+
+/* Final mobile PM layout: anchor the sender avatar to the far right edge.
+   The message bubble reserves only the avatar width; no flex ordering dependency. */
+#dmMessages > .dm-msg.mine {
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  justify-content:flex-end!important;
+  width:100%!important;
+  min-height:38px!important;
+  padding-right:38px!important;
+  box-sizing:border-box!important;
+}
+#dmMessages > .dm-msg.mine > .msg-body {
+  order:0!important;
+  flex:0 1 auto!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  margin:0!important;
+  align-self:flex-end!important;
+}
+#dmMessages > .dm-msg.mine > .dm-message-avatar {
+  position:absolute!important;
+  right:0!important;
+  bottom:0!important;
+  left:auto!important;
+  top:auto!important;
+  order:0!important;
+  margin:0!important;
+  z-index:1!important;
+}
+#dmMessages > .dm-msg.theirs {padding-left:0!important;}
+#dmMessages .dm-msg .dm-message-actions {pointer-events:auto!important;}
