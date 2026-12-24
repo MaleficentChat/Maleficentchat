@@ -51,10 +51,10 @@ const roomHistoryEnd=server.indexOf("\nconst malTimezoneCache",roomHistoryStart)
 assert.ok(roomHistoryStart>=0&&roomHistoryEnd>roomHistoryStart,"Room history route should be present.");
 const roomHistoryRoute=server.slice(roomHistoryStart,roomHistoryEnd);
 assert.match(roomHistoryRoute,/const userAvatarById=new Map\(\)/,"room history should memoize only sender avatars present on the requested page");
-assert.match(roomHistoryRoute,/avatarForUserId=userId=>[\\s\\S]*?findUser\(key\)/,"room history sender avatars should use the indexed account lookup");
+assert.ok(roomHistoryRoute.includes("avatarForUserId=userId=>")&&roomHistoryRoute.includes("findUser(key)"),"room history sender avatars should use the indexed account lookup");
 assert.match(server,/const tokenUser=findUser\(tokenPayload\.sub\)/,"API authentication should resolve accounts through the indexed lookup");
 assert.match(server,/return sessionUid\?findUser\(sessionUid\)\|\|null:null/,"session fallback should use the indexed account lookup");
-assert.match(roomHistoryRoute,/SELECT NOW\(\)::text AS sync_cursor,\(SELECT MAX\(cleared_at\) FROM room_clear_evidence WHERE room_id=\\$1\) AS latest_clear_at/,"room sync cursor and clear marker should share one database round trip");
+assert.ok(roomHistoryRoute.includes("SELECT NOW()::text AS sync_cursor,(SELECT MAX(cleared_at) FROM room_clear_evidence WHERE room_id=$1) AS latest_clear_at"),"room sync cursor and clear marker should share one database round trip");
 assert.doesNotMatch(roomHistoryRoute,/SELECT MAX\(cleared_at\) AS cleared_at/,"room incremental sync must not issue a second clear-marker query");
 assert.doesNotMatch(roomHistoryRoute,/db\\.users\\.find\\(user=>String\\(user\\.id\\)===String\\(m\\.userId\\)\\)/,"room history must not rescan all users for each message");
 const roomPostStart=server.indexOf('  // Build the active-member set once from this room\'s Socket.IO membership.');
