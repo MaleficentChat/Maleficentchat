@@ -46,54 +46,39 @@ document.addEventListener("click", event => {
 }, true);
 
 
-// PM interaction: a normal tap quotes; a deliberate long press reveals the compact action popover.
-const dmPressState = { timer: null, message: null, longPressed: false };
-function clearDMPressTimer() {
-  if (dmPressState.timer) window.clearTimeout(dmPressState.timer);
-  dmPressState.timer = null;
-  dmPressState.message = null;
-}
-document.addEventListener("pointerdown", event => {
-  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-  const message = target?.closest("#dmMessages .dm-msg[data-dmid]");
-  if (!message || (event.pointerType === "mouse" && event.button !== 0) ||
-      target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .quoted, .reaction, .reaction-picker, .dm-message-actions")) return;
-  clearDMPressTimer();
-  dmPressState.longPressed = false;
-  dmPressState.message = message;
-  dmPressState.timer = window.setTimeout(() => {
-    if (!message.isConnected) return;
-    document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
-    message.classList.add("dm-actions-open");
-    dmPressState.longPressed = true;
-    dmPressState.timer = null;
-  }, 520);
-}, true);
-document.addEventListener("pointerup", clearDMPressTimer, true);
-document.addEventListener("pointercancel", clearDMPressTimer, true);
-document.addEventListener("click", event => {
-  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-  if (!target) return;
-  const list = target.closest("#dmMessages");
-  if (!list) {
-    document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
-    return;
-  }
-  const message = target.closest(".dm-msg[data-dmid]");
-  if (!message || target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .quoted, .reaction, .reaction-picker, .dm-message-actions")) return;
-  if (dmPressState.longPressed) {
-    dmPressState.longPressed = false;
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-  }
-  // A single tap has one job: quote this message in the existing composer.
-  event.preventDefault();
-  event.stopPropagation();
-  list.querySelectorAll(".dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
-  replyDMMsg(message.dataset.dmid, String(state.dmUserId || list.dataset.peerId || ""));
-}, true);
-
+// PM interaction: tap quotes; long-press opens the compact action popover.
+const dmPressState={timer:null,longPressed:false,suppressClick:false};
+function clearDMPressTimer(){if(dmPressState.timer)window.clearTimeout(dmPressState.timer);dmPressState.timer=null;}
+document.addEventListener("pointerdown",event=>{
+ const target=event.target instanceof Element?event.target:event.target?.parentElement;
+ const message=target?.closest("#dmMessages .dm-msg[data-dmid]");
+ if(!message||(event.pointerType==="mouse"&&event.button!==0)||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
+ clearDMPressTimer();dmPressState.longPressed=false;dmPressState.suppressClick=false;
+ dmPressState.timer=window.setTimeout(()=>{
+  if(!message.isConnected)return;
+  document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
+  message.classList.add("dm-actions-open");
+  dmPressState.longPressed=true;dmPressState.suppressClick=true;dmPressState.timer=null;
+ },480);
+},true);
+document.addEventListener("pointerup",clearDMPressTimer,true);
+document.addEventListener("pointercancel",clearDMPressTimer,true);
+document.addEventListener("contextmenu",event=>{
+ const target=event.target instanceof Element?event.target:event.target?.parentElement;
+ if(target?.closest("#dmMessages .dm-msg[data-dmid]")){event.preventDefault();event.stopPropagation();}
+},true);
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:event.target?.parentElement;
+ if(!target)return;
+ const list=target.closest("#dmMessages");
+ if(!list){document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));return;}
+ const message=target.closest(".dm-msg[data-dmid]");
+ if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
+ if(dmPressState.suppressClick){dmPressState.suppressClick=false;event.preventDefault();event.stopPropagation();return;}
+ event.preventDefault();event.stopPropagation();
+ list.querySelectorAll(".dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
+ replyDMMsg(message.dataset.dmid,String(state.dmUserId||list.dataset.peerId||""));
+},true);
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
 document.addEventListener("click", event => {
   const button = event.target instanceof Element ? event.target.closest("#profileCustomisedText") : null;
@@ -6623,7 +6608,7 @@ async function openDM(id) {
       <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
-        <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
+        <div id="dmTextPreview" class="dm-text-preview hidden" aria-live="polite"></div><input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
         <button class="send" type="submit">Send ↗</button>
       </form>
     `);
@@ -6719,6 +6704,10 @@ async function openDM(id) {
 
     const draftKey="mc_dm_draft_"+String(state.user?.id||"")+"_"+String(id);
     const dmInput=mcGetById("dmText");
+    const dmPreview=mcGetById("dmTextPreview");
+    const updateDMPreview=()=>{if(!dmPreview||!dmInput)return;const value=dmInput.value;dmPreview.textContent=value;dmPreview.classList.toggle("hidden",!value.trim());};
+    dmInput?.addEventListener("input",updateDMPreview);
+    updateDMPreview();
     if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.addEventListener("input",()=>{if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
     mcGetById("dmForm").onsubmit = async e => {
       e.preventDefault();
