@@ -39699,3 +39699,59 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
     box-sizing:border-box!important;
   }
 }
+
+
+/* Message Effects button occupies its own composer column beside the + tools button.
+   Keep the text field and Send button separate so mobile taps are never overlapped. */
+#viewRooms.chatting #composer{
+  position:relative;
+}
+#viewRooms.chatting #composer>.mc-message-effects-anchor{
+  flex:0 0 34px!important;
+  width:34px!important;
+  min-width:34px!important;
+  z-index:155!important;
+}
+#viewRooms.chatting #composer>.mc-message-effects-anchor>.mc-message-effects-popup{
+  z-index:160!important;
+  bottom:calc(100% + 10px)!important;
+}
+@media(max-width:800px){
+  #viewRooms.chatting #composer{
+    display:grid!important;
+    grid-template-columns:40px 34px minmax(0,1fr) 62px!important;
+    align-items:center!important;
+    gap:6px!important;
+  }
+  #viewRooms.chatting #composer>#chatToolsToggle{
+    grid-column:1!important;grid-row:1!important;
+    width:40px!important;min-width:40px!important;
+  }
+  #viewRooms.chatting #composer>.mc-message-effects-anchor{
+    grid-column:2!important;grid-row:1!important;
+    justify-self:center!important;align-self:center!important;
+  }
+  #viewRooms.chatting #composer>#message{
+    grid-column:3!important;grid-row:1!important;
+    width:100%!important;min-width:0!important;
+  }
+  #viewRooms.chatting #composer>.send{
+    grid-column:4!important;grid-row:1!important;
+    width:100%!important;min-width:0!important;
+  }
+  #viewRooms.chatting #composer>.chat-tools-drawer{
+    position:absolute!important;left:6px!important;bottom:calc(100% + 10px)!important;
+  }
+  #viewRooms.chatting #composer>.composer-file-name{
+    position:absolute!important;left:80px!important;bottom:calc(100% + 3px)!important;
+  }
+  #viewRooms.chatting #composer>#roomVoiceBtn{
+    position:absolute!important;right:70px!important;top:50%!important;
+    transform:translateY(-50%)!important;
+  }
+  #viewRooms.chatting #composer>.mc-message-effects-anchor .mc-message-effects-popup{
+    left:0!important;right:auto!important;
+    width:min(230px,calc(100vw - 24px))!important;
+    max-height:min(260px,calc(100dvh - 120px))!important;
+  }
+}
