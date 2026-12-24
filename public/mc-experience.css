@@ -1968,3 +1968,65 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #staff .admin-activity-logs-card .audit-evidence-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:42px!important;box-sizing:border-box!important;margin:10px 0 0!important;padding:10px 14px!important;border:1px solid rgba(185,185,185,.22)!important;border-radius:10px!important;background:rgba(100,100,100,.16)!important;color:#f1f1f1!important;text-align:left!important;font-size:12px!important;font-weight:800!important;cursor:pointer!important;}
 #staff .admin-activity-logs-card .audit-evidence-content{display:block!important;width:100%!important;box-sizing:border-box!important;margin:0!important;padding:14px!important;border:1px solid rgba(185,185,185,.16)!important;border-top:0!important;border-radius:0 0 10px 10px!important;background:rgba(12,12,12,.24)!important;overflow-wrap:anywhere!important;}
 #staff .admin-activity-logs-card .audit-evidence-content[hidden]{display:none!important;}
+
+
+/* PM alignment and interaction polish: sent avatars sit at the far right;
+   action controls float above the bubble and never reserve message-row space. */
+#dmMessages > .dm-msg {
+  position:relative!important;
+  display:flex!important;
+  align-items:flex-end!important;
+  gap:8px!important;
+  overflow:visible!important;
+}
+#dmMessages > .dm-msg.mine { justify-content:flex-end!important; }
+#dmMessages > .dm-msg.theirs { justify-content:flex-start!important; }
+#dmMessages .dm-message-avatar {
+  display:grid!important;
+  visibility:visible!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  align-self:flex-end!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+  margin:0!important;
+}
+#dmMessages .dm-message-avatar .avatar { width:100%!important;height:100%!important; }
+#dmMessages .dm-msg .msg-body {
+  position:relative!important;
+  min-width:0!important;
+  max-width:calc(100% - 40px)!important;
+  overflow:visible!important;
+}
+#dmMessages .dm-msg.mine .msg-body { margin-left:auto!important; }
+#dmMessages .dm-msg.theirs .msg-body { margin-right:auto!important; }
+#dmMessages .dm-message-actions {
+  display:none!important;
+  position:absolute!important;
+  z-index:30!important;
+  left:0!important;
+  bottom:calc(100% + 5px)!important;
+  width:max-content!important;
+  max-width:min(230px,80vw)!important;
+  margin:0!important;
+  padding:5px!important;
+  gap:4px!important;
+  border:1px solid rgba(148,163,184,.25)!important;
+  border-radius:13px!important;
+  background:rgba(15,23,42,.97)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.38)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+#dmMessages .dm-msg.mine .dm-message-actions { left:auto!important;right:0!important; }
+#dmMessages .dm-msg.dm-actions-open .dm-message-actions { display:flex!important; }
+#dmMessages .dm-message-actions .dm-action-icon {
+  display:grid!important;
+  place-items:center!important;
+  min-width:32px!important;
+  min-height:32px!important;
+  padding:5px!important;
+  border-radius:9px!important;
+}
+#dmMessages .dm-msg { margin-block:3px!important; }
