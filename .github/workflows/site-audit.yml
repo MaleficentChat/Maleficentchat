@@ -2,11 +2,22 @@ name: Site audit verification
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - production-rollback-stable
     paths:
+      - 'server.js'
+      - 'db.js'
+      - 'media-validation.js'
+      - 'call-signaling.js'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
       - '.github/workflows/site-audit.yml'
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - production-rollback-stable
     paths:
       - 'server.js'
       - 'db.js'
