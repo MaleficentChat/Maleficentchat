@@ -39652,3 +39652,50 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
     flex:0 1 auto!important;
   }
 }
+
+
+/* PM bottom breathing room: reserve a real 40px strip below the composer.
+   Keep the header's 60px clear zone and size the sheet inside the remaining viewport. */
+@media(max-width:768px){
+  html body #modal:has(#modalBody>.dm-chat-header){
+    top:0!important;
+    right:0!important;
+    bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;
+    left:0!important;
+    height:auto!important;
+    padding:60px 0 0!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    align-items:stretch!important;
+    justify-content:flex-end!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
+    flex:1 1 auto!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    border-radius:18px 18px 0 0!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    height:100%!important;
+    overflow:hidden!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
+    flex:0 0 auto!important;
+    min-height:82px!important;
+    padding-bottom:10px!important;
+    margin-bottom:0!important;
+    box-sizing:border-box!important;
+  }
+}
