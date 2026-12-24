@@ -6639,6 +6639,38 @@ async function openDM(id) {
       </form>
     `);
 
+    // Dock the global site header to the top while a PM is open, then start
+    // the PM sheet at the header's measured bottom edge (not a guessed 60px).
+    const syncDMSiteHeader=()=>{
+      const overlay=mcGetById("modal"),card=overlay?.querySelector(".modal-card");
+      const header=document.querySelector(".top-header");
+      if(!overlay||!card||!header||!overlay.querySelector("#modalBody .dm-chat-header"))return;
+      header.style.setProperty("position","fixed","important");
+      header.style.setProperty("top","0px","important");
+      header.style.setProperty("left","0px","important");
+      header.style.setProperty("right","0px","important");
+      header.style.setProperty("z-index","2147483000","important");
+      header.style.setProperty("transform","none","important");
+      const height=Math.ceil(header.getBoundingClientRect().height||header.offsetHeight||0);
+      overlay.style.setProperty("--mc-dm-header-height",height+"px");
+      overlay.style.setProperty("position","fixed","important");
+      overlay.style.setProperty("top",height+"px","important");
+      overlay.style.setProperty("right","0px","important");
+      overlay.style.setProperty("bottom","0px","important");
+      overlay.style.setProperty("left","0px","important");
+      overlay.style.setProperty("height","auto","important");
+      overlay.style.setProperty("padding","0","important");
+      overlay.style.setProperty("margin","0","important");
+      card.style.setProperty("width","100%","important");
+      card.style.setProperty("height","100%","important");
+      card.style.setProperty("max-height","100%","important");
+      card.style.setProperty("margin","0","important");
+      card.style.setProperty("border-radius","16px 16px 0 0","important");
+    };
+    syncDMSiteHeader();
+    requestAnimationFrame(syncDMSiteHeader);
+    window.addEventListener("resize",syncDMSiteHeader,{passive:true});
+
     mcGetById('modalBody')?.querySelectorAll('[data-dm-bottom-action]').forEach(button=>{
       button.addEventListener('click',event=>{
         event.preventDefault();
