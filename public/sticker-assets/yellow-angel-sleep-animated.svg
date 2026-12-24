@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="250" viewBox="0 0 320 250"><g id="mc-angel-motion" style="transform-origin:50% 58%"><animateTransform attributeName="transform" type="scale" values="1 1;1.035 1.035;1 1" dur="2.8s" repeatCount="indefinite" additive="replace"/>
-<g><path d='M245 68q28 -35 52 -8' fill='none' stroke='#9aa7ff' stroke-width='8' stroke-linecap='round'/><text x='275' y='55' font-size='34' fill='#9aa7ff' font-weight='bold'>Z</text></g>
+<g><path d='M245 68q28 -35 52 -8' fill='none' stroke='#9aa7ff' stroke-width='8' stroke-linecap='round'/><text x='275' y='55' font-size='34' fill='#9aa7ff' font-weight='bold'>Z<animate attributeName="opacity" values="1;0.35;1" dur="2.8s" repeatCount="indefinite"/></text></g>
 <!-- little golden halo -->
 <ellipse cx="174" cy="35" rx="39" ry="13" fill="none" stroke="#f8c943" stroke-width="9" transform="rotate(-10 174 35)"><animateTransform attributeName="transform" type="rotate" values="-10 174 35;0 174 35;-10 174 35" dur="2.4s" repeatCount="indefinite"/></ellipse>
 <!-- wings -->
