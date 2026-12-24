@@ -123,6 +123,25 @@
 #viewProfile #fallbackMoreOptions .settings-row>strong{display:block!important;flex:0 0 auto!important;margin-left:auto!important;font-size:14px!important}
 #viewProfile .settings-tabs{display:flex!important;justify-content:center!important;align-items:center!important;gap:10px!important}
 #viewProfile .settings-tabs .settings-tab{flex:0 0 auto!important;min-width:100px!important}
+
+/* Keep the global site header visible above the floating private-chat layer. */
+.top-header{
+ position:sticky!important;top:0!important;z-index:10060!important;
+ isolation:isolate!important;
+}
+#modal:has(#modalBody>.dm-chat-header){
+ z-index:10040!important;
+}
+#modal:has(#modalBody>.dm-chat-header)>.modal-card{
+ margin-top:calc(var(--mc-site-header-height,60px) + 6px)!important;
+ max-height:calc(100dvh - var(--mc-site-header-height,60px) - 18px)!important;
+}
+@media(max-width:700px){
+ #modal:has(#modalBody>.dm-chat-header)>.modal-card{
+  height:calc(100dvh - var(--mc-site-header-height,60px) - 18px)!important;
+  min-height:300px!important;
+ }
+}
 </style>
 <style id="profile-music-friends-styles">
 .profile-short-bio{margin:5px auto 0;max-width:90%;font-size:13px;opacity:.88;text-align:center}
