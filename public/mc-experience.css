@@ -2098,3 +2098,30 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
   margin-left:0!important;
   margin-right:auto!important;
 }
+
+
+/* PM compact live text preview and reliably visible long-press action popover. */
+#dmTextPreview.dm-text-preview{
+ display:block!important;flex:1 0 100%!important;order:10!important;
+ width:100%!important;box-sizing:border-box!important;
+ margin:0 0 5px!important;padding:7px 11px!important;
+ border:1px solid rgba(148,163,184,.22)!important;border-radius:12px!important;
+ background:rgba(45,65,94,.22)!important;color:var(--text,#f4f5f8)!important;
+ font-size:13px!important;line-height:1.4!important;white-space:pre-wrap!important;
+ overflow-wrap:anywhere!important;max-height:84px!important;overflow:auto!important;
+}
+#dmTextPreview.dm-text-preview.hidden{display:none!important}
+#dmForm{flex-wrap:wrap!important}
+#dmForm #dmText{flex:1 1 auto!important;min-width:0!important}
+#dmMessages .dm-msg{position:relative!important;overflow:visible!important;touch-action:pan-y!important}
+#dmMessages .dm-msg .dm-message-actions{
+ display:none!important;position:absolute!important;z-index:100!important;
+ left:0!important;right:auto!important;bottom:calc(100% + 6px)!important;
+ width:max-content!important;max-width:min(240px,82vw)!important;
+ padding:5px!important;gap:4px!important;border-radius:12px!important;
+ background:rgba(18,25,39,.98)!important;border:1px solid rgba(148,163,184,.3)!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.42)!important;
+}
+#dmMessages .dm-msg.mine .dm-message-actions{left:auto!important;right:0!important}
+#dmMessages .dm-msg.dm-actions-open .dm-message-actions{display:flex!important}
+#dmMessages .dm-message-actions button{min-width:32px!important;min-height:32px!important}
