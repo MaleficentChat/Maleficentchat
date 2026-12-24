@@ -1082,9 +1082,12 @@ function resetRoomMessageIdSet(roomId,messages=state.messages||[]){
   roomMessageIdSetRoom=String(roomId||"");
   roomMessageIdSet=new Set((Array.isArray(messages)?messages:[]).map(message=>String(message?.id||"")).filter(Boolean));
 }
-function scheduleRoomMessageScroll(list){
-  if(!list||roomMessageScrollFrame)return;
-  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)dmScrollAfterAppend(list);});
+function scheduleRoomMessageScroll(list,shouldFollow=false){
+  if(!list||!shouldFollow||roomMessageScrollFrame)return;
+  roomMessageScrollFrame=requestAnimationFrame(()=>{
+    roomMessageScrollFrame=0;
+    if(list.isConnected)scrollDMToBottom(list,false);
+  });
 }
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
@@ -5472,11 +5475,16 @@ function appendMessage(message) {
   state.messages.push(message);
   if(messageId)roomMessageIdSet.add(messageId);
   if(!list)return;
+  // Measure before inserting: after insertion, the new bubble itself increases
+  // the distance from the bottom and can incorrectly cancel auto-follow.
+  const gapBeforeAppend=list.scrollHeight-list.scrollTop-list.clientHeight;
+  const shouldFollow=gapBeforeAppend<220;
   const html=messageHTML(message);
   if(html)list.insertAdjacentHTML("beforeend",html);
-  // Keep the live room view pinned to the latest message as messages arrive.
+  // Keep the live room view pinned to the latest message when the reader was
+  // already near the bottom, while preserving intentional upward scrolling.
   pruneRoomMessageWindow(list);
-  scheduleRoomMessageScroll(list);
+  scheduleRoomMessageScroll(list,shouldFollow);
 }
 
 function canUsePresenceMode(mode){
