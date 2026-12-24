@@ -39486,3 +39486,23 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
     margin:0!important;border-radius:18px 18px 0 0!important;
   }
 }
+
+
+/* PM geometry is measured from .top-header at runtime. Do not reserve an
+   arbitrary strip or let the full-screen modal backdrop cover the header. */
+body:has(#modal:not(.hidden) #modalBody .dm-chat-header) .top-header{
+ position:fixed!important;top:0!important;left:0!important;right:0!important;
+ z-index:2147483000!important;transform:none!important;
+}
+#modal:has(#modalBody .dm-chat-header){
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+#modal:has(#modalBody .dm-chat-header)>.modal-card{
+ display:flex!important;flex-direction:column!important;
+ width:100%!important;height:100%!important;max-height:100%!important;
+ min-height:0!important;margin:0!important;border-radius:16px 16px 0 0!important;
+}
+#modal:has(#modalBody .dm-chat-header) #modalBody{
+ display:flex!important;flex-direction:column!important;
+ flex:1 1 auto!important;min-height:0!important;height:100%!important;
+}
