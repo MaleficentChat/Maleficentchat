@@ -39874,3 +39874,98 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     max-width:calc(100% - 36px)!important;
   }
 }
+
+
+/* 2026-12-24 mobile composer recovery.
+   Keep every main-chat control in its own grid track; earlier legacy 4-column
+   declarations must not let the voice button overlap the message input. */
+@media (max-width:800px) {
+  #viewRooms.chatting #composer.composer {
+    display:grid!important;
+    grid-template-columns:42px 34px minmax(0,1fr) 40px 62px!important;
+    grid-template-rows:minmax(42px,auto)!important;
+    align-items:center!important;
+    column-gap:6px!important;
+    row-gap:0!important;
+    min-width:0!important;
+    width:100%!important;
+    padding:8px 10px!important;
+    box-sizing:border-box!important;
+    flex:0 0 auto!important;
+    position:relative!important;
+  }
+  #viewRooms.chatting #composer #chatToolsToggle {
+    grid-column:1!important;grid-row:1!important;
+    width:42px!important;min-width:42px!important;
+  }
+  #viewRooms.chatting #composer>.mc-message-effects-anchor {
+    grid-column:2!important;grid-row:1!important;
+    width:34px!important;min-width:34px!important;
+    justify-self:stretch!important;
+  }
+  #viewRooms.chatting #composer #message {
+    grid-column:3!important;grid-row:1!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:42px!important;min-height:42px!important;
+  }
+  #viewRooms.chatting #composer .composer-voice-btn {
+    grid-column:4!important;grid-row:1!important;
+    display:flex!important;width:40px!important;min-width:40px!important;
+    max-width:40px!important;height:42px!important;
+    justify-self:stretch!important;
+  }
+  #viewRooms.chatting #composer button.send {
+    grid-column:5!important;grid-row:1!important;
+    width:62px!important;min-width:62px!important;max-width:62px!important;
+    height:42px!important;min-height:42px!important;
+    padding:0 7px!important;justify-self:stretch!important;
+  }
+  #viewRooms.chatting #composer .composer-file-name {
+    position:absolute!important;left:52px!important;
+    bottom:calc(100% + 3px)!important;
+    max-width:calc(100% - 130px)!important;
+  }
+}
+
+/* PM mobile composer must remain inside the visible chat sheet, including
+   the device bottom inset. The former 40px internal padding was pushing it
+   below the available sheet height on short screens. */
+@media (max-width:700px) {
+  #modal:has(#modalBody>.dm-chat-header)>.modal-card,
+  #modal:has(#modalBody .dm-chat-header)>.modal-card {
+    height:min(78dvh,760px)!important;
+    min-height:300px!important;
+    max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px))!important;
+    margin:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  #modal:has(#modalBody>.dm-chat-header) #modalBody,
+  #modal:has(#modalBody .dm-chat-header) #modalBody {
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  #modal:has(#modalBody>.dm-chat-header) #modalBody>.dm-message-list,
+  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list,
+  #modal:has(#modalBody>.dm-chat-header) #modalBody>#dmMessages {
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+  }
+  #modal:has(#modalBody>.dm-chat-header) #modalBody>.dm-composer,
+  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer {
+    flex:0 0 auto!important;
+    min-height:54px!important;
+    padding:6px 9px calc(10px + env(safe-area-inset-bottom,0px))!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  #dmForm.dm-composer {
+    padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
