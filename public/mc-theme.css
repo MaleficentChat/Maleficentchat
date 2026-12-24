@@ -39074,3 +39074,19 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal .dm-composer{padding-bottom:40px!important;margin-bottom:0!important;min-height:calc(54px + 40px)!important;box-sizing:border-box!important;}
 #modal .dm-message-list .dm-msg .dm-message-actions{display:none!important;visibility:hidden!important;}
 #modal .dm-message-list .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;visibility:visible!important;}
+
+
+/* Private-message evidence reuses the compact standard report-evidence panel. */
+.mc-private-report-evidence{gap:9px;max-width:100%;min-width:0}
+.mc-private-report-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.mc-private-report-parties>div{display:grid;gap:3px;min-width:0}
+.mc-private-report-parties small,.mc-private-report-reason small{font-size:11px;color:var(--muted)}
+.mc-private-report-parties b,.mc-private-report-reason b{font-size:13px;overflow-wrap:anywhere}
+.mc-private-report-reason{display:grid;gap:3px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2,var(--surface-2))}
+.mc-private-report-transcript{display:grid;gap:7px;max-height:38vh;overflow:auto;overscroll-behavior:contain;padding:1px}
+.mc-private-report-evidence .private-report-message{padding:9px 10px;border-radius:10px}
+.mc-private-report-evidence .private-report-message p{margin:6px 0 0;line-height:1.4}
+@media(max-width:600px){
+ .mc-private-report-parties{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mc-private-report-transcript{max-height:34vh}
+}
