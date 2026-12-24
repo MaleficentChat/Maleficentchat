@@ -365,6 +365,8 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 <small>Successful + Reverse + Draw + Bail chances must total exactly 100%.</small>
 <label>Minimum Gold gained or lost by /abrakadabra<input id="ownerAbrakadabraMinGold" type="number" min="1" value="${Number(data.settings?.abrakadabra_min_gold??1)}"></label>
 <label>Maximum Gold gained or lost by /abrakadabra<input id="ownerAbrakadabraMaxGold" type="number" min="1" value="${Number(data.settings?.abrakadabra_max_gold??50000)}"></label>
+<label>/abrakadabra Gold win chance (%)<input id="ownerAbrakadabraWinPercent" type="number" min="0" max="100" step="1" value="${Number(data.settings?.abrakadabra_win_percent??50)}"></label>
+<small>Loss chance is the remaining percentage. For example, 70% win means 30% loss.</small>
 <label>/punch Gold charge<input id="ownerPunchGold" type="number" min="0" value="${Number(data.settings?.punch_gold_cost??100)}"></label>
 <label>/punch Diamond charge<input id="ownerPunchDiamonds" type="number" min="0" value="${Number(data.settings?.punch_diamond_cost??1)}"></label>
 <label>/punch XP deduction<input id="ownerPunchXp" type="number" min="0" value="${Number(data.settings?.punch_xp_cost??0)}"></label>
