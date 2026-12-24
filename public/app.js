@@ -697,6 +697,13 @@ function scrollDMToBottom(list,immediate=false){
   };
   requestAnimationFrame(()=>requestAnimationFrame(run));
 }
+function dmScrollAfterAppend(list){
+  if(!list||!list.isConnected)return;
+  const gap=list.scrollHeight-list.scrollTop-list.clientHeight;
+  // Follow new messages when the reader was already at the bottom, without
+  // pulling someone away from older messages while they are scrolling.
+  if(gap<180)scrollDMToBottom(list,false);
+}
 
 function stopModalMedia(root){
   root?.querySelectorAll('audio,video').forEach(media=>{
@@ -1030,7 +1037,7 @@ function resetRoomMessageIdSet(roomId,messages=state.messages||[]){
 }
 function scheduleRoomMessageScroll(list){
   if(!list||roomMessageScrollFrame)return;
-  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)list.scrollTop=list.scrollHeight;});
+  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)dmScrollAfterAppend(list);});
 }
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
@@ -1340,7 +1347,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   for(const node of existingNodes.values())node.remove();
   roomMessageSyncItemSignatures=messageSignatures;
   roomMessageSyncSignature=signature;
-  if(nearBottom){pruneRoomMessageWindow(list);list.scrollTop=list.scrollHeight;}
+  if(nearBottom){pruneRoomMessageWindow(list);dmScrollAfterAppend(list);}
   return true;
 }
 function startRoomMessageBackgroundSync(){
@@ -1923,7 +1930,7 @@ async function start() {
         // original update immediately, as well as the edited message itself.
         const scrollTop=list.scrollTop,wasNearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
         list.innerHTML=(state.dmMessages||[]).map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("");
-        if(wasNearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}else list.scrollTop=scrollTop;
+        if(wasNearBottom){pruneDMMessageWindow(list);dmScrollAfterAppend(list);}else list.scrollTop=scrollTop;
       }
     }
     loadDMList().catch(()=>{});
@@ -1950,7 +1957,7 @@ async function start() {
             list.insertAdjacentHTML("beforeend",dmMessageHTML(message,state.dmMessages,peer));
           // Keep the active conversation pinned to the newest message on arrival.
           pruneDMMessageWindow(list);
-          requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});
+          requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)dmScrollAfterAppend(list);});
         }
       }
       if(from!==myId) api("/api/dm/"+encodeURIComponent(from)+"/read",{method:"POST"}).catch(()=>{});
@@ -3600,7 +3607,7 @@ function setupStickerPicker(gridId,peerId=null){
   try{
    const mediaUrl=choice.dataset.stickerMedia,emoji=choice.dataset.sticker,packId=choice.dataset.stickerPackId||"",stickerId=choice.dataset.stickerId||"",packFields=packId?{stickerPackId:packId,stickerId}:{},payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"},...packFields}:{stickerEmoji:emoji,...packFields};
    const result=peerId?await api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:JSON.stringify(payload)}):await api("/api/rooms/"+encodeURIComponent(String(state.currentRoom||""))+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?payload:{emoji,...packFields})});
-   if(result.message){if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);remember(mediaUrl?{type:"webp",value:mediaUrl}:{type:"emoji",value:emoji});}
+   if(result.message){if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));dmScrollAfterAppend(list);}}else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);remember(mediaUrl?{type:"webp",value:mediaUrl}:{type:"emoji",value:emoji});}
    mcCloseComposerInlinePanel();if(peerId)loadDMList().catch(()=>{});toast("Sticker sent!");
   }catch(error){busy=false;grid.querySelectorAll("button").forEach(button=>{if(button.matches("[data-sticker], [data-sticker-media]"))button.disabled=!!button.dataset.stickerPackId&&!shopPacks.find(pack=>String(pack.id)===String(button.dataset.stickerPackId))?.owned;});toast(error.message||"Could not send sticker.");}
  });
@@ -3645,7 +3652,7 @@ async function openGifPicker(dmTarget=null){
     const sendButton=mcGetById("gifSendSelected");
     if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
     try{
-      if(dmTargetId){const fd=new FormData();fd.append("text",selectedGif.url);const r=await api(`/api/dm/${encodeURIComponent(dmTargetId)}`,{method:"POST",body:fd});if(r.message&&String(state.dmUserId)===dmTargetId){state.dmMessages=state.dmMessages||[];state.dmMessages.push(r.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(r.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}closeModal();toast("GIF link sent in private message.");}else{const r=await api(`/api/rooms/${encodeURIComponent(roomIdAtOpen)}/gif`,{method:"POST",body:JSON.stringify({url:selectedGif.url})});if(state.user&&r.gold!==undefined){state.user.gold=r.gold;updateNav();}const balance=mcGetById("gifBalance");if(balance)balance.textContent=`Your balance: 🪙 ${Number(state.user?.gold||0)}`;if(r.message&&String(state.currentRoom)===String(r.message.roomId))appendMessage(r.message);mcCloseComposerInlinePanel();toast("GIF sent successfully.");}
+      if(dmTargetId){const fd=new FormData();fd.append("text",selectedGif.url);const r=await api(`/api/dm/${encodeURIComponent(dmTargetId)}`,{method:"POST",body:fd});if(r.message&&String(state.dmUserId)===dmTargetId){state.dmMessages=state.dmMessages||[];state.dmMessages.push(r.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(r.message,state.dmMessages,state.dmPeerUser||{}));dmScrollAfterAppend(list);}}closeModal();toast("GIF link sent in private message.");}else{const r=await api(`/api/rooms/${encodeURIComponent(roomIdAtOpen)}/gif`,{method:"POST",body:JSON.stringify({url:selectedGif.url})});if(state.user&&r.gold!==undefined){state.user.gold=r.gold;updateNav();}const balance=mcGetById("gifBalance");if(balance)balance.textContent=`Your balance: 🪙 ${Number(state.user?.gold||0)}`;if(r.message&&String(state.currentRoom)===String(r.message.roomId))appendMessage(r.message);mcCloseComposerInlinePanel();toast("GIF sent successfully.");}
     }catch(e){
       sending=false;
       if(sendButton){sendButton.disabled=false;sendButton.textContent="Send GIF";}
@@ -5650,7 +5657,7 @@ function openDoodleComposer(dmTarget=null){
   mcGetById('doodleSend')?.addEventListener('click',async()=>{const btn=mcGetById('doodleSend');btn.disabled=true;btn.textContent='Sending…';try{
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not export the doodle.')),'image/png'));
     const file=new File([blob],'maleficent-doodle.png',{type:'image/png'}),form=new FormData();form.append('text','');form.append('file',file);
-    if(dmTarget){const data=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:form});if(data.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(data.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(data.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}mcCloseComposerInlinePanel();toast('Doodle sent privately!');}
+    if(dmTarget){const data=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:form});if(data.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(data.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(data.message,state.dmMessages,state.dmPeerUser||{}));dmScrollAfterAppend(list);}}mcCloseComposerInlinePanel();toast('Doodle sent privately!');}
     else{const data=await api('/api/rooms/'+encodeURIComponent(state.currentRoom)+'/messages',{method:'POST',body:form});if(data.message&&String(data.message.roomId)===String(state.currentRoom))appendMessage(data.message);mcCloseComposerInlinePanel();toast('Doodle sent to the room!');}
   }catch(e){btn.disabled=false;btn.textContent='➤ Send to Room';toast(e.message||'Could not send doodle.')}});
 }
@@ -6446,7 +6453,7 @@ function openDMVoiceRecorder(peerId){
   record.onclick=async()=>{record.disabled=true;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});url=URL.createObjectURL(blob);preview.innerHTML='<audio controls preload="metadata" src="'+url+'"></audio><small>'+timer.textContent+' · Preview before sending</small>';preview.classList.remove('hidden');actions.classList.remove('hidden');status.textContent='Preview your recording';wave.classList.remove('recording');stopTracks();};recorder.start();started=Date.now();status.textContent='Recording…';stop.disabled=false;wave.classList.add('recording');interval=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},250);}catch(e){record.disabled=false;status.textContent='Microphone permission is required';toast(e.message||'Microphone access denied.');}};
   stop.onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();stop.disabled=true;record.disabled=true;}};
   mcGetById('dmVoiceDelete').onclick=()=>{cleanup();closeModal();};
-  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd,uploadProgress:true});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
+  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd,uploadProgress:true});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)dmScrollAfterAppend(list);});}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
   const modalRoot=mcGetById('modal');modalRoot?.addEventListener('click',e=>{if(e.target.closest('.modal-close,.close-modal'))cleanup();},{once:true});
 }
 
@@ -6692,7 +6699,7 @@ async function openDM(id) {
           if(!state.dmMessages.some(item=>String(item.id)===String(sent.message.id))){
             state.dmMessages.push(sent.message);
             const list=mcGetById("dmMessages");
-            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
+            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser||user));dmScrollAfterAppend(list);}
           }
         }
         if(sent.reply){
@@ -6700,7 +6707,7 @@ async function openDM(id) {
           if(!state.dmMessages.some(item=>String(item.id)===String(sent.reply.id))){
             state.dmMessages.push(sent.reply);
             const list=mcGetById("dmMessages");
-            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.reply,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
+            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(sent.reply,state.dmMessages,state.dmPeerUser||user));dmScrollAfterAppend(list);}
           }
         }
         input.value=""; safeStorage.removeItem(draftKey); if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:false}); if(mcGetById("dmFile")) mcGetById("dmFile").value=""; if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent="";
@@ -6723,7 +6730,7 @@ async function openDM(id) {
           state.dmMessages.push(result.reply);
           if(String(state.dmUserId)===String(id)){
             const list=mcGetById("dmMessages");
-            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.reply,state.dmMessages,state.dmPeerUser||user));list.scrollTop=list.scrollHeight;}
+            if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.reply,state.dmMessages,state.dmPeerUser||user));dmScrollAfterAppend(list);}
           }
         }
         loadDMList().catch(()=>{});
@@ -9401,7 +9408,7 @@ function openYoutubePanel(dmTarget=null){
     if(!video||! /^[A-Za-z0-9_-]{11}$/.test(String(video.id||"")))return;
     chosen={id:String(video.id),title:String(video.title||"YouTube video").slice(0,200)};
     selected.innerHTML=`<div class="youtube-selection-preview"><img src="https://i.ytimg.com/vi/${chosen.id}/hqdefault.jpg" alt=""><div><b>${esc(chosen.title)}</b><small>Ready to share ${dmTarget?"in this private chat":"in this room"}</small></div><button type="button" class="primary" id="ytShare">Share video</button></div>`;
-    selected.querySelector("#ytShare")?.addEventListener("click",async()=>{if(dmTarget){try{const fd=new FormData();fd.append("text",`https://www.youtube.com/watch?v=${chosen.id}`);const result=await api(`/api/dm/${encodeURIComponent(dmTarget)}`,{method:"POST",body:fd});if(result.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser||{}));list.scrollTop=list.scrollHeight;}}closeModal();toast("YouTube link sent in private message.");}catch(error){toast(error.message||"Could not send YouTube link.");}}else sendYoutube(chosen.id,chosen.title,roomId);});
+    selected.querySelector("#ytShare")?.addEventListener("click",async()=>{if(dmTarget){try{const fd=new FormData();fd.append("text",`https://www.youtube.com/watch?v=${chosen.id}`);const result=await api(`/api/dm/${encodeURIComponent(dmTarget)}`,{method:"POST",body:fd});if(result.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser||{}));dmScrollAfterAppend(list);}}closeModal();toast("YouTube link sent in private message.");}catch(error){toast(error.message||"Could not send YouTube link.");}}else sendYoutube(chosen.id,chosen.title,roomId);});
   };
   const addResult=(video)=>{
     const button=document.createElement("button");
