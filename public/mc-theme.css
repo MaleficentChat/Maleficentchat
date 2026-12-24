@@ -39313,3 +39313,70 @@ body .mc-user-actions-overlay .profile-drawer{
     max-height:28px!important;
   }
 }
+
+
+/* PM message actions: collapsed rows consume zero height until the bubble is tapped. */
+#dmMessages .dm-msg .dm-message-actions{
+  display:none!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  overflow:hidden!important;
+}
+#dmMessages .dm-msg.dm-actions-open .dm-message-actions{
+  display:flex!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:7px 0 0!important;
+  padding:0!important;
+  overflow:visible!important;
+  gap:6px!important;
+  align-items:center!important;
+}
+#dmMessages .dm-msg{margin-block:3px!important;}
+
+/* Keep minimized-chat shortcuts compact and completely clear of the PM composer. */
+#modal:has(#modalBody .dm-chat-header) #dmMinimizedDock{
+  position:fixed!important;
+  top:auto!important;
+  right:8px!important;
+  bottom:calc(86px + env(safe-area-inset-bottom))!important;
+  left:auto!important;
+  transform:none!important;
+  z-index:2147482000!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:4px!important;
+  width:auto!important;
+  max-width:34vw!important;
+  height:34px!important;
+  max-height:34px!important;
+  padding:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  pointer-events:none!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMinimizedDock .dm-minimized-avatar{
+  pointer-events:auto!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+  max-width:30px!important;
+  height:30px!important;
+  min-height:30px!important;
+  max-height:30px!important;
+  padding:1px!important;
+  border:1px solid rgba(190,205,225,.55)!important;
+  border-radius:50%!important;
+  background:#182436!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.28)!important;
+}
