@@ -3595,7 +3595,7 @@ const MC_STICKER_PACK_WEBP={
 };
 function mcStickerPackAsset(packId,index){
  const code=MC_STICKER_PACK_WEBP[String(packId||"")]?.[Number(index)||0];
- return !code?"":String(packId)==="yellow-angel"?(code==="reference"?"/sticker-assets/yellow-angel-reference.webp":"/sticker-assets/yellow-angel-"+code+".svg"):"https://fonts.gstatic.com/s/e/notoemoji/latest/"+code+"/512.webp";
+ return !code?"":String(packId)==="yellow-angel"?(code==="reference"?"/sticker-assets/yellow-angel-reference.webp":"/sticker-assets/yellow-angel-"+code+"-animated.svg"):"https://fonts.gstatic.com/s/e/notoemoji/latest/"+code+"/512.webp";
 }
 function mcStickerPackEmoji(){return "";}
 const MC_STICKERS=[
