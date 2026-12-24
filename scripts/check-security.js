@@ -31,7 +31,7 @@ assert.match(server,/async function reportOnlyFilteredWord\(text(?:,user)?\)[\s\
   "report-only filters must read durable PostgreSQL entries after restarts");
 assert.match(server,/async function filteredWord\(text(?:,user)?\)[\s\S]*?const entries=await storedFilterEntries\(\)/,
   "message filters must read durable PostgreSQL entries after restarts");
-assert.match(server,/const reportOnlyMatch=await reportOnlyFilteredWord\(text\)/,
+assert.match(server,/const reportOnlyMatch=await reportOnlyFilteredWord\(text(?:,u)?\)/,
   "room messages must await report-only filter matching");
 const roomPhotoStart=server.indexOf('app.put("/api/rooms/:id/picture"');
 const roomPhotoEnd=server.indexOf("\napp.",roomPhotoStart);
