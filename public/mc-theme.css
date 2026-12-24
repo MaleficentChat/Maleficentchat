@@ -39780,3 +39780,97 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
     padding-bottom:10px!important;box-sizing:border-box!important;
   }
 }
+
+
+/* FINAL PM ALIGNMENT FIX — normal-flow avatars, no absolute positioning.
+   Outgoing: bubble then sender avatar at the far right.
+   Incoming: sender avatar then bubble at the far left.
+   This overrides the older contradictory row-reverse/absolute-position rules
+   without changing the PM sheet, message viewport, or composer dimensions. */
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg,
+html body #dmMessages>.dm-msg{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  gap:7px!important;
+  padding:0!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine,
+html body #dmMessages>.dm-msg.mine{
+  justify-content:flex-end!important;
+  padding:0!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body,
+html body #dmMessages>.dm-msg.mine>.msg-body{
+  order:1!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 37px)!important;
+  margin:0 0 0 auto!important;
+  align-self:flex-start!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine>.dm-message-avatar,
+html body #dmMessages>.dm-msg.mine>.dm-message-avatar{
+  display:grid!important;
+  position:static!important;
+  inset:auto!important;
+  order:2!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  margin:2px 0 0!important;
+  align-self:flex-start!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.theirs,
+html body #dmMessages>.dm-msg.theirs{
+  justify-content:flex-start!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.theirs>.dm-message-avatar,
+html body #dmMessages>.dm-msg.theirs>.dm-message-avatar{
+  display:grid!important;
+  position:static!important;
+  inset:auto!important;
+  order:1!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  margin:2px 0 0!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.theirs>.msg-body,
+html body #dmMessages>.dm-msg.theirs>.msg-body{
+  order:2!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 37px)!important;
+  margin:0 auto 0 0!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .msg-body,
+html body #dmMessages>.dm-msg .msg-body{
+  box-sizing:border-box!important;
+  min-width:0!important;
+}
+html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .dm-message-avatar .avatar,
+html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  max-width:30px!important;
+  min-height:30px!important;
+  object-fit:cover!important;
+}
+@media(max-width:700px){
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg{
+    gap:6px!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body,
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.theirs>.msg-body{
+    max-width:calc(100% - 36px)!important;
+  }
+}
