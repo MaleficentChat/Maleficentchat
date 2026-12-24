@@ -7733,9 +7733,9 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     editEmail:()=>openAccountEmailEditor(self?null:user),editPassword:()=>openAccountPasswordEditor(self?null:user),
     editDetails:()=>openAccountDetailsEditor(self?null:user),viewAccount:()=>viewAccountDetails(self?null:user),
     warn:()=>openModerationAction(String(user.id),user,'WARN'),
-    mute:()=>moderationExpiry(moderationState.mutedUntil)>Date.now()?reverseProfileModeration('UNMUTE'):openModerationAction(String(user.id),user,'MUTE'),
-    kick:()=>moderationExpiry(moderationState.kickedUntil)>Date.now()?reverseProfileModeration('REVOKE_KICK'):openModerationAction(String(user.id),user,'KICK'),
-    ban:()=>moderationState.banned?reverseProfileModeration('REVOKE_BAN'):openModerationAction(String(user.id),user,'BAN'),
+    mute:()=>moderationExpiry(moderationState.mutedUntil)>Date.now()?reverseProfileModeration('UNMUTE'):openModerationAction(String(user.id),user,'MUTE',refreshModerationRows),
+    kick:()=>moderationExpiry(moderationState.kickedUntil)>Date.now()?reverseProfileModeration('REVOKE_KICK'):openModerationAction(String(user.id),user,'KICK',refreshModerationRows),
+    ban:()=>moderationState.banned?reverseProfileModeration('REVOKE_BAN'):openModerationAction(String(user.id),user,'BAN',refreshModerationRows),
     roomRank:()=>roomRankModal(user),
     roomMute:()=>roomModerationModal(user,'MUTE'),
     roomBlock:()=>roomModerationModal(user,'BLOCK'),
@@ -8259,7 +8259,7 @@ async function moderate(id) {
     }));
   }catch(error){toast(error.message||"Could not open moderation.");}
 }
-function openModerationAction(id,target,action){
+function openModerationAction(id,target,action,onComplete=null){
   const username=esc(target?.username||"user");
   const titles={WARN:"Issue Warning",MUTE:"Mute User",KICK:"Kick User",BAN:"Ban User"};
   const durations={MUTE:[1,2,5,10,15],KICK:[2,5,15,30,60,180,300,1440]};
@@ -8270,22 +8270,22 @@ function openModerationAction(id,target,action){
   const placeholder=action==="WARN"?"Enter warning reason...":action==="MUTE"?"Reason for mute...":action==="KICK"?"Reason for kicking...":"Reason for ban...";
   const reasonRequired=action==="WARN"||action==="BAN";
   showCompactActionPanel(`<h2>${titles[action]} · @${username}</h2>${durationField}<label>${reasonLabel}<textarea id="modReason" maxlength="240" rows="3" placeholder="${placeholder}" ${reasonRequired?"required":""}></textarea></label><div class="mc-moderation-form-actions"><button type="button" class="mini" id="modCancel">Cancel</button><button type="button" class="primary" id="modConfirm">${action==="WARN"?"Issue Warning":action==="MUTE"?"Mute":action==="KICK"?"Kick User":"Confirm Ban"}</button></div>`);
-  mcGetById("modCancel")?.addEventListener("click",()=>moderate(id));
+  mcGetById("modCancel")?.addEventListener("click",()=>{if(onComplete)onComplete();else moderate(id);});
   mcGetById("modConfirm")?.addEventListener("click",async()=>{
     const reason=mcGetById("modReason")?.value.trim()||"";
     const minutes=Number(mcGetById("modMinutes")?.value||0);
     if(reasonRequired&&!reason){toast("Please enter a reason.");return;}
     if(durationField&&!minutes){toast("Please select a duration.");return;}
-    await doModerate(id,action,reason,minutes);
+    await doModerate(id,action,reason,minutes,onComplete);
   });
 }
-async function doModerate(id,action,reason="",minutes=0){
+async function doModerate(id,action,reason="",minutes=0,onComplete=null){
   try{
     await api(`/api/moderation/${action.toLowerCase()}`,{method:"POST",body:JSON.stringify({userId:id,reason,minutes})});
     toast(action==="WARN"?"Warning issued.":action==="MUTE"?"User muted.":action==="KICK"?"User kicked.":"User banned.");
-    // Keep the moderation controls open and immediately flip Mute/Kick/Ban
-    // into Unmute/Unkick/Unban using the freshly saved profile state.
-    if(action==="MUTE"||action==="KICK"||action==="BAN")await moderate(id);
+    // Refresh the originating editor in place so its action label flips immediately.
+    if(onComplete)await onComplete();
+    else if(action==="MUTE"||action==="KICK"||action==="BAN")await moderate(id);
     else closeCompactActionPanel();
   }catch(error){toast(error.message||"Moderation action failed.");}
 }
