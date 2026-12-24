@@ -6163,7 +6163,7 @@ async function openQuickUserCard(id,trigger){
   const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
   const age=esc(user.age?user.age+" years":(user.dateOfBirth?"Member":"")),gender=user.gender?" · "+esc(user.gender):"",flagHtml=flag?'<div class="quick-user-flag">'+esc(flag)+'</div>':"";
   let rows="";
-  if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Nico</b><i>›</i></button>';
+  if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
   else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
   else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
   else rows='<button type="button" class="quick-user-row" id="quickEditProfile"><span>✏️</span><b>Edit profile</b><i>›</i></button>';
@@ -6513,7 +6513,14 @@ async function openDM(id) {
   try {
     let user;
     if(String(id)==="system-bot"){
-      user={id:"system-bot",username:"Nico",displayName:"Nico",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
+      // Load Aurora's managed profile so her real uploaded avatar and current
+      // display data appear in the PM header and minimized-chat dock.
+      try{
+        const profile=await api("/api/users/system-bot/profile");
+        user={...(profile.user||profile),id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,isAuroraBot:true};
+      }catch{
+        user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
+      }
     }else{
       // Reuse already-loaded peer data when available; otherwise fetch the
       // peer profile directly instead of downloading the entire user directory.
@@ -7683,18 +7690,18 @@ function openMalBotAboutEditor(user){modal(`<div class="profile-edit-menu"><h2>�
 async function openMalBotNameStickerEditor(user){try{const data=await api('/api/staff/malbot-name-stickers');const catalog=data.catalog||[];let selected=data.equipped||'';const stickerUrl=id=>'https://fonts.gstatic.com/s/e/notoemoji/latest/'+id+'/512.webp';const draw=()=>{modal('<section class="staff-name-sticker-manager"><header><h2>🎀 Mal Animated Name Sticker</h2><small>Choose a sticker or remove the current one.</small></header><div class="staff-name-sticker-current">'+(selected?'<img src="'+stickerUrl(selected)+'" alt=""><b>Selected</b>':'<b>No sticker selected</b>')+'</div><div class="staff-name-sticker-grid">'+catalog.map(x=>'<button type="button" class="staff-name-sticker-option '+(selected===x.id?'selected':'')+'" data-sticker="'+x.id+'"><img src="'+stickerUrl(x.id)+'" alt="" loading="lazy"></button>').join('')+'</div><footer><button type="button" class="secondary" id="malBotStickerClear">Remove sticker</button><button type="button" class="primary" id="malBotStickerApply" '+(!selected?'disabled':'')+'>Apply sticker</button></footer></section>');document.querySelectorAll('.staff-name-sticker-option').forEach(b=>b.onclick=()=>{selected=b.dataset.sticker;draw();});mcGetById('malBotStickerClear').onclick=()=>save('');mcGetById('malBotStickerApply').onclick=()=>save(selected);};const save=async stickerId=>{try{const r=await api('/api/staff/malbot-name-stickers',{method:'POST',body:JSON.stringify({stickerId})});user.nameSticker=r.equipped||'';closeModal();await openUser('mal-bot');toast(r.equipped?'Mal sticker equipped.':'Mal sticker removed.');}catch(e){toast(e.message||'Could not update sticker.');}};draw();}catch(error){toast(error.message||'Could not load Mal stickers.');}}
 function openAuroraProfileMusicMenu(user){
   const hasMusic=!!user?.profileMusicUrl;
-  modal('<div class="profile-edit-menu"><h2>🎵 Nico Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="auroraMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace Nico’s profile music</small><strong>›</strong></button>'+(hasMusic?'<button class="settings-row danger-row" id="auroraMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear Nico’s current music</small><strong>›</strong></button>':'')+'</div></div>');
+  modal('<div class="profile-edit-menu"><h2>🎵 Aurora Profile Music</h2><div class="profile-edit-menu-grid"><button class="settings-row" id="auroraMusicUpload"><span>📤</span><b>Upload profile music</b><small>Add or replace Aurora’s profile music</small><strong>›</strong></button>'+(hasMusic?'<button class="settings-row danger-row" id="auroraMusicRemove"><span>🗑️</span><b>Remove profile music</b><small>Clear Nico’s current music</small><strong>›</strong></button>':'')+'</div></div>');
   addProfileEditPanelClose();
   mcGetById('auroraMusicUpload')?.addEventListener('click',()=>pickAuroraMediaUpload('music'));
   mcGetById('auroraMusicRemove')?.addEventListener('click',()=>removeAuroraMedia('music'));
 }
 function openAuroraAboutEditor(user){
-  modal(`<div class="profile-edit-menu"><h2>📝 Edit Nico About Me</h2><label>About Me / Bio<textarea id="auroraProfileBio" maxlength="500" placeholder="Write Nico's About Me…">${esc(user.bio||'')}</textarea></label><button class="primary" id="auroraProfileSave">Save About Me</button></div>`);
+  modal(`<div class="profile-edit-menu"><h2>📝 Edit Aurora About Me</h2><label>About Me / Bio<textarea id="auroraProfileBio" maxlength="500" placeholder="Write Aurora's About Me…">${esc(user.bio||'')}</textarea></label><button class="primary" id="auroraProfileSave">Save About Me</button></div>`);
   addProfileEditPanelClose();
-  mcGetById('auroraProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('auroraProfileSave');button.disabled=true;try{await api('/api/staff/aurora-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('auroraProfileBio')?.value})});toast('Nico About Me saved.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not save Nico About Me.');}finally{button.disabled=false;}});
+  mcGetById('auroraProfileSave')?.addEventListener('click',async()=>{const button=mcGetById('auroraProfileSave');button.disabled=true;try{await api('/api/staff/aurora-profile',{method:'PATCH',body:JSON.stringify({bio:mcGetById('auroraProfileBio')?.value})});toast('Aurora About Me saved.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not save Aurora About Me.');}finally{button.disabled=false;}});
 }
 async function pickAuroraMediaUpload(kind){const picker=document.createElement('input');picker.type='file';picker.accept=kind==='music'?'.mp3,.m4a,.aac,.ogg,.oga,.wav,.webm,.opus,.flac,audio/*':'image/png,image/jpeg,image/gif,image/webp,image/avif';picker.style.display='none';document.body.appendChild(picker);picker.addEventListener('change',async()=>{const file=picker.files?.[0];picker.remove();if(!file)return;if(kind==='music'&&file.size>15*1024*1024){toast('Profile music must be 15 MB or smaller.');return;}const fd=new FormData();fd.append('file',file);try{await api('/api/staff/aurora-media/'+kind,{method:'POST',body:fd,uploadProgress:true});toast('Aurora '+(kind==='banner'?'background':kind==='music'?'profile music':'profile picture')+' uploaded and applied.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Upload failed.');}});picker.click();}
-async function removeAuroraMedia(kind){if(!confirm('Remove Nico '+(kind==='banner'?'background':'profile picture')+'?'))return;try{await api('/api/staff/aurora-media/'+kind,{method:'DELETE'});toast('Aurora media removed.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not remove Aurora media.');}}
+async function removeAuroraMedia(kind){if(!confirm('Remove Aurora '+(kind==='banner'?'background':'profile picture')+'?'))return;try{await api('/api/staff/aurora-media/'+kind,{method:'DELETE'});toast('Aurora media removed.');closeModal();openUser('system-bot');}catch(error){toast(error.message||'Could not remove Aurora media.');}}
 function openAccountUploadMenu(targetUser=null){
   const self=!targetUser;
   modal(`<div class="profile-edit-menu"><h2>📤 Upload</h2><div class="profile-edit-menu-grid">
