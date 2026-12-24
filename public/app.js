@@ -1934,15 +1934,16 @@ async function start() {
         if(list){
           const empty=list.querySelector(".muted");
           if(empty)empty.remove();
-            const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
-          list.insertAdjacentHTML("beforeend",dmMessageHTML(message,state.dmMessages,peer));
-          if(nearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}
+            list.insertAdjacentHTML("beforeend",dmMessageHTML(message,state.dmMessages,peer));
+          // Keep the active conversation pinned to the newest message on arrival.
+          pruneDMMessageWindow(list);
+          requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});
         }
       }
       if(from!==myId) api("/api/dm/"+encodeURIComponent(from)+"/read",{method:"POST"}).catch(()=>{});
-      loadDMList().catch(()=>{});
+      scheduleDMListRefresh();
     }else{
-      loadDMList().catch(()=>{});
+      scheduleDMListRefresh();
       toast("New private message");
     }
   });
@@ -6220,11 +6221,26 @@ async function removeFriend(id){
 
 /* ---------------- PRIVATE MESSAGES ---------------- */
 
+let dmListRefreshTimer=null;
+let dmListRefreshPromise=null;
+function scheduleDMListRefresh(){
+  if(dmListRefreshTimer)clearTimeout(dmListRefreshTimer);
+  dmListRefreshTimer=setTimeout(()=>{
+    dmListRefreshTimer=null;
+    loadDMList().catch(()=>{});
+  },700);
+}
 async function loadDMList(){
+ if(dmListRefreshPromise)return dmListRefreshPromise;
  if(!mcGetById("dmList")){if(!mcGetById("topMessagesDropdown")?.classList.contains("hidden"))await toggleMessagesDropdown(true);return;}
+ dmListRefreshPromise=(async()=>{
  try{
   if(!canFeature("private_messages"))return;
-  const data=await api("/api/dm/conversations"),conversations=data.conversations||[],nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
+  const [data,nicknameData]=await Promise.all([
+    api("/api/dm/conversations"),
+    api("/api/private-nicknames").catch(()=>({nicknames:{}}))
+  ]);
+  const conversations=data.conversations||[],nicknames=nicknameData.nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
   const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0);
   conversations.sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);});
   const rows=conversations.map(c=>{const id=String(c.user?.id||""),u=c.user||{},last=c.lastMessage||{},name=nicknames[id]||u.displayName||u.username||"User";return `<div class="user-card dm-contact-card dm-inbox-card" data-dm-user="${esc(id)}">${avatar(u,"avatar dm-inbox-avatar")}<div class="dm-contact-copy"><div class="dm-inbox-title"><b>${esc(name)}</b>${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':''}</div><small class="dm-inbox-handle">@${esc(u.username||"member")} · <i class="${u.online?'is-online':'is-offline'}"></i> ${u.online?'Online':'Offline'}</small><div class="dm-inbox-preview">${esc(last.text||(last.attachment?'📎 Attachment':last.youtube?'▶ Shared video':'Start a conversation'))}</div>${last.time||last.createdAt||last.created_at?'<small class="dm-inbox-time">'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':''}</div><button class="primary" type="button" data-open-dm="${esc(id)}">Chat</button></div>`;}).join("");
@@ -6233,6 +6249,8 @@ async function loadDMList(){
   const search=async()=>{const q=mcGetById("dmUserSearch")?.value.trim()||"",target=mcGetById("dmSearchResults");if(!q){if(target)target.innerHTML="";return;}const u=await api("/api/users?q="+encodeURIComponent(q));if(!target)return;target.innerHTML=(u.users||[]).filter(x=>x.id!==state.user.id&&String(x.username||"").toLowerCase().includes(q.toLowerCase())).map(x=>`<div class="user-card">${avatar(x)}<div style="flex:1"><b>${esc(x.displayName)}</b><small>@${esc(x.username)}</small></div><button class="primary" type="button" data-start-dm="${esc(x.id)}">Chat</button></div>`).join("")||'<p class="muted">No matching username.</p>';target.querySelectorAll("[data-start-dm]").forEach(b=>b.addEventListener("click",()=>openDM(b.dataset.startDm)));};
   if(mcGetById("dmSearchBtn"))mcGetById("dmSearchBtn").onclick=search;if(mcGetById("dmUserSearch"))mcGetById("dmUserSearch").onkeydown=e=>{if(e.key==="Enter")search();};
  }catch(error){toast(error.message);}
+ })();
+ try{return await dmListRefreshPromise;}finally{dmListRefreshPromise=null;}
 }
 
 
@@ -6415,7 +6433,7 @@ function openDMVoiceRecorder(peerId){
   record.onclick=async()=>{record.disabled=true;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});url=URL.createObjectURL(blob);preview.innerHTML='<audio controls preload="metadata" src="'+url+'"></audio><small>'+timer.textContent+' · Preview before sending</small>';preview.classList.remove('hidden');actions.classList.remove('hidden');status.textContent='Preview your recording';wave.classList.remove('recording');stopTracks();};recorder.start();started=Date.now();status.textContent='Recording…';stop.disabled=false;wave.classList.add('recording');interval=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},250);}catch(e){record.disabled=false;status.textContent='Microphone permission is required';toast(e.message||'Microphone access denied.');}};
   stop.onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();stop.disabled=true;record.disabled=true;}};
   mcGetById('dmVoiceDelete').onclick=()=>{cleanup();closeModal();};
-  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd,uploadProgress:true});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));list.scrollTop=list.scrollHeight;}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
+  mcGetById('dmVoiceSend').onclick=async()=>{if(!blob)return;const send=mcGetById('dmVoiceSend');send.disabled=true;send.textContent='Sending…';try{const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});const fd=new FormData();fd.append('text','');fd.append('file',file);if(state.dmReplyTo)fd.append('replyTo',state.dmReplyTo);const sent=await api('/api/dm/'+encodeURIComponent(peerId),{method:'POST',body:fd,uploadProgress:true});if(sent.message){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(sent.message.id)))state.dmMessages.push(sent.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(sent.message,state.dmMessages,state.dmPeerUser));pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});}}cleanup();closeModal();loadDMList().catch(()=>{});}catch(e){send.disabled=false;send.textContent='📤 Send voice note';toast(e.message||'Could not send voice note.');}};
   const modalRoot=mcGetById('modal');modalRoot?.addEventListener('click',e=>{if(e.target.closest('.modal-close,.close-modal'))cleanup();},{once:true});
 }
 
