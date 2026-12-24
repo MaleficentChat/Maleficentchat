@@ -4537,8 +4537,16 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const renderUserCard=(user,forceOnline=false)=>{
       const equippedBorder=(user?.isBotBot||user?.anonymous)?"default":String(user?.profileBorderId||user?.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
       const peopleCardBorder=equippedBorder!=="default"&&!/^ring-/.test(equippedBorder)?" mc-profile-border-"+equippedBorder:"";
-      const muted=Number(user?.mutedUntil||0)>Date.now();
-      const statusIcons=(user?.isBlockedByMe?'<span class="people-user-status-icon" title="Blocked by you" aria-label="Blocked by you">🚫</span>':"")+(muted?'<span class="people-user-status-icon" title="Muted" aria-label="Muted">🔇</span>':"");
+      const activeUntil=value=>{
+        if(value==null||value==="")return false;
+        const numeric=Number(value);
+        const expiry=Number.isFinite(numeric)&&numeric>0?numeric:Date.parse(value);
+        return Number.isFinite(expiry)&&expiry>Date.now();
+      };
+      const muted=activeUntil(user?.mutedUntil);
+      const kicked=activeUntil(user?.kickedUntil);
+      const banned=user?.banned===true||user?.banned==="true";
+      const statusIcons=(user?.isBlockedByMe?'<span class="people-user-status-icon" title="Blocked by you" aria-label="Blocked by you">🚫</span>':"")+(banned?'<span class="people-user-status-icon is-banned" title="Banned" aria-label="Banned">⛔</span>':"")+(muted?'<span class="people-user-status-icon is-muted" title="Muted" aria-label="Muted">🔇</span>':"")+(kicked?'<span class="people-user-status-icon is-kicked" title="Kicked until restriction expires" aria-label="Kicked">👢</span>':"");
       const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
       const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
       return `
