@@ -46,20 +46,40 @@ document.addEventListener("click", event => {
 }, true);
 
 
-// PM interaction: tap quotes; long-press opens the compact action popover.
-const dmPressState={timer:null,longPressed:false,suppressClick:false};
+// PM interaction: a deliberate long-press opens the floating action panel.
+// A normal tap never creates a reply bar or changes the composer.
+const dmPressState={timer:null,longPressed:false,suppressClick:false,startX:0,startY:0};
 function clearDMPressTimer(){if(dmPressState.timer)window.clearTimeout(dmPressState.timer);dmPressState.timer=null;}
+function openDMActionPanel(message){
+ if(!message?.isConnected)return;
+ document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
+ message.classList.add("dm-actions-open");dmPressState.longPressed=true;dmPressState.suppressClick=true;
+}
+function startDMLongPress(message,x,y){
+ clearDMPressTimer();dmPressState.longPressed=false;dmPressState.suppressClick=false;dmPressState.startX=x;dmPressState.startY=y;
+ dmPressState.timer=window.setTimeout(()=>{dmPressState.timer=null;openDMActionPanel(message);},550);
+}
 document.addEventListener("pointerdown",event=>{
+ if(event.pointerType==="touch")return;
  const target=event.target instanceof Element?event.target:event.target?.parentElement;
  const message=target?.closest("#dmMessages .dm-msg[data-dmid]");
- if(!message||(event.pointerType==="mouse"&&event.button!==0)||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
- clearDMPressTimer();dmPressState.longPressed=false;dmPressState.suppressClick=false;
- dmPressState.timer=window.setTimeout(()=>{
-  if(!message.isConnected)return;
-  document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
-  message.classList.add("dm-actions-open");
-  dmPressState.longPressed=true;dmPressState.suppressClick=true;dmPressState.timer=null;
- },480);
+ if(!message||event.button!==0||target.closest("a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
+ startDMLongPress(message,event.clientX,event.clientY);
+},true);
+document.addEventListener("touchstart",event=>{
+ const target=event.target instanceof Element?event.target:event.target?.parentElement;
+ const message=target?.closest("#dmMessages .dm-msg[data-dmid]");
+ if(!message||target.closest("a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
+ const touch=event.touches?.[0];if(touch)startDMLongPress(message,touch.clientX,touch.clientY);
+},{capture:true,passive:true});
+document.addEventListener("touchmove",event=>{
+ if(!dmPressState.timer)return;const touch=event.touches?.[0];if(!touch)return;
+ if(Math.abs(touch.clientX-dmPressState.startX)>12||Math.abs(touch.clientY-dmPressState.startY)>12)clearDMPressTimer();
+},{capture:true,passive:true});
+document.addEventListener("touchend",clearDMPressTimer,true);
+document.addEventListener("touchcancel",clearDMPressTimer,true);
+document.addEventListener("pointermove",event=>{
+ if(dmPressState.timer&&(Math.abs(event.clientX-dmPressState.startX)>12||Math.abs(event.clientY-dmPressState.startY)>12))clearDMPressTimer();
 },true);
 document.addEventListener("pointerup",clearDMPressTimer,true);
 document.addEventListener("pointercancel",clearDMPressTimer,true);
@@ -68,16 +88,10 @@ document.addEventListener("contextmenu",event=>{
  if(target?.closest("#dmMessages .dm-msg[data-dmid]")){event.preventDefault();event.stopPropagation();}
 },true);
 document.addEventListener("click",event=>{
- const target=event.target instanceof Element?event.target:event.target?.parentElement;
- if(!target)return;
+ const target=event.target instanceof Element?event.target:event.target?.parentElement;if(!target)return;
  const list=target.closest("#dmMessages");
  if(!list){document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));return;}
- const message=target.closest(".dm-msg[data-dmid]");
- if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
- if(dmPressState.suppressClick){dmPressState.suppressClick=false;event.preventDefault();event.stopPropagation();return;}
- event.preventDefault();event.stopPropagation();
- list.querySelectorAll(".dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
- replyDMMsg(message.dataset.dmid,String(state.dmUserId||list.dataset.peerId||""));
+ if(dmPressState.suppressClick){dmPressState.suppressClick=false;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}
 },true);
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
 document.addEventListener("click", event => {
@@ -6708,7 +6722,7 @@ async function openDM(id) {
     const updateDMPreview=()=>{if(!dmPreview||!dmInput)return;const value=dmInput.value;dmPreview.textContent=value;dmPreview.classList.toggle("hidden",!value.trim());};
     dmInput?.addEventListener("input",updateDMPreview);
     updateDMPreview();
-    if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.addEventListener("input",()=>{if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
+    if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";updateDMPreview();dmInput.addEventListener("input",()=>{if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
     mcGetById("dmForm").onsubmit = async e => {
       e.preventDefault();
       const form=mcGetById("dmForm");
@@ -6750,7 +6764,7 @@ async function openDM(id) {
           }
         }
         input.value=""; safeStorage.removeItem(draftKey); if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:false}); if(mcGetById("dmFile")) mcGetById("dmFile").value=""; if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent="";
-        state.dmReplyTo=null; state.dmReplyUser=null; state.dmReplyAuthor=null; state.dmReplyText=null;
+        state.dmReplyTo=null; state.dmReplyUser=null; state.dmReplyAuthor=null; state.dmReplyText=null; mcGetById("dmReplybar")?.remove(); updateDMPreview();
         // The API response renders the sender copy; Socket.IO delivers it to the recipient and other devices.
         loadDMList().catch(()=>{});
       } catch(error){ toast(error.message); }
