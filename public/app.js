@@ -1423,6 +1423,7 @@ async function refreshActiveDMMessageList(peerId){
   if(list){
     if(signature===activeDMSyncSignature&&list.childElementCount>0)return true;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<180;
+    const hasNewMessage=reconciled.some(message=>!previousMessages.has(String(message.id)));
     const existingNodes=new Map(Array.from(list.children)
       .filter(node=>node?.dataset?.dmid)
       .map(node=>[String(node.dataset.dmid),node]));
@@ -1453,7 +1454,7 @@ async function refreshActiveDMMessageList(peerId){
       }
       for(const node of existingNodes.values())node.remove();
     }
-    if(nearBottom){pruneDMMessageWindow(list);list.scrollTop=list.scrollHeight;}
+    if(nearBottom||hasNewMessage){pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});}
     activeDMSyncItemSignatures=messageSignatures;
     activeDMSyncSignature=signature;
   }
