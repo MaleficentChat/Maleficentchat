@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="250" viewBox="0 0 320 250">
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="250" viewBox="0 0 320 250"><g id="mc-angel-motion" style="transform-origin:50% 58%"><animateTransform attributeName="transform" type="rotate" values="0 160 130;-3 160 130;3 160 130;0 160 130" dur="2.1s" repeatCount="indefinite" additive="replace"/></g>
 <g><g fill='#ff9eaa' opacity='.8'><ellipse cx='65' cy='177' rx='18' ry='9'/><ellipse cx='283' cy='177' rx='18' ry='9'/></g><path d='M54 73l-15 -16M284 70l16 -16' stroke='#ffca55' stroke-width='7' stroke-linecap='round'/></g>
 <!-- little golden halo -->
 <ellipse cx="174" cy="35" rx="39" ry="13" fill="none" stroke="#f8c943" stroke-width="9" transform="rotate(-10 174 35)"><animateTransform attributeName="transform" type="rotate" values="-10 174 35;0 174 35;-10 174 35" dur="2.4s" repeatCount="indefinite"/></ellipse>
