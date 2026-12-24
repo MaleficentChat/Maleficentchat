@@ -6581,8 +6581,9 @@ async function openDM(id) {
     mcGetById('dmMessages')?.addEventListener('click',event=>{
       const profile=event.target.closest('[data-dm-open-profile]');
       if(profile){event.preventDefault();openUser(profile.dataset.dmOpenProfile);return;}
-      if(event.target.closest('.dm-message-actions'))return;
-      const message=event.target.closest('.dm-msg');
+      if(event.target.closest('.dm-message-actions,[data-quote-jump],a,button'))return;
+      const body=event.target.closest('.dm-msg .msg-body');
+      const message=body?.closest('.dm-msg');
       if(!message)return;
       const wasActive=message.classList.contains('dm-actions-open');
       mcGetById('dmMessages')?.querySelectorAll('.dm-msg.dm-actions-open').forEach(node=>node.classList.remove('dm-actions-open'));
