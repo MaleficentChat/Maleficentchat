@@ -6631,7 +6631,6 @@ async function openDM(id) {
       <div
         id="dmMessages"
         class="messages dm-message-list"
-        style="height:45vh"
       >
         ${
           messages.length
