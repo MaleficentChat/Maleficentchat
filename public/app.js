@@ -1813,7 +1813,7 @@ async function start() {
     },450);
     const onlinePanel=mcGetById("onlinePanel");
     if(isOnlinePanelActive()) renderOnline(onlinePanelTab);
-    if(state.view==="users")loadUsers().catch(()=>{});
+    // The People panel owns its cached room-user refresh; avoid a second full users request on every presence event.
   });
 
   state.socket.on("message", message => {
@@ -4517,7 +4517,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
     let list=[];
     let title="Online";
-    const PEOPLE_BOT_IDS=new Set(["system-bot","mal-bot","bot-bot","quiz-bot","phillip-bot"]);
+    const PEOPLE_BOT_IDS=new Set(["system-bot","mal-bot","bot-bot","quiz-bot"]);
     const isPeopleBot=user=>PEOPLE_BOT_IDS.has(String(user?.id||""))||!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot||user?.isPhillipBot);
 
     if(tab==="all"){ list=onlinePanelCache; title="All users"; }
@@ -6665,7 +6665,7 @@ async function openDM(id) {
       overlay.style.setProperty("position","fixed","important");
       overlay.style.setProperty("top",height+"px","important");
       overlay.style.setProperty("right","0px","important");
-      overlay.style.setProperty("bottom","0px","important");
+      overlay.style.setProperty("bottom","calc(40px + env(safe-area-inset-bottom, 0px))","important");
       overlay.style.setProperty("left","0px","important");
       overlay.style.setProperty("height","auto","important");
       overlay.style.setProperty("padding","0","important");
