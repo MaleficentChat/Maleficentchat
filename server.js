@@ -2997,7 +2997,7 @@ app.get(
         // The authenticated Socket.IO user room is the authoritative online
         // signal. The cached user record can lag behind reconnects or a failed
         // persistence write, which otherwise makes active members appear offline.
-        online:!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size,
+        online:!!u.online||!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size,
         activeRoomId:activeRoomByUser.get(String(u.id))||null,
         peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):((u.isAuroraBot||u.isMalBot||u.isBotBot)?"*":null),
         lastRoomId:u.lastRoomId||u.roomId||null,
