@@ -2917,8 +2917,18 @@ function toggleProfileShortcutDropdown(kind){
   walletContent.classList.remove("hidden");wallet.setAttribute("aria-expanded","true");
  }
 }
-mcGetById("profileLevelInfo")?.addEventListener("click",()=>toggleProfileShortcutDropdown("level"));
-mcGetById("profileWallet")?.addEventListener("click",()=>toggleProfileShortcutDropdown("wallet"));
+// Delegate these shortcuts from the document in capture phase. This survives
+// profile-menu rerenders and runs before any dropdown/outside-click handlers.
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const button=target?.closest("#profileLevelInfo, #profileWallet");
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ event.stopImmediatePropagation();
+ mcGetById("topProfileDropdown")?.classList.remove("hidden");
+ toggleProfileShortcutDropdown(button.id==="profileLevelInfo"?"level":"wallet");
+},true);
 // Customised Text uses delegated capture-phase handling below so the shortcut remains clickable after menu rerenders.
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
@@ -3659,7 +3669,7 @@ function setupStickerPicker(gridId,peerId=null){
   try{
    const mediaUrl=choice.dataset.stickerMedia,emoji=choice.dataset.sticker,packId=choice.dataset.stickerPackId||"",stickerId=choice.dataset.stickerId||"",packFields=packId?{stickerPackId:packId,stickerId}:{},payload=mediaUrl?{stickerMedia:{url:mediaUrl,type:choice.dataset.stickerType,name:choice.dataset.stickerTitle||"Sticker"},...packFields}:{stickerEmoji:emoji,...packFields};
    const result=peerId?await api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:JSON.stringify(payload)}):await api("/api/rooms/"+encodeURIComponent(String(state.currentRoom||""))+"/sticker",{method:"POST",body:JSON.stringify(mediaUrl?payload:{emoji,...packFields})});
-   if(result.message){if(peerId){state.dmMessages=state.dmMessages||[];if(!state.dmMessages.some(m=>String(m.id)===String(result.message.id)))state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));dmScrollAfterAppend(list);}}else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);remember(mediaUrl?{type:"webp",value:mediaUrl}:{type:"emoji",value:emoji});}
+   if(result.message){if(peerId){state.dmMessages=state.dmMessages||[];const alreadyDelivered=state.dmMessages.some(m=>String(m.id)===String(result.message.id));if(!alreadyDelivered){state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser));dmScrollAfterAppend(list);}}}else if(String(state.currentRoom)===String(result.message.roomId))appendMessage(result.message);remember(mediaUrl?{type:"webp",value:mediaUrl}:{type:"emoji",value:emoji});}
    mcCloseComposerInlinePanel();if(peerId)loadDMList().catch(()=>{});toast("Sticker sent!");
   }catch(error){busy=false;grid.querySelectorAll("button").forEach(button=>{if(button.matches("[data-sticker], [data-sticker-media]"))button.disabled=!!button.dataset.stickerPackId&&!shopPacks.find(pack=>String(pack.id)===String(button.dataset.stickerPackId))?.owned;});toast(error.message||"Could not send sticker.");}
  });
