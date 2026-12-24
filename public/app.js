@@ -1030,7 +1030,7 @@ function resetRoomMessageIdSet(roomId,messages=state.messages||[]){
 }
 function scheduleRoomMessageScroll(list){
   if(!list||roomMessageScrollFrame)return;
-  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)scrollDMToBottom(list);});
+  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)list.scrollTop=list.scrollHeight;});
 }
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
