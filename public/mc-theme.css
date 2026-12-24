@@ -39847,5 +39847,9 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
     flex:0 0 auto!important;
     max-width:100%!important;
+    position:relative!important;
+    top:-60px!important;
+    margin-bottom:-60px!important;
+    z-index:20!important;
   }
 }
