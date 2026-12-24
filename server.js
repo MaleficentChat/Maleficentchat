@@ -2998,7 +2998,7 @@ app.get(
         // signal. The cached user record can lag behind reconnects or a failed
         // persistence write, which otherwise makes active members appear offline.
         online:!!u.online||!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size,
-        activeRoomId:activeRoomByUser.get(String(u.id))||null,
+        activeRoomId:activeRoomByUser.get(String(u.id))||(u.online?String(u.roomId||"")||null:null),
         peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):((u.isAuroraBot||u.isMalBot||u.isBotBot)?"*":null),
         lastRoomId:u.lastRoomId||u.roomId||null,
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
