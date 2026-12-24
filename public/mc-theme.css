@@ -39057,7 +39057,7 @@ body .mc-user-actions-overlay .profile-drawer{
 #dmMessages .dm-msg .dm-message-actions{display:none!important;}
 #dmMessages .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;}
 /* Preserve a deliberate 40px breathing space beneath the private-message composer. */
-#dmForm.dm-composer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}
+#dmForm.dm-composer{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}
 
 
 /* PM layout: outgoing sender avatar is anchored at the far right of their message row. */
