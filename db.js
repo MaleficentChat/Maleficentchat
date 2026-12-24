@@ -33,8 +33,12 @@ const pool = new Pool({
   ...databaseConnectionConfig(),
   // Keep a small, predictable connection pool on the single-instance free service.
   max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  // Recycle idle sockets before a Render Postgres/network idle timeout can leave
+  // a stale connection in the pool. Also rotate every client periodically so
+  // long-lived instances do not keep a connection across infrastructure resets.
+  idleTimeoutMillis: 10000,
+  maxLifetimeSeconds: 300,
+  connectionTimeoutMillis: 10000,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10000
 });
