@@ -46,7 +46,31 @@ document.addEventListener("click", event => {
 }, true);
 
 
-// Private-message actions expand only when a message is tapped; closed rows take no layout space.
+// PM interaction: a normal tap quotes; a deliberate long press reveals the compact action popover.
+const dmPressState = { timer: null, message: null, longPressed: false };
+function clearDMPressTimer() {
+  if (dmPressState.timer) window.clearTimeout(dmPressState.timer);
+  dmPressState.timer = null;
+  dmPressState.message = null;
+}
+document.addEventListener("pointerdown", event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const message = target?.closest("#dmMessages .dm-msg[data-dmid]");
+  if (!message || (event.pointerType === "mouse" && event.button !== 0) ||
+      target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .quoted, .reaction, .reaction-picker, .dm-message-actions")) return;
+  clearDMPressTimer();
+  dmPressState.longPressed = false;
+  dmPressState.message = message;
+  dmPressState.timer = window.setTimeout(() => {
+    if (!message.isConnected) return;
+    document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
+    message.classList.add("dm-actions-open");
+    dmPressState.longPressed = true;
+    dmPressState.timer = null;
+  }, 520);
+}, true);
+document.addEventListener("pointerup", clearDMPressTimer, true);
+document.addEventListener("pointercancel", clearDMPressTimer, true);
 document.addEventListener("click", event => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   if (!target) return;
@@ -57,9 +81,17 @@ document.addEventListener("click", event => {
   }
   const message = target.closest(".dm-msg[data-dmid]");
   if (!message || target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .quoted, .reaction, .reaction-picker, .dm-message-actions")) return;
-  const wasOpen = message.classList.contains("dm-actions-open");
+  if (dmPressState.longPressed) {
+    dmPressState.longPressed = false;
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  // A single tap has one job: quote this message in the existing composer.
+  event.preventDefault();
+  event.stopPropagation();
   list.querySelectorAll(".dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
-  if (!wasOpen) message.classList.add("dm-actions-open");
+  replyDMMsg(message.dataset.dmid, String(state.dmUserId || list.dataset.peerId || ""));
 }, true);
 
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
@@ -6384,12 +6416,13 @@ function dmMessageHTML(message, messages, user) {
   const senderId=String(sender?.id||"");
   const senderAvatar=message.avatar||sender?.avatar||"";
   const senderProfile={...sender,id:senderId,avatar:senderAvatar};
+  const avatarHTML='<button type="button" class="message-avatar-button dm-message-avatar" data-dm-open-profile="'+esc(senderId)+'" title="Open '+esc(sender?.displayName||"user")+"'s profile" aria-label="Open '+esc(sender?.displayName||"user")+"'s profile">'+avatar(senderProfile)+'</button>';
   return `
     <div
       class="msg dm-msg ${isMine ? "mine" : "theirs"}"
       data-dmid="${esc(message.id)}"
     >
-      <button type="button" class="message-avatar-button dm-message-avatar" data-dm-open-profile="${esc(senderId)}" title="Open ${esc(sender?.displayName||"user")}'s profile" aria-label="Open ${esc(sender?.displayName||"user")}'s profile">${avatar(senderProfile)}</button>
+      ${isMine ? "" : avatarHTML}
       <div class="msg-body">
         ${
           message.replyTo && quoted && !quoted.deleted
@@ -6431,6 +6464,7 @@ function dmMessageHTML(message, messages, user) {
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
         </div>
       </div>
+      ${isMine ? avatarHTML : ""}
     </div>
   `;
 }
