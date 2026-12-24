@@ -7622,6 +7622,29 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
   const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
+  let moderationState={mutedUntil:user.mutedUntil||null,kickedUntil:user.kickedUntil||null,banned:!!user.banned};
+  const moderationExpiry=value=>{
+    if(value==null||value==='')return 0;
+    const n=Number(value);
+    if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;
+    const parsed=Date.parse(value);
+    return Number.isFinite(parsed)?parsed:0;
+  };
+  const refreshModerationRows=async()=>{
+    if(self||isAuroraTarget||isManagedBotTarget)return;
+    try{
+      const profile=await api('/api/users/'+encodeURIComponent(user.id)+'/profile');
+      const fresh=profile.user||{};
+      moderationState={mutedUntil:fresh.mutedUntil||null,kickedUntil:fresh.kickedUntil||null,banned:!!fresh.banned};
+      const expiry=Date.now();
+      const labels={mute:moderationExpiry(moderationState.mutedUntil)>expiry?'Unmute':'Mute',kick:moderationExpiry(moderationState.kickedUntil)>expiry?'Unkick':'Kick',ban:moderationState.banned?'Unban':'Ban'};
+      for(const [id,label] of Object.entries(labels)){
+        const section=sections.find(item=>item.id===id);
+        if(section)section.title=label;
+      }
+      if(document.getElementById('mcProfileEditFloatingPanel')===panel)draw();
+    }catch(error){console.warn('Could not refresh moderation action labels:',error);}
+  };
   const sections=isManagedBotTarget?[
     {id:'profileMusic',icon:'🎵',title:'Profile Music',tab:'staff'},
     {id:'editMalBotAbout',icon:'📝',title:'Bio',tab:'staff'}
@@ -7710,13 +7733,23 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     editEmail:()=>openAccountEmailEditor(self?null:user),editPassword:()=>openAccountPasswordEditor(self?null:user),
     editDetails:()=>openAccountDetailsEditor(self?null:user),viewAccount:()=>viewAccountDetails(self?null:user),
     warn:()=>openModerationAction(String(user.id),user,'WARN'),
-    mute:()=>openModerationAction(String(user.id),user,'MUTE'),
-    kick:()=>openModerationAction(String(user.id),user,'KICK'),
-    ban:()=>openModerationAction(String(user.id),user,'BAN'),
+    mute:()=>moderationExpiry(moderationState.mutedUntil)>Date.now()?reverseProfileModeration('UNMUTE'):openModerationAction(String(user.id),user,'MUTE'),
+    kick:()=>moderationExpiry(moderationState.kickedUntil)>Date.now()?reverseProfileModeration('REVOKE_KICK'):openModerationAction(String(user.id),user,'KICK'),
+    ban:()=>moderationState.banned?reverseProfileModeration('REVOKE_BAN'):openModerationAction(String(user.id),user,'BAN'),
     roomRank:()=>roomRankModal(user),
     roomMute:()=>roomModerationModal(user,'MUTE'),
     roomBlock:()=>roomModerationModal(user,'BLOCK'),
     profileMusic:()=>isManagedBotTarget?openManagedBotProfileMusicMenu(isBotBotTarget?'bot':'mal',user):isAuroraTarget?openAuroraProfileMusicMenu(user):openAccountProfileMusicMenu()
+  };
+  const reverseProfileModeration=async action=>{
+    const labels={UNMUTE:'unmute',REVOKE_KICK:'unkick',REVOKE_BAN:'unban'};
+    const label=labels[action];
+    if(!confirm('Apply '+label+' to @'+(user.username||'this user')+'?'))return;
+    try{
+      await api('/api/moderation/'+action,{method:'POST',body:JSON.stringify({userId:String(user.id),reason:'Reversed from Edit User panel'})});
+      toast({UNMUTE:'User unmuted.',REVOKE_KICK:'Kick removed; user can rejoin.',REVOKE_BAN:'User unbanned.'}[action]);
+      await refreshModerationRows();
+    }catch(error){toast(error.message||'Could not reverse moderation.');}
   };
   const draw=()=>{
     panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.classList.toggle('active',b.dataset.editTab===activeTab));
@@ -7725,6 +7758,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     panel.querySelectorAll('[data-edit-action]').forEach(b=>b.addEventListener('click',()=>{const action=actions[b.dataset.editAction];if(!action)return;/* Keep the editor mounted while its child screen is open. The modal sits above this panel; when it closes, the same tab and panel are still here. */panel.style.zIndex='79';action();}));
   };
   panel.querySelectorAll('[data-edit-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.editTab;draw();}));draw();
+  void refreshModerationRows();
   if(actionContext.launchAction&&actions[actionContext.launchAction]){panel.style.zIndex='79';actions[actionContext.launchAction]();}
 }
 window.openManagedBotEditor=async function(kind){
