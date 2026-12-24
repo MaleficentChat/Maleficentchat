@@ -39875,3 +39875,36 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     margin-bottom:-60px!important;z-index:20!important;
   }
 }
+
+
+/* 2026-12-25: PM composer must never cover the final message on mobile.
+   Make the conversation a true flex column and give the message list the
+   remaining height; scrolling belongs to the list, not the modal page. */
+#modal:has(.dm-chat-header) .modal-card{
+  display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;
+}
+#modal:has(.dm-chat-header) #modalBody{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important;
+}
+#modal:has(.dm-chat-header) .dm-chat-header,
+#modal:has(.dm-chat-header) .dm-replybar{flex:0 0 auto!important}
+#modal:has(.dm-chat-header) #dmMessages.dm-message-list{
+  flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+  width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;padding-bottom:16px!important;
+}
+#modal:has(.dm-chat-header) #dmForm.dm-composer{
+  position:relative!important;inset:auto!important;flex:0 0 auto!important;min-height:64px!important;
+  width:100%!important;box-sizing:border-box!important;z-index:5!important;margin:0!important;
+  padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  background:var(--panel-2,var(--panel,#101827))!important;
+  border-top:1px solid var(--border,rgba(255,255,255,.12))!important;
+}
+@media(max-width:700px){
+  #modal:has(.dm-chat-header) #dmMessages.dm-message-list{padding:8px 8px 18px!important}
+  #modal:has(.dm-chat-header) #dmForm.dm-composer{
+    min-height:68px!important;padding:8px 9px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:7px!important;
+  }
+}
