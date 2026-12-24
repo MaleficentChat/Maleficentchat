@@ -39506,3 +39506,19 @@ body:has(#modal:not(.hidden) #modalBody .dm-chat-header) .top-header{
  display:flex!important;flex-direction:column!important;
  flex:1 1 auto!important;min-height:0!important;height:100%!important;
 }
+
+/* Yellow Angel sticker tab */
+.mc-sticker-tab-yellow-angel{color:#ffe18a!important;border-color:rgba(255,210,90,.28)!important}
+.mc-sticker-tab-yellow-angel.active{background:linear-gradient(135deg,rgba(255,199,62,.22),rgba(255,137,173,.14))!important;border-color:rgba(255,211,92,.72)!important;box-shadow:0 0 14px rgba(255,192,62,.15)!important}
+.mc-yellow-angel-pack{padding:8px 10px 14px}
+.mc-yellow-angel-intro{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;border:1px solid rgba(255,209,101,.24);border-radius:13px;background:linear-gradient(110deg,rgba(255,196,65,.12),rgba(255,143,178,.08))}
+.mc-yellow-angel-halo{font-size:28px}
+.mc-yellow-angel-intro div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mc-yellow-angel-intro b{color:#ffe7a6;font-size:14px}
+.mc-yellow-angel-intro small{color:rgba(239,232,215,.72);font-size:11px}
+.mc-yellow-angel-new{margin-left:auto;padding:4px 7px;border-radius:8px;background:rgba(255,205,89,.16);color:#ffe39a;font-size:10px;font-weight:800}
+.mc-yellow-angel-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}
+.mc-yellow-angel-grid .mc-sticker-choice{aspect-ratio:1/1;background:linear-gradient(145deg,rgba(255,217,125,.12),rgba(246,164,191,.08))!important;border-color:rgba(255,210,115,.18)!important}
+.mc-yellow-angel-grid .mc-sticker-choice img{width:100%;height:100%;object-fit:contain;padding:4px;max-width:none;max-height:none}
+.mc-yellow-angel-action{display:flex;justify-content:center;padding:10px 0 2px}
+@media(max-width:480px){.mc-yellow-angel-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
