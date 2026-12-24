@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="250" viewBox="0 0 320 250"><g id="mc-angel-motion" style="transform-origin:50% 58%"><animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0;0 -4;0 0" dur="3s" repeatCount="indefinite" additive="replace"/>
+<g><path d='M34 208q-16 -23 9 -31q5 -30 36 -16q21 -27 42 0q28 -5 30 24q20 25 -11 34H51q-18 0 -17 -11' fill='#e6f4ff' stroke='#6f99c6' stroke-width='5'/></g>
+<!-- little golden halo -->
+<ellipse cx="174" cy="35" rx="39" ry="13" fill="none" stroke="#f8c943" stroke-width="9" transform="rotate(-10 174 35)"><animateTransform attributeName="transform" type="rotate" values="-10 174 35;0 174 35;-10 174 35" dur="2.4s" repeatCount="indefinite"/></ellipse>
+<!-- wings -->
+<path d="M91 154Q35 112 48 166Q56 193 104 190Z" fill="#fff" stroke="#70452e" stroke-width="7" stroke-linejoin="round"/>
+<path d="M230 154Q285 111 273 166Q265 193 217 190Z" fill="#fff" stroke="#70452e" stroke-width="7" stroke-linejoin="round"/>
+<!-- body -->
+<ellipse cx="174" cy="183" rx="68" ry="55" fill="#ffd52f" stroke="#70401f" stroke-width="8"/>
+<!-- ears -->
+<circle cx="125" cy="83" r="22" fill="#ffd52f" stroke="#70401f" stroke-width="8"/>
+<circle cx="223" cy="83" r="22" fill="#ffd52f" stroke="#70401f" stroke-width="8"/>
+<!-- head -->
+<circle cx="174" cy="121" r="76" fill="#ffcf24" stroke="#70401f" stroke-width="8"/>
+<path d="M113 97q-13 -21 -1 -30M235 97q13 -21 1 -30" fill="none" stroke="#fff18b" stroke-width="6" stroke-linecap="round"/>
+<circle cx="124" cy="151" r="17" fill="#ff9c32"/><circle cx="224" cy="151" r="17" fill="#ff9c32"/>
+<path d='M145 142q14 12 28 0M188 142q14 12 28 0' fill='none' stroke='#603b20' stroke-width='7' stroke-linecap='round'/>
+<path d="M162 164q12 12 24 0" fill="none" stroke="#8d4b2d" stroke-width="6" stroke-linecap="round"/>
+<!-- paws -->
+<ellipse cx="143" cy="210" rx="26" ry="17" fill="#ffdc48" stroke="#70401f" stroke-width="6"/>
+<ellipse cx="204" cy="210" rx="26" ry="17" fill="#ffdc48" stroke="#70401f" stroke-width="6"/>
+<g fill="#fff8d5"><ellipse cx="146" cy="60" rx="8" ry="4"/><ellipse cx="204" cy="54" rx="6" ry="3"/></g>
+</g></svg>
