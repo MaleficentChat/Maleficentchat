@@ -683,7 +683,19 @@ function restoreMinimizedDM(id){
   body.replaceChildren(...item.nodes);state.dmUserId=item.id;state.dmPeerUser=item.user;
   overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");modalHistory.length=0;
   renderMinimizedDMs();
-  requestAnimationFrame(()=>{const list=mcGetById("dmMessages");if(list)list.scrollTop=list.scrollHeight;});
+  requestAnimationFrame(()=>{const list=mcGetById("dmMessages");if(list)scrollDMToBottom(list,true);});
+}
+
+function scrollDMToBottom(list,immediate=false){
+  if(!list||!list.isConnected)return;
+  const run=()=>{
+    if(!list.isConnected)return;
+    const top=Math.max(0,list.scrollHeight-list.clientHeight);
+    if(immediate){list.scrollTop=top;return;}
+    if(typeof list.scrollTo==="function")list.scrollTo({top,behavior:"smooth"});
+    else list.scrollTop=top;
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(run));
 }
 
 function stopModalMedia(root){
@@ -1018,7 +1030,7 @@ function resetRoomMessageIdSet(roomId,messages=state.messages||[]){
 }
 function scheduleRoomMessageScroll(list){
   if(!list||roomMessageScrollFrame)return;
-  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)list.scrollTop=list.scrollHeight;});
+  roomMessageScrollFrame=requestAnimationFrame(()=>{roomMessageScrollFrame=0;if(list.isConnected)scrollDMToBottom(list);});
 }
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
@@ -1454,7 +1466,7 @@ async function refreshActiveDMMessageList(peerId){
       }
       for(const node of existingNodes.values())node.remove();
     }
-    if(nearBottom||hasNewMessage){pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)list.scrollTop=list.scrollHeight;});}
+    if(nearBottom||hasNewMessage){pruneDMMessageWindow(list);requestAnimationFrame(()=>{if(mcGetById("dmMessages")===list)scrollDMToBottom(list);});}
     activeDMSyncItemSignatures=messageSignatures;
     activeDMSyncSignature=signature;
   }
@@ -6621,7 +6633,7 @@ async function openDM(id) {
     }));
     const box = mcGetById("dmMessages");
     if (box) {
-      box.scrollTop = box.scrollHeight;
+      scrollDMToBottom(box,true);
       box.addEventListener("scroll",()=>{if(box.scrollTop<80)loadOlderDMMessages(id).catch(()=>{});else if(box.scrollHeight-box.scrollTop-box.clientHeight<120)pruneDMMessageWindow(box);},{passive:true});
     }
     // The conversation DOM now exists. Fetch again now so a message that arrived
