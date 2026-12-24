@@ -39090,3 +39090,44 @@ body .mc-user-actions-overlay .profile-drawer{
  .mc-private-report-parties{grid-template-columns:repeat(2,minmax(0,1fr))}
  .mc-private-report-transcript{max-height:34vh}
 }
+
+
+/* PM polish: compact message rhythm, correct avatar anchoring, smooth scrolling,
+   and a real 40px breathing space beneath the composer on mobile. */
+.dm-message-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+.dm-message-list .dm-msg{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:0 !important;
+  padding:0;
+}
+.dm-message-list .dm-msg.theirs{flex-direction:row;justify-content:flex-start}
+.dm-message-list .dm-msg.mine{flex-direction:row;justify-content:flex-end}
+.dm-message-list .dm-msg .dm-message-avatar{flex:0 0 34px;order:0;align-self:flex-start;margin:3px 0 0}
+.dm-message-list .dm-msg .msg-body{flex:0 1 auto;min-width:0;max-width:min(78%,680px);margin:0}
+.dm-message-list .dm-msg.mine .msg-body{order:0;margin-left:0;margin-right:0}
+.dm-message-list .dm-msg.mine .dm-message-avatar{order:1}
+.dm-message-list .dm-msg.theirs .msg-body{order:1;margin-left:0;margin-right:0}
+.dm-message-list .dm-msg.theirs .dm-message-avatar{order:0}
+#modalBody:has(.dm-chat-header) .dm-composer{
+  padding:8px 10px calc(40px + env(safe-area-inset-bottom));
+  margin:0;
+}
+@media(max-width:700px){
+  .dm-message-list{gap:7px;padding:10px 8px}
+  .dm-message-list .dm-msg{gap:7px}
+  .dm-message-list .dm-msg .dm-message-avatar,
+  .dm-message-list .dm-msg .dm-message-avatar .avatar{width:30px;height:30px;min-width:30px;flex-basis:30px}
+  .dm-message-list .dm-msg .msg-body{max-width:min(79%,calc(100vw - 86px));padding:10px 12px}
+  #modalBody:has(.dm-chat-header) .dm-composer{padding:7px 8px calc(40px + env(safe-area-inset-bottom))}
+}
