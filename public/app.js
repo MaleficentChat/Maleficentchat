@@ -46,6 +46,22 @@ document.addEventListener("click", event => {
 }, true);
 
 
+// Private-message actions expand only when a message is tapped; closed rows take no layout space.
+document.addEventListener("click", event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  if (!target) return;
+  const list = target.closest("#dmMessages");
+  if (!list) {
+    document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
+    return;
+  }
+  const message = target.closest(".dm-msg[data-dmid]");
+  if (!message || target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .quoted, .reaction, .reaction-picker, .dm-message-actions")) return;
+  const wasOpen = message.classList.contains("dm-actions-open");
+  list.querySelectorAll(".dm-msg.dm-actions-open").forEach(node => node.classList.remove("dm-actions-open"));
+  if (!wasOpen) message.classList.add("dm-actions-open");
+}, true);
+
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
 document.addEventListener("click", event => {
   const button = event.target instanceof Element ? event.target.closest("#profileCustomisedText") : null;
