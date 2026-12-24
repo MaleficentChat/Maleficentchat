@@ -39522,3 +39522,72 @@ body:has(#modal:not(.hidden) #modalBody .dm-chat-header) .top-header{
 .mc-yellow-angel-grid .mc-sticker-choice img{width:100%;height:100%;object-fit:contain;padding:4px;max-width:none;max-height:none}
 .mc-yellow-angel-action{display:flex;justify-content:center;padding:10px 0 2px}
 @media(max-width:480px){.mc-yellow-angel-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* PM sticker picker: centered as a true floating dialog within the DM window. */
+#modal .dm-panel-card.dm-sticker-overlay{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:min(440px,calc(100vw - 28px))!important;
+  max-width:calc(100vw - 28px)!important;
+  max-height:min(72dvh,560px)!important;
+  min-height:0!important;height:auto!important;
+  margin:auto!important;padding:38px 10px 10px!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-picker{
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;max-height:100%!important;
+  overflow:hidden!important;gap:7px!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-picker-head{display:none!important}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-tabs{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:4px!important;width:100%!important;min-width:0!important;
+  padding:0 0 6px!important;flex:0 0 auto!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-tab{
+  min-width:0!important;padding:7px 2px!important;font-size:10px!important;
+  white-space:normal!important;line-height:1.15!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-content{
+  display:block!important;position:relative!important;
+  flex:1 1 auto!important;width:100%!important;height:auto!important;
+  min-height:90px!important;max-height:calc(72dvh - 140px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+  padding:3px 4px 5px!important;box-sizing:border-box!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-grid,
+#modal .dm-panel-card.dm-sticker-overlay .mc-yellow-angel-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:7px!important;width:100%!important;padding:3px!important;box-sizing:border-box!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-choice{
+  display:grid!important;place-items:center!important;min-width:0!important;
+  min-height:64px!important;aspect-ratio:1!important;padding:4px!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-choice img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:64px!important;max-height:64px!important;object-fit:contain!important;
+  animation:mcYellowAngelIdle 2.8s ease-in-out infinite!important;
+  transform-origin:50% 75%!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-yellow-angel-grid .mc-sticker-choice img{
+  max-width:100%!important;max-height:100%!important;
+}
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-balance{display:none!important}
+@media(max-width:600px){
+  #modal .dm-panel-card.dm-sticker-overlay{
+    width:min(420px,calc(100vw - 30px))!important;
+    max-height:70dvh!important;padding:36px 9px 9px!important;
+  }
+  #modal .dm-panel-card.dm-sticker-overlay .mc-sticker-content{max-height:calc(70dvh - 125px)!important}
+}
+@keyframes mcYellowAngelIdle{
+  0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}
+  35%{transform:translateY(-3px) scale(1.025) rotate(1deg)}
+  65%{transform:translateY(1px) scale(.99) rotate(0)}
+}
+/* Preserve real frame-based sticker animation; picker previews must not freeze GIFs. */
+#modal .dm-panel-card.dm-sticker-overlay .mc-sticker-choice img[src$=".gif"]{animation:none!important}
+body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sticker-choice img[src$=".gif"]{animation:none!important}
