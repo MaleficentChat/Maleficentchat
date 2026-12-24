@@ -6479,7 +6479,8 @@ function dmMessageHTML(message, messages, user) {
 
 function openDMStickerPicker(peerId){
   if(!canFeature("emojis_stickers")){toast("Stickers are not available for your rank.");return;}
- modal(stickerPickerMarkup("dmStickerGrid",true));setupStickerPicker("dmStickerGrid",peerId);
+  if(!openDMOverlayLayer(stickerPickerMarkup("dmStickerGrid",true),"dm-sticker-overlay")){modal(stickerPickerMarkup("dmStickerGrid",true));}
+  setupStickerPicker("dmStickerGrid",peerId);
 }
 function openRoomVoiceRecorder(roomId){
   if(!canFeature("voice_note")){toast("Voice notes are not available for your rank.");return;}
