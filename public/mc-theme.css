@@ -39380,3 +39380,40 @@ body .mc-user-actions-overlay .profile-drawer{
   background:#182436!important;
   box-shadow:0 2px 8px rgba(0,0,0,.28)!important;
 }
+
+
+/* PM sender alignment: explicit flex ordering keeps the sender avatar on the
+   right edge of outgoing bubbles, independent of inherited message styles. */
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine{
+  justify-content:flex-end!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body{
+  order:1!important;
+  margin-left:auto!important;
+  margin-right:0!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.dm-message-avatar{
+  order:2!important;
+  margin-left:6px!important;
+  margin-right:0!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.theirs{
+  justify-content:flex-start!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.theirs>.dm-message-avatar{
+  order:1!important;
+  margin-left:0!important;
+  margin-right:6px!important;
+}
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.theirs>.msg-body{
+  order:2!important;
+  margin-left:0!important;
+  margin-right:auto!important;
+}
