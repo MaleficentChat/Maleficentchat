@@ -6168,7 +6168,7 @@ async function openQuickUserCard(id,trigger){
   else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
   else rows='<button type="button" class="quick-user-row" id="quickEditProfile"><span>✏️</span><b>Edit profile</b><i>›</i></button>';
   card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
-  card.querySelector("#quickViewProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openUser(user.id);});
+  card.querySelector("#quickViewProfile")?.addEventListener("click",()=>openPeoplePublicProfile(user.id));
   card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
   card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
   card.querySelector("#quickEditProfile")?.addEventListener("click",()=>{closeQuickUserPopover();openMyProfileFromHeader();});
@@ -6184,24 +6184,30 @@ async function openQuickUserCard(id,trigger){
  // Open immediately from the People panel cache; hydrate the richer profile in the background.
  if(!mcGetCachedPeopleProfile(key))mcFetchPeopleProfile(key).then(response=>{if(response?.user)renderCard(response.user,response);}).catch(()=>{});
 }
-async function openUser(id) {
-  const key=String(id);
+// One canonical public-profile route shared by People, chat messages,
+// private-message avatars, and the private-chat header.
+async function openPeoplePublicProfile(id) {
+  const key=String(id||"").trim();
+  if(!key)return;
+  closeQuickUserPopover();
   try {
     const cached=mcGetCachedPeopleProfile(key);
     const data=cached||await mcFetchPeopleProfile(key);
-    const user=data.user;if(!user)return;
-    renderUserProfileModal(user,data);
+    const profileUser=data?.user;
+    if(!profileUser){toast("User profile is not available.");return;}
+    renderUserProfileModal(profileUser,data);
     if(!cached)mcFetchPeopleProfile(key).catch(()=>{});
     api("/api/friends/"+encodeURIComponent(key)+"/nickname").then(nr=>{
       const profile=document.querySelector("#modal .profile-modal");
       if(profile&&String(profile.dataset.sfUserId||"")===key&&nr?.nickname) {
-        user._nickname=nr.nickname;
+        profileUser._nickname=nr.nickname;
         const nickname=profile.querySelector(".profile-nickname");
         if(nickname)nickname.textContent=nr.nickname;
       }
     }).catch(()=>{});
   } catch(error){ toast(error.message); }
 }
+function openUser(id){return openPeoplePublicProfile(id);}
 
 let mcProfileViewLoadPromise = null;
 function ensureProfileViewLoaded(){
@@ -6691,10 +6697,13 @@ async function openDM(id) {
       event.stopPropagation();
       minimizeActiveDM();
     });
-    mcGetById('dmMessages')?.addEventListener('click',event=>{
+    // All PM profile shortcuts use the same public profile renderer as People.
+    mcGetById('modalBody')?.addEventListener('click',event=>{
       const profile=event.target.closest('[data-dm-open-profile]');
-      if(profile){event.preventDefault();openUser(profile.dataset.dmOpenProfile);}
-    });
+      if(!profile||!mcGetById('modalBody')?.contains(profile))return;
+      event.preventDefault();event.stopPropagation();
+      openPeoplePublicProfile(profile.dataset.dmOpenProfile);
+    },true);
     mcGetById('dmMessages')?.addEventListener("click",async event=>{
       const button=event.target?.closest?.("[data-dm-delete]");
       if(!button)return;
