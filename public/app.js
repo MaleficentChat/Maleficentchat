@@ -3591,11 +3591,11 @@ const MC_STICKER_PACK_WEBP={
  "sweet-rare":["1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e"],
  "magic-epic":["1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e"],
  "royal-legendary":["1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8"],
- "yellow-angel":["sleep","heart","wave","flower","sparkle","kiss","blush","cloud"]
+ "yellow-angel":["reference","sleep","heart","wave","flower","sparkle","kiss","blush","cloud"]
 };
 function mcStickerPackAsset(packId,index){
  const code=MC_STICKER_PACK_WEBP[String(packId||"")]?.[Number(index)||0];
- return !code?"":String(packId)==="yellow-angel"?"/sticker-assets/yellow-angel-"+code+".svg":"https://fonts.gstatic.com/s/e/notoemoji/latest/"+code+"/512.webp";
+ return !code?"":String(packId)==="yellow-angel"?(code==="reference"?"/sticker-assets/yellow-angel-reference.webp":"/sticker-assets/yellow-angel-"+code+".svg"):"https://fonts.gstatic.com/s/e/notoemoji/latest/"+code+"/512.webp";
 }
 function mcStickerPackEmoji(){return "";}
 const MC_STICKERS=[
