@@ -7633,16 +7633,26 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   const refreshModerationRows=async()=>{
     if(self||isAuroraTarget||isManagedBotTarget)return;
     try{
-      const profile=await api('/api/users/'+encodeURIComponent(user.id)+'/profile');
-      const fresh=profile.user||{};
-      moderationState={mutedUntil:fresh.mutedUntil||null,kickedUntil:fresh.kickedUntil||null,banned:!!fresh.banned};
+      const profile=await api('/api/users/'+encodeURIComponent(user.id)+'/profile?moderationRefresh='+Date.now());
+      const fresh=profile.user||profile||{};
+      const asActive=value=>value===true||value===1||String(value).toLowerCase()==='true';
+      moderationState={
+        mutedUntil:fresh.mutedUntil??null,
+        kickedUntil:fresh.kickedUntil??null,
+        banned:Object.prototype.hasOwnProperty.call(fresh,'banned')?asActive(fresh.banned):asActive(user.banned)
+      };
+      user.mutedUntil=moderationState.mutedUntil;
+      user.kickedUntil=moderationState.kickedUntil;
+      user.banned=moderationState.banned;
       const expiry=Date.now();
       const labels={mute:moderationExpiry(moderationState.mutedUntil)>expiry?'Unmute':'Mute',kick:moderationExpiry(moderationState.kickedUntil)>expiry?'Unkick':'Kick',ban:moderationState.banned?'Unban':'Ban'};
       for(const [id,label] of Object.entries(labels)){
         const section=sections.find(item=>item.id===id);
         if(section)section.title=label;
+        const row=panel.querySelector('[data-edit-action="'+id+'"] b');
+        if(row)row.textContent=label;
       }
-      if(document.getElementById('mcProfileEditFloatingPanel')===panel)draw();
+      if(panel.isConnected)draw();
     }catch(error){console.warn('Could not refresh moderation action labels:',error);}
   };
   const sections=isManagedBotTarget?[
