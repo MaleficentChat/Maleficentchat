@@ -4046,7 +4046,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
         // Gold uses BIGINT in PostgreSQL. Keep JS wallet values within the
         // exact integer range, but remove the old 1,000,000-per-command cap.
         before=Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(locked.rows[0].gold)||0)));
-        const direction=Math.random()<0.5?-1:1;
+        const winChance=Math.max(0,Math.min(100,Math.floor(Number(db.settings?.abrakadabra_win_percent??50))));
+        const direction=Math.random()*100<winChance?1:-1;
         const available=direction<0?before:Number.MAX_SAFE_INTEGER-before;
         const minAmount=Math.max(1,Math.floor(Number(db.settings?.abrakadabra_min_gold??1)));
         const maxAmount=Math.max(minAmount,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(db.settings?.abrakadabra_max_gold??50000))));
@@ -8115,6 +8116,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     steal_diamond_chance_percent:Math.max(0,Math.min(100,Math.floor(Number(b.stealDiamondChancePercent??db.settings.steal_diamond_chance_percent??35)))),
     abrakadabra_min_gold:Math.max(1,Math.floor(Number(b.abrakadabraMinGold??db.settings.abrakadabra_min_gold??1))),
     abrakadabra_max_gold:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(b.abrakadabraMaxGold??db.settings.abrakadabra_max_gold??50000)))),
+    abrakadabra_win_percent:Math.max(0,Math.min(100,Math.floor(Number(b.abrakadabraWinPercent??db.settings.abrakadabra_win_percent??50)))),
     punch_gold_cost:Math.max(0,Math.floor(Number(b.punchGoldCost??db.settings.punch_gold_cost??100))),
     punch_diamond_cost:Math.max(0,Math.floor(Number(b.punchDiamondCost??db.settings.punch_diamond_cost??1))),
     punch_xp_cost:Math.max(0,Math.floor(Number(b.punchXpCost??db.settings.punch_xp_cost??0))),
