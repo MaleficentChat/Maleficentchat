@@ -6513,13 +6513,13 @@ async function openDM(id) {
   try {
     let user;
     if(String(id)==="system-bot"){
-      // Load Aurora's managed profile so her real uploaded avatar and current
-      // display data appear in the PM header and minimized-chat dock.
+      // The dedicated profile endpoint is /api/users/:id/profile. The PM
+      // nickname must never override Aurora's canonical display name.
       try{
         const profile=await api("/api/users/system-bot/profile");
         user={...(profile.user||profile),id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,isAuroraBot:true};
-      }catch{
-        user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:null,isAuroraBot:true};
+      }catch(error){
+        user={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:"BOT",online:true,customStatus:"AI · Always here",settings:{},avatar:"",isAuroraBot:true};
       }
     }else{
       // Reuse already-loaded peer data when available; otherwise fetch the
@@ -6565,7 +6565,12 @@ async function openDM(id) {
     dmHistoryState={peerId:nextPeerId,oldestId:data.nextCursor||messages[0]?.id||"",hasMore:!!data.hasMore,loading:false,loadingAll:false};
     activeDMSyncSignature="";
     activeDMSyncItemSignatures=new Map();
-    const privateNickname=(nickData.nicknames||{})[String(user.id)]||'';
+    const privateNickname=String(id)==="system-bot"?"":((nickData.nicknames||{})[String(user.id)]||'');
+    // Some older Aurora messages already carry the correct uploaded avatar.
+    if(String(id)==="system-bot"&&!user.avatar){
+      const avatarMessage=messages.find(message=>String(message.from)!==String(state.user?.id)&&String(message.avatar||"").trim());
+      if(avatarMessage?.avatar)user.avatar=avatarMessage.avatar;
+    }
     modal(`
       <div class="dm-chat-header">
         <div class="dm-chat-person">
