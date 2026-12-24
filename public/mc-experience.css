@@ -2030,3 +2030,71 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
   border-radius:9px!important;
 }
 #dmMessages .dm-msg { margin-block:3px!important; }
+
+
+/* Definitive PM row ordering. Use explicit flex order so inherited message
+   alignment rules cannot pull the sender avatar back to the left. */
+html body #modal #dmMessages > .dm-msg,
+html body #modal .dm-message-list > .dm-msg,
+html body #dmMessages > .dm-msg {
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:flex-end!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+html body #modal #dmMessages > .dm-msg.mine,
+html body #modal .dm-message-list > .dm-msg.mine,
+html body #dmMessages > .dm-msg.mine {
+  justify-content:flex-end!important;
+}
+html body #modal #dmMessages > .dm-msg > .dm-message-avatar,
+html body #modal .dm-message-list > .dm-msg > .dm-message-avatar,
+html body #dmMessages > .dm-msg > .dm-message-avatar {
+  order:1!important;
+  position:static!important;
+  float:none!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+}
+html body #modal #dmMessages > .dm-msg > .msg-body,
+html body #modal .dm-message-list > .dm-msg > .msg-body,
+html body #dmMessages > .dm-msg > .msg-body {
+  order:2!important;
+  display:flex!important;
+  flex:0 1 auto!important;
+  flex-direction:column!important;
+  width:fit-content!important;
+  max-width:calc(100% - 38px)!important;
+  min-width:0!important;
+  margin:0!important;
+}
+html body #modal #dmMessages > .dm-msg.mine > .msg-body,
+html body #modal .dm-message-list > .dm-msg.mine > .msg-body,
+html body #dmMessages > .dm-msg.mine > .msg-body {
+  order:1!important;
+  margin-left:auto!important;
+  margin-right:0!important;
+}
+html body #modal #dmMessages > .dm-msg.mine > .dm-message-avatar,
+html body #modal .dm-message-list > .dm-msg.mine > .dm-message-avatar,
+html body #dmMessages > .dm-msg.mine > .dm-message-avatar {
+  order:2!important;
+  margin-left:0!important;
+  margin-right:0!important;
+}
+html body #modal #dmMessages > .dm-msg.theirs > .dm-message-avatar,
+html body #modal .dm-message-list > .dm-msg.theirs > .dm-message-avatar,
+html body #dmMessages > .dm-msg.theirs > .dm-message-avatar {
+  order:1!important;
+}
+html body #modal #dmMessages > .dm-msg.theirs > .msg-body,
+html body #modal .dm-message-list > .dm-msg.theirs > .msg-body,
+html body #dmMessages > .dm-msg.theirs > .msg-body {
+  order:2!important;
+  margin-left:0!important;
+  margin-right:auto!important;
+}
