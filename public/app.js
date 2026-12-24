@@ -9494,7 +9494,7 @@ if(!window.__mcSessionNetworkRefreshBound){
 // transport. Polling five APIs every 5 seconds was creating needless load.
 // Opening notification views and socket reconnects refresh immediately.
 // One coordinated polling cycle updates notification, staff, friend and DM badges.
-  setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},60000);
+  setInterval(()=>{if(state.user&&!document.hidden)loadNotifications();},120000);
   setTimeout(()=>{if(state.user)loadNotifications();},1200);
 
 async function toggleNotificationDropdown(){
