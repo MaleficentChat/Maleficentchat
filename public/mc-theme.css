@@ -39068,3 +39068,9 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal #dmMessages .dm-msg.theirs{flex-direction:row!important;}
 #modal #dmMessages .dm-msg.theirs .dm-message-avatar{order:1!important;}
 #modal #dmMessages .dm-msg.theirs .msg-body{order:2!important;}
+
+
+/* Final PM fixes: reserve 40px below composer; hide actions until the bubble itself is tapped. */
+#modal .dm-composer{padding-bottom:40px!important;margin-bottom:0!important;min-height:calc(54px + 40px)!important;box-sizing:border-box!important;}
+#modal .dm-message-list .dm-msg .dm-message-actions{display:none!important;visibility:hidden!important;}
+#modal .dm-message-list .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;visibility:visible!important;}
