@@ -6416,7 +6416,7 @@ function dmMessageHTML(message, messages, user) {
   const senderId=String(sender?.id||"");
   const senderAvatar=message.avatar||sender?.avatar||"";
   const senderProfile={...sender,id:senderId,avatar:senderAvatar};
-  const avatarHTML='<button type="button" class="message-avatar-button dm-message-avatar" data-dm-open-profile="'+esc(senderId)+'" title="Open '+esc(sender?.displayName||"user")+"'s profile" aria-label="Open '+esc(sender?.displayName||"user")+"'s profile">'+avatar(senderProfile)+'</button>';
+  const avatarHTML=`<button type="button" class="message-avatar-button dm-message-avatar" data-dm-open-profile="${esc(senderId)}" title="Open ${esc(sender?.displayName||"user")}'s profile" aria-label="Open ${esc(sender?.displayName||"user")}'s profile">${avatar(senderProfile)}</button>`;
   return `
     <div
       class="msg dm-msg ${isMine ? "mine" : "theirs"}"
