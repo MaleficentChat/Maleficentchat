@@ -5584,7 +5584,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:"Invalid sticker pack item."});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});}
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
   let stickerAttachment=null;
-  if(stickerMedia){const rawUrl=String(stickerMedia.url||"");const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const mediaType=String(stickerMedia.type||"");if((!localSticker&&(!parsed||parsed.protocol!=="https:"||!["media.giphy.com","fonts.gstatic.com","fahswetools.com","www.fahswetools.com"].includes(parsed.hostname)))||!["image/gif","image/png","image/webp","image/svg+xml"].includes(mediaType))return res.status(400).json({error:"Invalid sticker media."});stickerAttachment={url:localSticker?rawUrl:parsed.href,type:mediaType,name:String(stickerMedia.name||"Sticker").slice(0,80)};}
+  if(stickerMedia){const rawUrl=String(stickerMedia.url||"");const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.(?:webp|svg)$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const mediaType=String(stickerMedia.type||"");if((!localSticker&&(!parsed||parsed.protocol!=="https:"||!["media.giphy.com","fonts.gstatic.com","fahswetools.com","www.fahswetools.com"].includes(parsed.hostname)))||!["image/gif","image/png","image/webp","image/svg+xml"].includes(mediaType))return res.status(400).json({error:"Invalid sticker media."});stickerAttachment={url:localSticker?rawUrl:parsed.href,type:mediaType,name:String(stickerMedia.name||"Sticker").slice(0,80)};}
   const originalDmText=cleanText(req.body.text);
   const dmLinkMatch=originalDmText?await applyRestrictedLinkRule(u,originalDmText,"private_message"):null;
   if(dmLinkMatch&&req.file){await discardUploadedMedia(req.file);req.file=null;}
@@ -5809,13 +5809,13 @@ async function auroraLoadRoomMedia(messages,allowMultimodal){
       }catch(error){skipped++;console.warn("Aurora uploaded media lookup skipped:",error?.message||error);}
       continue;
     }
-    if(/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(url)){
+    if(/^\/sticker-assets\/[a-z0-9-]+\.(?:webp|svg)$/i.test(url)){
       try{
         const filePath=path.resolve(__dirname,"public",url.slice(1));
         const stickerRoot=path.resolve(__dirname,"public","sticker-assets")+path.sep;
         if(!filePath.startsWith(stickerRoot)){skipped++;continue;}
         const bytes=await fs.promises.readFile(filePath);
-        if(!addBuffer(bytes,"image/webp",attachment.name||"Doodle sticker"))skipped++;
+        if(!addBuffer(bytes,url.toLowerCase().endsWith(".svg")?"image/svg+xml":"image/webp",attachment.name||"Doodle sticker"))skipped++;
       }catch(error){skipped++;console.warn("Aurora local sticker lookup skipped:",error?.message||error);}
       continue;
     }
@@ -7746,6 +7746,9 @@ async function ensureStickerPackShopSchema(){
 }
 app.get("/api/sticker-packs/shop",auth,featureAllowed("emojis_stickers"),async(req,res)=>{
  const actor=current(req);
+ await ensureStickerPackShopSchema();
+ // Free starter pack: automatically grant it to every account.
+ await pool.query("INSERT INTO sticker_pack_ownership(user_id,pack_id) VALUES($1,'yellow-angel') ON CONFLICT(user_id,pack_id) DO NOTHING",[Number(actor.id)]);
  const owned=await pool.query("SELECT pack_id,purchased_at FROM sticker_pack_ownership WHERE user_id=$1",[Number(actor.id)]);
  const ownedMap=new Map(owned.rows.map(row=>[row.pack_id,row.purchased_at]));
  res.set("Cache-Control","no-store");
@@ -10119,7 +10122,7 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
   if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
- if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.webp$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com','fahswetools.com','www.fahswetools.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp','image/svg+xml'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
+ if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.(?:webp|svg)$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com','fahswetools.com','www.fahswetools.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp','image/svg+xml'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
  else if(!emoji||emoji.length>32||! /\p{Extended_Pictographic}/u.test(emoji))return res.status(400).json({error:'Choose a valid sticker.'});
  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
  try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);db.messages.push(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
