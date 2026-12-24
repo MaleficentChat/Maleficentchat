@@ -2,13 +2,21 @@ name: Syntax checks
 
 on:
   pull_request:
+    branches:
+      - main
+      - production-rollback-stable
   push:
     branches:
       - main
+      - production-rollback-stable
+
+permissions:
+  contents: read
 
 jobs:
   node-syntax:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
