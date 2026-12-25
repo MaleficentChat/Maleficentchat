@@ -842,7 +842,7 @@ function notificationPreferenceKey(type){
 async function notify(userId,type,title,text,url="/"){
   const target=findUser(userId), key=notificationPreferenceKey(type), prefs=target?.settings?.notificationPrefs||{};
   // Moderation warnings are mandatory and cannot be hidden by notification preferences.
-  if(prefs[key]===false&&String(type)!=="warning")return;
+  if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review")return;
   try{
     const inserted=await pool.query(
       `INSERT INTO notifications(user_id,type,title,message,is_read) VALUES($1,$2,$3,$4,false) RETURNING id`,
@@ -7286,8 +7286,8 @@ app.post("/api/staff/reports/:id/profile-change",auth,async(req,res)=>{
     const updated={...data,status,reviewStatus,reviewedAt:now,reviewedBy:actor.id,reviewedByUsername:actor.username};
     await pool.query("UPDATE reports SET data=COALESCE(data,'{}'::jsonb)||$2::jsonb WHERE id=$1",[req.params.id,JSON.stringify(updated)]);
     const local=(db.reports||[]).find(item=>String(item.id)===String(req.params.id));if(local)Object.assign(local,updated);save();
-    if(decision==="accept"){if(!target.hideMode&&!target.deadMode)io.emit("profile:update",safeUser(target));await notify(target.id,"staff","Profile changes accepted","Staff accepted your profile changes. Your updated details are now visible on your profile.");log(actor,"PROFILE_CHANGE_ACCEPT",target.username,{requestId:req.params.id,changes});}
-    else{await notify(target.id,"staff","Profile changes rejected","Staff reviewed your profile change request and rejected it. Your existing profile details have not been changed.");log(actor,"PROFILE_CHANGE_REJECT",target.username,{requestId:req.params.id});}
+    if(decision==="accept"){if(!target.hideMode&&!target.deadMode)io.emit("profile:update",safeUser(target));await notify(target.id,"profile-review","Profile changes accepted","Staff accepted your profile changes. Your updated details are now visible on your profile.");log(actor,"PROFILE_CHANGE_ACCEPT",target.username,{requestId:req.params.id,changes});}
+    else{await notify(target.id,"profile-review","Profile changes rejected","Staff reviewed your profile change request and rejected it. Your existing profile details have not been changed.");log(actor,"PROFILE_CHANGE_REJECT",target.username,{requestId:req.params.id});}
     res.json({ok:true,reviewStatus,report:{...updated,id:String(req.params.id)}});
   }catch(error){console.error("Profile change review failed:",error);res.status(500).json({error:"Could not review this profile change request."});}
 });
