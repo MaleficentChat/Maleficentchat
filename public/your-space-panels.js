@@ -180,21 +180,24 @@
     if(name)name.textContent=u.displayName||u.username||"User";
     if(handle)handle.textContent=u.username?"@"+u.username:"Account shortcuts";
   }
-  document.addEventListener("click",function(event){
-    const target=event.target instanceof Element?event.target:null;if(!target)return;
-    const top=target.closest("#topProfile");
-    if(top){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();toggleTopMenu();updateIdentity();return;}
-    const action=target.closest("[data-mc-space-action]");
-    if(action){
-      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      const kind=action.dataset.mcSpaceAction;
-      if(kind==="level")openLevel();
-      else if(kind==="wallet")openWallet();
-      else if(kind==="theme")openTheme();
-      return;
-    }
-    if(activePanel&&!activePanel.contains(target)&&!target.closest("#topProfile"))closePanel();
+  $("profileLevelInfo")?.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    $("topProfileDropdown")?.classList.add("hidden");
+    openLevel();
+  });
+  $("profileWallet")?.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    $("topProfileDropdown")?.classList.add("hidden");
+    openWallet();
+  });
+  $("topProfile")?.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    toggleTopMenu();updateIdentity();
   },true);
+  document.addEventListener("click",event=>{
+    const target=event.target instanceof Element?event.target:null;
+    if(activePanel&&target&&!activePanel.contains(target)&&!target.closest("#topProfile"))closePanel();
+  });
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closePanel();});
   updateIdentity();
 })();
