@@ -5725,7 +5725,7 @@ function launchArcadeGame(game){
 }
 function bindBack(){const b=mcGetById("gamesRoot")?.querySelector("[data-arcade-back]");if(b)b.onclick=renderArcade;}
 function openDoodleComposer(dmTarget=null){
-  const canShare=!!dmTarget||!!state.currentRoom&&canFeature('doodle_studio_share');
+  const canShare=canFeature('doodle_studio_share')&& (!!dmTarget||!!state.currentRoom);
   if(!canShare){toast('Doodle Studio sharing is not available for your account.');return;}
   const doodlePanel=mcOpenComposerInlinePanel(`<div class="doodle-modal"><div class="doodle-head"><h2>🖌️ Doodle Studio</h2><button type="button" class="mini" id="doodleClose">×</button></div>
     <div class="doodle-tools doodle-compact-tools">
@@ -5754,7 +5754,7 @@ function openDoodleComposer(dmTarget=null){
   mcGetById('doodleClose').onclick=mcCloseComposerInlinePanel;
   mcGetById('doodleSend')?.addEventListener('click',async()=>{const btn=mcGetById('doodleSend');btn.disabled=true;btn.textContent='Sending…';try{
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not export the doodle.')),'image/png'));
-    const file=new File([blob],'maleficent-doodle.png',{type:'image/png'}),form=new FormData();form.append('text','');form.append('file',file);
+    const file=new File([blob],'maleficent-doodle.png',{type:'image/png'}),form=new FormData();form.append('text','');form.append('doodle','1');form.append('file',file);
     if(dmTarget){const data=await api('/api/dm/'+encodeURIComponent(dmTarget),{method:'POST',body:form});if(data.message&&String(state.dmUserId)===String(dmTarget)){state.dmMessages=state.dmMessages||[];state.dmMessages.push(data.message);const list=mcGetById('dmMessages');if(list){list.querySelector('.muted')?.remove();list.insertAdjacentHTML('beforeend',dmMessageHTML(data.message,state.dmMessages,state.dmPeerUser||{}));dmScrollAfterAppend(list);}}mcCloseComposerInlinePanel();toast('Doodle sent privately!');}
     else{const data=await api('/api/rooms/'+encodeURIComponent(state.currentRoom)+'/messages',{method:'POST',body:form});if(data.message&&String(data.message.roomId)===String(state.currentRoom))appendMessage(data.message);mcCloseComposerInlinePanel();toast('Doodle sent to the room!');}
   }catch(e){btn.disabled=false;btn.textContent='➤ Send to Room';toast(e.message||'Could not send doodle.')}});
