@@ -718,7 +718,7 @@ function safeUser(u){
     banner:u.banner||"",
     profilePhotos:Array.isArray(u.profilePhotos)?u.profilePhotos.slice(0,10).map(p=>({id:String(p.id),url:String(p.url)})):[],
     theme:u.settings?.theme||u.theme||"obsidian",
-    settings:{usernameColor:u.settings?.usernameColor||'',usernameEffect:u.settings?.usernameEffect||'none',usernameColorGradient:u.settings?.usernameColorGradient||'',usernameColorEffect:u.settings?.usernameColorEffect||'none',usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),usernameColorSpeed:Number(u.settings?.usernameColorSpeed||50),usernameDecorationEffect:["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"].includes(u.settings?.usernameDecorationEffect)?(u.settings?.usernameDecorationEffect||''):'',chatFont:u.settings?.chatFont||'',messageEffects:u.settings?.messageEffects||'',fontSize:u.settings?.fontSize||'medium',compactMode:!!u.settings?.compactMode,messageTextColor:u.settings?.messageTextColor||"",messageFont:u.settings?.messageFont||"",messageTextEffect:u.settings?.messageTextEffect||"",bubbleColor:u.settings?.bubbleColor||"",chatSoundPrefs:u.settings?.chatSoundPrefs||{chat:true,private:true,notification:true,username:true}},
+    language:u.language||"en",countryCode:u.countryCode||"",timeZone:u.timeZone||u.settings?.timeZone||"",settings:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.settings?.timeZone||u.timeZone||"",usernameColor:u.settings?.usernameColor||'',usernameEffect:u.settings?.usernameEffect||'none',usernameColorGradient:u.settings?.usernameColorGradient||'',usernameColorEffect:u.settings?.usernameColorEffect||'none',usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),usernameColorSpeed:Number(u.settings?.usernameColorSpeed||50),usernameDecorationEffect:["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"].includes(u.settings?.usernameDecorationEffect)?(u.settings?.usernameDecorationEffect||''):'',chatFont:u.settings?.chatFont||'',messageEffects:u.settings?.messageEffects||'',fontSize:u.settings?.fontSize||'medium',compactMode:!!u.settings?.compactMode,messageTextColor:u.settings?.messageTextColor||"",messageFont:u.settings?.messageFont||"",messageTextEffect:u.settings?.messageTextEffect||"",bubbleColor:u.settings?.bubbleColor||"",chatSoundPrefs:u.settings?.chatSoundPrefs||{chat:true,private:true,notification:true,username:true}},
     profileColor:u.profileColor||"",
     profileMusicTitle:u.profileMusicTitle||"",
     profileMusicUrl:u.profileMusicUrl||"",
@@ -2376,7 +2376,12 @@ app.post(
     if(!loginUsername||!passwordInput){
       return res.status(400).json({error:"Enter both your username and password."});
     }
-    const u=findLoginUser(loginUsername);
+    const identityMatch=(db.users||[]).find(candidate=>{
+      const mode=String(candidate.settings?.loginMethod||"username_display"),value=loginUsername.toLowerCase();
+      const emailMatch=String(candidate.email||"").toLowerCase()===value,usernameMatch=String(candidate.username||"").toLowerCase()===value,displayMatch=String(candidate.displayName||"").toLowerCase()===value;
+      if(mode==="email")return emailMatch;if(mode==="all")return emailMatch||usernameMatch||displayMatch;return usernameMatch||displayMatch;
+    });
+    const u=identityMatch||findLoginUser(loginUsername);
     let passwordValid=!!(u?.password && passwordInput===String(u.password));
 
     // Some older accounts may contain a malformed legacy hash. A bad stored
@@ -5154,7 +5159,7 @@ app.post(
   (req,res)=>{
     const u=current(req);
     if(!featureGrantAllowed(u,"friend_requests"))return res.status(403).json({error:"Friend requests have not been granted to your rank."});
-    const v=findUser(req.params.id);
+    const v=findUser(req.params.id);\n    if(v&&v.settings?.friendRequestsEnabled===false)return res.status(403).json({error:'This user is not accepting friend requests.'});
 
     if(
       !v||
@@ -5578,6 +5583,9 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   }
   if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
+  const privatePolicy=String(v.settings?.privateChatAccess||"on"),senderIsStaff=["VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(u.rank));
+  const areFriends=db.friends.some(f=>f.status==="ACCEPTED"&&((String(f.a)===String(u.id)&&String(f.b)===String(v.id))||(String(f.b)===String(u.id)&&String(f.a)===String(v.id))));
+  if(privatePolicy==="off"||(privatePolicy==="friends"&&!areFriends)||(privatePolicy==="staff"&&!senderIsStaff))return res.status(403).json({error:"This user's private-chat preferences do not allow messages from your account."});
   let requestedEffectId=String(req.body.effectId||"").trim();
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
@@ -9464,6 +9472,19 @@ app.put('/api/profile',auth,async(req,res)=>{
       u.usernameHistory.push({from:oldUsername,to:nu,time:Date.now()});
     }
   }
+  if(req.body.preferences&&typeof req.body.preferences==='object'){
+    const pref=req.body.preferences,privateModes=new Set(['friends','staff','on','off']),loginModes=new Set(['username_display','email','all']);
+    if(pref.privateChatAccess!==undefined&&!privateModes.has(String(pref.privateChatAccess)))return res.status(400).json({error:'Choose a valid private-chat preference.'});
+    if(pref.loginMethod!==undefined&&!loginModes.has(String(pref.loginMethod)))return res.status(400).json({error:'Choose a valid login method.'});
+    u.settings=u.settings||{};
+    if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
+    if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
+    if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
+    if(pref.loginMethod!==undefined)u.settings.loginMethod=String(pref.loginMethod);
+  }
+  if(req.body.language!==undefined){const language=String(req.body.language||'en').trim().slice(0,12);if(!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language))return res.status(400).json({error:'Choose a valid language.'});u.language=language;}
+  if(req.body.countryCode!==undefined){const code=String(req.body.countryCode||'').trim().toUpperCase();if(code&&!/^[A-Z]{2}$/.test(code))return res.status(400).json({error:'Choose a valid country.'});u.countryCode=code;u.countryName=String(req.body.country||'').trim().slice(0,80);u.country=u.countryName;}
+  if(req.body.timeZone!==undefined){const zone=String(req.body.timeZone||'').trim();try{new Intl.DateTimeFormat('en',{timeZone:zone}).format(new Date());}catch{return res.status(400).json({error:'Choose a valid time zone.'});}u.timeZone=zone;u.settings=u.settings||{};u.settings.timeZone=zone;}
   if(req.body.privacy && typeof req.body.privacy==='object'){
     u.privacy={...(u.privacy||{lastSeen:true,online:true})};
     for(const key of ['lastSeen','online','country','location','website','bio','pronouns','relationship','mood','interests','photos','friends','showGuestbook','showGifts']) if(req.body.privacy[key]!==undefined)u.privacy[key]=!!req.body.privacy[key];
