@@ -604,7 +604,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=20
+const FEATURE_GRANT_POLICY_VERSION=21
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -630,6 +630,11 @@ function ensureFeatureGrants(){
   delete db.settings.feature_grants.gift_sending;
   delete db.settings.feature_grants.gift_receiving;
   delete db.settings.feature_grants.gift_share;
+  // Register newly introduced features as explicitly disabled until an owner chooses a minimum rank.
+  // This keeps the central Feature Granting screen complete without assigning automatic access.
+  for(const key of Object.keys(FEATURE_GRANT_CATALOG)){
+    if(!Object.prototype.hasOwnProperty.call(db.settings.feature_grants,key))db.settings.feature_grants[key]=[];
+  }
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)){delete db.settings.feature_grants[key];continue;}
     if(Array.isArray(values)){
