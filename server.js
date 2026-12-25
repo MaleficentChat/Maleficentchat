@@ -9512,7 +9512,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     else if(k==='gender') u.gender=cleanText(v).slice(0,40);
     else if(k==='birthDate'){
       const date=String(v||'').trim();
-      if(date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00'))||new Date(date+'T00:00:00')>new Date()))return res.status(400).json({error:'Enter a valid birthday that is not in the future.'});
+      if(date && (!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00'))||new Date(date+'T00:00:00')>new Date()))return res.status(400).json({error:'Enter a valid birthday that is not in the future.'});
       u.birthDate=date;u.dateOfBirth=date;u.birthday=date;
     }
     else if(k==='socials') { const s=v&&typeof v==='object'?v:{}; u.socials={instagram:cleanText(s.instagram||'').slice(0,180),discord:cleanText(s.discord||'').slice(0,180),tiktok:cleanText(s.tiktok||'').slice(0,180),youtube:cleanText(s.youtube||'').slice(0,180)}; }
