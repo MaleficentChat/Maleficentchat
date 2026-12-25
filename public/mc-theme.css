@@ -40013,7 +40013,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
    Keep the bottom edge, composer transform, and composer position unchanged. */
 @media(max-width:700px){
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
-    margin-top:45px!important;
+    margin-top:50px!important;
     margin-bottom:0!important;
   }
 }
