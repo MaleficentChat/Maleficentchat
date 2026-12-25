@@ -2956,7 +2956,7 @@ function openMcChatOptions(){
   const body=getContent();
   if(tab==="home"){
    setHeader("💬 Chat options",false);
-   body.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="profile-border">🖼️ Profile border <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="username-studio">✨ Username studio <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="name-sticker">🎀 Animated name sticker <span style="margin-left:auto;opacity:.6">›</span></button>';
+   body.innerHTML='<button type="button" class="profile-quick-item" data-open="sounds">🔊 Sounds <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="bubble">💬 Chat bubble <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="theme">🎨 Theme <span style="margin-left:auto;opacity:.6">›</span></button><button type="button" class="profile-quick-item" data-open="customised-text">✏️ Customised Text <span style="margin-left:auto;opacity:.6">›</span></button>';
    body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="theme"){render("theme");return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}if(["profile-border","username-studio","name-sticker"].includes(destination)){restore(true);if(destination==="profile-border")openProfileEffects();else if(destination==="username-studio")openUsernameStudio();else openAnimatedNameStickers();return;}render(destination);}));
    return;
   }
@@ -7526,13 +7526,44 @@ async function loadProfile(user){
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><strong>›</strong></button>
       <button class="settings-row" onclick="privacyModal()"><span>🔐</span><b>Privacy controls</b><strong>›</strong></button>
+      <button class="settings-row" id="myProfilePreferences"><span>⚙️</span><b>Preferences</b><strong>›</strong></button>
+      <button class="settings-row" id="myProfileLocation"><span>📍</span><b>Location</b><strong>›</strong></button>
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
-    mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());  };
+    mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());mcGetById('myProfilePreferences')?.addEventListener('click',openMyProfilePreferences);mcGetById('myProfileLocation')?.addEventListener('click',openMyProfileLocation);  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
 
+
+
+if(!document.getElementById('mcProfilePrefsLocationCSS')){const st=document.createElement('style');st.id='mcProfilePrefsLocationCSS';st.textContent='.mc-profile-pref-panel{display:grid;gap:11px;padding:14px;color:var(--text,var(--text-primary,inherit))}.mc-profile-pref-panel h2{font-size:16px;margin:0 0 3px}.mc-profile-pref-panel label{display:grid;gap:5px;font-size:12px;font-weight:650}.mc-profile-pref-panel select{width:100%;min-height:39px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.18));border-radius:9px;background:var(--panel-bg,var(--card-bg,#171522));color:inherit;font:inherit;font-size:12px}.mc-profile-pref-panel .primary{min-height:39px}';document.head.appendChild(st);}
+function mcProfileCompactForm(title,html){
+ const layer=showCompactActionPanel('<section class="mc-profile-pref-panel"><h2>'+title+'</h2>'+html+'</section>');
+ return layer;
+}
+function openMyProfilePreferences(){
+ const settings=state.user?.settings||{};
+ const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
+ if(!layer)return;
+ layer.querySelector('#mcPrefPrivateChat').value=settings.privateChatAccess||'on';
+ layer.querySelector('#mcPrefAutoMusic').value=String(!!settings.autoPlayProfileMusic);
+ layer.querySelector('#mcPrefFriendRequests').value=String(settings.friendRequestsEnabled!==false);
+ layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
+}
+function openMyProfileLocation(){
+ const u=state.user||{},zones=(()=>{try{return Intl.supportedValuesOf('timeZone');}catch{return ['Asia/Kolkata','UTC','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Asia/Tokyo'];}})();
+ const zone=u.timeZone||u.settings?.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ const names=new Intl.DisplayNames(['en'],{type:'region'}),countries=[];
+ for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){const code=String.fromCharCode(a,b);try{const name=names.of(code);if(name&&name!==code)countries.push({code,name});}catch{}}
+ countries.sort((a,b)=>a.name.localeCompare(b.name));
+ const opts=countries.map(x=>'<option value="'+x.code+'">'+esc(x.name)+'</option>').join('');
+ const zopts=zones.map(x=>'<option value="'+esc(x)+'">'+esc(x.replaceAll('_',' '))+'</option>').join('');
+ const layer=mcProfileCompactForm('📍 Location','<label>Language<select id="mcLocLanguage"><option value="en">English</option><option value="hi">Hindi</option><option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="ur">Urdu</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select></label><label>Country<select id="mcLocCountry"><option value="">Select country</option>'+opts+'</select></label><label>Time zone<select id="mcLocZone">'+zopts+'</select></label><button class="primary" id="mcLocSave" type="button">Save location</button>');
+ if(!layer)return;
+ layer.querySelector('#mcLocLanguage').value=u.language||'en';layer.querySelector('#mcLocCountry').value=u.countryCode||'';layer.querySelector('#mcLocZone').value=zone;
+ layer.querySelector('#mcLocSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const code=layer.querySelector('#mcLocCountry').value;const values={language:layer.querySelector('#mcLocLanguage').value,countryCode:code,country:code?names.of(code):'',timeZone:layer.querySelector('#mcLocZone').value};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(values)});state.user=state.user||{};Object.assign(state.user,values);if(r.user)state.user=r.user;closeCompactActionPanel();toast('Location settings saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save location.');}};
+}
 
 async function saveMyProfile(fields,message){try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify(fields)});state.user=r.user;applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');const changedName=Object.prototype.hasOwnProperty.call(fields,'username')||Object.prototype.hasOwnProperty.call(fields,'displayName');if(state.currentRoom&&!changedName)await refreshRoomMessageList(state.currentRoom,{force:true});closeModal();updateNav();await loadProfile(state.user);toast(message||'Saved.');}catch(e){toast(e.message)}}
 function editProfileMusic(){
