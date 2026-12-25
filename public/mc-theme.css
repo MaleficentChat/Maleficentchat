@@ -39974,3 +39974,22 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     z-index:5!important;
   }
 }
+
+
+/* PM: raise both the scroll viewport and composer together by 60px.
+   Keep their relative 30px clearance and leave the conversation header fixed. */
+@media(max-width:700px){
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
+    transform:translateY(-60px)!important;
+    margin-bottom:30px!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
+    position:relative!important;
+    inset:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    transform:translateY(-60px)!important;
+    margin-top:0!important;
+    margin-bottom:0!important;
+  }
+}
