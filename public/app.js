@@ -6212,7 +6212,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=friend-action-refresh-20261222-1";
+      script.src="/profile-view.js?v=profile-preferences-location-20261225-2";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
@@ -7549,7 +7549,7 @@ function editProfileInfo(){
  <label>Birthday<input id="piBirthday" type="date" max="${new Date().toISOString().slice(0,10)}" value="${esc(birth)}"></label>
  <small class="muted" id="piAgePreview">Age is calculated from your birthday.</small>
  <label>Pronouns<input id="piPronouns" maxlength="40" value="${esc(u.pronouns||'')}" placeholder="Pronouns"></label>
- <label>Country<input id="piCountry" maxlength="80" value="${esc(u.country||'')}" placeholder="Country (e.g. India)"></label>
+ 
  <label>City / location<input id="piLocation" maxlength="100" value="${esc(u.location||'')}" placeholder="City / location"></label>
  <label>Website<input id="piWebsite" maxlength="180" value="${esc(u.website||'')}" placeholder="Website URL"></label>
  <label>Interests<input id="piInterests" value="${esc((u.interests||[]).join(', '))}" placeholder="Interests, separated by commas"></label>
@@ -7557,7 +7557,7 @@ function editProfileInfo(){
  mcGetById('piGender').value=u.gender||'';
  const updateAge=()=>{const value=mcGetById('piBirthday').value;if(!value){mcGetById('piAgePreview').textContent='Age is calculated from your birthday.';return;}const d=new Date(value+'T00:00:00'),now=new Date();let age=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))age--;mcGetById('piAgePreview').textContent=age>=0&&age<=120?'Age: '+age+' years old':'Please enter a valid birthday.';};
  mcGetById('piBirthday').addEventListener('change',updateAge);updateAge();
- mcGetById('savePI').onclick=()=>saveMyProfile({displayName:mcGetById('piName').value.trim(),gender:mcGetById('piGender').value,birthDate:mcGetById('piBirthday').value,pronouns:mcGetById('piPronouns').value.trim(),country:mcGetById('piCountry').value.trim(),location:mcGetById('piLocation').value.trim(),website:mcGetById('piWebsite').value.trim(),interests:mcGetById('piInterests').value.split(',').map(x=>x.trim()).filter(Boolean)},'Profile details saved.');
+ mcGetById('savePI').onclick=()=>saveMyProfile({displayName:mcGetById('piName').value.trim(),gender:mcGetById('piGender').value,birthDate:mcGetById('piBirthday').value,pronouns:mcGetById('piPronouns').value.trim(),location:mcGetById('piLocation').value.trim(),website:mcGetById('piWebsite').value.trim(),interests:mcGetById('piInterests').value.split(',').map(x=>x.trim()).filter(Boolean)},'Profile details saved.');
 }
 function editRelationship(){modal(`<h2>Edit relationship</h2><select id="rel"><option value="">Not set</option><option>Single</option><option>In a relationship</option><option>Complicated</option><option>Prefer not to say</option></select><button class="primary" id="saveRel">Save</button>`);mcGetById('rel').value=state.user.relationship||'';mcGetById('saveRel').onclick=()=>saveMyProfile({relationship:mcGetById('rel').value},'Relationship saved.');}
 function editUsername(){openUsernameStudio();}
