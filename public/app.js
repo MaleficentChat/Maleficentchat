@@ -1092,6 +1092,7 @@ function scheduleRoomMessageScroll(list,shouldFollow=false){
 }
 let roomMessageSyncInFlight=false;
 let roomMessageSyncSignature="";
+let roomMessageSyncEpoch=0;
 let roomMessageSyncItemSignatures=new Map();
 let activeDMSyncTimer=null;
 let activeDMSyncInFlight=false;
@@ -1279,8 +1280,9 @@ function isRoomDirectoryActive(){
 }
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
-  const requestedRoom=String(roomId);
+  const requestedRoom=String(roomId),requestEpoch=roomMessageSyncEpoch;
   const cachedMeta=await mcReadRoomMeta(requestedRoom);
+  if(requestEpoch!==roomMessageSyncEpoch||String(state.currentRoom)!==requestedRoom)return false;
   let useIncremental=!force&&!!cachedMeta?.syncCursor;
   let data;
   if(useIncremental){
@@ -1288,7 +1290,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const changes=[];
     do{
       data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages?limit=500&since="+encodeURIComponent(cursor)+"&sinceId="+encodeURIComponent(cursorId));
-      if(String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
+      if(requestEpoch!==roomMessageSyncEpoch||String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
       changes.push(...data.messages);
       cursor=String(data.syncCursor||cursor);
       cursorId=String(data.syncCursorId||"");
@@ -1306,7 +1308,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   }else{
     data=await api("/api/rooms/"+encodeURIComponent(requestedRoom)+"/messages?limit="+CHAT_HISTORY_PAGE_SIZE);
   }
-  if(String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
+  if(requestEpoch!==roomMessageSyncEpoch||String(state.currentRoom)!==requestedRoom||!Array.isArray(data.messages))return false;
   const list=mcGetById("messages");if(!list)return false;
   const incoming=data.messages;
   if(!useIncremental){
@@ -1342,7 +1344,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     }
   }
   const reconciled=[...merged.values()]
-    .filter(message=>!message.deleted)
+    .filter(message=>!message.deleted&&!state.deletedRoomMessageIds?.has(String(message.id)))
     .sort((a,b)=>Number(a.time||0)-Number(b.time||0));
   const deletedIds=incoming.filter(message=>message.deleted).map(message=>String(message.id));
   state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
@@ -1898,8 +1900,11 @@ async function start() {
     if (!state.currentRoom) return;
     const roomId=String(state.currentRoom);
     if(!notice||String(notice.roomId)!==roomId)return;
+    roomMessageSyncEpoch++;
     // Remove visible content synchronously so no stale messages remain on screen
     // while IndexedDB cleanup is still running.
+    state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
+    for(const message of state.messages||[])state.deletedRoomMessageIds.add(String(message.id));
     state.messages=[];
     roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
     roomMessageSyncSignature="";
@@ -1913,7 +1918,7 @@ async function start() {
     await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
     toast("Room cleared by staff.");
   });
-  state.socket.on("site:messages-cleared",()=>{if(state.currentRoom)mcClearRoomHistory(state.currentRoom).catch(()=>{});state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
+  state.socket.on("site:messages-cleared",()=>{roomMessageSyncEpoch++;if(state.currentRoom)mcClearRoomHistory(state.currentRoom).catch(()=>{});state.messages=[];roomHistoryState={roomId:String(state.currentRoom||""),oldestId:"",hasMore:false,loading:false};roomMessageSyncSignature="";roomMessageSyncItemSignatures=new Map();resetRoomMessageIdSet(state.currentRoom,[]);if(mcGetById("messages"))mcGetById("messages").innerHTML="";if(state.dmUserId)openDM(state.dmUserId);if(state.currentRoom)toast("Owner cleared all site chat messages.");});
 
   state.socket.on("typing", data => {
     if(String(data?.roomId||"")!==String(state.currentRoom||""))return;
