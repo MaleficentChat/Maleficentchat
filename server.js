@@ -7256,6 +7256,41 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
   }catch(e){console.error("Staff dashboard reports failed:",e);res.status(500).json({error:"Could not load staff reports. Please refresh and try again."});}
 });
 
+app.post("/api/staff/reports/:id/profile-change",auth,async(req,res)=>{
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,"manage_reports"))return res.status(403).json({error:"Report management has not been granted to your rank."});
+  const decision=String(req.body?.decision||"").toLowerCase();
+  if(!["accept","reject"].includes(decision))return res.status(400).json({error:"Choose accept or reject."});
+  try{
+    const result=await pool.query("SELECT id,reported_id,data FROM reports WHERE id=$1 AND data->>'kind'='profile_change' FOR UPDATE",[req.params.id]);
+    if(!result.rowCount)return res.status(404).json({error:"Profile change request not found."});
+    const row=result.rows[0],data=row.data&&typeof row.data==="object"?row.data:{};
+    if(String(data.reviewStatus||"PENDING")!=="PENDING")return res.status(409).json({error:"This profile request has already been reviewed."});
+    const target=findUser(row.reported_id);
+    if(!target)return res.status(404).json({error:"The member account no longer exists."});
+    const changes=data.pendingChanges&&typeof data.pendingChanges==="object"?data.pendingChanges:{};
+    if(decision==="accept"){
+      for(const key of ["displayName","gender","birthDate","pronouns","location","website","interests"]){
+        if(!Object.prototype.hasOwnProperty.call(changes,key))continue;
+        let value=changes[key];
+        if(key==="birthDate"){value=String(value||"").trim();if(value&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value+"T00:00:00"))||new Date(value+"T00:00:00")>new Date()))return res.status(400).json({error:"The requested birthday is invalid or in the future."});target.birthDate=value;target.dateOfBirth=value;target.birthday=value;}
+        else if(key==="displayName"){value=String(value||"").trim().slice(0,40);if(!value||(!featureGrantAllowed(target,"bypass_filter_usernames")&&await restrictedNameMatch(value,target)))return res.status(400).json({error:"The requested display name is no longer allowed."});const old=target.displayName||target.username;if(old!==value){target.displayName=value;target.displayNameHistory ||= [];target.displayNameHistory.push({from:old,to:value,value,time:Date.now()});systemNotice(old+" has changed display name to "+value+".");}}
+        else if(key==="interests")target.interests=Array.isArray(value)?value.map(x=>String(x).slice(0,40)).slice(0,20):[];
+        else if(key==="website")target.website=cleanText(value).slice(0,180);
+        else if(key==="location")target.location=cleanText(value).slice(0,100);
+        else target[key]=cleanText(value).slice(0,40);
+      }
+      if(changes.displayName!==undefined)invalidateUserLookupIndex();
+    }
+    const now=Date.now(),status=decision==="accept"?"RESOLVED":"DISMISSED",reviewStatus=decision==="accept"?"ACCEPTED":"REJECTED";
+    const updated={...data,status,reviewStatus,reviewedAt:now,reviewedBy:actor.id,reviewedByUsername:actor.username};
+    await pool.query("UPDATE reports SET data=COALESCE(data,'{}'::jsonb)||$2::jsonb WHERE id=$1",[req.params.id,JSON.stringify(updated)]);
+    const local=(db.reports||[]).find(item=>String(item.id)===String(req.params.id));if(local)Object.assign(local,updated);save();
+    if(decision==="accept"){if(!target.hideMode&&!target.deadMode)io.emit("profile:update",safeUser(target));await notify(target.id,"staff","Profile changes accepted","Staff accepted your profile changes. Your updated details are now visible on your profile.");log(actor,"PROFILE_CHANGE_ACCEPT",target.username,{requestId:req.params.id,changes});}
+    else{await notify(target.id,"staff","Profile changes rejected","Staff reviewed your profile change request and rejected it. Your existing profile details have not been changed.");log(actor,"PROFILE_CHANGE_REJECT",target.username,{requestId:req.params.id});}
+    res.json({ok:true,reviewStatus,report:{...updated,id:String(req.params.id)}});
+  }catch(error){console.error("Profile change review failed:",error);res.status(500).json({error:"Could not review this profile change request."});}
+});
 app.post("/api/staff/reports/:id/assign",auth,featureAllowed("report_assign"),async(req,res)=>{
   const actor=current(req);
   const assignee=findUser(req.body.staffUserId||req.body.username||"");
