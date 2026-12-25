@@ -9516,7 +9516,10 @@ app.put('/api/profile',auth,async(req,res)=>{
      (req.body.displayName!==undefined && await restrictedNameMatch(req.body.displayName,u)))){
     return res.status(400).json({error:"This username or display name doesn't fall under site rules. Try a different one."});
   }
-  if((req.body.username!==undefined||req.body.displayName!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
+  const requestedUsername=req.body.username===undefined?String(u.username||''):String(req.body.username).trim();
+  const requestedDisplayName=req.body.displayName===undefined?String(u.displayName||''):String(req.body.displayName).trim();
+  const changesAccountName=requestedUsername!==String(u.username||'')||requestedDisplayName!==String(u.displayName||'');
+  if(changesAccountName&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
   if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
   if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
   if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
