@@ -723,6 +723,7 @@ function safeUser(u){
     bio:u.bio||"",
     pronouns:u.pronouns||"",
     relationship:u.relationship||"",
+    activeRelationships:(u.privacy||{}).relationship===false?[]:(db.relationships||[]).filter(r=>r.status==="ACTIVE"&&(String(r.from)===String(u.id)||String(r.to)===String(u.id))).map(r=>{const partner=findUser(String(r.from)===String(u.id)?r.to:r.from);return {id:r.id,type:r.type,createdAt:r.createdAt,acceptedAt:r.acceptedAt,partner:partner?{id:partner.id,username:partner.username,displayName:partner.displayName,avatar:partner.avatar||""}:null};}),
     mood:u.mood||"",
     birthday:u.birthDate||u.dateOfBirth||u.birthday||"",
     banner:u.banner||"",
