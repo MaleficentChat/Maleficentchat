@@ -40079,3 +40079,22 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 #modal:has(.profile-modal) .profile-banner .profile-rank{
  display:inline-flex!important;align-items:center!important;column-gap:3px!important;gap:3px!important;
 }
+
+/* Exact profile toolbar order: pencil, hamburger, close at far right. */
+#modal:has(.profile-modal) .profile-banner .profile-action-group{
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ flex-wrap:nowrap!important;gap:5px!important;margin-left:auto!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileEditBtn,
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileMediaControlsBtn{
+ order:1!important;margin:0!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileMenuBtn{
+ order:2!important;margin:0!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileHeaderClose{
+ order:3!important;margin:0 0 0 0!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-rank{
+ display:inline-flex!important;align-items:center!important;gap:3px!important;
+}
