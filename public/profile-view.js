@@ -161,7 +161,7 @@ function renderUserProfileModalImpl(user,data={}){
         <div class="profile-info-row"><b>🚪 Room</b><span class="profile-live-room">${(user.online&&user.currentRoom)||user.lastRoom?(((user.online&&user.currentRoom)||user.lastRoom).icon?esc(((user.online&&user.currentRoom)||user.lastRoom).icon)+' ':'')+esc(((user.online&&user.currentRoom)||user.lastRoom).name||'Chat'):'Not in a room'}</span></div>
         ${user.privacy?.lastSeen!==false?'<div class="profile-info-row"><b>◉ Last seen</b><span>'+esc(lastSeen)+'</span></div>':''}
       </div>
-      <div class="profile-actions">${!isSelf&&canFeature('profile_note')?'<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>':''}${!isSelf&&canFeature('manage_feature_blocks')?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}</div>`;
+      <div class="profile-actions">${!isSelf&&canFeature('profile_note')&&canAccessStaffTarget(user)?'<button class="mini" id="profileNoteBtn">📝 Add Note <span id="profileNoteDot" style="display:none">●</span></button>':''}${!isSelf&&canFeature('manage_feature_blocks')&&canAccessStaffTarget(user)?'<button class="mini" id="profileFeatureBlockBtn">🚫 Feature Block</button>':''}</div>`;
       bindProfileMusic();
       const updateProfileStateCountdowns=()=>{
         if(!box.isConnected){clearInterval(box._profileStateCountdown);box._profileStateCountdown=null;return;}
