@@ -2898,35 +2898,26 @@ mcGetById("profileQuickIdentity")?.addEventListener("click",()=>{
 });
 document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
 function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); renderUserProfileModal(state.user||{},{}); requestAnimationFrame(()=>mcGetById("profileEditBtn")?.click()); }
-function toggleProfileShortcutDropdown(kind){
- const level=mcGetById("profileLevelInfo"),wallet=mcGetById("profileWallet");
- const levelContent=mcGetById("profileLevelContent"),walletContent=mcGetById("profileWalletContent");
- if(!level||!wallet||!levelContent||!walletContent)return;
- const target=kind==="level"?levelContent:walletContent;
- const opening=target.classList.contains("hidden");
- [levelContent,walletContent].forEach(panel=>panel.classList.add("hidden"));
- [level,wallet].forEach(button=>button.setAttribute("aria-expanded","false"));
- if(!opening)return;
+async function openLevelInfoPanel(){
  const u=state.user||{};
- if(kind==="level"){
-  levelContent.innerHTML='<div class="profile-shortcut-details"><b>Level '+Number(u.level||1).toLocaleString()+'</b><span>'+Number(u.xp||0).toLocaleString()+' XP earned</span></div>';
-  levelContent.classList.remove("hidden");level.setAttribute("aria-expanded","true");
- }else{
-  walletContent.innerHTML='<div class="profile-shortcut-balances"><div><span>🪙 Gold</span><b>'+Number(u.gold||0).toLocaleString()+'</b></div><div><span>💎 Diamonds</span><b>'+Number(u.diamonds||0).toLocaleString()+'</b></div></div>';
-  walletContent.classList.remove("hidden");wallet.setAttribute("aria-expanded","true");
- }
+ modal("<section class='card mc-level-detail-panel'><h2>⭐ Level & XP Progress</h2><p class='muted'>Loading your XP progress…</p></section>");
+ try{
+  const result=await api("/api/me/xp-stats"),stats=result.stats||{},xp=Math.max(0,Number(result.xp??u.xp)||0),level=Math.max(1,Number(result.level??u.level)||1),perLevel=Math.max(1,Number(stats.perLevel)||100),within=xp%perLevel,remaining=within===0?perLevel:perLevel-within,pct=Math.min(100,within/perLevel*100);
+  const fmtXP=n=>Math.max(0,Number(n)||0).toLocaleString();
+  const root=mcGetById("modalBody");if(!root)return;
+  root.innerHTML="<section class='card mc-level-detail-panel'><h2>⭐ Level & XP Progress</h2><div class='wallet-balance-grid'><article class='wallet-balance-card'><span>Current level</span><strong>"+level.toLocaleString()+"</strong></article><article class='wallet-balance-card'><span>Total XP · All time</span><strong>"+fmtXP(xp)+"</strong></article></div><div class='mc-xp-progress'><div class='mc-xp-progress-label'><b>Next level</b><span>"+fmtXP(within)+" / "+fmtXP(perLevel)+" XP</span></div><div class='mc-xp-progress-track'><span style='width:"+pct+"%'></span></div><p>"+fmtXP(remaining)+" XP remaining to level "+(level+1).toLocaleString()+"</p></div><div class='wallet-balance-grid'><article class='wallet-balance-card'><span>📅 This week</span><strong>"+fmtXP(stats.weekly)+" XP</strong></article><article class='wallet-balance-card'><span>🗓️ This month</span><strong>"+fmtXP(stats.monthly)+" XP</strong></article></div></section>";
+ }catch(error){const root=mcGetById("modalBody");if(root)root.innerHTML="<section class='card'><h2>⭐ Level & XP Progress</h2><p class='error'>"+esc(error.message||"Could not load XP progress.")+"</p><button class='mini' id='retryLevelInfo'>Retry</button></section>";mcGetById("retryLevelInfo")?.addEventListener("click",openLevelInfoPanel);}
 }
-// Delegate these shortcuts from the document in capture phase. This survives
-// profile-menu rerenders and runs before any dropdown/outside-click handlers.
+// Delegate these shortcuts from the document in capture phase. Route them to
+// the real full panels instead of recreating obsolete balance/level mini-cards.
 document.addEventListener("click",event=>{
  const target=event.target instanceof Element?event.target:null;
  const button=target?.closest("#profileLevelInfo, #profileWallet");
  if(!button)return;
- event.preventDefault();
- event.stopPropagation();
- event.stopImmediatePropagation();
- mcGetById("topProfileDropdown")?.classList.remove("hidden");
- toggleProfileShortcutDropdown(button.id==="profileLevelInfo"?"level":"wallet");
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ mcGetById("topProfileDropdown")?.classList.add("hidden");
+ if(button.id==="profileLevelInfo")openLevelInfoPanel();
+ else document.querySelector('.nav[data-view="wallet"]')?.click();
 },true);
 // Customised Text uses delegated capture-phase handling below so the shortcut remains clickable after menu rerenders.
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
@@ -7452,11 +7443,14 @@ function openWalletConvertModal(){
 async function loadWallet(){
   const root=mcGetById("walletRoot");if(!root)return;if(!root.dataset.hasDownloadedContent)root.innerHTML="<div class='wallet-loading'>Loading wallet…</div>";
   try{
-    const data=await api("/api/wallet"),transactions=data.transactions||[],canReward=canFeature("wallet_reward");
+    const data=await api("/api/wallet"),transactions=data.transactions||[],canReward=canFeature("wallet_reward"),goldHistoryAllowed=canFeature("gold_transaction_history");
+     let goldHistoryRows=[];
+     if(goldHistoryAllowed){try{const history=await api("/api/gold/history");goldHistoryRows=history.transactions||[];}catch(error){console.warn("Gold history could not be loaded:",error);}}
     state.user.diamonds=Number(data.wallet?.diamonds||0);state.user.gold=Number(data.wallet?.gold||0);updateNav();
     const txHtml=transactions.map(tx=>{const outgoing=String(tx.sender_id)===String(state.user.id),currency=tx.currency==="DIAMONDS"?"💎":"🪙",unit=tx.currency==="DIAMONDS"?"Diamonds":"Gold";let title=tx.type==="TRANSFER"?(outgoing?"Sent to @"+(tx.recipient_username||"member"):"Received from @"+(tx.sender_username||"member")):tx.type==="DAILY_REWARD"?"Daily reward":tx.type==="STAFF_REWARD"?"Staff reward":tx.type==="CONVERT"?"Diamond conversion":String(tx.type||"Transaction").replaceAll("_"," ").toLowerCase();let sign=(tx.type==="TRANSFER"&&outgoing)||tx.type==="CONVERT"?"−":"+";return "<div class='wallet-transaction'><span class='wallet-transaction-icon'>"+currency+"</span><div class='wallet-transaction-copy'><b>"+esc(title)+"</b>"+(tx.note?"<small>"+esc(tx.note)+"</small>":"")+"<small>"+fmt(tx.created_at)+"</small></div><strong class='"+(sign==="−"?"wallet-negative":"wallet-positive")+"'>"+sign+Number(tx.amount||0).toLocaleString()+" "+unit+"</strong></div>";}).join("")||"<p class='muted'>Your wallet activity will appear here.</p>";
     const staffPanel=canReward?"<details class='wallet-panel wallet-staff-panel wallet-collapse'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🛡️</span><span class='wallet-collapse-copy'><b>Staff Treasury</b><small>Currency management</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content'><form id='walletStaffRewardForm' class='wallet-staff-form'><label>Recipient<div class='wallet-recipient-search-wrap'><input id='walletRewardUser' maxlength='26' placeholder='Search username…' autocomplete='off' required><div id='walletStaffRecipientSuggestions' class='wallet-staff-recipient-suggestions hidden'></div></div></label><label>Currency<div class='wallet-currency-toggle'><button type='button' class='active' data-wallet-currency='DIAMONDS'>💎 Diamonds</button><button type='button' data-wallet-currency='GOLD'>🪙 Gold</button></div><input id='walletRewardCurrency' type='hidden' value='DIAMONDS'></label><label>Amount<input id='walletRewardAmount' type='number' min='1'  step='1' placeholder='Enter amount' required></label><label>Reason<input id='walletRewardReason' maxlength='240' placeholder='Why are you granting this reward?' required></label><button class='primary wallet-grant-button' type='submit'>🎁 Grant Reward</button></form></div></details>":"";
-    root.innerHTML="<section class='wallet-redesign'><div class='wallet-redesign-heading'><h2>💎 My Treasure</h2><button type='button' class='wallet-refresh' id='walletRefresh' aria-label='Refresh wallet' title='Refresh'>↻</button></div><div class='wallet-balance-grid wallet-compact-balances'><article class='wallet-balance-card wallet-diamond-card'><span>💎 Diamonds</span><strong>"+state.user.diamonds.toLocaleString()+"</strong></article><article class='wallet-balance-card wallet-gold-card'><span>🪙 Gold</span><strong>"+state.user.gold.toLocaleString()+"</strong></article></div><button type='button' class='primary wallet-share-button' id='walletShareOpen'><span class='wallet-share-symbol' aria-hidden='true'>⇄</span> Share Wallet</button></section>"+staffPanel+"<details class='wallet-panel wallet-history-panel wallet-collapse wallet-history-details'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🧾</span><span class='wallet-collapse-copy'><b>Your Activity</b><small>Transaction history</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content wallet-transactions'>"+txHtml+"</div></details>";
+    const goldHistoryHtml=goldHistoryRows.map(tx=>{const delta=Number(tx.delta||0),sign=delta<0?"−":"+",description=tx.description||String(tx.type||"Gold transaction").replaceAll("_"," ");return "<div class='wallet-transaction'><span class='wallet-transaction-icon'>🪙</span><div class='wallet-transaction-copy'><b>"+esc(description)+"</b><small>"+esc(fmt(tx.time))+"</small><small>Balance after: "+Number(tx.balanceAfter||0).toLocaleString()+" Gold</small></div><strong class='"+(delta<0?"wallet-negative":"wallet-positive")+"'>"+sign+Math.abs(delta).toLocaleString()+" Gold</strong></div>";}).join("")||"<p class='muted'>No Gold ledger entries found.</p>";
+     root.innerHTML="<section class='wallet-redesign'><div class='wallet-redesign-heading'><h2>💎 My Treasure</h2><button type='button' class='wallet-refresh' id='walletRefresh' aria-label='Refresh wallet' title='Refresh'>↻</button></div><div class='wallet-balance-grid wallet-compact-balances'><article class='wallet-balance-card wallet-diamond-card'><span>💎 Diamonds</span><strong>"+state.user.diamonds.toLocaleString()+"</strong></article><article class='wallet-balance-card wallet-gold-card'><span>🪙 Gold</span><strong>"+state.user.gold.toLocaleString()+"</strong></article></div><button type='button' class='primary wallet-share-button' id='walletShareOpen'><span class='wallet-share-symbol' aria-hidden='true'>⇄</span> Share Wallet</button></section>"+staffPanel+"<details class='wallet-panel wallet-history-panel wallet-collapse wallet-history-details'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🧾</span><span class='wallet-collapse-copy'><b>Your Activity</b><small>Transaction history</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content wallet-transactions'>"+txHtml+"</div></details>"+(goldHistoryAllowed?"<details class='wallet-panel wallet-history-panel wallet-collapse'><summary class='wallet-collapse-summary'><span class='wallet-collapse-icon'>🪙</span><span class='wallet-collapse-copy'><b>Gold History</b><small>Gold earnings and deductions</small></span><span class='wallet-collapse-chevron'>⌄</span></summary><div class='wallet-collapse-content wallet-transactions'>"+goldHistoryHtml+"</div></details>":"");
     root.dataset.hasDownloadedContent="true";mcGetById("walletShareOpen").onclick=openWalletShareByUsername;mcGetById("walletRefresh").onclick=loadWallet;
     const currencyInput=mcGetById("walletRewardCurrency");
     root.querySelectorAll("[data-wallet-currency]").forEach(button=>button.onclick=()=>{root.querySelectorAll("[data-wallet-currency]").forEach(b=>b.classList.toggle("active",b===button));currencyInput.value=button.dataset.walletCurrency;});
