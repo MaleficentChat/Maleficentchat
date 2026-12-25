@@ -199,6 +199,7 @@ function load(){
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
       flood_message_threshold:6, flood_message_window_seconds:10,
       quiz_question_interval_seconds:60, quiz_points_per_correct_answer:15, quiz_difficulty_distribution:{easy:34,medium:33,hard:33},
+      relationship_request_gold:2000,
       default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
       filter_words_enabled:true,filter_links_enabled:true,filter_link_mute_enabled:true,filter_link_mute_duration:2,
