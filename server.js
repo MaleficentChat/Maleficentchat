@@ -718,7 +718,7 @@ function safeUser(u){
     banner:u.banner||"",
     profilePhotos:Array.isArray(u.profilePhotos)?u.profilePhotos.slice(0,10).map(p=>({id:String(p.id),url:String(p.url)})):[],
     theme:u.settings?.theme||u.theme||"obsidian",
-    language:u.language||"en",countryCode:u.countryCode||"",timeZone:u.timeZone||u.settings?.timeZone||"",settings:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.settings?.timeZone||u.timeZone||"",usernameColor:u.settings?.usernameColor||'',usernameEffect:u.settings?.usernameEffect||'none',usernameColorGradient:u.settings?.usernameColorGradient||'',usernameColorEffect:u.settings?.usernameColorEffect||'none',usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),usernameColorSpeed:Number(u.settings?.usernameColorSpeed||50),usernameDecorationEffect:["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"].includes(u.settings?.usernameDecorationEffect)?(u.settings?.usernameDecorationEffect||''):'',chatFont:u.settings?.chatFont||'',messageEffects:u.settings?.messageEffects||'',fontSize:u.settings?.fontSize||'medium',compactMode:!!u.settings?.compactMode,messageTextColor:u.settings?.messageTextColor||"",messageFont:u.settings?.messageFont||"",messageTextEffect:u.settings?.messageTextEffect||"",bubbleColor:u.settings?.bubbleColor||"",chatSoundPrefs:u.settings?.chatSoundPrefs||{chat:true,private:true,notification:true,username:true}},
+    language:u.language||"en",countryCode:u.countryCode||"",settings:{usernameColor:u.settings?.usernameColor||'',usernameEffect:u.settings?.usernameEffect||'none',usernameColorGradient:u.settings?.usernameColorGradient||'',usernameColorEffect:u.settings?.usernameColorEffect||'none',usernameColorIntensity:Number(u.settings?.usernameColorIntensity||65),usernameColorSpeed:Number(u.settings?.usernameColorSpeed||50),usernameDecorationEffect:["","celestial-wings","shadow-wings","royal-crown","rose-glow","frosted","angel-wings","seraph-wings","fallen-wings","phoenix-wings","ice-wings","dragon-wings","butterfly-wings","cosmic-wings","golden-wings","crystal-wings","lunar-wings","demon-wings","aurora-wings","shadow-empress","blood-moon","divine-royalty","butterfly-dream","void","crystal","sakura","blood-rose"].includes(u.settings?.usernameDecorationEffect)?(u.settings?.usernameDecorationEffect||''):'',chatFont:u.settings?.chatFont||'',messageEffects:u.settings?.messageEffects||'',fontSize:u.settings?.fontSize||'medium',compactMode:!!u.settings?.compactMode,messageTextColor:u.settings?.messageTextColor||"",messageFont:u.settings?.messageFont||"",messageTextEffect:u.settings?.messageTextEffect||"",bubbleColor:u.settings?.bubbleColor||"",chatSoundPrefs:u.settings?.chatSoundPrefs||{chat:true,private:true,notification:true,username:true}},
     profileColor:u.profileColor||"",
     profileMusicTitle:u.profileMusicTitle||"",
     profileMusicUrl:u.profileMusicUrl||"",
@@ -776,6 +776,11 @@ function buildXpStats(u){
     perLevel:Math.max(1,Number(db.settings.xpPerLevel)||100)
   };
 }
+app.get('/api/me/preferences',auth,(req,res)=>{
+  const u=current(req);
+  res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.json({preferences:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.timeZone||u.settings?.timeZone||""}});
+});
 app.get('/api/me/xp-stats',auth,(req,res)=>{
   const u=current(req);
   if(!u)return res.status(401).json({error:"Please sign in again."});
