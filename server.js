@@ -507,6 +507,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dm_archive",
   "dm_nicknames",
   "dm_report",
+  "relationships",
   "inspect_private_messages",
   "manage_dm_reports",
   "suggestions_submit",
