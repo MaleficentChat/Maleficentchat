@@ -398,6 +398,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "gif_sending",
   "profile_note",
   "manage_feature_blocks",
+  "linked_account_ban_exemption",
   "account_modifications",
   "change_password",
   "edit_email",
@@ -605,7 +606,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=22
+const FEATURE_GRANT_POLICY_VERSION=23
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -2462,7 +2463,7 @@ app.post(
     // Auto-ban accounts whose current public IP + browser signature repeatedly matches a banned account.
     try{
       const bannedLink=await findBannedAccountLink(req,u.id);
-      if(bannedLink){
+      if(bannedLink&&!featureGrantAllowed(u,"linked_account_ban_exemption")){
         u.banned=true;
         u.banReason="Automatic linked-account ban: repeated public IP and browser signature match with banned account @"+bannedLink.username;
         u.online=false;u.lastSeen=Date.now();
@@ -2481,6 +2482,15 @@ app.post(
       await pool.query(`UPDATE users SET rank='user',vip_expires_at=NULL WHERE id=$1`,[Number(u.id)]);
     }
     if(!(await enforceNetworkAccess(req,res,u)))return;
+    // A rank exemption releases only automatic linked-account bans, never direct/manual bans.
+    if(u.banned===true&&featureGrantAllowed(u,"linked_account_ban_exemption")&&/^Automatic linked-account ban/i.test(String(u.banReason||""))){
+      const priorReason=String(u.banReason||"");
+      u.banned=false;u.banReason="";
+      await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('banned',false,'banReason','') WHERE id=$1",[Number(u.id)]);
+      db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:u.id,action:"UNBAN",reason:"Rank-based linked-account ban exemption applied. Previous reason: "+priorReason,expiresAt:null});
+      systemAudit({target:u.id,actor:"SYSTEM",action:"UNBAN",reason:"Rank-based linked-account ban exemption applied.",source:"linked-account-rank-exemption",durationMinutes:0});
+      save();
+    }
     if(u.banned===true){
       return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
     }
@@ -6355,7 +6365,7 @@ app.post(
           const linked=await pool.query("SELECT u.id FROM users u JOIN user_ip_history h ON h.user_id=u.id WHERE u.id<>$1 AND host(h.ip_address)=ANY($2::text[]) AND h.user_agent=ANY($3::text[]) GROUP BY u.id HAVING COUNT(DISTINCT concat_ws(chr(1),host(h.ip_address),h.user_agent))>=2",[Number(target.id),ips,agents]);
           for(const row of linked.rows){
             const linkedUser=findUser(String(row.id));
-            if(!linkedUser||linkedUser.banned||!canAccessStaffTarget(actor,linkedUser))continue;
+            if(!linkedUser||linkedUser.banned||featureGrantAllowed(linkedUser,"linked_account_ban_exemption")||!canAccessStaffTarget(actor,linkedUser))continue;
             linkedUser.banned=true;
             linkedUser.banReason="Automatic linked-account ban following moderation of @"+target.username+": "+target.banReason;
             linkedUser.online=false;linkedUser.lastSeen=Date.now();
