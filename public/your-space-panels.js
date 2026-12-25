@@ -212,6 +212,7 @@
       };
     });
   }
+  if(typeof api==="function")api("/api/me/preferences").then(result=>{const p=result.preferences||{};state.user=state.user||{};state.user.timeZone=p.timeZone||"";state.user.settings={...(state.user.settings||{}),...p};}).catch(()=>{});
   window.mcOpenCompactPanel=function(title,build){const root=panelShell(title);if(typeof build==='function')build(root);return root;};
   window.mcCloseCompactPanel=closePanel;
   updateIdentity();
