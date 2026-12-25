@@ -26,6 +26,7 @@ function renderUserProfileModalImpl(user,data={}){
 
     </div>
     <div class="profile-tabs">
+      <button class="profile-tab" data-tab="more">More</button>
       ${isSelf||user.profilePrivacyControls?.accountTab!==false?'<button class="profile-tab active" data-tab="info">Account</button>':''}
       ${(isSelf||user.profilePrivacyControls?.aboutTab!==false)&&(user.privacy?.bio!==false||user.privacy?.country!==false||user.privacy?.location!==false||user.privacy?.pronouns!==false||user.privacy?.website!==false||user.privacy?.interests!==false)?'<button class="profile-tab" data-tab="about">About Me</button>':''}
       ${isSelf||(user.profilePrivacyControls?.friendsTab!==false&&user.privacy?.friends!==false)?'<button class="profile-tab" data-tab="friends">Friends</button>':''}
@@ -33,7 +34,6 @@ function renderUserProfileModalImpl(user,data={}){
       ${isSelf||(user.profilePrivacyControls?.guestbookTab!==false&&user.privacy?.showGuestbook!==false)?'<button class="profile-tab" data-tab="guestbook">📖 Guestbook</button>':''}
       ${isSelf||(user.profilePrivacyControls?.giftsTab!==false&&user.privacy?.showGifts!==false)?'<button class="profile-tab" data-tab="gifts">🎁 Gifts</button>':''}
       ${isSelf||(user.profilePrivacyControls?.photosTab!==false&&user.privacy?.photos!==false)?'<button class="profile-tab" data-tab="photos">📷 Photos</button>':''}
-      <button class="profile-tab" data-tab="more">More</button>
     </div>
     <div id="profileTabContent" class="profile-info"></div>
   </div>`);
@@ -99,7 +99,11 @@ function renderUserProfileModalImpl(user,data={}){
     audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.addEventListener('ended',sync);
   };
   const renderTab=(tab)=>{
-    document.querySelectorAll('.profile-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+    document.querySelectorAll('.profile-tab').forEach(b=>{
+      const active=b.dataset.tab===tab;
+      b.classList.toggle('active',active);
+      if(active)b.scrollIntoView({block:'nearest',inline:'nearest'});
+    });
     const box=mcGetById('profileTabContent');
     if(tab!=='info')box?.querySelectorAll('.mc-account-butterfly-layer').forEach(layer=>{if(layer._speciesTimer)clearInterval(layer._speciesTimer);layer.remove();});
     if(tab==='info') { box.innerHTML=`
