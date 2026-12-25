@@ -4414,10 +4414,44 @@ function isStaffUser(user){
 }
 
 let onlineSortMode="online-rank";
+let profileViewsRange="1h";
+async function renderProfileViewsPanel(){
+  const target=mcGetById("onlineUsers");
+  const title=mcGetById("onlinePanelTitle");
+  if(!target)return;
+  if(title)title.textContent="Profile views";
+  target.innerHTML='<div class="online-empty"><div>👁️</div><b>Loading profile views…</b></div>';
+  try{
+    const data=await api("/api/profile-views?range="+encodeURIComponent(profileViewsRange));
+    if(onlinePanelTab!=="profileviews")return;
+    const visitors=data.visitors||[];
+    const ranges=[["1h","Last hour"],["3h","Last 3 hours"],["6h","Last 6 hours"],["24h","Last 24 hours"]];
+    const filters='<div class="profile-views-filters">'+ranges.map(([value,label])=>'<button type="button" class="mini '+(profileViewsRange===value?'primary':'')+'" data-profile-views-range="'+value+'">'+label+'</button>').join("")+'</div>';
+    const rows=visitors.map(item=>{
+      const user=item.user||{},last=item.lastViewedAt?new Date(item.lastViewedAt):null;
+      const lastLabel=last&&!Number.isNaN(last.getTime())?last.toLocaleString(): "Recently";
+      const count=Number(item.visitCount)||1;
+      return '<button type="button" class="profile-view-visitor" data-profile-view-user="'+esc(user.id)+'">'+avatar(user)+'<span class="profile-view-visitor-copy"><b>'+esc(user.displayName||user.username||"Member")+'</b><small>'+esc(lastLabel)+'</small></span><span class="profile-view-count">'+count+' '+(count===1?'visit':'visits')+'</span></button>';
+    }).join("");
+    target.innerHTML=filters+(rows?'<div class="profile-view-visitor-list">'+rows+'</div>':'<div class="online-empty"><div>🌙</div><b>No profile views in this period</b><span>New visitors will appear here automatically.</span></div>');
+    target.querySelectorAll("[data-profile-views-range]").forEach(button=>button.addEventListener("click",()=>{profileViewsRange=button.dataset.profileViewsRange;renderProfileViewsPanel();}));
+    target.querySelectorAll("[data-profile-view-user]").forEach(button=>button.addEventListener("click",()=>openUser(button.dataset.profileViewUser)));
+  }catch(error){
+    target.innerHTML='<div class="online-empty"><div>⚠️</div><b>Could not load profile views</b><span>'+esc(error.message||"Please try again.")+'</span></div>';
+  }
+  if(!window.__mcProfileViewsPoll){
+    window.__mcProfileViewsPoll=setInterval(()=>{if(onlinePanelTab==="profileviews"&&isOnlinePanelActive())renderProfileViewsPanel();else{clearInterval(window.__mcProfileViewsPoll);window.__mcProfileViewsPoll=null;}},30000);
+  }
+}
 
 async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online")tab="users";
   onlinePanelTab=tab;
+  if(tab==="profileviews"){
+    await renderProfileViewsPanel();
+    document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
+    return;
+  }
   try{
     // Fetch only what the selected tab needs. Keep a short-lived shared cache
     // so tab changes render immediately instead of repeating the same API work.
@@ -6192,6 +6226,9 @@ async function openPeoplePublicProfile(id) {
     const data=cached||await mcFetchPeopleProfile(key);
     const profileUser=data?.user;
     if(!profileUser){toast("User profile is not available.");return;}
+    if(state.user&&String(state.user.id)!==String(profileUser.id)){
+      api("/api/users/"+encodeURIComponent(key)+"/profile-view",{method:"POST",body:JSON.stringify({})}).catch(error=>console.warn("Profile view was not recorded:",error?.message||error));
+    }
     renderUserProfileModal(profileUser,data);
     if(!cached)mcFetchPeopleProfile(key).catch(()=>{});
     api("/api/friends/"+encodeURIComponent(key)+"/nickname").then(nr=>{
