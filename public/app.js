@@ -7514,6 +7514,31 @@ async function openDailyRewardsPanel(){
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
 
+async function openRelationshipRequestPanel(user){
+ if(!canFeature("relationships")){toast("Relationships have not been granted to your rank.");return;}
+ try{
+  const data=await api("/api/relationships");
+  const used=new Set((data.active||[]).map(x=>x.type));
+  const pending=new Set((data.sent||[]).filter(x=>String(x.other?.id)===String(user.id)).map(x=>x.type));
+  const types=data.types||[];
+  showCompactActionPanel(userActionPanelHeading(user,"💞 Relationship request")+'<div class="mc-relationship-request-list">'+types.map((type,i)=>'<div class="mc-relationship-request-row"><span class="mc-relationship-heart">♥</span><div><b>'+esc(type)+'</b><small>'+(used.has(type)?'This relationship type is already used.':pending.has(type)?'Request already sent.':'Send request to @'+esc(user.username)+' · '+Number(data.cost||2000).toLocaleString()+' Gold')+'</small></div>'+(used.has(type)||pending.has(type)?'<span class="muted">🔒</span>':'<button class="primary" type="button" data-relationship-send="'+esc(type)+'">Send</button>')+'</div>').join('')+'</div>');
+  document.querySelectorAll('[data-relationship-send]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{const result=await api('/api/relationships/'+encodeURIComponent(user.id)+'/request',{method:'POST',body:JSON.stringify({type:button.dataset.relationshipSend})});state.user.gold=Number(result.gold??state.user.gold);updateNav();closeCompactActionPanel();toast('Relationship request sent to @'+user.username+'.');}catch(error){toast(error.message);button.disabled=false;}});
+ }catch(error){toast(error.message||"Could not load relationship options.");}
+}
+async function openMyRelationships(){
+ if(!canFeature("relationships")){toast("Relationships have not been granted to your rank.");return;}
+ try{
+  const data=await api("/api/relationships");let tab="incoming";
+  const draw=()=>{
+   const rows=data[tab]||[];
+   showCompactActionPanel('<section class="mc-my-relationships"><h2>💞 My relationships</h2><p class="muted">View and manage your relationship requests.</p><div class="mc-relationship-counts"><span><b>'+data.incoming.length+'</b>Incoming</span><span><b>'+data.sent.length+'</b>Sent</span><span><b>'+data.active.length+'</b>Active</span></div><nav class="mc-relationship-tabs">'+["incoming","sent","active"].map(x=>'<button type="button" data-relationship-tab="'+x+'" class="'+(tab===x?'active':'')+'">'+x[0].toUpperCase()+x.slice(1)+'</button>').join('')+'</nav><div class="mc-relationship-items">'+(rows.length?rows.map(r=>'<article class="mc-relationship-item"><div class="mc-relationship-user"><b>'+esc(r.type)+'</b><span>'+esc(r.other?.displayName||r.other?.username||"Member")+'</span><small>'+(tab==="active"?'Together since '+new Date(r.acceptedAt||r.createdAt).toLocaleDateString():tab==="incoming"?'Sent '+new Date(r.createdAt).toLocaleDateString():'Waiting for response')+'</small></div>'+(tab==="incoming"?'<button class="primary" data-relationship-accept="'+esc(r.id)+'">Accept</button>':tab==="active"?'<button class="mini danger" data-relationship-end="'+esc(r.id)+'">Remove</button>':'')+'</article>').join(''):'<p class="muted mc-relationship-empty">No relationship '+tab+'.</p>')+'</div></section>');
+   document.querySelectorAll('[data-relationship-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.relationshipTab;draw();});
+   document.querySelectorAll('[data-relationship-accept]').forEach(b=>b.onclick=async()=>{try{await api('/api/relationships/'+encodeURIComponent(b.dataset.relationshipAccept)+'/accept',{method:'POST'});openMyRelationships();}catch(e){toast(e.message);}});
+   document.querySelectorAll('[data-relationship-end]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this active relationship?'))return;try{await api('/api/relationships/'+encodeURIComponent(b.dataset.relationshipEnd),{method:'DELETE'});openMyRelationships();}catch(e){toast(e.message);}});
+  };draw();
+ }catch(error){toast(error.message||"Could not load your relationships.");}
+}
+
 async function openProfileActionDrawer(user,data={}){
   if(!user)return;
   if(state.user&&String(user.id)!==String(state.user.id)){
@@ -7586,7 +7611,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
-      <button class="settings-row" onclick="editRelationship()"><span>💞</span><b>Edit relationship</b><strong>›</strong></button>
+      <button class="settings-row" onclick="openMyRelationships()"><span>💞</span><b>My relationships</b><strong>›</strong></button>
       <button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><strong>›</strong></button>
@@ -7751,6 +7776,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'addFriend',icon:'👥',title:'Add friend',tab:'global',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&friendship!=='ACCEPTED'&&friendship!=='PENDING'},
     {id:'sendPM',icon:'✉️',title:'Send PM',tab:'global',show:!self&&canFeature('private_messages')},
     {id:'shareWallet',icon:'🏧',title:'Share wallet',tab:'global',show:!self&&!blocked},
+    {id:'sendRelationship',icon:'💞',title:'Send relationship',tab:'global',show:!self&&!blocked&&canFeature('relationships')},
     {id:blocked?'unblock':'block',icon:'🚫',title:blocked?'Unblock':'Block',tab:'global',show:!self&&canFeature('block_users')},
     {id:'grantRank',icon:'🏅',title:'Grant rank',tab:'staff',show:!self&&(actorIsPermanentDeveloper||canFeature('staff_rank_assignment'))&&(actorIsPermanentDeveloper||canAccessStaffTarget(user))},
     {id:'editName',icon:'✏️',title:'Edit name',tab:'staff',show:(self||(canAccessStaffTarget(user)&&(canFeature('manage_staff_accounts')||canFeature('account_modifications'))))&&!isAuroraTarget&&!isManagedBotTarget},
@@ -7818,6 +7844,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     addFriend:async()=>{await friend(user.id);closePanel();},
     sendPM:()=>{closePanel();closeModal();openDM(user.id);},
     shareWallet:()=>shareWalletModal(user),
+    sendRelationship:()=>openRelationshipRequestPanel(user),
     block:async()=>{await block(user.id);closePanel();},
     unblock:async()=>{try{await api('/api/users/'+encodeURIComponent(user.id)+'/block',{method:'DELETE'});if(state.user)state.user.blocked=(state.user.blocked||[]).map(String).filter(x=>x!==String(user.id));toast('User unblocked.');closePanel();}catch(error){toast(error.message||'Could not unblock user.');}},
     grantRank:()=>rankFromProfile(user,true),
