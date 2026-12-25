@@ -1898,19 +1898,18 @@ async function start() {
     if (!state.currentRoom) return;
     const roomId=String(state.currentRoom);
     if(!notice||String(notice.roomId)!==roomId)return;
-    // Finish removing stale local history before rendering/persisting the new notice.
-    const preservedPinned=notice.preservedPinned?(state.messages||[]).filter(m=>String(m.roomId)===roomId&&m.pinned&&!m.deleted):[];
-    await mcClearRoomHistory(roomId).catch(()=>false);
-    state.messages=preservedPinned.slice();
+    // Remove visible content synchronously so no stale messages remain on screen
+    // while IndexedDB cleanup is still running.
+    state.messages=[];
     roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
     roomMessageSyncSignature="";
     roomMessageSyncItemSignatures=new Map();
-    resetRoomMessageIdSet(roomId,preservedPinned);
+    resetRoomMessageIdSet(roomId,[]);
     const list=mcGetById("messages");
-    if(list)list.innerHTML="";
-    for(const pinnedMessage of preservedPinned){appendMessage(pinnedMessage);await mcPersistRoomMessage(pinnedMessage).catch(()=>{});}
+    if(list)list.replaceChildren();
     state.lastRoomClearNoticeId=String(notice.id||"");
     appendMessage({...notice,system:true});
+    await mcClearRoomHistory(roomId).catch(()=>false);
     await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
     toast("Room cleared by staff.");
   });
@@ -7328,6 +7327,10 @@ async function loadLeaderboardCategory(type,period="weekly"){
 
 /* ---------------- PROFILE ---------------- */
 
+async function staffFeatureBlockModal(user){
+  if(!canFeature("manage_feature_blocks")){toast("Feature Block access has not been granted to your rank.");return;}
+  modal('<div class="staff-note-modal"><h2>🚫 Feature Block</h2><p class="muted">Maleficent Chat uses rank-based feature permissions only. Individual account feature grants and blocks are disabled. To change who can use a feature, configure its minimum rank in Feature Granting.</p><div class="toolbar"><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');
+}
 async function staffProfileNoteModal(user){try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note');const note=d.note||'';modal('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="5" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');mcGetById('saveStaffProfileNote').onclick=async()=>{const value=mcGetById('staffProfileNote').value.trim();if(!value){toast('Write a note before saving.');return;}try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeModal();toast('Staff note added.');}catch(e){toast(e.message)}};}catch(e){toast(e.message)}}
 
 
