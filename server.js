@@ -9796,12 +9796,15 @@ app.put('/api/staff/phillip-controls',auth,(req,res)=>{
   if(typeof req.body?.active!=='boolean'||typeof req.body?.mainChat!=='boolean')return res.status(400).json({error:'Phillip online and main-chat controls must be boolean.'});
   const wasActive=(db.settings?.phillip_controls||{}).active!==false;
   db.settings.phillip_controls={active:req.body.active,mainChat:req.body.mainChat,privateMessages:false};
+  const phillip=getPhillipBotAccount();
+  phillip.lastSeen=Date.now();
+  if(!req.body.active){phillip.online=false;phillip.roomId=null;}
+  else {phillip.online=!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now();}
   if(req.body.active&&!wasActive){
     const roomId=String(actor.roomId||'');
     const actorIsInRoom=roomId&&Array.from(io.sockets.sockets.values()).some(socket=>String(socket.data?.userId||'')===String(actor.id)&&String(socket.data?.roomId||'')===roomId);
     const room=actorIsInRoom?db.rooms.find(item=>String(item.id)===roomId):null;
     if(room){
-      const phillip=getPhillipBotAccount();
       phillip.roomId=String(room.id);phillip.lastRoomId=String(room.id);
       systemNotice(`${phillip.displayName||'Phillip'} has joined the room ${room.name}.`,room.id,{userId:phillip.id,username:'Phillip',displayName:phillip.displayName||'Phillip'});
       if(req.body.mainChat&&db.settings?.phillip_controls?.mainChat!==false&&!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now()){
