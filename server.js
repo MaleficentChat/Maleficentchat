@@ -190,7 +190,7 @@ const OWNER_DISPLAY=process.env.OWNER_DISPLAY_NAME||"Maleficent";
 function load(){
   return {
     users:[], rooms:[], messages:[], privateMessages:[], reports:[], 
-    notifications:[], friends:[], goldTransactions:[], moderationHistory:[],
+    notifications:[], friends:[], relationships:[], goldTransactions:[], moderationHistory:[],
     bannedWords:[], settings:{
       xpPerLevel:100, dailyXpLimit:500, goldPerMinute:1, goldPerLevel:0, linkFilter:false, daily_reward_gold:25, daily_reward_xp:15, daily_gold_sharing_limit:10000, daily_diamonds_sharing_limit:100,
       daily_reward_cooldown_hours:24, steal_required_gold:2000, steal_min_gold:1, steal_max_gold:50000, steal_min_diamonds:1, steal_max_diamonds:500, steal_success_percent:40, steal_reverse_percent:37, steal_draw_percent:10, steal_bail_percent:13, steal_bail_fee_percent:100, steal_diamond_chance_percent:35,
@@ -562,6 +562,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "profile_views",
   "profile_like",
   "friend_requests",
+  "relationships",
   "manage_friends",
   "block_users",
   "profile_backgrounds",
@@ -5183,6 +5184,41 @@ app.post(
   }
 );
 
+const RELATIONSHIP_TYPES=["Best friend","Couple","Partner","Sibling","Team","Parent","Child","Crush","Mentor","Mentee","Roommate","Soulmate","Friend","Ex"];
+app.get("/api/relationships",auth,(req,res)=>{
+ const u=current(req);if(!featureGrantAllowed(u,"relationships"))return res.status(403).json({error:"Relationships have not been granted to your rank."});
+ const rows=(db.relationships||[]).filter(r=>(r.status==="PENDING"||r.status==="ACTIVE")&&(String(r.from)===String(u.id)||String(r.to)===String(u.id)));
+ const shape=r=>{const other=findUser(String(r.from)===String(u.id)?r.to:r.from);return {...r,other:other?{id:other.id,username:other.username,displayName:other.displayName,avatar:other.avatar||""}:null};};
+ res.json({incoming:rows.filter(r=>r.status==="PENDING"&&String(r.to)===String(u.id)).map(shape),sent:rows.filter(r=>r.status==="PENDING"&&String(r.from)===String(u.id)).map(shape),active:rows.filter(r=>r.status==="ACTIVE").map(shape),types:RELATIONSHIP_TYPES,cost:Math.max(0,Number(db.settings.relationship_request_gold??2000))});
+});
+app.post("/api/relationships/:id/request",auth,(req,res)=>{
+ const u=current(req);if(!featureGrantAllowed(u,"relationships"))return res.status(403).json({error:"Relationships have not been granted to your rank."});
+ const target=findUser(req.params.id),type=String(req.body?.type||"").trim();
+ if(!target||String(target.id)===String(u.id)||!RELATIONSHIP_TYPES.includes(type))return res.status(400).json({error:"Choose a valid user and relationship type."});
+ if((u.blocked||[]).includes(String(target.id))||(target.blocked||[]).includes(String(u.id)))return res.status(403).json({error:"This relationship request is unavailable."});
+ const cost=Math.max(0,Number(db.settings.relationship_request_gold??2000));
+ if((db.relationships||[]).some(r=>r.status==="PENDING"&&r.type===type&&((String(r.from)===String(u.id)&&String(r.to)===String(target.id))||(String(r.from)===String(target.id)&&String(r.to)===String(u.id)))))return res.status(409).json({error:"A request for this relationship type is already pending."});
+ if((db.relationships||[]).some(r=>r.status==="ACTIVE"&&r.type===type&&(String(r.from)===String(u.id)||String(r.to)===String(u.id)||String(r.from)===String(target.id)||String(r.to)===String(target.id))))return res.status(409).json({error:"This relationship type is already used by you or this user."});
+ if(Number(u.gold||0)<cost)return res.status(400).json({error:"You need "+cost.toLocaleString()+" Gold to send this request."});
+ u.gold=Number(u.gold||0)-cost;const row={id:id(),from:u.id,to:target.id,type,status:"PENDING",createdAt:Date.now(),cost};
+ db.relationships||=[];db.relationships.push(row);db.goldTransactions||=[];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:"RELATIONSHIP_REQUEST",delta:-cost});save();
+ io.to("user:"+u.id).emit("gold:update",{gold:u.gold});notify(target.id,"relationship-request","Relationship request","@"+u.username+" sent you a "+type+" relationship request.");
+ res.json({ok:true,relationship:row,gold:u.gold});
+});
+app.post("/api/relationships/:id/accept",auth,(req,res)=>{
+ const u=current(req);if(!featureGrantAllowed(u,"relationships"))return res.status(403).json({error:"Relationships have not been granted to your rank."});
+ const row=(db.relationships||[]).find(r=>String(r.id)===String(req.params.id)&&String(r.to)===String(u.id)&&r.status==="PENDING");
+ if(!row)return res.status(404).json({error:"Incoming request not found."});
+ if((db.relationships||[]).some(r=>r.status==="ACTIVE"&&r.type===row.type&&(String(r.from)===String(u.id)||String(r.to)===String(u.id)||String(r.from)===String(row.from)||String(r.to)===String(row.from))))return res.status(409).json({error:"This relationship type is already in use."});
+ row.status="ACTIVE";row.acceptedAt=Date.now();save();notify(row.from,"relationship-accepted","Relationship accepted","@"+u.username+" accepted your "+row.type+" request.");res.json({ok:true});
+});
+app.delete("/api/relationships/:id",auth,(req,res)=>{
+ const u=current(req);if(!featureGrantAllowed(u,"relationships"))return res.status(403).json({error:"Relationships have not been granted to your rank."});
+ const row=(db.relationships||[]).find(r=>String(r.id)===String(req.params.id)&&r.status==="ACTIVE"&&(String(r.from)===String(u.id)||String(r.to)===String(u.id)));
+ if(!row)return res.status(404).json({error:"Active relationship not found."});
+ row.status="ENDED";row.endedAt=Date.now();save();const other=String(row.from)===String(u.id)?row.to:row.from;notify(other,"relationship-ended","Relationship ended","@"+u.username+" ended the "+row.type+" relationship.");res.json({ok:true});
+});
+
 app.post(
   "/api/friends/:id/request",
   auth,
@@ -8161,6 +8197,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
     duplicate_message_window_seconds:Math.max(5,Math.min(600,Number(b.duplicateMessageWindowSeconds??db.settings.duplicate_message_window_seconds??60))),
     flood_message_threshold:Math.max(2,Math.min(100,Math.floor(Number(b.floodMessageThreshold??db.settings.flood_message_threshold??6)))),
     flood_message_window_seconds:Math.max(3,Math.min(120,Number(b.floodMessageWindowSeconds??db.settings.flood_message_window_seconds??10))),
+    relationship_request_gold:Math.max(0,Math.min(1000000,Math.floor(Number(b.relationshipRequestGold??db.settings.relationship_request_gold??2000)))),
     quiz_question_interval_seconds:Math.max(10,Math.min(3600,Number(b.quizQuestionIntervalSeconds??db.settings.quiz_question_interval_seconds??60))),
     quiz_points_per_correct_answer:Math.max(1,Math.min(1000,Math.floor(Number(b.quizPointsPerCorrectAnswer??db.settings.quiz_points_per_correct_answer??15)))),
     quiz_difficulty_distribution:{easy:Math.max(0,Number(b.quizDifficultyEasy??db.settings.quiz_difficulty_distribution?.easy??34)),medium:Math.max(0,Number(b.quizDifficultyMedium??db.settings.quiz_difficulty_distribution?.medium??33)),hard:Math.max(0,Number(b.quizDifficultyHard??db.settings.quiz_difficulty_distribution?.hard??33))},
