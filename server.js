@@ -841,17 +841,18 @@ function notificationPreferenceKey(type){
   if(["gold","level"].includes(type)) return "gamification";
   return "other";
 }
-async function notify(userId,type,title,text,url="/"){
+async function notify(userId,type,title,text,url="/",actorUserId=null){
   const target=findUser(userId), key=notificationPreferenceKey(type), prefs=target?.settings?.notificationPrefs||{};
   // Moderation warnings are mandatory and cannot be hidden by notification preferences.
   if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review")return;
   try{
+    const actor=actorUserId?findUser(String(actorUserId)):null;
     const inserted=await pool.query(
-      `INSERT INTO notifications(user_id,type,title,message,is_read) VALUES($1,$2,$3,$4,false) RETURNING id`,
-      [Number(userId),String(type),String(title||type),String(text)]
+      `INSERT INTO notifications(user_id,type,title,message,is_read,actor_user_id) VALUES($1,$2,$3,$4,false,$5) RETURNING id`,
+      [Number(userId),String(type),String(title||type),String(text),actor?Number(actor.id):null]
     );
     const notificationId=inserted.rows?.[0]?.id;
-    io.to("user:"+userId).emit("notification",{id:notificationId,type:String(type),title:String(title||type),message:String(text)});
+    io.to("user:"+userId).emit("notification",{id:notificationId,type:String(type),title:String(title||type),message:String(text),actorName:actor?(actor.displayName||actor.username):undefined,avatar:actor?.avatar||""});
     // Use one stable browser-notification tag across Socket.IO and Web Push.
     // Both channels carry the same database notification ID, so the OS replaces
     // the first delivery instead of displaying the same alert twice.
@@ -6230,7 +6231,7 @@ app.delete('/api/push/subscribe',auth,async(req,res)=>{
   await pool.query('DELETE FROM push_subscriptions WHERE user_id=$1 AND endpoint=$2',[Number(current(req).id),endpoint]);
   res.json({ok:true});
 });
-app.get('/api/notifications',auth,async(req,res)=>{const {rows}=await pool.query(`SELECT id,type,title,message,is_read,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20`,[Number(current(req).id)]);res.json({notifications:rows.map(n=>{const message=String(n.message||'');const lower=message.toLowerCase();const actor=db.users.filter(u=>[u.username,u.displayName].filter(Boolean).some(name=>lower.startsWith(String(name).toLowerCase()+' '))).sort((a,b)=>Math.max(String(b.username||'').length,String(b.displayName||'').length)-Math.max(String(a.username||'').length,String(a.displayName||'').length))[0];return {id:String(n.id),type:n.type,title:n.title||n.type,actorName:actor?(actor.displayName||actor.username):'System',avatar:actor?.avatar||'',system:!actor,text:message,message:message,time:n.created_at,read:n.is_read};})});});
+app.get('/api/notifications',auth,async(req,res)=>{const {rows}=await pool.query(`SELECT id,type,title,message,is_read,created_at,actor_user_id FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20`,[Number(current(req).id)]);res.json({notifications:rows.map(n=>{const message=String(n.message||'');const lower=message.toLowerCase();const actor=(n.actor_user_id?findUser(String(n.actor_user_id)):null)||db.users.filter(u=>[u.username,u.displayName].filter(Boolean).some(name=>lower.startsWith(String(name).toLowerCase()+' '))).sort((a,b)=>Math.max(String(b.username||'').length,String(b.displayName||'').length)-Math.max(String(a.username||'').length,String(a.displayName||'').length))[0];return {id:String(n.id),type:n.type,title:n.title||n.type,actorName:actor?(actor.displayName||actor.username):'System',avatar:actor?.avatar||'',system:!actor,text:message,message:message,time:n.created_at,read:n.is_read};})});});
 app.get('/api/notifications/unread',auth,async(req,res)=>{const {rows}=await pool.query(`SELECT id,type,title,message,is_read,created_at FROM notifications WHERE user_id=$1 AND is_read=false ORDER BY created_at DESC LIMIT 100`,[Number(current(req).id)]);res.json({notifications:rows.map(n=>({id:String(n.id),type:n.type,title:n.title||n.type,text:n.message,message:n.message,time:n.created_at,read:n.is_read}))});});
 app.get('/api/warnings/pending',auth,async(req,res)=>{
   const {rows}=await pool.query(`SELECT id,message,created_at FROM notifications WHERE user_id=$1 AND type='warning' AND is_read=false ORDER BY created_at ASC LIMIT 20`,[Number(current(req).id)]);
@@ -9902,7 +9903,7 @@ app.post('/api/users/:id/profile-view',auth,async(req,res)=>{
     if(target.hideMode||target.isAuroraBot||target.isMalBot||target.isBotBot||target.isQuizBot||target.isPhillipBot)return res.json({ok:true,recorded:false});
     await pool.query('INSERT INTO profile_views(profile_owner_id,viewer_user_id,viewed_at) VALUES($1,$2,NOW())',[Number(target.id),Number(viewer.id)]);
     const visitorName=String(viewer.displayName||viewer.username||'Someone').trim().slice(0,80);
-    await notify(target.id,'profile-view','Profile view',visitorName+' has visited your profile','/');
+    await notify(target.id,'profile-view','Profile view',visitorName+' has visited your profile','/',viewer.id);
     res.json({ok:true,recorded:true});
   }catch(error){
     console.error('Profile view recording failed:',error);
@@ -10514,6 +10515,7 @@ app.get('/api/me/account',auth,async(req,res)=>{
     await ensureStickerPackShopSchema();
     await ensureAccountDeletionSchema();
     await migrateExistingUploads();
+    await pool.query('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_user_id INT REFERENCES users(id) ON DELETE SET NULL');
     await pool.query(`CREATE TABLE IF NOT EXISTS profile_views (
       id BIGSERIAL PRIMARY KEY,
       profile_owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
