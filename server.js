@@ -263,8 +263,8 @@ function applySystemRule(target, rule, reason, source){
   if(rankSystem.normalize(target.rank)==="DEVELOPER") return false;
   if(action==="WARN"){target.warnings=(target.warnings||0)+1;target.lastWarningReason=why;}
   else if(action==="MUTE"){target.mutedUntil=until;target.muteReason=why;io.to("user:"+target.id).emit("mute-notice",{minutes,until,reason:why,message:"You have been muted for "+minutes+" minutes"});}
-  else if(action==="KICK"){target.kickedUntil=until;target.kickReason=why;target.online=false;}
-  else if(action==="BAN"){target.banned=true;target.banReason=why;target.online=false;}
+  else if(action==="KICK"){target.kickedUntil=until;target.kickReason=why;target.online=false;target.lastSeen=Date.now();}
+  else if(action==="BAN"){target.banned=true;target.banReason=why;target.online=false;target.lastSeen=Date.now();}
   else return false;
   systemAudit({target:target.id,actor:"SYSTEM",action,reason:why,source,durationMinutes:action==="BAN"||action==="WARN"?0:minutes});
   return true;
@@ -1611,17 +1611,17 @@ async function applySystemActionFilter(text,user){
       user.warnings=(user.warnings||0)+1;
       if(!user.isPhillipBot){const warningId=await notify(user.id,"warning","Warning ⚠️",reason);io.to("user:"+user.id).emit("warning-popup",{id:String(warningId||""),reason});}
     }else if(action==="MUTE"){
-      user.mutedUntil=until;user.muteReason=reason;user.online=false;
+      user.mutedUntil=until;user.muteReason=reason;user.online=false;user.lastSeen=Date.now();
       notify(user.id,"moderation","You have been muted",reason);
       io.to("user:"+user.id).emit("mute-notice",{minutes,until,reason,message:"You have been muted for "+minutes+" minutes"});
     }else if(action==="KICK"){
-      user.kickedUntil=until;user.kickReason=reason;user.online=false;
+      user.kickedUntil=until;user.kickReason=reason;user.online=false;user.lastSeen=Date.now();
       notify(user.id,"moderation","You have been kicked",reason);
       io.to("user:"+user.id).emit("kick-lock",{until,reason});
       for(const sock of io.sockets.sockets.values()){const sid=String(sock.data?.userId||sock.userId||sock.user?.id||"");if(sid===String(user.id)){sock.emit("kick-lock",{until,reason});for(const joined of [...sock.rooms])if(joined!==sock.id)sock.leave(joined);setTimeout(()=>{try{sock.disconnect(true);}catch{}} ,150);}}
     }else{
       if(!user.isPhillipBot){const claim=await pool.query("UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{banned}','true'::jsonb,true),'{banReason}',to_jsonb($2::text),true) WHERE id=$1 AND COALESCE((profile_data->>'banned')::boolean,false)=false RETURNING id",[Number(user.id),reason]);if(!claim.rowCount)continue;}
-      user.banned=true;user.banReason=reason;user.online=false;
+      user.banned=true;user.banReason=reason;user.online=false;user.lastSeen=Date.now();
       notify(user.id,"moderation","You have been banned",reason);io.to("user:"+user.id).emit("ban-lock",{reason});
       for(const sock of io.sockets.sockets.values()){const sid=String(sock.data?.userId||sock.userId||sock.user?.id||"");if(sid===String(user.id)){sock.emit("ban-lock",{reason});for(const joined of [...sock.rooms])if(joined!==sock.id)sock.leave(joined);setTimeout(()=>{try{sock.disconnect(true);}catch{}} ,150);}}
     }
@@ -2464,7 +2464,7 @@ app.post(
       if(bannedLink){
         u.banned=true;
         u.banReason="Automatic linked-account ban: repeated public IP and browser signature match with banned account @"+bannedLink.username;
-        u.online=false;
+        u.online=false;u.lastSeen=Date.now();
         await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb)||jsonb_build_object('banned',true,'banReason',$2) WHERE id=$1",[Number(u.id),u.banReason]).catch(err=>console.error("[BANNED_ACCOUNT_LINK] Ban persistence failed:",err?.message||err));
         db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:u.id,action:"BAN",reason:u.banReason,expiresAt:null});
         systemAudit({target:u.id,actor:"SYSTEM",action:"BAN",reason:u.banReason,source:"banned-account-link-login",durationMinutes:0});
@@ -6322,18 +6322,18 @@ app.post(
     if(action==="MUTE"){
       target.mutedUntil=until;
       target.muteReason=cleanText(req.body.reason)||"MUTE";
-      target.online=false;
+      target.online=false;target.lastSeen=Date.now();
     }
     if(action==="KICK"){
       target.kickedUntil=until;
       target.kickReason=cleanText(req.body.reason)||"KICK";
-      target.online=false;
+      target.online=false;target.lastSeen=Date.now();
     }
     let autoBannedAccounts=[];
     if(action==="BAN"){
       target.banned=true;
       target.banReason=cleanText(req.body.reason)||"BAN";
-      target.online=false;
+      target.online=false;target.lastSeen=Date.now();
       // Auto-ban linked accounts only when public IP and browser user-agent recur together.
       // Shared IP alone is not enough to ban household or public-network users.
       try{
@@ -6356,7 +6356,7 @@ app.post(
             if(!linkedUser||linkedUser.banned||!canAccessStaffTarget(actor,linkedUser))continue;
             linkedUser.banned=true;
             linkedUser.banReason="Automatic linked-account ban following moderation of @"+target.username+": "+target.banReason;
-            linkedUser.online=false;
+            linkedUser.online=false;linkedUser.lastSeen=Date.now();
             autoBannedAccounts.push({id:String(linkedUser.id),username:linkedUser.username});
             db.moderationHistory.push({id:id(),time:Date.now(),actor:"SYSTEM",target:linkedUser.id,action:"BAN",reason:linkedUser.banReason,expiresAt:null});
             systemAudit({target:linkedUser.id,actor:"SYSTEM",action:"BAN",reason:linkedUser.banReason,source:"linked-account-auto-ban",durationMinutes:0});
@@ -9294,7 +9294,7 @@ setInterval(
         Date.now()-Number(u.lastSeen||0)>120000&&
         !hasLiveSession
       ){
-        u.online=false;
+        u.online=false;u.lastSeen=Date.now();
         u.roomId=null;
         changed=true;
       }
