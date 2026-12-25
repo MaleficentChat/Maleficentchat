@@ -9888,6 +9888,49 @@ app.patch('/api/staff/users/:id/profile-privacy-controls',auth,(req,res)=>{
   res.json({ok:true,controls:target.profilePrivacyControls});
 });
 
+// Profile views: every eligible visit is recorded as a separate event.
+app.post('/api/users/:id/profile-view',auth,async(req,res)=>{
+  try{
+    const viewer=current(req),target=findUser(req.params.id);
+    if(!viewer||!target)return res.status(404).json({error:'Profile not found.'});
+    if(String(viewer.id)===String(target.id))return res.json({ok:true,recorded:false});
+    // Ghost/hidden/invisible visitors leave no profile-view record or notification.
+    if(viewer.invisible||viewer.hideMode||viewer.deadMode)return res.json({ok:true,recorded:false});
+    if(target.hideMode||target.isAuroraBot||target.isMalBot||target.isBotBot||target.isQuizBot||target.isPhillipBot)return res.json({ok:true,recorded:false});
+    await pool.query('INSERT INTO profile_views(profile_owner_id,viewer_user_id,viewed_at) VALUES($1,$2,NOW())',[Number(target.id),Number(viewer.id)]);
+    const visitorName=String(viewer.displayName||viewer.username||'Someone').trim().slice(0,80);
+    await notify(target.id,'profile-view','Profile view',visitorName+' has visited your profile','/');
+    res.json({ok:true,recorded:true});
+  }catch(error){
+    console.error('Profile view recording failed:',error);
+    res.status(500).json({error:'Could not record this profile visit.'});
+  }
+});
+app.get('/api/profile-views',auth,async(req,res)=>{
+  try{
+    const ranges={'1h':1,'3h':3,'6h':6,'24h':24};
+    const range=String(req.query.range||'1h');
+    const hours=ranges[range]||1;
+    const result=await pool.query(
+      `SELECT viewer_user_id,COUNT(*)::int AS visit_count,MAX(viewed_at) AS last_viewed_at
+       FROM profile_views
+       WHERE profile_owner_id=$1 AND viewed_at >= NOW() - ($2::text || ' hours')::interval
+       GROUP BY viewer_user_id
+       ORDER BY MAX(viewed_at) DESC`,
+      [Number(current(req).id),hours]
+    );
+    const visitors=result.rows.map(row=>{
+      const visitor=findUser(String(row.viewer_user_id));
+      if(!visitor)return null;
+      return {user:safeUser(visitor),visitCount:Number(row.visit_count)||0,lastViewedAt:row.last_viewed_at};
+    }).filter(Boolean);
+    res.json({visitors,range,hours});
+  }catch(error){
+    console.error('Profile views list failed:',error);
+    res.status(500).json({error:'Could not load profile views.'});
+  }
+});
+
 app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const u=current(req);
   if(String(req.params.id)==="bot-bot"){
@@ -10467,6 +10510,16 @@ app.get('/api/me/account',auth,async(req,res)=>{
     await ensureStickerPackShopSchema();
     await ensureAccountDeletionSchema();
     await migrateExistingUploads();
+    await pool.query(`CREATE TABLE IF NOT EXISTS profile_views (
+      id BIGSERIAL PRIMARY KEY,
+      profile_owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewer_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS profile_views_owner_time_idx ON profile_views(profile_owner_id, viewed_at DESC)');
+    await pool.query('CREATE INDEX IF NOT EXISTS profile_views_visitor_idx ON profile_views(viewer_user_id)');
+    await pool.query("DELETE FROM profile_views WHERE viewed_at < NOW() - INTERVAL '24 hours'");
+    setInterval(()=>pool.query("DELETE FROM profile_views WHERE viewed_at < NOW() - INTERVAL '24 hours'").catch(error=>console.error("Profile-view retention cleanup failed:",error?.message||error)),15*60*1000);
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
 
