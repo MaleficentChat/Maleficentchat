@@ -626,6 +626,16 @@ async function persistState(state) {
   const filterWords=[...new Set((state.bannedWords||[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean))];
   const addedBy=Number(state.users?.find(u=>u.username?.toLowerCase()==="maleficent")?.id)||null;
   const client=await pool.connect();
+  // A checked-out PostgreSQL client can emit its own connection error while a
+  // transaction is in progress. Unlike idle pool clients, this event is not
+  // forwarded to pool.on('error'); handle it so a transient Render DB reset
+  // rejects the active query/transaction instead of crashing the whole server.
+  client.on("error", error => {
+    console.warn("[POSTGRES_CLIENT] Checked-out connection failed:", {
+      code: error?.code || "UNKNOWN",
+      message: error?.message || "Unknown PostgreSQL connection error"
+    });
+  });
   try{
     await client.query("BEGIN");
     if(legacyArchive&&typeof legacyArchive==="object"&&!Array.isArray(legacyArchive))await client.query("INSERT INTO settings(key,value) VALUES('legacy_state_archive',$1::jsonb) ON CONFLICT(key) DO NOTHING",[JSON.stringify(legacyArchive)]);
