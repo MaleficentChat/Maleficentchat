@@ -19,7 +19,6 @@ const {Server}=require("socket.io");
 const {validateMediaFile}=require("./media-validation");
 const {createQuizSystem}=require("./quiz-system");
 let quizSystem=null;
-const messageEffectsPolicy=require("./message-effects-policy");
 
 const {initDB,loadState,persistState,pool}=require("./db");
 let firebaseAdminApp=null;
@@ -417,7 +416,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "change_bio",
   "profile_music",
   "emojis_stickers",
-  "message_effects",
   "chat_file_upload",
   "clear_history_button",
   "view_online_users",
@@ -3830,8 +3828,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   let requestedEffectId=String(req.body.effectId||"").trim();
   if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!featureGrantAllowed(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
-  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!featureGrantAllowed(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
   // Ghost Mode hides the sender identity; it must never disable message sending.
@@ -4607,7 +4603,6 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const m={id:id(),roomId:String(r.id),userId:anonymousMode?anonymousBotId:u.id,username:anonymousMode?anonymousBotName:u.username,displayName:anonymousMode?(anonymousBotProfile.displayName||anonymousBotName):(u.displayName||u.username),rank:anonymousMode?(anonymousBotProfile.rank||"BOT"):u.rank,avatar:anonymousMode?(anonymousBotProfile.avatar||""):(u.avatar||""),system:false,isBot:anonymousMode,bot:anonymousMode?anonymousBotName:undefined,anonymous:anonymousMode,isBotBot:anonymousMode,isAuroraBot:false,roomRank:anonymousMode?"USER":roomRank,roomRankBadge:({USER:"✨",ROOM_MODERATOR:"🪄",ROOM_ADMIN:"💫",ROOM_OWNER:"🎩"})[anonymousMode?"USER":roomRank]||"✨",
     nameSticker:anonymousMode?"":(u.equippedNameSticker||u.equipped_name_sticker||u.nameSticker||""),
     usernameColor:anonymousMode?"":(u.settings?.usernameColor||""),profileColor:anonymousMode?"":(u.profileColor||u.settings?.profileColor||""),usernameColorGradient:anonymousMode?"":(u.settings?.usernameColorGradient||""),usernameColorEffect:anonymousMode?"none":(u.settings?.usernameColorEffect||"none"),usernameDecorationEffect:anonymousMode?"":(u.settings?.usernameDecorationEffect||""),usernameColorIntensity:anonymousMode?65:Number(u.settings?.usernameColorIntensity||65),chatFont:anonymousMode?"":(u.settings?.chatFont||""),messageTextColor:anonymousMode?"":(u.settings?.messageTextColor||""),messageFont:anonymousMode?"":(u.settings?.messageFont||""),messageTextEffect:anonymousMode?"":(u.settings?.messageTextEffect||""),text,
-    effectId:requestedEffectId||undefined,
     attachment:req.file?{url:"/uploads/"+req.file.filename,type:req.file.mimetype,name:req.file.originalname}:null,
     replyTo:req.body.replyTo||null,forwardedFrom:req.body.forwardedFrom||null,filteredLink:!!filteredLinkMatch,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
 
@@ -5493,15 +5488,13 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     }
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     let requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
-    if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-    if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
-    if(isGreeting){
+        if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
     }
     let userMessage=null;
     if(!isGreeting){
-      userMessage={id:id(),from:String(u.id),to:"system-bot",text,filteredLink:!!auroraPmLinkMatch,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,effectId:requestedEffectId||undefined,replyTo:req.body?.replyTo||null};
+      userMessage={id:id(),from:String(u.id),to:"system-bot",text,filteredLink:!!auroraPmLinkMatch,time:Date.now(),read:true,delivered:true,username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||"",rank:u.rank,replyTo:req.body?.replyTo||null};
       await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,NULL,$3,$4::jsonb,NOW())",[userMessage.id,Number(u.id),text,JSON.stringify(userMessage)]);
       db.privateMessages.push(userMessage);
       io.to("user:"+u.id).emit("dm",userMessage);
@@ -5586,8 +5579,6 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"Private messaging is not available for this account."});
   const v=findUser(req.params.id); if(!v)return res.status(404).json({error:"User not found"});
   let requestedEffectId=String(req.body.effectId||"").trim();
-  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
@@ -6076,54 +6067,6 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
 app.post('/api/rewards/daily',auth,(req,res)=>res.redirect(307,'/api/daily/claim'));
 
 require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,auth,featureAllowed});
-app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects'),async(req,res)=>{
-  const actor=current(req),effect=String(req.body?.effect||'').trim().toLowerCase();
-  const prices={
-    snow:{currency:'DIAMONDS',amount:20,name:'Snowfall'},
-    sakura:{currency:'DIAMONDS',amount:20,name:'Sakura petals'},
-    bubbles:{currency:'GOLD',amount:500,name:'Bubbles'},
-    leaves:{currency:'GOLD',amount:500,name:'Falling leaves'}
-  };
-  const price=prices[effect];
-  if(!price)return res.status(400).json({error:'Choose a valid chat effect.'});
-  if(!price.currency)return res.json({ok:true,free:true,effect,wallet:{diamonds:Number(actor.diamonds||0),gold:Number(actor.gold||0)}});
-  const column=price.currency==='DIAMONDS'?'diamonds':'gold';
-  const client=await pool.connect();let balances;
-  try{
-    await client.query('BEGIN');
-    const updated=await client.query(
-      `UPDATE users SET ${column}=COALESCE(${column},0)-$1 WHERE id=$2 AND COALESCE(${column},0)>=$1 RETURNING diamonds,gold`,
-      [price.amount,Number(actor.id)]
-    );
-    if(!updated.rowCount){
-      const check=await client.query(`SELECT ${column} FROM users WHERE id=$1`,[Number(actor.id)]);
-      await client.query('ROLLBACK');
-      if(!check.rowCount)return res.status(404).json({error:'Wallet account not found.'});
-      return res.status(400).json({error:'You need '+price.amount.toLocaleString()+' '+(price.currency==='DIAMONDS'?'Diamonds':'Gold')+' to activate '+price.name+'.'});
-    }
-    balances={diamonds:Number(updated.rows[0].diamonds||0),gold:Number(updated.rows[0].gold||0)};
-    const note='Activated chat effect: '+price.name;
-    await client.query(
-      "INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,$3,$4,'CHAT_EFFECT',$5)",
-      [id(),Number(actor.id),price.currency,price.amount,note]
-    );
-    if(price.currency==='GOLD'){
-      await client.query(
-        "INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'CHAT_EFFECT',$2,$3,$4)",
-        [Number(actor.id),-price.amount,balances.gold,note]
-      );
-    }
-    await client.query('COMMIT');
-  }catch(error){
-    await client.query('ROLLBACK').catch(()=>{});
-    console.error('Chat effect wallet charge failed:',error);
-    return res.status(500).json({error:'Could not activate this effect right now. Your wallet was not charged.'});
-  }finally{client.release();}
-  actor.diamonds=balances.diamonds;actor.gold=balances.gold;
-  io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,diamonds:balances.diamonds,gold:balances.gold});
-  if(price.currency==='GOLD')io.to('user:'+actor.id).emit('gold:update',{gold:balances.gold});
-  res.json({ok:true,effect,charged:{currency:price.currency,amount:price.amount},wallet:balances});
-});
 app.get('/api/wallet',auth,async(req,res)=>{
   const u=current(req);
   if(!featureGrantAllowed(u,"gold_wallet"))return res.status(403).json({error:"Wallet access has not been granted to your rank."});
@@ -10133,12 +10076,11 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
  let requestedEffectId=String(req.body.effectId||"").trim();
  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.(?:webp|svg)$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com','fahswetools.com','www.fahswetools.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp','image/svg+xml'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
  else if(!emoji||emoji.length>32||! /\p{Extended_Pictographic}/u.test(emoji))return res.status(400).json({error:'Choose a valid sticker.'});
- const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',effectId:requestedEffectId||undefined,stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+ const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'sticker',stickerEmoji:emoji||undefined,stickerMedia:media?true:undefined,stickerPackId:stickerPackId||undefined,stickerId:stickerId||undefined,attachment,stickerMotion:emoji?1+Math.floor(Math.random()*4):undefined,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
  try{await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(r.id),Number(u.id),JSON.stringify(m)]);db.messages.push(m);save();io.to('room:'+r.id).emit('message',m);res.json({ok:true,message:m});}
  catch(error){console.error('Sticker send failed:',error);res.status(500).json({error:'Could not send sticker.'});}
 });
@@ -10150,13 +10092,11 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(u.banned===true || (u.kickedUntil&&u.kickedUntil>Date.now()) || (u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:'Your account cannot send messages right now.'});
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   let requestedEffectId=String(req.body.effectId||"").trim();
-  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
   if(!Number.isSafeInteger(cost))return res.status(400).json({error:'GIF cost is invalid.'});
-  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',effectId:requestedEffectId||undefined,gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+  const m={id:id(),roomId:String(r.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||'',text:'',type:'gif',gifUrl:url,reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   const client=await pool.connect();let updatedGold;
   try{
     await client.query('BEGIN');
@@ -10183,9 +10123,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   const videoId=String(req.body.videoId||"").trim(),title=cleanText(req.body.title||"YouTube video").slice(0,200);
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
   let requestedEffectId=String(req.body.effectId||"").trim();
-  if(requestedEffectId&&!messageEffectsPolicy.MESSAGE_EFFECTS[requestedEffectId])return res.status(400).json({error:"Unknown message effect."});
-  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
-  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",effectId:requestedEffectId||undefined,youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+  const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);
     db.messages.push(m);u.stats ||= {messages:0,rooms:0,friends:0};u.stats.messages=(u.stats.messages||0)+1;
