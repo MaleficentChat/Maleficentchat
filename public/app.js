@@ -4431,7 +4431,7 @@ async function renderProfileViewsPanel(){
     if(onlinePanelTab!=="profileviews")return;
     const visitors=data.visitors||[];
     const ranges=[["1h","Last hour"],["3h","Last 3 hours"],["6h","Last 6 hours"],["24h","Last 24 hours"]];
-    const filters='<div class="profile-views-filters">'+ranges.map(([value,label])=>'<button type="button" class="mini '+(profileViewsRange===value?'primary':'')+'" data-profile-views-range="'+value+'">'+label+'</button>').join("")+'</div>';
+    const filters='<label class="profile-views-range-control"><span>Filter visitors</span><select class="profile-views-range-select" aria-label="Filter profile views">'+ranges.map(([value,label])=>'<option value="'+value+'" '+(profileViewsRange===value?'selected':'')+'>'+label+'</option>').join("")+'</select></label>';
     const rows=visitors.map(item=>{
       const user=item.user||{},last=item.lastViewedAt?new Date(item.lastViewedAt):null;
       const lastLabel=last&&!Number.isNaN(last.getTime())?last.toLocaleString(): "Recently";
@@ -4439,7 +4439,7 @@ async function renderProfileViewsPanel(){
       return '<button type="button" class="online-user profile-view-visitor" style="width:100%;text-align:left;cursor:pointer" data-profile-view-user="'+esc(user.id)+'">'+avatar(user)+'<span class="online-user-copy"><b>'+esc(user.displayName||user.username||"Member")+'</b><small style="display:block;opacity:.72;margin-top:3px">'+esc(lastLabel)+'</small></span><span class="profile-view-count" style="margin-left:auto;white-space:nowrap">'+count+' '+(count===1?'visit':'visits')+'</span></button>';
     }).join("");
     target.innerHTML=filters+(rows?'<div class="profile-view-visitor-list">'+rows+'</div>':'<div class="online-empty"><div>🌙</div><b>No profile views in this period</b><span>New visitors will appear here automatically.</span></div>');
-    target.querySelectorAll("[data-profile-views-range]").forEach(button=>button.addEventListener("click",()=>{profileViewsRange=button.dataset.profileViewsRange;renderProfileViewsPanel();}));
+    target.querySelector(".profile-views-range-select")?.addEventListener("change",event=>{profileViewsRange=event.target.value;renderProfileViewsPanel();});
     target.querySelectorAll("[data-profile-view-user]").forEach(button=>button.addEventListener("click",()=>openUser(button.dataset.profileViewUser)));
   }catch(error){
     target.innerHTML='<div class="online-empty"><div>⚠️</div><b>Could not load profile views</b><span>'+esc(error.message||"Please try again.")+'</span></div>';
