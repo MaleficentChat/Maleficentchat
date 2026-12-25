@@ -556,6 +556,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_notifications_settings",
     "manage_feature_granting",
   "audit_log_settings",
+  "profile_views",
   "profile_like",
   "friend_requests",
   "manage_friends",
@@ -603,7 +604,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=19;
+const FEATURE_GRANT_POLICY_VERSION=20
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -832,6 +833,7 @@ function addActivity(type, message, userId, details = {}) {
 
 function notificationPreferenceKey(type){
   if(type==="private-message" || type==="message") return "messages";
+  if(type==="profile-view") return "profileViews";
   if(type==="mention") return "mentions";
   if(type==="reply") return "replies";
   if(["security","login","password"].includes(type)) return "security";
@@ -842,7 +844,7 @@ function notificationPreferenceKey(type){
 async function notify(userId,type,title,text,url="/"){
   const target=findUser(userId), key=notificationPreferenceKey(type), prefs=target?.settings?.notificationPrefs||{};
   // Moderation warnings are mandatory and cannot be hidden by notification preferences.
-  if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review"&&String(type)!=="profile-view")return;
+  if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review")return;
   try{
     const inserted=await pool.query(
       `INSERT INTO notifications(user_id,type,title,message,is_read) VALUES($1,$2,$3,$4,false) RETURNING id`,
@@ -9896,6 +9898,7 @@ app.post('/api/users/:id/profile-view',auth,async(req,res)=>{
     if(String(viewer.id)===String(target.id))return res.json({ok:true,recorded:false});
     // Ghost/hidden/invisible visitors leave no profile-view record or notification.
     if(viewer.invisible||viewer.hideMode||viewer.deadMode)return res.json({ok:true,recorded:false});
+    if(!featureGrantAllowed(target,"profile_views"))return res.json({ok:true,recorded:false});
     if(target.hideMode||target.isAuroraBot||target.isMalBot||target.isBotBot||target.isQuizBot||target.isPhillipBot)return res.json({ok:true,recorded:false});
     await pool.query('INSERT INTO profile_views(profile_owner_id,viewer_user_id,viewed_at) VALUES($1,$2,NOW())',[Number(target.id),Number(viewer.id)]);
     const visitorName=String(viewer.displayName||viewer.username||'Someone').trim().slice(0,80);
@@ -9907,6 +9910,7 @@ app.post('/api/users/:id/profile-view',auth,async(req,res)=>{
   }
 });
 app.get('/api/profile-views',auth,async(req,res)=>{
+  if(!featureGrantAllowed(current(req),"profile_views"))return res.status(403).json({error:"Profile Views have not been granted to your rank."});
   try{
     const ranges={'1h':1,'3h':3,'6h':6,'24h':24};
     const range=String(req.query.range||'1h');
@@ -10424,7 +10428,7 @@ app.post('/api/password/change',auth,featureAllowed('change_own_password'),async
 });
 app.put('/api/notifications/preferences',auth,async(req,res)=>{
   const u=current(req);
-  const allowed=["messages","mentions","replies","security","staff","gamification","other"];
+  const allowed=["messages","mentions","replies","security","staff","gamification","other","profileViews"];
   u.settings ||= {};
   u.settings.notificationPrefs=Object.fromEntries(allowed.map(k=>[k,req.body[k]===true]));
   try{
