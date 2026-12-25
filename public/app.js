@@ -973,6 +973,8 @@ if(!window.__quickUserOutsideDismissBound){
 
 function applyFeatureVisibility(){
   const root=arguments[0]||document;
+  const profileViewsTab=document.querySelector('#onlineTabs [data-online-tab="profileviews"]');
+  if(profileViewsTab)profileViewsTab.hidden=!canFeature("profile_views");
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
@@ -4448,6 +4450,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
   if(tab==="online")tab="users";
   onlinePanelTab=tab;
   if(tab==="profileviews"){
+    if(!canFeature("profile_views")){onlinePanelTab="users";return renderOnline("users",searchQuery);}
     await renderProfileViewsPanel();
     document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
     return;
@@ -8767,7 +8770,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=server-refresh-label-20261225-1";
+      script.src="/staff-space.js?v=profile-views-rank-grant-20261225-2";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
@@ -10159,13 +10162,13 @@ async function loadSettings(){
     <div class="grid2">
       <div class="panel"><h3>🔒 Privacy & visibility</h3><label><input type="checkbox" id="setLastSeen" ${s.lastSeen!==false?'checked':''}> Show last seen</label><label><input type="checkbox" id="setOnline" ${s.online!==false?'checked':''}> Show online status</label><button class="primary" id="savePrivacy">Save privacy</button></div>
     </div>
-    <div class="panel"><h3>🔔 Notifications</h3><p class="muted">Turn off notification types you do not want to receive.</p><label><input type="checkbox" id="nMessages" ${np.messages!==false?'checked':''}> Private messages</label><label><input type="checkbox" id="nMentions" ${np.mentions!==false?'checked':''}> Mentions</label><label><input type="checkbox" id="nReplies" ${np.replies!==false?'checked':''}> Replies</label><label><input type="checkbox" id="nSecurity" ${np.security!==false?'checked':''}> Security alerts</label><label><input type="checkbox" id="nStaff" ${np.staff!==false?'checked':''}> Staff / reports</label><label><input type="checkbox" id="nGamification" ${np.gamification!==false?'checked':''}> Gold / level</label><label><input type="checkbox" id="nOther" ${np.other!==false?'checked':''}> Other notifications</label><button class="primary" id="saveNotifications">Save notifications</button></div>
+    <div class="panel"><h3>🔔 Notifications</h3><p class="muted">Turn off notification types you do not want to receive.</p><label><input type="checkbox" id="nMessages" ${np.messages!==false?'checked':''}> Private messages</label><label><input type="checkbox" id="nMentions" ${np.mentions!==false?'checked':''}> Mentions</label><label><input type="checkbox" id="nReplies" ${np.replies!==false?'checked':''}> Replies</label><label><input type="checkbox" id="nSecurity" ${np.security!==false?'checked':''}> Security alerts</label><label><input type="checkbox" id="nStaff" ${np.staff!==false?'checked':''}> Staff / reports</label><label><input type="checkbox" id="nGamification" ${np.gamification!==false?'checked':''}> Gold / level</label><label><input type="checkbox" id="nOther" ${np.other!==false?'checked':''}> Other notifications</label><label><input type="checkbox" id="nProfileViews" ${np.profileViews!==false?'checked':''}> Profile view notifications</label><button class="primary" id="saveNotifications">Save notifications</button></div>
     <div class="panel"><h3>🛡️ Security & sessions</h3><p class="muted">${sessions.length} active session record${sessions.length===1?'':'s'}.</p><button class="mini" id="viewLoginHistory">View login history</button><button class="mini danger" id="logoutAllDevices">Log out all other devices</button></div>
 <div class="panel danger-panel"><h3>⚠️ Account actions</h3><p class="muted">Deleting your account removes your account and personal conversations permanently.</p><button class="mini danger" onclick="deleteAccount()">Delete my account</button></div>
 `;
   applyTheme(s.theme||state.user?.theme||'obsidian');
    mcGetById('savePrivacy').onclick=async()=>{try{await api('/api/profile',{method:'PUT',body:JSON.stringify({privacy:{lastSeen:mcGetById('setLastSeen').checked,online:mcGetById('setOnline').checked}})});toast('Privacy saved.');}catch(e){toast(e.message)}};
-  mcGetById('saveNotifications').onclick=async()=>{await api('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({messages:mcGetById('nMessages').checked,mentions:mcGetById('nMentions').checked,replies:mcGetById('nReplies').checked,security:mcGetById('nSecurity').checked,staff:mcGetById('nStaff').checked,gamification:mcGetById('nGamification').checked,other:mcGetById('nOther').checked})});toast('Notification preferences saved.');};
+  mcGetById('saveNotifications').onclick=async()=>{await api('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({messages:mcGetById('nMessages').checked,mentions:mcGetById('nMentions').checked,replies:mcGetById('nReplies').checked,security:mcGetById('nSecurity').checked,staff:mcGetById('nStaff').checked,gamification:mcGetById('nGamification').checked,other:mcGetById('nOther').checked,profileViews:mcGetById('nProfileViews').checked})});toast('Notification preferences saved.');};
   mcGetById('viewLoginHistory').onclick=async()=>{try{const h=await api('/api/security/login-history');modal(`<h2>Login history</h2>${(h.history||[]).map(x=>{const at=new Date(Number(x.time)||x.time||Date.now());const date=Number.isNaN(at.getTime())?'Unknown date':at.toLocaleDateString();const time=Number.isNaN(at.getTime())?'Unknown time':at.toLocaleTimeString();return `<div class="card"><b>${esc(date)}</b><div class="muted">Time: ${esc(time)}</div><div>Device: ${esc(x.device||'Unknown device')}</div><div>Browser: ${esc(x.browser||'Unknown browser')}</div></div>`;}).join('')||'<p class="muted">No login history yet.</p>'}`);}catch(e){toast(e.message||'Could not load login history.');}};
   mcGetById('logoutAllDevices').onclick=async()=>{if(!confirm('Log out all other devices? This device will stay signed in.'))return;try{const result=await api('/api/security/logout-all',{method:'POST'});if(result.token)safeStorage.setItem('mc_token',result.token);location.reload();}catch(e){toast(e.message)}};
 }
