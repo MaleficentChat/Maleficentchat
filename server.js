@@ -400,6 +400,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_feature_blocks",
   "linked_account_ban_exemption",
   "account_modifications",
+  "birthday_changes",
   "change_password",
   "edit_email",
   "manage_xp_level",
@@ -606,7 +607,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=23
+const FEATURE_GRANT_POLICY_VERSION=24
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -9521,7 +9522,7 @@ app.put('/api/profile',auth,async(req,res)=>{
   const changesAccountName=requestedUsername!==String(u.username||'')||requestedDisplayName!==String(u.displayName||'');
   if(changesAccountName&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Changing your username or display name requires a higher rank.'});
   if((req.body.profileColor!==undefined||req.body.profileAccentColor!==undefined)&&!featureGrantAllowed(u,'profile_colors'))return res.status(403).json({error:'Profile color customization has not been granted to your rank.'});
-  if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
+  if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'birthday_changes'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
   if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
   if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))return res.status(403).json({error:'Account theme changes have not been granted to your rank.'});
   if(req.body.messageTextColor!==undefined&&!featureGrantAllowed(u,'customised_text'))return res.status(403).json({error:'Customised Text has not been granted to your rank.'});
