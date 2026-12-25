@@ -3292,7 +3292,7 @@ function modal(html) {
   const compactTemplate=document.createElement("template");
   compactTemplate.innerHTML=String(html||"");
   const compactTitle=String(compactTemplate.content.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
-  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit email","pinned messages","privacy control","name history","account details","view account","private message evidence"];
+  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit info","edit email","pinned messages","privacy control","name history","account details","view account","private message evidence"];
   if(compactTemplate.content.querySelector(".mcuc-compact")||compactAccountTitles.some(title=>compactTitle.includes(title))){
     const profileOverlay=mcGetById("modal");
     const preserveProfile=!!(profileOverlay&&!profileOverlay.classList.contains("hidden")&&profileOverlay.classList.contains("profile-open"));
@@ -6212,7 +6212,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=profile-account-language-cleanup-20261225-13";
+      script.src="/profile-view.js?v=profile-edit-info-compact-20261225-14";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
