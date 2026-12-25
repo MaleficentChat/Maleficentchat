@@ -5067,8 +5067,6 @@ app.post(
     try{
       await client.query("BEGIN");
       await client.query("SELECT id FROM rooms WHERE id=$1 FOR UPDATE",[Number(room.id)]);
-      const priorClears=await client.query("SELECT COUNT(*)::int AS count FROM room_clear_evidence WHERE room_id=$1",[Number(room.id)]);
-      const clearCount=Number(priorClears.rows[0]?.count||0);
       // A room clear removes every visible message, including pinned messages.
       const stored=await client.query(
         "SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at ASC",
