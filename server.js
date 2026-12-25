@@ -3010,6 +3010,9 @@ app.get(
     res.json({
       users:arr.map(u=>({
         ...safeUser(u),
+        // Private ordering key for the authenticated People panel; it preserves
+        // offline chronology without overriding the member's last-seen privacy setting.
+        offlineSortAt:!u.online?Number(u.lastSeen||0):0,
         // The authenticated Socket.IO user room is the authoritative online
         // signal. The cached user record can lag behind reconnects or a failed
         // persistence write, which otherwise makes active members appear offline.
