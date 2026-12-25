@@ -3310,7 +3310,7 @@ function modal(html) {
   const compactTemplate=document.createElement("template");
   compactTemplate.innerHTML=String(html||"");
   const compactTitle=String(compactTemplate.content.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
-  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit info","edit email","pinned messages","privacy control","name history","account details","view account","private message evidence"];
+  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit info","edit email","pinned messages","privacy control","name history","account details","view account","private message evidence","send a gift"];
   if(compactTemplate.content.querySelector(".mcuc-compact")||compactAccountTitles.some(title=>compactTitle.includes(title))){
     const profileOverlay=mcGetById("modal");
     const preserveProfile=!!(profileOverlay&&!profileOverlay.classList.contains("hidden")&&profileOverlay.classList.contains("profile-open"));
