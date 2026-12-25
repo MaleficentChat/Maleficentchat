@@ -7407,15 +7407,17 @@ function closeCompactActionPanel(){
 }
 function rankFromProfile(user,preserveProfile=false){
   const actorRank=rankSystem.normalize(state.user?.rank);
-  const isDeveloperActor=actorRank==="DEVELOPER"&&state.user?.username==="Maleficent";
+  const isDeveloperActor=actorRank==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
   const isOwner=actorRank==="OWNER" || isDeveloperActor;
+  const isPermanentDeveloperTarget=String(user?.username||"").toLowerCase()==="maleficent";
+  const isGrantedDeveloperTarget=rankSystem.normalize(user?.rank)==="DEVELOPER";
   if(!canFeature("staff_rank_assignment")){toast("You do not have permission to change ranks.");return;}
-  if(!canAccessStaffTarget(user)){toast("You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected.");return;}
-  // The central feature-grant mapping remains the sole authority for rank assignment.
-  // The protected Developer rank cannot be granted to another account.
-  const allowed=ranks.filter(r=>rankSystem.normalize(r)!=="DEVELOPER");
+  if(isPermanentDeveloperTarget||String(user?.id)===String(state.user?.id)){toast("Your original Developer account is protected.");return;}
+  if(isGrantedDeveloperTarget&&!isDeveloperActor){toast("Only the original permanent Developer can change a granted Developer account.");return;}
+  if(!isDeveloperActor&&!canAccessStaffTarget(user)){toast("You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts and Developer accounts are protected.");return;}
+  const allowed=ranks.filter(r=>rankSystem.normalize(r)!=="DEVELOPER"||isDeveloperActor);
   const grantCopy=isDeveloperActor
-    ?"Developer control: you may assign any non-Developer rank to accounts strictly below you."
+    ?"Original Developer control: you can grant Developer rank and later revoke it for other accounts. Your own account is protected."
     :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
   showCompactActionPanel(userActionPanelHeading(user,"🏅 Change rank")+`<p class="muted">${grantCopy}</p><select id="profileRankSelect">${allowed.map(r=>`<option value="${r}" ${rankSystem.normalize(r)===rankSystem.normalize(user.rank)?'selected':''}>${rankIcon[r]||''} ${rankLabel(r)}</option>`).join('')}</select><div class="toolbar"><button class="primary" id="saveProfileRank">Save rank</button></div>`,preserveProfile);
   mcGetById('saveProfileRank').onclick=async()=>{
@@ -9081,7 +9083,9 @@ async function ownerEdit(id, username = "", selectedAccount = null) {
     }
     if(!user) throw lookupError||new Error("This account could not be loaded. Refresh User controls and try again.");
 
+    const isPermanentDeveloper=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
     const editableRanks=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER"];
+    if(isPermanentDeveloper)editableRanks.push("DEVELOPER");
     const selectedRank=rankSystem.normalize(user.rank);
     if(!editableRanks.includes(selectedRank))editableRanks.push(selectedRank);
     const safeId=encodeURIComponent(String(user.id||"").trim());
