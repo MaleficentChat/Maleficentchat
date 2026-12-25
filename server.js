@@ -8376,10 +8376,15 @@ app.patch('/api/staff/user/:id/rank',auth,async(req,res)=>{
   }
   if(!target)return res.status(404).json({error:'User not found'});
   if(!featureGrantAllowed(actor,'staff_rank_assignment'))return res.status(403).json({error:'Rank assignment permission has not been granted.'});
-  if(rankSystem.normalize(target.rank)==='DEVELOPER'||target.username===DEFAULT_OWNER)return res.status(403).json({error:'Developer account is protected.'});
-  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)||nr==='DEVELOPER')return res.status(400).json({error:'Invalid rank.'});
-  // Rank-assignment access is controlled by the central staff_rank_assignment grant.
-  // The protected Developer account check above remains a system invariant.
+  const actorIsPermanentDeveloper=rankSystem.normalize(actor?.rank)==='DEVELOPER'&&String(actor?.username||'').toLowerCase()===String(DEFAULT_OWNER||'').toLowerCase();
+  const targetIsPermanentDeveloper=String(target.username||'').toLowerCase()===String(DEFAULT_OWNER||'').toLowerCase();
+  const targetIsDeveloper=rankSystem.normalize(target.rank)==='DEVELOPER';
+  if(targetIsPermanentDeveloper||String(target.id)===String(actor?.id))return res.status(403).json({error:'Your original Developer account is protected and cannot be changed through rank management.'});
+  if(targetIsDeveloper&&!actorIsPermanentDeveloper)return res.status(403).json({error:'Only the original permanent Developer can change a granted Developer account.'});
+  if(nr==='DEVELOPER'&&!actorIsPermanentDeveloper)return res.status(403).json({error:'Only the original permanent Developer can grant Developer rank.'});
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank))return res.status(400).json({error:'Invalid rank.'});
+  // Developer promotion/revocation is a special capability reserved for the original
+  // permanent Developer identity. Other ranks retain the central feature-grant policy.
   const previousRank=rankSystem.normalize(target.rank);
   target.rank=nr;save();log(actor,'RANK_CHANGE',target.username,{rank:nr,previousRank,via:'STAFF'});
   // Notify every connected client so cached People cards and already-rendered
@@ -8421,28 +8426,14 @@ app.patch(
     const v=ownerTarget||await resolveOwnerUserFromDatabase(req.params.id);
     if(!v)return res.status(404).json({error:"User not found."});
     if(!featureGrantAllowed(actor,"staff_rank_assignment"))return res.status(403).json({error:"Rank assignment permission has not been granted to your rank."});
-    if(!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts, your own account, and Developer accounts are protected."});
-    const developerGrantAllowed=rankSystem.normalize(actor?.rank)==="DEVELOPER";
-    if(
-      !v||
-      !ranks.includes(requestedRank)||
-      requestedRank==="DEVELOPER"
-    ){
-      return res.status(400).json({
-        error:requestedRank==="DEVELOPER"?"Only the permanent Developer account can grant Developer rank.":"Invalid"
-      });
-    }
-
-    if(
-      v.username===DEFAULT_OWNER
-    ){
-      return res.status(400).json({
-        error:
-          "Developer rank cannot be changed."
-      });
-    }
-
-    if(rankSystem.normalize(v.rank)==="DEVELOPER")return res.status(403).json({error:"The permanent Developer account is protected."});
+    const actorIsPermanentDeveloper=rankSystem.normalize(actor?.rank)==="DEVELOPER"&&String(actor?.username||"").toLowerCase()===String(DEFAULT_OWNER||"").toLowerCase();
+    const targetIsPermanentDeveloper=String(v.username||"").toLowerCase()===String(DEFAULT_OWNER||"").toLowerCase();
+    const targetIsDeveloper=rankSystem.normalize(v.rank)==="DEVELOPER";
+    if(targetIsPermanentDeveloper||String(v.id)===String(actor?.id))return res.status(403).json({error:"Your original Developer account is protected and cannot be changed through rank management."});
+    if(!actorIsPermanentDeveloper&&!canAccessStaffTarget(actor,v))return res.status(403).json({error:"You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts and Developer accounts are protected."});
+    if(targetIsDeveloper&&!actorIsPermanentDeveloper)return res.status(403).json({error:"Only the original permanent Developer can change a granted Developer account."});
+    if(!v||!ranks.includes(requestedRank))return res.status(400).json({error:"Invalid rank."});
+    if(requestedRank==="DEVELOPER"&&!actorIsPermanentDeveloper)return res.status(403).json({error:"Only the original permanent Developer account can grant Developer rank."});
     const previousRank=rankSystem.normalize(v.rank);
     const rankUpdate=await pool.query("UPDATE users SET rank=$1 WHERE id=$2 RETURNING id,rank",[requestedRank,String(v.id)]);
     if(!rankUpdate.rowCount)return res.status(404).json({error:"Account no longer exists in the database."});
