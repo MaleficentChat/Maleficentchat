@@ -39993,3 +39993,21 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     margin-bottom:0!important;
   }
 }
+
+
+/* PM final spacing tune: no artificial composer gap; separate each message row. */
+@media(max-width:700px){
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
+    margin-bottom:0!important;
+    padding-bottom:5px!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list>.dm-msg,
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list>.msg{
+    margin-top:0!important;
+    margin-bottom:4px!important;
+  }
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list>.dm-msg + .dm-msg,
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list>.msg + .msg{
+    margin-top:4px!important;
+  }
+}
