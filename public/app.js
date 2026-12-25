@@ -4431,7 +4431,7 @@ async function renderProfileViewsPanel(){
       const user=item.user||{},last=item.lastViewedAt?new Date(item.lastViewedAt):null;
       const lastLabel=last&&!Number.isNaN(last.getTime())?last.toLocaleString(): "Recently";
       const count=Number(item.visitCount)||1;
-      return '<button type="button" class="profile-view-visitor" data-profile-view-user="'+esc(user.id)+'">'+avatar(user)+'<span class="profile-view-visitor-copy"><b>'+esc(user.displayName||user.username||"Member")+'</b><small>'+esc(lastLabel)+'</small></span><span class="profile-view-count">'+count+' '+(count===1?'visit':'visits')+'</span></button>';
+      return '<button type="button" class="online-user profile-view-visitor" style="width:100%;text-align:left;cursor:pointer" data-profile-view-user="'+esc(user.id)+'">'+avatar(user)+'<span class="online-user-copy"><b>'+esc(user.displayName||user.username||"Member")+'</b><small style="display:block;opacity:.72;margin-top:3px">'+esc(lastLabel)+'</small></span><span class="profile-view-count" style="margin-left:auto;white-space:nowrap">'+count+' '+(count===1?'visit':'visits')+'</span></button>';
     }).join("");
     target.innerHTML=filters+(rows?'<div class="profile-view-visitor-list">'+rows+'</div>':'<div class="online-empty"><div>🌙</div><b>No profile views in this period</b><span>New visitors will appear here automatically.</span></div>');
     target.querySelectorAll("[data-profile-views-range]").forEach(button=>button.addEventListener("click",()=>{profileViewsRange=button.dataset.profileViewsRange;renderProfileViewsPanel();}));
