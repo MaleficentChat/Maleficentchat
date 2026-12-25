@@ -7411,11 +7411,11 @@ function rankFromProfile(user,preserveProfile=false){
   const isOwner=actorRank==="OWNER" || isDeveloperActor;
   const isPermanentDeveloperTarget=String(user?.username||"").toLowerCase()==="maleficent";
   const isGrantedDeveloperTarget=rankSystem.normalize(user?.rank)==="DEVELOPER";
-  if(!canFeature("staff_rank_assignment")){toast("You do not have permission to change ranks.");return;}
+  if(!isDeveloperActor&&!canFeature("staff_rank_assignment")){toast("You do not have permission to change ranks.");return;}
   if(isPermanentDeveloperTarget||String(user?.id)===String(state.user?.id)){toast("Your original Developer account is protected.");return;}
   if(isGrantedDeveloperTarget&&!isDeveloperActor){toast("Only the original permanent Developer can change a granted Developer account.");return;}
   if(!isDeveloperActor&&!canAccessStaffTarget(user)){toast("You may only change the rank of an account strictly below your own rank. Equal- and higher-ranked accounts and Developer accounts are protected.");return;}
-  const allowed=ranks.filter(r=>rankSystem.normalize(r)!=="DEVELOPER"||isDeveloperActor);
+  const allowed=isDeveloperActor?[...new Set([...ranks,"DEVELOPER"])]:ranks.filter(r=>rankSystem.normalize(r)!=="DEVELOPER");
   const grantCopy=isDeveloperActor
     ?"Original Developer control: you can grant Developer rank and later revoke it for other accounts. Your own account is protected."
     :"Available ranks are controlled by your configured staff-rank permission; only accounts strictly below you can be changed.";
@@ -7686,7 +7686,8 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
   const botLabel=isBotBotTarget?'Bot':'Mal';
   const blocked=(state.user?.blocked||[]).map(String).includes(String(user.id));
   const friendship=String(actionContext.friendship||'').toUpperCase();
-  const actorIsDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'||String(state.user?.username||'').toLowerCase()==='maleficent';
+  const actorIsPermanentDeveloper=rankSystem.normalize(state.user?.rank)==='DEVELOPER'&&String(state.user?.username||'').toLowerCase()==='maleficent';
+  const actorIsDeveloper=actorIsPermanentDeveloper||rankSystem.normalize(state.user?.rank)==='DEVELOPER';
   const targetIsDeveloper=rankSystem.normalize(user.rank)==='DEVELOPER'||String(user.username||'').toLowerCase()==='maleficent';
   const canActOnTarget=!targetIsDeveloper||actorIsDeveloper;
   let moderationState={mutedUntil:user.mutedUntil||null,kickedUntil:user.kickedUntil||null,banned:!!user.banned};
@@ -7733,7 +7734,7 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'sendPM',icon:'✉️',title:'Send PM',tab:'global',show:!self&&canFeature('private_messages')},
     {id:'shareWallet',icon:'🏧',title:'Share wallet',tab:'global',show:!self&&!blocked},
     {id:blocked?'unblock':'block',icon:'🚫',title:blocked?'Unblock':'Block',tab:'global',show:!self&&canFeature('block_users')},
-    {id:'grantRank',icon:'🏅',title:'Grant rank',tab:'staff',show:!self&&canFeature('staff_rank_assignment')&&canAccessStaffTarget(user)},
+    {id:'grantRank',icon:'🏅',title:'Grant rank',tab:'staff',show:!self&&(actorIsPermanentDeveloper||canFeature('staff_rank_assignment'))&&(actorIsPermanentDeveloper||canAccessStaffTarget(user))},
     {id:'editName',icon:'✏️',title:'Edit name',tab:'staff',show:(self||(canAccessStaffTarget(user)&&(canFeature('manage_staff_accounts')||canFeature('account_modifications'))))&&!isAuroraTarget&&!isManagedBotTarget},
     {id:'profileBorders',icon:'🖼️',title:'Profile border',tab:'staff',show:!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user)},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',tab:'staff',show:!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user)},
