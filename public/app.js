@@ -985,7 +985,6 @@ function applyFeatureVisibility(){
     ["profile_frames",/profile border|choose your profile border/i],["username_studio",/username studio/i],
     ["animated_name_stickers",/animated name stickers/i],
     ["account_modifications",/edit name|edit username|edit display name|username and display name/i],
-    ["message_effects",/message effects/i],
     ["ghost_mode",/ghost mode/i],["dead_mode",/dead mode/i],["invisible_mode",/invisible mode/i],
     ["party_mode",/party mode/i],["manage_reports",/^reports?$/i],
     ["manage_filter_words",/filter management|filter words/i],["audit_log_settings",/clear logs|audit log settings/i],
