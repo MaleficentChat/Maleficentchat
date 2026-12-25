@@ -4551,7 +4551,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     else { list=online; title="Online"; }
     if(tab!=="users")list=list.filter(user=>!isPeopleBot(user));
 
-    if(tab==="offline")list.sort((a,b)=>Number(b.lastSeen||b.lastActive||0)-Number(a.lastSeen||a.lastActive||0)||String(a.username||"").localeCompare(String(b.username||"")));
+    if(tab==="offline")list.sort((a,b)=>Number(b.offlineSortAt||b.lastSeen||b.lastActive||0)-Number(a.offlineSortAt||a.lastSeen||a.lastActive||0)||String(a.username||"").localeCompare(String(b.username||"")));
     else if(onlineSortMode==="global-rank")list.sort((a,b)=>(rankOrder[b.rank]??-1)-(rankOrder[a.rank]??-1)||a.username.localeCompare(b.username));
     else if(onlineSortMode==="room-rank")list.sort((a,b)=>(({ROOM_ADMIN:3,ROOM_MODERATOR:2,ROOM_OWNER:4}[roomRoleByUser[String(b.id)]||"USER"]||0)-({ROOM_ADMIN:3,ROOM_MODERATOR:2,ROOM_OWNER:4}[roomRoleByUser[String(a.id)]||"USER"]||0))||a.username.localeCompare(b.username));
     else if(onlineSortMode==="recent")list.sort((a,b)=>Number(b.lastActive||0)-Number(a.lastActive||0));
@@ -4595,7 +4595,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       // Online membership is live; offline membership uses the last room visited.
       const roomBots=onlinePanelCache.filter(user=>(user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot)&&(String(user.peopleRoomId||user.activeRoomId||"")===roomId||String(user.peopleRoomId||"")==="*")&&user.online&&!user.invisible);
       const visibleOnline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&user.online&&!user.invisible&&String(user.activeRoomId||user.roomId||"")===roomId);
-      const visibleOffline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&!user.online&&!user.invisible&&String(user.lastRoomId||user.last_room_id||user.roomId||"")===roomId).sort((a,b)=>Number(b.lastSeen||b.lastActive||0)-Number(a.lastSeen||a.lastActive||0)||String(a.username||"").localeCompare(String(b.username||"")));
+      const visibleOffline=onlinePanelCache.filter(user=>!isPeopleBot(user)&&!user.online&&!user.invisible&&String(user.lastRoomId||user.last_room_id||user.roomId||"")===roomId).sort((a,b)=>Number(b.offlineSortAt||b.lastSeen||b.lastActive||0)-Number(a.offlineSortAt||a.lastSeen||a.lastActive||0)||String(a.username||"").localeCompare(String(b.username||"")));
       const renderRankSections=rankSections=>rankSections.map(([rank,emoji])=>{
         const members=visibleOnline.filter(user=>rankSystem.normalize(user.rank)===rank);
         const label=rank==="MEMBER"?"USER":rank.replaceAll("_"," ");
