@@ -40017,3 +40017,39 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     margin-bottom:0!important;
   }
 }
+
+
+/* 2026-12-25 — profile toolbar actions align to the far right on mobile. */
+@media (max-width: 700px) {
+  #modal:has(.profile-modal) .profile-stats {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  #modal:has(.profile-modal) .profile-stat-group {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    margin-right: auto !important;
+  }
+  #modal:has(.profile-modal) .profile-action-group {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+  }
+}
+#modal:has(.profile-modal) .profile-rank,
+#modal:has(.profile-modal) .profile-rank .mc-rank-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+#modal:has(.profile-modal) .profile-rank .mc-rank-badge-icon,
+#modal:has(.profile-modal) .profile-rank .mc-rank-badge-label {
+  margin: 0 !important;
+}
