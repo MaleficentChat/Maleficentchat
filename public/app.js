@@ -2898,34 +2898,6 @@ mcGetById("profileQuickIdentity")?.addEventListener("click",()=>{
 });
 document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
 function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); renderUserProfileModal(state.user||{},{}); requestAnimationFrame(()=>mcGetById("profileEditBtn")?.click()); }
-async function toggleProfileShortcutDropdown(kind){
- const level=mcGetById("profileLevelInfo"),wallet=mcGetById("profileWallet"),levelContent=mcGetById("profileLevelContent"),walletContent=mcGetById("profileWalletContent");
- if(!level||!wallet||!levelContent||!walletContent)return;
- const opening=kind==="level"?!levelContent.classList.contains("is-open"):!walletContent.classList.contains("is-open");
- [levelContent,walletContent].forEach(panel=>{panel.classList.remove("is-open");panel.classList.add("hidden");panel.innerHTML="";});
- [level,wallet].forEach(button=>button.setAttribute("aria-expanded","false"));
- if(!opening)return;
- const button=kind==="level"?level:wallet,panel=kind==="level"?levelContent:walletContent;
- button.setAttribute("aria-expanded","true");panel.classList.remove("hidden");panel.classList.add("is-open");
- if(kind==="level"){
-  panel.innerHTML="<div class='profile-shortcut-loading'>Loading level info…</div>";
-  try{
-   const result=await api("/api/me/xp-stats"),stats=result.stats||{},u=state.user||{},xp=Math.max(0,Number(result.xp??u.xp)||0),levelNo=Math.max(1,Number(result.level??u.level)||1),perLevel=Math.max(1,Number(stats.perLevel)||100),within=xp%perLevel,remaining=within===0?perLevel:perLevel-within;
-   panel.innerHTML="<b>Level "+levelNo.toLocaleString()+"</b><div>"+xp.toLocaleString()+" XP earned</div><div>"+remaining.toLocaleString()+" XP to next level</div><div>Weekly: "+(Number(stats.weekly)||0).toLocaleString()+" XP · Monthly: "+(Number(stats.monthly)||0).toLocaleString()+" XP</div>";
-  }catch(error){panel.innerHTML="<span class='error'>Could not load level info.</span>";}
- }else{
-  const u=state.user||{};
-  panel.innerHTML="<div><b>💎 Diamonds</b> "+(Number(u.diamonds)||0).toLocaleString()+"</div><div><b>🪙 Gold</b> "+(Number(u.gold)||0).toLocaleString()+"</div><button type='button' class='mini' id='profileWalletOpenFull'>Open wallet</button>";
-  mcGetById("profileWalletOpenFull")?.addEventListener("click",()=>{mcGetById("topProfileDropdown")?.classList.add("hidden");document.querySelector('.nav[data-view="wallet"]')?.click();});
- }
-}
-document.addEventListener("click",event=>{
- const target=event.target instanceof Element?event.target:null;
- const button=target?.closest("#profileLevelInfo, #profileWallet");
- if(!button)return;
- event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- toggleProfileShortcutDropdown(button.id==="profileLevelInfo"?"level":"wallet");
-},true);
 // Customised Text uses delegated capture-phase handling below so the shortcut remains clickable after menu rerenders.
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
 mcGetById("profileEdit")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openProfileEditMenu(); });
