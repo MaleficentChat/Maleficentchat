@@ -9499,6 +9499,30 @@ app.put('/api/profile',auth,async(req,res)=>{
     u.privacy={...(u.privacy||{lastSeen:true,online:true})};
     for(const key of ['lastSeen','online','country','location','website','bio','pronouns','relationship','mood','interests','photos','friends','showGuestbook','showGifts']) if(req.body.privacy[key]!==undefined)u.privacy[key]=!!req.body.privacy[key];
   }
+  // Edit Info changes are submitted for staff review; never mutate the live profile here.
+  const reviewKeys=["displayName","gender","birthDate","dateOfBirth","birthday","pronouns","location","website","interests"];
+  const submittedKeys=reviewKeys.filter(key=>Object.prototype.hasOwnProperty.call(req.body,key));
+  if(submittedKeys.length){
+    const changes={};
+    for(const key of submittedKeys){
+      const canonical=key==="dateOfBirth"||key==="birthday"?"birthDate":key;
+      let value=req.body[key];
+      if(canonical==="birthDate"){value=String(value||"").trim();if(value&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value+"T00:00:00"))||new Date(value+"T00:00:00")>new Date()))return res.status(400).json({error:"Enter a valid birthday that is not in the future."});}
+      else if(canonical==="displayName"){value=String(value||"").trim().slice(0,40);if(!value)return res.status(400).json({error:"Display name cannot be empty."});if(!featureGrantAllowed(u,"bypass_filter_usernames")&&await restrictedNameMatch(value,u))return res.status(400).json({error:"This display name does not fall under site rules. Try a different one."});}
+      else if(canonical==="interests")value=Array.isArray(value)?value.map(x=>String(x).slice(0,40)).slice(0,20):String(value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,20);
+      else if(canonical==="website")value=cleanText(value).slice(0,180);
+      else if(canonical==="location")value=cleanText(value).slice(0,100);
+      else if(canonical==="gender"||canonical==="pronouns")value=cleanText(value).slice(0,40);
+      changes[canonical]=value;
+    }
+    const pending=await pool.query("SELECT id FROM reports WHERE reported_id=$1 AND data->>'kind'='profile_change' AND COALESCE(data->>'reviewStatus','PENDING')='PENDING' LIMIT 1",[Number(u.id)]);
+    if(pending.rowCount)return res.status(409).json({error:"You already have a profile change request awaiting staff review."});
+    const requestId=id(),time=Date.now();
+    const report={id:requestId,kind:"profile_change",category:"Profile change request",status:"OPEN",reviewStatus:"PENDING",reporter:u.id,reporterUsername:u.username,reportedUserId:u.id,reportedUserUsername:u.username,reason:"Member submitted profile changes for staff approval.",pendingChanges:changes,time};
+    await pool.query("INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$2,NULL,$3,$4::jsonb,NOW())",[requestId,Number(u.id),report.reason,JSON.stringify(report)]);
+    db.reports ||= [];db.reports.push(report);save();
+    return res.json({pending:true,requestId,message:"Your profile changes were submitted and are pending staff approval."});
+  }
   const next={displayName:req.body.displayName,gender:req.body.gender,birthDate:req.body.birthDate??req.body.dateOfBirth??req.body.birthday,bio:req.body.bio,pronouns:req.body.pronouns,relationship:req.body.relationship,mood:req.body.mood,country:req.body.country,location:req.body.location,website:req.body.website,interests:req.body.interests,profileColor:req.body.profileColor,profileAccentColor:req.body.profileAccentColor,theme:req.body.theme,badge:req.body.badge,banner:req.body.banner};
   for(const [k,v] of Object.entries(next)) if(v!==undefined){
     if(k==='displayName') u[k]=String(v).trim().slice(0,40);
