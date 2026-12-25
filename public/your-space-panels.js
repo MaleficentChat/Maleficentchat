@@ -199,6 +199,19 @@
     if(activePanel&&target&&!activePanel.contains(target)&&!target.closest("#topProfile"))closePanel();
   });
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closePanel();});
+  // Apply the account's selected time zone to every default locale timestamp site-wide.
+  if(!window.__mcTimezoneFormattingInstalled){
+    window.__mcTimezoneFormattingInstalled=true;
+    [["toLocaleString","string"],["toLocaleDateString","date"],["toLocaleTimeString","time"]].forEach(([method])=>{
+      const original=Date.prototype[method];
+      Date.prototype[method]=function(locales,options){
+        const zone=user().timeZone||user().settings?.timeZone;
+        const opts=options&&typeof options==="object"?{...options}:{};
+        if(zone&&!opts.timeZone)opts.timeZone=zone;
+        try{return original.call(this,locales,opts);}catch{return original.call(this,locales,options);}
+      };
+    });
+  }
   window.mcOpenCompactPanel=function(title,build){const root=panelShell(title);if(typeof build==='function')build(root);return root;};
   window.mcCloseCompactPanel=closePanel;
   updateIdentity();
