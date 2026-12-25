@@ -2214,8 +2214,11 @@ function updateNav() {
       )
     );
 
-  // Feature Granting visibility follows the same central rank grant enforced by the API.
-  const canManageFeatureGrants = canFeature("manage_feature_granting");
+  // Keep Feature Granting visible to the Developer and designated Owner accounts.
+  // Other ranks continue to follow the configured central rank grant.
+  const featureGrantManager = rankSystem.normalize(state.user.rank) === "DEVELOPER" ||
+    (rankSystem.normalize(state.user.rank) === "OWNER" && state.user.username === "Maleficent");
+  const canManageFeatureGrants = featureGrantManager || canFeature("manage_feature_granting");
   document.querySelectorAll(".owner-developer-only").forEach(el => {
     el.classList.toggle("hidden", !canManageFeatureGrants);
     el.setAttribute("aria-hidden", canManageFeatureGrants ? "false" : "true");
@@ -9282,7 +9285,9 @@ async function ownerFeatureGrants(){
 mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
   event.preventDefault();
   event.stopPropagation();
-  if (!canFeature("manage_feature_granting")) {
+  const featureGrantManager = rankSystem.normalize(state.user?.rank) === "DEVELOPER" ||
+    (rankSystem.normalize(state.user?.rank) === "OWNER" && state.user?.username === "Maleficent");
+  if (!featureGrantManager && !canFeature("manage_feature_granting")) {
     toast("Feature Granting access is not enabled for your rank.");
     return;
   }
