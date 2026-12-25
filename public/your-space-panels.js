@@ -25,7 +25,7 @@
     .mc-space-progress>span{display:block;height:100%;border-radius:inherit;background:var(--accent-2,var(--accent,#d5b56c))}
     .mc-space-next{display:flex;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border,rgba(255,255,255,.12));font-size:11px}
     .mc-space-next strong{color:var(--accent-2,#e8c76c)}
-    .mc-space-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:11px}
+    .mc-space-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:11px}
     .mc-space-period{padding:8px 7px;border-radius:9px;background:var(--panel-2,rgba(255,255,255,.05));min-width:0}
     .mc-space-period small{display:block;color:var(--muted,#aab4c5);font-size:10px;margin-bottom:3px}
     .mc-space-period b{font-size:14px;font-variant-numeric:tabular-nums}
@@ -94,10 +94,10 @@
     const root=panelShell("🏅 Level info");
     const top=document.createElement("div");top.className="mc-space-level-top";
     const lvl=document.createElement("strong");lvl.className="mc-space-level-name";lvl.textContent="Level "+fmt(level);
-    const total=document.createElement("strong");total.className="mc-space-level-total";total.textContent=fmt(xp)+" XP";top.append(lvl,total);root.appendChild(top);
+    const total=document.createElement("strong");total.className="mc-space-level-total";total.textContent=fmt(xp)+" XP earned";top.append(lvl,total);root.appendChild(top);
     const bar=document.createElement("div");bar.className="mc-space-progress";const fill=document.createElement("span");fill.style.width=progress+"%";bar.appendChild(fill);root.appendChild(bar);
     const periods=document.createElement("div");periods.className="mc-space-periods";
-    [["Daily",stats?.daily],["Weekly",stats?.weekly],["Monthly",stats?.monthly]].forEach(([label,value])=>{const box=document.createElement("div");box.className="mc-space-period";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("b");strong.textContent=fmt(value);box.append(small,strong);periods.appendChild(box);});
+    [["Weekly",stats?.weekly],["Monthly",stats?.monthly]].forEach(([label,value])=>{const box=document.createElement("div");box.className="mc-space-period";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("b");strong.textContent=fmt(value);box.append(small,strong);periods.appendChild(box);});
     root.appendChild(periods);
     const next=document.createElement("div");next.className="mc-space-next";const left=document.createElement("span");left.textContent="Next level · "+fmt(level+1);const right=document.createElement("strong");right.textContent=fmt(needed)+" XP needed";next.append(left,right);root.appendChild(next);
   }
