@@ -2898,26 +2898,33 @@ mcGetById("profileQuickIdentity")?.addEventListener("click",()=>{
 });
 document.addEventListener("click",e=>{if(!e.target.closest("#topProfile")&&!e.target.closest("#topProfileDropdown"))mcGetById("topProfileDropdown")?.classList.add("hidden");});
 function openMyProfileFromHeader(){ mcGetById("topProfileDropdown")?.classList.add("hidden"); renderUserProfileModal(state.user||{},{}); requestAnimationFrame(()=>mcGetById("profileEditBtn")?.click()); }
-async function openLevelInfoPanel(){
- const u=state.user||{};
- modal("<section class='card mc-level-detail-panel'><h2>⭐ Level & XP Progress</h2><p class='muted'>Loading your XP progress…</p></section>");
- try{
-  const result=await api("/api/me/xp-stats"),stats=result.stats||{},xp=Math.max(0,Number(result.xp??u.xp)||0),level=Math.max(1,Number(result.level??u.level)||1),perLevel=Math.max(1,Number(stats.perLevel)||100),within=xp%perLevel,remaining=within===0?perLevel:perLevel-within,pct=Math.min(100,within/perLevel*100);
-  const fmtXP=n=>Math.max(0,Number(n)||0).toLocaleString();
-  const root=mcGetById("modalBody");if(!root)return;
-  root.innerHTML="<section class='card mc-level-detail-panel'><h2>⭐ Level & XP Progress</h2><div class='wallet-balance-grid'><article class='wallet-balance-card'><span>Current level</span><strong>"+level.toLocaleString()+"</strong></article><article class='wallet-balance-card'><span>Total XP · All time</span><strong>"+fmtXP(xp)+"</strong></article></div><div class='mc-xp-progress'><div class='mc-xp-progress-label'><b>Next level</b><span>"+fmtXP(within)+" / "+fmtXP(perLevel)+" XP</span></div><div class='mc-xp-progress-track'><span style='width:"+pct+"%'></span></div><p>"+fmtXP(remaining)+" XP remaining to level "+(level+1).toLocaleString()+"</p></div><div class='wallet-balance-grid'><article class='wallet-balance-card'><span>📅 This week</span><strong>"+fmtXP(stats.weekly)+" XP</strong></article><article class='wallet-balance-card'><span>🗓️ This month</span><strong>"+fmtXP(stats.monthly)+" XP</strong></article></div></section>";
- }catch(error){const root=mcGetById("modalBody");if(root)root.innerHTML="<section class='card'><h2>⭐ Level & XP Progress</h2><p class='error'>"+esc(error.message||"Could not load XP progress.")+"</p><button class='mini' id='retryLevelInfo'>Retry</button></section>";mcGetById("retryLevelInfo")?.addEventListener("click",openLevelInfoPanel);}
+async function toggleProfileShortcutDropdown(kind){
+ const level=mcGetById("profileLevelInfo"),wallet=mcGetById("profileWallet"),levelContent=mcGetById("profileLevelContent"),walletContent=mcGetById("profileWalletContent");
+ if(!level||!wallet||!levelContent||!walletContent)return;
+ const opening=kind==="level"?!levelContent.classList.contains("is-open"):!walletContent.classList.contains("is-open");
+ [levelContent,walletContent].forEach(panel=>{panel.classList.remove("is-open");panel.classList.add("hidden");panel.innerHTML="";});
+ [level,wallet].forEach(button=>button.setAttribute("aria-expanded","false"));
+ if(!opening)return;
+ const button=kind==="level"?level:wallet,panel=kind==="level"?levelContent:walletContent;
+ button.setAttribute("aria-expanded","true");panel.classList.remove("hidden");panel.classList.add("is-open");
+ if(kind==="level"){
+  panel.innerHTML="<div class='profile-shortcut-loading'>Loading level info…</div>";
+  try{
+   const result=await api("/api/me/xp-stats"),stats=result.stats||{},u=state.user||{},xp=Math.max(0,Number(result.xp??u.xp)||0),levelNo=Math.max(1,Number(result.level??u.level)||1),perLevel=Math.max(1,Number(stats.perLevel)||100),within=xp%perLevel,remaining=within===0?perLevel:perLevel-within;
+   panel.innerHTML="<b>Level "+levelNo.toLocaleString()+"</b><div>"+xp.toLocaleString()+" XP earned</div><div>"+remaining.toLocaleString()+" XP to next level</div><div>Weekly: "+(Number(stats.weekly)||0).toLocaleString()+" XP · Monthly: "+(Number(stats.monthly)||0).toLocaleString()+" XP</div>";
+  }catch(error){panel.innerHTML="<span class='error'>Could not load level info.</span>";}
+ }else{
+  const u=state.user||{};
+  panel.innerHTML="<div><b>💎 Diamonds</b> "+(Number(u.diamonds)||0).toLocaleString()+"</div><div><b>🪙 Gold</b> "+(Number(u.gold)||0).toLocaleString()+"</div><button type='button' class='mini' id='profileWalletOpenFull'>Open wallet</button>";
+  mcGetById("profileWalletOpenFull")?.addEventListener("click",()=>{mcGetById("topProfileDropdown")?.classList.add("hidden");document.querySelector('.nav[data-view="wallet"]')?.click();});
+ }
 }
-// Delegate these shortcuts from the document in capture phase. Route them to
-// the real full panels instead of recreating obsolete balance/level mini-cards.
 document.addEventListener("click",event=>{
  const target=event.target instanceof Element?event.target:null;
  const button=target?.closest("#profileLevelInfo, #profileWallet");
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- mcGetById("topProfileDropdown")?.classList.add("hidden");
- if(button.id==="profileLevelInfo")openLevelInfoPanel();
- else document.querySelector('.nav[data-view="wallet"]')?.click();
+ toggleProfileShortcutDropdown(button.id==="profileLevelInfo"?"level":"wallet");
 },true);
 // Customised Text uses delegated capture-phase handling below so the shortcut remains clickable after menu rerenders.
 mcGetById("profileUsernameColor")?.addEventListener("click",()=>{ mcGetById("topProfileDropdown")?.classList.add("hidden"); openUsernameStudio(); });
