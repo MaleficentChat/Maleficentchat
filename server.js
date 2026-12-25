@@ -842,7 +842,7 @@ function notificationPreferenceKey(type){
 async function notify(userId,type,title,text,url="/"){
   const target=findUser(userId), key=notificationPreferenceKey(type), prefs=target?.settings?.notificationPrefs||{};
   // Moderation warnings are mandatory and cannot be hidden by notification preferences.
-  if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review")return;
+  if(prefs[key]===false&&String(type)!=="warning"&&String(type)!=="profile-review"&&String(type)!=="profile-view")return;
   try{
     const inserted=await pool.query(
       `INSERT INTO notifications(user_id,type,title,message,is_read) VALUES($1,$2,$3,$4,false) RETURNING id`,
