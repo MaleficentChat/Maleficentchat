@@ -40053,3 +40053,29 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 #modal:has(.profile-modal) .profile-rank .mc-rank-badge-label {
   margin: 0 !important;
 }
+
+
+/* Dec 25 correction: profile toolbar actions sit flush to the far-right edge. */
+#modal:has(.profile-modal) .profile-banner{position:relative!important;}
+#modal:has(.profile-modal) .profile-banner .profile-stats{
+ position:absolute!important;top:6px!important;left:8px!important;right:8px!important;
+ width:auto!important;max-width:none!important;display:flex!important;flex-direction:row!important;
+ align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;
+ gap:6px!important;transform:none!important;box-sizing:border-box!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-stat-group{
+ flex:0 1 auto!important;min-width:0!important;margin:0 auto 0 0!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-action-group{
+ flex:0 0 auto!important;min-width:0!important;margin:0 0 0 auto!important;
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ gap:5px!important;position:static!important;inset:auto!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileEditBtn,
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileMenuBtn,
+#modal:has(.profile-modal) .profile-banner .profile-action-group #profileHeaderClose{
+ order:initial!important;margin:0!important;float:none!important;position:static!important;
+}
+#modal:has(.profile-modal) .profile-banner .profile-rank{
+ display:inline-flex!important;align-items:center!important;column-gap:3px!important;gap:3px!important;
+}
