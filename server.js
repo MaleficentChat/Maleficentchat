@@ -397,6 +397,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "private_messages",
   "gif_sending",
   "profile_note",
+  "manage_feature_blocks",
   "account_modifications",
   "change_password",
   "edit_email",
@@ -604,7 +605,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=21
+const FEATURE_GRANT_POLICY_VERSION=22
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -2987,6 +2988,10 @@ app.get(
 
     const phillip=getPhillipBotAccount();
     if(!arr.some(user=>String(user.id)===String(phillip.id))&&(!q||"phillip".includes(q)||"phillip ai".includes(q)))arr.push(phillip);
+    // Phillip is a normal People-panel member, not one of the always-online system bots.
+    // When active, place him in the main room if no live room association is stored.
+    const mainPeopleRoom=db.rooms.find(room=>String(room.name||"").trim().toLowerCase()==="main room")||db.rooms[0]||null;
+    const phillipPeopleRoomId=String(phillip.roomId||phillip.lastRoomId||(mainPeopleRoom?mainPeopleRoom.id:"")||"");
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";
     const aurora={id:"system-bot",username:"Aurora",displayName:"Aurora",rank:auroraOwnRank(),avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"I'm Aurora, the AI companion of Maleficent Chat. Come say hello! 🤖",online:true,customStatus:"AI · Always here",lastActive:Date.now(),isAuroraBot:true,settings:{},profilePrivacyControls:{accountTab:true,aboutTab:true,friendsTab:false,guestbookTab:false,giftsTab:false,photosTab:false,rankBadge:true,levelXp:false,wallet:false,song:true,profileCustomization:true,onlineStatus:true,lastSeen:false,bio:true,country:false,pronouns:false,website:false,...(auroraProfile.profilePrivacyControls||{})}};
     if(!q||"aurora".includes(q)||"ai assistant".includes(q))arr.push(aurora);
@@ -3017,9 +3022,9 @@ app.get(
         // signal. The cached user record can lag behind reconnects or a failed
         // persistence write, which otherwise makes active members appear offline.
         online:!!u.online||!!io.sockets.adapter.rooms.get("user:"+String(u.id))?.size,
-        activeRoomId:activeRoomByUser.get(String(u.id))||(u.online?String(u.roomId||"")||null:null),
-        peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):((u.isAuroraBot||u.isMalBot||u.isBotBot)?"*":null),
-        lastRoomId:u.lastRoomId||u.roomId||null,
+        activeRoomId:activeRoomByUser.get(String(u.id))||(u.online?String(u.roomId||(u.isPhillipBot?phillipPeopleRoomId:""))||null:null),
+        peopleRoomId:u.isQuizBot?(peopleQuizRoom?String(peopleQuizRoom.id):null):u.isPhillipBot?phillipPeopleRoomId:((u.isAuroraBot||u.isMalBot||u.isBotBot)?"*":null),
+        lastRoomId:u.lastRoomId||u.roomId||(u.isPhillipBot?phillipPeopleRoomId:null),
         ...((u.isAuroraBot||u.isMalBot||u.isBotBot||u.isQuizBot)?{online:true}:{}),
         ...(u.isPhillipBot?{online:!!u.online}:{}),
         ...((viewerCanSeeInvisible(u)||String(u.id)===String(viewer?.id))?{invisible:!!u.invisible}:{}),
@@ -5064,9 +5069,7 @@ app.post(
       await client.query("SELECT id FROM rooms WHERE id=$1 FOR UPDATE",[Number(room.id)]);
       const priorClears=await client.query("SELECT COUNT(*)::int AS count FROM room_clear_evidence WHERE room_id=$1",[Number(room.id)]);
       const clearCount=Number(priorClears.rows[0]?.count||0);
-      // Alternate clear cycles: preserve pins on the 1st clear, remove them on the 2nd.
-      // Newly pinned messages are protected again on the next cycle.
-      const preservePinned=clearCount%2===0;
+      // A room clear removes every visible message, including pinned messages.
       const stored=await client.query(
         "SELECT id,data,created_at FROM room_messages WHERE room_id=$1 ORDER BY created_at ASC",
         [Number(room.id)]
@@ -5081,11 +5084,9 @@ app.post(
         [Number(room.id),String(room.name||"Unknown room"),Number(u.id)||null,String(u.username||"Unknown"),evidenceMessages.length,JSON.stringify(evidenceMessages)]
       );
       evidenceId=String(archived.rows[0].id);
-      const removed=preservePinned
-        ?await client.query("DELETE FROM room_messages WHERE room_id=$1 AND COALESCE(data->>'pinned','false')<>'true'",[Number(room.id)])
-        :await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
+      const removed=await client.query("DELETE FROM room_messages WHERE room_id=$1",[Number(room.id)]);
       removedCount=Number(removed.rowCount||0);
-      clearNotice.preservedPinned=preservePinned;
+      clearNotice.preservedPinned=false;
       await client.query(
         "INSERT INTO room_messages(id,room_id,data,created_at) VALUES($1,$2,$3::jsonb,NOW())",
         [clearNotice.id,Number(room.id),JSON.stringify(clearNotice)]
@@ -5097,10 +5098,10 @@ app.post(
       return res.status(500).json({error:"Room was not cleared because its message evidence could not be safely archived."});
     }finally{client.release();}
 
-    db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id)||(clearNotice.preservedPinned&&m.pinned&&!m.deleted));
+    db.messages=db.messages.filter(m=>String(m.roomId)!==String(room.id));
     db.messages.push(clearNotice);
     await save();
-    await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,archivedMessageCount:evidenceMessages.length,evidenceId,pinnedMessagesPreserved:clearNotice.preservedPinned===true});
+    await log(u,"ROOM_CLEAR",room.name,{roomId:String(room.id),removed:removedCount,archivedMessageCount:evidenceMessages.length,evidenceId,pinnedMessagesPreserved:false});
     io.to("room:"+room.id).emit("room:clear",clearNotice);
     res.json({ok:true,removed:removedCount,evidenceId,notice:clearNotice});
   }
@@ -9792,14 +9793,20 @@ app.put('/api/staff/phillip-controls',auth,(req,res)=>{
   db.settings.phillip_controls={active:req.body.active,mainChat:req.body.mainChat,privateMessages:false};
   const phillip=getPhillipBotAccount();
   phillip.lastSeen=Date.now();
-  if(!req.body.active){phillip.online=false;phillip.roomId=null;}
-  else {phillip.online=!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now();}
+  if(!req.body.active){
+    phillip.lastRoomId=phillip.roomId||phillip.lastRoomId||null;
+    phillip.online=false;phillip.roomId=null;
+  }else{
+    phillip.online=!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now();
+    const actorRoomId=String(actor.roomId||'');
+    const actorIsInRoom=actorRoomId&&Array.from(io.sockets.sockets.values()).some(socket=>String(socket.data?.userId||'')===String(actor.id)&&String(socket.data?.roomId||'')===actorRoomId);
+    const mainRoom=db.rooms.find(item=>String(item.name||'').trim().toLowerCase()==='main room')||db.rooms[0]||null;
+    const room=(actorIsInRoom?db.rooms.find(item=>String(item.id)===actorRoomId):null)||db.rooms.find(item=>String(item.id)===String(phillip.lastRoomId||''))||mainRoom;
+    if(room){phillip.roomId=String(room.id);phillip.lastRoomId=String(room.id);}
+  }
   if(req.body.active&&!wasActive){
-    const roomId=String(actor.roomId||'');
-    const actorIsInRoom=roomId&&Array.from(io.sockets.sockets.values()).some(socket=>String(socket.data?.userId||'')===String(actor.id)&&String(socket.data?.roomId||'')===roomId);
-    const room=actorIsInRoom?db.rooms.find(item=>String(item.id)===roomId):null;
+    const room=db.rooms.find(item=>String(item.id)===String(phillip.roomId||''))||null;
     if(room){
-      phillip.roomId=String(room.id);phillip.lastRoomId=String(room.id);
       systemNotice(`${phillip.displayName||'Phillip'} has joined the room ${room.name}.`,room.id,{userId:phillip.id,username:'Phillip',displayName:phillip.displayName||'Phillip'});
       if(req.body.mainChat&&db.settings?.phillip_controls?.mainChat!==false&&!phillip.banned&&Number(phillip.mutedUntil||0)<=Date.now()&&Number(phillip.kickedUntil||0)<=Date.now()){
         const roomKey=String(room.id),onlineKey=roomKey+":phillip-online";
