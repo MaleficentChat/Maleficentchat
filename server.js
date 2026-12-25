@@ -3887,7 +3887,8 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   if(u.banned===true)return res.status(403).json({error:"You have been banned",reason:u.banReason||"Community rules"});
   if(u.kickedUntil&&u.kickedUntil>Date.now())return res.status(403).json({error:"You have been kicked",reason:u.kickReason||"Community rules",kickedUntil:u.kickedUntil});
   if(u.mutedUntil&&u.mutedUntil>Date.now())return res.status(403).json({error:"You are muted until "+new Date(u.mutedUntil).toLocaleString()});
-  if(req.file && !featureGrantAllowed(u,"chat_file_upload")) return res.status(403).json({error:"Your rank cannot upload files in chat."});
+  const isDoodleUpload=String(req.body?.doodle||"") === "1";
+  if(req.file && !(isDoodleUpload?featureGrantAllowed(u,"doodle_studio_share"):featureGrantAllowed(u,"chat_file_upload"))) return res.status(403).json({error:isDoodleUpload?"Doodle sharing is not available for your rank.":"Your rank cannot upload files in chat."});
   if(req.file){
     const mime=String(req.file.mimetype||"").toLowerCase();
     const ext=path.extname(String(req.file.originalname||"")).toLowerCase();
@@ -5510,7 +5511,8 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const u=current(req);
   if(findUser(req.params.id)?.isPhillipBot){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
-  if(req.file&&!featureGrantAllowed(u,"chat_file_upload"))return res.status(403).json({error:"Media uploads are not available for your rank."});
+  const isDoodleUpload=String(req.body?.doodle||"") === "1";
+  if(req.file&&!(isDoodleUpload?featureGrantAllowed(u,"doodle_studio_share"):featureGrantAllowed(u,"chat_file_upload")))return res.status(403).json({error:isDoodleUpload?"Doodle sharing is not available for your rank.":"Media uploads are not available for your rank."});
   if((req.body?.stickerEmoji||req.body?.stickerMedia)&&!featureGrantAllowed(u,"emojis_stickers"))return res.status(403).json({error:"Stickers are not available for your rank."});
   if(u.mutedUntil&&Number(u.mutedUntil)>Date.now())return res.status(403).json({error:"You are muted until "+new Date(Number(u.mutedUntil)).toLocaleString()});
   if(String(req.params.id)==="system-bot"){
