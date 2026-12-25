@@ -1356,6 +1356,12 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     hasMore:roomHistoryState.hasMore
   };
   await mcSaveRoomHistory(requestedRoom,incoming,cacheMeta,deletedIds,!useIncremental);
+  if(requestEpoch!==roomMessageSyncEpoch){
+    await mcClearRoomHistory(requestedRoom).catch(()=>false);
+    const clearNotice=state.lastRoomClearNotice;
+    if(clearNotice&&String(clearNotice.roomId)===requestedRoom)await mcPersistRoomMessage(clearNotice).catch(()=>{});
+    return false;
+  }
   const knownIds=new Set(previousMessages.keys());
   for(const message of reconciled){
     if(isFireworksWishMessage(message)&&!knownIds.has(String(message.id)))showFireworksWishPopup(message);
@@ -1844,6 +1850,7 @@ async function start() {
 
   state.socket.on("message:update", message => {
     if(message?.deleted){
+      roomMessageSyncEpoch++;
       const deletedId=String(message.id);
       state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
       state.deletedRoomMessageIds.add(deletedId);
@@ -1872,6 +1879,7 @@ async function start() {
   });
 
   state.socket.on("message:delete", data => {
+    roomMessageSyncEpoch++;
     const deletedId=String(data?.id||"");
     if(!deletedId)return;
     state.deletedRoomMessageIds=state.deletedRoomMessageIds||new Set();
@@ -1913,6 +1921,7 @@ async function start() {
     const list=mcGetById("messages");
     if(list)list.replaceChildren();
     state.lastRoomClearNoticeId=String(notice.id||"");
+    state.lastRoomClearNotice={...notice,system:true};
     appendMessage({...notice,system:true});
     await mcClearRoomHistory(roomId).catch(()=>false);
     await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
