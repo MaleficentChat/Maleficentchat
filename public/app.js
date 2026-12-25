@@ -3010,6 +3010,7 @@ function openMcChatOptions(){
  };
  panel.classList.remove("hidden");document.addEventListener("keydown",escape);document.addEventListener("pointerdown",outside,true);render("home");
 }
+document.addEventListener("click",event=>{const button=event.target instanceof Element?event.target.closest("#profileMyRelationships"):null;if(!button)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();mcGetById("topProfileDropdown")?.classList.add("hidden");openMyRelationships();},true);
 document.addEventListener("click",event=>{const button=event.target instanceof Element?event.target.closest("#profileChatOptions"):null;if(!button)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();openMcChatOptions();},true);
 
 function openCustomisedText(){
@@ -7612,7 +7613,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
-      <button class="settings-row" onclick="openMyRelationships()"><span>💞</span><b>My relationships</b><strong>›</strong></button>
+      
       <button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><strong>›</strong></button>
