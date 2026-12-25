@@ -139,13 +139,18 @@ function renderUserProfileModalImpl(user,data={}){
     const sync=()=>{const playing=!audio.paused&&!audio.ended;toggle.textContent=playing?'Ⅱ':'▶';toggle.setAttribute('aria-label',playing?'Pause profile music':'Play profile music');toggle.classList.toggle('playing',playing);};
     toggle.addEventListener('click',async()=>{try{if(audio.paused)await audio.play();else audio.pause();}catch{toast('This audio link could not be played.');}sync();});
     audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.addEventListener('ended',sync);
-    if(state.user?.settings?.autoPlayProfileMusic)audio.play().catch(()=>{});
+    if(state.user?.settings?.autoPlayProfileMusic){
+      audio.autoplay=true;audio.preload='auto';
+      const tryAutoplay=()=>{if(!audio.isConnected||!state.user?.settings?.autoPlayProfileMusic)return;audio.play().then(sync).catch(()=>{});};
+      audio.addEventListener('canplay',tryAutoplay,{once:true});
+      if(audio.readyState>=2)tryAutoplay();else audio.load();
+    }
   };
   const renderTab=(tab)=>{
     document.querySelectorAll('.profile-tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.scrollIntoView({block:'nearest',inline:'nearest'});});
     const box=mcGetById('profileTabContent');
     if(tab==='info') { box.innerHTML=`
-      ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="none" src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
+      ${user.profileMusicUrl?`<div class="profile-music-pill account-profile-music"><button type="button" class="profile-music-toggle" id="profileMusicToggle" aria-label="Play profile music">▶</button><span class="profile-music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="profile-music-title">${esc(user.profileMusicTitle||'Profile music')}</span><audio id="profileMusicAudio" preload="auto" autoplay src="${esc(safeProfileUrl(user.profileMusicUrl))}"></audio></div>`:''}
       <div class="profile-account-details public-profile-account-list">
         ${stateRowsHtml}
         ${user.language?`<div class="profile-info-row"><b>🌐 Language</b><span>${esc(({en:"English",hi:"हिन्दी",bn:"বাংলা",ta:"தமிழ்",te:"తెలుగు",mr:"मराठी",gu:"ગુજરાતી",pa:"ਪੰਜਾਬੀ",ur:"اردو",es:"Español",fr:"Français",de:"Deutsch",pt:"Português",it:"Italiano",ja:"日本語",ko:"한국어",zh:"中文",ar:"العربية",ru:"Русский",id:"Bahasa Indonesia",th:"ไทย",tr:"Türkçe"})[user.language]||user.language)}</span></div>`:""}\n        <div class="profile-info-row"><b>🏅 Rank</b><span class="profile-rank-value mc-rank-${rankSystem.normalize(user.rank).toLowerCase()}"><span class="profile-rank-symbol mc-rank-badge-icon">${esc(rankSystem.icon(user.rank))}</span>${esc(rankSystem.label(user.rank))}</span></div>
@@ -181,7 +186,8 @@ function renderUserProfileModalImpl(user,data={}){
     }
     else if(tab==='about') box.innerHTML=`<div class="profile-about-redesign">
       <div class="profile-account-details public-profile-account-list">
-      ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.country))} ${esc(user.country)}</span></div>`:''}
+      ${user.privacy?.country!==false&&user.country?`<div class="profile-info-row"><b>🌍 Country</b><span>${esc(countryFlagFor(user.countryCode||user.country))} ${esc(user.country)}</span></div>`:''}
+      ${user.language?`<div class="profile-info-row"><b>🌐 Language</b><span>${esc(({en:"English",hi:"हिन्दी",bn:"বাংলা",ta:"தமிழ்",te:"తెలుగు",mr:"मराठी",gu:"ગુજરાતી",pa:"ਪੰਜਾਬੀ",ur:"اردو",es:"Español",fr:"Français",de:"Deutsch",pt:"Português",it:"Italiano",ja:"日本語",ko:"한국어",zh:"中文",ar:"العربية",ru:"Русский",id:"Bahasa Indonesia",th:"ไทย",tr:"Türkçe"})[user.language]||user.language)}</span></div>`:''}
       ${user.privacy?.location!==false&&user.location?`<div class="profile-info-row"><b>📍 Location</b><span>${esc(user.location)}</span></div>`:''}
       ${user.privacy?.pronouns!==false&&user.pronouns?`<div class="profile-info-row"><b>Pronouns</b><span>${esc(user.pronouns)}</span></div>`:''}
       ${user.privacy?.website!==false&&user.website?`<div class="profile-info-row"><b>🔗 Website</b><span><a href="${esc(safeProfileUrl(user.website))}" target="_blank" rel="noopener noreferrer">${esc(user.website)}</a></span></div>`:''}
@@ -512,8 +518,18 @@ function renderUserProfileModalImpl(user,data={}){
          }
        });
        if(settingsPanel){
+         const profileModal=document.getElementById("modal");
+         const previousVisibility=profileModal?.style.visibility||"",previousPointerEvents=profileModal?.style.pointerEvents||"";
+         if(profileModal){profileModal.style.visibility="hidden";profileModal.style.pointerEvents="none";}
+         const siteHeader=document.querySelector("#topProfile")?.closest("header");
+         const headerBottom=siteHeader?siteHeader.getBoundingClientRect().bottom:0;
          settingsPanel.classList.add("mc-profile-settings-dialog");
-         settingsPanel.style.cssText+=";position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 28px))!important;max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;z-index:2147483000!important;box-sizing:border-box!important;margin:0!important";
+         settingsPanel.style.cssText+=";position:fixed!important;left:50%!important;top:"+Math.max(0,Math.ceil(headerBottom+8))+"px!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(420px,calc(100vw - 28px))!important;max-height:calc(100dvh - "+Math.max(0,Math.ceil(headerBottom+24))+"px)!important;overflow-y:auto!important;z-index:2147483000!important;box-sizing:border-box!important;margin:0!important";
+         const restoreProfile=()=>{if(profileModal){profileModal.style.visibility=previousVisibility;profileModal.style.pointerEvents=previousPointerEvents;}document.removeEventListener("keydown",closeOnEscape);};
+         const closeButton=settingsPanel.querySelector(".mc-space-panel-close");
+         const closeOnEscape=event=>{if(event.key==="Escape"){settingsPanel.remove();restoreProfile();}};
+         if(closeButton)closeButton.onclick=()=>{settingsPanel.remove();restoreProfile();};
+         document.addEventListener("keydown",closeOnEscape);
        }
      };
 
