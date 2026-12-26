@@ -20,6 +20,7 @@ const {createQuizSystem}=require("./quiz-system");
 let quizSystem=null;
 
 const {initDB,loadState,persistState,pool}=require("./db");
+const FILTER_WORD_SEEDS=require("./filter-word-seeds");
 let firebaseAdminApp=null;
 function getFirebaseAdmin(){
   if(firebaseAdminApp)return firebaseAdminApp;
@@ -10722,11 +10723,40 @@ app.get('/api/me/account',auth,async(req,res)=>{
 
 
 
+// Add the curated filter starter collection exactly once. The marker is committed
+// in the same transaction as the rows, so retries are safe and manual deletions persist.
+async function seedCuratedFilterWords(){
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query(`CREATE TABLE IF NOT EXISTS filter_word_seed_batches(
+      batch_key TEXT PRIMARY KEY,
+      inserted_count INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    const batchKey="curated-filter-collection-v1";
+    const existing=await client.query("SELECT batch_key FROM filter_word_seed_batches WHERE batch_key=$1",[batchKey]);
+    if(existing.rowCount){await client.query("COMMIT");return {seeded:false,count:0};}
+    const inserted=await client.query(
+      "INSERT INTO filter_words(word,added_by) SELECT value,NULL FROM unnest($1::text[]) AS seed(value) ON CONFLICT(word) DO NOTHING RETURNING id",
+      [FILTER_WORD_SEEDS]
+    );
+    await client.query("INSERT INTO filter_word_seed_batches(batch_key,inserted_count) VALUES($1,$2)",[batchKey,inserted.rowCount]);
+    await client.query("COMMIT");
+    console.info("[FILTER_SEEDS] Curated starter collection installed:",{attempted:FILTER_WORD_SEEDS.length,inserted:inserted.rowCount});
+    return {seeded:true,count:inserted.rowCount};
+  }catch(error){
+    await client.query("ROLLBACK").catch(()=>{});
+    throw error;
+  }finally{client.release();}
+}
+
 // Render/production bootstrap: initialize PostgreSQL state before accepting traffic,
 // then bind to Render's assigned PORT (or 3000 locally).
 (async function bootstrap(){
   try {
     await initDB();
+    await seedCuratedFilterWords();
     await ensureNameStickerSchema();
     await ensureStickerPackShopSchema();
     await ensureAccountDeletionSchema();
