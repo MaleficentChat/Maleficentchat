@@ -10727,20 +10727,33 @@ app.put('/api/notifications/preferences',auth,async(req,res)=>{
 app.get('/api/security/login-history',auth,async(req,res)=>{
   const u=current(req);
   try{
-    // Reuse existing successful-login audit timestamps and user-agent strings.
-    // IP values are deliberately not selected or returned to the account UI.
-    const result=await pool.query("SELECT recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 AND event_type='login' ORDER BY recorded_at DESC LIMIT 50",[Number(u.id)]);
+    // Never expose stored IP addresses in the account UI.
+    const result=await pool.query("SELECT recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 AND event_type='login' ORDER BY recorded_at DESC LIMIT 100",[Number(u.id)]);
     const saved=Array.isArray(u.loginHistory)?u.loginHistory:[];
-    const history=result.rows.map(row=>{
+    const history=[];
+    for(const row of result.rows){
       const time=new Date(row.recorded_at).getTime();
+      if(!Number.isFinite(time))continue;
+      // Collapse repeated sign-in audit writes from the same short login flow.
+      if(history.some(item=>Math.abs(item.time-time)<60000))continue;
       const prior=saved.reduce((best,item)=>Math.abs(Number(item.time)-time)<Math.abs(Number(best?.time??Infinity)-time)?item:best,null);
-      const location=prior&&Math.abs(Number(prior.time)-time)<60000?prior.location:"Unavailable";
-      return {time,...getLoginDeviceDetails(row.user_agent),location:location||"Unavailable"};
-    });
-    return res.json({history:history.length?history:saved});
+      const location=prior&&Math.abs(Number(prior.time)-time)<5*60*1000?prior.location:"Unavailable";
+      history.push({time,...getLoginDeviceDetails(row.user_agent),location:location||"Unavailable"});
+      if(history.length>=30)break;
+    }
+    // Preserve older saved records when the database audit table has no matching row.
+    if(!history.length){
+      for(const item of saved){
+        const time=Number(item.time);
+        if(!Number.isFinite(time)||history.some(entry=>Math.abs(entry.time-time)<60000))continue;
+        history.push({...item,time});
+        if(history.length>=30)break;
+      }
+    }
+    return res.json({history});
   }catch(error){
     console.error("Login history lookup failed:",error?.message||error);
-    return res.json({history:Array.isArray(u.loginHistory)?u.loginHistory:[]});
+    return res.json({history:(Array.isArray(u.loginHistory)?u.loginHistory:[]).filter((item,index,all)=>all.findIndex(other=>Math.abs(Number(other.time)-Number(item.time))<60000)===index).slice(0,30)});
   }
 });
 app.get('/api/security/sessions',auth,(req,res)=>{
