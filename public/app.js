@@ -343,13 +343,13 @@ async function mcPreparePhotoUpload(file){
   try{
     if(typeof createImageBitmap!=="function"||typeof File!=="function")return file;
     const bitmap=await createImageBitmap(file);
-    const maxEdge=1920,scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+    const maxEdge=1600,scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
     const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
     if(scale===1&&file.size<700*1024){bitmap.close?.();return file;}
     const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
     const context=canvas.getContext("2d",{alpha:true});if(!context){bitmap.close?.();return file;}
     context.drawImage(bitmap,0,0,width,height);bitmap.close?.();
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.82));
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.78));
     if(!blob||blob.size>=file.size)return file;
     const base=String(file.name||"photo").replace(/\.[^.]+$/,"");
     return new File([blob],base+".webp",{type:"image/webp",lastModified:file.lastModified||Date.now()});
@@ -4894,7 +4894,29 @@ function cachedMessageLookup(messages,cache){
 const roomMessageLookup=messages=>cachedMessageLookup(messages,mcRoomMessageLookupCache);
 const dmMessageLookup=messages=>cachedMessageLookup(messages,mcDMMessageLookupCache);
 
+
+function mcAlbumItems(albumId,messages){return (Array.isArray(messages)?messages:[]).filter(item=>String(item?.albumId||"")===String(albumId)&&item?.attachment?.url&&!item.deleted).sort((x,y)=>Number(x.albumIndex||0)-Number(y.albumIndex||0));}
+function mcAlbumPreviewHTML(message,messages,isDM=false){
+ const items=mcAlbumItems(message.albumId,messages),first=items[0]||message,url=String(first.attachment?.url||"");
+ const image=isDM&&url.startsWith("/uploads/")?'<img class="mc-album-cover" data-mc-dm-auth-src="'+esc(url)+'" alt="Photo album" loading="lazy">':'<img class="mc-album-cover" src="'+esc(url)+'" alt="Photo album" loading="lazy">';
+ const total=Math.max(items.length,Number(message.albumCount)||1),more=Math.max(0,total-1);
+ return '<button type="button" class="mc-photo-album" data-mc-album-open="'+esc(message.albumId)+'" data-mc-album-dm="'+(isDM?'1':'0')+'" aria-label="Open album with '+total+' photos"><span class="mc-album-stack mc-album-stack-back"></span><span class="mc-album-stack mc-album-stack-mid"></span><span class="mc-album-cover-wrap">'+image+(more?'<span class="mc-album-more">+'+more+' more</span>':'')+'</span></button><div class="mc-album-caption"><span>▧ '+total+' photos</span><span>Tap to view</span></div>';
+}
+function mcOpenPhotoAlbum(albumId,isDM){
+ const list=mcAlbumItems(albumId,isDM?state.dmMessages:state.messages);if(!list.length)return;
+ let index=0;document.getElementById("mc-photo-album-viewer")?.remove();
+ const overlay=document.createElement("div");overlay.id="mc-photo-album-viewer";overlay.className="mc-photo-album-viewer";
+ overlay.innerHTML='<button type="button" class="mc-album-close" aria-label="Close">×</button><button type="button" class="mc-album-prev" aria-label="Previous photo">‹</button><div class="mc-album-stage"><img alt="Album photo"></div><button type="button" class="mc-album-next" aria-label="Next photo">›</button><div class="mc-album-counter"></div>';
+ document.body.appendChild(overlay);const img=overlay.querySelector("img"),counter=overlay.querySelector(".mc-album-counter");
+ const show=()=>{const item=list[index],url=String(item.attachment?.url||"");img.removeAttribute("data-mc-dm-auth-src");img.removeAttribute("data-mc-dm-loading");img.src="";if(isDM&&url.startsWith("/uploads/")){img.dataset.mcDmAuthSrc=url;hydrateDMAuthenticatedImages(overlay);}else img.src=url;counter.textContent=(index+1)+" / "+list.length;overlay.querySelector(".mc-album-prev").disabled=index===0;overlay.querySelector(".mc-album-next").disabled=index===list.length-1;};
+ overlay.querySelector(".mc-album-close").onclick=()=>overlay.remove();overlay.querySelector(".mc-album-prev").onclick=()=>{index=Math.max(0,index-1);show();};overlay.querySelector(".mc-album-next").onclick=()=>{index=Math.min(list.length-1,index+1);show();};overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+ const key=e=>{if(!document.getElementById("mc-photo-album-viewer")){document.removeEventListener("keydown",key);return;}if(e.key==="Escape")overlay.remove();if(e.key==="ArrowLeft")overlay.querySelector(".mc-album-prev").click();if(e.key==="ArrowRight")overlay.querySelector(".mc-album-next").click();};document.addEventListener("keydown",key);show();
+}
+if(!window.__mcAlbumClickBound){window.__mcAlbumClickBound=true;document.addEventListener("click",e=>{const b=e.target.closest("[data-mc-album-open]");if(b)mcOpenPhotoAlbum(b.dataset.mcAlbumOpen,b.dataset.mcAlbumDm==="1");});}
+if(!document.getElementById("mc-photo-album-style")){const st=document.createElement("style");st.id="mc-photo-album-style";st.textContent=".mc-photo-album{position:relative;display:block;width:min(100%,330px);aspect-ratio:1.25;border:0;background:transparent;padding:8px 9px 12px 4px;cursor:pointer;text-align:left}.mc-album-stack,.mc-album-cover-wrap{position:absolute;inset:8px 12px 12px 4px;border-radius:14px;overflow:hidden}.mc-album-stack-back{background:var(--panel-2);border:1px solid var(--border);transform:translate(8px,-7px) rotate(3deg)}.mc-album-stack-mid{background:var(--panel-2);border:1px solid var(--border);transform:translate(4px,-3px) rotate(1.5deg)}.mc-album-cover-wrap{border:1px solid var(--border-strong);box-shadow:0 7px 22px #0003}.mc-album-cover{width:100%;height:100%;object-fit:cover;display:block}.mc-album-more{position:absolute;right:10px;bottom:10px;padding:7px 11px;border-radius:11px;background:rgba(12,14,20,.82);color:#fff;font-size:13px;font-weight:800;backdrop-filter:blur(8px)}.mc-album-caption{display:flex;justify-content:space-between;gap:12px;width:min(100%,330px);font-size:11px;color:var(--muted);padding:0 2px 2px}.mc-photo-album-viewer{position:fixed;z-index:100000;inset:0;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:58px 54px 64px;box-sizing:border-box}.mc-album-stage{width:100%;height:100%;display:flex;align-items:center;justify-content:center}.mc-album-stage img{max-width:100%;max-height:100%;object-fit:contain}.mc-album-close,.mc-album-prev,.mc-album-next{position:absolute;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:white;width:42px;height:42px;font-size:28px;display:grid;place-items:center}.mc-album-close{top:14px;right:14px}.mc-album-prev{left:8px}.mc-album-next{right:8px}.mc-album-prev:disabled,.mc-album-next:disabled{opacity:.2}.mc-album-counter{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:white;font-size:13px}";document.head.appendChild(st);}
+
 function messageHTML(message) {
+  if(message?.albumId&&Number(message.albumIndex)>0)return "";
   const isOwnMessage=String(message?.userId||"")===String(state.user?.id||"");
   const ownSettings=isOwnMessage?(state.user?.settings||{}):{};
   const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor||state.user?.bubbleColor||message?.bubbleColor||""): "";
@@ -5186,7 +5208,7 @@ function messageHTML(message) {
             : ""
         }
 
-        ${attachment}
+        ${message.albumId?mcAlbumPreviewHTML(message,state.messages,false):attachment}
 
         ${
           message.forwardedFrom
@@ -5585,6 +5607,7 @@ function appendMessage(message) {
   state.messages=state.messages||[];
   state.messages.push(message);
   if(messageId)roomMessageIdSet.add(messageId);
+  if(message?.albumId&&Number(message.albumIndex)>0){const first=mcAlbumItems(message.albumId,state.messages)[0];const node=first&&list?.querySelector(`[data-mid="${CSS.escape(String(first.id))}"]`);if(node)node.outerHTML=messageHTML(first);return;}
   if(!list)return;
   // Measure before inserting: after insertion, the new bubble itself increases
   // the distance from the bottom and can incorrectly cancel auto-follow.
@@ -5885,12 +5908,12 @@ if(composer && !composer.dataset.submitBound){
     if(!textValue&&!file){input?.focus();return;}
     if(selectedFiles.length>1){
       if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
-      const submittedText=textValue,roomId=String(state.currentRoom),reply=state.replyTo;
-      if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}if(input)input.value="";
+      const submittedText=textValue,roomId=String(state.currentRoom),reply=state.replyTo,albumId="alb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
+      if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending album…";}if(input)input.value="";
       try{
         const preparedFiles=await Promise.all(selectedFiles.map(mcPreparePhotoUpload));
-        const results=await mcMapConcurrent(preparedFiles,2,async(photo,index)=>{
-          const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&reply)fd.append("replyTo",String(reply));
+        const results=await mcMapConcurrent(preparedFiles,4,async(photo,index)=>{
+          const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);fd.append("albumId",albumId);fd.append("albumIndex",String(index));fd.append("albumCount",String(preparedFiles.length));if(index===0&&reply)fd.append("replyTo",String(reply));
           return api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:fd,uploadProgress:true});
         });
         if(results.length!==preparedFiles.length||results.some(result=>!result?.message))throw new Error("The server did not confirm every photo. Your selection has been kept; please retry.");
@@ -6550,7 +6573,7 @@ function dmTextIsMedia(text){
 }
 
 function dmMessageHTML(message, messages, user) {
-  if(message?.deleted)return "";
+  if(message?.deleted||(message?.albumId&&Number(message.albumIndex)>0))return "";
   const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted&&canFeature("delete_own_messages")
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
@@ -6609,7 +6632,7 @@ function dmMessageHTML(message, messages, user) {
 
         ${message.deleted ? '<div class="msg-text muted">This message was deleted.</div>' : ""}
 
-        ${!message.deleted ? dmMediaPreviewHTML(message) : ""}
+        ${!message.deleted ? (message.albumId?mcAlbumPreviewHTML(message,messages,true):dmMediaPreviewHTML(message)) : ""}
 
         <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
@@ -6930,15 +6953,16 @@ async function openDM(id) {
       try {
         if(selectedFiles.length>1){
           if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
-          const peerId=String(id),submittedText=text;
+          const peerId=String(id),submittedText=text,albumId="alb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
           const preparedFiles=await Promise.all(selectedFiles.map(mcPreparePhotoUpload));
-          const results=await mcMapConcurrent(preparedFiles,2,async(photo,index)=>{
-            const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&state.dmReplyTo)fd.append("replyTo",state.dmReplyTo);
+          const results=await mcMapConcurrent(preparedFiles,4,async(photo,index)=>{
+            const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);fd.append("albumId",albumId);fd.append("albumIndex",String(index));fd.append("albumCount",String(preparedFiles.length));if(index===0&&state.dmReplyTo)fd.append("replyTo",state.dmReplyTo);
             return api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:fd,uploadProgress:true});
           });
           if(results.length!==preparedFiles.length||results.some(result=>!result?.message))throw new Error("The server did not confirm every photo. Your selection has been kept; please retry.");
           if(String(state.dmUserId)!==peerId||mcGetById("dmForm")!==form)return;
           for(const result of results){state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];if(!state.dmMessages.some(item=>String(item.id)===String(result.message.id))){state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser||user));}}}
+          const albumFirst=results.map(result=>result.message).find(item=>Number(item.albumIndex)===0);const albumNode=albumFirst&&mcGetById("dmMessages")?.querySelector(`[data-dmid="${CSS.escape(String(albumFirst.id))}"]`);if(albumNode)albumNode.outerHTML=dmMessageHTML(albumFirst,state.dmMessages,state.dmPeerUser||user);
           if(mcGetById("dmMessages"))dmScrollAfterAppend(mcGetById("dmMessages"));
           input.value="";safeStorage.removeItem(draftKey);if(dmFileInput){dmFileInput.value="";dmFileInput.dispatchEvent(new Event("mc-clear-multi"));}if(mcGetById("dmFileName"))mcGetById("dmFileName").textContent="";
           state.dmReplyTo=null;state.dmReplyUser=null;state.dmReplyAuthor=null;state.dmReplyText=null;mcGetById("dmReplybar")?.remove();loadDMList().catch(()=>{});toast(results.length+" photos sent privately.");return;
