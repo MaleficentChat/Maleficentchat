@@ -88,10 +88,10 @@ document.addEventListener("click",event=>{
   document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
   return;
  }
- if(dmPressState.suppressClick){
-  dmPressState.suppressClick=false;
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- }
+ // A long-press only reveals the action row. Never swallow the next click:
+ // on touch devices the synthetic click after pointerup is inconsistent,
+ // and suppressing a later button click made Reply require a second tap.
+ dmPressState.suppressClick=false;
 },true);
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
 document.addEventListener("click", event => {
@@ -6915,7 +6915,7 @@ async function openDM(id) {
       const profile=event.target.closest('[data-dm-open-profile]');
       if(!profile||!mcGetById('modalBody')?.contains(profile))return;
       event.preventDefault();event.stopPropagation();
-      openPeoplePublicProfile(profile.dataset.dmOpenProfile);
+      openQuickUserCard(profile.dataset.dmOpenProfile,profile);
     },true);
     mcGetById('dmMessages')?.addEventListener("click",async event=>{
       const button=event.target?.closest?.("[data-dm-delete]");
