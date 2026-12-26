@@ -9036,8 +9036,21 @@ async function loadStaffFilterManagement(){
         return value?selected.prefix+value:"";
       }).filter(Boolean))];
       if(!entries.length){toast("Enter at least one entry, one per line.");input?.focus();return;}
-      try{const result=await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:entries.join("\n")})});toast((result.added||0)+" entries added.");search="";await refresh();}
-      catch(error){toast(error.message||"Could not add these entries.");}
+      try{
+        const result=await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:entries.join("\n")})});
+        await refresh();
+        const persisted=new Set(words.map(item=>String(item.word||"").trim().toLowerCase()));
+        const missing=entries.filter(entry=>!persisted.has(entry.toLowerCase()));
+        if(missing.length){
+          toast("The server did not show "+missing.length+" saved entr"+(missing.length===1?"y":"ies")+" after refreshing. Please retry.");
+          console.error("[FILTER_WORDS] Entries missing after save verification:",missing);
+          return;
+        }
+        const added=Number(result.added)||0,existing=Number(result.existing)||0;
+        toast(added+" new entr"+(added===1?"y":"ies")+" saved"+(existing?" · "+existing+" already existed":"")+".");
+        search="";
+        render();
+      }catch(error){toast(error.message||"Could not add these entries.");}
     });
     const updateSelected=()=>{const count=host.querySelectorAll("[data-staff-filter-select]:checked").length;const button=mcGetById("staffFilterDeleteSelected");if(button){button.disabled=!count;button.textContent="Delete selected ("+count+")";}};
     host.querySelectorAll("[data-staff-filter-select]").forEach(input=>input.addEventListener("change",updateSelected));
