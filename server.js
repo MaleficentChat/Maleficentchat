@@ -550,6 +550,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "block_users",
   "profile_backgrounds",
   "profile_colors",
+  "user_card_glow",
   "profile_badges",
   "profile_pronouns",
   "manage_profile_privacy",
@@ -584,7 +585,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=27
+const FEATURE_GRANT_POLICY_VERSION=28
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -711,6 +712,7 @@ function safeUser(u){
     profileLockCost:Number(db.settings?.profile_lock_cost??50),
     userCardGlowPurchased:!!u.profile_data?.userCardGlowPurchased,
     userCardGlowColor:String(u.profile_data?.userCardGlowColor||''),
+    userCardGlowEnabled:rankFeatureGranted(u,"user_card_glow"),
     userCardGlowCost:Number(db.settings?.user_card_glow_cost??50),
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
@@ -7824,7 +7826,8 @@ app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),asyn
 
 const USER_CARD_GLOW_COLORS=new Set(['#EF4444','#F97316','#EAB308','#22C55E','#06B6D4','#3B82F6','#A855F7','#EC4899','#F8FAFC','#94A3B8']);
 app.post('/api/people-card-glow/purchase',auth,async(req,res)=>{
-  const u=current(req),price=Math.max(0,Math.floor(Number(db.settings?.user_card_glow_cost??50)));
+  const u=current(req);if(!featureGrantAllowed(u,'user_card_glow'))return res.status(403).json({error:'People Card Glow has not been granted to your rank.'});
+  const price=Math.max(0,Math.floor(Number(db.settings?.user_card_glow_cost??50)));
   const client=await pool.connect();
   try{
     await client.query('BEGIN');
@@ -7850,7 +7853,8 @@ app.post('/api/people-card-glow/purchase',auth,async(req,res)=>{
   res.json({ok:true,diamonds:u.diamonds,user:safeUser(u)});
 });
 app.post('/api/people-card-glow/equip',auth,async(req,res)=>{
-  const u=current(req),color=String(req.body?.color||'').toUpperCase();
+  const u=current(req);if(!featureGrantAllowed(u,'user_card_glow'))return res.status(403).json({error:'People Card Glow has not been granted to your rank.'});
+  const color=String(req.body?.color||'').toUpperCase();
   if(color&&!USER_CARD_GLOW_COLORS.has(color))return res.status(400).json({error:'Choose a colour from the available palette.'});
   if(!u.profile_data?.userCardGlowPurchased)return res.status(403).json({error:'Unlock User Card Glow before choosing a colour.'});
   try{
