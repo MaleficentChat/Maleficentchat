@@ -7635,7 +7635,6 @@ async function loadProfile(user){
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
-      ${canFeature('profile_lock')?'<button class="settings-row" id="myProfileLockToggle"><span>🔒</span><b>Profile Lock</b><strong>'+(state.user?.profileLockEnabled?'ON':'OFF')+' ›</strong></button>':''}
       <button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><strong>›</strong></button>
