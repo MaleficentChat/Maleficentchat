@@ -5982,6 +5982,8 @@ if(composer && !composer.dataset.submitBound){
 }
 
 mcGetById("message").oninput = () => {
+  const composerInput=mcGetById("message");
+  if(composerInput){composerInput.style.height="auto";composerInput.style.height=Math.min(composerInput.scrollHeight,144)+"px";}
   if (
     state.socket &&
     state.currentRoom
@@ -6826,7 +6828,7 @@ async function openDM(id) {
       <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
-        <input id="dmText" placeholder="Write a private message…" maxlength="4000" autocomplete="off">
+        <textarea id="dmText" rows="1" placeholder="Write a private message…" maxlength="4000" autocomplete="off"></textarea>
         <button class="send" type="submit">Send ↗</button>
       </form>
     `);
@@ -6951,7 +6953,7 @@ async function openDM(id) {
 
     const draftKey="mc_dm_draft_"+String(state.user?.id||"")+"_"+String(id);
     const dmInput=mcGetById("dmText");
-    if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.addEventListener("input",()=>{if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
+    if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";dmInput.addEventListener("input",()=>{dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
     mcGetById("dmForm").onsubmit = async e => {
       e.preventDefault();
       const form=mcGetById("dmForm");
