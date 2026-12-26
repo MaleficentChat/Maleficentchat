@@ -396,6 +396,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "doodle_studio",
   "mc_moments",
   "private_messages",
+  "pm_screenshot_announcements",
+  "room_screenshot_announcements",
   "gif_sending",
   "profile_note",
   "manage_feature_blocks",
@@ -610,7 +612,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=24
+const FEATURE_GRANT_POLICY_VERSION=25
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -5546,6 +5548,26 @@ app.post("/api/native/dm/reply",async(req,res)=>{
   }catch(error){console.error("Native inline reply failed:",error?.message||error);res.status(500).json({error:"Could not send reply."});}
 });
 
+app.post("/api/screenshot-announcements",auth,async(req,res)=>{
+  const u=current(req),scope=String(req.body?.scope||"").toLowerCase();
+  if(scope==="room"){
+    if(!featureGrantAllowed(u,"room_screenshot_announcements"))return res.status(403).json({error:"Room screenshot announcements have not been granted to your rank."});
+    const roomId=String(req.body?.roomId||"").trim(),room=db.rooms.find(item=>String(item.id)===roomId);
+    if(!room||String(u.currentRoom||u.lastRoomId||"")!==roomId)return res.status(403).json({error:"Join that room before capturing its screenshot."});
+    const message={id:id(),roomId,userId:null,username:"System",displayName:"System",rank:"SYSTEM",system:true,screenshotAnnouncement:true,text:"📸 @"+String(u.username||"Someone")+" captured a screenshot.",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+    await pool.query("INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())",[message.id,Number(roomId),JSON.stringify(message)]);
+    db.messages.push(message);io.to("room:"+roomId).emit("message",message);return res.json({ok:true});
+  }
+  if(scope==="pm"){
+    if(!featureGrantAllowed(u,"pm_screenshot_announcements"))return res.status(403).json({error:"PM screenshot announcements have not been granted to your rank."});
+    const peer=findUser(String(req.body?.peerId||""));
+    if(!peer||String(peer.id)===String(u.id)||privateMessagesBlocked(u,peer))return res.status(403).json({error:"This private conversation is unavailable."});
+    const message={id:id(),from:u.id,to:peer.id,text:"📸 @"+String(u.username||"Someone")+" captured a screenshot.",time:Date.now(),read:false,delivered:true,system:true,screenshotAnnouncement:true};
+    await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())",[message.id,Number(u.id),Number(peer.id),message.text,JSON.stringify(message)]);
+    db.privateMessages.push(message);io.to("user:"+u.id).emit("dm",message);io.to("user:"+peer.id).emit("dm",message);return res.json({ok:true});
+  }
+  return res.status(400).json({error:"Choose a room or private conversation."});
+});
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
   if(findUser(req.params.id)?.isPhillipBot){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:"Phillip does not accept private messages."});}
