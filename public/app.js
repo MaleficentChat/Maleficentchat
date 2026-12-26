@@ -3969,7 +3969,7 @@ function sanitizeRoomList(input) {
 }
 
 function maleficentUserAge(user=state.user) {
-  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||"";
+  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||user?.birthday||"";
   if(!raw)return null;
   const birth=new Date(String(raw).slice(0,10)+"T00:00:00");
   if(Number.isNaN(birth.getTime()))return null;
