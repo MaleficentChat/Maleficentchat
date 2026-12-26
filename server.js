@@ -708,15 +708,15 @@ async function convertDiamonds(u,amount){
   return balances;
 }
 
-function profileLockIsActive(user){const settings=user?.settings||{},visibility=String(settings.profileLockVisibility||'everyone');const enabled=typeof settings.profileLockEnabled==='boolean'?settings.profileLockEnabled:(!!settings.profileLockPurchased&&visibility!=='everyone');return !!settings.profileLockPurchased&&enabled&&visibility!=='everyone';}
+function profileLockIsActive(user){const settings=user?.settings||{},visibility=String(settings.profileLockVisibility||'friends');const enabled=typeof settings.profileLockEnabled==='boolean'?settings.profileLockEnabled:(!!settings.profileLockPurchased&&visibility!=='everyone');return !!settings.profileLockPurchased&&enabled&&visibility!=='everyone';}
 
 function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
-    profileLockVisibility:u.settings?.profileLockVisibility||'everyone',
+    profileLockVisibility:u.settings?.profileLockVisibility||'friends',
     profileLockPurchased:!!u.settings?.profileLockPurchased,
-    profileLockEnabled:typeof u.settings?.profileLockEnabled==='boolean'?u.settings.profileLockEnabled:(!!u.settings?.profileLockPurchased&&String(u.settings?.profileLockVisibility||'everyone')!=='everyone'),
+    profileLockEnabled:typeof u.settings?.profileLockEnabled==='boolean'?u.settings.profileLockEnabled:(!!u.settings?.profileLockPurchased&&String(u.settings?.profileLockVisibility||'friends')!=='everyone'),
     profileLockCost:Number(db.settings?.profile_lock_cost??50),
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
@@ -9597,6 +9597,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(pref.profileLockEnabled!==undefined){
       if(!featureGrantAllowed(u,'profile_lock'))return res.status(403).json({error:'Profile Lock has not been granted to your rank.'});
       const enable=!!pref.profileLockEnabled;
+      if(enable&&u.settings.profileLockVisibility===undefined)u.settings.profileLockVisibility='friends';
       if(enable&&!u.settings.profileLockPurchased){
         const cost=Math.max(0,Math.floor(Number(db.settings?.profile_lock_cost??50)));
         const balance=Math.max(0,Math.floor(Number(u.gold)||0));
@@ -10103,7 +10104,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)!==String(u.id)){
-    const lockVisibility=String(v.settings?.profileLockVisibility||'everyone');
+    const lockVisibility=String(v.settings?.profileLockVisibility||'friends');
     const profileLockActive=profileLockIsActive(v);
     const profileLockAllowed=!profileLockActive||(lockVisibility==='friends'&&areAcceptedFriends(u,v));
     if(!profileLockAllowed){
