@@ -413,15 +413,15 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "view_cleared_room_messages",
   "join_rooms",
   "age_restriction_bypass",
-  "delete_own_room",
+  ,
   "news_posting",
-  "change_avatar",
+  ,
   "change_bio",
   "profile_music",
   "emojis_stickers",
   "chat_file_upload",
   "clear_history_button",
-  "view_online_users",
+  ,
   "view_invisible_users",
   "invisible_mode",
   "manage_filter_words",
@@ -438,25 +438,25 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "bypass_filter_usernames",
   "bypass_filter_links",
   "bypass_filter_emails",
-  "bypass_mute",
+  ,
   "share_gold",
   "share_diamonds",
   "delete_message",
-  "view_ips",
+  ,
   "view_emails",
   "manage_ranks",
   "manage_news",
   "report_message",
   "edit_message",
   "manage_staff_accounts",
-  "account_register",
+  ,
   "multiple_accounts",
-  "search_users",
-  "search_rooms",
+  ,
+  ,
   "reply_messages",
-  "news_read",
+  ,
   "games_access",
-  "premium_access",
+  ,
   "view_rules",
   "leaderboard_access",
   "inspect_ip_details",
@@ -472,22 +472,22 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "ip_inspection_vpn_accounts",
   "ip_inspection_device_details",
   "ip_inspection_login_status",
-  "chat_attachments",
-  "chat_image_upload",
-  "chat_video_upload",
-  "chat_audio_upload",
+  ,
+  ,
+  ,
+  ,
   "use_youtube",
   "pin_message",
   "react_message",
   "quote_messages",
   "translate_messages",
-  "hide_messages",
+  ,
   "delete_own_messages",
-  "mention_users",
-  "chat_unread_counts",
+  ,
+  ,
   "view_pinned",
-  "leave_rooms",
-  "room_passwords",
+  ,
+  ,
   "room_rank_assign",
   "room_moderate",
   "room_delete_messages",
@@ -495,8 +495,8 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "bypass_room_restrictions",
   "room_edit_own",
   "room_announcement",
-  "chat_aurora_announcements",
-  "nickname_users",
+  ,
+  ,
   "room_clear_own",
   "clear_room",
   "profile_frames",
@@ -507,17 +507,17 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "voice_note",
   "media_access",
   "media_embeds",
-  "account_login",
+  ,
   "account_settings",
   "change_own_password",
   "change_own_email",
-  "dm_unread_counts",
-  "dm_previews",
-  "dm_reply",
-  "dm_pin",
-  "dm_mute",
-  "dm_archive",
-  "dm_nicknames",
+  ,
+  ,
+  ,
+  ,
+  ,
+  ,
+  ,
   "dm_report",
   "relationships",
   "inspect_private_messages",
@@ -538,7 +538,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "news_comment",
   "news_react",
   "news_report",
-  "manage_push_notifications",
+  ,
     "staff_rank_assignment",
   "staff_application_review",
   "view_user_history",
@@ -556,7 +556,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "inspect_similar_ips",
   "site_hard_refresh",
   "manage_site_refresh",
-  "presence_modes",
+  ,
   "grant_premium",
   "system_notifications",
   "ghost_mode",
@@ -565,7 +565,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_gold",
   "delete_user_history",
   "manage_diamonds",
-  "save_message",
+  ,
   "manage_owner_space",
   "manage_economy_settings",
   "manage_premium_settings",
@@ -587,12 +587,12 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "profile_showcase",
   "profile_guestbook",
   "room_staff_list",
-  "room_mute_users",
-  "room_kick_users",
-  "room_block_users",
-  "chat_doodle_share",
+  ,
+  ,
+  ,
+  ,
   "chat_doodle_save",
-  "doodle_studio_save",
+  ,
   "doodle_studio_share",
   "gif_search",
   "vip_access",
@@ -604,7 +604,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "daily_rewards",
   "premium_requests",
   "saved_messages",
-  "advanced_search",
+  ,
   "manage_avatar",
   "delete_accounts",
     "bypass_room_lock",
@@ -613,7 +613,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "moderate_news_comments",
   "view_user_wallet",
   "manage_profile_photos",
-  "bypass_media_filter",
+  ,
   "bypass_slow_mode",
   "manage_profile_borders",
   "manage_name_stickers",
@@ -622,7 +622,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=26
+const FEATURE_GRANT_POLICY_VERSION=27
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -8324,18 +8324,19 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   res.json({ok:true,settings:db.settings});
 });
 
-function featureGrantAllowed(u,key){
+function rankFeatureGranted(u,key){
   if(!u)return false;
   const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\s-]+/g,"_");
-  // Unknown or missing ranks must never inherit the MEMBER grant list.
   if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
   ensureFeatureGrants();
-  const rankName=rankSystem.normalize(rawRank);
-  const grantKey=canonicalFeatureGrantKey(key);
-  // Every feature, including Owner Space, is controlled only by its
-  // configured minimum-rank grant. No account-specific or rank bypasses.
+  const rankName=rankSystem.normalize(rawRank),grantKey=canonicalFeatureGrantKey(key);
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
+}
+function featureGrantAllowed(u,key){
+  if(!rankFeatureGranted(u,key))return false;
+  const grantKey=canonicalFeatureGrantKey(key);
+  return u?.settings?.featureBlocks?.[grantKey]!==false;
 }
 app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
 app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
@@ -8363,6 +8364,33 @@ app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
+
+app.get('/api/staff/user/:id/feature-blocks',auth,(req,res)=>{
+  const actor=current(req),target=findUser(req.params.id);
+  if(!target)return res.status(404).json({error:'User not found.'});
+  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
+  ensureFeatureGrants();
+  const features=Object.keys(FEATURE_GRANT_CATALOG).filter(key=>rankFeatureGranted(target,key)).map(key=>({
+    key,
+    label:key.replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase()),
+    enabled:target.settings?.featureBlocks?.[key]!==false
+  }));
+  res.json({userId:String(target.id),rank:rankSystem.normalize(target.rank),features});
+});
+app.patch('/api/staff/user/:id/feature-blocks/:featureKey',auth,async(req,res)=>{
+  const actor=current(req),target=findUser(req.params.id),key=canonicalFeatureGrantKey(req.params.featureKey);
+  if(!target)return res.status(404).json({error:'User not found.'});
+  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
+  if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)||!rankFeatureGranted(target,key))return res.status(400).json({error:'This feature is not granted to the selected user rank.'});
+  if(typeof req.body?.enabled!=='boolean')return res.status(400).json({error:'Choose whether this feature is enabled.'});
+  target.settings=target.settings||{};
+  target.settings.featureBlocks=target.settings.featureBlocks||{};
+  if(req.body.enabled)delete target.settings.featureBlocks[key];
+  else target.settings.featureBlocks[key]=false;
+  save();
+  log(actor,req.body.enabled?'USER_FEATURE_UNBLOCK':'USER_FEATURE_BLOCK',target.username,{feature:key,rank:rankSystem.normalize(target.rank)});
+  res.json({ok:true,key,enabled:req.body.enabled});
+});
 
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
