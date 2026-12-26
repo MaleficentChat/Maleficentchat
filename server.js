@@ -788,7 +788,7 @@ function buildXpStats(u){
 app.get('/api/me/preferences',auth,(req,res)=>{
   const u=current(req);
   res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.json({preferences:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.timeZone||u.settings?.timeZone||""}});
+  res.json({preferences:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,enterToSend:u.settings?.enterToSend===true,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.timeZone||u.settings?.timeZone||""}});
 });
 app.get('/api/me/xp-stats',auth,(req,res)=>{
   const u=current(req);
@@ -9636,6 +9636,10 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
+    if(pref.enterToSend!==undefined){
+      if(typeof pref.enterToSend!=="boolean")return res.status(400).json({error:"Choose whether Enter sends messages or adds a new line."});
+      u.settings.enterToSend=pref.enterToSend;
+    }
     if(pref.profileLockEnabled!==undefined){
       if(!featureGrantAllowed(u,'profile_lock'))return res.status(403).json({error:'Profile Lock has not been granted to your rank.'});
       const enable=!!pref.profileLockEnabled;
