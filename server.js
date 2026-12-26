@@ -1320,11 +1320,20 @@ function getLoginDeviceDetails(userAgent){
   return {device,browser:"Unknown browser"};
 }
 
+function getLoginLocationFromHeaders(headers={}){
+  const clean=value=>{try{return decodeURIComponent(String(value||"").replace(/\\+/g," ").trim());}catch{return String(value||"").trim();}};
+  const city=clean(headers["x-vercel-ip-city"]||headers["cf-ipcity"]||headers["x-geo-city"]);
+  const region=clean(headers["x-vercel-ip-country-region"]||headers["x-geo-region"]);
+  const country=clean(headers["x-vercel-ip-country"]||headers["cf-ipcountry"]||headers["x-country-code"]);
+  const parts=[city,region,country].filter((value,index,array)=>value&&array.indexOf(value)===index);
+  return parts.join(", ")||"Unavailable";
+}
 function recordLoginHistory(user,req){
   if(!user)return;
   const details=getLoginDeviceDetails(req.headers["user-agent"]);
+  const location=getLoginLocationFromHeaders(req.headers);
   user.loginHistory=Array.isArray(user.loginHistory)?user.loginHistory:[];
-  user.loginHistory.unshift({time:Date.now(),device:details.device,browser:details.browser});
+  user.loginHistory.unshift({time:Date.now(),device:details.device,browser:details.browser,location});
   user.loginHistory=user.loginHistory.slice(0,50);
 }
 
@@ -10721,8 +10730,14 @@ app.get('/api/security/login-history',auth,async(req,res)=>{
     // Reuse existing successful-login audit timestamps and user-agent strings.
     // IP values are deliberately not selected or returned to the account UI.
     const result=await pool.query("SELECT recorded_at,user_agent FROM user_ip_history WHERE user_id=$1 AND event_type='login' ORDER BY recorded_at DESC LIMIT 50",[Number(u.id)]);
-    const history=result.rows.map(row=>({time:new Date(row.recorded_at).getTime(),...getLoginDeviceDetails(row.user_agent)}));
-    return res.json({history:history.length?history:(Array.isArray(u.loginHistory)?u.loginHistory:[])});
+    const saved=Array.isArray(u.loginHistory)?u.loginHistory:[];
+    const history=result.rows.map(row=>{
+      const time=new Date(row.recorded_at).getTime();
+      const prior=saved.reduce((best,item)=>Math.abs(Number(item.time)-time)<Math.abs(Number(best?.time??Infinity)-time)?item:best,null);
+      const location=prior&&Math.abs(Number(prior.time)-time)<60000?prior.location:"Unavailable";
+      return {time,...getLoginDeviceDetails(row.user_agent),location:location||"Unavailable"};
+    });
+    return res.json({history:history.length?history:saved});
   }catch(error){
     console.error("Login history lookup failed:",error?.message||error);
     return res.json({history:Array.isArray(u.loginHistory)?u.loginHistory:[]});
