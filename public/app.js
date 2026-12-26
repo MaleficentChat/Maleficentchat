@@ -313,7 +313,7 @@ function uploadWithProgress(url,options={}){
       if(data.restrictedMedia===true)clearUploadFileSelection(file);
       if(xhr.status>=200&&xhr.status<300){
         item.loaded=Number(file?.size)||item.total;item.total=Number(file?.size)||item.total;updateUploadProgressUI();
-        setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},1800);
+        setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}},1800);
         resolve({ok:true,status:xhr.status,json:async()=>data});
       }else{
         item.status.textContent=data.error||"Upload failed";item.status.classList.add("is-error");
@@ -334,6 +334,20 @@ function uploadWithProgress(url,options={}){
     });
     xhr.send(options.body);
   });
+}
+
+function setupMultiPhotoPicker(inputId,labelId){
+  if(!document.getElementById("mc-multi-preview-style")){const style=document.createElement("style");style.id="mc-multi-preview-style";style.textContent=".mc-multi-preview{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;padding:5px 2px;margin:3px 0}.mc-multi-thumb{position:relative;flex:none;width:43px;height:43px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--panel-2)}.mc-multi-thumb img{width:100%;height:100%;object-fit:cover;display:block}.mc-multi-remove{position:absolute;right:2px;top:2px;width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.75);color:#fff;font-size:12px;line-height:16px}.mc-multi-add{flex:none;width:43px;height:43px;border:1px dashed var(--border-strong);border-radius:8px;background:transparent;color:var(--text);font-size:19px}.mc-multi-count{font-size:11px;color:var(--muted);white-space:nowrap}";document.head.appendChild(style);}
+  const input=mcGetById(inputId);if(!input||input.dataset.multiPickerBound)return;input.dataset.multiPickerBound="true";input.multiple=true;
+  const label=mcGetById(labelId),preview=document.createElement("div");preview.className="mc-multi-preview";preview.hidden=true;
+  (label?.parentElement||input.parentElement)?.insertBefore(preview,label?.nextSibling||input.nextSibling);
+  let files=[];
+  const sync=()=>{const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));input.files=transfer.files;preview.replaceChildren();preview.hidden=!files.length;if(label)label.textContent=files.length?files.length+" photo"+(files.length===1?"":"s"):"";
+    files.forEach((file,index)=>{const url=URL.createObjectURL(file),tile=document.createElement("div");tile.className="mc-multi-thumb";const img=document.createElement("img");img.src=url;img.alt="Selected photo "+(index+1);img.onload=()=>URL.revokeObjectURL(url);tile.appendChild(img);const remove=document.createElement("button");remove.type="button";remove.className="mc-multi-remove";remove.textContent="×";remove.setAttribute("aria-label","Remove photo");remove.addEventListener("click",()=>{files.splice(index,1);sync();});tile.appendChild(remove);preview.appendChild(tile);});
+    if(files.length){const add=document.createElement("button");add.type="button";add.className="mc-multi-add";add.textContent="+";add.setAttribute("aria-label","Add more photos");add.addEventListener("click",()=>input.click());preview.appendChild(add);const count=document.createElement("span");count.className="mc-multi-count";count.textContent=files.length+"/10";preview.appendChild(count);}
+  };
+  input.addEventListener("change",()=>{const incoming=Array.from(input.files||[]);if(incoming.some(file=>!String(file.type||"").startsWith("image/"))){files=incoming.slice(0,1);const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));input.files=transfer.files;preview.hidden=true;if(label)label.textContent=files[0]?.name||"";return;}const combined=[...files,...incoming.filter(file=>!files.some(old=>old.name===file.name&&old.size===file.size&&old.lastModified===file.lastModified))];files=combined.slice(0,10);if(combined.length>10)toast("You can send up to 10 photos at once.");sync();});
+  input.addEventListener("mc-clear-multi",()=>{files=[];sync();});
 }
 
 // Share overlapping reads and briefly reuse panel data so reopening social panels is instant.
@@ -2872,6 +2886,7 @@ if(roomFileInput && !roomFileInput.dataset.labelBound){
     if(roomFileInput.files?.[0] && mcGetById("chatToolsDrawer"))mcGetById("chatToolsDrawer").classList.remove("open");
   });
 }
+setupMultiPhotoPicker("file","fileName");
 
 if (mcGetById("backRooms")) {
   mcGetById("backRooms").onclick = () => {
@@ -6846,6 +6861,7 @@ async function openDM(id) {
       const f=mcGetById("dmFile").files?.[0];
       if(mcGetById("dmFileName")) mcGetById("dmFileName").textContent=f?`📎 ${f.name}`:"";
     });
+    setupMultiPhotoPicker("dmFile","dmFileName");
 
     const draftKey="mc_dm_draft_"+String(state.user?.id||"")+"_"+String(id);
     const dmInput=mcGetById("dmText");
