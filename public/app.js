@@ -7750,7 +7750,7 @@ function mcProfileCompactForm(title,html){
 function openMyProfilePreferences(){
  const settings=state.user?.settings||{};
  const lockCost=Number(state.user?.profileLockCost??50);
- const currentLockVisibility=settings.profileLockVisibility||state.user?.profileLockVisibility||'everyone';
+ const currentLockVisibility=settings.profileLockVisibility||state.user?.profileLockVisibility||'friends';
  const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Who can view my profile?<select id="mcPrefProfileLockVisibility"><option value="friends">Friends</option><option value="everyone">Everyone</option><option value="no_one">No one</option></select><small>Profile Lock costs '+lockCost.toLocaleString()+' Gold to activate for the first time. Choosing Everyone opens your profile again.</small></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
  if(!layer)return;
  if(!canFeature('profile_lock'))layer.querySelector('#mcPrefProfileLockVisibility')?.closest('label')?.remove();
