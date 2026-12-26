@@ -10087,10 +10087,10 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   // Socket.IO subscriptions. The socket is the source of truth when a mobile
   // reconnect/tab transition has left users.roomId temporarily stale or empty.
   profile.currentRoom=null;
-  const lastRoomId=String(v.lastRoomId||v.last_room_id||v.roomId||"");
+  const lastRoomId=profile.profileLocked?"":String(v.lastRoomId||v.last_room_id||v.roomId||"");
   const lastRoomRecord=lastRoomId?db.rooms.find(item=>String(item.id)===lastRoomId):null;
-  profile.lastRoom=lastRoomRecord?{name:lastRoomRecord.public===false?"Private room":String(lastRoomRecord.name||"Chat"),icon:lastRoomRecord.public===false?"🔒":String(lastRoomRecord.icon||"💬")}:null;
-  profile.lastRoomId=lastRoomRecord?String(lastRoomRecord.id):null;
+  profile.lastRoom=profile.profileLocked?null:(lastRoomRecord?{name:lastRoomRecord.public===false?"Private room":String(lastRoomRecord.name||"Chat"),icon:lastRoomRecord.public===false?"🔒":String(lastRoomRecord.icon||"💬")}:null);
+  profile.lastRoomId=profile.profileLocked?null:(lastRoomRecord?String(lastRoomRecord.id):null);
   if(profile.online&&!v.invisible&&!v.hideMode&&!v.deadMode){
     let activeRoomId=String(v.roomId||'');
     const liveSockets=[...io.sockets.sockets.values()].filter(socket=>
