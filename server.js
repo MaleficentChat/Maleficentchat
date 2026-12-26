@@ -6159,6 +6159,43 @@ app.post('/api/daily/claim',auth,async(req,res)=>{
 });
 app.post('/api/rewards/daily',auth,(req,res)=>res.redirect(307,'/api/daily/claim'));
 
+app.post('/api/chat-effects/activate',auth,async(req,res)=>{
+  const actor=current(req);
+  if(!featureGrantAllowed(actor,'snow_effect'))return res.status(403).json({error:'Snow effects have not been granted to your rank.'});
+  const catalog={
+    snow:{currency:'DIAMONDS',price:20,name:'Snowfall'},
+    sakura:{currency:'DIAMONDS',price:20,name:'Sakura petals'},
+    bubbles:{currency:'GOLD',price:500,name:'Bubbles'},
+    leaves:{currency:'GOLD',price:500,name:'Falling leaves'}
+  };
+  const effect=catalog[String(req.body?.effect||'')];
+  if(!effect)return res.status(400).json({error:'Choose a valid chat effect.'});
+  const column=effect.currency==='DIAMONDS'?'diamonds':'gold';
+  const client=await pool.connect();let balance=0;
+  try{
+    await client.query('BEGIN');
+    const locked=await client.query('SELECT id,gold,diamonds FROM users WHERE id=$1 FOR UPDATE',[Number(actor.id)]);
+    if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Wallet account not found.'});}
+    const currentBalance=Math.max(0,Number(locked.rows[0][column])||0);
+    if(currentBalance<effect.price){await client.query('ROLLBACK');return res.status(400).json({error:'Not enough '+(effect.currency==='DIAMONDS'?'Diamonds':'Gold')+'. '+effect.name+' costs '+effect.price+' '+(effect.currency==='DIAMONDS'?'Diamonds':'Gold')+'.'});}
+    const updated=await client.query('UPDATE users SET '+column+'=COALESCE('+column+',0)-$1 WHERE id=$2 AND COALESCE('+column+',0)>=$1 RETURNING gold,diamonds',[effect.price,Number(actor.id)]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Your wallet balance changed. Please try again.'});}
+    balance=Number(updated.rows[0][column]||0);
+    await client.query("INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,$3,$4,'CHAT_EFFECT_ACTIVATION',$5)",[id(),Number(actor.id),effect.currency,effect.price,'Chat effect: '+effect.name]);
+    if(effect.currency==='GOLD')await client.query("INSERT INTO gold_ledger(user_id,actor_user_id,entry_type,amount,balance_after,description) VALUES($1,$1,'CHAT_EFFECT_ACTIVATION',$2,$3,$4)",[Number(actor.id),-effect.price,balance,'Activated chat effect: '+effect.name]);
+    await client.query('COMMIT');
+    actor.gold=Number(updated.rows[0].gold||0);actor.diamonds=Number(updated.rows[0].diamonds||0);
+  }catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    console.error('Chat effect activation failed:',error);
+    return res.status(500).json({error:'Could not activate this effect. Your wallet was not charged.'});
+  }finally{client.release();}
+  io.to('user:'+actor.id).emit('wallet:update',{userId:actor.id,gold:actor.gold,diamonds:actor.diamonds});
+  io.to('user:'+actor.id).emit('gold:update',{gold:actor.gold});
+  log(actor,'CHAT_EFFECT_ACTIVATED',effect.name,{effectId:String(req.body.effect),currency:effect.currency,cost:effect.price});
+  res.json({ok:true,effect:String(req.body.effect),currency:effect.currency,cost:effect.price,gold:actor.gold,diamonds:actor.diamonds});
+});
+
 require('./diamond-store-routes').registerDiamondStoreRoutes({app,pool,current,notify,io,log,id,db,auth,featureAllowed});
 app.get('/api/wallet',auth,async(req,res)=>{
   const u=current(req);
