@@ -6910,12 +6910,12 @@ async function openDM(id) {
       event.stopPropagation();
       minimizeActiveDM();
     });
-    // All PM profile shortcuts use the same public profile renderer as People.
+    // Tapping a PM avatar or conversation-header name opens the full public profile directly.
     mcGetById('modalBody')?.addEventListener('click',event=>{
       const profile=event.target.closest('[data-dm-open-profile]');
       if(!profile||!mcGetById('modalBody')?.contains(profile))return;
       event.preventDefault();event.stopPropagation();
-      openQuickUserCard(profile.dataset.dmOpenProfile,profile);
+      openPeoplePublicProfile(profile.dataset.dmOpenProfile);
     },true);
     mcGetById('dmMessages')?.addEventListener("click",async event=>{
       const button=event.target?.closest?.("[data-dm-delete]");
