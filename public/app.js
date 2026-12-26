@@ -4679,8 +4679,10 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const statusIcons=(user?.isBlockedByMe?'<span class="people-user-status-icon" title="Blocked by you" aria-label="Blocked by you">🚫</span>':"")+(banned?'<span class="people-user-status-icon is-banned" title="Banned" aria-label="Banned">⛔</span>':"")+(muted?'<span class="people-user-status-icon is-muted" title="Muted" aria-label="Muted">🔇</span>':"")+(kicked?'<span class="people-user-status-icon is-kicked" title="Kicked until restriction expires" aria-label="Kicked">👢</span>':"");
       const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
       const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
+      const glowPalette=new Set(["#EF4444","#F97316","#EAB308","#22C55E","#06B6D4","#3B82F6","#A855F7","#EC4899","#F8FAFC","#94A3B8"]);
+      const glowColor=user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
       return `
-      <div class="online-user${peopleCardBorder} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
+      <div class="online-user${peopleCardBorder}${glowColor?" has-people-card-glow":""} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" style="--people-card-glow:${glowColor}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
         <div class="online-user-copy">
           <div class="online-user-heading">
