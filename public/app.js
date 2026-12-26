@@ -6430,7 +6430,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=people-card-glow-20261226-1";
+      script.src="/profile-view.js?v=feature-grant-people-glow-20261226-2";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
