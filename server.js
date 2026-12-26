@@ -198,7 +198,7 @@ function load(){
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
       flood_message_threshold:6, flood_message_window_seconds:10,
       quiz_question_interval_seconds:60, quiz_points_per_correct_answer:15, quiz_difficulty_distribution:{easy:34,medium:33,hard:33},
-      relationship_request_gold:2000,
+      relationship_request_gold:2000, profile_lock_cost:50,
       default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
       filter_words_enabled:true,filter_links_enabled:true,filter_link_mute_enabled:true,filter_link_mute_duration:2,
@@ -711,6 +711,8 @@ function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
+    profileLockVisibility:u.settings?.profileLockVisibility||'everyone',
+    profileLockPurchased:!!u.settings?.profileLockPurchased,
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
@@ -1915,6 +1917,8 @@ app.get("/uploads/*",async(req,res,next)=>{
       const viewer=current(req),isOwner=String(viewer?.id||"")===String(profilePhotoOwner.id);
       const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
       if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner){console.info("[MEDIA_DIAG] blocked_profile_hide_mode");return res.sendStatus(404);}}
+      const lockVisibility=String(profilePhotoOwner.settings?.profileLockVisibility||'everyone');
+      if(!isOwner&&profilePhotoOwner.settings?.profileLockPurchased&&lockVisibility!=='everyone'&&(lockVisibility==='no_one'||!areAcceptedFriends(viewer,profilePhotoOwner))){privateMedia=true;return res.sendStatus(404);}
       if(privacy.photos===false||controls.photosTab===false){
         if(!viewer||!isOwner){console.info("[MEDIA_DIAG] blocked_profile_photo_privacy");return res.sendStatus(404);}
         privateMedia=true;
@@ -8161,6 +8165,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   const b=req.body||{};
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
+    profile_lock_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.profileLockCost??db.settings.profile_lock_cost??50)))),
     gold_per_minute:Math.max(0,Math.floor(Number(b.goldPerMinute??db.settings.goldPerMinute??1))),
     xp_per_message:Math.max(0,Number(b.xpPerMessage??db.settings.xp_per_message??5)),
     daily_xp_limit:Math.max(1,Number(b.dailyXpLimit??db.settings.daily_xp_limit??500)),
@@ -9545,6 +9550,19 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
+    if(pref.profileLockVisibility!==undefined){
+      const visibility=String(pref.profileLockVisibility);
+      if(!['friends','everyone','no_one'].includes(visibility))return res.status(400).json({error:'Choose Friends, Everyone or No one for profile visibility.'});
+      const isLocked=visibility!=='everyone',alreadyPurchased=!!u.settings.profileLockPurchased;
+      if(isLocked&&!alreadyPurchased){
+        const cost=Math.max(0,Math.floor(Number(db.settings?.profile_lock_cost??50)));
+        const balance=Math.max(0,Math.floor(Number(u.gold)||0));
+        if(balance<cost)return res.status(400).json({error:'You need '+cost.toLocaleString()+' Gold to activate Profile Lock.'});
+        u.gold=balance-cost;u.settings.profileLockPurchased=true;
+        db.goldTransactions||=[];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:'PROFILE_LOCK_ACTIVATION',delta:-cost,reason:'Profile Lock activation'});
+      }
+      u.settings.profileLockVisibility=visibility;
+    }
     if(pref.loginMethod!==undefined)u.settings.loginMethod=String(pref.loginMethod);
   }
   if(req.body.language!==undefined){const language=String(req.body.language||'en').trim().slice(0,12);if(!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language))return res.status(400).json({error:'Choose a valid language.'});u.language=language;}
@@ -10032,6 +10050,18 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)!==String(u.id)){
+    const lockVisibility=String(v.settings?.profileLockVisibility||'everyone');
+    const profileLockActive=!!v.settings?.profileLockPurchased&&lockVisibility!=='everyone';
+    const profileLockAllowed=!profileLockActive||(lockVisibility==='friends'&&areAcceptedFriends(u,v));
+    if(!profileLockAllowed&&!staffCanInspectHidden){
+      profile.profileLocked=true;
+      profile.bio='';profile.pronouns='';profile.relationship='';profile.mood='';profile.country='';profile.location='';profile.website='';profile.interests=[];
+      profile.birth_date='';profile.birthDate='';profile.dateOfBirth='';profile.gender='';profile.createdAt=null;profile.lastSeen=null;profile.lastActive=null;
+      profile.currentRoom=null;profile.lastRoom=null;profile.lastRoomId=null;profile.online=false;profile.customStatus='';
+      profile.level=null;profile.xp=null;profile.gold=null;profile.diamonds=null;profile.friendsCount=null;profile.profileMusicTitle='';profile.profileMusicUrl='';
+      profile.profilePhotos=[];profile.socials={};profile.usernameHistory=[];profile.displayNameHistory=[];profile.settings={};
+      profile.profilePrivacyControls={};profile.privacy={};
+    }
     const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,...(v.privacy||{})};
     for(const key of ['country','location','website','bio','pronouns','relationship','mood','interests']) if(p[key]===false){if(key==='socials')profile.socials={};else if(key==='interests')profile.interests=[];else profile[key]='';}
     if(p.lastSeen===false||privacyControls.lastSeen===false)profile.lastSeen=null;
