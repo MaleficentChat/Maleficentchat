@@ -5829,6 +5829,22 @@ if(composer && !composer.dataset.submitBound){
       return;
     }
     if(!textValue&&!file){input?.focus();return;}
+    if(selectedFiles.length>1){
+      if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
+      const submittedText=textValue,roomId=String(state.currentRoom),reply=state.replyTo;
+      if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}if(input)input.value="";
+      try{
+        const results=await Promise.all(selectedFiles.map(async(photo,index)=>{
+          const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&reply)fd.append("replyTo",String(reply));
+          return api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:fd,uploadProgress:true});
+        }));
+        results.forEach(result=>{if(result.message)appendMessage(result.message);});
+        fileInput.value="";fileInput.dispatchEvent(new Event("mc-clear-multi"));const name=mcGetById("fileName");if(name)name.textContent="";
+        if(reply!==null&&typeof cancelReply==="function")cancelReply();toast(results.length+" photos sent.");
+      }catch(error){toast(error.message||"Some photos could not be sent. Please check the chat before retrying.");}
+      finally{if(sendButton){sendButton.disabled=false;sendButton.textContent="Send";}input?.focus();}
+      return;
+    }
     const form=new FormData();
     form.append("text",textValue);
     if(file)form.append("file",file);
@@ -6848,13 +6864,26 @@ async function openDM(id) {
       const form=mcGetById("dmForm");
       if(!form||form.dataset.sending==="1")return;
       const input = mcGetById("dmText");
-      const file = mcGetById("dmFile")?.files?.[0];
+      const dmFileInput=mcGetById("dmFile"),selectedFiles=Array.from(dmFileInput?.files||[]),file=selectedFiles[0]||null;
       const text = input?.value.trim()||"";
       if (!text && !file) return;
       const sendButton=form.querySelector('button[type="submit"]');
       form.dataset.sending="1";
       if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}
       try {
+        if(selectedFiles.length>1){
+          if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
+          const peerId=String(id),submittedText=text;
+          const results=await Promise.all(selectedFiles.map(async(photo,index)=>{
+            const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&state.dmReplyTo)fd.append("replyTo",state.dmReplyTo);
+            return api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:fd,uploadProgress:true});
+          }));
+          if(String(state.dmUserId)!==peerId||mcGetById("dmForm")!==form)return;
+          for(const result of results){if(!result.message)continue;state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];if(!state.dmMessages.some(item=>String(item.id)===String(result.message.id))){state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser||user));}}}
+          if(mcGetById("dmMessages"))dmScrollAfterAppend(mcGetById("dmMessages"));
+          input.value="";safeStorage.removeItem(draftKey);if(dmFileInput){dmFileInput.value="";dmFileInput.dispatchEvent(new Event("mc-clear-multi"));}if(mcGetById("dmFileName"))mcGetById("dmFileName").textContent="";
+          state.dmReplyTo=null;state.dmReplyUser=null;state.dmReplyAuthor=null;state.dmReplyText=null;mcGetById("dmReplybar")?.remove();loadDMList().catch(()=>{});toast(results.length+" photos sent privately.");return;
+        }
         const fd = new FormData();
         fd.append("text", text);
         if (state.dmReplyTo) fd.append("replyTo", state.dmReplyTo);
