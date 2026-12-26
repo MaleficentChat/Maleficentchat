@@ -43,6 +43,12 @@ function refreshProfileAccountStateRows(user){
   }
 }
 function renderUserProfileModalImpl(user,data={}){
+  const relationshipStyleId='mc-public-relationship-compact-style';
+  if(!document.getElementById(relationshipStyleId)){
+    const style=document.createElement('style');style.id=relationshipStyleId;
+    style.textContent='.mc-public-relationship-list{display:flex;flex-direction:column;gap:5px!important;margin:5px 0 7px!important}.mc-public-relationship-card{min-height:0!important;height:auto!important;padding:6px 9px!important;gap:8px!important;border-radius:11px!important;align-items:center!important}.mc-public-relationship-avatar{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;object-fit:cover!important}.mc-public-relationship-copy{gap:1px!important;line-height:1.15!important}.mc-public-relationship-copy b{font-size:10px!important;line-height:1.1!important}.mc-public-relationship-copy strong{font-size:12px!important;line-height:1.15!important}.mc-public-relationship-copy small{font-size:10px!important;line-height:1.1!important;margin:0!important}';
+    document.head.appendChild(style);
+  }
   // Resolve equipped cosmetics locally for the viewed user's profile. These variables
   // previously existed only inside loadProfile(), causing a ReferenceError here.
   const cosmetics=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
