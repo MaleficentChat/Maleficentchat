@@ -2202,3 +2202,11 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
 .quick-user-meta .quick-user-rank-flag .rank{display:inline-flex;align-items:center;vertical-align:middle;margin:0}
 .quick-user-meta .people-user-country-flag{width:22px;min-width:22px;height:22px;font-size:17px;line-height:1}
 .quick-user-meta>i{font-style:normal;opacity:.55}
+
+
+/* Quick profile layout: name, username, gender + age, then country flag on its own line. */
+#mcQuickUserPopover .quick-user-meta{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;margin:9px auto 0!important;width:100%!important}
+#mcQuickUserPopover .quick-user-meta-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:18px;white-space:nowrap}
+#mcQuickUserPopover .quick-user-meta-row>span{display:inline-block!important;line-height:1.35!important}
+#mcQuickUserPopover .quick-user-country-line{display:flex!important;align-items:center!important;justify-content:center!important;min-height:22px;line-height:1}
+#mcQuickUserPopover .quick-user-country-line .people-user-country-flag{display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;line-height:1!important;min-width:22px!important}
