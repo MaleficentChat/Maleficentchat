@@ -199,7 +199,7 @@ function load(){
       max_message_length:1000, message_edit_limit_minutes:5, duplicate_message_threshold:4, duplicate_message_window_seconds:60,
       flood_message_threshold:6, flood_message_window_seconds:10,
       quiz_question_interval_seconds:60, quiz_points_per_correct_answer:15, quiz_difficulty_distribution:{easy:34,medium:33,hard:33},
-      relationship_request_gold:2000, profile_lock_cost:50,
+      relationship_request_gold:2000, profile_lock_cost:50, user_card_glow_cost:50,
       default_teen_room:"Teen Chat", default_adult_room:"Adult Chat",
       filterMuteMinRank:"MEMBER", filterMuteDurationMinutes:5,
       filter_words_enabled:true,filter_links_enabled:true,filter_link_mute_enabled:true,filter_link_mute_duration:2,
@@ -709,6 +709,9 @@ function safeUser(u){
     profileLockPurchased:!!u.settings?.profileLockPurchased,
     profileLockEnabled:typeof u.settings?.profileLockEnabled==='boolean'?u.settings.profileLockEnabled:(!!u.settings?.profileLockPurchased&&String(u.settings?.profileLockVisibility||'friends')!=='everyone'),
     profileLockCost:Number(db.settings?.profile_lock_cost??50),
+    userCardGlowPurchased:!!u.profile_data?.userCardGlowPurchased,
+    userCardGlowColor:String(u.profile_data?.userCardGlowColor||''),
+    userCardGlowCost:Number(db.settings?.user_card_glow_cost??50),
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
     username:u.username,
@@ -7819,6 +7822,44 @@ app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),asyn
  finally{client.release();}
 });
 
+const USER_CARD_GLOW_COLORS=new Set(['#EF4444','#F97316','#EAB308','#22C55E','#06B6D4','#3B82F6','#A855F7','#EC4899','#F8FAFC','#94A3B8']);
+app.post('/api/people-card-glow/purchase',auth,async(req,res)=>{
+  const u=current(req),price=Math.max(0,Math.floor(Number(db.settings?.user_card_glow_cost??50)));
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const locked=await client.query('SELECT diamonds,profile_data FROM users WHERE id=$1 FOR UPDATE',[Number(u.id)]);
+    if(!locked.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Wallet account not found.'});}
+    const profileData=locked.rows[0].profile_data||{};
+    if(profileData.userCardGlowPurchased===true){await client.query('ROLLBACK');return res.status(409).json({error:'You already unlocked User Card Glow.'});}
+    const balance=Math.max(0,Number(locked.rows[0].diamonds)||0);
+    if(balance<price){await client.query('ROLLBACK');return res.status(400).json({error:'You need '+price.toLocaleString()+' Diamonds to unlock User Card Glow.'});}
+    const updated=await client.query("UPDATE users SET diamonds=COALESCE(diamonds,0)-$1,profile_data=COALESCE(profile_data,'{}'::jsonb) || $2::jsonb WHERE id=$3 AND COALESCE(diamonds,0)>=$1 RETURNING diamonds,profile_data",[price,JSON.stringify({userCardGlowPurchased:true}),Number(u.id)]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'Your Diamond balance changed. Please try again.'});}
+    await client.query("INSERT INTO wallet_transactions(id,sender_id,currency,amount,type,note) VALUES($1,$2,'DIAMONDS',$3,'USER_CARD_GLOW_UNLOCK',$4)",[id(),Number(u.id),price,'Unlocked People panel User Card Glow']);
+    await client.query('COMMIT');
+    u.diamonds=Number(updated.rows[0].diamonds||0);u.profile_data={...(u.profile_data||{}),userCardGlowPurchased:true};
+    save();
+  }catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    console.error('User Card Glow purchase failed:',error);
+    return res.status(500).json({error:'Could not unlock User Card Glow. Your Diamonds were not charged.'});
+  }finally{client.release();}
+  io.to('user:'+u.id).emit('wallet:update',{userId:u.id,diamonds:u.diamonds,gold:u.gold});
+  io.emit('presence');
+  res.json({ok:true,diamonds:u.diamonds,user:safeUser(u)});
+});
+app.post('/api/people-card-glow/equip',auth,async(req,res)=>{
+  const u=current(req),color=String(req.body?.color||'').toUpperCase();
+  if(color&&!USER_CARD_GLOW_COLORS.has(color))return res.status(400).json({error:'Choose a colour from the available palette.'});
+  if(!u.profile_data?.userCardGlowPurchased)return res.status(403).json({error:'Unlock User Card Glow before choosing a colour.'});
+  try{
+    const profileData={...(u.profile_data||{}),userCardGlowColor:color};
+    await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({userCardGlowColor:color}),Number(u.id)]);
+    u.profile_data=profileData;save();io.emit('presence');
+    res.json({ok:true,user:safeUser(u)});
+  }catch(error){console.error('User Card Glow colour update failed:',error);res.status(500).json({error:'Could not save your card glow colour.'});}
+});
 app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue'),async(req,res)=>{
   const u=current(req), userId=Number(u.id);
   const [items,inventory,ledger]=await Promise.all([
@@ -8243,6 +8284,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
     profile_lock_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.profileLockCost??db.settings.profile_lock_cost??50)))),
+    user_card_glow_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.userCardGlowCost??db.settings.user_card_glow_cost??50))),
     gold_per_minute:Math.max(0,Math.floor(Number(b.goldPerMinute??db.settings.goldPerMinute??1))),
     xp_per_message:Math.max(0,Number(b.xpPerMessage??db.settings.xp_per_message??5)),
     daily_xp_limit:Math.max(1,Number(b.dailyXpLimit??db.settings.daily_xp_limit??500)),
