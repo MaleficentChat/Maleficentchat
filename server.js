@@ -7848,6 +7848,21 @@ app.post('/api/profile-borders/equip',auth,featureAllowed('profile_frames'),asyn
 });
 
 const USER_CARD_GLOW_COLORS=new Set(['#EF4444','#F97316','#EAB308','#22C55E','#06B6D4','#3B82F6','#A855F7','#EC4899','#F8FAFC','#94A3B8']);
+
+app.put('/api/staff/users/:id/people-card-glow',auth,async(req,res)=>{
+  const actor=current(req),target=findUser(req.params.id);
+  if(!featureGrantAllowed(actor,'account_modifications')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You are not allowed to manage this user’s card glow.'});
+  const color=String(req.body?.color||'').toUpperCase();
+  if(color&&!USER_CARD_GLOW_COLORS.has(color))return res.status(400).json({error:'Choose a colour from the available palette.'});
+  try{
+    const enabled=!!color;
+    const profileData={...(target.profile_data||{}),userCardGlowPurchased:enabled,userCardGlowColor:color};
+    await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({userCardGlowPurchased:enabled,userCardGlowColor:color}),Number(target.id)]);
+    target.profile_data=profileData;save();io.emit('presence');
+    return res.json({ok:true,user:safeUser(target)});
+  }catch(error){console.error('Staff user card glow update failed:',error);return res.status(500).json({error:'Could not update user card glow.'});}
+});
+
 app.post('/api/people-card-glow/purchase',auth,async(req,res)=>{
   const u=current(req);if(!featureGrantAllowed(u,'user_card_glow'))return res.status(403).json({error:'People Card Glow has not been granted to your rank.'});
   const price=Math.max(0,Math.floor(Number(db.settings?.user_card_glow_cost??50)));
