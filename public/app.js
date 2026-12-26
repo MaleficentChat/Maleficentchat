@@ -6881,7 +6881,7 @@ async function openDM(id) {
         if(selectedFiles.length>1){
           if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
           const peerId=String(id),submittedText=text;
-          const results=await Promise.all(selectedFiles.map(async(photo,index)=>{
+          const results=await mcMapConcurrent(selectedFiles,3,async(photo,index)=>{
             const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&state.dmReplyTo)fd.append("replyTo",state.dmReplyTo);
             return api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:fd,uploadProgress:true});
           });
