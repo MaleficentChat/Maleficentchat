@@ -5871,7 +5871,7 @@ if(composer && !composer.dataset.submitBound){
     if(!state.user){toast("Your session is not ready. Please log in again.");return;}
     if(!state.currentRoom){toast("Join a room before sending a message.");return;}
     const input=mcGetById("message"),fileInput=mcGetById("file"),sendButton=composer.querySelector(".send");
-    const textValue=(input?.value||"").trim(),selectedFiles=Array.from(fileInput?.files||[]),file=selectedFiles[0]||null;
+    const textValue=(input?.value||"").trim(),selectedFiles=Array.from(fileInput?.files||[]);let file=selectedFiles[0]||null;
     // /clear uses the same permission-checked, evidence-preserving room clear endpoint as the room controls.
     if(/^\/clear(?:\s|$)/i.test(textValue)){
       if(file){toast("Send /clear without an attachment.");return;}
@@ -5927,6 +5927,7 @@ if(composer && !composer.dataset.submitBound){
           toast(preparedFiles.length===1?"Photo sent.":preparedFiles.length+" photos sent.");
         }catch(error){toast(error.message||"Some photos could not be sent. Please select them again to retry.");}
       })();
+      file=null;
       if(!hasText){if(queuedReply!==null&&typeof cancelReply==="function")cancelReply();input?.focus();return;}
     }
     const form=new FormData();
