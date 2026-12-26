@@ -6479,6 +6479,7 @@ function dmTextIsMedia(text){
 
 function dmMessageHTML(message, messages, user) {
   if(message?.deleted)return "";
+  if(message?.screenshotAnnouncement)return '<div class="system-message mc-screenshot-announcement" data-dmid="'+esc(message.id)+'"><span>✦</span><b>'+esc(message.text||"A screenshot was captured.")+'</b><small>'+fmt(message.time)+'</small></div>';
   const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted&&canFeature("delete_own_messages")
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
@@ -6666,7 +6667,7 @@ async function openDM(id) {
           </div>
         </div>
         <div class="dm-chat-actions">
-          <button type="button" class="mini" id="mcDMScreenshotBtn" title="Capture screenshot" aria-label="Capture screenshot">📸</button>
+          <button type="button" class="mini" id="mcDMScreenshotBtn" data-mc-feature="pm_screenshot_announcements" title="Capture screenshot" aria-label="Capture screenshot">📸</button>
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
           
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
