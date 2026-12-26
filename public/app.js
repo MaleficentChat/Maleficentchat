@@ -344,7 +344,7 @@ async function mcPreparePhotoUpload(file){
     const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
     if(scale===1&&file.size<700*1024){bitmap.close?.();return file;}
     const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-    const context=canvas.getContext("2d",{alpha:false});if(!context){bitmap.close?.();return file;}
+    const context=canvas.getContext("2d",{alpha:true});if(!context){bitmap.close?.();return file;}
     context.drawImage(bitmap,0,0,width,height);bitmap.close?.();
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.82));
     if(!blob||blob.size>=file.size)return file;
@@ -2884,6 +2884,34 @@ window.visualViewport?.addEventListener("resize",()=>{
 });
 
 // Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
+// Snow Effect is a real room-level visual toggle; keep it decorative and click-through.
+function mcSetSnowEffect(enabled){
+  const button=mcGetById("snowEffectBtn");
+  let layer=mcGetById("mcSnowEffectLayer");
+  if(enabled){
+    if(!layer){
+      layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
+      layer.style.cssText="position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden";
+      const style=document.getElementById("mc-snow-effect-style")||document.createElement("style");style.id="mc-snow-effect-style";
+      style.textContent="@keyframes mcSnowFall{0%{transform:translate3d(0,-8vh,0) rotate(0);opacity:0}10%{opacity:.8}90%{opacity:.7}100%{transform:translate3d(var(--drift),110vh,0) rotate(360deg);opacity:0}}#mcSnowEffectLayer i{position:absolute;top:-12px;left:var(--left);font-style:normal;font-size:var(--size);opacity:0;color:#fff;text-shadow:0 0 7px rgba(190,230,255,.8);animation:mcSnowFall var(--duration) linear var(--delay) infinite}@media(prefers-reduced-motion:reduce){#mcSnowEffectLayer{display:none!important}}";
+      if(!style.isConnected)document.head.appendChild(style);
+      for(let i=0;i<24;i++){const flake=document.createElement("i");flake.textContent="❄";flake.style.setProperty("--left",(Math.random()*100)+"%");flake.style.setProperty("--size",(8+Math.random()*10)+"px");flake.style.setProperty("--duration",(9+Math.random()*11)+"s");flake.style.setProperty("--delay",(-Math.random()*18)+"s");flake.style.setProperty("--drift",(-35+Math.random()*70)+"px");layer.appendChild(flake);}
+      document.body.appendChild(layer);
+    }
+    if(button){button.setAttribute("aria-pressed","true");button.classList.add("active");}
+  }else{
+    layer?.remove();
+    if(button){button.setAttribute("aria-pressed","false");button.classList.remove("active");}
+  }
+}
+document.addEventListener("click",event=>{
+  const button=event.target instanceof Element?event.target.closest("#snowEffectBtn"):null;
+  if(!button)return;
+  event.preventDefault();event.stopPropagation();
+  if(!canFeature("snow_effect")){toast("Snow Effect has not been granted to your rank.");return;}
+  mcSetSnowEffect(button.getAttribute("aria-pressed")!=="true");
+});
+
 const roomFileInput=mcGetById("file");
 const roomAttachButton=mcGetById("attach");
 const roomVoiceButton=mcGetById("roomVoiceBtn");
@@ -7712,7 +7740,8 @@ async function loadProfile(user){
 
 if(!document.getElementById('mcProfilePrefsLocationCSS')){const st=document.createElement('style');st.id='mcProfilePrefsLocationCSS';st.textContent='.mc-profile-pref-panel{display:grid;gap:11px;padding:14px;color:var(--text,var(--text-primary,inherit))}.mc-profile-pref-panel h2{font-size:16px;margin:0 0 3px}.mc-profile-pref-panel label{display:grid;gap:5px;font-size:12px;font-weight:650}.mc-profile-pref-panel select{width:100%;min-height:39px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.18));border-radius:9px;background:var(--panel-bg,var(--card-bg,#171522));color:inherit;font:inherit;font-size:12px}.mc-profile-pref-panel .primary{min-height:39px}';document.head.appendChild(st);}
 function mcProfileCompactForm(title,html){
- const layer=showCompactActionPanel('<section class="mc-profile-pref-panel"><h2>'+title+'</h2>'+html+'</section>');
+ const overlay=mcGetById("modal"),preserveProfile=!!(overlay&&!overlay.classList.contains("hidden")&&overlay.classList.contains("profile-open"));
+ const layer=showCompactActionPanel('<section class="mc-profile-pref-panel"><h2>'+title+'</h2>'+html+'</section>',preserveProfile);
  return layer;
 }
 function openMyProfilePreferences(){
