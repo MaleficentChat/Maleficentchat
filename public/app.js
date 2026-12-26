@@ -278,26 +278,23 @@ function clearUploadFileSelection(file){
     input.dispatchEvent(new Event("change",{bubbles:true}));
   });
 }
+let uploadProgressUI=null;
+function updateUploadProgressUI(){
+  if(!uploadProgressUI)return;
+  let loaded=0,total=0;for(const item of activeUploadCards.values()){loaded+=Number(item.loaded)||0;total+=Number(item.total)||0;}
+  uploadProgressUI.fill.style.width=(total>0?Math.min(100,Math.round(loaded/total*100)):0)+"%";
+}
 function uploadProgressCard(id,fileName){
   const root=ensureUploadProgressRoot();
-  const card=document.createElement("article");
-  card.className="mc-upload-item";
-  const heading=document.createElement("div");heading.className="mc-upload-heading";
-  const name=document.createElement("span");name.className="mc-upload-name";name.textContent=fileName||"Uploading file";
-  const percent=document.createElement("strong");percent.className="mc-upload-percent";percent.textContent="0%";
-  heading.append(name,percent);
-  const track=document.createElement("div");track.className="mc-upload-track";
-  const fill=document.createElement("div");fill.className="mc-upload-fill";track.appendChild(fill);
-  const details=document.createElement("div");details.className="mc-upload-details";
-  const status=document.createElement("span");status.textContent="Preparing upload…";
-  const size=document.createElement("span");size.textContent="0 B";
-  details.append(status,size);
-  const cancel=document.createElement("button");cancel.type="button";cancel.className="mc-upload-cancel";cancel.textContent="Cancel upload";
-  card.append(heading,track,details,cancel);root.appendChild(card);
-  const item={card,fill,percent,status,size,cancel,xhr:null,cancelled:false,file:null};
-  cancel.addEventListener("click",()=>{if(item.xhr&&!item.cancelled){item.cancelled=true;clearUploadFileSelection(item.file);cancel.disabled=true;cancel.textContent="Cancelling…";item.xhr.abort();}});
-  activeUploadCards.set(id,item);
-  return item;
+  if(!uploadProgressUI){
+    const card=document.createElement("article");card.className="mc-upload-item";
+    const track=document.createElement("div");track.className="mc-upload-track";
+    const fill=document.createElement("div");fill.className="mc-upload-fill";track.appendChild(fill);
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="mc-upload-cancel";cancel.textContent="Cancel";
+    card.append(track,cancel);root.appendChild(card);uploadProgressUI={card,fill,cancel};
+    cancel.addEventListener("click",()=>{for(const item of [...activeUploadCards.values()])if(item.xhr&&!item.cancelled){item.cancelled=true;item.xhr.abort();}});
+  }
+  const item={...uploadProgressUI,xhr:null,cancelled:false,file:null,loaded:0,total:0};activeUploadCards.set(id,item);return item;
 }
 function uploadWithProgress(url,options={}){
   return new Promise((resolve,reject)=>{
@@ -309,19 +306,13 @@ function uploadWithProgress(url,options={}){
     xhr.open(options.method||"POST",url,true);
     xhr.withCredentials=true;
     Object.entries(options.headers||{}).forEach(([key,value])=>{if(value!=null)xhr.setRequestHeader(key,String(value));});
-    const setProgress=(loaded,total)=>{
-      const percent=total>0?Math.min(100,Math.round(loaded/total*100)):0;
-      item.fill.style.width=percent+"%";item.percent.textContent=percent+"%";
-      item.status.textContent=percent>=100?"Upload sent — processing…":"Uploading…";
-      item.size.textContent=formatUploadBytes(loaded)+" / "+(total>0?formatUploadBytes(total):"size unknown");
-    };
+    const setProgress=(loaded,total)=>{item.loaded=loaded;item.total=total;updateUploadProgressUI();};
     xhr.upload.addEventListener("progress",event=>{if(event.lengthComputable)setProgress(event.loaded,event.total);});
     xhr.addEventListener("load",()=>{
       let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch{}
       if(data.restrictedMedia===true)clearUploadFileSelection(file);
       if(xhr.status>=200&&xhr.status<300){
-        item.fill.style.width="100%";item.percent.textContent="100%";item.status.textContent="Completed ✓";item.status.classList.add("is-success");
-        if(file)item.size.textContent=formatUploadBytes(file.size)+" uploaded";
+        item.loaded=Number(file?.size)||item.total;item.total=Number(file?.size)||item.total;updateUploadProgressUI();
         setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},1800);
         resolve({ok:true,status:xhr.status,json:async()=>data});
       }else{
