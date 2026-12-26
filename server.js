@@ -10108,6 +10108,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     const profileLockAllowed=!profileLockActive||(lockVisibility==='friends'&&areAcceptedFriends(u,v));
     if(!profileLockAllowed){
       profile.profileLocked=true;
+      profile.activeRelationships=[];profile.level=null;profile.xp=null;profile.badgesStats={};profile.equippedCosmetics=[];profile.profileColor='';profile.profileAccentColor='';
       profile.bio='';profile.pronouns='';profile.relationship='';profile.mood='';profile.country='';profile.location='';profile.website='';profile.interests=[];
       profile.birth_date='';profile.birthDate='';profile.dateOfBirth='';profile.gender='';profile.createdAt=null;profile.lastSeen=null;profile.lastActive=null;
       profile.currentRoom=null;profile.lastRoom=null;profile.lastRoomId=null;profile.online=false;profile.customStatus='';
