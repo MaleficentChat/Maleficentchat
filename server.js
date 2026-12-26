@@ -1499,7 +1499,9 @@ async function restrictedNameMatch(value,user=null){
     const entry=String(raw||"").trim();
     if(!/^u\s*:\s*/i.test(entry))continue;
     const word=entry.replace(/^u\s*:\s*/i,"").normalize("NFKC").trim().toLowerCase();
-    if(filterRuleMatches(candidate,word))return word;
+    // Username restrictions are exact normalized names, not substrings.
+    // This avoids blocking ordinary names such as "modern" because they contain "mod".
+    if(candidate===word)return word;
   }
   return null;
 }
@@ -7530,6 +7532,11 @@ function filterActionPermission(value){if(!/^sa\s*:/i.test(String(value||"")))re
 function canManageFilterEntry(user,value){const type=filterTypeForEntry(value);return featureGrantAllowed(user,"manage_filter_words")||!!(type&&featureGrantAllowed(user,FILTER_TYPE_GRANTS[type]));}
 function filterWordsManager(req,res,next){const u=current(req);if(!u||(!featureGrantAllowed(u,"manage_filter_words")&&!Object.values(FILTER_TYPE_GRANTS).some(key=>featureGrantAllowed(u,key))))return res.status(403).json({error:"Filter restriction management has not been granted to your rank."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
+  // Seed the reserved-name list once so staff can review and remove entries in Username Restrictions.
+  const reservedUsernameEntries=["u:admin","u:administrator","u:owner","u:coowner","u:co-owner","u:developer","u:dev","u:superadmin","u:super_admin","u:moderator","u:mod","u:guardian","u:elite","u:staff","u:officialstaff","u:maleficent","u:maleficentchat","u:malchat","u:mc_support","u:mcsupport","u:mcadmin","u:mc_owner","u:mcdeveloper","u:aurora","u:quizbot","u:system","u:systembot","u:officialbot","u:supportbot","u:security","u:verification","u:verified","u:moderation","u:announcement","u:server","u:null","u:undefined","u:root","u:console","u:system_admin","u:api","u:webmaster","u:service","u:bot"];
+  await pool.query(`INSERT INTO filter_words(word,added_by)
+    SELECT entry,$1 FROM unnest($2::text[]) AS input(entry)
+    ON CONFLICT(word) DO NOTHING`,[Number(current(req).id),reservedUsernameEntries]);
   const {rows}=await pool.query(`SELECT id,word,created_at,added_by FROM filter_words ORDER BY word`);
   res.json({words:rows,total:rows.length});
 });
