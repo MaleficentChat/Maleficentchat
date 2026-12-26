@@ -397,6 +397,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "mc_moments",
   "private_messages",
   "pm_screenshot_announcements",
+  "main_chat_screenshot_announcements",
   "room_screenshot_announcements",
   "gif_sending",
   "profile_note",
@@ -5550,6 +5551,12 @@ app.post("/api/native/dm/reply",async(req,res)=>{
 
 app.post("/api/screenshot-announcements",auth,async(req,res)=>{
   const u=current(req),scope=String(req.body?.scope||"").toLowerCase();
+  if(scope==="main"){
+    if(!featureGrantAllowed(u,"main_chat_screenshot_announcements"))return res.status(403).json({error:"Main Chat screenshot announcements have not been granted to your rank."});
+    if(String(u.currentRoom||"").trim())return res.status(403).json({error:"Return to Main Chat before capturing its screenshot."});
+    const message={id:id(),roomId:null,userId:null,username:"System",displayName:"System",rank:"SYSTEM",system:true,screenshotAnnouncement:true,text:"📸 @"+String(u.username||"Someone")+" captured a screenshot.",reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
+    db.messages.push(message);save();io.emit("system-message",message);return res.json({ok:true});
+  }
   if(scope==="room"){
     if(!featureGrantAllowed(u,"room_screenshot_announcements"))return res.status(403).json({error:"Room screenshot announcements have not been granted to your rank."});
     const roomId=String(req.body?.roomId||"").trim(),room=db.rooms.find(item=>String(item.id)===roomId);
