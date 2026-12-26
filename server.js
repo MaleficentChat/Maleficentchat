@@ -1829,6 +1829,7 @@ app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
+  "https://maleficentchat-74cd.onrender.com",
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
@@ -1839,6 +1840,7 @@ const ALLOWED_ORIGINS = new Set(
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
+  "https://maleficentchat-74cd.onrender.com",
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
