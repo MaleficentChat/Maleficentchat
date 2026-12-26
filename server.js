@@ -7549,10 +7549,24 @@ app.post('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   if(denied)return res.status(403).json({error:"Your rank cannot manage the "+(filterTypeForEntry(denied)||"untyped")+" filter restriction: "+denied});
   const actionDenied=words.find(word=>{const permission=filterActionPermission(word);return permission==="invalid"||(permission&&!featureGrantAllowed(actor,permission));});
   if(actionDenied)return res.status(403).json({error:"Your rank has not been granted permission for this automatic moderation action."});
-  if(words.length) await pool.query(`INSERT INTO filter_words(word,added_by) SELECT word,$2 FROM unnest($1::text[]) AS input(word) ON CONFLICT(word) DO NOTHING`,[words,Number(current(req).id)]);
-  db.bannedWords=[...new Set([...db.bannedWords,...words])];
+  let inserted=[];
+  if(words.length){
+    const saved=await pool.query(`INSERT INTO filter_words(word,added_by) SELECT word,$2 FROM unnest($1::text[]) AS input(word) ON CONFLICT(word) DO NOTHING RETURNING word`,[words,Number(actor.id)]);
+    inserted=saved.rows.map(row=>String(row.word));
+  }
+  const verified=words.length
+    ? await pool.query('SELECT word FROM filter_words WHERE word=ANY($1::text[])',[words])
+    : {rows:[]};
+  const stored=verified.rows.map(row=>String(row.word));
+  const storedSet=new Set(stored);
+  const missing=words.filter(word=>!storedSet.has(word));
+  if(missing.length){
+    console.error('[FILTER_WORDS] Insert verification failed:',{requested:words.length,stored:stored.length,missing});
+    return res.status(500).json({error:'The database did not confirm every filter entry. Nothing was reported as successfully added.'});
+  }
+  db.bannedWords=[...new Set([...(db.bannedWords||[]),...stored])];
   save();
-  res.json({ok:true,added:words.length});
+  res.json({ok:true,added:inserted.length,existing:stored.length-inserted.length,totalStored:stored.length,words:stored});
 });
 app.delete('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   const ids=[...new Set((Array.isArray(req.body?.ids)?req.body.ids:[]).map(String).filter(value=>/^\d+$/.test(value)))];
