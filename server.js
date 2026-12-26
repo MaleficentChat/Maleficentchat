@@ -561,6 +561,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
     "manage_feature_granting",
   "audit_log_settings",
   "profile_views",
+  "profile_lock",
   "profile_like",
   "friend_requests",
   "relationships",
@@ -9552,6 +9553,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
     if(pref.profileLockVisibility!==undefined){
+      if(!featureGrantAllowed(u,'profile_lock'))return res.status(403).json({error:'Profile Lock has not been granted to your rank.'});
       const visibility=String(pref.profileLockVisibility);
       if(!['friends','everyone','no_one'].includes(visibility))return res.status(400).json({error:'Choose Friends, Everyone or No one for profile visibility.'});
       const isLocked=visibility!=='everyone',alreadyPurchased=!!u.settings.profileLockPurchased;
