@@ -10058,12 +10058,12 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     const lockVisibility=String(v.settings?.profileLockVisibility||'everyone');
     const profileLockActive=!!v.settings?.profileLockPurchased&&lockVisibility!=='everyone';
     const profileLockAllowed=!profileLockActive||(lockVisibility==='friends'&&areAcceptedFriends(u,v));
-    if(!profileLockAllowed&&!staffCanInspectHidden){
+    if(!profileLockAllowed){
       profile.profileLocked=true;
       profile.bio='';profile.pronouns='';profile.relationship='';profile.mood='';profile.country='';profile.location='';profile.website='';profile.interests=[];
       profile.birth_date='';profile.birthDate='';profile.dateOfBirth='';profile.gender='';profile.createdAt=null;profile.lastSeen=null;profile.lastActive=null;
       profile.currentRoom=null;profile.lastRoom=null;profile.lastRoomId=null;profile.online=false;profile.customStatus='';
-      profile.level=null;profile.xp=null;profile.gold=null;profile.diamonds=null;profile.friendsCount=null;profile.profileMusicTitle='';profile.profileMusicUrl='';
+      profile.gold=null;profile.diamonds=null;profile.friendsCount=null;profile.profileMusicTitle='';profile.profileMusicUrl='';
       profile.profilePhotos=[];profile.socials={};profile.usernameHistory=[];profile.displayNameHistory=[];profile.settings={};
       profile.profilePrivacyControls={};profile.privacy={};
     }
