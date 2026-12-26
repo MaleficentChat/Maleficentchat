@@ -9564,7 +9564,7 @@ document.addEventListener("click",event=>{const option=event.target.closest("#ow
 async function saveOwnerSiteState(){
   try{
     await api("/api/settings/save",{method:"POST",body:JSON.stringify({
-      gifCost:mcGetById("ownerGifCost")?.value||10,profileLockCost:mcGetById("ownerProfileLockCost")?.value??50,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
+      gifCost:mcGetById("ownerGifCost")?.value||10,profileLockCost:mcGetById("ownerProfileLockCost")?.value??50,userCardGlowCost:mcGetById("ownerUserCardGlowCost")?.value??50,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
       xpPerMessage:mcGetById("ownerXpPerMessage")?.value||5,dailyXpLimit:mcGetById("ownerDailyXp")?.value||500,
       filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,
       relationshipRequestGold:mcGetById("ownerRelationshipRequestGold")?.value??2000,dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15,dailyRewardCooldownHours:mcGetById("ownerDailyCooldown")?.value||24,
