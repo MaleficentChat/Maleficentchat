@@ -281,8 +281,11 @@ function clearUploadFileSelection(file){
 let uploadProgressUI=null;
 function updateUploadProgressUI(){
   if(!uploadProgressUI)return;
-  let loaded=0,total=0;for(const item of activeUploadCards.values()){loaded+=Number(item.loaded)||0;total+=Number(item.total)||0;}
-  uploadProgressUI.fill.style.width=(total>0?Math.min(100,Math.round(loaded/total*100)):0)+"%";
+  let loaded=0,total=0;const items=[...activeUploadCards.values()];
+  for(const item of items){loaded+=Number(item.loaded)||0;total+=Number(item.total)||0;}
+  const transferred=total>0?Math.min(100,Math.round(loaded/total*100)):0;
+  const serverAcknowledged=items.length>0&&items.every(item=>item.completed===true);
+  uploadProgressUI.fill.style.width=(serverAcknowledged?100:Math.min(97,Math.round(transferred*.97)))+"%";
 }
 function uploadProgressCard(id,fileName){
   const root=ensureUploadProgressRoot();
@@ -312,7 +315,7 @@ function uploadWithProgress(url,options={}){
       let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch{}
       if(data.restrictedMedia===true)clearUploadFileSelection(file);
       if(xhr.status>=200&&xhr.status<300){
-        item.loaded=Number(file?.size)||item.total;item.total=Number(file?.size)||item.total;item.fill.style.width="100%";updateUploadProgressUI();
+        item.completed=true;item.loaded=Number(file?.size)||item.total;item.total=Number(file?.size)||item.total;updateUploadProgressUI();
         setTimeout(()=>{activeUploadCards.delete(id);if(!activeUploadCards.size){item.card.remove();uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}else updateUploadProgressUI();},1800);
         resolve({ok:true,status:xhr.status,json:async()=>data});
       }else{
