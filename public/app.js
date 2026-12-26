@@ -335,6 +335,7 @@ function uploadWithProgress(url,options={}){
   });
 }
 
+async function mcMapConcurrent(items,limit,worker){const results=new Array(items.length);let next=0;const runners=Array.from({length:Math.min(limit,items.length)},async()=>{while(true){const index=next++;if(index>=items.length)return;results[index]=await worker(items[index],index);}});await Promise.all(runners);return results;}
 function setupMultiPhotoPicker(inputId,labelId){
   if(!document.getElementById("mc-multi-preview-style")){const style=document.createElement("style");style.id="mc-multi-preview-style";style.textContent=".mc-multi-preview{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;padding:5px 2px;margin:3px 0}.mc-multi-thumb{position:relative;flex:none;width:43px;height:43px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--panel-2)}.mc-multi-thumb img{width:100%;height:100%;object-fit:cover;display:block}.mc-multi-remove{position:absolute;right:2px;top:2px;width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.75);color:#fff;font-size:12px;line-height:16px}.mc-multi-add{flex:none;width:43px;height:43px;border:1px dashed var(--border-strong);border-radius:8px;background:transparent;color:var(--text);font-size:19px}.mc-multi-count{font-size:11px;color:var(--muted);white-space:nowrap}";document.head.appendChild(style);}
   const input=mcGetById(inputId);if(!input||input.dataset.multiPickerBound)return;input.dataset.multiPickerBound="true";input.multiple=true;
@@ -5839,10 +5840,10 @@ if(composer && !composer.dataset.submitBound){
       const submittedText=textValue,roomId=String(state.currentRoom),reply=state.replyTo;
       if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending…";}if(input)input.value="";
       try{
-        const results=await Promise.all(selectedFiles.map(async(photo,index)=>{
+        const results=await mcMapConcurrent(selectedFiles,3,async(photo,index)=>{
           const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&reply)fd.append("replyTo",String(reply));
           return api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:fd,uploadProgress:true});
-        }));
+        });
         results.forEach(result=>{if(result.message)appendMessage(result.message);});
         fileInput.value="";fileInput.dispatchEvent(new Event("mc-clear-multi"));const name=mcGetById("fileName");if(name)name.textContent="";
         if(reply!==null&&typeof cancelReply==="function")cancelReply();toast(results.length+" photos sent.");
@@ -6883,7 +6884,7 @@ async function openDM(id) {
           const results=await Promise.all(selectedFiles.map(async(photo,index)=>{
             const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);if(index===0&&state.dmReplyTo)fd.append("replyTo",state.dmReplyTo);
             return api("/api/dm/"+encodeURIComponent(peerId),{method:"POST",body:fd,uploadProgress:true});
-          }));
+          });
           if(String(state.dmUserId)!==peerId||mcGetById("dmForm")!==form)return;
           for(const result of results){if(!result.message)continue;state.dmMessages=Array.isArray(state.dmMessages)?state.dmMessages:[];if(!state.dmMessages.some(item=>String(item.id)===String(result.message.id))){state.dmMessages.push(result.message);const list=mcGetById("dmMessages");if(list){list.querySelector(".muted")?.remove();list.insertAdjacentHTML("beforeend",dmMessageHTML(result.message,state.dmMessages,state.dmPeerUser||user));}}}
           if(mcGetById("dmMessages"))dmScrollAfterAppend(mcGetById("dmMessages"));
