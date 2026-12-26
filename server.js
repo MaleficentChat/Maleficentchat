@@ -7529,7 +7529,7 @@ function normalizeAllowedRanks(v, fallback){
 const FILTER_TYPE_GRANTS=Object.freeze({r:"manage_filter_reports",u:"manage_filter_usernames",p:"manage_filter_media",l:"manage_filter_links",e:"manage_filter_emails"});
 function filterTypeForEntry(value){const match=String(value||"").trim().match(/^([ruple])\s*:/i);return match?match[1].toLowerCase():"";}
 function filterActionPermission(value){if(!/^sa\s*:/i.test(String(value||"")))return "";try{const rule=JSON.parse(String(value).replace(/^sa\s*:\s*/i,""));return ({WARN:"manage_warnings",MUTE:"manage_mutes",KICK:"manage_kicks",BAN:"manage_bans"})[String(rule.action||"").toUpperCase()]||"invalid";}catch{return "invalid";}}
-function canManageFilterEntry(user,value){const type=filterTypeForEntry(value);return featureGrantAllowed(user,"manage_filter_words")||!!(type&&featureGrantAllowed(user,FILTER_TYPE_GRANTS[type]));}
+function canManageFilterEntry(user,value){const type=filterTypeForEntry(value);if(/^sa\\s*:/i.test(String(value||""))){const permission=filterActionPermission(value);return !!permission&&permission!=="invalid"&&featureGrantAllowed(user,permission);}return featureGrantAllowed(user,"manage_filter_words")||!!(type&&featureGrantAllowed(user,FILTER_TYPE_GRANTS[type]));}
 function filterWordsManager(req,res,next){const u=current(req);if(!u||(!featureGrantAllowed(u,"manage_filter_words")&&!Object.values(FILTER_TYPE_GRANTS).some(key=>featureGrantAllowed(u,key))))return res.status(403).json({error:"Filter restriction management has not been granted to your rank."});next();}
 app.get('/api/filter-words',auth,filterWordsManager,async(req,res)=>{
   const {rows}=await pool.query(`SELECT id,word,created_at,added_by FROM filter_words ORDER BY word`);
@@ -7550,15 +7550,15 @@ app.post('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
 });
 app.delete('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   const ids=[...new Set((Array.isArray(req.body?.ids)?req.body.ids:[]).map(String).filter(value=>/^\\d+$/.test(value)))];
-  if(!ids.length)return res.status(400).json({error:'Select at least one filter entry to remove.'});
-  const found=await pool.query('SELECT id,word FROM filter_words WHERE id=ANY($1::bigint[])',[ids]);
-  if(!found.rowCount)return res.status(404).json({error:'Selected entries were not found. Refresh the list and try again.'});
-  const actor=current(req),denied=found.rows.find(row=>!canManageFilterEntry(actor,row.word));
+  const ids=[...new Set((Array.isArray(req.body?.ids)?req.body.ids:[]).map(String).filter(value=>/^\d+$/.test(value)))];
+  const words=[...new Set((Array.isArray(req.body?.words)?req.body.words:[]).map(value=>String(value).trim()).filter(Boolean))];
+  if(!ids.length&&!words.length)return res.status(400).json({error:'Select at least one filter entry to remove.'});
+  const found=words.length ? await pool.query('SELECT id,word FROM filter_words WHERE word=ANY($1::text[])',[words]) : await pool.query('SELECT id,word FROM filter_words WHERE id::text=ANY($1::text[])',[ids]);
   if(denied)return res.status(403).json({error:'Your rank cannot remove this filter restriction: '+denied.word});
   const actionDenied=found.rows.find(row=>{const permission=filterActionPermission(row.word);return permission==='invalid'||(permission&&!featureGrantAllowed(actor,permission));});
   if(actionDenied)return res.status(403).json({error:'Your rank cannot remove one or more selected automatic moderation rules.'});
   await pool.query('DELETE FROM filter_words WHERE id::text=ANY($1::text[])',[found.rows.map(row=>String(row.id))]);
-  const remaining=await pool.query('SELECT word FROM filter_words ORDER BY id');db.bannedWords=remaining.rows.map(row=>row.word);save();
+  await pool.query('DELETE FROM filter_words WHERE word=ANY($1::text[])',[found.rows.map(row=>String(row.word))]);
   res.json({ok:true,removed:found.rowCount,words:db.bannedWords});
 });
 app.delete('/api/filter-words/:id',auth,filterWordsManager,async(req,res)=>{
