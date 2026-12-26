@@ -8284,7 +8284,7 @@ app.post('/api/settings/save',auth,featureAllowed('manage_settings'),async(req,r
   const vals={
     gif_cost:Math.max(0,Math.min(100000,Number(b.gifCost??db.settings.gif_cost??10))),
     profile_lock_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.profileLockCost??db.settings.profile_lock_cost??50)))),
-    user_card_glow_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.userCardGlowCost??db.settings.user_card_glow_cost??50))),
+    user_card_glow_cost:Math.max(0,Math.min(1000000,Math.floor(Number(b.userCardGlowCost??db.settings.user_card_glow_cost??50)))),
     gold_per_minute:Math.max(0,Math.floor(Number(b.goldPerMinute??db.settings.goldPerMinute??1))),
     xp_per_message:Math.max(0,Number(b.xpPerMessage??db.settings.xp_per_message??5)),
     daily_xp_limit:Math.max(1,Number(b.dailyXpLimit??db.settings.daily_xp_limit??500)),
