@@ -7658,12 +7658,15 @@ function mcProfileCompactForm(title,html){
 }
 function openMyProfilePreferences(){
  const settings=state.user?.settings||{};
- const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
+ const lockCost=Number(state.siteSettings?.profile_lock_cost??50);
+ const currentLockVisibility=settings.profileLockVisibility||state.user?.profileLockVisibility||'everyone';
+ const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Who can view my profile?<select id="mcPrefProfileLockVisibility"><option value="friends">Friends</option><option value="everyone">Everyone</option><option value="no_one">No one</option></select><small>Profile Lock costs '+lockCost.toLocaleString()+' Gold to activate for the first time. Choosing Everyone opens your profile again.</small></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
  if(!layer)return;
  layer.querySelector('#mcPrefPrivateChat').value=settings.privateChatAccess||'on';
+ layer.querySelector('#mcPrefProfileLockVisibility').value=currentLockVisibility;
  layer.querySelector('#mcPrefAutoMusic').value=String(!!settings.autoPlayProfileMusic);
  layer.querySelector('#mcPrefFriendRequests').value=String(settings.friendRequestsEnabled!==false);
- layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
+ layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,profileLockVisibility:layer.querySelector('#mcPrefProfileLockVisibility').value,autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
 }
 function openMyProfileLocation(){
  const u=state.user||{},zones=(()=>{try{return Intl.supportedValuesOf('timeZone');}catch{return ['Asia/Kolkata','UTC','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Asia/Tokyo'];}})();
@@ -9327,7 +9330,7 @@ document.addEventListener("click",event=>{const option=event.target.closest("#ow
 async function saveOwnerSiteState(){
   try{
     await api("/api/settings/save",{method:"POST",body:JSON.stringify({
-      gifCost:mcGetById("ownerGifCost")?.value||10,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
+      gifCost:mcGetById("ownerGifCost")?.value||10,profileLockCost:mcGetById("ownerProfileLockCost")?.value??50,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
       xpPerMessage:mcGetById("ownerXpPerMessage")?.value||5,dailyXpLimit:mcGetById("ownerDailyXp")?.value||500,
       filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,
       relationshipRequestGold:mcGetById("ownerRelationshipRequestGold")?.value??2000,dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15,dailyRewardCooldownHours:mcGetById("ownerDailyCooldown")?.value||24,
