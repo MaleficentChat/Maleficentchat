@@ -3216,7 +3216,7 @@ function roomAgeAllowed(user,room){
     age=Number(overrideAgeRaw);
     if(age>120)return false;
   }else{
-    const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||"";
+    const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||user?.birthday||user?.profile_data?.birthDate||user?.profile_data?.dateOfBirth||user?.profile_data?.birthday||"";
     if(!raw)return false;
     const birth=new Date(String(raw).slice(0,10)+"T00:00:00");
     if(Number.isNaN(birth.getTime()))return false;
