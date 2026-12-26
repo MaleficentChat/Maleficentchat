@@ -3993,9 +3993,22 @@ function roomForAgeRouting() {
   const age=maleficentUserAge();
   const ageBypass=canFeature("age_restriction_bypass");
   if(!ageBypass&&age===null)throw new Error("Your date of birth is unavailable. Please update your account details before choosing an age-based chat.");
-  const targetName=!ageBypass&&age<=19?String(state.settings?.default_teen_room||"Teen Chat"):String(state.settings?.default_adult_room||"Adult Chat");
-  const room=(state.rooms||[]).find(item=>String(item?.name||"").replace("🏠","").trim().toLowerCase()===targetName.toLowerCase());
-  if(!room)throw new Error(targetName+" could not be found. Please ask staff to check the room setup.");
+  const teen=!ageBypass&&age<=19;
+  const configuredName=String(teen?(state.settings?.default_teen_room||"Teen Chat"):(state.settings?.default_adult_room||"Adult Chat")).trim();
+  const rooms=Array.isArray(state.rooms)?state.rooms:[];
+  const normalizeName=value=>String(value||"").replace("🏠","").trim().toLowerCase();
+  // Honor a valid configured room name first, but don't let a stale setting
+  // strand members at login when the canonical age room still exists.
+  let room=rooms.find(item=>normalizeName(item?.name)===configuredName.toLowerCase());
+  if(!room){
+    const minAge=Number(teen?0:20),maxAge=Number(teen?19:120);
+    room=rooms.find(item=>Number(item?.minAge??item?.min_age)===minAge&&Number(item?.maxAge??item?.max_age)===maxAge);
+  }
+  if(!room){
+    const canonicalName=teen?"Teen Chat":"Adult Chat";
+    room=rooms.find(item=>normalizeName(item?.name)===canonicalName.toLowerCase());
+  }
+  if(!room)throw new Error("The "+(teen?"Teen Chat (ages 19 and under)":"Adult Chat (ages 20 and above)")+" room is missing from the room list. Please ask staff to check its age range and visibility.");
   return room;
 }
 async function goToMainRoomFromRoomRefresh() {
