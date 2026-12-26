@@ -1772,7 +1772,7 @@ async function start() {
       const message=messageById.get(String(node.dataset.mid));
       if(message){const html=messageHTML(message);if(html)node.outerHTML=html;else node.remove();}
     });
-    const cached=(onlinePanelCache||[]).find(user=>String(user.id)===userId);
+    const cached=mcCachedOnlineUserById(userId);
     if(cached)cached.rank=nextRank;
     if(isOnlinePanelActive())renderOnline(onlinePanelTab);
   });
@@ -3379,12 +3379,12 @@ function modal(html) {
 }
 
 function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
-function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
+function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||mcCachedOnlineUserById(message?.userId)?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
   const name = u?.displayName || u?.username || "?";
   const initial = u?.isAuroraBot?"🤖":esc(name.slice(0, 1).toUpperCase());
   const src = String(u?.avatar || "").trim();
-  const cachedUser=(u?.id!=null?onlinePanelCache?.find(x=>String(x.id)===String(u.id)):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
+  const cachedUser=(u?.id!=null?mcCachedOnlineUserById(u.id):null)||(String(u?.id)===String(state.user?.id)?state.user:null)||{};
   const savedBorderId=(u?.isBotBot||u?.anonymous)?"default":String(u?.profileBorderId||u?.profile_data?.profileBorderId||cachedUser.profileBorderId||cachedUser.profile_data?.profileBorderId||"default").replace(/[^a-z0-9-]/gi,"");
   const borderId=/^ring-/.test(savedBorderId)?"default":savedBorderId;
   const borderClass=borderId&&borderId!=="default"?" mc-profile-border-"+borderId:"";
@@ -4408,6 +4408,31 @@ function joinRoom(id,options={}){
 
 let onlinePanelTab="users";
 let onlinePanelCache=[];
+let mcOnlinePanelIndexSource=null;
+let mcOnlinePanelById=new Map();
+let mcOnlinePanelByUsername=new Map();
+function refreshOnlinePanelIndexes(){
+  if(mcOnlinePanelIndexSource===onlinePanelCache)return;
+  mcOnlinePanelIndexSource=onlinePanelCache;
+  mcOnlinePanelById=new Map();
+  mcOnlinePanelByUsername=new Map();
+  for(const user of Array.isArray(onlinePanelCache)?onlinePanelCache:[]){
+    if(user?.id!=null)mcOnlinePanelById.set(String(user.id),user);
+    const username=String(user?.username||"").trim().toLocaleLowerCase();
+    if(username)mcOnlinePanelByUsername.set(username,user);
+  }
+}
+function mcCachedOnlineUserById(id){
+  if(id==null)return null;
+  refreshOnlinePanelIndexes();
+  return mcOnlinePanelById.get(String(id))||null;
+}
+function mcCachedOnlineUserByUsername(username){
+  const key=String(username||"").replace(/^@/,"").trim().toLocaleLowerCase();
+  if(!key)return null;
+  refreshOnlinePanelIndexes();
+  return mcOnlinePanelByUsername.get(key)||null;
+}
 
 let mentionUsersLoaded=false,mentionUsersLoadPromise=null;
 function refreshVisibleMentionHighlights(){
@@ -4850,7 +4875,7 @@ function messageHTML(message) {
   }
   const mcCommandUser=(username,displayName)=>{
     const key=String(username||"").replace(/^@/,"").trim().toLocaleLowerCase();
-    const cached=(Array.isArray(onlinePanelCache)?onlinePanelCache:[]).find(x=>String(x.username||"").trim().toLocaleLowerCase()===key)
+    const cached=mcCachedOnlineUserByUsername(key)
       ||(String(state.user?.username||"").trim().toLocaleLowerCase()===key?state.user:null);
     return cached||{username:username||"",displayName:displayName||username||"User",avatar:""};
   };
@@ -5055,10 +5080,7 @@ function messageHTML(message) {
         }
         if(quoted.deleted)return "";
 
-        const quotedSender = (onlinePanelCache || []).find(user =>
-          (quoted.userId != null && String(user.id) === String(quoted.userId)) ||
-          (!quoted.userId && quoted.username && String(user.username || "").toLowerCase() === String(quoted.username).toLowerCase())
-        ) || (String(quoted.userId || "") === String(state.user?.id || "") ? state.user : null) || {};
+        const quotedSender = (quoted.userId!=null?mcCachedOnlineUserById(quoted.userId):mcCachedOnlineUserByUsername(quoted.username)) || (String(quoted.userId || "") === String(state.user?.id || "") ? state.user : null) || {};
         const quotedAuthor = {
           id: quoted.userId || quotedSender.id,
           username: quoted.username || quotedSender.username || "Member",
@@ -6203,7 +6225,7 @@ async function openQuickUserCard(id,trigger){
  closeQuickUserPopover();
  const key=String(id);
  const message=(state.messages||[]).find(m=>String(m.userId)===key);
- const listed=(onlinePanelCache||[]).find(u=>String(u.id)===key);
+ const listed=mcCachedOnlineUserById(key);
  const local=listed|| (message?{id:message.userId,username:message.username,displayName:message.displayName,rank:message.rank,avatar:message.avatar||"",level:message.level||1,age:message.age,gender:message.gender,countryFlag:message.countryFlag||message.flag||""}:null);
  let user=mcGetCachedPeopleProfile(key)?.user||local,data=mcGetCachedPeopleProfile(key)||{likedByMe:false,profileLikes:0};
  if(!user){try{const response=await mcFetchPeopleProfile(key);user=response.user;data=response;}catch(error){toast(error.message);return;}}
@@ -6586,7 +6608,7 @@ async function openDM(id) {
     }else{
       // Reuse already-loaded peer data when available; otherwise fetch the
       // peer profile directly instead of downloading the entire user directory.
-      user=(onlinePanelCache||[]).find(x=>String(x.id)===String(id))
+      user=mcCachedOnlineUserById(id)
         ||(String(state.dmPeerUser?.id)===String(id)?state.dmPeerUser:null);
       if(!user){
         try{const profile=await api(`/api/users/${encodeURIComponent(id)}/profile`);user=profile.user||profile;}
