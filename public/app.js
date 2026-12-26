@@ -323,7 +323,7 @@ function uploadWithProgress(url,options={}){
     });
     xhr.addEventListener("error",()=>{
       item.fill.style.opacity=".45";
-      setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},6000);
+      setTimeout(()=>{activeUploadCards.delete(id);if(!activeUploadCards.size){item.card.remove();uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}else updateUploadProgressUI();},6000);
       reject(new Error("Network error while uploading. Please try again."));
     });
     xhr.addEventListener("abort",()=>{
