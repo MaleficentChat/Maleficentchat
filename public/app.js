@@ -7519,9 +7519,35 @@ async function loadLeaderboardCategory(type,period="weekly"){
 
 async function staffFeatureBlockModal(user){
   if(!canFeature("manage_feature_blocks")){toast("Feature Block access has not been granted to your rank.");return;}
-  modal('<div class="staff-note-modal"><h2>🚫 Feature Block</h2><p class="muted">Maleficent Chat uses rank-based feature permissions only. Individual account feature grants and blocks are disabled. To change who can use a feature, configure its minimum rank in Feature Granting.</p><div class="toolbar"><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');
+  try{
+    const data=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks');
+    const features=Array.isArray(data.features)?data.features:[];
+    const rows=features.map(feature=>'<label class="privacy-control-row mc-user-feature-block-row"><span><b>'+esc(feature.label)+'</b><small>'+esc(feature.key)+'</small></span><input type="checkbox" data-user-feature="'+esc(feature.key)+'" '+(feature.enabled?'checked':'')+' aria-label="Enable '+esc(feature.label)+'"></label>').join('');
+    showCompactActionPanel('<div class="privacy-control-modal mc-user-feature-block-panel"><h2>🧩 Feature Access · @'+esc(user.username||'Member')+'</h2><p class="muted">These are the features granted to this user by their current rank: '+esc(data.rank||user.rank||'Unknown')+'. Switch one off to block it for this account only. Other users of the same rank are unchanged.</p><div class="privacy-control-list mc-user-feature-block-list">'+(rows||'<p class="muted">No features are currently granted to this user’s rank.</p>')+'</div><p class="muted mc-user-feature-block-status" aria-live="polite">On means this user can use the feature. Off blocks only this account.</p></div>',true);
+    const panel=document.querySelector('#mcCompactActionPanel');
+    panel?.querySelectorAll('[data-user-feature]').forEach(toggle=>toggle.addEventListener('change',async()=>{
+      const input=toggle,previous=!input.checked;input.disabled=true;
+      try{
+        await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks/'+encodeURIComponent(input.dataset.userFeature),{method:'PATCH',body:JSON.stringify({enabled:input.checked})});
+        const status=panel.querySelector('.mc-user-feature-block-status');
+        if(status)status.textContent=(input.checked?'Enabled ':'Blocked ')+input.dataset.userFeature.replace(/_/g,' ')+' for this account only.';
+      }catch(error){input.checked=previous;toast(error.message||'Could not update this user’s feature access.');}
+      finally{input.disabled=false;}
+    }));
+  }catch(error){toast(error.message||'Could not load this user’s feature access.');}
 }
-async function staffProfileNoteModal(user){try{const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note');const note=d.note||'';modal('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="5" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button><button class="mini" type="button" onclick="closeModal()">Close</button></div></div>');mcGetById('saveStaffProfileNote').onclick=async()=>{const value=mcGetById('staffProfileNote').value.trim();if(!value){toast('Write a note before saving.');return;}try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeModal();toast('Staff note added.');}catch(e){toast(e.message)}};}catch(e){toast(e.message)}}
+async function staffProfileNoteModal(user){
+  try{
+    const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note'),note=d.note||'';
+    showCompactActionPanel('<div class="staff-note-modal"><h2>📝 Staff Profile Note</h2><p class="muted">Confidential staff-only context for @'+esc(user.username)+'. Do not record passwords or unnecessary sensitive personal information.</p>'+(note?'<article class="staff-note-entry"><div class="staff-note-entry-head"><b>Latest note</b><span class="muted">'+esc(d.updatedAt?new Date(d.updatedAt).toLocaleString():'Date unavailable')+'</span></div><div class="staff-note-author">Added by <b>@'+esc(d.updatedBy||'Unknown staff member')+'</b></div><p class="staff-note-message">'+esc(note)+'</p></article>':'<div class="staff-note-empty">No staff note has been added for this account.</div>')+'<label>Add a new note<textarea id="staffProfileNote" rows="4" maxlength="4000" placeholder="Write clear, factual staff context…"></textarea></label><div class="toolbar"><button class="primary" id="saveStaffProfileNote">Add note</button></div></div>',true);
+    mcGetById('saveStaffProfileNote')?.addEventListener('click',async()=>{
+      const value=mcGetById('staffProfileNote')?.value.trim();if(!value){toast('Write a note before saving.');return;}
+      const button=mcGetById('saveStaffProfileNote');button.disabled=true;button.textContent='Saving…';
+      try{await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note',{method:'PATCH',body:JSON.stringify({note:value})});closeCompactActionPanel();toast('Staff note added.');}
+      catch(error){toast(error.message||'Could not save the note.');button.disabled=false;button.textContent='Add note';}
+    });
+  }catch(error){toast(error.message||'Could not load the staff note.');}
+}
 
 
 /* Compact action popover: keeps the site visible and swaps child panels in-place. */
