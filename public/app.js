@@ -8967,7 +8967,7 @@ async function loadStaffFilterManagement(){
     {id:"word",label:"Filter Words",prefix:"",placeholder:"Enter a word to censor",help:"Matching messages are censored and may trigger the existing automatic mute settings."},
     {id:"report",label:"Reporting Words",prefix:"R:",placeholder:"Enter a word to report",help:"Matching messages remain visible and create an automatic staff report."},
     {id:"link",label:"Link Restrictions",prefix:"L:",placeholder:"Enter a domain, URL fragment or link keyword",help:"Only matching URLs are blocked. The sender sees a removal placeholder; staff moderation history retains the original message and URL."},
-    {id:"username",label:"Username Restrictions",prefix:"U:",placeholder:"Enter a restricted username pattern",help:"Prevents matching usernames and display names."},
+    {id:"username",label:"Username Restrictions",prefix:"U:",placeholder:"Enter an exact username or display name",help:"Blocks exact normalized username and display-name matches. Reserved MC, staff, system and bot names are preloaded."},
     {id:"picture",label:"Picture Restrictions",prefix:"P:",placeholder:"Enter text to detect in uploaded media",help:"OCR checks uploaded images for matching text."},
     {id:"email",label:"Email Restrictions",prefix:"E:",placeholder:"Enter an email word or pattern",help:"Prevents registration with an email address containing this pattern."},
     {id:"system",label:"System Action",prefix:"sa:",placeholder:"Trigger word or phrase",help:"Automatically applies a moderation action when a message contains this trigger."}
