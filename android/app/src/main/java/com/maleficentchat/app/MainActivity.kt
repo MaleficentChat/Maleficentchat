@@ -105,7 +105,11 @@ class MainActivity : Activity() {
     private fun startScreenshotObserverIfAllowed() {
         if (!activityVisible || screenshotObserver != null) return
         if (ContextCompat.checkSelfPermission(this, screenshotPermission) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(screenshotPermission), 41)
+            val prefs = getSharedPreferences("mc", MODE_PRIVATE)
+            if (!prefs.getBoolean("screenshot_permission_requested", false)) {
+                prefs.edit().putBoolean("screenshot_permission_requested", true).apply()
+                ActivityCompat.requestPermissions(this, arrayOf(screenshotPermission), 41)
+            }
             return
         }
 
