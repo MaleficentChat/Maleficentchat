@@ -708,12 +708,15 @@ async function convertDiamonds(u,amount){
   return balances;
 }
 
+function profileLockIsActive(user){const settings=user?.settings||{},visibility=String(settings.profileLockVisibility||'everyone');const enabled=typeof settings.profileLockEnabled==='boolean'?settings.profileLockEnabled:(!!settings.profileLockPurchased&&visibility!=='everyone');return !!settings.profileLockPurchased&&enabled&&visibility!=='everyone';}
+
 function safeUser(u){
   if(!u)return null;
   return {
     id:u.id,
     profileLockVisibility:u.settings?.profileLockVisibility||'everyone',
     profileLockPurchased:!!u.settings?.profileLockPurchased,
+    profileLockEnabled:typeof u.settings?.profileLockEnabled==='boolean'?u.settings.profileLockEnabled:(!!u.settings?.profileLockPurchased&&String(u.settings?.profileLockVisibility||'everyone')!=='everyone'),
     profileLockCost:Number(db.settings?.profile_lock_cost??50),
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
@@ -1920,7 +1923,7 @@ app.get("/uploads/*",async(req,res,next)=>{
       const privacy=profilePhotoOwner.privacy||{},controls=profilePhotoOwner.profilePrivacyControls||{};
       if(profilePhotoOwner.hideMode){privateMedia=true;if(!isOwner){console.info("[MEDIA_DIAG] blocked_profile_hide_mode");return res.sendStatus(404);}}
       const lockVisibility=String(profilePhotoOwner.settings?.profileLockVisibility||'everyone');
-      if(!isOwner&&profilePhotoOwner.settings?.profileLockPurchased&&lockVisibility!=='everyone'&&(lockVisibility==='no_one'||!areAcceptedFriends(viewer,profilePhotoOwner))){privateMedia=true;return res.sendStatus(404);}
+      if(!isOwner&&profileLockIsActive(profilePhotoOwner)&&(lockVisibility==='no_one'||!areAcceptedFriends(viewer,profilePhotoOwner))){privateMedia=true;return res.sendStatus(404);}
       if(privacy.photos===false||controls.photosTab===false){
         if(!viewer||!isOwner){console.info("[MEDIA_DIAG] blocked_profile_photo_privacy");return res.sendStatus(404);}
         privateMedia=true;
@@ -9552,18 +9555,22 @@ app.put('/api/profile',auth,async(req,res)=>{
     if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
-    if(pref.profileLockVisibility!==undefined){
+    if(pref.profileLockEnabled!==undefined){
       if(!featureGrantAllowed(u,'profile_lock'))return res.status(403).json({error:'Profile Lock has not been granted to your rank.'});
-      const visibility=String(pref.profileLockVisibility);
-      if(!['friends','everyone','no_one'].includes(visibility))return res.status(400).json({error:'Choose Friends, Everyone or No one for profile visibility.'});
-      const isLocked=visibility!=='everyone',alreadyPurchased=!!u.settings.profileLockPurchased;
-      if(isLocked&&!alreadyPurchased){
+      const enable=!!pref.profileLockEnabled;
+      if(enable&&!u.settings.profileLockPurchased){
         const cost=Math.max(0,Math.floor(Number(db.settings?.profile_lock_cost??50)));
         const balance=Math.max(0,Math.floor(Number(u.gold)||0));
         if(balance<cost)return res.status(400).json({error:'You need '+cost.toLocaleString()+' Gold to activate Profile Lock.'});
         u.gold=balance-cost;u.settings.profileLockPurchased=true;
         db.goldTransactions||=[];db.goldTransactions.push({id:id(),time:Date.now(),actor:u.id,userId:u.id,type:'PROFILE_LOCK_ACTIVATION',delta:-cost,reason:'Profile Lock activation'});
       }
+      u.settings.profileLockEnabled=enable;
+    }
+    if(pref.profileLockVisibility!==undefined){
+      if(!featureGrantAllowed(u,'profile_lock'))return res.status(403).json({error:'Profile Lock has not been granted to your rank.'});
+      const visibility=String(pref.profileLockVisibility);
+      if(!['friends','everyone','no_one'].includes(visibility))return res.status(400).json({error:'Choose Friends, Everyone or No one for profile visibility.'});
       u.settings.profileLockVisibility=visibility;
     }
     if(pref.loginMethod!==undefined)u.settings.loginMethod=String(pref.loginMethod);
@@ -9686,7 +9693,7 @@ app.get('/api/users/:id/profile-photos',auth,(req,res)=>{
   // Viewing another member's public gallery is independent of upload permission.
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found.'});
   const isOwner=String(viewer.id)===String(target.id);
-  if(!isOwner&&target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,photos:[]});
+  if(!isOwner&&profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,photos:[]});
   if(!isOwner&&(target.privacy?.photos===false||target.profilePrivacyControls?.photosTab===false))return res.json({hidden:true,photos:[]});
   const photos=Array.isArray(target.profilePhotos)?target.profilePhotos.slice(0,10):[];
   res.json({hidden:false,photos:photos.map(p=>({id:String(p.id),url:String(p.url)}))});
@@ -9787,7 +9794,7 @@ app.get('/api/users/:id/gifts',auth,async(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!featureGrantAllowed(viewer,'gold_catalogue'))return res.status(403).json({error:'Profile gift access has not been granted to your rank.'});
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
-  if(String(target.id)!==String(viewer.id)&&target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,gifts:[]});
+  if(String(target.id)!==String(viewer.id)&&profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,gifts:[]});
   if(String(target.id)!==String(viewer.id)&&(target.privacy?.showGifts===false||target.profilePrivacyControls?.giftsTab===false))return res.json({hidden:true,gifts:[]});
   try{
     const {rows}=await pool.query('SELECT id,sender_user_id,sender_username,sender_display_name,gift_name,gift_icon,gold_cost,message,created_at FROM user_gifts WHERE receiver_user_id=$1 ORDER BY created_at DESC LIMIT 100',[Number(target.id)]);
@@ -9837,7 +9844,7 @@ app.get('/api/users/:id/friendship-levels',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   const controls={friendsTab:true,friendshipTab:true,...(target.profilePrivacyControls||{})};
-  if(String(target.id)!==String(viewer.id)&&target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,friendships:[]});
+  if(String(target.id)!==String(viewer.id)&&profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,friendships:[]});
   if(String(target.id)!==String(viewer.id)&&(target.privacy?.friends===false||controls.friendsTab===false||controls.friendshipTab===false))return res.json({hidden:true,friendships:[]});
   const friendships=(db.friends||[]).filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(target.id)||String(f.b)===String(target.id))).map(f=>{
     const friendId=String(f.a)===String(target.id)?f.b:f.a,friend=findUser(friendId);
@@ -9851,7 +9858,7 @@ app.get('/api/users/:id/friends',auth,(req,res)=>{
   const viewer=current(req),target=findUser(req.params.id);
   if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
   const isOwner=String(viewer.id)===String(target.id);
-  if(!isOwner&&target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,users:[]});
+  if(!isOwner&&profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target)))return res.json({hidden:true,users:[]});
   if(!isOwner&&(target.privacy?.friends===false||target.profilePrivacyControls?.friendsTab===false))return res.json({hidden:true,users:[]});
   const ids=db.friends.filter(f=>f.status==='ACCEPTED'&&(String(f.a)===String(target.id)||String(f.b)===String(target.id))).map(f=>String(f.a)===String(target.id)?f.b:f.a);
   res.json({hidden:false,users:ids.map(findUser).filter(friend=>friend&&!friend.hideMode).map(safeUser)});
@@ -10058,7 +10065,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)!==String(u.id)){
     const lockVisibility=String(v.settings?.profileLockVisibility||'everyone');
-    const profileLockActive=!!v.settings?.profileLockPurchased&&lockVisibility!=='everyone';
+    const profileLockActive=profileLockIsActive(v);
     const profileLockAllowed=!profileLockActive||(lockVisibility==='friends'&&areAcceptedFriends(u,v));
     if(!profileLockAllowed){
       profile.profileLocked=true;
@@ -10126,7 +10133,7 @@ app.get('/api/users/:id/guestbook',auth,async(req,res)=>{
     if(!featureGrantAllowed(viewer,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(viewer.id)))return res.status(404).json({error:'User not found'});
     const isOwner=String(viewer.id)===String(target.id);
-    const profileLocked=!isOwner&&target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target));
+    const profileLocked=!isOwner&&profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(viewer,target));
     const hidden=profileLocked||target.privacy?.showGuestbook===false||target.profilePrivacyControls?.guestbookTab===false;
     if(hidden&&!isOwner)return res.json({hidden:true,entries:[],isOwner:false,canPost:false});
     const result=await pool.query(
@@ -10146,7 +10153,7 @@ app.post('/api/users/:id/guestbook',auth,async(req,res)=>{
     if(!featureGrantAllowed(author,'profile_guestbook'))return res.status(403).json({error:'Guestbook access has not been granted to your rank.'});
     if(!target||(target.hideMode&&String(target.id)!==String(author.id)))return res.status(404).json({error:'User not found'});
     if(String(target.id)===String(author.id))return res.status(400).json({error:'You cannot leave a message on your own guestbook.'});
-    if(target.settings?.profileLockPurchased&&String(target.settings?.profileLockVisibility||'everyone')!=='everyone'&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(author,target)))return res.status(403).json({error:'This profile is locked and is not accepting guestbook messages from you.'});
+    if(profileLockIsActive(target)&&(String(target.settings?.profileLockVisibility)==='no_one'||!areAcceptedFriends(author,target)))return res.status(403).json({error:'This profile is locked and is not accepting guestbook messages from you.'});
     const message=cleanText(String(req.body?.message||'')).trim().slice(0,500);
     if(!message)return res.status(400).json({error:'Write a message first.'});
     const recent=await pool.query("SELECT COUNT(*)::int AS count FROM profile_guestbook WHERE author_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(author.id)]);
