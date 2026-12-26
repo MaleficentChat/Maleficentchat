@@ -460,6 +460,18 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "view_rules",
   "leaderboard_access",
   "inspect_ip_details",
+  "ip_inspection_email",
+  "ip_inspection_location",
+  "ip_inspection_ip_address",
+  "ip_inspection_network",
+  "ip_inspection_network_technical",
+  "ip_inspection_event_history",
+  "ip_inspection_lookup_status",
+  "ip_inspection_registration_details",
+  "ip_inspection_similar_accounts",
+  "ip_inspection_vpn_accounts",
+  "ip_inspection_device_details",
+  "ip_inspection_login_status",
   "chat_attachments",
   "chat_image_upload",
   "chat_video_upload",
@@ -610,7 +622,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=25
+const FEATURE_GRANT_POLICY_VERSION=26
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -636,10 +648,27 @@ function ensureFeatureGrants(){
   delete db.settings.feature_grants.gift_sending;
   delete db.settings.feature_grants.gift_receiving;
   delete db.settings.feature_grants.gift_share;
-  // Register newly introduced features as explicitly disabled until an owner chooses a minimum rank.
-  // This keeps the central Feature Granting screen complete without assigning automatic access.
+  // New IP-inspection field grants are seeded once to preserve the established
+  // Guardian → CoOwner → Owner visibility tiers. Owners can change every threshold
+  // independently in Feature Granting; all unrelated new features remain OFF.
+  const ipInspectionGrantDefaults={
+    ip_inspection_email:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_location:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_ip_address:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_network:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_network_technical:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_event_history:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_lookup_status:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_registration_details:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_similar_accounts:["COOWNER","OWNER","DEVELOPER"],
+    ip_inspection_vpn_accounts:["OWNER","DEVELOPER"],
+    ip_inspection_device_details:["OWNER","DEVELOPER"],
+    ip_inspection_login_status:["OWNER","DEVELOPER"]
+  };
   for(const key of Object.keys(FEATURE_GRANT_CATALOG)){
-    if(!Object.prototype.hasOwnProperty.call(db.settings.feature_grants,key))db.settings.feature_grants[key]=[];
+    if(!Object.prototype.hasOwnProperty.call(db.settings.feature_grants,key)){
+      db.settings.feature_grants[key]=ipInspectionGrantDefaults[key]||[];
+    }
   }
   for(const [key,values] of Object.entries(db.settings.feature_grants)){
     if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)){delete db.settings.feature_grants[key];continue;}
@@ -6748,10 +6777,11 @@ app.get("/api/staff/ip-inspection/users",auth,async(req,res)=>{
   const actor=current(req);
   if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"Your rank has not been granted IP inspection access."});
   const canInspectTarget=target=>canAccessStaffTarget(actor,target);
+  const canSeeEmail=featureGrantAllowed(actor,"ip_inspection_email");
   const term=String(req.query.q||"").trim().replace(/^@/,"").slice(0,80);
-  try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30)});}
+  try{const result=await pool.query("SELECT id,username,email,created_at FROM users WHERE ($1='' OR username ILIKE '%'||$1||'%' OR COALESCE(email,'') ILIKE '%'||$1||'%') ORDER BY LOWER(username) LIMIT 30",[term]);if(result.rows.length||!Array.isArray(db.users))return res.json({users:result.rows.filter(u=>canInspectTarget({...u,rank:db.users.find(x=>String(x.id)===String(u.id))?.rank})).slice(0,30).map(u=>canSeeEmail?u:{id:u.id,username:u.username,created_at:u.created_at})});}
   catch(error){console.error("[IP_INSPECTION] SQL account search unavailable; using persisted users:",error?.message||error);}
-  const q=term.toLowerCase(),users=(db.users||[]).filter(u=>!q||String(u.username||"").toLowerCase().includes(q)||String(u.email||"").toLowerCase().includes(q)).sort((a,b)=>String(a.username||"").localeCompare(String(b.username||""))) .filter(canInspectTarget).slice(0,30).map(u=>({id:u.id,username:u.username,email:u.email||"",created_at:u.createdAt||u.created_at||null}));
+  const q=term.toLowerCase(),users=(db.users||[]).filter(u=>!q||String(u.username||"").toLowerCase().includes(q)||String(u.email||"").toLowerCase().includes(q)).sort((a,b)=>String(a.username||"").localeCompare(String(b.username||""))) .filter(canInspectTarget).slice(0,30).map(u=>({id:u.id,username:u.username,...(canSeeEmail?{email:u.email||""}:{}),created_at:u.createdAt||u.created_at||null}));
   return res.json({users});
 });
 const ipGeoCache = new Map();
@@ -7035,20 +7065,25 @@ app.get("/api/developer/network-security/timeline",auth,async(req,res)=>{const a
 app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
   const actor=current(req),viewerRank=rankSystem.normalize(actor?.rank);
   if(!featureGrantAllowed(actor,"inspect_ip_details"))return res.status(403).json({error:"IP inspection has not been granted to your rank."});
-  const fullAccess=viewerRank==="OWNER"||viewerRank==="DEVELOPER";
-  const canInspectTarget=target=>fullAccess||(String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
-  let stage="prepare-query";
+  const canField=field=>featureGrantAllowed(actor,"ip_inspection_"+field);
+  const accessFields=[
+    ["email","email"],["location","location"],["ip_address","ip_address"],["network","network"],
+    ["network_technical","network_technical"],["event_history","event_history"],["lookup_status","lookup_status"],
+    ["registration_details","registration_details"],["similar_accounts","similar_accounts"],
+    ["vpn_accounts","vpn_accounts"],["device_details","device_details"],["login_status","login_status"]
+  ].filter(([,key])=>canField(key)).map(([field])=>field);
+  const canInspectTarget=target=>["OWNER","DEVELOPER"].includes(viewerRank)||
+    (String(target?.id)!==String(actor?.id)&&(rankOrder[rankSystem.normalize(target?.rank)]??999)<(rankOrder[viewerRank]??-1));
+  const search=String(req.query.q||"").trim().replace(/^@/,"").slice(0,100);
+  const limit=Math.min(200,Math.max(1,Number(req.query.limit)||100));
+  const empty={accessProfile:viewerRank,accessFields,vpnAccounts:[],sameIpAccounts:[],records:[],limit,
+    geolocationNote:"IP location is approximate. Network lookups can be unavailable or inaccurate, especially for VPNs, mobile networks, or private addresses."};
+  if(!search)return res.json(empty);
+  let stage="query-ip-history";
   try{
-    const search=String(req.query.q||"").trim().replace(/^@/,"").slice(0,100);
-    const limit=Math.min(200,Math.max(1,Number(req.query.limit)||100));
-    // Matching-IP inspection is scoped to one explicitly selected account.
-    // A partial username/email/IP search can match many unrelated accounts;
-    // merging their IP sets makes the result look like every account is linked.
-    if(!search)return res.json({accessProfile:viewerRank,accessFields:viewerRank==="GUARDIAN"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],vpnAccounts:[],sameIpAccounts:[],records:[],limit,geolocationNote:"Search for an exact username to inspect that account's recorded IP history."});
-    stage="query-ip-history";
     const q=await pool.query(`SELECT h.id,h.user_id,u.username,u.email,h.ip_address::text AS ip_address,h.event_type,h.user_agent,h.recorded_at,u.created_at AS registered_at FROM users u LEFT JOIN user_ip_history h ON h.user_id=u.id WHERE LOWER(u.username)=LOWER($1) ORDER BY h.recorded_at DESC NULLS LAST LIMIT $2`,[search,limit]);
-    const permittedRows=q.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.user_id))?.hideMode&&canInspectTarget({id:row.user_id,rank:db.users.find(u=>String(u.id)===String(row.user_id))?.rank}));
-    stage="lookup-network-details";
+    const permittedRows=q.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.user_id))?.hideMode&&
+      canInspectTarget({id:row.user_id,rank:db.users.find(u=>String(u.id)===String(row.user_id))?.rank}));
     const normalizeIp=ip=>String(ip||"").trim().replace(/^::ffff:/i,"").replace(/^\[|\]$/g,"").replace(/\/\d{1,3}$/,"");
     const isPrivateOrLocal=ip=>{
       const value=normalizeIp(ip).toLowerCase();
@@ -7061,63 +7096,80 @@ app.get("/api/staff/ip-inspection",auth,async(req,res)=>{
         value.startsWith("198.51.100.")||value.startsWith("203.0.113.");
     };
     const uniqueIps=[...new Set(permittedRows.map(x=>normalizeIp(x.ip_address)))].filter(ip=>!isPrivateOrLocal(ip));
-    const sourceUserId=Number(permittedRows[0]?.user_id);
+    const geoEntries=await Promise.all(uniqueIps.slice(0,60).map(async ip=>[ip,await lookupIpNetworkDetails(ip)]));
+    const geo=Object.fromEntries(geoEntries);
     const matchedIps=[...new Set(permittedRows.map(row=>normalizeIp(row.ip_address)).filter(ip=>ip&&!isPrivateOrLocal(ip)))];
     let sameIpAccounts=[];
-    if(matchedIps.length&&Number.isFinite(sourceUserId)){
-      const matches=await pool.query(`SELECT DISTINCT u.id,u.username,u.email,u.created_at,host(h.ip_address) AS ip_address,h.event_type,h.recorded_at,h.user_agent
-        FROM users u JOIN user_ip_history h ON h.user_id=u.id
-        WHERE host(h.ip_address)=ANY($1::text[]) AND u.id<>$2
-        ORDER BY u.username,h.recorded_at DESC`,[matchedIps,sourceUserId]);
-      const seen=new Set();
-      sameIpAccounts=matches.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.id))?.hideMode&&canInspectTarget({id:row.id,rank:db.users.find(u=>String(u.id)===String(row.id))?.rank})).filter(row=>{const key=String(row.id)+'|'+row.ip_address;if(seen.has(key))return false;seen.add(key);return true;});
+    if(canField("similar_accounts")&&matchedIps.length){
+      stage="query-similar-ip-accounts";
+      const sourceUserId=Number(permittedRows[0]?.user_id);
+      if(Number.isFinite(sourceUserId)){
+        const matches=await pool.query(`SELECT DISTINCT u.id,u.username,u.email,u.created_at,host(h.ip_address) AS ip_address,h.event_type,h.recorded_at,h.user_agent
+          FROM users u JOIN user_ip_history h ON h.user_id=u.id
+          WHERE host(h.ip_address)=ANY($1::text[]) AND u.id<>$2
+          ORDER BY u.username,h.recorded_at DESC`,[matchedIps,sourceUserId]);
+        const seen=new Set();
+        sameIpAccounts=matches.rows.filter(row=>!db.users.find(u=>String(u.id)===String(row.id))?.hideMode&&
+          canInspectTarget({id:row.id,rank:db.users.find(u=>String(u.id)===String(row.id))?.rank}))
+          .filter(row=>{const key=String(row.id)+"|"+row.ip_address;if(seen.has(key))return false;seen.add(key);return true;});
+      }
     }
-    const lookups=await Promise.all(uniqueIps.slice(0,60).map(async ip=>[ip,await lookupIpNetworkDetails(ip)]));
-    const geo=Object.fromEntries(lookups);
+    stage="shape-permitted-fields";
     const records=permittedRows.map(row=>{
-      const ip=normalizeIp(row.ip_address);
-      const privateIp=isPrivateOrLocal(ip);
+      const ip=normalizeIp(row.ip_address),privateIp=isPrivateOrLocal(ip);
       let network=privateIp?{lookupStatus:ip?"Private/local IP — no public geolocation":"No IP recorded"}:(geo[ip]||{lookupStatus:"Not looked up"});
-      // Providers differ in VPN flags; when no explicit flag is returned, use
-      // conservative network-name signals and label these as possible matches.
       if(!network.vpnDetected){
         const signalText=[network.networkProvider,network.organization,network.asn,network.hostname,network.networkType].join(" ").toLowerCase();
-        const vpnTerms=/\b(vpn|proxy|tor exit|nordvpn|expressvpn|surfshark|proton vpn|mullvad|private internet access|cyberghost|torguard|windscribe|datacamp|hosting|vps|dedicated server|cloud server|datacenter|data center)\b/i;
-        if(vpnTerms.test(signalText)){network={...network,vpnDetected:true,vpnSignals:["Possible VPN / proxy / hosting network"],vpnDetectionMethod:"network-name heuristic"};}
+        if(/\b(vpn|proxy|tor exit|nordvpn|expressvpn|surfshark|proton vpn|mullvad|private internet access|cyberghost|torguard|windscribe|datacamp|hosting|vps|dedicated server|cloud server|datacenter|data center)\b/i.test(signalText))
+          network={...network,vpnDetected:true,vpnSignals:["Possible VPN / proxy / hosting network"],vpnDetectionMethod:"network-name heuristic"};
       }
-      return {...row,network,...(fullAccess?{login_status:(db.users.find(u=>String(u.id)===String(row.user_id))?.online?"Online":"Offline")}: {})};
+      const safeNetwork={};
+      if(canField("location"))for(const key of ["country","countryCode","region","city"])if(network[key]!==undefined)safeNetwork[key]=network[key];
+      if(canField("network"))for(const key of ["networkProvider","organization","asn","networkType"])if(network[key]!==undefined)safeNetwork[key]=network[key];
+      if(canField("network_technical"))for(const key of ["postalCode","timezone","coordinates","hostname"])if(network[key]!==undefined)safeNetwork[key]=network[key];
+      if(canField("lookup_status"))for(const key of ["lookupStatus","lookupSource"])if(network[key]!==undefined)safeNetwork[key]=network[key];
+      if(canField("vpn_accounts"))for(const key of ["vpnDetected","vpnSignals","vpnDetectionMethod"])if(network[key]!==undefined)safeNetwork[key]=network[key];
+      const safe={username:row.username,network:safeNetwork};
+      if(canField("email"))safe.email=row.email||"";
+      if(canField("registration_details"))safe.registered_at=row.registered_at||null;
+      if(canField("ip_address"))safe.ip_address=ip;
+      if(canField("event_history")){safe.event_type=row.event_type||"";safe.recorded_at=row.recorded_at||null;}
+      if(canField("device_details"))safe.user_agent=row.user_agent||"";
+      if(canField("login_status"))safe.login_status=db.users.find(u=>String(u.id)===String(row.user_id))?.online?"Online":"Offline";
+      return safe;
     });
-    const vpnAccountsMap=new Map();
-    for(const row of records){
-      if(!row.network?.vpnDetected||!row.username)continue;
-      const key=String(row.user_id||row.username);
-      const existing=vpnAccountsMap.get(key);
-      if(!existing||new Date(row.recorded_at||0)>new Date(existing.recorded_at||0))vpnAccountsMap.set(key,row);
+    const safeMatches=canField("similar_accounts")?sameIpAccounts.map(row=>{
+      const network=geo[normalizeIp(row.ip_address)]||{},safe={username:row.username};
+      if(canField("email"))safe.email=row.email||"";
+      if(canField("registration_details"))safe.created_at=row.created_at||null;
+      if(canField("ip_address"))safe.ip_address=normalizeIp(row.ip_address);
+      if(canField("event_history")){safe.event_type=row.event_type||"";safe.recorded_at=row.recorded_at||null;}
+      const n={};
+      if(canField("location"))for(const key of ["country","region","city"])if(network[key]!==undefined)n[key]=network[key];
+      if(canField("network"))for(const key of ["networkProvider","asn","organization"])if(network[key]!==undefined)n[key]=network[key];
+      if(canField("lookup_status"))n.lookupStatus=network.lookupStatus||"Unavailable";
+      safe.network=n;
+      if(canField("device_details"))safe.user_agent=row.user_agent||"";
+      return safe;
+    }):[];
+    let vpnAccounts=[];
+    if(canField("vpn_accounts")){
+      const vpnMap=new Map();
+      for(const row of records){if(!row.network?.vpnDetected||!row.username)continue;const key=row.username;if(!vpnMap.has(key))vpnMap.set(key,row);}
+      vpnAccounts=[...vpnMap.values()].map(row=>({
+        username:row.username,rank:db.users.find(u=>String(u.username)===String(row.username))?.rank||"Unknown",
+        networkProvider:row.network.networkProvider||"",country:row.network.country||"",
+        signals:row.network.vpnSignals||[],method:row.network.vpnDetectionMethod||"provider flag",
+        ...(canField("ip_address")?{ip_address:row.ip_address}:{}),
+        ...(canField("event_history")?{event_type:row.event_type,recorded_at:row.recorded_at}:{})
+      }));
     }
-    const vpnAccounts=[...vpnAccountsMap.values()].map(row=>({
-      username:row.username,rank:db.users.find(u=>String(u.id)===String(row.user_id))?.rank||"MEMBER",
-      event_type:row.event_type,recorded_at:row.recorded_at,
-      country:row.network.country||"",networkProvider:row.network.networkProvider||"",
-      signals:row.network.vpnSignals||[],method:row.network.vpnDetectionMethod||"provider flag",
-      ip_address:row.ip_address
-    }));
-    const personalizedRecords=viewerRank==="GUARDIAN"?records.map(row=>({username:row.username,email:row.email||"",network:{country:row.network?.country||"",region:row.network?.region||"",city:row.network?.city||""}})):viewerRank==="COOWNER"?records.map(({user_agent,id,user_id,...row})=>({...row,network:Object.fromEntries(Object.entries(row.network||{}).filter(([key])=>key!=="postalCode"))})):records;
-    const personalizedMatches=viewerRank==="GUARDIAN"?[]:sameIpAccounts.map(row=>{const {user_agent,...safe}=row;const network=geo[row.ip_address]||{};return fullAccess?{...safe,network}:{id:safe.id,username:safe.username,email:safe.email,created_at:safe.created_at,ip_address:safe.ip_address,event_type:safe.event_type,recorded_at:safe.recorded_at,network:{country:network.country||"",region:network.region||"",city:network.city||"",networkProvider:network.networkProvider||"",asn:network.asn||"",lookupStatus:network.lookupStatus||"Unavailable"}};});
-    return res.json({
-      accessProfile:viewerRank,
-      accessFields:viewerRank==="GUARDIAN"?["email","location"]:viewerRank==="COOWNER"?["email","ip_address","location","networkProvider","networkTechnical","eventTime"]:["all"],
-      vpnAccounts:fullAccess?vpnAccounts:[],
-      sameIpAccounts:personalizedMatches,
-      records:personalizedRecords,
-      limit,
-      geolocationNote:"Approximate IP location and network data are retrieved server-side from IP Info, with ipapi.co as a fallback. Results may be missing or inaccurate, especially for VPNs, mobile networks, or private addresses."
-    });
+    return res.json({...empty,records,sameIpAccounts:safeMatches,vpnAccounts});
   }catch(err){
     console.error("[IP_INSPECTION] request failed at "+stage+":",err?.stack||err?.message||err);
     if(!res.headersSent)return res.status(500).json({error:"IP Inspection failed during "+stage+". Check server logs for [IP_INSPECTION]."});
   }
 });
-
 
 
 app.get("/api/staff/admin/users",auth,async(req,res)=>{
