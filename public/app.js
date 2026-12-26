@@ -313,23 +313,22 @@ function uploadWithProgress(url,options={}){
       if(data.restrictedMedia===true)clearUploadFileSelection(file);
       if(xhr.status>=200&&xhr.status<300){
         item.loaded=Number(file?.size)||item.total;item.total=Number(file?.size)||item.total;updateUploadProgressUI();
-        setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}},1800);
+        setTimeout(()=>{activeUploadCards.delete(id);if(!activeUploadCards.size){item.card.remove();uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}else updateUploadProgressUI();},1800);
         resolve({ok:true,status:xhr.status,json:async()=>data});
       }else{
-        item.status.textContent=data.error||"Upload failed";item.status.classList.add("is-error");
-        item.card.classList.add("has-error");
-        setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},6000);
+        item.fill.style.opacity=".45";
+        setTimeout(()=>{activeUploadCards.delete(id);if(!activeUploadCards.size){item.card.remove();uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}else updateUploadProgressUI();},6000);
         resolve({ok:false,status:xhr.status,json:async()=>data});
       }
     });
     xhr.addEventListener("error",()=>{
-      item.status.textContent="Network error — upload failed";item.status.classList.add("is-error");item.card.classList.add("has-error");
+      item.fill.style.opacity=".45";
       setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},6000);
       reject(new Error("Network error while uploading. Please try again."));
     });
     xhr.addEventListener("abort",()=>{
-      item.status.textContent="Upload cancelled";item.status.classList.add("is-error");item.card.classList.add("has-error");
-      setTimeout(()=>{item.card.remove();activeUploadCards.delete(id);if(!activeUploadCards.size){uploadProgressRoot?.remove();uploadProgressRoot=null;}},1600);
+      item.fill.style.opacity=".45";
+      setTimeout(()=>{activeUploadCards.delete(id);if(!activeUploadCards.size){item.card.remove();uploadProgressRoot?.remove();uploadProgressRoot=null;uploadProgressUI=null;}else updateUploadProgressUI();},1600);
       reject(new Error("Upload cancelled."));
     });
     xhr.send(options.body);
