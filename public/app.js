@@ -9067,29 +9067,53 @@ async function lookupDeveloperIp(ip){
 
 async function loadIpInspection(query=''){
   const results=mcGetById('ipInspectionResults'); if(!results)return;
-  results.innerHTML='<p class="muted">Loading IP history and approximate network details…</p>';
+  results.innerHTML='<p class="muted">Loading permitted IP history and network details…</p>';
   try{
     const d=await api('/api/staff/ip-inspection?q='+encodeURIComponent(query));
-    const rows=d.records||[], matches=d.sameIpAccounts||[], viewerRank=rankSystem.normalize(state.user?.rank);
+    const rows=d.records||[],matches=d.sameIpAccounts||[],fields=new Set(d.accessFields||[]);
     if(!rows.length){results.innerHTML='<p class="muted">No accounts matched that search, or your rank cannot inspect those accounts.</p>';return;}
-    const rowHtml=rows.map(r=>{
-      const n=r.network||{};
-      const location=[n.city,n.region,n.country].filter(Boolean).join(', ');
-      if(viewerRank==='GUARDIAN')return '<tr><td><b>@'+esc(r.username||'Unknown')+'</b></td><td>'+esc(r.email||'No email recorded')+'</td><td>'+esc(location||'Unavailable')+'</td></tr>';
-      const network=[n.networkProvider,n.asn,n.organization&&n.organization!==n.networkProvider?n.organization:''].filter(Boolean).join(' · ');
-      const technical=[n.timezone?'TZ: '+n.timezone:'',n.coordinates?'Approx. coordinates: '+n.coordinates:'',n.hostname?'Host: '+n.hostname:'',viewerRank==='OWNER'||viewerRank==='DEVELOPER'?(n.postalCode?'Pincode: '+n.postalCode:''):''].filter(Boolean).join(' · ');
-      return '<tr><td><b>@'+esc(r.username||'Unknown')+'</b><small>'+esc(r.email||'No email recorded')+'</small><small>Registered: '+(r.registered_at?fmt(new Date(r.registered_at).getTime()):'Unknown')+'</small></td><td><code>'+esc(r.ip_address||'Unavailable')+'</code></td><td>'+esc(location||'Unavailable')+(n.networkType?'<small>'+esc(n.networkType)+'</small>':'')+'</td><td>'+esc(network||'Unavailable')+'</td><td>'+esc(technical||'Unavailable')+'</td><td><span class="ip-lookup-status">'+esc(n.lookupStatus||'Unavailable')+'</span>'+(n.lookupSource?'<small>Source: '+esc(n.lookupSource)+'</small>':'')+'</td><td>'+esc(r.event_type||'No event')+'<small>'+(r.recorded_at?fmt(new Date(r.recorded_at).getTime()):'No IP event recorded')+'</small></td>'+(viewerRank==='OWNER'||viewerRank==='DEVELOPER'?'<td class="ip-user-agent">'+esc(r.user_agent||'Unavailable')+'</td><td>'+esc(r.login_status||'Unknown')+'</td>':'')+'</tr>';
-    }).join('');
-    const matchRows=matches.map(r=>{
-      const n=r.network||{};
-      return '<tr><td><b>@'+esc(r.username||'Unknown')+'</b><small>'+esc(r.email||'No email recorded')+'</small><small>Registered: '+(r.created_at?fmt(new Date(r.created_at).getTime()):'Unknown')+'</small></td><td><code>'+esc(r.ip_address||'Unavailable')+'</code></td><td>'+esc([n.city,n.region,n.country].filter(Boolean).join(', ')||'Unavailable')+'</td><td>'+esc([n.networkProvider,n.asn,n.organization&&n.organization!==n.networkProvider?n.organization:''].filter(Boolean).join(' · ')||'Unavailable')+'</td><td>'+esc(r.event_type||'login')+'<small>'+(r.recorded_at?fmt(new Date(r.recorded_at).getTime()):'Unknown')+'</small></td></tr>';
-    }).join('');
-    const sameIpSection='<section class="about-card" style="margin-top:16px"><h3>🔗 Accounts with matching IP addresses ('+matches.length+')</h3><p class="muted">Accounts below share at least one recorded public IP address with the selected account. A shared IP can be caused by shared Wi-Fi, schools, workplaces, mobile carriers or VPNs; it does not prove the same person owns the accounts.</p>'+(matches.length?'<div class="ip-inspection-table-wrap"><table class="ip-inspection-table"><thead><tr><th>Matching account</th><th>Matching IP</th><th>Approx. location</th><th>ISP / ASN</th><th>Event / time</th></tr></thead><tbody>'+matchRows+'</tbody></table></div>':'<p class="muted">No other accounts with matching recorded IP addresses were found.</p>')+'</section>';
-    const vpnUsers=d.vpnAccounts||[];
-    const vpnSection='<section class="about-card vpn-using-section" style="margin-top:16px"><h3>🛡️ VPN using ('+vpnUsers.length+')</h3><p class="muted">Accounts with VPN/proxy provider flags or network-name signals in the IP history currently shown. Detection is approximate: some VPNs will not be detected, and hosting networks can be false positives.</p>'+(vpnUsers.length?'<div class="ip-inspection-table-wrap"><table class="ip-inspection-table"><thead><tr><th>Account</th><th>Rank</th><th>Network / country</th><th>Detection signal</th><th>Event / time</th></tr></thead><tbody>'+vpnUsers.map(u=>'<tr><td><b>@'+esc(u.username)+'</b></td><td>'+esc(u.rank||'Unknown')+'</td><td>'+esc([u.networkProvider,u.country].filter(Boolean).join(' · ')||'Unavailable')+'</td><td>'+esc((u.signals||[]).join(', ')||u.method||'Possible VPN / proxy')+'</td><td>'+esc(u.event_type||'Unknown')+'<small>'+(u.recorded_at?fmt(new Date(u.recorded_at).getTime()):'Unknown')+'</small></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No VPN/proxy signals were detected in the IP records loaded for this search.</p>')+'</section>';
-    const instructor=viewerRank==='GUARDIAN', owner=viewerRank==='OWNER'||viewerRank==='DEVELOPER';
-    const tableHead=instructor?'<tr><th>Account</th><th>Email</th><th>Approximate location</th></tr>':'<tr><th>Account / email</th><th>IP address</th><th>Approx. location</th><th>ISP / ASN / organization</th><th>Timezone / coordinates / host</th><th>Lookup status</th><th>Event / time</th>'+(owner?'<th>Browser</th><th>Login status</th>':'')+'</tr>';
-    results.innerHTML=(instructor?'':sameIpSection+vpnSection)+'<div class="ip-inspection-table-wrap" style="margin-top:16px"><table class="ip-inspection-table"><thead>'+tableHead+'</thead><tbody>'+rowHtml+'</tbody></table></div><p class="muted">'+esc(d.geolocationNote||'IP location is approximate and may be unavailable.')+'</p>';
+    const columns=[
+      ['Account',r=>'<b>@'+esc(r.username||'Unknown')+'</b>'],
+      ['Email',r=>esc(r.email||'Not available')],
+      ['Registered',r=>esc(r.registered_at?fmt(new Date(r.registered_at).getTime()):'Unknown')],
+      ['IP address',r=>'<code>'+esc(r.ip_address||'Unavailable')+'</code>'],
+      ['Approx. location',r=>esc([r.network?.city,r.network?.region,r.network?.country].filter(Boolean).join(', ')||'Unavailable')],
+      ['ISP / network',r=>esc([r.network?.networkProvider,r.network?.organization,r.network?.asn,r.network?.networkType].filter(Boolean).join(' · ')||'Unavailable')],
+      ['Technical details',r=>esc([r.network?.timezone?'TZ: '+r.network.timezone:'',r.network?.coordinates?'Approx. coordinates: '+r.network.coordinates:'',r.network?.hostname?'Host: '+r.network.hostname:'',r.network?.postalCode?'Postal code: '+r.network.postalCode:''].filter(Boolean).join(' · ')||'Unavailable')],
+      ['Lookup status',r=>esc([r.network?.lookupStatus,r.network?.lookupSource].filter(Boolean).join(' · ')||'Unavailable')],
+      ['Event / time',r=>esc([r.event_type,r.recorded_at?fmt(new Date(r.recorded_at).getTime()):''].filter(Boolean).join(' · ')||'No event recorded')],
+      ['Browser / device',r=>'<span class="ip-user-agent">'+esc(r.user_agent||'Unavailable')+'</span>'],
+      ['Login status',r=>esc(r.login_status||'Unknown')]
+    ];
+    const enabled=columns.filter(([label])=>label==='Account'||
+      label==='Email'&&fields.has('email')||
+      label==='Registered'&&fields.has('registration_details')||
+      label==='IP address'&&fields.has('ip_address')||
+      label==='Approx. location'&&fields.has('location')||
+      label==='ISP / network'&&fields.has('network')||
+      label==='Technical details'&&fields.has('network_technical')||
+      label==='Lookup status'&&fields.has('lookup_status')||
+      label==='Event / time'&&fields.has('event_history')||
+      label==='Browser / device'&&fields.has('device_details')||
+      label==='Login status'&&fields.has('login_status'));
+    const table=(items,cols)=>'<div class="ip-inspection-table-wrap"><table class="ip-inspection-table"><thead><tr>'+cols.map(([label])=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr>'+cols.map(([,render])=>'<td>'+render(r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    let html=table(rows,enabled);
+    if(fields.has('similar_accounts')){
+      const matchCols=[
+        ['Account',r=>'<b>@'+esc(r.username||'Unknown')+'</b>'],
+        ...(fields.has('email')?[['Email',r=>esc(r.email||'Not available')]]:[]),
+        ...(fields.has('ip_address')?[['Matching IP',r=>'<code>'+esc(r.ip_address||'Unavailable')+'</code>']]:[]),
+        ...(fields.has('location')?[['Approx. location',r=>esc([r.network?.city,r.network?.region,r.network?.country].filter(Boolean).join(', ')||'Unavailable')]]:[]),
+        ...(fields.has('network')?[['ISP / ASN',r=>esc([r.network?.networkProvider,r.network?.asn,r.network?.organization].filter(Boolean).join(' · ')||'Unavailable')]]:[]),
+        ...(fields.has('event_history')?[['Event / time',r=>esc([r.event_type,r.recorded_at?fmt(new Date(r.recorded_at).getTime()):''].filter(Boolean).join(' · ')||'Unknown')]]:[])
+      ];
+      html+='<section class="about-card" style="margin-top:16px"><h3>🔗 Accounts with matching IP addresses ('+matches.length+')</h3><p class="muted">A shared IP can result from shared Wi-Fi, schools, workplaces, mobile carriers or VPNs; it does not prove common ownership.</p>'+(matches.length?table(matches,matchCols):'<p class="muted">No other accounts with matching recorded public IP addresses were found.</p>')+'</section>';
+    }
+    if(fields.has('vpn_accounts')){
+      const vpn=d.vpnAccounts||[];
+      html+='<section class="about-card" style="margin-top:16px"><h3>🛡️ VPN / proxy signals ('+vpn.length+')</h3><p class="muted">Detection is approximate and can produce false positives or miss some VPNs.</p>'+(vpn.length?'<div class="stack">'+vpn.map(u=>'<div class="profile-info-row"><b>@'+esc(u.username||'Unknown')+'</b><span>'+esc([u.networkProvider,u.country,(u.signals||[]).join(', ')||u.method].filter(Boolean).join(' · '))+'</span></div>').join('')+'</div>':'<p class="muted">No VPN/proxy signals were detected in the loaded records.</p>')+'</section>';
+    }
+    results.innerHTML=html+'<p class="muted">'+esc(d.geolocationNote||'IP location is approximate and may be unavailable.')+'</p>';
   }catch(e){results.innerHTML='<p class="muted">'+esc(e.message||'Could not load IP history.')+'</p>';}
 }
 async function showIpInsights(user){
