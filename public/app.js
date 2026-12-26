@@ -5870,7 +5870,19 @@ function openDoodleComposer(dmTarget=null){
 mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
 
 
+function mcBindEnterToSend(input,form){
+  if(!input||!form||input.dataset.enterSendBound)return;
+  input.dataset.enterSendBound="true";
+  input.addEventListener("keydown",event=>{
+    if(event.key!=="Enter"||event.shiftKey||event.isComposing||event.keyCode===229)return;
+    if(state.user?.settings?.enterToSend!==true)return;
+    event.preventDefault();
+    if(typeof form.requestSubmit==="function")form.requestSubmit();
+    else form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
+  });
+}
 const composer=mcGetById("composer");
+if(composer){mcBindEnterToSend(mcGetById("message"),composer);}
 if(composer && !composer.dataset.submitBound){
   composer.dataset.submitBound="true";
   composer.addEventListener("submit",async e=>{
@@ -6953,7 +6965,7 @@ async function openDM(id) {
 
     const draftKey="mc_dm_draft_"+String(state.user?.id||"")+"_"+String(id);
     const dmInput=mcGetById("dmText");
-    if(dmInput){dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";dmInput.addEventListener("input",()=>{dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
+    if(dmInput){mcBindEnterToSend(dmInput,mcGetById("dmForm"));dmInput.value=safeStorage.getItem(draftKey)||"";dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";dmInput.addEventListener("input",()=>{dmInput.style.height="auto";dmInput.style.height=Math.min(dmInput.scrollHeight,144)+"px";if(dmInput.value)safeStorage.setItem(draftKey,dmInput.value);else safeStorage.removeItem(draftKey);if(state.socket?.connected)state.socket.emit("dm-typing",{userId:id,user:state.user?.displayName||state.user?.username,typing:!!dmInput.value.trim()});});}
     mcGetById("dmForm").onsubmit = async e => {
       e.preventDefault();
       const form=mcGetById("dmForm");
@@ -7841,14 +7853,15 @@ function openMyProfilePreferences(){
  const settings=state.user?.settings||{};
  const lockCost=Number(state.user?.profileLockCost??50);
  const currentLockVisibility=settings.profileLockVisibility||state.user?.profileLockVisibility||'friends';
- const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Who can view my profile?<select id="mcPrefProfileLockVisibility"><option value="friends">Friends</option><option value="everyone">Everyone</option><option value="no_one">No one</option></select><small>Profile Lock costs '+lockCost.toLocaleString()+' Gold to activate for the first time. Choosing Everyone opens your profile again.</small></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
+ const layer=mcProfileCompactForm('⚙️ Preferences','<label>Private chat<select id="mcPrefPrivateChat"><option value="friends">Friends only</option><option value="staff">Staff only</option><option value="on">On · Everyone</option><option value="off">Off · No one</option></select></label><label>Who can view my profile?<select id="mcPrefProfileLockVisibility"><option value="friends">Friends</option><option value="everyone">Everyone</option><option value="no_one">No one</option></select><small>Profile Lock costs '+lockCost.toLocaleString()+' Gold to activate for the first time. Choosing Everyone opens your profile again.</small></label><label>Auto play profile music<select id="mcPrefAutoMusic"><option value="false">Off</option><option value="true">On</option></select></label><label>Friend request<select id="mcPrefFriendRequests"><option value="true">On</option><option value="false">Off</option></select></label><label>Enter key<select id="mcPrefEnterToSend"><option value="false">Change line · Enter adds a new line</option><option value="true">Send message · Enter sends</option></select><small>Shift + Enter always adds a new line.</small></label><button class="primary" id="mcPrefSave" type="button">Save preferences</button>');
  if(!layer)return;
  if(!canFeature('profile_lock'))layer.querySelector('#mcPrefProfileLockVisibility')?.closest('label')?.remove();
  layer.querySelector('#mcPrefPrivateChat').value=settings.privateChatAccess||'on';
  layer.querySelector('#mcPrefProfileLockVisibility')&&(layer.querySelector('#mcPrefProfileLockVisibility').value=currentLockVisibility);
  layer.querySelector('#mcPrefAutoMusic').value=String(!!settings.autoPlayProfileMusic);
  layer.querySelector('#mcPrefFriendRequests').value=String(settings.friendRequestsEnabled!==false);
- layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,...(canFeature('profile_lock')?{profileLockVisibility:layer.querySelector('#mcPrefProfileLockVisibility').value}:{}),autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};if(r.user){state.user.profileLockVisibility=r.user.profileLockVisibility;state.user.profileLockPurchased=r.user.profileLockPurchased;state.user.profileLockCost=r.user.profileLockCost;state.user.gold=r.user.gold;}closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
+ layer.querySelector('#mcPrefEnterToSend').value=String(settings.enterToSend===true);
+ layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,...(canFeature('profile_lock')?{profileLockVisibility:layer.querySelector('#mcPrefProfileLockVisibility').value}:{}),autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true',enterToSend:layer.querySelector('#mcPrefEnterToSend').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};if(r.user){state.user.profileLockVisibility=r.user.profileLockVisibility;state.user.profileLockPurchased=r.user.profileLockPurchased;state.user.profileLockCost=r.user.profileLockCost;state.user.gold=r.user.gold;}closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
 }
 function openMyProfileLocation(){
  const u=state.user||{},zones=(()=>{try{return Intl.supportedValuesOf('timeZone');}catch{return ['Asia/Kolkata','UTC','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Asia/Tokyo'];}})();
