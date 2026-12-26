@@ -4691,7 +4691,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
-        <span class="people-user-rank-country">\${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}\${user.privacy?.country===false?"":(user.countryCode||user.country)?'<span class="people-user-country-flag" title="Country">'+esc(countryFlagFor(user.countryCode||user.country))+'</span>':""}</span>
+        <span class="people-user-rank-country">${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}\${user.privacy?.country===false?"":(user.countryCode||user.country)?'<span class="people-user-country-flag" title="Country">'+esc(countryFlagFor(user.countryCode||user.country))+'</span>':""}</span>
       </div>`;};
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
