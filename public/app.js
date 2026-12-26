@@ -5876,7 +5876,7 @@ if(composer && !composer.dataset.submitBound){
       }
       if(result.message)appendMessage(result.message);
       // The API response renders the sender copy; Socket.IO delivers it to other room members.
-      if(fileInput)fileInput.value="";
+      if(fileInput){fileInput.value="";fileInput.dispatchEvent(new Event("mc-clear-multi"));}
       const fileName=mcGetById("fileName");if(fileName)fileName.textContent="";
       if(state.replyTo!==null&&typeof cancelReply==="function")cancelReply();
       input?.focus();
