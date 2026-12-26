@@ -2191,3 +2191,14 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
 .mc-user-glow-swatch>span{width:24px;height:24px;border-radius:50%;background:var(--swatch);box-shadow:0 0 10px color-mix(in srgb,var(--swatch) 75%,transparent)}
 .mc-user-glow-swatch.selected{outline:2px solid var(--accent,#60a5fa);outline-offset:1px}
 .mc-user-glow-swatch small{font-size:9px}
+
+
+/* Align rank badges and country flags as one compact, vertically centered unit. */
+#onlinePanel .people-user-rank-country{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:28px;white-space:nowrap;align-self:center}
+#onlinePanel .people-user-rank-country .online-user-rank-badge,#onlinePanel .people-user-rank-country .rank-badge-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;min-width:25px;height:25px;margin:0!important;vertical-align:middle}
+#onlinePanel .people-user-rank-country .people-user-country-flag{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:22px;min-width:22px;height:25px;margin:0!important;font-size:17px;line-height:1!important;vertical-align:middle}
+.quick-user-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:9px auto 0;max-width:100%;font-size:12px;line-height:1.4}
+.quick-user-meta .quick-user-rank-flag{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:25px;white-space:nowrap}
+.quick-user-meta .quick-user-rank-flag .rank{display:inline-flex;align-items:center;vertical-align:middle;margin:0}
+.quick-user-meta .people-user-country-flag{width:22px;min-width:22px;height:22px;font-size:17px;line-height:1}
+.quick-user-meta>i{font-style:normal;opacity:.55}
