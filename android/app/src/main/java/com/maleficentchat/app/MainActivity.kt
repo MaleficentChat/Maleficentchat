@@ -1,12 +1,6 @@
 package com.maleficentchat.app
 
 import android.Manifest
-import android.content.ContentUris
-import android.content.pm.PackageManager
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
-import android.provider.MediaStore
 import android.app.Activity
 import android.content.ContentObserver
 import android.content.pm.PackageManager
@@ -20,43 +14,36 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private val screenshotHandler = Handler(Looper.getMainLooper())
-    private var screenshotObserver: ContentObserver? = null
-    private var screenshotScanStartedAt = 0L
-    private val announcedScreenshotIds = mutableSetOf<Long>()
-    private val screenshotScan = Runnable { scanForScreenshots() }
-    private val screenshotPermission: String
-        get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val handler = Handler(Looper.getMainLooper())
     private var screenshotObserver: ContentObserver? = null
     private var activityVisible = false
-    private var sessionStartedAt = 0L
-    private var lastScreenshotAt = 0L
-    private var lastScreenshotKey = ""
-
-    private fun imagePermission(): String =
-        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
+    private var scanStartedAt = 0L
+    private val processedScreenshotIds = mutableSetOf<Long>()
+    private val screenshotPermission: String
+        get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
         else Manifest.permission.READ_EXTERNAL_STORAGE
 
+    private val scanScreenshots = Runnable { findNewScreenshots() }
+
     inner class NativeBridge {
-        @JavascriptInterface fun saveDeviceCredential(value: String) {
+        @JavascriptInterface
+        fun saveDeviceCredential(value: String) {
             getSharedPreferences("mc", MODE_PRIVATE).edit().putString("device_credential", value).apply()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 40)
         }
-        if (ContextCompat.checkSelfPermission(this, imagePermission()) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(imagePermission()), 41)
-        }
+
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -106,7 +93,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         activityVisible = true
-        sessionStartedAt = System.currentTimeMillis() / 1000L
         startScreenshotObserverIfAllowed()
     }
 
@@ -116,91 +102,19 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && activityVisible) {
-            startScreenshotObserverIfAllowed()
-        }
-    }
-
     private fun startScreenshotObserverIfAllowed() {
         if (!activityVisible || screenshotObserver != null) return
-        if (ContextCompat.checkSelfPermission(this, imagePermission()) != PackageManager.PERMISSION_GRANTED) return
-        val observer = object : ContentObserver(mainHandler) {
-            override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
-                super.onChange(selfChange, uri)
-                mainHandler.removeCallbacks(checkLatestScreenshot)
-                mainHandler.postDelayed(checkLatestScreenshot, 900)
-            }
-        }
-        screenshotObserver = observer
-        contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-    }
-
-    private val checkLatestScreenshot = Runnable {
-        if (!activityVisible || !::web.isInitialized) return@Runnable
-        val projection = arrayOf(MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED)
-        try {
-            contentResolver.query(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                "${MediaStore.Images.Media.DATE_ADDED} >= ?",
-                arrayOf((sessionStartedAt - 2).toString()),
-                "${MediaStore.Images.Media.DATE_ADDED} DESC"
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val name = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)) ?: ""
-                    val dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED))
-                    val isScreenshot = name.contains("screenshot", true) ||
-                        name.contains("screen_shot", true) ||
-                        name.contains("screen-shot", true) ||
-                        name.contains("screen shot", true)
-                    val now = System.currentTimeMillis()
-                    val screenshotKey = "$name:$dateAdded"
-                    if (isScreenshot && screenshotKey != lastScreenshotKey && now - lastScreenshotAt > 1200) {
-                        lastScreenshotKey = screenshotKey
-                        lastScreenshotAt = now
-                        web.post {
-                            if (activityVisible && web.url?.startsWith("https://www.malchat.dpdns.org") == true) {
-                                web.evaluateJavascript("window.dispatchEvent(new Event('mc-native-screenshot'))", null)
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (_: SecurityException) {
-            // The user may revoke photo access while MC is open.
-        }
-    }
-
-    private fun stopScreenshotObserver() {
-        screenshotObserver?.let { contentResolver.unregisterContentObserver(it) }
-        screenshotObserver = null
-        mainHandler.removeCallbacks(checkLatestScreenshot)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        startScreenshotObserverIfAllowed()
-    }
-
-    override fun onPause() {
-        stopScreenshotObserver()
-        super.onPause()
-    }
-
-    private fun startScreenshotObserverIfAllowed() {
         if (ContextCompat.checkSelfPermission(this, screenshotPermission) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(screenshotPermission), 41)
             return
         }
-        if (screenshotObserver != null) return
-        screenshotScanStartedAt = System.currentTimeMillis() / 1000L
-        val observer = object : ContentObserver(screenshotHandler) {
+
+        scanStartedAt = System.currentTimeMillis() / 1000L
+        val observer = object : ContentObserver(handler) {
             override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
                 super.onChange(selfChange, uri)
-                screenshotHandler.removeCallbacks(screenshotScan)
-                screenshotHandler.postDelayed(screenshotScan, 900)
+                handler.removeCallbacks(scanScreenshots)
+                handler.postDelayed(scanScreenshots, 850)
             }
         }
         screenshotObserver = observer
@@ -210,60 +124,58 @@ class MainActivity : Activity() {
     private fun stopScreenshotObserver() {
         screenshotObserver?.let { contentResolver.unregisterContentObserver(it) }
         screenshotObserver = null
-        screenshotHandler.removeCallbacks(screenshotScan)
+        handler.removeCallbacks(scanScreenshots)
     }
 
-    private fun scanForScreenshots() {
-        if (screenshotObserver == null) return
+    private fun findNewScreenshots() {
+        if (!activityVisible || screenshotObserver == null || !::web.isInitialized) return
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.DISPLAY_NAME,
             MediaStore.Images.Media.DATE_ADDED
         ) + if (Build.VERSION.SDK_INT >= 29) arrayOf(MediaStore.Images.Media.RELATIVE_PATH) else emptyArray()
-        val sort = "${MediaStore.Images.Media.DATE_ADDED} DESC"
+
         try {
             contentResolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 projection,
                 "${MediaStore.Images.Media.DATE_ADDED} >= ?",
-                arrayOf((screenshotScanStartedAt - 2).toString()),
-                sort
+                arrayOf((scanStartedAt - 2).toString()),
+                "${MediaStore.Images.Media.DATE_ADDED} DESC"
             )?.use { cursor ->
                 val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-                val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
                 val pathColumn = if (Build.VERSION.SDK_INT >= 29) cursor.getColumnIndex(MediaStore.Images.Media.RELATIVE_PATH) else -1
+
                 while (cursor.moveToNext()) {
                     val imageId = cursor.getLong(idColumn)
-                    if (announcedScreenshotIds.contains(imageId)) continue
+                    if (imageId in processedScreenshotIds) continue
                     val name = cursor.getString(nameColumn).orEmpty().lowercase()
                     val path = if (pathColumn >= 0) cursor.getString(pathColumn).orEmpty().lowercase() else ""
                     val isScreenshot = name.contains("screenshot") || name.contains("screen_shot") ||
                         name.contains("screen-shot") || name.contains("screencapture") ||
                         path.contains("screenshots")
                     if (!isScreenshot) continue
-                    announcedScreenshotIds.add(imageId)
-                    if (announcedScreenshotIds.size > 100) announcedScreenshotIds.clear()
+
+                    processedScreenshotIds.add(imageId)
+                    if (processedScreenshotIds.size > 250) processedScreenshotIds.clear()
                     web.post {
-                        if (::web.isInitialized) {
-                            web.evaluateJavascript(
-                                "window.dispatchEvent(new Event('mc-native-screenshot'));",
-                                null
-                            )
+                        if (activityVisible && web.url?.startsWith("https://www.malchat.dpdns.org") == true) {
+                            web.evaluateJavascript("window.dispatchEvent(new Event('mc-native-screenshot'));", null)
                         }
                     }
                 }
             }
         } catch (_: SecurityException) {
-            // User revoked image access; screenshot announcements pause until access is restored.
+            // Screenshot announcements pause if Android image permission is revoked.
         } catch (_: Exception) {
-            // Ignore transient MediaStore indexing errors.
+            // Ignore temporary MediaStore indexing errors.
         }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && activityVisible) {
             startScreenshotObserverIfAllowed()
         }
     }
