@@ -2,7 +2,7 @@ package com.maleficentchat.app
 
 import android.Manifest
 import android.app.Activity
-import android.content.ContentObserver
+import android.database.ContentObserver
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
