@@ -3401,6 +3401,19 @@ document.addEventListener("click",event=>{
   if(button.id==="mcDMScreenshotBtn")captureMCScreenshot("pm",String(state.dmUserId||""));
   else captureMCScreenshot(String(state.currentRoom||"").trim()?"room":"main");
 });
+window.addEventListener("mc-native-screenshot",async()=>{
+  const dmTarget=mcGetById("dmMessages");
+  const dmVisible=!!(state.dmUserId&&dmTarget&&dmTarget.isConnected&&dmTarget.getClientRects().length);
+  const roomId=String(state.currentRoom||"").trim();
+  const scope=dmVisible?"pm":roomId?"room":"main";
+  const payload=scope==="pm"?{scope,peerId:String(state.dmUserId)}:scope==="room"?{scope,roomId}:{scope};
+  try{
+    await api("/api/screenshot-announcements",{method:"POST",body:JSON.stringify(payload)});
+    toast("Screenshot detected. Announcement posted.");
+  }catch(error){
+    toast(error?.message||"Screenshot detected, but its announcement could not be posted.");
+  }
+},{passive:true});
 function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
