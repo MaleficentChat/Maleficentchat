@@ -4691,7 +4691,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
           </div>
           ${user.mood?`<small class="people-user-mood" style="display:block;margin-top:3px;opacity:.82;overflow-wrap:anywhere">${esc(user.mood)}</small>`:""}
         </div>
-        ${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}
+        <span class="people-user-rank-country">\${user.isAuroraBot||user.isMalBot||user.isBotBot||user.isQuizBot?'<span class="rank-badge-icon" title="Bot">🤖</span>':rankBadgeIcon(user.rank)}\${user.privacy?.country===false?"":(user.countryCode||user.country)?'<span class="people-user-country-flag" title="Country">'+esc(countryFlagFor(user.countryCode||user.country))+'</span>':""}</span>
       </div>`;};
     const staffRankSections=[
       ["DEVELOPER","🛠️"],["OWNER","👑"],["COOWNER","🤝"],["GUARDIAN","🪽"],["ELITE","🔱"],
@@ -6371,15 +6371,21 @@ async function openQuickUserCard(id,trigger){
  const renderCard=(freshUser,freshData)=>{
   if(!document.body.contains(card))return;
   user=freshUser||user;data=freshData||data;
-  const self=String(user.id)===String(state.user.id),flag=user.countryFlag||user.flag||"";
+  const self=String(user.id)===String(state.user.id);
+  const countryValue=user.privacy?.country===false?"":(user.countryCode||user.country||"");
+  const flag=countryValue?countryFlagFor(countryValue):"";
+  const birthday=user.birthDate||user.dateOfBirth||user.birth_date||user.birthday||"";
+  const getAge=()=>{if(Number.isFinite(Number(user.age))&&Number(user.age)>0)return Math.floor(Number(user.age));if(!birthday)return null;const d=new Date(birthday);if(Number.isNaN(d.getTime()))return null;const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>0&&n<120?n:null;};
+  const age=getAge();
+  const rankName=String(user.rank||"User").toLowerCase().replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  const meta=[rankName,user.gender||"",flag,age===null?"":age+" years"].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('<i aria-hidden="true">·</i>');
   const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
-  const age=esc(user.age?user.age+" years":(user.dateOfBirth?"Member":"")),gender=user.gender?" · "+esc(user.gender):"",flagHtml=flag?'<div class="quick-user-flag">'+esc(flag)+'</div>':"";
   let rows="";
   if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
   else if(user.isBotBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Bot</b><i>›</i></button>';
   else if(!self)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🟢</span><b>Private</b><i>›</i></button><button type="button" class="quick-user-row" id="quickAction"><span>✔️</span><b>Action</b><i>›</i></button>';
   else rows='<button type="button" class="quick-user-row" id="quickEditProfile"><span>✏️</span><b>Edit profile</b><i>›</i></button>';
-  card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><span class="quick-user-level">⭐ '+Number(user.level||1)+'</span><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><p>'+age+gender+'</p>'+flagHtml+'<small>@'+esc(user.username)+'</small></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
+  card.innerHTML='<div class="quick-user-card"><div class="quick-user-top" style="'+banner+'"><div class="quick-user-avatar">'+avatar(user)+'</div><h2>'+esc(user.displayName||user.username)+'</h2><small class="quick-user-username">@'+esc(user.username)+'</small><div class="quick-user-meta">'+meta+'</div></div><button type="button" class="quick-user-row" id="quickViewProfile"><span>👤</span><b>View profile</b><i>›</i></button>'+rows+'</div>';
   card.querySelector("#quickViewProfile")?.addEventListener("click",()=>openPeoplePublicProfile(user.id));
   card.querySelector("#quickPrivate")?.addEventListener("click",()=>{closeQuickUserPopover();openDM(user.id);});
   card.querySelector("#quickAction")?.addEventListener("click",()=>{closeQuickUserPopover();openProfileActionDrawer(user,data);});
