@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private var activityVisible = false
     private var sessionStartedAt = 0L
     private var lastScreenshotAt = 0L
+    private var lastScreenshotKey = ""
 
     private fun imagePermission(): String =
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
@@ -135,12 +136,15 @@ class MainActivity : Activity() {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val name = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)) ?: ""
+                    val dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED))
                     val isScreenshot = name.contains("screenshot", true) ||
                         name.contains("screen_shot", true) ||
                         name.contains("screen-shot", true) ||
                         name.contains("screen shot", true)
                     val now = System.currentTimeMillis()
-                    if (isScreenshot && now - lastScreenshotAt > 1800) {
+                    val screenshotKey = "$name:$dateAdded"
+                    if (isScreenshot && screenshotKey != lastScreenshotKey && now - lastScreenshotAt > 1200) {
+                        lastScreenshotKey = screenshotKey
                         lastScreenshotAt = now
                         web.post {
                             if (activityVisible && web.url?.startsWith("https://www.malchat.dpdns.org") == true) {
