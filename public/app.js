@@ -4680,7 +4680,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
       const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
       const glowPalette=new Set(["#EF4444","#F97316","#EAB308","#22C55E","#06B6D4","#3B82F6","#A855F7","#EC4899","#F8FAFC","#94A3B8"]);
-      const glowColor=user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
+      const glowColor=user?.userCardGlowEnabled&&user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
       return `
       <div class="online-user${peopleCardBorder}${glowColor?" has-people-card-glow":""} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" style="--people-card-glow:${glowColor}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
