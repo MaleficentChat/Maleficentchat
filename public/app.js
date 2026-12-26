@@ -6667,7 +6667,7 @@ async function openDM(id) {
           </div>
         </div>
         <div class="dm-chat-actions">
-          <button type="button" class="mini" id="mcDMScreenshotBtn" data-mc-feature="pm_screenshot_announcements" title="Capture screenshot" aria-label="Capture screenshot">📸</button>
+          ${canFeature("pm_screenshot_announcements") ? '<button type="button" class="mini" id="mcDMScreenshotBtn" title="Capture screenshot" aria-label="Capture screenshot">📸</button>' : ""}
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
           
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
