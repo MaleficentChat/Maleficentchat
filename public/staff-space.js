@@ -18,7 +18,10 @@ window.loadStaffSpace = async function loadStaffSpace() {
   }
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
-    const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature(key);
+    const isFeatureGrantManager=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||
+      (rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+    const hasFeatureGrant=key=>(isFeatureGrantManager&&["manage_feature_granting","manage_rank_feature_grants"].includes(key))||
+      (typeof canFeature==="function"&&canFeature(key));
     const staffFeatureKeys=['view_staff_dashboard','manage_reports','report_resolve','report_assign','view_user_history','delete_user_history','manage_filter_words','manage_filter_reports','manage_filter_usernames','manage_filter_media','manage_filter_links','manage_filter_emails','view_system_center','audit_log_access','audit_log_delete','audit_log_settings','manage_site_refresh','site_hard_refresh','view_cleared_room_messages','delete_cleared_room_evidence','manage_owner_space','manage_feature_granting','manage_rank_feature_grants','inspect_ip_details','inspect_similar_ips','staff_application_review','delete_staff_applications','system_notifications','staff_notifications','manage_bans','manage_kicks','manage_mutes','manage_warnings','moderation_actions','grant_premium','premium_granting','manage_settings','inspect_private_messages','manage_gold','manage_diamonds','manage_xp_level','manage_ranks','manage_staff_accounts','staff_rank_assignment','manage_economy_settings','manage_premium_settings','manage_notifications_settings','manage_community_features','manage_push_notifications','manage_news','delete_news','news_pin','manage_profile_photos','manage_profile_borders','manage_name_stickers','manage_username_studio'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
     if(!hasAnyStaffTool){
