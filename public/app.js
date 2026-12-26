@@ -5906,23 +5906,28 @@ if(composer && !composer.dataset.submitBound){
       return;
     }
     if(!textValue&&!file){input?.focus();return;}
-    if(selectedFiles.length>1){
-      if(!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
-      const submittedText=textValue,roomId=String(state.currentRoom),reply=state.replyTo,albumId="alb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
-      if(sendButton){sendButton.disabled=true;sendButton.textContent="Sending album…";}if(input)input.value="";
-      try{
-        const preparedFiles=await Promise.all(selectedFiles.map(mcPreparePhotoUpload));
-        const results=await mcMapConcurrent(preparedFiles,4,async(photo,index)=>{
-          const fd=new FormData();fd.append("text",index===0?submittedText:"");fd.append("file",photo);fd.append("albumId",albumId);fd.append("albumIndex",String(index));fd.append("albumCount",String(preparedFiles.length));if(index===0&&reply)fd.append("replyTo",String(reply));
-          return api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:fd,uploadProgress:true});
-        });
-        if(results.length!==preparedFiles.length||results.some(result=>!result?.message))throw new Error("The server did not confirm every photo. Your selection has been kept; please retry.");
-        results.forEach(result=>appendMessage(result.message));
-        fileInput.value="";fileInput.dispatchEvent(new Event("mc-clear-multi"));const name=mcGetById("fileName");if(name)name.textContent="";
-        if(reply!==null&&typeof cancelReply==="function")cancelReply();toast(results.length+" photos sent.");
-      }catch(error){toast(error.message||"Some photos could not be sent. Please check the chat before retrying.");}
-      finally{if(sendButton){sendButton.disabled=false;sendButton.textContent="Send";}input?.focus();}
-      return;
+    if(selectedFiles.length){
+      if(selectedFiles.length>1&&!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
+      const queuedFiles=selectedFiles.slice(),roomId=String(state.currentRoom),queuedReply=state.replyTo,albumId="alb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),hasText=!!textValue;
+      // Detach the selected files from the composer immediately. Uploads continue
+      // independently while the user can send more room messages.
+      if(fileInput){fileInput.value="";fileInput.dispatchEvent(new Event("mc-clear-multi"));}
+      const fileName=mcGetById("fileName");if(fileName)fileName.textContent="";
+      void (async()=>{
+        try{
+          const preparedFiles=await Promise.all(queuedFiles.map(mcPreparePhotoUpload));
+          const results=await mcMapConcurrent(preparedFiles,4,async(photo,index)=>{
+            const fd=new FormData();fd.append("text",!hasText&&index===0?textValue:"");fd.append("file",photo);
+            if(preparedFiles.length>1){fd.append("albumId",albumId);fd.append("albumIndex",String(index));fd.append("albumCount",String(preparedFiles.length));}
+            if(!hasText&&index===0&&queuedReply!==null)fd.append("replyTo",String(queuedReply));
+            return api("/api/rooms/"+encodeURIComponent(roomId)+"/messages",{method:"POST",body:fd,uploadProgress:true});
+          });
+          if(results.length!==preparedFiles.length||results.some(result=>!result?.message))throw new Error("The server did not confirm every photo.");
+          if(String(state.currentRoom)===roomId)results.forEach(result=>appendMessage(result.message));
+          toast(preparedFiles.length===1?"Photo sent.":preparedFiles.length+" photos sent.");
+        }catch(error){toast(error.message||"Some photos could not be sent. Please select them again to retry.");}
+      })();
+      if(!hasText){if(queuedReply!==null&&typeof cancelReply==="function")cancelReply();input?.focus();return;}
     }
     const form=new FormData();
     form.append("text",textValue);
