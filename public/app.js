@@ -8995,7 +8995,7 @@ async function loadStaffFilterManagement(){
       '<div class="toolbar" style="justify-content:flex-end"><button type="button" class="mini primary" id="staffAddSystemAction">＋ Add rule</button></div>'+
       '<small class="muted">Duration is used only for Mute and Kick.</small>'+
       '<div class="toolbar" style="justify-content:space-between"><b>Configured rules</b><input id="staffFilterSearch" type="search" placeholder="Search…" value="'+esc(search)+'" style="max-width:150px"></div>'+
-      '<div style="display:grid;gap:6px">'+(rules.map(item=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border,rgba(127,127,127,.25));border-radius:10px;background:var(--panel-2,rgba(127,127,127,.08))"><span style="min-width:0"><code>sa:'+esc(item.rule.trigger||"")+'</code><small class="muted" style="display:block">'+esc(item.rule.action||"WARN")+(["MUTE","KICK"].includes(item.rule.action)?' · '+Number(item.rule.minutes||1)+' min':'')+' · '+esc(item.rule.reason||"No reason")+'</small></span><button type="button" class="mini danger" data-staff-filter-delete="'+esc(item.id)+'">×</button></div>').join("")||'<small class="muted">No system actions configured.</small>')+'</div>'+
+      '<div style="display:grid;gap:6px">'+(rules.map(item=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border,rgba(127,127,127,.25));border-radius:10px;background:var(--panel-2,rgba(127,127,127,.08))"><span style="min-width:0"><code>sa:'+esc(item.rule.trigger||"")+'</code><small class="muted" style="display:block">'+esc(item.rule.action||"WARN")+(["MUTE","KICK"].includes(item.rule.action)?' · '+Number(item.rule.minutes||1)+' min':'')+' · '+esc(item.rule.reason||"No reason")+'</small></span><button type="button" class="mini danger" data-staff-filter-delete="'+esc(item.word)+'">×</button></div>').join("")||'<small class="muted">No system actions configured.</small>')+'</div>'+
       '</section>';
       host.querySelectorAll("[data-filter-tab]").forEach(button=>button.addEventListener("click",()=>{active=button.dataset.filterTab;search="";render();}));
       mcGetById("saAction")?.addEventListener("change",event=>{const duration=mcGetById("saDuration");if(duration)duration.hidden=!["MUTE","KICK"].includes(event.target.value);});
@@ -9006,7 +9006,7 @@ async function loadStaffFilterManagement(){
         try{await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:"sa:"+JSON.stringify({trigger,action,minutes:["MUTE","KICK"].includes(action)?minutes:null,reason})})});toast("System Action rule added.");search="";await refresh();}
         catch(error){toast(error.message||"Could not add System Action.");}
       });
-      host.querySelectorAll("[data-staff-filter-delete]").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("Remove this System Action rule?"))return;try{await api("/api/filter-words/"+encodeURIComponent(button.dataset.staffFilterDelete),{method:"DELETE"});await refresh();}catch(error){toast(error.message||"Could not remove rule.");}}));
+      host.querySelectorAll("[data-staff-filter-delete]").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("Remove this System Action rule?"))return;try{await api("/api/filter-words/bulk",{method:"DELETE",body:JSON.stringify({words:[button.dataset.staffFilterDelete]})});await refresh();}catch(error){toast(error.message||"Could not remove rule.");}}));
       return;
     }
     const selected=categories.find(item=>item.id===active)||categories[0];
@@ -9019,9 +9019,9 @@ async function loadStaffFilterManagement(){
         '<p class="muted" style="margin:0 0 12px">'+esc(selected.help)+'</p>'+
         '<div style="display:grid;gap:7px"><textarea id="staffFilterEntryInput" rows="3" maxlength="12000" placeholder="Add one entry per line" style="width:100%;box-sizing:border-box"></textarea><div class="toolbar" style="justify-content:space-between"><small class="muted">One entry per line; '+esc(selected.prefix||"No prefix")+' added automatically</small><button type="button" class="mini primary" id="staffAddFilterEntry">＋ Add entries</button></div></div>'+
         '<div class="toolbar" style="justify-content:space-between;margin-top:12px"><span class="muted">Entries: '+shown.length+'</span><input id="staffFilterSearch" type="search" placeholder="Search this tab…" value="'+esc(search)+'" style="max-width:220px"></div>'+
-        '<div class="toolbar" style="justify-content:space-between"><label><input type="checkbox" id="staffFilterSelectAll"> Select all shown</label><button type="button" class="mini danger" id="staffFilterDeleteSelected" disabled>Remove selected (0)</button></div>'+
-        '<div class="filter-management-entry-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+
-          (shown.map(item=>'<label class="filter-management-chip" style="display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;background:var(--panel-2,rgba(127,127,127,.14));border:1px solid var(--border,rgba(127,127,127,.25))"><input type="checkbox" data-staff-filter-select="'+esc(item.id)+'"><code>'+esc(item.word.replace(/^\\s*[r l u p e]\\s*:\\s*/i,""))+'</code></label>').join("")||'<p class="muted">No entries in this category yet.</p>')+        '</div></section>';
+        '<div class="toolbar" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px"><label style="margin-right:auto"><input type="checkbox" id="staffFilterSelectAll"> Select all</label><button type="button" class="mini danger" id="staffFilterDeleteSelected" disabled>Delete selected (0)</button></div>'+
+        '<div class="filter-management-entry-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px">'+
+          (shown.map(item=>'<label class="filter-management-row" style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border,rgba(127,127,127,.25));border-radius:10px;background:var(--panel-2,rgba(127,127,127,.08));min-width:0"><input type="checkbox" data-staff-filter-select="'+esc(item.word)+'" style="margin-top:3px;flex:0 0 auto"><span style="min-width:0;overflow-wrap:anywhere;white-space:pre-wrap"><code>'+esc(item.word)+'</code></span></label>').join("")||'<p class="muted">No entries in this category yet.</p>')+        '</div></section>';
     host.querySelectorAll("[data-filter-tab]").forEach(button=>button.addEventListener("click",()=>{
       active=button.dataset.filterTab;search="";render();
     }));
@@ -9041,9 +9041,9 @@ async function loadStaffFilterManagement(){
     host.querySelectorAll("[data-staff-filter-select]").forEach(input=>input.addEventListener("change",updateSelected));
     mcGetById("staffFilterSelectAll")?.addEventListener("change",event=>{host.querySelectorAll("[data-staff-filter-select]").forEach(input=>input.checked=event.target.checked);updateSelected();});
     mcGetById("staffFilterDeleteSelected")?.addEventListener("click",async()=>{
-      const ids=[...host.querySelectorAll("[data-staff-filter-select]:checked")].map(input=>input.dataset.staffFilterSelect);
-      if(!ids.length)return;if(!confirm("Remove "+ids.length+" selected entries?"))return;
-      try{const result=await api("/api/filter-words/bulk",{method:"DELETE",body:JSON.stringify({ids})});toast((result.removed||ids.length)+" entries removed.");await refresh();}
+      const words=[...host.querySelectorAll("[data-staff-filter-select]:checked")].map(input=>input.dataset.staffFilterSelect);
+      if(!words.length)return;if(!confirm("Remove "+words.length+" selected entries?"))return;
+      try{const result=await api("/api/filter-words/bulk",{method:"DELETE",body:JSON.stringify({words})});toast((result.removed||words.length)+" entries removed.");await refresh();}
       catch(error){toast(error.message||"Could not remove selected entries.");}
     });
   };
