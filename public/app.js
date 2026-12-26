@@ -3378,6 +3378,29 @@ function modal(html) {
   overlay.setAttribute("aria-hidden","false");
 }
 
+async function captureMCScreenshot(scope,peerId=""){
+  const target=scope==="pm"?mcGetById("dmMessages"):mcGetById("messages");
+  if(!target||!target.isConnected){toast("Open a conversation before capturing a screenshot.");return;}
+  const permission=scope==="pm"?"pm_screenshot_announcements":"room_screenshot_announcements";
+  if(!canFeature(permission)){toast("Screenshot announcements are not available to your rank.");return;}
+  if(typeof window.html2canvas!=="function"){
+    if(!window.__mcHtml2CanvasLoading){window.__mcHtml2CanvasLoading=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";script.onload=resolve;script.onerror=()=>reject(new Error("Screenshot capture could not load."));document.head.appendChild(script);});}
+    try{await window.__mcHtml2CanvasLoading;}catch(error){toast(error.message||"Screenshot capture is unavailable.");return;}
+  }
+  try{
+    const canvas=await window.html2canvas(target,{backgroundColor:getComputedStyle(target).backgroundColor||"#17202b",scale:Math.min(2,window.devicePixelRatio||1),useCORS:true,logging:false});
+    const link=document.createElement("a");link.download="maleficent-chat-"+scope+"-"+Date.now()+".png";link.href=canvas.toDataURL("image/png");link.click();
+    await api("/api/screenshot-announcements",{method:"POST",body:JSON.stringify(scope==="pm"?{scope,peerId}:{scope,roomId:String(state.currentRoom||"")})});
+    toast("Screenshot saved and announcement posted.");
+  }catch(error){toast(error?.message||"Could not capture this screenshot.");}
+}
+document.addEventListener("click",event=>{
+  const button=event.target?.closest?.("#mcDMScreenshotBtn,#mcRoomScreenshotBtn");
+  if(!button)return;
+  event.preventDefault();
+  if(button.id==="mcDMScreenshotBtn")captureMCScreenshot("pm",String(state.dmUserId||""));
+  else captureMCScreenshot("room");
+});
 function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
 function nameStickerAccessoryForMessage(message){const sticker=message?.nameSticker||onlinePanelCache.find(u=>String(u.id)===String(message?.userId||""))?.nameSticker||"";return nameStickerAccessory({nameSticker:sticker});}
 function avatar(u, cls = "avatar") {
@@ -6643,6 +6666,7 @@ async function openDM(id) {
           </div>
         </div>
         <div class="dm-chat-actions">
+          <button type="button" class="mini" id="mcDMScreenshotBtn" title="Capture screenshot" aria-label="Capture screenshot">📸</button>
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
           
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
