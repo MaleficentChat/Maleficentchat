@@ -9030,13 +9030,13 @@ async function loadStaffFilterManagement(){
     mcGetById("staffFilterSearch")?.addEventListener("input",event=>{search=event.target.value;const position=event.target.selectionStart;render();const next=mcGetById("staffFilterSearch");next?.focus();next?.setSelectionRange(position,position);});
     mcGetById("staffAddFilterEntry")?.addEventListener("click",async()=>{
       const input=mcGetById("staffFilterEntryInput");
-      const entries=[...new Set(String(input?.value||"").split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean).map(value=>{
+      const entries=[...new Set(String(input?.value||"").split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map(value=>{
         if(selected.prefix&&value.toLowerCase().startsWith(selected.prefix.toLowerCase()))value=value.slice(selected.prefix.length).trim();
         else if(!selected.prefix)value=value.replace(/^(?:r|l|u|p|e)\\s*:\\s*/i,"").trim();
         return value?selected.prefix+value:"";
       }).filter(Boolean))];
       if(!entries.length){toast("Enter at least one entry, one per line.");input?.focus();return;}
-      try{const result=await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:entries.join("\\n")})});toast((result.added||0)+" entries added.");search="";await refresh();}
+      try{const result=await api("/api/filter-words/bulk",{method:"POST",body:JSON.stringify({text:entries.join("\n")})});toast((result.added||0)+" entries added.");search="";await refresh();}
       catch(error){toast(error.message||"Could not add these entries.");}
     });
     const updateSelected=()=>{const count=host.querySelectorAll("[data-staff-filter-select]:checked").length;const button=mcGetById("staffFilterDeleteSelected");if(button){button.disabled=!count;button.textContent="Delete selected ("+count+")";}};
