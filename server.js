@@ -4180,7 +4180,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       try{
         await client.query("BEGIN");
         const locked=await client.query(
-          "SELECT id,gold,diamonds FROM users WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",
+          "SELECT id,gold,diamonds FROM users WHERE id::text=ANY($1::text[]) ORDER BY id FOR UPDATE",
           [[Number(u.id),Number(target.id)]]
         );
         const balances=new Map(locked.rows.map(row=>[String(row.id),Math.max(0,Math.floor(Number(row.gold)||0))]));
@@ -7557,7 +7557,7 @@ app.delete('/api/filter-words/bulk',auth,filterWordsManager,async(req,res)=>{
   if(denied)return res.status(403).json({error:'Your rank cannot remove this filter restriction: '+denied.word});
   const actionDenied=found.rows.find(row=>{const permission=filterActionPermission(row.word);return permission==='invalid'||(permission&&!featureGrantAllowed(actor,permission));});
   if(actionDenied)return res.status(403).json({error:'Your rank cannot remove one or more selected automatic moderation rules.'});
-  await pool.query('DELETE FROM filter_words WHERE id=ANY($1::bigint[])',[found.rows.map(row=>String(row.id))]);
+  await pool.query('DELETE FROM filter_words WHERE id::text=ANY($1::text[])',[found.rows.map(row=>String(row.id))]);
   const remaining=await pool.query('SELECT word FROM filter_words ORDER BY id');db.bannedWords=remaining.rows.map(row=>row.word);save();
   res.json({ok:true,removed:found.rowCount,words:db.bannedWords});
 });
