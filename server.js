@@ -14,7 +14,6 @@ if(webPushConfigured())webPush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VA
 const bcrypt=require("bcryptjs");
 const session=require("express-session");
 const multer=require("multer");
-const {createWorker}=require("tesseract.js");
 const {Server}=require("socket.io");
 const {validateMediaFile}=require("./media-validation");
 const {createQuizSystem}=require("./quiz-system");
@@ -1655,7 +1654,7 @@ function normalizeRestrictedOcrText(value){
 }
 async function recognizeRestrictedMediaText(imageInput){
   if(!restrictedMediaOcrWorkerPromise){
-    restrictedMediaOcrWorkerPromise=createWorker("eng").catch(err=>{restrictedMediaOcrWorkerPromise=null;throw err;});
+    restrictedMediaOcrWorkerPromise=require("tesseract.js").createWorker("eng").catch(err=>{restrictedMediaOcrWorkerPromise=null;throw err;});
   }
   const worker=await restrictedMediaOcrWorkerPromise;
   // Different segmentation modes help Tesseract find text in varied layouts:
