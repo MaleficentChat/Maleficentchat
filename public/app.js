@@ -7635,7 +7635,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
-      
+      ${canFeature('profile_lock')?'<button class="settings-row" id="myProfileLockToggle"><span>🔒</span><b>Profile Lock</b><strong>'+(state.user?.profileLockEnabled?'ON':'OFF')+' ›</strong></button>':''}
       <button class="settings-row" onclick="showBlockedUsers()"><span>🚫</span><b>Blocked users</b><strong>›</strong></button>
     </div>`;}else{content.innerHTML=`<div class="settings-list">
       <button class="settings-row" id="myProfileViewAccount"><span>👁️</span><b>View account</b><strong>›</strong></button>
@@ -7644,6 +7644,7 @@ async function loadProfile(user){
       <button class="settings-row" id="myProfileLocation"><span>📍</span><b>Location</b><strong>›</strong></button>
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
+    mcGetById('myProfileLockToggle')?.addEventListener('click',async event=>{const button=event.currentTarget,enable=!state.user?.profileLockEnabled;button.disabled=true;try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences:{profileLockEnabled:enable}})});if(result.user){state.user.profileLockEnabled=result.user.profileLockEnabled;state.user.profileLockPurchased=result.user.profileLockPurchased;state.user.profileLockCost=result.user.profileLockCost;state.user.gold=result.user.gold;}button.querySelector('strong').textContent=(enable?'ON':'OFF')+' ›';toast(enable?'Profile Lock activated.':'Profile Lock turned off.');}catch(error){toast(error.message||'Could not update Profile Lock.');}finally{button.disabled=false;}});
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());mcGetById('myProfilePreferences')?.addEventListener('click',openMyProfilePreferences);mcGetById('myProfileLocation')?.addEventListener('click',openMyProfileLocation);  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
@@ -7664,10 +7665,10 @@ function openMyProfilePreferences(){
  if(!layer)return;
  if(!canFeature('profile_lock'))layer.querySelector('#mcPrefProfileLockVisibility')?.closest('label')?.remove();
  layer.querySelector('#mcPrefPrivateChat').value=settings.privateChatAccess||'on';
- layer.querySelector('#mcPrefProfileLockVisibility').value=currentLockVisibility;
+ layer.querySelector('#mcPrefProfileLockVisibility')&&(layer.querySelector('#mcPrefProfileLockVisibility').value=currentLockVisibility);
  layer.querySelector('#mcPrefAutoMusic').value=String(!!settings.autoPlayProfileMusic);
  layer.querySelector('#mcPrefFriendRequests').value=String(settings.friendRequestsEnabled!==false);
- layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,profileLockVisibility:layer.querySelector('#mcPrefProfileLockVisibility').value,autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};if(r.user){state.user.profileLockVisibility=r.user.profileLockVisibility;state.user.profileLockPurchased=r.user.profileLockPurchased;state.user.profileLockCost=r.user.profileLockCost;state.user.gold=r.user.gold;}closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
+ layer.querySelector('#mcPrefSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const preferences={privateChatAccess:layer.querySelector('#mcPrefPrivateChat').value,...(canFeature('profile_lock')?{profileLockVisibility:layer.querySelector('#mcPrefProfileLockVisibility').value}:{}),autoPlayProfileMusic:layer.querySelector('#mcPrefAutoMusic').value==='true',friendRequestsEnabled:layer.querySelector('#mcPrefFriendRequests').value==='true'};try{const r=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences})});state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...preferences};if(r.user){state.user.profileLockVisibility=r.user.profileLockVisibility;state.user.profileLockPurchased=r.user.profileLockPurchased;state.user.profileLockCost=r.user.profileLockCost;state.user.gold=r.user.gold;}closeCompactActionPanel();toast('Preferences saved.');}catch(error){b.disabled=false;toast(error.message||'Could not save preferences.');}};
 }
 function openMyProfileLocation(){
  const u=state.user||{},zones=(()=>{try{return Intl.supportedValuesOf('timeZone');}catch{return ['Asia/Kolkata','UTC','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Asia/Tokyo'];}})();
