@@ -6378,7 +6378,7 @@ async function openQuickUserCard(id,trigger){
   const getAge=()=>{if(Number.isFinite(Number(user.age))&&Number(user.age)>0)return Math.floor(Number(user.age));if(!birthday)return null;const d=new Date(birthday);if(Number.isNaN(d.getTime()))return null;const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>0&&n<120?n:null;};
   const age=getAge();
   const rankName=String(user.rank||"User").toLowerCase().replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
-  const meta=[rankName,user.gender||"",flag,age===null?"":age+" years"].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('<i aria-hidden="true">·</i>');
+  const meta='<span class="quick-user-rank-flag">'+rank(user.rank)+(flag?'<span class="people-user-country-flag" title="Country">'+esc(flag)+'</span>':"")+'</span>'+[user.gender||"",age===null?"":age+" years"].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('<i aria-hidden="true">·</i>');
   const banner=user.banner?"background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(13,13,13,.78)),url('"+esc(user.banner)+"');background-size:cover;background-position:center":"background:linear-gradient(160deg,#313131,#262626)";
   let rows="";
   if(user.isAuroraBot)rows='<button type="button" class="quick-user-row" id="quickPrivate"><span>🤖</span><b>Chat with Aurora</b><i>›</i></button>';
