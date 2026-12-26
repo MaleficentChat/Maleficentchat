@@ -59,7 +59,8 @@ window.loadStaffSpace = async function loadStaffSpace() {
           <form id="systemNotificationForm" class="system-notification-form">
             <label>Notification title<input id="systemNotificationTitle" maxlength="100" required placeholder="e.g. Scheduled maintenance"></label>
             <label>Recipients<select id="systemNotificationRank" required>
-              <option value="ALL">All users</option><option value="MEMBER">Member</option><option value="VIP">VIP</option><option value="PREMIUM">Premium</option><option value="MOD">Moderator</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super Admin</option><option value="ELITE">Elite</option><option value="COOWNER">CoOwner</option><option value="OWNER">Owner</option><option value="DEVELOPER">Developer</option>
+              <option value="ALL">All users</option>
+              ${staffRankOrder.map(rank=>'<option value="'+rank+'">'+({MEMBER:'User',VIP:'VIP',VERIFIED:'Verified',PREMIUM:'Premium',EMERALD:'Emerald',MOD:'Mod',ADMIN:'Admin',SUPER_ADMIN:'Super Admin',ELITE:'Elite',GUARDIAN:'Guardian',COOWNER:'CoOwner',OWNER:'Owner',DEVELOPER:'Developer'}[rank]||rank)+'</option>').join('')}
             </select></label>
             <label>Send to<select id="systemNotificationRange" required><option value="EXACT">Selected rank only</option><option value="AND_ABOVE">Selected rank and above</option><option value="AND_BELOW">Selected rank and below</option></select></label>
             
