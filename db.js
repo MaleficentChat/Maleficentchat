@@ -215,6 +215,18 @@ CREATE INDEX IF NOT EXISTS admin_logs_created_idx ON admin_logs(created_at DESC,
       created_at TIMESTAMP DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS private_messages_pair_idx ON private_messages(sender_id,receiver_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS dm_live_locations(
+      id TEXT PRIMARY KEY,
+      sender_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      latitude DOUBLE PRECISION NOT NULL,
+      longitude DOUBLE PRECISION NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      stopped_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS dm_live_locations_pair_idx ON dm_live_locations(sender_id,receiver_id,expires_at DESC) WHERE stopped_at IS NULL;
     CREATE INDEX IF NOT EXISTS private_messages_reverse_pair_idx ON private_messages(receiver_id,sender_id,created_at DESC);
     -- Fast indexed lookups for private-message attachment authorization and tombstones.
     CREATE INDEX IF NOT EXISTS private_messages_deleted_attachment_url_idx
