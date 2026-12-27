@@ -251,12 +251,6 @@ const rankBadgeIcon = r => {
 // Upload progress UI shared by every multipart API request.
 const activeUploadCards = new Map();
 let uploadProgressRoot = null;
-function formatUploadBytes(bytes){
-  const value=Number(bytes)||0;
-  if(value<1024)return value+" B";
-  if(value<1024*1024)return (value/1024).toFixed(1)+" KB";
-  return (value/(1024*1024)).toFixed(1)+" MB";
-}
 function ensureUploadProgressRoot(){
   if(uploadProgressRoot?.isConnected)return uploadProgressRoot;
   uploadProgressRoot=document.createElement("section");
@@ -3963,9 +3957,6 @@ function maleficentUserAge(user=state.user) {
   if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
   return age>=0&&age<=120?age:null;
 }
-function isMaleficentStaff(user=state.user) {
-  return ["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(user?.rank));
-}
 function roomForMainChat() {
   const rooms=state.rooms||[];
   const room=rooms.find(item=>/^(main chat|main room)$/i.test(String(item.name||"").replace("🏠","").trim()))
@@ -3995,21 +3986,6 @@ function roomForAgeRouting() {
   }
   if(!room)throw new Error("The "+(teen?"Teen Chat (ages 19 and under)":"Adult Chat (ages 20 and above)")+" room is missing from the room list. Please ask staff to check its age range and visibility.");
   return room;
-}
-async function goToMainRoomFromRoomRefresh() {
-  const button = mcGetById("refreshRoomsBtn");
-  if (button) button.disabled = true;
-  try {
-    await loadRooms();
-    const targetRoom=roomForAgeRouting();
-    const joined=await joinRoom(targetRoom.id);
-    if(joined===false)return;
-  } catch (error) {
-    console.warn("Could not navigate to the age-appropriate chat:",error?.message||error);
-    toast("Could not open the correct chat: "+String(error?.message||error));
-  } finally {
-    if (button) button.disabled = false;
-  }
 }
 
 async function loadRooms({renderDirectory=true}={}) {
@@ -6252,16 +6228,6 @@ async function reportMsg(id) {
 
 /* ---------------- USERS ---------------- */
 
-function getUserAge(user){
-  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date;
-  if(!raw)return null;
-  const date=new Date(raw);
-  if(Number.isNaN(date.getTime()))return null;
-  const now=new Date();
-  let age=now.getFullYear()-date.getFullYear();
-  if(now.getMonth()<date.getMonth()||(now.getMonth()===date.getMonth()&&now.getDate()<date.getDate()))age--;
-  return age>=0&&age<=120?age:null;
-}
 async function loadUsers(){
   // Keep legacy callers on the current People panel instead of the retired Users page.
   return renderOnline(onlinePanelTab);
