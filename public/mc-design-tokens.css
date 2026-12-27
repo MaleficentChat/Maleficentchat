@@ -1,0 +1,182 @@
+/* Maleficent Chat — central design tokens.
+   Palette values are inherited from mc-theme-system.css; this file defines
+   the shared semantic surface, spacing, shape and elevation vocabulary. */
+:root {
+  /* Semantic colour aliases: change automatically with the selected palette. */
+  --mc-page:var(--bg,#101114);
+  --mc-page-deep:var(--bg-deep,#090a0d);
+  --mc-surface:var(--panel,#17191f);
+  --mc-surface-raised:var(--panel-2,#20232b);
+  --mc-surface-high:var(--panel-3,#2a2e38);
+  --mc-text:var(--text,#f4f5f8);
+  --mc-text-muted:var(--muted,#a4a8b3);
+  --mc-accent:var(--accent,#858b9a);
+  --mc-accent-strong:var(--accent-2,#c0c5d0);
+  --mc-accent-soft:var(--accent-soft,rgba(133,139,154,.18));
+  --mc-border:var(--border,rgba(192,197,208,.15));
+  --mc-border-strong:var(--border-strong,rgba(192,197,208,.27));
+  --mc-danger:var(--danger,#e27676);
+  --mc-success:var(--success,#65b98b);
+
+  /* Shared elevation. */
+  --mc-shadow-xs:0 1px 3px rgba(0,0,0,.16);
+  --mc-shadow-sm:0 4px 14px rgba(0,0,0,.18);
+  --mc-shadow-panel:var(--shadow,0 16px 42px rgba(0,0,0,.28));
+  --mc-shadow-overlay:0 24px 70px rgba(0,0,0,.38);
+  --mc-focus-ring:0 0 0 3px var(--mc-accent-soft);
+
+  /* Shared spacing scale (4px base). */
+  --mc-space-1:4px;
+  --mc-space-2:8px;
+  --mc-space-3:12px;
+  --mc-space-4:16px;
+  --mc-space-5:20px;
+  --mc-space-6:24px;
+  --mc-space-8:32px;
+
+  /* Shared shape scale. Components can select the appropriate level. */
+  --mc-radius-xs:6px;
+  --mc-radius-sm:9px;
+  --mc-radius-md:12px;
+  --mc-radius-lg:16px;
+  --mc-radius-xl:20px;
+  --mc-radius-pill:999px;
+
+  /* Component-level defaults. */
+  --mc-panel-padding:var(--mc-space-4);
+  --mc-panel-gap:var(--mc-space-3);
+  --mc-control-radius:var(--mc-radius-sm);
+  --mc-panel-radius:var(--mc-radius-lg);
+}
+
+/* Keep semantic aliases live when the user changes the site palette. */
+html[data-theme] {
+  --mc-page:var(--bg);
+  --mc-page-deep:var(--bg-deep);
+  --mc-surface:var(--panel);
+  --mc-surface-raised:var(--panel-2);
+  --mc-surface-high:var(--panel-3);
+  --mc-text:var(--text);
+  --mc-text-muted:var(--muted);
+  --mc-accent:var(--accent);
+  --mc-accent-strong:var(--accent-2);
+  --mc-accent-soft:var(--accent-soft);
+  --mc-border:var(--border);
+  --mc-border-strong:var(--border-strong);
+}
+
+/* Shared panel contract: visual surfaces consume the same semantic tokens. */
+.auth-card,
+.panel,
+.card,
+.online-panel,
+.chat-card,
+.room,
+.modal-card,
+.notification-dropdown,
+.people-panel,
+.profile-card,
+.staff-panel,
+.settings-panel,
+.room-menu-panel,
+.people-list,
+.people-card,
+.people-user-card,
+.user-card,
+.person-card,
+.user-row,
+.people-row,
+.staff-card,
+.staff-section,
+.staff-dashboard,
+.settings-card,
+.settings-section,
+.feature-card,
+.friend-card,
+.member-card,
+.profile-panel,
+.profile-info-card,
+#peoplePanel .card,
+#peoplePanel .panel,
+#staffDashboard .card,
+#staffDashboard .panel,
+#settings > .panel,
+#settings > .grid2 > .panel {
+  color:var(--mc-text);
+  border-color:var(--mc-border);
+}
+
+/* Shared surface levels; component-specific layout and geometry stay intact. */
+.auth-card,
+.panel,
+.card,
+.online-panel,
+.chat-card,
+.room,
+.modal-card,
+.notification-dropdown,
+.people-panel,
+.profile-card,
+.staff-panel,
+.settings-panel,
+.room-menu-panel,
+.people-list,
+.people-card,
+.people-user-card,
+.user-card,
+.person-card,
+.user-row,
+.people-row,
+.staff-card,
+.staff-section,
+.staff-dashboard,
+.settings-card,
+.settings-section,
+.feature-card,
+.friend-card,
+.member-card,
+.profile-panel,
+.profile-info-card,
+#peoplePanel .card,
+#peoplePanel .panel,
+#staffDashboard .card,
+#staffDashboard .panel,
+#settings > .panel,
+#settings > .grid2 > .panel {
+  background-color:var(--mc-surface);
+}
+
+/* Inputs and compact controls share one raised surface and focus treatment. */
+input,
+textarea,
+select,
+.composer input,
+.field input,
+.field textarea,
+.field select {
+  border-color:var(--mc-border-strong);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color:var(--mc-accent-strong);
+  box-shadow:var(--mc-focus-ring);
+}
+
+/* Common interaction states use the active palette, not component-local colours. */
+.nav:hover,
+.nav.active,
+.room:hover,
+.room.selected,
+.people-card:hover,
+.people-user-card:hover,
+.user-card:hover,
+.person-card:hover,
+.friend-card:hover,
+.member-card:hover,
+.settings-row:hover,
+.staff-nav button.active {
+  border-color:var(--mc-accent-strong);
+}
+
+/* Reduced-motion and semantic status colours are intentionally not redefined here. */
