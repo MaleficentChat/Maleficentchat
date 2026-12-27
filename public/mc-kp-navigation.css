@@ -108,7 +108,6 @@
   #sidebar .me-mini:hover{background:rgba(255, 255, 255, .045)!important}
 }
 
-
 /* 19 Nov 2026 — make Rooms dropdown entries use the same navigation-row
    geometry, typography, hover and selected treatment as every other option. */
 #sidebar #roomsNavToggle{
