@@ -7603,7 +7603,7 @@ function showCompactActionPanel(content,preserveModal=false){
     if(!document.getElementById("mc-compact-action-style")){
       const style=document.createElement("style");style.id="mc-compact-action-style";
       style.textContent=[
-        ".mc-compact-action-layer{position:fixed;z-index:2147483647!important;isolation:isolate;top:calc(var(--mc-site-header-height,64px) + 7px);left:auto;right:12px;transform:none;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - var(--mc-site-header-height,64px) - 20px);overflow:auto;pointer-events:none}",
+        ".mc-compact-action-layer{position:fixed;z-index:2147483647;isolation:isolate;top:calc(var(--mc-site-header-height,64px) + 7px);left:auto;right:12px;transform:none;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - var(--mc-site-header-height,64px) - 20px);overflow:auto;pointer-events:none}",
         ".mc-compact-action-card .room-code-share{display:flex;flex-direction:column;gap:8px;min-width:0}.mc-compact-action-card .room-code-share h2{margin:0 28px 0 0;color:var(--text,var(--text-primary,inherit))}.mc-compact-action-card .room-code-share p.muted{margin:0;overflow-wrap:anywhere}.mc-compact-action-card .room-code-display{display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px 12px;border:1px solid var(--border-color,var(--border,rgba(160,190,225,.2)));border-radius:11px;background:var(--panel-2,var(--card-bg,rgba(255,255,255,.05)));color:var(--text,var(--text-primary,inherit));font-size:22px;font-weight:850;letter-spacing:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.mc-compact-action-card .room-code-share .toolbar{margin-top:2px}.mc-compact-action-card .room-code-share .primary{width:100%}",
         ".mc-compact-action-card{position:relative;pointer-events:auto;padding:13px 14px 14px;border:1px solid var(--border,rgba(160,190,225,.24));border-radius:15px;background:var(--panel-bg,var(--card-bg,rgba(17,25,38,.97)));color:var(--text,var(--text-primary,#f3f6ff));box-shadow:0 12px 34px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}",
         ".mc-compact-action-card h2{margin:0 28px 10px 0;font-size:14px;line-height:1.3;font-weight:800}",
@@ -7637,13 +7637,13 @@ function showCompactActionPanel(content,preserveModal=false){
   // Anchor the panel to the real header edge instead of a guessed fixed offset.
   const header=document.querySelector(".top-header");
   const headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):64;
-  layer.style.setProperty("top",(headerBottom+7)+"px","important");
-  layer.style.setProperty("left","50%","important");
-  layer.style.setProperty("right","auto","important");
-  layer.style.setProperty("bottom","auto","important");
-  layer.style.setProperty("transform","translateX(-50%)","important");
-  layer.style.setProperty("z-index","1000000","important");
-  layer.style.setProperty("max-height","calc(100dvh - "+(headerBottom+19)+"px)","important");
+  layer.style.top=(headerBottom+7)+"px";
+  layer.style.left="50%";
+  layer.style.right="auto";
+  layer.style.bottom="auto";
+  layer.style.transform="translateX(-50%)";
+  layer.style.zIndex="1000000";
+  layer.style.maxHeight="calc(100dvh - "+(headerBottom+19)+"px)";
   layer.innerHTML="<div class=\"mc-compact-action-card\">"+content+"<button type=\"button\" class=\"mc-compact-action-close\" aria-label=\"Close\">×</button></div>";
   if(layer.querySelector(".mc-user-actions-menu"))layer.querySelector(".mc-compact-action-card")?.classList.add("mc-user-actions-card");
   layer.querySelector(".mc-compact-action-close")?.addEventListener("click",closeCompactActionPanel);
@@ -7901,16 +7901,16 @@ function openMyUserCardGlow(){
  const positionGlowPanel=()=>{
    const headerRect=glowHeader?.getBoundingClientRect();
    const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
-   // Override the generic compact-panel centering styles, which are set with !important.
-   layer.style.setProperty("position","fixed","important");
-   layer.style.setProperty("top",top+"px","important");
-   layer.style.setProperty("right","8px","important");
-   layer.style.setProperty("left","auto","important");
-   layer.style.setProperty("bottom","auto","important");
-   layer.style.setProperty("transform","none","important");
-   layer.style.setProperty("width","min(340px,calc(100vw - 16px))","important");
-   layer.style.setProperty("max-width","calc(100vw - 16px)","important");
-   layer.style.setProperty("max-height",Math.max(160,window.innerHeight-top-12)+"px","important");
+   // Glow panel uses ordinary inline positioning, without CSS priority overrides.
+   layer.style.position="fixed";
+   layer.style.top=top+"px";
+   layer.style.right="8px";
+   layer.style.left="auto";
+   layer.style.bottom="auto";
+   layer.style.transform="none";
+   layer.style.width="min(340px,calc(100vw - 16px))";
+   layer.style.maxWidth="calc(100vw - 16px)";
+   layer.style.maxHeight=Math.max(160,window.innerHeight-top-12)+"px";
  };
  positionGlowPanel();
  window.addEventListener("resize",positionGlowPanel,{passive:true,signal:glowAbort.signal});
