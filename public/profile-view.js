@@ -100,9 +100,9 @@ function renderUserProfileModalImpl(user,data={}){
       if(document.getElementById('profileAvatarViewer'))return;
       const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
       const imageUrl=String(user.avatar||profileAvatarImage?.currentSrc||profileAvatarImage?.src||'').trim();
-      if(!imageUrl){toast('This profile has no picture to open.');return;}
-      const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&option.url):[];
-      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url===imageUrl));
+      const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&typeof option.label==='string'):[];
+      if(!imageUrl&&!dualOptions.length){toast('This profile has no picture to open.');return;}
+      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url&&option.url===imageUrl));
       const viewer=document.createElement('div');
       viewer.id='profileAvatarViewer';
       viewer.className='profile-avatar-viewer';
@@ -110,12 +110,15 @@ function renderUserProfileModalImpl(user,data={}){
       viewer.setAttribute('aria-modal','true');
       viewer.setAttribute('aria-label','Profile picture');
       const image=document.createElement('img');
-      image.src=imageUrl;
       image.alt=(user.displayName||user.username||'Profile picture')+' profile picture';
       image.loading='eager';
       image.decoding='async';
+      const emptyPhoto=document.createElement('div');
+      emptyPhoto.textContent='No photo set';
+      emptyPhoto.style.cssText='display:none;min-width:min(72vw,320px);min-height:220px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.07);color:#fff;font-size:14px';
+      if(imageUrl){image.src=imageUrl;}else{image.style.display='none';}
       let dualLabel=null,dualCounter=null;
-      const setDualIndex=(next)=>{if(!dualOptions.length)return;activeDualIndex=(next+dualOptions.length)%dualOptions.length;const item=dualOptions[activeDualIndex];image.src=item.url;image.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;if(dualLabel)dualLabel.textContent=item.label;if(dualCounter)dualCounter.textContent=(activeDualIndex+1)+' / '+dualOptions.length;};
+      const setDualIndex=(next)=>{if(!dualOptions.length)return;activeDualIndex=(next+dualOptions.length)%dualOptions.length;const item=dualOptions[activeDualIndex];if(item.url){image.src=item.url;image.style.display='block';emptyPhoto.style.display='none';}else{image.removeAttribute('src');image.style.display='none';emptyPhoto.style.display='flex';}image.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;if(dualLabel)dualLabel.textContent=item.label;if(dualCounter)dualCounter.textContent=(activeDualIndex+1)+' / '+dualOptions.length;};
       if(dualOptions.length>1){
         const controls=document.createElement('div');controls.className='mc-dual-dp-viewer-controls';controls.style.cssText='display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;color:white;font-size:13px';
         const prev=document.createElement('button');prev.type='button';prev.className='profile-avatar-viewer-close';prev.textContent='‹';prev.setAttribute('aria-label','Previous profile photo');prev.style.cssText='position:static;width:38px;height:38px';
@@ -142,7 +145,7 @@ function renderUserProfileModalImpl(user,data={}){
       viewer.addEventListener('click',(clickEvent)=>{if(clickEvent.target===viewer)dismiss();});
       image.addEventListener('click',(clickEvent)=>clickEvent.stopPropagation());
       image.addEventListener('error',()=>{toast('Could not load this profile picture.');dismiss();});
-      viewer.append(image,close);
+      viewer.append(image,emptyPhoto,close);
       document.body.appendChild(viewer);
       document.body.style.overflow='hidden';
       document.addEventListener('keydown',onKeyDown);
