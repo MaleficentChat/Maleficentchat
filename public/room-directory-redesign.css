@@ -211,7 +211,6 @@
 
 /* Scoped room-directory correction: narrow only the room browser, not the app shell. */
 #viewRooms:not(.chatting) > .mc-room-directory{
-  width:100%!important;
   max-width:900px!important;
   margin-left:auto!important;
   margin-right:auto!important;
@@ -337,7 +336,7 @@
 
 
 /* 18 Nov 2026 — compact rectangular room directory corrections */
-#viewRooms:not(.chatting) > .mc-room-directory{max-width:900px!important;width:100%!important;box-sizing:border-box!important}
+#viewRooms:not(.chatting) > .mc-room-directory{}
 #viewRooms:not(.chatting) .discover-head{display:flex!important;align-items:center!important;padding:0 0 10px!important}
 #viewRooms:not(.chatting) .discover-actions{display:flex!important;align-items:center!important;gap:8px!important}
 #viewRooms:not(.chatting) .discover-search-toggle{display:none!important}
