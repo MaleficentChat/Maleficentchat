@@ -34567,3 +34567,79 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     margin-bottom: 0 !important;
   }
 }
+
+
+/* 2026-12-28: restore the People panel's fixed mobile footprint.
+   Keep its right-side position and leave an empty list area when no users exist. */
+@media (max-width: 900px) {
+  #viewRooms.chatting .online-panel.mobile-open {
+    display: flex !important;
+    flex-direction: column !important;
+    top: 60px !important;
+    bottom: 116px !important;
+    right: 0 !important;
+    left: auto !important;
+    width: min(320px, 88vw) !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting .online-panel.mobile-open > #onlineUsers {
+    display: block !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding-bottom: 8px !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* 2026-12-28: collapse the remaining reserved vertical space between
+   public chat messages; preserve the requested 50px composer gap. */
+@media (max-width: 768px) {
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    content-visibility: visible !important;
+    contain: none !important;
+    contain-intrinsic-size: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    row-gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top,
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body,
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    min-height: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top {
+    line-height: 1.15 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    line-height: 1.2 !important;
+  }
+
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: "" !important;
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
