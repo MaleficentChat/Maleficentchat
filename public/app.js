@@ -4640,10 +4640,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const statusIcons=(user?.isBlockedByMe?'<span class="people-user-status-icon" title="Blocked by you" aria-label="Blocked by you">🚫</span>':"")+(banned?'<span class="people-user-status-icon is-banned" title="Banned" aria-label="Banned">⛔</span>':"")+(muted?'<span class="people-user-status-icon is-muted" title="Muted" aria-label="Muted">🔇</span>':"")+(kicked?'<span class="people-user-status-icon is-kicked" title="Kicked until restriction expires" aria-label="Kicked">👢</span>':"");
       const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
       const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
-      const glowPalette=new Set(["#EF4444","#F97316","#EAB308","#22C55E","#06B6D4","#3B82F6","#A855F7","#EC4899","#F8FAFC","#94A3B8"]);
-      const glowColor=user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
       return `
-      <div class="online-user${peopleCardBorder}${glowColor?" has-people-card-glow":""} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" style="--people-card-glow:${glowColor}" onclick="openQuickUserCard('${esc(user.id)}',this)">
+      <div class="online-user${peopleCardBorder} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
         <div class="online-user-copy">
           <div class="online-user-heading">
@@ -7628,17 +7626,6 @@ function nicknameModal(user){
   mcGetById('removeNickname').onclick=async()=>{try{await api('/api/friends/'+encodeURIComponent(user.id)+'/nickname',{method:'DELETE'});closeModal();toast('Nickname removed.');}catch(e){toast(e.message)}};
 }
 
-async function openStaffUserCardGlow(user){
- ensureUserGlowPanelStyles();
- let selected=String(user.userCardGlowColor||"").toUpperCase();
- showCompactActionPanel(userActionPanelHeading(user,"✨ User Card Glow")+'<section class="mc-user-glow-panel"><p class="muted">Manage the People panel card glow for @'+esc(user.username)+'.</p>'+userGlowPaletteMarkup(selected,false)+'<div class="mc-user-glow-actions"><button class="primary" id="mcStaffGlowSave" type="button">Save colour</button><button class="mini danger" id="mcStaffGlowRemove" type="button">Remove glow</button></div></section>');
- const panel=document.querySelector(".mc-compact-action-card")||document;
- panel.classList.add("mc-user-glow-action-card");
- panel.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{selected=b.dataset.glow;panel.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
- const save=async color=>{const button=panel.querySelector(color?"#mcStaffGlowSave":"#mcStaffGlowRemove");if(button)button.disabled=true;try{await api("/api/staff/users/"+encodeURIComponent(user.id)+"/people-card-glow",{method:"PUT",body:JSON.stringify({color})});user.userCardGlowPurchased=!!color;user.userCardGlowColor=color;user.userCardGlowEnabled=true;closeCompactActionPanel();toast("User card glow updated.");renderOnline("users");}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update user card glow.");}};
- panel.querySelector("#mcStaffGlowSave").onclick=()=>{if(!selected)return toast("Choose a colour first.");save(selected);};panel.querySelector("#mcStaffGlowRemove").onclick=()=>save("");
-}
-
 function userActionPanelHeading(user,title){
   return `<h2 class="mc-user-actions-heading"><span>${esc(title)} · @${esc(user.username||"user")}</span></h2>`;
 }
@@ -7818,74 +7805,6 @@ function mcProfileCompactForm(title,html){
  return layer;
 }
 
-const MC_USER_CARD_GLOW_COLORS=[["Red","#EF4444"],["Orange","#F97316"],["Gold","#EAB308"],["Green","#22C55E"],["Cyan","#06B6D4"],["Blue","#3B82F6"],["Purple","#A855F7"],["Pink","#EC4899"],["White","#F8FAFC"],["Silver","#94A3B8"]];
-function ensureUserGlowPanelStyles(){
- if(document.getElementById("mc-user-glow-shared-style"))return;
- const style=document.createElement("style");style.id="mc-user-glow-shared-style";
- style.textContent=`
- .mc-user-glow-panel{display:grid;gap:13px;min-width:0}
- .mc-user-glow-panel>.muted{margin:0;line-height:1.5;font-size:12px}
- .mc-user-glow-palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;margin:2px 0 4px}
- .mc-user-glow-swatch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:64px;padding:7px 3px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:11px;background:var(--panel-2,rgba(255,255,255,.045));color:var(--text,#fff);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
- .mc-user-glow-swatch:hover:not(:disabled){transform:translateY(-1px);background:var(--hover-bg,rgba(255,255,255,.08))}
- .mc-user-glow-swatch>span{display:block;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:var(--swatch);border:2px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 12px color-mix(in srgb,var(--swatch) 45%,transparent)}
- .mc-user-glow-swatch>small{font-size:10px;line-height:1.1;font-weight:700;white-space:nowrap}
- .mc-user-glow-swatch.selected{border-color:var(--accent-2,#d6b46a);background:var(--hover-bg,rgba(255,255,255,.1));box-shadow:inset 0 0 0 1px var(--accent-2,#d6b46a)}
- .mc-user-glow-swatch.selected>span{outline:2px solid var(--accent-2,#d6b46a);outline-offset:3px}
- .mc-user-glow-swatch:disabled{opacity:.5;cursor:not-allowed}
- .mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
- .mc-user-glow-actions button{min-width:0;min-height:40px}
- .mc-user-glow-action-card{width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;padding:18px!important}
- .mc-people-card-glow-panel{padding:17px!important}
- @media(max-width:380px){.mc-user-glow-palette{gap:7px 4px}.mc-user-glow-swatch{min-height:59px}.mc-user-glow-swatch>span{width:22px;height:22px;flex-basis:22px}.mc-user-glow-swatch>small{font-size:9px}}
- `;
- document.head.appendChild(style);
-}
-function userGlowPaletteMarkup(selected,disabled){
- return '<div class="mc-user-glow-palette">'+MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(selected||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(String(selected||"").toUpperCase()===color)+'" style="--swatch:'+color+'" '+(disabled?'disabled':'')+'><span aria-hidden="true"></span><small>'+name+'</small></button>').join("")+'</div>';
-}
-function openMyUserCardGlow(){
- const u=state.user||{};
- const price=Math.max(0,Math.floor(Number(u.userCardGlowCost??50)));
- const owned=!!u.userCardGlowPurchased;
- ensureUserGlowPanelStyles();
- const palette=userGlowPaletteMarkup(u.userCardGlowColor,!owned);
- const purchaseMarkup=owned?'<p class="mc-user-glow-unlocked">🔓 Unlocked permanently · Colour changes are free.</p>':'<div class="mc-user-glow-purchase"><p>Unlock the full People card glow for <strong>💎 '+price.toLocaleString()+' Diamonds</strong>. This is a one-time purchase.</p><button class="primary" id="mcUserGlowPurchase" type="button">💎 Purchase for '+price.toLocaleString()+' Diamonds</button></div>';
- const layer=mcProfileCompactForm("✨ People card glow",'<section class="mc-user-glow-panel"><p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+palette+'<div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div></section>');
- if(!layer)return;
- layer.classList.add("mc-people-card-glow-panel");
- // This picker is anchored to the right edge of the site content below the header.
- // Do not inherit the generic compact-panel screen-centering position.
- const glowHeader=document.querySelector(".top-header");
- const glowAbort=new AbortController();
- const positionGlowPanel=()=>{
-   const headerRect=glowHeader?.getBoundingClientRect();
-   const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
-   // Glow panel uses ordinary inline positioning, without CSS priority overrides.
-   layer.style.position="fixed";
-   layer.style.top=top+"px";
-   layer.style.right="8px";
-   layer.style.left="auto";
-   layer.style.bottom="auto";
-   layer.style.transform="none";
-   layer.style.width="min(340px,calc(100vw - 16px))";
-   layer.style.maxWidth="calc(100vw - 16px)";
-   layer.style.maxHeight=Math.max(160,window.innerHeight-top-12)+"px";
- };
- positionGlowPanel();
- window.addEventListener("resize",positionGlowPanel,{passive:true,signal:glowAbort.signal});
- window.addEventListener("scroll",positionGlowPanel,{passive:true,capture:true,signal:glowAbort.signal});
- const closeGlowPanel=()=>{glowAbort.abort();closeCompactActionPanel();};
- const closeControl=layer.querySelector(".mc-compact-action-close");
- if(closeControl){closeControl.textContent="Close";closeControl.setAttribute("aria-label","Close People card glow panel");closeControl.addEventListener("click",()=>glowAbort.abort(),{once:true});}
- let selected=String(u.userCardGlowColor||"").toUpperCase();
- layer.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{if(!u.userCardGlowPurchased)return;selected=b.dataset.glow;layer.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
- const refreshPeople=async()=>{if(window.__mcPeoplePanelCache?.users)window.__mcPeoplePanelCache.users.at=0;await renderOnline("users");};
- const save=async color=>{const button=layer.querySelector(color?"#mcUserGlowApply":"#mcUserGlowRemove");if(button)button.disabled=true;try{const r=await api("/api/people-card-glow/equip",{method:"POST",body:JSON.stringify({color})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowPurchased=true;state.user.userCardGlowColor=color;closeGlowPanel();toast(color?"People card glow applied.":"People card glow turned off.");await refreshPeople();}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update your card glow.");}};
- layer.querySelector("#mcUserGlowPurchase")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Processing purchase…";try{const r=await api("/api/people-card-glow/purchase",{method:"POST",body:JSON.stringify({})});if(r.user)Object.assign(state.user,r.user);if(Number.isFinite(Number(r.diamonds)))state.user.diamonds=Number(r.diamonds);state.user.userCardGlowPurchased=true;toast("People card glow unlocked!");closeGlowPanel();openMyUserCardGlow();}catch(e){button.disabled=false;button.textContent="💎 Purchase for "+price.toLocaleString()+" Diamonds";toast(e.message||"Could not purchase People card glow.");}});
- layer.querySelector("#mcUserGlowApply").onclick=()=>{if(!selected)return toast("Choose a colour first.");save(selected);};
- layer.querySelector("#mcUserGlowRemove").onclick=()=>save("");
-}
 function openMyProfilePreferences(){
  const settings=state.user?.settings||{};
  const lockCost=Number(state.user?.profileLockCost??50);
@@ -8040,7 +7959,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'grantRank',icon:'🏅',title:'Grant rank',tab:'staff',show:!self&&(actorIsPermanentDeveloper||canFeature('staff_rank_assignment'))&&(actorIsPermanentDeveloper||canAccessStaffTarget(user))},
     {id:'editName',icon:'✏️',title:'Edit name',tab:'staff',show:(self||(canAccessStaffTarget(user)&&(canFeature('manage_staff_accounts')||canFeature('account_modifications'))))&&!isAuroraTarget&&!isManagedBotTarget},
     {id:'profileBorders',icon:'🖼️',title:'Profile border',tab:'staff',show:!self&&canFeature('manage_profile_borders')&&canAccessStaffTarget(user)},
-    {id:'userCardGlow',icon:'✨',title:'User card background glow',tab:'staff',show:!self&&canFeature('account_modifications')&&canAccessStaffTarget(user)},
     {id:'usernameStudio',icon:'✨',title:'Username Studio',tab:'staff',show:!self&&canFeature('manage_username_studio')&&canAccessStaffTarget(user)},
     {id:'animatedNameStickers',icon:'🎀',title:'Animated name stickers',tab:'staff',show:!self&&canFeature('manage_name_stickers')&&canAccessStaffTarget(user)},
     {id:'editEmail',icon:'✉️',title:'Edit email',tab:'staff',show:canEditEmail&&canAccessStaffTarget(user)&&!isAuroraTarget},
@@ -8112,7 +8030,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     grantRank:()=>rankFromProfile(user,true),
     editName:()=>openAccountNameEditor(self?null:user),
     profileBorders:()=>self?openProfileEffects():openProfileEffects(user),
-    userCardGlow:()=>openStaffUserCardGlow(user),
     usernameStudio:()=>openUsernameStudio(self?null:user),
     animatedNameStickers:()=>self?openAnimatedNameStickers():(isMalBotTarget?openMalBotNameStickerEditor(user):openStaffNameStickerManager(user)),
     editAuroraAbout:()=>openAuroraAboutEditor(user),editMalBotAbout:()=>openManagedBotAboutEditor(isBotBotTarget?'bot':'mal',user),
@@ -9603,7 +9520,7 @@ document.addEventListener("click",event=>{const option=event.target.closest("#ow
 async function saveOwnerSiteState(){
   try{
     await api("/api/settings/save",{method:"POST",body:JSON.stringify({
-      gifCost:mcGetById("ownerGifCost")?.value||10,profileLockCost:mcGetById("ownerProfileLockCost")?.value??50,userCardGlowCost:mcGetById("ownerUserCardGlowCost")?.value??50,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
+      gifCost:mcGetById("ownerGifCost")?.value||10,profileLockCost:mcGetById("ownerProfileLockCost")?.value??50,goldPerMinute:mcGetById("ownerGoldPerMinute")?.value||1,goldPerLevel:mcGetById("ownerGoldPerLevel")?.value||0,
       xpPerMessage:mcGetById("ownerXpPerMessage")?.value||5,dailyXpLimit:mcGetById("ownerDailyXp")?.value||500,
       filterAffectedRanks:[...document.querySelectorAll('[data-filter-rank].selected')].map(x=>x.dataset.filterRank),filterMuteDuration:mcGetById("ownerFilterDuration")?.value||5,
       relationshipRequestGold:mcGetById("ownerRelationshipRequestGold")?.value??2000,dailyRewardGold:mcGetById("ownerDailyRewardGold")?.value||25,dailyRewardXp:mcGetById("ownerDailyRewardXp")?.value||15,dailyRewardCooldownHours:mcGetById("ownerDailyCooldown")?.value||24,
