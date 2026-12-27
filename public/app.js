@@ -3341,22 +3341,7 @@ function closeModal() {
   });
 }
 
-// A chat quick-profile popup is a floating panel: tapping anywhere outside
-// its card dismisses only that popup, while taps inside it keep working normally.
-if(!window.__quickUserOutsideDismissBound){
-  window.__quickUserOutsideDismissBound=true;
-  document.addEventListener("pointerdown",event=>{
-    const target=event.target;
-    // The People panel is intentionally persistent: only its ☰ trigger toggles it.
 
-    const overlay=mcGetById("modal");
-    const body=mcGetById("modalBody");
-    const quickCard=body?.querySelector(".quick-user-card");
-    if(overlay&&!overlay.classList.contains("hidden")&&quickCard&&!quickCard.contains(target)){
-      closeModal();
-    }
-  },true);
-}
 
 function modal(html) {
   if(activeWarningNotificationId&&!renderingPersistentWarning)return;
