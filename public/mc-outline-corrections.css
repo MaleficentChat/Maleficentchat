@@ -158,7 +158,6 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
   pointer-events:auto!important;
 }
 
-
 /* Mobile/sidebar correction from the user's screenshot (18 Nov 2026). */
 #sidebar.sidebar{
   width:min(292px,88vw)!important;
@@ -237,7 +236,6 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
   #sidebar #roomsNavToggle>span{display:inline-flex!important}
 }
 
-
 /* Final universal thin-outline pass: include custom clickable rows and icon controls,
    not only native buttons. */
 :root{--mc-outline:rgba(210, 210, 210, .34);--mc-outline-strong:rgba(210, 210, 210, .52)}
@@ -271,7 +269,6 @@ body [data-view]:active,
 body [data-room-filter]:active{
   border-color:var(--mc-outline-strong)!important;
 }
-
 
 /* 19 Nov 2026 — full-width, uniform navigation rows with one-line labels.
    Keep each option the same width as its Community/Explore section header. */
@@ -310,7 +307,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* 19 Nov 2026 — correct mobile chat bottom gap, navigation sizing and quick actions. */
 @media(max-width:800px){
   /* Keep a real 58px clear area below the composer, above the device navigation bar. */
@@ -319,9 +315,8 @@ body [data-room-filter]:active{
     width:100%!important;margin:0!important;
     z-index:35!important;
   }
-  
 
-  /* Rooms is a normal navigation row, never a tall empty panel. */
+/* Rooms is a normal navigation row, never a tall empty panel. */
   #sidebar #roomsNavToggle,
   #sidebar .nav-group>summary,
   #sidebar .nav-group .nav,
@@ -387,7 +382,6 @@ body [data-room-filter]:active{
     font-size:9px!important;white-space:nowrap!important;
   }
 }
-
 
 /* 19 Nov 2026 — one shared left edge and button treatment for sidebar navigation and room choices. */
 #sidebar.sidebar{
@@ -489,10 +483,8 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* After a room is selected, hide the entire room directory so chat opens immediately. */
 #viewRooms.chatting > .mc-room-directory{display:none!important;}
-
 
 /* 19 Nov 2026 — final chat flow alignment.
    Keep messages, quote preview, typing status and composer in normal document
@@ -572,7 +564,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* Bubble-free usernames: keep clickable/taggable names, remove their button-pill chrome. */
 #viewRooms.chatting .msg .message-author,
 #viewRooms.chatting .msg .tag-author,
@@ -595,11 +586,7 @@ body [data-room-filter]:active{
 #viewRooms.chatting .msg .tag-author { cursor:pointer!important; }
 .system-message .system-message-user-link { cursor:pointer!important; }
 
-
-
-
 /* 19 Nov 2026 — compact the room message rows and keep author links visible. */
-
 
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
   margin:0!important;
@@ -644,7 +631,6 @@ body [data-room-filter]:active{
   box-shadow:none!important;
 }
 
-
 /* Message More opens as a separate overlapping layer above the original action panel. */
 .message-more-submenu.is-floating:not(.hidden){
   display:flex!important;
@@ -672,16 +658,11 @@ body [data-room-filter]:active{
   flex:0 0 auto!important;
 }
 
-
 /* Keep the More card visibly in front of the original message action panel. */
 .message-actions-menu.is-floating:not(.hidden){z-index:2147483000!important;}
 .message-more-submenu.is-floating:not(.hidden){z-index:2147483001!important;}
 
-
 /* Adjacent message-menu cards: neither panel obscures the other. */
-
-
-
 
 /* 20 Nov 2026 — tighter room messages and avatar-led notification history. */
 #viewRooms.chatting #messages > .msg:not(.dm-msg){
@@ -765,7 +746,6 @@ body [data-room-filter]:active{
 
 .notification-default-avatar{color:#fff!important;background:#777!important;border:2px solid #ddd!important;font-size:23px!important;font-weight:800!important;}
 
-
 /* 2026-11-20 — main chat spacing, quote clarity and sender avatar sizing. */
 #viewRooms.chatting .chat-card::after{box-sizing:border-box!important;border-top:1px solid rgba(190,205,225,.24)!important;}
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
@@ -781,7 +761,6 @@ body [data-room-filter]:active{
     width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;
   }
 }
-
 
 /* 2026-11-20 — enforce compact message content and larger sender avatars. */
 @media(max-width:700px){
@@ -800,7 +779,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* 20 Nov 2026 — People panel cards: rank badge before username, roomier rows and 45px photos. */
 #onlinePanel .online-user{min-height:68px!important;padding:11px 12px!important;gap:11px!important;}
 #onlinePanel .online-user img,#onlinePanel .online-user .avatar{width:45px!important;height:45px!important;min-width:45px!important;min-height:45px!important;flex:0 0 45px!important;object-fit:cover!important;}
@@ -810,7 +788,6 @@ body [data-room-filter]:active{
 #onlinePanel .online-user-heading .room-user-rank{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;max-width:48%!important;padding:3px 7px!important;border:1px solid rgba(210,210,210,.28)!important;border-radius:7px!important;background:rgba(255,255,255,.07)!important;color:#e4d2a9!important;font-size:9px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
 #onlinePanel .online-user-copy>small{max-width:100%!important;font-size:10px!important;line-height:1.25!important;}
 @media(max-width:760px){#onlinePanel .online-user{min-height:70px!important;padding:11px 10px!important;}#onlinePanel .online-user img,#onlinePanel .online-user .avatar{width:45px!important;height:45px!important;min-width:45px!important;min-height:45px!important;flex-basis:45px!important;}}
-
 
 /* 20 Nov 2026 — People cards match the requested full-width, taller layout. */
 #onlinePanel .online-user-grid{
@@ -889,7 +866,6 @@ body [data-room-filter]:active{
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{order:0!important;flex:0 0 auto!important;float:none!important;margin:0!important}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg):not(.system-message) .msg-author-group .message-author{order:1!important}
 
-
 /* 20 Nov 2026 — smooth horizontal 3D flip for rank badges everywhere.
    Keep the back face visible so the badge appears mirrored halfway through,
    then returns to its normal front face. Only the badge itself rotates. */
@@ -939,7 +915,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* 20 Nov 2026 hotfix: animate the independent CSS rotate property.
    Earlier transform-based keyframes were blocked by existing !important
    translate/transform rules, leaving the rank glyphs visually stationary. */
@@ -976,7 +951,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* Animated transparent GIF aura for rank badges (6-frame seamless loop). */
 .message-rank-floating,
 .rank,
@@ -993,7 +967,6 @@ body [data-room-filter]:active{
   background-size:160% 160%!important;
   isolation:isolate;
 }
-
 
 /* 2026-11-20: animated halo ring behind each rank glyph.
    The badge stays stationary/readable; only the independent ring rotates. */
@@ -1061,7 +1034,6 @@ body [data-room-filter]:active{
     animation:none!important;
   }
 }
-
 
 /* 2026-11-20 corrective pass: real ring elements attached to the rendered rank glyphs.
    This avoids pseudo-elements being buried by badge stacking contexts. */
@@ -1162,7 +1134,6 @@ body [data-room-filter]:active{
   filter:none!important;
 }
 
-
 /* 2026-11-20 — main-chat halo clearance.
    Give the badge enough layout width for its orbit and prevent the message
    header wrappers from clipping the ring at either edge. The glyph remains
@@ -1192,7 +1163,6 @@ body [data-room-filter]:active{
   justify-content:center!important;
 }
 
-
 /* 2026-11-20 verified fix: the chat's base stylesheet sets .msg-author-group
    to overflow:hidden. The earlier halo override was scoped to .main-room-chat,
    a class not consistently present on #viewRooms, so it never won there.
@@ -1211,8 +1181,6 @@ body [data-room-filter]:active{
   height:22px!important;min-height:22px!important;max-height:22px!important;
   flex:0 0 22px!important;overflow:visible!important;
 }
-
-
 
 /* 20 Nov 2026 — rank badge follows the username; halo is a true circle. */
 @keyframes mcRankHaloCircleSpin { from { rotate:0deg; } to { rotate:360deg; } }
@@ -1242,7 +1210,6 @@ body [data-room-filter]:active{
 #sidebar #roomsNavList .rooms-nav-item,#sidebar #roomsNavList .rooms-nav-more{flex:0 0 42px!important}
 #sidebar .nav-group[open]{flex:0 0 auto!important}
 
-
 /* 20 Nov 2026 correction: main-room rank badge stays LEFT of the username.
    Spin the circular ring itself around its own centre; keep the glyph stationary. */
 @keyframes mcRankHaloSpinCentered {
@@ -1262,7 +1229,6 @@ body [data-room-filter]:active{
   }
 }
 
-
 /* 20 Nov 2026 — match the People-panel halo's smooth 1.8s rotation;
    slightly reduce the main-chat ring while keeping it perfectly centred. */
 @keyframes mcMainChatHaloMatchPeople {
@@ -1274,8 +1240,6 @@ body [data-room-filter]:active{
   max-width:28px!important;max-height:28px!important;
 }
 
-
-
 /* 20 Nov 2026 hotfix — animate the independent rotate property.
    Keep translate centering fixed; !important transform declarations must not
    override the ring's rotation animation. */
@@ -1283,9 +1247,6 @@ body [data-room-filter]:active{
   from { rotate:0deg; }
   to   { rotate:360deg; }
 }
-
-
-
 
 /* 20 Nov 2026 — make the main-chat halo visibly spin.
    Animate the bright arc around the ring instead of rotating a nearly
@@ -1317,9 +1278,6 @@ body [data-room-filter]:active{
   }
 }
 
-
-
-
 /* Hotfix: restore a clearly visible gold ring and spin its asymmetric arc.
    Keep the 28px circle centred; do not animate its translation. */
 @keyframes mcMainChatHaloVisibleSpin {
@@ -1348,7 +1306,6 @@ body [data-room-filter]:active{
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
   animation:mcMainChatHaloCenteredFinal 1.8s linear infinite!important;
 }
-
 
 /* Rank halo policy: rings belong ONLY on online people badges and main-room
    message badges. Disable the earlier broad pseudo-ring on profile/rank labels. */
@@ -1385,7 +1342,6 @@ body [data-room-filter]:active{
   background:rgba(9,25,18,.76)!important;color:#f2e8d2!important;
 }
 
-
 .profile-modal.kp-public-profile .profile-handle{color:#b9d2c3!important}
 .profile-modal.kp-public-profile .profile-social-stat{
   border-color:rgba(226,189,115,.2)!important;
@@ -1408,11 +1364,6 @@ body [data-room-filter]:active{
   border-color:rgba(226,189,115,.2)!important;
 }
 
-
-
-
-
-
 .profile-modal.kp-public-profile .about-card,
 .profile-modal.kp-public-profile .profile-music-card,
 .profile-modal.kp-public-profile .profile-friend-tile{
@@ -1423,12 +1374,10 @@ body [data-room-filter]:active{
   accent-color:#d8b66f;
 }
 
-
 /* Explicit allow-list wins over the global ring cleanup. */
 #app .mc-rank-ring{display:none!important}
 #app #onlineUsers .online-user-rank-badge .mc-rank-ring{display:block!important}
 #app #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{display:block!important}
-
 
 /* 20 Nov 2026 — public profiles use the same silver/steel accent as the live chat.
    Remove the previous green/gold and monochrome-black button treatment. */
@@ -1485,12 +1434,6 @@ body [data-room-filter]:active{
   box-shadow:inset 0 -2px #bcbcbc!important;
 }
 
-
-
-
-
-
-
 /* 20 Nov 2026 — jewel-toned public profile + tactile controls.
    Scoped to profile UI only; account data and uploaded media are untouched. */
 .profile-modal.kp-public-profile{
@@ -1516,8 +1459,6 @@ body [data-room-filter]:active{
   box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.12)!important;
 }
 
-
-
 .profile-modal.kp-public-profile .profile-tabs{
   display:flex!important;
   gap:8px!important;
@@ -1540,9 +1481,6 @@ body [data-room-filter]:active{
   background:linear-gradient(160deg,#142b28,#101e1e)!important;
   color:#effbf5!important;
 }
-
-
-
 
 /* Every actionable control in the public profile gets a visible button surface:
    message/friend, edit/rank actions, tabs, and any additional profile options. */
@@ -1619,7 +1557,6 @@ body [data-room-filter]:active{
   .profile-modal.kp-public-profile .profile-tab,
   .profile-actions button{transition:none!important}
 }
-
 
 /* 20 Nov 2026 — correction: public profile must use the site's established
    KnightPulse blue + gold palette, not green or monochrome. Force opaque
@@ -1741,7 +1678,6 @@ body [data-room-filter]:active{
   background:linear-gradient(135deg,#1a3858,#102439)!important;
   color:#f6f9fd!important;box-shadow:0 4px 12px rgba(0,0,0,.24)!important;
 }
-
 
 /* 2026-11-20 — public profile controls use the site's blue-and-gold system.
    Includes the lifetime journey card and an in-profile action drawer. */
@@ -1896,7 +1832,6 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-primary-actions{gap:8px!important;margin-inline:10px!important}
 }
 
-
 /* Public profile primary and secondary actions: unmistakable blue/gold buttons. */
 #modal:has(.profile-modal) .profile-primary-actions{
   display:flex!important;flex-wrap:wrap!important;gap:10px!important;
@@ -1952,7 +1887,6 @@ body [data-room-filter]:active{
   #modal:has(.profile-modal) .profile-actions>a{flex-basis:100%!important}
 }
 
-
 /* Keep the public-profile action controls in their original header row.
    Preserve the current blue/gold button appearance and dimensions; do not
    let the hamburger's auto margin push it away from the neighboring controls. */
@@ -2006,7 +1940,6 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button{flex-basis:100%!important}
 }
 
-
 /* Public profile compact action row + centered quick-actions panel. */
 #modal .profile-modal.kp-public-profile .profile-primary-actions{
   align-items:stretch!important;justify-content:stretch!important;
@@ -2048,7 +1981,6 @@ body [data-room-filter]:active{
   #modal .profile-action-drawer-layer{padding:10px!important;}
 }
 
-
 /* 2026-11-20 — keep the profile action controls in one continuous row:
    Rank Giving → Edit Profile → hamburger → Close Profile. */
 #modal .profile-modal.kp-public-profile .profile-stats{
@@ -2076,7 +2008,6 @@ body [data-room-filter]:active{
   #modal .modal-card:has(#modalBody .profile-modal)>.modal-close{top:14px!important;right:10px!important;}
 }
 
-
 /* 2026-11-20 — keep the profile quick-action drawer visible at the current screen position.
    Anchor it to the viewport instead of the scrollable profile content. */
 #modal .profile-modal.kp-public-profile .profile-action-drawer-layer{
@@ -2101,7 +2032,6 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-action-drawer-layer{padding:58px 10px 10px!important;}
   #modal .profile-modal.kp-public-profile .profile-action-drawer-layer .profile-drawer{max-height:calc(100dvh - 72px)!important;}
 }
-
 
 /* Quiz Room quote preview: match Main Chat's compact sender/avatar sizing. */
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted {
