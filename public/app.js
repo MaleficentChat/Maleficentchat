@@ -7711,7 +7711,7 @@ document.addEventListener("click",async event=>{
   panel.classList.remove("hidden");
   content.className="mc-room-summary-content";
   content.innerHTML='<span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span>';
-  if(meta)meta.textContent="Reading the latest 100 messages";
+  if(meta)meta.textContent="Reading the latest 35 messages";
   trigger.disabled=true;
   try{
    const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/summarize",{method:"POST",body:"{}"});
