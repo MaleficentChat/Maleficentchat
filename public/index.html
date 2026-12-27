@@ -322,11 +322,6 @@
     <button class="top-profile" id="topProfile" title="Profile and chat options"></button><div id="topProfileDropdown" class="notification-dropdown profile-quick-dropdown hidden"><div class="notification-dropdown-head"><div><b>👤 Your space</b></div></div><button type="button" class="mc-space-identity" id="profileQuickIdentity" aria-label="Open your public profile"><span class="mc-space-identity-avatar" id="profileQuickAvatar"></span><span class="mc-space-identity-copy"><strong id="profileQuickDisplayName">User</strong><small id="profileQuickUsername">@Account</small></span><span class="mc-space-identity-chevron" aria-hidden="true">›</span></button><button type="button" class="profile-quick-item" id="profileLevelInfo" data-mc-space-action="level" aria-expanded="false" aria-controls="profileLevelContent">🏅 Level info</button><div id="profileLevelContent" class="profile-shortcut-panel hidden" aria-live="polite" style="padding:10px 14px;margin:0 8px 8px;border-radius:12px;background:var(--panel-soft,rgba(255,255,255,.06));"></div><button type="button" class="profile-quick-item" id="profileWallet" data-mc-space-action="wallet" aria-expanded="false" aria-controls="profileWalletContent">💰 Wallet</button><div id="profileWalletContent" class="profile-shortcut-panel hidden" aria-live="polite" style="padding:10px 14px;margin:0 8px 8px;border-radius:12px;background:var(--panel-soft,rgba(255,255,255,.06));"></div><button type="button" class="profile-quick-item" id="profileMyRelationships">💞 My relationships</button><button type="button" class="profile-quick-item" id="profileChatOptions">💬 Chat options</button><button type="button" class="profile-quick-item" id="profileInstallMC">⬇ Add to home screen</button><button type="button" class="profile-quick-item danger" id="profileLogout">↪ Logout</button></div>
   </div>
 </header>
-<div id="mcRoomSummaryPanel" class="mc-room-summary-panel hidden" aria-live="polite">
-  <div class="mc-room-summary-head"><div><strong>✨ Room Summary</strong><small id="mcRoomSummaryMeta">Summarizing recent messages…</small></div><button type="button" id="mcRoomSummaryClose" class="mc-room-summary-close" aria-label="Close summary">×</button></div>
-  <div id="mcRoomSummaryContent" class="mc-room-summary-content"><span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span></div>
-  <div class="mc-room-summary-foot"><button type="button" id="mcRoomSummaryFull" class="mini">See Full Messages</button></div>
-</div>
 <aside class="sidebar" id="sidebar">
   <div class="logo"><div class="rail-logo"><img src="/mc-brand-icon.webp?v=20261206-2" alt="MC"></div><div class="rail-brand"><b>🛠️Maleficent Chat</b><span>Community</span></div></div>
   <button type="button" class="nav rooms-nav-toggle" id="roomsNavToggle" aria-expanded="false" aria-controls="roomsNavList">🏠 <span>Rooms</span><i class="rooms-nav-chevron" aria-hidden="true">⌄</i></button>
@@ -388,7 +383,13 @@
   <div id="chatWrap" class="chat-wrap hidden">
 <section class="chat-card">
         <button class="chat-people-hamburger" id="openOnlinePanel" type="button" title="Show people" aria-label="Show people">☰</button>
+        <button class="icon-btn mc-mobile-room-menu" id="roomMenu" type="button" title="Room options" aria-label="Room options">⋯</button>
         <nav id="roomQuickNav" class="room-quick-nav" aria-label="Switch chat room"></nav>
+        <div id="mcRoomSummaryPanel" class="mc-room-summary-panel hidden" aria-live="polite">
+  <div class="mc-room-summary-head"><div><strong>✨ Room Summary</strong><small id="mcRoomSummaryMeta">Summarizing recent messages…</small></div><button type="button" id="mcRoomSummaryClose" class="mc-room-summary-close" aria-label="Close summary">×</button></div>
+  <div id="mcRoomSummaryContent" class="mc-room-summary-content"><span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span></div>
+  <div class="mc-room-summary-foot"><button type="button" id="mcRoomSummaryFull" class="mini">See Full Messages</button></div>
+</div>
         <div id="announcement" class="announcement hidden"></div>
         <div id="messages" class="messages"></div>
         <div id="replyBar" class="replybar hidden"></div>
@@ -406,7 +407,6 @@
       <aside class="online-panel" id="onlinePanel">
           <div class="chat-side-topbar">
             <div class="chat-side-room">
-              <button class="icon-btn" id="roomMenu" type="button" title="Room options" aria-label="Room options">⋯</button>
               <div><b id="roomName">Chat</b><small id="roomDesc"></small></div>
             </div>
             <div class="chat-side-actions">
