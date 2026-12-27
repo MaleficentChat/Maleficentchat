@@ -6178,6 +6178,8 @@ async function reactMsg(id, emoji) {
       else messages.push(message);
       state.messages = messages;
       const element = document.querySelector(`[data-mid="${CSS.escape(String(message.id))}"]`);
+      const floatingPicker = document.getElementById("reactionPicker-" + String(message.id));
+      if (floatingPicker && floatingPicker.parentElement === document.body) floatingPicker.remove();
       if (element) element.outerHTML = messageHTML(message);
     }
   } catch (error) {
@@ -10484,28 +10486,52 @@ window.addEventListener("DOMContentLoaded",mcSetupPwaInstall,{once:true});
 function toggleReactionPicker(id,closeOnly=false){
  const picker=document.getElementById("reactionPicker-"+id);
  if(!picker)return;
- if(closeOnly){picker.classList.add("hidden");return;}
- document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{if(node!==picker)node.classList.add("hidden");});
- if(!picker.classList.contains("hidden")){
-  picker.classList.add("hidden");
-  return;
- }
  const message=document.querySelector('.msg[data-mid="'+CSS.escape(String(id))+'"]');
+ const restore=()=>{
+  if(message&&picker.parentElement===document.body){
+   const host=message.querySelector(".reaction");
+   if(host)host.appendChild(picker);
+  }
+  picker.classList.add("hidden");
+  ["position","left","right","top","bottom","z-index","max-width","transform"].forEach(key=>picker.style.removeProperty(key));
+ };
+ if(closeOnly){restore();return;}
+ document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{
+  if(node!==picker){
+   const owner=document.querySelector('.msg[data-mid="'+CSS.escape(String(node.id.replace(/^reactionPicker-/,"")))+'"]');
+   const host=owner?.querySelector(".reaction");
+   if(host&&node.parentElement===document.body)host.appendChild(node);
+   node.classList.add("hidden");
+   ["position","left","right","top","bottom","z-index","max-width","transform"].forEach(key=>node.style.removeProperty(key));
+  }
+ });
+ if(!picker.classList.contains("hidden")){restore();return;}
  if(!message)return;
- const rect=message.getBoundingClientRect();
- if(picker.parentElement!==document.body)document.body.appendChild(picker);
- picker.style.position="fixed";
- picker.style.left="0px";
- picker.style.right="auto";
- picker.style.bottom="auto";
- picker.style.top="0px";
+ // Portal the picker to the document body so no scrolling/overflow container can crop it.
+ document.body.appendChild(picker);
  picker.classList.remove("hidden");
- const width=picker.getBoundingClientRect().width;
- const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left));
- const height=picker.getBoundingClientRect().height;
- const top=rect.top>=height+12?rect.top-height-8:Math.min(window.innerHeight-height-8,rect.bottom+8);
- picker.style.left=left+"px";
- picker.style.top=Math.max(8,top)+"px";
+ const vv=window.visualViewport;
+ const viewportLeft=vv?vv.offsetLeft:0;
+ const viewportTop=vv?vv.offsetTop:0;
+ const viewportWidth=vv?vv.width:document.documentElement.clientWidth;
+ const viewportHeight=vv?vv.height:document.documentElement.clientHeight;
+ picker.style.setProperty("position","fixed","important");
+ picker.style.setProperty("z-index","2147483647","important");
+ picker.style.setProperty("left","0px","important");
+ picker.style.setProperty("right","auto","important");
+ picker.style.setProperty("top","0px","important");
+ picker.style.setProperty("bottom","auto","important");
+ picker.style.setProperty("max-width",Math.max(180,viewportWidth-16)+"px","important");
+ picker.style.setProperty("transform","none","important");
+ picker.style.setProperty("pointer-events","auto","important");
+ const bounds=picker.getBoundingClientRect();
+ const anchor=message.getBoundingClientRect();
+ const left=viewportLeft+Math.max(8,Math.min(viewportWidth-bounds.width-8,anchor.left-viewportLeft));
+ const above=anchor.top-viewportTop-bounds.height-10;
+ const below=anchor.bottom-viewportTop+10;
+ const top=above>=8?viewportTop+above:viewportTop+Math.min(Math.max(8,below),viewportHeight-bounds.height-8);
+ picker.style.setProperty("left",Math.round(left)+"px","important");
+ picker.style.setProperty("top",Math.round(top)+"px","important");
 }
 async function showReactionUsers(messageId,emoji){try{const data=await api("/api/messages/"+encodeURIComponent(messageId)+"/reactions/users?emoji="+encodeURIComponent(emoji));const names=(data.users||[]).map(u=>u.displayName||u.username||"Member");toast(names.length?emoji+" "+names.join(", "):"No reactions yet.");}catch(error){toast(error.message||"Could not load reactions.");}}
 (function setupCompactMessageReactions(){
