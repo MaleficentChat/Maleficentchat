@@ -6023,29 +6023,36 @@ function replyMsg(id) {
 }
 
 
-// Double-click (desktop) or double-tap (touch) a message bubble to quote it.
-(function enableMessageDoubleTapQuote(){
-  let lastTouch = { id: null, time: 0 };
-  if(!canFeature("reply_messages")||!canFeature("quote_messages"))return;
-  document.addEventListener("pointerup", event => {
-    if(event.pointerType !== "touch") return;
-    const target=event.target;
-    if(!(target instanceof Element) || target.closest("button,a,input,textarea,audio,video,iframe,.msg-actions,.message-actions-menu")) return;
-    const msg=target.closest(".msg[data-mid]");
-    if(!msg || !target.closest(".msg-text,.message-image,.chat-gif,.quoted,.msg-body")) return;
-    const id=msg.dataset.mid, now=Date.now();
-    if(lastTouch.id===id && now-lastTouch.time<360){
+// Double-tap / double-click a room message to send a quick heart.
+(function enableMessageDoubleTapLike(){
+  let lastTouch={id:null,time:0};
+  let lastTouchLikeAt=0;
+  const findMessage=target=>{
+    if(!(target instanceof Element)||target.closest("button,a,input,textarea,select,video,audio,iframe,[contenteditable='true'],.msg-actions,.message-actions-menu,.reaction"))return null;
+    const message=target.closest(".msg[data-mid]");
+    if(!message||message.closest("#dmMessages"))return null;
+    return message;
+  };
+  document.addEventListener("pointerup",event=>{
+    if(event.pointerType!=="touch")return;
+    const message=findMessage(event.target);
+    if(!message)return;
+    const id=String(message.dataset.mid),now=Date.now();
+    if(lastTouch.id===id&&now-lastTouch.time<420){
       lastTouch={id:null,time:0};
-      replyMsg(id);
+      lastTouchLikeAt=now;
+      event.preventDefault();
+      reactMsg(id,"❤️");
     }else lastTouch={id,time:now};
-  }, {passive:true});
-  document.addEventListener("dblclick", event => {
-    const target=event.target;
-    if(!(target instanceof Element) || target.closest("button,a,input,textarea,audio,video,iframe,.msg-actions,.message-actions-menu")) return;
-    const msg=target.closest(".msg[data-mid]");
-    if(!msg || !target.closest(".msg-text,.message-image,.chat-gif,.quoted,.msg-body")) return;
-    replyMsg(msg.dataset.mid);
-  });
+  },{capture:true,passive:false});
+  document.addEventListener("dblclick",event=>{
+    if(Date.now()-lastTouchLikeAt<650)return;
+    const message=findMessage(event.target);
+    if(!message)return;
+    event.preventDefault();
+    event.stopPropagation();
+    reactMsg(String(message.dataset.mid),"❤️");
+  },true);
 })();
 
 function cancelReply() {
@@ -10478,14 +10485,31 @@ function toggleReactionPicker(id,closeOnly=false){const picker=document.getEleme
 async function showReactionUsers(messageId,emoji){try{const data=await api("/api/messages/"+encodeURIComponent(messageId)+"/reactions/users?emoji="+encodeURIComponent(emoji));const names=(data.users||[]).map(u=>u.displayName||u.username||"Member");toast(names.length?emoji+" "+names.join(", "):"No reactions yet.");}catch(error){toast(error.message||"Could not load reactions.");}}
 (function setupCompactMessageReactions(){
  if(window.__mcCompactReactionsBound)return;window.__mcCompactReactionsBound=true;
- const gesture={timer:null,x:0,y:0};
- const clear=()=>{if(gesture.timer)clearTimeout(gesture.timer);gesture.timer=null;};
- document.addEventListener("pointerdown",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;clear();gesture.x=event.clientX;gesture.y=event.clientY;gesture.timer=setTimeout(()=>{gesture.timer=null;toggleReactionPicker(message.dataset.mid);},480);},{capture:true,passive:true});
- document.addEventListener("pointermove",event=>{if(gesture.timer&&(Math.abs(event.clientX-gesture.x)>28||Math.abs(event.clientY-gesture.y)>28))clear();},{capture:true,passive:true});
- document.addEventListener("pointerup",clear,{capture:true,passive:true});document.addEventListener("pointercancel",clear,{capture:true,passive:true});
- document.addEventListener("contextmenu",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest('button,a,input,textarea,select,video,audio,[contenteditable="true"],.reaction,.message-actions-menu'))return;event.preventDefault();event.stopPropagation();clear();toggleReactionPicker(message.dataset.mid);},{capture:true});
- document.addEventListener("dblclick",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;event.preventDefault();event.stopPropagation();reactMsg(message.dataset.mid,"❤️");},{capture:true});
- document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(target&&!target.closest(".reaction"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));},true);
+ const gesture={timer:null,x:0,y:0,message:null,fired:false};
+ const findMessage=target=>{
+  if(!(target instanceof Element)||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return null;
+  const message=target.closest(".msg[data-mid]");
+  return message&&!message.closest("#dmMessages")?message:null;
+ };
+ const clear=()=>{if(gesture.timer)clearTimeout(gesture.timer);gesture.timer=null;gesture.message=null;gesture.fired=false;};
+ document.addEventListener("pointerdown",event=>{
+  const message=findMessage(event.target);if(!message||event.button!==0)return;
+  clear();gesture.x=event.clientX;gesture.y=event.clientY;gesture.message=message;gesture.fired=false;
+  gesture.timer=setTimeout(()=>{gesture.timer=null;gesture.fired=true;toggleReactionPicker(message.dataset.mid);},550);
+ },{capture:true,passive:true});
+ document.addEventListener("pointermove",event=>{
+  if(gesture.timer&&(Math.abs(event.clientX-gesture.x)>16||Math.abs(event.clientY-gesture.y)>16))clear();
+ },{capture:true,passive:true});
+ document.addEventListener("pointerup",()=>{if(gesture.fired){gesture.fired=false;gesture.message=null;}else clear();},{capture:true,passive:true});
+ document.addEventListener("pointercancel",clear,{capture:true,passive:true});
+ document.addEventListener("contextmenu",event=>{
+  const message=findMessage(event.target);if(!message)return;
+  event.preventDefault();event.stopPropagation();clear();toggleReactionPicker(message.dataset.mid);
+ },{capture:true});
+ document.addEventListener("click",event=>{
+  const target=event.target instanceof Element?event.target:null;
+  if(target&&!target.closest(".reaction"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));
+ },true);
 })();
 
 // Restore an existing authenticated session on ordinary refreshes and new visits.
