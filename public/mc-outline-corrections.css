@@ -1232,9 +1232,7 @@ body [data-room-filter]:active{
   position:relative!important;z-index:1!important;display:flex!important;align-items:center!important;justify-content:center!important;
   width:100%!important;height:100%!important;line-height:1!important;
 }
-@media(prefers-reduced-motion:reduce){
-  
-}
+
 /* Prevent the expanded Rooms list from flex-shrinking when other groups open. */
 #sidebar.sidebar{overflow-y:auto!important;overscroll-behavior:contain!important}
 #sidebar .logo,#sidebar #roomsNavToggle,#sidebar .nav-group,#sidebar>.nav:not(#roomsNavToggle),#sidebar .side-spacer,#sidebar #meMini{flex-shrink:0!important}
@@ -1286,9 +1284,7 @@ body [data-room-filter]:active{
   to   { rotate:360deg; }
 }
 
-@media(prefers-reduced-motion:reduce){
-  
-}
+
 
 
 /* 20 Nov 2026 — make the main-chat halo visibly spin.
@@ -1321,9 +1317,7 @@ body [data-room-filter]:active{
   }
 }
 
-@media(prefers-reduced-motion:reduce){
-  
-}
+
 
 
 /* Hotfix: restore a clearly visible gold ring and spin its asymmetric arc.
