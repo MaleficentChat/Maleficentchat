@@ -10527,9 +10527,9 @@ function toggleReactionPicker(id,closeOnly=false){
  const bounds=picker.getBoundingClientRect();
  const anchor=message.getBoundingClientRect();
  const left=viewportLeft+Math.max(8,Math.min(viewportWidth-bounds.width-8,anchor.left-viewportLeft));
- const above=anchor.top-viewportTop-bounds.height-10;
  const below=anchor.bottom-viewportTop+10;
- const top=above>=8?viewportTop+above:viewportTop+Math.min(Math.max(8,below),viewportHeight-bounds.height-8);
+ // Keep the reaction strip below the message; clamp it inside the visible mobile viewport.
+ const top=viewportTop+Math.max(8,Math.min(below,viewportHeight-bounds.height-8));
  picker.style.setProperty("left",Math.round(left)+"px","important");
  picker.style.setProperty("top",Math.round(top)+"px","important");
 }
