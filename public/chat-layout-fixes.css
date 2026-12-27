@@ -107,7 +107,7 @@
 /* Room-button navigation and its original strip styling are intentionally untouched. */
 
 /* Message action controls live only in the message's opened ⋯ menu. */
-#viewRooms.chatting .msg-actions{display:none!important;opacity:0!important;pointer-events:none!important}
+#viewRooms.chatting .msg-actions{opacity:0!important;}
 .message-actions-menu.hidden,
 .message-more-submenu.hidden{
   display:none!important;
@@ -120,7 +120,7 @@
   pointer-events:auto!important;
 }
 @media(max-width:800px){
-  #viewRooms.chatting .chat-card{padding-bottom:58px!important}
+  #viewRooms.chatting .chat-card{}
   #mainChatMinimizedDock{
     left:0!important;right:0!important;bottom:calc(env(safe-area-inset-bottom,0px) + 2px)!important;
     width:100%!important;max-width:100%!important;padding-inline:12px!important;
@@ -178,8 +178,6 @@
    restore bubble-tap message actions, and keep shared doodle images compact. */
 @media(max-width:800px){
   #viewRooms.chatting #messages{
-    padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;
-    scroll-padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;
   }
   #viewRooms.chatting .msg .message-image{
     display:block!important;
@@ -206,8 +204,6 @@
 /* Tighten the message-to-composer spacing; composer remains in normal layout. */
 @media(max-width:800px){
   #viewRooms.chatting #messages{
-    padding-bottom:20px!important;
-    scroll-padding-bottom:20px!important;
   }
 }
 
