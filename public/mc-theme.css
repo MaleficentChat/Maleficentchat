@@ -34391,3 +34391,45 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     display: none !important;
   }
 }
+
+
+/* 2026-12-27: restore the 50px mobile chat bottom gap and both room controls.
+   This changes spacing/visibility only; composer control dimensions stay untouched. */
+@media (max-width: 768px) {
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: "" !important;
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #viewRooms.chatting .mc-mobile-room-menu,
+  #viewRooms.chatting #roomMenu {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: absolute !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: auto !important;
+    z-index: 270 !important;
+    pointer-events: auto !important;
+  }
+
+  #viewRooms.chatting .chat-people-hamburger {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: absolute !important;
+    top: 8px !important;
+    right: 8px !important;
+    left: auto !important;
+    z-index: 270 !important;
+    pointer-events: auto !important;
+  }
+}
