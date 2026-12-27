@@ -45,7 +45,6 @@
 }
 
 #messages .msg .msg-body::before,#messages .msg .msg-body::after{content:none!important;display:none!important;}
-#messages .msg.mine .msg-body{;}
 
 
 /* Final Chat Options alignment and single-layer outgoing bubbles. */
@@ -152,7 +151,6 @@ html body #messages .msg.mine .msg-body{
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-pulse{animation:mcMessagePulse 2.1s ease-in-out infinite!important;}
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f)!important;background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:mcMessageRainbow 5s linear infinite!important;}
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed!important;animation:mcMessageAura 3s ease-in-out infinite alternate!important;}
-@media(prefers-reduced-motion:reduce){.msg-text .mc-message-text-content[class*=mc-text-effect-]{}}
 
 
 /* Final high-specificity fix for per-account outgoing bubbles and text effects.
@@ -224,7 +222,7 @@ html body #chatWrap #messages .msg.mine.own-message .msg-body .msg-text .mc-mess
 
 @keyframes mcMessageGlow{from{filter:brightness(1);text-shadow:0 0 4px currentColor,0 0 8px currentColor}to{filter:brightness(1.2);text-shadow:0 0 7px currentColor,0 0 16px currentColor}}
 @keyframes mcMessageShimmer{from{background-position:100% 0}to{background-position:-150% 0}}
-@keyframes mcMessagePulse{0%,100%{;}50%{opacity:.78;transform:scale(1.015)}}
+@keyframes mcMessagePulse{50%{opacity:.78;transform:scale(1.015)}}
 @keyframes mcMessageRainbow{from{background-position:0 0}to{background-position:300% 0}}
 @keyframes mcMessageAura{from{filter:brightness(1)}to{filter:brightness(1.28)}}
 
