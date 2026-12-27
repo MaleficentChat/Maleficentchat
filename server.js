@@ -391,6 +391,9 @@ const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","
 const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
+  "ai_tone_fixer_room",
+  "ai_tone_fixer_dm",
+  "room_summary",
   "customised_text",
   "command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
@@ -5514,9 +5517,42 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
 
 const roomSummaryRequestTimes=new Map();
 const roomSummaryRequestsInFlight=new Set();
+app.post("/api/ai/tone",auth,async(req,res)=>{
+ const actor=current(req),channel=String(req.body?.channel||"").toLowerCase();
+ const feature=channel==="dm"?"ai_tone_fixer_dm":channel==="room"?"ai_tone_fixer_room":"";
+ if(!feature)return res.status(400).json({error:"Choose a valid chat type."});
+ if(!featureGrantAllowed(actor,feature))return res.status(403).json({error:"AI Tone Fixer has not been granted to your rank here."});
+ const text=String(req.body?.text||"").trim().slice(0,4000),tone=String(req.body?.tone||"").trim().toLowerCase();
+ if(!text)return res.status(400).json({error:"Write a message before choosing a tone."});
+ if(!["polite","funny","serious","professional"].includes(tone))return res.status(400).json({error:"Choose a valid tone."});
+ if(channel==="room"){
+  const room=db.rooms.find(item=>String(item.id)===String(req.body?.roomId||""));
+  if(!room)return res.status(404).json({error:"Room not found."});
+  if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room)||!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"Join this room before using AI Tone Fixer."});
+ }else{
+  const peer=findUser(req.body?.peerId);
+  if(!peer)return res.status(404).json({error:"Private conversation not found."});
+  if(!featureGrantAllowed(actor,"private_messages")||privateMessagesBlocked(actor,peer))return res.status(403).json({error:"You cannot use AI Tone Fixer in this private conversation."});
+ }
+ try{
+  const rewritten=await malChatGenerateAI({
+   systemInstruction:"You rewrite a user's draft message. Preserve the exact intent, facts, requests, boundaries, and meaning. Change only the tone. Do not add promises, threats, facts, apologies, or urgency that were not in the original. Return only the rewritten message, with no explanation or quotation marks. If the input is abusive or hostile, de-escalate wording while preserving its underlying point.",
+   prompt:"Rewrite this message in a "+tone+" tone while keeping its meaning the same.\n\nMessage:\n"+text,
+   temperature:0.25,
+   maxOutputTokens:700
+  });
+  res.set("Cache-Control","no-store");
+  res.json({rewritten:rewritten.slice(0,4000),tone});
+ }catch(error){
+  console.error("[MALCHAT_AI] Tone fixer failed:",error?.message||error);
+  res.status(502).json({error:error?.message||"Could not rewrite this message right now."});
+ }
+});
+
 app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
  res.set("Cache-Control","no-store");
  const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
+ if(!featureGrantAllowed(actor,"room_summary"))return res.status(403).json({error:"Room Summary has not been granted to your rank."});
  if(!room)return res.status(404).json({error:"Room not found."});
  if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before summarizing it."});
  if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
