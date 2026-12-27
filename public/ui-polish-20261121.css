@@ -143,7 +143,6 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   background:linear-gradient(145deg,rgba(29,58,86,.96),rgba(9,25,42,.99))!important;
 }
 
-
 /* Keep member-avatar room-join notices on one centred row. */
 .system-message.system-message-with-avatar{
   display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
@@ -192,7 +191,6 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   position:static!important;top:auto!important;bottom:auto!important;
   transform:none!important;min-height:28px!important;padding:0!important;
 }
-
 
 /* One close control everywhere inside a modal: the shared top-right
    modal-close is the only close button. Hide all panel-specific duplicates,
