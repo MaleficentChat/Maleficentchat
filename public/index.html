@@ -245,6 +245,24 @@
 
 <link rel="stylesheet" href="/mc-design-tokens.css?v=20261227-1">
 
+<style id="mc-room-summary-styles">
+.mc-summarize-trigger{font-size:17px!important}
+.mc-room-summary-panel{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--border-color,var(--border,rgba(145,165,190,.25)));border-radius:13px;background:var(--surface,var(--panel,rgba(20,25,34,.94)));color:var(--text,var(--text-primary,inherit));box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.mc-room-summary-panel.hidden{display:none!important}
+.mc-room-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mc-room-summary-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mc-room-summary-head strong{font-size:14px;font-weight:800}
+.mc-room-summary-head small{font-size:11px;color:var(--muted,#9aa7b8)}
+.mc-room-summary-close{width:30px;height:30px;flex:0 0 30px;border:0;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.08));color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.mc-room-summary-content{display:flex;align-items:flex-start;gap:9px;min-height:28px;margin-top:11px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.mc-room-summary-content.is-summary{display:block}
+.mc-room-summary-content.is-error{color:var(--danger,#ef7777)}
+.mc-room-summary-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid var(--border-color,rgba(150,170,190,.3));border-top-color:var(--accent,#86b8ee);border-radius:50%;animation:mcSummarySpin .8s linear infinite}
+.mc-room-summary-foot{display:flex;justify-content:flex-end;margin-top:9px}
+.mc-room-summary-foot button{font-size:11px}
+@keyframes mcSummarySpin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.mc-room-summary-panel{padding:10px 11px;margin-bottom:9px}.mc-room-summary-content{font-size:12px}}
+</style>
 </head>
 <body>
 <div id="auth" class="auth-screen">
@@ -297,7 +315,7 @@
     <button class="top-menu" id="mobileMenu" aria-label="Menu">☰</button>
   </div>
   <div class="top-header-actions">
-    <button class="top-icon" id="topMessages" data-mc-feature="private_messages" title="Private messages">✉<i id="topDmDot"></i></button><button class="top-icon top-daily-rewards" id="topDailyRewards" title="Daily Rewards" aria-label="Daily Rewards">🎁</button><div id="topMessagesDropdown" class="notification-dropdown hidden"></div>
+    <button class="top-icon" id="topMessages" data-mc-feature="private_messages" title="Private messages">✉<i id="topDmDot"></i></button><button class="top-icon top-daily-rewards" id="topDailyRewards" title="Daily Rewards" aria-label="Daily Rewards">🎁</button><button class="top-icon mc-summarize-trigger hidden" id="topSummarizeRoom" type="button" title="Summarize this room" aria-label="Summarize this room">✨</button><div id="topMessagesDropdown" class="notification-dropdown hidden"></div>
     <button class="top-icon" id="topFriends" title="Friends & requests" aria-label="Friends & requests"><svg class="top-friends-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 2 19.5V21M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-1.5a4.5 4.5 0 0 0-3.4-4.36M16.5 3.2a4 4 0 0 1 0 7.6"/></svg><i id="topFriendDot"></i></button><div id="topFriendsDropdown" class="notification-dropdown hidden"></div>
     <button class="top-icon" id="topNotifications" title="Notifications">🔔<i id="topNotifDot"></i></button><div id="notificationDropdown" class="notification-dropdown hidden"></div>
     <button class="top-icon staff-only hidden" id="topFlag" title="Reports">⚑<i id="topReportDot"></i></button><div id="reportDropdown" class="notification-dropdown hidden"></div>
@@ -343,7 +361,11 @@
 
 <main class="main">
   <div id="viewHome" class="view hidden"></div>
-  <div id="viewRooms" class="view">
+  <div id="viewRooms" class="view"><div id="mcRoomSummaryPanel" class="mc-room-summary-panel hidden" aria-live="polite">
+  <div class="mc-room-summary-head"><div><strong>✨ Room Summary</strong><small id="mcRoomSummaryMeta">Summarizing recent messages…</small></div><button type="button" id="mcRoomSummaryClose" class="mc-room-summary-close" aria-label="Close summary">×</button></div>
+  <div id="mcRoomSummaryContent" class="mc-room-summary-content"><span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span></div>
+  <div class="mc-room-summary-foot"><button type="button" id="mcRoomSummaryFull" class="mini">See Full Messages</button></div>
+</div>
     <section class="mc-room-directory" aria-labelledby="mc-room-directory-title">
       <header class="discover-head" aria-label="Room controls">
         <div class="discover-actions">
@@ -596,7 +618,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=mc-reactions-20261227-4"></script>
+<script src="/app.js?v=mc-ai-summary-20261227-1"></script>
 
 
 <script src="/navigation-panels.js?v=mobile-panels-20261221-1"></script>
