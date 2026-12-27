@@ -2657,43 +2657,9 @@ document
     };
   });
 
-// Capture Staff Space navigation before the generic sidebar handler.
-document.addEventListener("click",event=>{
-  const button=event.target instanceof Element?event.target.closest("#managementSpaceNav"):null;
-  if(!button)return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  const rank=rankSystem.normalize(state.user?.rank);
-  const controller=rank==="DEVELOPER"||(rank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-  const allowed=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rank)||controller;
-  if(!allowed){toast("Staff Space is available only to staff ranks.");return;}
-  state.view="management";
-  document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
-  mcGetById("sidebar")?.classList.remove("open");
-  document.querySelectorAll(".view").forEach(item=>item.classList.add("hidden"));
-  const staffView=mcGetById("viewManagement");
-  staffView?.classList.remove("hidden");
-  const staffRoot=mcGetById("staff");
-  if(staffRoot&&!staffRoot.children.length)staffRoot.innerHTML='<p class="muted">Loading Staff Space…</p>';
-  (async()=>{
-    try{
-      await loadStaff();
-      const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
-      const ownerEligible=ownerKeys.some(canFeature);
-      mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
-      if(ownerEligible)await loadAdditionalStaffTools();
-    }catch(error){
-      console.error("Staff Space navigation failed:",error);
-      if(staffRoot)staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
-    }finally{
-      if(state.view==="management"){
-        document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==staffView));
-        document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
-      }
-    }
-  })();
-},true);
+// Staff Space uses the same delegated navigation flow as every other view.
+// The generic .nav[data-view] handler calls renderView(), which hides all sibling
+// views before showing #viewManagement and loading its staff tools.
 
 function returnToMainChat(){
   state.view="home";
