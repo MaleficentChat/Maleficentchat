@@ -7884,7 +7884,7 @@ function mcProfileCompactForm(title,html){
  return layer;
 }
 
-const MC_USER_CARD_GLOW_COLORS=[["Red","#EF4444"],["Orange","#F97316"],["Yellow","#EAB308"],["Green","#22C55E"],["Cyan","#06B6D4"],["Blue","#3B82F6"],["Purple","#A855F7"],["Pink","#EC4899"],["White","#F8FAFC"],["Silver","#94A3B8"]];
+const MC_USER_CARD_GLOW_COLORS=[["Red","#EF4444"],["Orange","#F97316"],["Gold","#EAB308"],["Green","#22C55E"],["Cyan","#06B6D4"],["Blue","#3B82F6"],["Purple","#A855F7"],["Pink","#EC4899"],["White","#F8FAFC"],["Silver","#94A3B8"]];
 function openMyUserCardGlow(){
  const u=state.user||{};
  const price=Math.max(0,Math.floor(Number(u.userCardGlowCost??50)));
