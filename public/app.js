@@ -5485,12 +5485,6 @@ function isFireworksWishMessage(message) {
   return /^🎆 FIREWORKS WISH 🎆/m.test(String(message?.text||""));
 }
 
-function mcFireworksPreference(key,defaultValue=true){
-  try{const value=localStorage.getItem("mcFireworks_"+key);return value===null?defaultValue:value==="1";}catch(_){return defaultValue;}
-}
-function mcSetFireworksPreference(key,value){
-  try{localStorage.setItem("mcFireworks_"+key,value?"1":"0");}catch(_){}
-}
 function playMCFireworkSound(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
