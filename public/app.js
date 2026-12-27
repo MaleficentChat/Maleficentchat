@@ -36,7 +36,6 @@ document.addEventListener("click", event => {
   if (target.closest(".message-actions-menu, .message-more-submenu")) return;
   if (target.closest(".message-more-button")) return;
   const message = target.closest("#viewRooms.chatting .msg[data-mid]");
-  if(window.__mcReactionSuppressClick){window.__mcReactionSuppressClick=false;event.preventDefault();event.stopImmediatePropagation();return;}
   if (message && !target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .reaction, .reaction-picker")) {
     event.preventDefault();
     event.stopPropagation();
@@ -10481,10 +10480,11 @@ async function showReactionUsers(messageId,emoji){try{const data=await api("/api
  if(window.__mcCompactReactionsBound)return;window.__mcCompactReactionsBound=true;
  const gesture={timer:null,x:0,y:0};
  const clear=()=>{if(gesture.timer)clearTimeout(gesture.timer);gesture.timer=null;};
- document.addEventListener("pointerdown",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;clear();gesture.x=event.clientX;gesture.y=event.clientY;gesture.timer=setTimeout(()=>{gesture.timer=null;window.__mcReactionSuppressClick=true;toggleReactionPicker(message.dataset.mid);},480);},{capture:true,passive:true});
- document.addEventListener("pointermove",event=>{if(gesture.timer&&(Math.abs(event.clientX-gesture.x)>12||Math.abs(event.clientY-gesture.y)>12))clear();},{capture:true,passive:true});
+ document.addEventListener("pointerdown",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;clear();gesture.x=event.clientX;gesture.y=event.clientY;gesture.timer=setTimeout(()=>{gesture.timer=null;toggleReactionPicker(message.dataset.mid);},480);},{capture:true,passive:true});
+ document.addEventListener("pointermove",event=>{if(gesture.timer&&(Math.abs(event.clientX-gesture.x)>28||Math.abs(event.clientY-gesture.y)>28))clear();},{capture:true,passive:true});
  document.addEventListener("pointerup",clear,{capture:true,passive:true});document.addEventListener("pointercancel",clear,{capture:true,passive:true});
- document.addEventListener("dblclick",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;event.preventDefault();event.stopPropagation();window.__mcReactionSuppressClick=true;reactMsg(message.dataset.mid,"❤️");},{capture:true});
+ document.addEventListener("contextmenu",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest('button,a,input,textarea,select,video,audio,[contenteditable="true"],.reaction,.message-actions-menu'))return;event.preventDefault();event.stopPropagation();clear();toggleReactionPicker(message.dataset.mid);},{capture:true});
+ document.addEventListener("dblclick",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;event.preventDefault();event.stopPropagation();reactMsg(message.dataset.mid,"❤️");},{capture:true});
  document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(target&&!target.closest(".reaction"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));},true);
 })();
 
