@@ -316,7 +316,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 
 
 /* Composer alignment: message field and Send control must share one height. */
-#viewRooms.chatting .composer{align-items:center!important}
+#viewRooms.chatting .composer{}
 #viewRooms.chatting .composer #message,
 #viewRooms.chatting .composer input,
 #viewRooms.chatting .composer textarea,
@@ -356,7 +356,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 
 
 /* Compact Send width; let the message field use the remaining row space. */
-#viewRooms.chatting .composer #message{flex:1 1 0!important;min-width:0!important}
+#viewRooms.chatting .composer #message{flex:1 1 0!important;}
 #viewRooms.chatting .composer .send{
   flex:0 0 58px!important;
   width:58px!important;
@@ -661,7 +661,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 #viewProfile .kp-profile-quick-stats .profile-rank-btn,#viewProfile .kp-profile-quick-stats .profile-hamburger,#viewProfile .kp-profile-quick-stats .profile-edit-btn{min-height:34px!important}
 
 /* Activity Logs must occupy the full available row width, not merely grow vertically. */
-#staff .admin-activity-logs{display:block!important;grid-column:1/-1!important;justify-self:stretch!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important}
+#staff .admin-activity-logs{display:block!important;grid-column:1/-1!important;justify-self:stretch!important;}
 #staff .kp-staff-dropdown-section .kp-staff-group-body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}
 #staff .kp-staff-dropdown-section .kp-staff-group-body>.admin-activity-logs{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0!important}
 #staff .admin-activity-logs>.admin-activity-logs-card{display:block!important;box-sizing:border-box!important;min-width:0!important}
@@ -852,7 +852,7 @@ body.kp-rooms-panel-open{overflow:hidden!important}
 
 /* Maleficent Chat room browser + leaderboard refinement */
 #viewRooms .kp-room-primary-actions>.kp-browse-rooms{
-  flex:0 0 58px!important;height:58px!important;min-height:58px!important;max-height:58px!important;
+  flex:0 0 58px!important;height:58px!important;max-height:58px!important;
   align-self:stretch!important;justify-content:flex-start!important;padding:0 20px!important;
 }
 #viewRooms .kp-room-primary-actions>.kp-main-room,
@@ -967,7 +967,7 @@ html,body,#app,.main{background-color:#0d0d0d!important;color:#f6f6f6!important}
 .main{min-height:0!important;overscroll-behavior:contain}
 .view:not(#viewRooms){min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
 .view:not(#viewRooms)>.topbar{flex-shrink:0}
-#viewLeaderboard{display:block!important;height:100%!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
+#viewLeaderboard{height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
 #viewLeaderboard #leaderboard>.card{;max-height:min(68dvh,720px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:thin!important;scrollbar-gutter:stable!important;touch-action:pan-y!important}
 #viewLeaderboard #leaderboard>.card::-webkit-scrollbar{width:7px}
 #viewLeaderboard #leaderboard>.card::-webkit-scrollbar-thumb{background:var(--kp-blue,#a0a0a0);border-radius:20px}
@@ -987,9 +987,7 @@ html,body,#app,.main{background-color:#0d0d0d!important;color:#f6f6f6!important}
 
 /* 2026-11-13 mobile layout repair: one continuous leaderboard scroll, centered avatars, compact bot cards. */
 #viewLeaderboard{
-  display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;
-  height:auto!important;min-height:0!important;max-height:none!important;
-  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;max-height:none!important;overflow-y:visible!important;overflow-x:visible!important;
   -webkit-overflow-scrolling:auto!important;overscroll-behavior:initial!important;touch-action:pan-y!important;
 }
 #viewLeaderboard #leaderboard{;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))!important;max-height:none!important;touch-action:pan-y!important;
@@ -1018,21 +1016,17 @@ html,body,#app,.main{background-color:#0d0d0d!important;color:#f6f6f6!important}
   display:grid!important;place-items:center!important;flex:0 0 106px!important;margin-left:auto!important;margin-right:auto!important;
   padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
 }
-.bot-join-chat-message{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;
-  flex:0 0 auto!important;margin:14px 0!important;padding:0 8px!important;box-sizing:border-box!important;
+.bot-join-chat-message{align-items:center!important;min-height:0!important;height:auto!important;
+  flex:0 0 auto!important;
 }
-.bot-join-chat-message .bot-welcome-bubble{
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+.bot-join-chat-message .bot-welcome-bubble{justify-content:center!important;
   width:fit-content!important;max-width:96%!important;min-width:0!important;min-height:0!important;height:auto!important;
-  padding:16px 22px!important;gap:0!important;box-sizing:border-box!important;
-  border:1px solid rgba(138, 138, 138, .35)!important;background:linear-gradient(145deg,rgba(27, 27, 27, .98),rgba(14, 14, 14, .98))!important;
+  padding:16px 22px!important;
   box-shadow:0 0 10px rgba(167, 167, 167, .20),inset 0 0 22px rgba(167, 167, 167, .05)!important;
 }
-.bot-join-chat-message .bot-welcome-byline{margin:0 0 9px!important;font-size:12px!important}
+.bot-join-chat-message .bot-welcome-byline{margin:0 0 9px!important;}
 .bot-join-chat-message .bot-welcome-glow{
-  display:block!important;max-width:100%!important;margin:0!important;
+  display:block!important;max-width:100%!important;
   font-size:clamp(18px,4.8vw,27px)!important;line-height:1.2!important;text-align:center!important;
   overflow-wrap:anywhere!important;
 }
@@ -1075,9 +1069,6 @@ html,body,#app,.main{background-color:#0d0d0d!important;color:#f6f6f6!important}
 .profile-modal .profile-tabs .profile-tab[data-tab="more"]{order:99!important}
 /* Centre the avatar frame and the actual image as one fixed circular unit. */
 .profile-modal .profile-banner{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
 }
 .profile-modal .equipped-profile-frame{
   position:relative!important;
@@ -1209,9 +1200,6 @@ button:active{
 
 /* 19 Nov 2026 — People list rows match Private Messages inbox card sizing. */
 #onlinePanel .online-user-grid{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:8px!important;
   width:100%!important;
 }
 #onlinePanel .online-user{;
@@ -1483,7 +1471,7 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #onlinePanel .online-user-copy>b{color:#f3f6fc!important}
 #onlinePanel .online-user-copy>small,#onlinePanel .online-user-copy .room-user-rank{color:#b5c8dd!important;filter:none!important}
 #onlinePanel .online-user .user-mood-indicator{filter:none!important}
-#onlinePanel .online-user-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;width:100%!important}
+#onlinePanel .online-user-grid{}
 #onlinePanel .online-user{;flex-direction:row!important;flex-wrap:nowrap!important;
  gap:8px!important;height:62px!important;min-height:62px!important;max-height:62px!important;
  margin:0!important;padding:8px!important;overflow:hidden!important;border:1px solid rgba(130,177,220,.2)!important;background:linear-gradient(110deg,#142f4c,#10243c)!important;filter:none!important;
@@ -1520,12 +1508,10 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 
 /* People panel only: compact user cards to exactly 48px tall. */
 #onlinePanel .online-user{
-  box-sizing:border-box!important;
   height:48px!important;
   min-height:48px!important;
   max-height:48px!important;
   padding:4px 8px!important;
-  overflow:hidden!important;
 }
 #onlinePanel .online-user img,
 #onlinePanel .online-user .avatar{
@@ -1863,7 +1849,7 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 #modal.profile-open .profile-modal .profile-header-close{position:static!important;inset:auto!important;width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 
 /* A profile dialog has exactly one visible close control: the compact X beside Edit Profile. */
-#modal.profile-open>.modal-card>.modal-close{display:none!important}
+#modal.profile-open>.modal-card>.modal-close{}
 #modal.profile-open .profile-modal button[aria-label*="Close"]:not(#profileHeaderClose){display:none!important}
 #modal.profile-open .profile-modal #profileHeaderClose{display:inline-flex!important}
 
@@ -2068,7 +2054,6 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
   position:relative!important;
   display:flex!important;
   flex-direction:row!important;
-  justify-content:flex-end!important;
   width:100%!important;
   min-height:38px!important;
   padding-right:38px!important;
