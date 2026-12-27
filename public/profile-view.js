@@ -101,6 +101,8 @@ function renderUserProfileModalImpl(user,data={}){
       const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
       const imageUrl=String(user.avatar||profileAvatarImage?.currentSrc||profileAvatarImage?.src||'').trim();
       if(!imageUrl){toast('This profile has no picture to open.');return;}
+      const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&option.url):[];
+      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url===imageUrl));
       const viewer=document.createElement('div');
       viewer.id='profileAvatarViewer';
       viewer.className='profile-avatar-viewer';
@@ -112,6 +114,18 @@ function renderUserProfileModalImpl(user,data={}){
       image.alt=(user.displayName||user.username||'Profile picture')+' profile picture';
       image.loading='eager';
       image.decoding='async';
+      let dualLabel=null,dualCounter=null;
+      const setDualIndex=(next)=>{if(!dualOptions.length)return;activeDualIndex=(next+dualOptions.length)%dualOptions.length;const item=dualOptions[activeDualIndex];image.src=item.url;image.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;if(dualLabel)dualLabel.textContent=item.label;if(dualCounter)dualCounter.textContent=(activeDualIndex+1)+' / '+dualOptions.length;};
+      if(dualOptions.length>1){
+        const controls=document.createElement('div');controls.className='mc-dual-dp-viewer-controls';controls.style.cssText='display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;color:white;font-size:13px';
+        const prev=document.createElement('button');prev.type='button';prev.className='profile-avatar-viewer-close';prev.textContent='‹';prev.setAttribute('aria-label','Previous profile photo');prev.style.cssText='position:static;width:38px;height:38px';
+        const next=document.createElement('button');next.type='button';next.className='profile-avatar-viewer-close';next.textContent='›';next.setAttribute('aria-label','Next profile photo');next.style.cssText='position:static;width:38px;height:38px';
+        const info=document.createElement('span');info.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px;min-width:120px';
+        dualLabel=document.createElement('strong');dualCounter=document.createElement('small');info.append(dualLabel,dualCounter);controls.append(prev,info,next);
+        prev.addEventListener('click',()=>setDualIndex(activeDualIndex-1));next.addEventListener('click',()=>setDualIndex(activeDualIndex+1));
+        let touchX=null;image.addEventListener('touchstart',event=>{touchX=event.changedTouches?.[0]?.clientX??null;},{passive:true});image.addEventListener('touchend',event=>{if(touchX===null)return;const dx=(event.changedTouches?.[0]?.clientX??touchX)-touchX;touchX=null;if(Math.abs(dx)>35)setDualIndex(activeDualIndex+(dx<0?1:-1));},{passive:true});
+        viewer.appendChild(controls);setDualIndex(activeDualIndex);
+      }
       const close=document.createElement('button');
       close.type='button';
       close.className='profile-avatar-viewer-close';
@@ -123,7 +137,7 @@ function renderUserProfileModalImpl(user,data={}){
         document.body.style.overflow=previousOverflow;
         document.removeEventListener('keydown',onKeyDown);
       };
-      const onKeyDown=(keyEvent)=>{if(keyEvent.key==='Escape')dismiss();};
+      const onKeyDown=(keyEvent)=>{if(keyEvent.key==='Escape')dismiss();else if(dualOptions.length>1&&keyEvent.key==='ArrowRight')setDualIndex(activeDualIndex+1);else if(dualOptions.length>1&&keyEvent.key==='ArrowLeft')setDualIndex(activeDualIndex-1);};
       close.addEventListener('click',dismiss);
       viewer.addEventListener('click',(clickEvent)=>{if(clickEvent.target===viewer)dismiss();});
       image.addEventListener('click',(clickEvent)=>clickEvent.stopPropagation());
