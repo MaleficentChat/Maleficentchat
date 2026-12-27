@@ -167,7 +167,6 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
   width:min(292px,88vw)!important;
   min-width:min(292px,88vw)!important;
   max-width:min(292px,88vw)!important;
-  align-items:stretch!important;
   overflow-x:hidden!important;
 }
 #sidebar .nav,
@@ -279,10 +278,8 @@ body [data-room-filter]:active{
 
 /* 19 Nov 2026 — full-width, uniform navigation rows with one-line labels.
    Keep each option the same width as its Community/Explore section header. */
-#sidebar.sidebar{
-  width:min(292px,88vw)!important;min-width:min(292px,88vw)!important;
-  max-width:min(292px,88vw)!important;padding-left:12px!important;
-  padding-right:12px!important;align-items:stretch!important;
+#sidebar.sidebar{padding-left:12px!important;
+  padding-right:12px!important;
 }
 #sidebar .nav-group,#sidebar .nav-group[open]{
   width:100%!important;min-width:0!important;align-items:stretch!important;
@@ -401,9 +398,7 @@ body [data-room-filter]:active{
 
 /* 19 Nov 2026 — one shared left edge and button treatment for sidebar navigation and room choices. */
 #sidebar.sidebar{
-  align-items:stretch!important;
   box-sizing:border-box!important;
-  overflow-x:hidden!important;
 }
 #sidebar .logo,
 #sidebar .nav-group,
@@ -582,8 +577,6 @@ body [data-room-filter]:active{
     bottom:auto!important;
     left:auto!important;
     right:auto!important;
-    width:100%!important;
-    margin:0!important;
   }
 }
 
@@ -2107,9 +2100,7 @@ body [data-room-filter]:active{
 }
 
 /* Public profile action controls: restore visible button surfaces after mc-flat-ui. */
-#modal .profile-modal.kp-public-profile .profile-actions{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  flex-wrap:wrap!important;gap:10px!important;margin:16px 0 4px!important;padding:14px 0 2px!important;
+#modal .profile-modal.kp-public-profile .profile-actions{align-items:center!important;justify-content:flex-start!important;gap:10px!important;margin:16px 0 4px!important;padding:14px 0 2px!important;
   border-top:1px solid rgba(137,180,226,.18)!important;
 }
 #modal .profile-modal.kp-public-profile .profile-actions>button.mini{
@@ -2155,10 +2146,9 @@ body [data-room-filter]:active{
 
 /* Public profile compact action row + centered quick-actions panel. */
 #modal .profile-modal.kp-public-profile .profile-primary-actions{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   align-items:stretch!important;justify-content:stretch!important;
   width:calc(100% - 28px)!important;max-width:460px!important;
-  gap:8px!important;margin:14px auto 0!important;
+  gap:8px!important;
 }
 #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button{
   width:100%!important;min-width:0!important;max-width:none!important;
@@ -2204,8 +2194,6 @@ body [data-room-filter]:active{
   right:56px!important;
   left:14px!important;
   display:flex!important;
-  align-items:center!important;
-  flex-wrap:nowrap!important;
 }
 #modal .profile-modal.kp-public-profile #profileRankBtn,
 #modal .profile-modal.kp-public-profile #rankFromProfile,
@@ -2256,7 +2244,6 @@ body [data-room-filter]:active{
 
 /* Quiz Room quote preview: match Main Chat's compact sender/avatar sizing. */
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted {
-  display:flex!important;
   align-items:flex-start!important;
   gap:7px!important;
   min-height:0!important;
