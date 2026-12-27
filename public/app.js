@@ -6808,7 +6808,7 @@ async function openDM(id) {
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <textarea id="dmText" rows="1" placeholder="Write a private message…" maxlength="4000" autocomplete="off"></textarea>
-        <button class="send" type="submit">Send ↗</button>
+        <button type="button" class="mc-tone-trigger" data-mc-tone-channel="dm" data-mc-feature="ai_tone_fixer_dm" aria-label="AI Tone Fixer" title="AI Tone Fixer">✨</button><button class="send" type="submit">Send ↗</button>
       </form>
     `);
 
@@ -10742,3 +10742,72 @@ function showKickLock(until,reason="Community rules"){
 
 // Signal readiness only after the complete application bundle has evaluated.
 window.__MC_APP_READY__ = true;
+
+
+/* AI Tone Fixer: panels are docked immediately above each composer. */
+(function installMCToneFixer(){
+ if(window.__mcToneFixerInstalled)return;
+ window.__mcToneFixerInstalled=true;
+ const toneNames=["Polite","Funny","Serious","Professional"];
+ function ensurePanel(form,channel){
+  if(!form)return null;
+  let panel=form.previousElementSibling;
+  if(!panel||!panel.classList.contains("mc-tone-panel")||panel.dataset.channel!==channel){
+   panel=document.createElement("section");
+   panel.className="mc-tone-panel hidden";
+   panel.dataset.channel=channel;
+   panel.innerHTML='<div class="mc-tone-options"><div class="mc-tone-heading">Choose tone</div><div class="mc-tone-buttons">'+toneNames.map(t=>'<button type="button" data-mc-tone="'+t.toLowerCase()+'">'+t+'</button>').join("")+'</div></div><div class="mc-tone-result hidden"><div class="mc-tone-heading">AI rewritten message</div><div class="mc-tone-rewritten" aria-live="polite"></div><div class="mc-tone-actions"><button type="button" data-mc-tone-retry>Try again</button><button type="button" data-mc-tone-use>Use this</button></div></div><div class="mc-tone-error hidden" role="alert"></div>';
+   form.parentNode.insertBefore(panel,form);
+  }
+  return panel;
+ }
+ function inputFor(form,channel){return form.querySelector(channel==="dm"?"#dmText":"#message");}
+ async function rewrite(form,panel,tone,channel){
+  const input=inputFor(form,channel),draft=String(input?.value||"").trim();
+  const error=panel.querySelector(".mc-tone-error"),result=panel.querySelector(".mc-tone-result"),options=panel.querySelector(".mc-tone-options");
+  if(!draft){error.textContent="Write a message first.";error.classList.remove("hidden");return;}
+  error.classList.add("hidden");options.classList.add("hidden");result.classList.remove("hidden");
+  const rewritten=panel.querySelector(".mc-tone-rewritten");rewritten.textContent="Rewriting…";
+  panel.querySelectorAll("button").forEach(b=>b.disabled=true);
+  try{
+   const body={channel,tone,text:draft};
+   if(channel==="room")body.roomId=String(state.currentRoom||"");
+   else body.peerId=String(form.dataset.peerId||state.dmUserId||"");
+   const response=await api("/api/ai/tone",{method:"POST",body:JSON.stringify(body)});
+   rewritten.textContent=String(response.rewritten||"");
+   panel.dataset.lastTone=tone;panel.dataset.sourceDraft=draft;
+   panel.querySelectorAll("button").forEach(b=>b.disabled=false);
+  }catch(err){
+   result.classList.add("hidden");options.classList.remove("hidden");
+   error.textContent=err?.message||"Could not rewrite this message.";error.classList.remove("hidden");
+   panel.querySelectorAll("button").forEach(b=>b.disabled=false);
+  }
+ }
+ document.addEventListener("click",async event=>{
+  const trigger=event.target.closest?.(".mc-tone-trigger");
+  if(trigger){
+   event.preventDefault();event.stopPropagation();
+   const form=trigger.closest("form"),channel=trigger.dataset.mcToneChannel||"room";
+   if(!form)return;
+   const panel=ensurePanel(form,channel);panel.classList.toggle("hidden");
+   if(!panel.classList.contains("hidden")){panel.querySelector(".mc-tone-options").classList.remove("hidden");panel.querySelector(".mc-tone-result").classList.add("hidden");panel.querySelector(".mc-tone-error").classList.add("hidden");}
+   return;
+  }
+  const toneButton=event.target.closest?.("[data-mc-tone]");
+  if(toneButton){const panel=toneButton.closest(".mc-tone-panel"),form=panel?.nextElementSibling;if(panel&&form?.matches("form"))await rewrite(form,panel,toneButton.dataset.mcTone,panel.dataset.channel);return;}
+  const retry=event.target.closest?.("[data-mc-tone-retry]");
+  if(retry){const panel=retry.closest(".mc-tone-panel"),form=panel?.nextElementSibling;if(panel&&form?.matches("form"))await rewrite(form,panel,panel.dataset.lastTone,panel.dataset.channel);return;}
+  const use=event.target.closest?.("[data-mc-tone-use]");
+  if(use){
+   const panel=use.closest(".mc-tone-panel"),form=panel?.nextElementSibling,channel=panel?.dataset.channel,input=form&&inputFor(form,channel),rewritten=panel?.querySelector(".mc-tone-rewritten")?.textContent||"";
+   if(input&&rewritten&&rewritten!=="Rewriting…"){input.value=rewritten;input.dispatchEvent(new Event("input",{bubbles:true}));panel.classList.add("hidden");input.focus();}
+  }
+ });
+ document.addEventListener("click",event=>{
+  const panel=event.target.closest?.(".mc-tone-panel"),trigger=event.target.closest?.(".mc-tone-trigger");
+  if(!panel&&!trigger)document.querySelectorAll(".mc-tone-panel:not(.hidden)").forEach(p=>p.classList.add("hidden"));
+ });
+ const css=document.createElement("style");
+ css.textContent=".mc-tone-trigger{flex:0 0 38px;min-width:38px;height:38px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:11px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:18px}.mc-tone-panel{display:grid;gap:10px;margin:8px 0;padding:11px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:14px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 5px 18px rgba(0,0,0,.16)}.mc-tone-panel.hidden{display:none!important}.mc-tone-heading{font-size:13px;font-weight:750;margin-bottom:8px}.mc-tone-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mc-tone-buttons button,.mc-tone-actions button{min-height:36px;padding:7px 5px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:12px}.mc-tone-rewritten{padding:10px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.07));white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;min-height:42px}.mc-tone-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.mc-tone-actions [data-mc-tone-use]{background:var(--accent,rgba(100,150,220,.2));font-weight:700}.mc-tone-error{font-size:12px;color:var(--danger,#ef7777)}@media(max-width:420px){.mc-tone-buttons button{font-size:11px;padding:6px 2px}}";
+ document.head.appendChild(css);
+})();
