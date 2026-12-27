@@ -14,8 +14,6 @@ body:has(#modal:not(.hidden) .dm-chat-header){
   position:fixed!important;
   inset:0!important;
   width:100vw!important;
-  height:100dvh!important;
-  max-height:100dvh!important;
   overflow:hidden!important;
   overscroll-behavior:none!important;
   touch-action:pan-y!important;
@@ -24,8 +22,6 @@ body:has(#modal:not(.hidden) .dm-chat-header){
 #modal .modal-card:has(.dm-chat-header){
   display:flex!important;
   flex-direction:column!important;
-  height:min(88dvh,760px)!important;
-  max-height:calc(100dvh - 12px)!important;
   min-height:0!important;
   overflow:hidden!important;
   overscroll-behavior:none!important;
@@ -77,10 +73,6 @@ body:has(#modal:not(.hidden) .dm-chat-header){
 }
 @media(max-width:700px){
   #modal .modal-card:has(.dm-chat-header){
-    height:calc(100dvh - 12px)!important;
-    max-height:calc(100dvh - 12px)!important;
-    width:calc(100vw - 12px)!important;
-    margin:6px!important;
   }
   #modal .dm-message-list{
     padding-bottom:12px!important;
@@ -120,7 +112,6 @@ body:has(#viewRooms.chatting){
 
 /* Private messages start below the sticky site header so its navigation stays visible. */
 #modal:has(.dm-chat-header){
-  top:var(--mc-site-header-height,var(--header-h,64px))!important;
   left:0!important;
   right:0!important;
   bottom:0!important;
@@ -128,9 +119,6 @@ body:has(#viewRooms.chatting){
   max-height:none!important;
 }
 #modal .modal-card:has(.dm-chat-header){
-  height:100%!important;
-  max-height:100%!important;
-  margin:0!important;
 }
 @media(max-width:700px){
   #modal:has(.dm-chat-header){
@@ -143,9 +131,6 @@ body:has(#viewRooms.chatting){
   }
   #modal .modal-card:has(.dm-chat-header){
     width:100%!important;
-    height:100%!important;
-    max-height:100%!important;
-    margin:0!important;
     border-radius:14px 14px 0 0!important;
   }
 }
