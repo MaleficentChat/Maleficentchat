@@ -6811,6 +6811,7 @@ async function openDM(id) {
         <button type="button" class="mc-tone-trigger" data-mc-tone-channel="dm" data-mc-feature="ai_tone_fixer_dm" aria-label="AI Tone Fixer" title="AI Tone Fixer">✨</button><button class="send" type="submit">Send ↗</button>
       </form>
     `);
+    applyFeatureVisibility(mcGetById("modalBody"));
 
     // Dock the global site header to the top while a PM is open, then start
     // the PM sheet at the header's measured bottom edge (not a guessed 60px).
