@@ -195,9 +195,7 @@
 
 
 /* Tighten the message-to-composer spacing; composer remains in normal layout. */
-@media(max-width:800px){
-  
-}
+
 
 
 /* 19 Nov 2026 — keep chat content and quote preview above the fixed composer.
