@@ -5497,7 +5497,7 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
    contents:[{role:"user",parts:[{text:String(prompt||"")}]}],
    generationConfig:{temperature:Math.max(0,Math.min(1,Number(temperature)||0)),maxOutputTokens:Math.max(128,Math.min(4096,Number(maxOutputTokens)||1400))}
   }),
-  signal:AbortSignal.timeout(60000)
+  signal:AbortSignal.timeout(25000)
  });
  if(!response.ok){
   const status=response.status;
@@ -5525,7 +5525,7 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
  if(roomSummaryRequestTimes.size>5000){for(const [key,time] of roomSummaryRequestTimes){if(now-time>10*60*1000)roomSummaryRequestTimes.delete(key);}}
  try{
   const result=await pool.query(
-   "SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100",
+   "SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 35",
    [Number(room.id)]
   );
   const messages=result.rows.map(row=>row.data).filter(message=>message&&typeof message==="object"&&!message.deleted).reverse();
@@ -5541,13 +5541,13 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
    const content=body||(media?"[Shared "+media+"]":"");
    if(!content)return "";
    return (timestamp?"["+timestamp+"] ":"")+sender+": "+content.slice(0,1200);
-  }).filter(Boolean).join(String.fromCharCode(10)).slice(-36000);
+  }).filter(Boolean).join(String.fromCharCode(10)).slice(-10000);
   if(!transcript.trim())return res.status(400).json({error:"There are no readable messages in this room to summarize."});
   const summary=await malChatGenerateAI({
    systemInstruction:"You summarize live chat conversations accurately and neutrally. Preserve who said what, important decisions, dates, times, amounts, plans, questions, and commitments. Attribute bot/system messages to the bot or system, never to a human. Do not invent facts or infer agreement. Group related points, mention unresolved questions, and keep the result easy to scan. Return a concise summary with a short overview and bullet points. Do not include private messages or content from any other room.",
 prompt:"Summarize the following recent messages from the room named "+String(room.name||"Chat").slice(0,80)+". These are the latest messages from this room only, in chronological order."+String.fromCharCode(10,10)+transcript,
    temperature:0.15,
-   maxOutputTokens:1500
+   maxOutputTokens:650
   });
   res.json({summary,roomId:String(room.id),roomName:String(room.name||"Chat"),messageCount:messages.length});
  }catch(error){
