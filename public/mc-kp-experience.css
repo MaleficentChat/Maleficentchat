@@ -10,7 +10,7 @@
 }
 html,body{min-height:100%;color:var(--kp-ink)!important}
 body{background-image:radial-gradient(ellipse at 48% -18%,rgba(55, 117, 184,.22),transparent 47%),radial-gradient(ellipse at 100% 65%,rgba(28, 68, 111,.10),transparent 35%)!important;background-attachment:fixed!important}
-#app{}
+
 #app *{scrollbar-color:#365678 transparent}
 #app button,#app input,#app textarea,#app select{font-family:inherit}
 #app button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
@@ -27,7 +27,7 @@ body{background-image:radial-gradient(ellipse at 48% -18%,rgba(55, 117, 184,.22)
 .top-icon:hover,.top-profile:hover,.top-menu:hover{background:rgba(73, 137, 205,.2)!important;border-color:var(--kp-line-hot)!important;transform:translateY(-1px)}
 .sidebar{backdrop-filter:blur(18px)!important}
 .nav{display:flex!important;align-items:center!important;gap:11px!important;margin:3px 9px!important;padding:11px 13px!important;border:1px solid transparent!important;border-radius:12px!important;font-size:13px!important;font-weight:650!important}
-.nav:hover,.nav.active{}
+
 .nav-group{margin:8px 10px!important;border-top:1px solid var(--kp-line)!important}
 .nav-group>summary{padding:11px 9px!important;color:#c2d4e7!important;font-size:10px!important;font-weight:850!important;letter-spacing:.16em!important;text-transform:uppercase!important}
 .main{background:transparent!important}
@@ -53,10 +53,10 @@ body{background-image:radial-gradient(ellipse at 48% -18%,rgba(55, 117, 184,.22)
 .primary,.send,.btn-primary{background:linear-gradient(115deg,#437cb8,#629ddc 65%,#d9b574)!important;color:#0a1016!important;border:0!important;border-radius:12px!important;font-weight:850!important;box-shadow:0 7px 20px rgba(51, 126, 207,.2)!important}
 .primary:hover,.send:hover,.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
 button.mini,.icon-btn,.action,.secondary,.tab-btn{border-radius:10px!important;border:1px solid var(--kp-line)!important;}
-button.mini:hover,.icon-btn:hover,.action:hover,.secondary:hover,.tab-btn:hover{}
+
 input,textarea,select{color-scheme:dark!important;background:#0a1928!important;border:1px solid rgba(142, 181, 222,.2)!important;border-radius:11px!important;color:#f0f6fc!important}
 input::placeholder,textarea::placeholder{color:#648ab2!important}
-input:focus,textarea:focus,select:focus{}
+
 .online-panel{background:linear-gradient(180deg,#102032,#0c1a28)!important}
 .online-panel h3,.section-title{color:#edf4fc!important}
 .user-row,.friend-row,.conversation-row,.notification-item{border-bottom:1px solid rgba(153, 187, 224,.1)!important}
@@ -71,14 +71,14 @@ input:focus,textarea:focus,select:focus{}
 .profile-banner{background:linear-gradient(110deg,#1a3858,#15273a 58%,#25384c)!important}
 .profile-section,.profile-info-card{background:rgba(18, 34, 51,.78)!important;border-color:var(--kp-line)!important;border-radius:13px!important}
 .notification-dropdown{min-width:min(340px,calc(100vw - 24px))!important}
-#viewNews .brand-news-masthead{}
-#viewNews .brand-news-kicker,#viewNews .brand-news-byline{}
+
+
 #viewNews .brand-news-masthead h1 span{background:linear-gradient(90deg,#f0c58c,#e8c47f)!important;background-clip:text!important;-webkit-background-clip:text!important}
 #viewNews .brand-news-story{border-color:var(--kp-line)!important}
 #viewNews .brand-news-category{background:rgba(87, 151, 220,.14)!important;border-color:rgba(122, 174, 230,.25)!important;color:#c3dbf4!important}
 #viewNews .brand-news-link{background:linear-gradient(100deg,#437cb8,#629ddc)!important;color:#0a1016!important}
 #viewNews .news-compose-v2,#viewNews .brand-news-composer{background:linear-gradient(155deg,#17293d,#0b1928)!important;border-color:var(--kp-line-hot)!important}
-#viewGames .game-card,#viewGames .card{}
+
 #viewSettings .card,#viewSettings .settings-card,#viewStaff .card,#viewStaff .staff-card{background:linear-gradient(145deg,#15283d,#0d1c2b)!important}
 #viewFriends .card,#viewUsers .card,#viewPM .card{background:linear-gradient(145deg,#15283d,#0d1c2b)!important}
 #viewRooms .room-grid{max-width:1500px;margin:auto}
@@ -290,7 +290,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 #viewRooms.chatting .composer .send{height:44px!important;border-radius:14px!important}
 #viewRooms.chatting .chat-tools-toggle{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;padding:0!important;border:1px solid rgba(132, 180, 232,.34)!important;border-radius:14px!important;background:linear-gradient(145deg,rgba(48, 98, 151,.42),rgba(20, 42, 66,.95))!important;color:#e5c17e!important;font-size:25px!important;font-weight:500!important;line-height:1!important;box-shadow:0 5px 18px rgba(0, 0, 0,.2)!important}
 #viewRooms.chatting .chat-tools-drawer{display:none!important;position:absolute!important;z-index:150!important;left:10px!important;bottom:calc(100% + 10px)!important;width:min(560px,calc(100vw - 28px))!important;padding:13px!important;gap:8px!important;border:1px solid rgba(133, 181, 232,.27)!important;border-radius:18px!important;background:linear-gradient(150deg,rgba(23, 42, 63,.98),rgba(7, 18, 30,.99))!important;box-shadow:0 22px 65px rgba(0, 0, 0,.56),inset 0 1px rgba(255, 255, 255,.05)!important;backdrop-filter:blur(22px)!important}
-#viewRooms.chatting .chat-tools-drawer.open{}
+
 #viewRooms.chatting .chat-tools-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 8px;border-bottom:1px solid rgba(159, 194, 231,.13);color:#f0f6fc}
 #viewRooms.chatting .chat-tools-heading strong{font-size:13px;letter-spacing:.04em}
 #viewRooms.chatting .chat-tools-heading span{font-size:10px;color:#8eaac7}
@@ -316,7 +316,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 
 
 /* Composer alignment: message field and Send control must share one height. */
-#viewRooms.chatting .composer{}
+
 #viewRooms.chatting .composer #message,
 #viewRooms.chatting .composer input,
 #viewRooms.chatting .composer textarea,
@@ -954,7 +954,7 @@ body.kp-rooms-panel-open{overflow:hidden!important}
  --kp-ink:#f3f7ff!important;--kp-muted:#9db2cf!important;--kp-blue:#438de0!important;--kp-blue2:#245a91!important;--kp-gold:#e5bd63!important;
 }
 html,body,#app,.main{background-color:#071326!important;color:#f3f7ff!important}
-.top-brand-copy b:after{}
+
 .brand-mark:after,.brand-avatar:after,.rail-logo:after{font-size:22px!important}
 
 
@@ -1063,8 +1063,7 @@ html,body,#app,.main{background-color:#071326!important;color:#f3f7ff!important}
 .profile-modal .profile-tabs .profile-tab[data-tab="scrapbook"]{order:98!important}
 .profile-modal .profile-tabs .profile-tab[data-tab="more"]{order:99!important}
 /* Centre the avatar frame and the actual image as one fixed circular unit. */
-.profile-modal .profile-banner{
-}
+
 .profile-modal .equipped-profile-frame{
   position:relative!important;
   max-width:116px!important;
@@ -1187,8 +1186,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 
 /* 2026-11-19: strengthen the visible KnightPulse blue/gold palette and restore icon contrast. */
-:root{
-}
+
 html,body,#app,.app,.main,.content,.main-content{background-color:#071326!important;color:#f3f6fc!important}
 .sidebar,.left-sidebar,.right-sidebar,.online-panel,.people-panel,.chat-card,.chat-panel,.panel,.card,.room,.room-card,
 .stat-card,.user-card,.friend-card,.news-card,.game-card,.settings-card,.staff-card,.modal-card,.modal-content,
