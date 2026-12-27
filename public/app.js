@@ -6393,7 +6393,7 @@ async function openQuickUserCard(id,trigger){
  };
  const card=document.createElement("div");card.id="mcQuickUserPopover";card.className="mc-quick-user-popover";document.body.appendChild(card);
  renderCard(user,data);
- const place=()=>{const header=document.querySelector(".top-header"),headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):64,w=card.offsetWidth||260,h=card.offsetHeight||220,m=10,available=Math.max(160,innerHeight-headerBottom-18);let x=(innerWidth-w)/2;x=Math.max(m,Math.min(innerWidth-w-m,x));card.style.position="fixed";card.style.left=Math.round(x)+"px";card.style.top=Math.round(headerBottom+7)+"px";card.style.right="auto";card.style.bottom="auto";card.style.transform="none";card.style.maxHeight=Math.round(available)+"px";card.style.overflowY=h>available?"auto":"visible";card.style.zIndex="1000000";};
+ const place=()=>{const r=trigger&&trigger.getBoundingClientRect?trigger.getBoundingClientRect():null,w=card.offsetWidth||260,h=card.offsetHeight||220,m=12,composer=document.getElementById("composer"),composerTop=composer?composer.getBoundingClientRect().top:innerHeight,bottom=Math.max(m,Math.min(innerHeight-m,composerTop-8));let x=r?r.left+(r.width-w)/2:(innerWidth-w)/2;x=Math.max(m,Math.min(innerWidth-w-m,x));let y=r?r.bottom+7:Math.max(m,(bottom-h)/2);if(r&&y+h>bottom)y=r.top-h-7;if(y<m&&r)y=Math.min(bottom-h,Math.max(m,r.top+Math.max(0,(r.height-h)/2)));y=Math.max(m,Math.min(bottom-h,y));card.style.left=Math.round(x)+"px";card.style.top=Math.round(y)+"px";};
  place();card._dismiss=closeQuickUserPopover;
  card._outside=e=>{if(!card.contains(e.target)&&e.target!==trigger)closeQuickUserPopover();};
  card._key=e=>{if(e.key==="Escape")closeQuickUserPopover();};
