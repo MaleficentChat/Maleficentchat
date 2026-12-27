@@ -755,12 +755,9 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 
 /* 3.6.4 latest mobile viewport correction — desktop rules remain unchanged */
 @media (max-width: 768px){
-  html,body{height:100%;margin:0;overflow:hidden;}
   #app,.app,.chat-container{display:flex;flex-direction:column;height:100dvh;height:100vh;height:-webkit-fill-available;min-height:0;}
-  .top-header{position:fixed;top:0;left:0;height:60px;z-index:100;width:100%;box-sizing:border-box;}
   .main{height:100dvh;margin-left:0;padding-top:60px;}
   #viewRooms{height:100%;}
-  #viewRooms.chatting{height:100%;}
   .chat-wrap{height:100%;display:flex;}
   .chat-card{height:100%;}
   .chat-head{flex:0 0 auto;}
@@ -773,7 +770,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 @media(max-width:700px){.feature-grant-row{grid-template-columns:1fr;}.feature-grant-row select,.feature-grant-row button{width:100%;}}
 
 /* Latest mobile viewport fix; desktop remains unchanged */
-@media (max-width:768px){html,body{height:100%;margin:0;overflow:hidden;}#app,.app,.chat-container{display:flex;flex-direction:column;height:100dvh;height:100vh;height:-webkit-fill-available;min-height:0;}.top-header{position:fixed;top:0;left:0;height:60px;z-index:100;width:100%;box-sizing:border-box;}.main{height:100dvh;margin-left:0;padding-top:60px;}#viewRooms,#viewRooms.chatting{height:100%;}.chat-wrap{height:100%;display:flex;}.chat-card{height:100%;}.messages{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:10px;padding-bottom:80px;}.composer{position:fixed;right:0;bottom:0;}.online-panel{max-height:45dvh;overflow:auto;}}
+@media (max-width:768px){#viewRooms,#viewRooms.chatting{height:100%;}}
 
 /* Chat bubble and compact controls */
 .message-bubble,.chat-message .message-content,.pm-message .message-content{border-radius:18px;padding:10px 14px;max-width:min(78%,680px);box-shadow:0 3px 14px #00000033}
@@ -17107,7 +17104,6 @@ button,input,select,textarea {; }
 /* Correct the People drawer, not the floating user profile card. Keep the list tall and rows readable on phones. */
 @media(max-width:700px){;
    display:flex!important;overflow-wrap:anywhere}
- #viewRooms.chatting .online-panel .online-tabs{flex-wrap:wrap}
  #viewRooms.chatting .online-panel .online-tabs button,
  #viewRooms.chatting .online-panel .panel-head button{min-height:40px!important;padding:7px 10px!important;font-size:16px!important}
  #viewRooms.chatting .online-panel .online-status-control{flex:0 0 auto!important}
@@ -33000,8 +32996,6 @@ body [data-room-filter]:active{
 /* 20 Nov 2026 — match the People-panel halo's smooth 1.8s rotation;
    slightly reduce the main-chat ring while keeping it perfectly centred. */
 @keyframes mcMainChatHaloMatchPeople {
-  from { transform:translate(-50%,-50%) rotate(0turn); }
-  to   { transform:translate(-50%,-50%) rotate(1turn); }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
   width:28px;height:28px;min-width:28px;min-height:28px;
@@ -33015,8 +33009,6 @@ body [data-room-filter]:active{
    Keep translate centering fixed; !important transform declarations must not
    override the ring's rotation animation. */
 @keyframes mcMainChatHaloRotateOnly {
-  from { rotate:0deg; }
-  to   { rotate:360deg; }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
   animation:mcMainChatHaloRotateOnly 1.8s linear infinite;
@@ -33071,8 +33063,6 @@ body [data-room-filter]:active{
 /* Hotfix: restore a clearly visible gold ring and spin its asymmetric arc.
    Keep the 28px circle centred; do not animate its translation. */
 @keyframes mcMainChatHaloVisibleSpin {
-  from { rotate:0deg; }
-  to { rotate:360deg; }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;border:1.7px solid transparent;
   border-top-color:#ffe08a;border-right-color:#f6a23b;
@@ -33092,8 +33082,6 @@ body [data-room-filter]:active{
 /* 20 Nov 2026 positioning correction: inset must be set BEFORE left/top.
    Keep the 28px halo centred on the 22px badge and spin via transform. */
 @keyframes mcMainChatHaloCenteredFinal {
-  from { transform:translate(-50%,-50%) rotate(0turn); }
-  to   { transform:translate(-50%,-50%) rotate(1turn); }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{
   position:relative!important;
