@@ -338,3 +338,36 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
   appearance:none!important;
   -webkit-appearance:none!important;
 }
+
+
+/* Force the Your Space profile picture to stay circular in every avatar rendering state. */
+#topProfileDropdown #profileQuickAvatar{
+  width:48px!important;
+  min-width:48px!important;
+  height:48px!important;
+  min-height:48px!important;
+  flex:0 0 48px!important;
+  display:block!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+  clip-path:circle(50%)!important;
+  aspect-ratio:1/1!important;
+}
+#topProfileDropdown #profileQuickAvatar .avatar,
+#topProfileDropdown #profileQuickAvatar .mc-space-avatar,
+#topProfileDropdown #profileQuickAvatar img,
+#topProfileDropdown #profileQuickAvatar picture,
+#topProfileDropdown #profileQuickAvatar picture img{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  object-fit:cover!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  clip-path:circle(50%)!important;
+  aspect-ratio:1/1!important;
+}
