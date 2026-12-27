@@ -14129,16 +14129,16 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 
 /* 3.6.4 MOBILE HEIGHT FIX — desktop styles above remain unchanged */
-@media (max-width:768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}
+
 }
 
 /* 3.6.4 latest mobile viewport correction — desktop rules remain unchanged */
-@media (max-width: 768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}
+
 }
 
 
 /* Latest mobile viewport fix; desktop remains unchanged */
-@media (max-width:768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}}
+}
 
 /* Chat bubble and compact controls */
 .message-bubble,.chat-message .message-content,.pm-message .message-content{border-radius:18px!important;padding:10px 14px!important;;}
@@ -14173,7 +14173,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 
 /* Mobile layout repair: prevent the room heading/list from being clipped by fixed heights. */
-@media (max-width: 768px) {;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; }
+
 }
 
 
@@ -17260,30 +17260,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
   padding:0!important;border-radius:11px!important;font-size:17px!important;
   line-height:1!important;
 }
-@media(max-width:768px){
-  #viewRooms:not(.chatting) .top-actions{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) auto auto!important;
-    align-items:center!important;
-    gap:8px!important;
-    width:100%!important;
-    box-sizing:border-box!important;
-  }
-  #viewRooms:not(.chatting) .top-actions #roomSearch{
-    grid-column:1/-1!important;
-    justify-self:stretch!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    flex:none!important;
-    margin:0!important;
-    box-sizing:border-box!important;
-  }
-  #viewRooms:not(.chatting) .top-actions #hiddenRoomsToggle{grid-column:1/-1;justify-self:stretch}
-  #viewRooms:not(.chatting) .top-actions #refreshRoomsBtn{justify-self:end}
-  #viewRooms:not(.chatting) .top-actions #newRoom{justify-self:end}
 
-}
 
 
 /* Mobile screenshot corrections — keep header controls circular and room actions grouped. */
@@ -19594,8 +19571,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 
 /* 2026-11-20: extend People-panel user cards edge-to-edge without changing their height or inner layout. */
-@media(max-width:900px){;;;;;
-  }
+
 }
 
 
