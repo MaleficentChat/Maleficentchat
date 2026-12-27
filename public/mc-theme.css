@@ -40152,7 +40152,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 }
 
 /* People card glow picker: one authoritative layout rule set. */
-#mcCompactActionPanel.mc-people-card-glow-panel{position:fixed;z-index:10050;left:8px;right:auto;bottom:auto;transform:none;width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:hidden;pointer-events:none;background:transparent;box-sizing:border-box}
+#mcCompactActionPanel.mc-people-card-glow-panel{position:fixed;z-index:10050;left:auto;right:8px;bottom:auto;transform:none;width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:hidden;pointer-events:none;background:transparent;box-sizing:border-box}
 #mcCompactActionPanel.mc-people-card-glow-panel>.mc-compact-action-card{width:100%;max-width:100%;max-height:inherit;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;pointer-events:auto;padding:12px;border-radius:13px}
 #mcCompactActionPanel.mc-people-card-glow-panel .mc-profile-pref-panel{display:grid;gap:8px;padding:0}
 #mcCompactActionPanel.mc-people-card-glow-panel .mc-profile-pref-panel>h2{margin:0 54px 2px 0;font-size:14px;line-height:1.3}
@@ -40163,6 +40163,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 #mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-swatch small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
 #mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
 #mcCompactActionPanel.mc-people-card-glow-panel .mc-compact-action-close{top:9px;right:10px;width:auto;min-width:45px;height:25px;padding:0 7px;font-size:10px;line-height:25px;border:1px solid var(--border,rgba(255,255,255,.14))}
-#onlinePanel .people-user-rank-country,#onlineUsers .people-user-rank-country{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1}
-#onlinePanel .people-user-rank-country .online-user-rank-badge,#onlinePanel .people-user-rank-country .people-user-country-flag,#onlineUsers .people-user-rank-country .online-user-rank-badge,#onlineUsers .people-user-rank-country .people-user-country-flag{position:static;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;transform:none;line-height:1}
+#onlinePanel .online-user>.people-user-rank-country,#onlineUsers .online-user>.people-user-rank-country{position:static!important;display:inline-flex!important;flex:0 0 auto!important;align-self:center!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:20px!important;line-height:1!important;white-space:nowrap!important}
+#onlinePanel .online-user>.people-user-rank-country .online-user-rank-badge,#onlinePanel .online-user>.people-user-rank-country .people-user-country-flag,#onlineUsers .online-user>.people-user-rank-country .online-user-rank-badge,#onlineUsers .online-user>.people-user-rank-country .people-user-country-flag{position:static!important;inset:auto!important;display:inline-flex!important;flex:0 0 auto!important;align-self:center!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;transform:none!important;margin:0!important;line-height:1!important}
+#onlinePanel .online-user>.people-user-rank-country .mc-rank-badge-icon,#onlineUsers .online-user>.people-user-rank-country .mc-rank-badge-icon{position:static!important;transform:none!important;display:inline-block!important;line-height:1!important;vertical-align:middle!important}
 @media(max-width:480px){#mcCompactActionPanel.mc-people-card-glow-panel>.mc-compact-action-card{padding:10px}}
