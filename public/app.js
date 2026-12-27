@@ -7629,13 +7629,14 @@ function nicknameModal(user){
 }
 
 async function openStaffUserCardGlow(user){
+ ensureUserGlowPanelStyles();
  let selected=String(user.userCardGlowColor||"").toUpperCase();
- const palette=MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(selected===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" style="--swatch:'+color+'"><span></span><small>'+name+'</small></button>').join("");
- showCompactActionPanel(userActionPanelHeading(user,"✨ User Card Glow")+'<p class="muted">Manage the People panel card glow for @'+esc(user.username)+'.</p><div class="mc-user-glow-palette">'+palette+'</div><button class="primary" id="mcStaffGlowSave" type="button">Save colour</button><button class="mini danger" id="mcStaffGlowRemove" type="button">Remove glow</button>');
+ showCompactActionPanel(userActionPanelHeading(user,"✨ User Card Glow")+'<section class="mc-user-glow-panel"><p class="muted">Manage the People panel card glow for @'+esc(user.username)+'.</p>'+userGlowPaletteMarkup(selected,false)+'<div class="mc-user-glow-actions"><button class="primary" id="mcStaffGlowSave" type="button">Save colour</button><button class="mini danger" id="mcStaffGlowRemove" type="button">Remove glow</button></div></section>');
  const panel=document.querySelector(".mc-compact-action-card")||document;
+ panel.classList.add("mc-user-glow-action-card");
  panel.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{selected=b.dataset.glow;panel.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
- const save=async color=>{try{await api("/api/staff/users/"+encodeURIComponent(user.id)+"/people-card-glow",{method:"PUT",body:JSON.stringify({color})});user.userCardGlowPurchased=!!color;user.userCardGlowColor=color;user.userCardGlowEnabled=true;closeCompactActionPanel();toast("User card glow updated.");renderOnline("users");}catch(e){toast(e.message||"Could not update user card glow.");}};
- panel.querySelector("#mcStaffGlowSave").onclick=()=>save(selected);panel.querySelector("#mcStaffGlowRemove").onclick=()=>save("");
+ const save=async color=>{const button=panel.querySelector(color?"#mcStaffGlowSave":"#mcStaffGlowRemove");if(button)button.disabled=true;try{await api("/api/staff/users/"+encodeURIComponent(user.id)+"/people-card-glow",{method:"PUT",body:JSON.stringify({color})});user.userCardGlowPurchased=!!color;user.userCardGlowColor=color;user.userCardGlowEnabled=true;closeCompactActionPanel();toast("User card glow updated.");renderOnline("users");}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update user card glow.");}};
+ panel.querySelector("#mcStaffGlowSave").onclick=()=>{if(!selected)return toast("Choose a colour first.");save(selected);};panel.querySelector("#mcStaffGlowRemove").onclick=()=>save("");
 }
 
 function userActionPanelHeading(user,title){
@@ -7820,13 +7821,41 @@ function mcProfileCompactForm(title,html){
 }
 
 const MC_USER_CARD_GLOW_COLORS=[["Red","#EF4444"],["Orange","#F97316"],["Gold","#EAB308"],["Green","#22C55E"],["Cyan","#06B6D4"],["Blue","#3B82F6"],["Purple","#A855F7"],["Pink","#EC4899"],["White","#F8FAFC"],["Silver","#94A3B8"]];
+function ensureUserGlowPanelStyles(){
+ if(document.getElementById("mc-user-glow-shared-style"))return;
+ const style=document.createElement("style");style.id="mc-user-glow-shared-style";
+ style.textContent=`
+ .mc-user-glow-panel{display:grid;gap:13px;min-width:0}
+ .mc-user-glow-panel>.muted{margin:0;line-height:1.5;font-size:12px}
+ .mc-user-glow-palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;margin:2px 0 4px}
+ .mc-user-glow-swatch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:64px;padding:7px 3px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:11px;background:var(--panel-2,rgba(255,255,255,.045));color:var(--text,#fff);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+ .mc-user-glow-swatch:hover:not(:disabled){transform:translateY(-1px);background:var(--hover-bg,rgba(255,255,255,.08))}
+ .mc-user-glow-swatch>span{display:block;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:var(--swatch);border:2px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 12px color-mix(in srgb,var(--swatch) 45%,transparent)}
+ .mc-user-glow-swatch>small{font-size:10px;line-height:1.1;font-weight:700;white-space:nowrap}
+ .mc-user-glow-swatch.selected{border-color:var(--accent-2,#d6b46a);background:var(--hover-bg,rgba(255,255,255,.1));box-shadow:inset 0 0 0 1px var(--accent-2,#d6b46a)}
+ .mc-user-glow-swatch.selected>span{outline:2px solid var(--accent-2,#d6b46a);outline-offset:3px}
+ .mc-user-glow-swatch:disabled{opacity:.5;cursor:not-allowed}
+ .mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .mc-user-glow-actions button{min-width:0;min-height:40px}
+ .mc-user-glow-action-card{width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;padding:18px!important}
+ .mc-people-card-glow-panel{width:min(420px,calc(100vw - 16px))!important;padding:17px!important}
+ .mc-people-card-glow-panel .mc-profile-pref-panel{display:grid;gap:12px}
+ .mc-people-card-glow-panel .mc-profile-pref-panel>h2{margin:0 0 2px;font-size:16px}
+ @media(max-width:380px){.mc-user-glow-palette{gap:7px 4px}.mc-user-glow-swatch{min-height:59px}.mc-user-glow-swatch>span{width:22px;height:22px;flex-basis:22px}.mc-user-glow-swatch>small{font-size:9px}}
+ `;
+ document.head.appendChild(style);
+}
+function userGlowPaletteMarkup(selected,disabled){
+ return '<div class="mc-user-glow-palette '+(disabled?'is-locked':'')+'">'+MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(selected||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(String(selected||"").toUpperCase()===color)+'" style="--swatch:'+color+'" '+(disabled?'disabled':'')+'><span aria-hidden="true"></span><small>'+name+'</small></button>').join("")+'</div>';
+}
 function openMyUserCardGlow(){
  const u=state.user||{};
  const price=Math.max(0,Math.floor(Number(u.userCardGlowCost??50)));
  const owned=!!u.userCardGlowPurchased;
- const palette=MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(u.userCardGlowColor||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" style="--swatch:'+color+'" '+(!owned?"disabled":"")+'><span></span><small>'+name+'</small></button>').join("");
+ ensureUserGlowPanelStyles();
+ const palette=userGlowPaletteMarkup(u.userCardGlowColor,!owned);
  const purchaseMarkup=owned?'<p class="mc-user-glow-unlocked">🔓 Unlocked permanently · Colour changes are free.</p>':'<div class="mc-user-glow-purchase"><p>Unlock the full People card glow for <strong>💎 '+price.toLocaleString()+' Diamonds</strong>. This is a one-time purchase.</p><button class="primary" id="mcUserGlowPurchase" type="button">💎 Purchase for '+price.toLocaleString()+' Diamonds</button></div>';
- const layer=mcProfileCompactForm("✨ People card glow",'<p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+'<div class="mc-user-glow-palette '+(!owned?"is-locked":"") +'">'+palette+'</div><div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div>');
+ const layer=mcProfileCompactForm("✨ People card glow",'<section class="mc-user-glow-panel"><p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+palette+'<div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div></section>');
  if(!layer)return;
  layer.classList.add("mc-people-card-glow-panel");
  // This picker is anchored to the right edge of the site content below the header.
