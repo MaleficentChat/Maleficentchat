@@ -5898,7 +5898,7 @@ if(composer && !composer.dataset.submitBound){
       if(sendButton){sendButton.disabled=true;sendButton.textContent="Clearing…";}
       try{
         const result=await api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/clear`,{method:"POST"});
-                await applyRoomClearNotice(result.notice,state.currentRoom);
+        await applyRoomClearNotice(result.notice,state.currentRoom);
         toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
       }catch(error){
         toast(error.message||"Could not clear room.");
@@ -10206,7 +10206,7 @@ async function clearRoom() {
         method: "POST"
       }
     );
-        await applyRoomClearNotice(result.notice,state.currentRoom);
+    await applyRoomClearNotice(result.notice,state.currentRoom);
     closeModal();
     toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
   } catch (error) {
