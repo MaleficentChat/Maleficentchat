@@ -456,7 +456,6 @@ body [data-room-filter]:active{
   align-items:stretch!important;
   gap:0!important;
   padding:0!important;
-  overflow-x:hidden!important;
 }
 #sidebar #roomsNavList .rooms-nav-item-icon{
   display:inline-flex!important;
@@ -794,8 +793,7 @@ body [data-room-filter]:active{
     min-height:0!important;height:auto!important;
   }
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body{gap:0!important;min-height:0!important}
-  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
-    padding:6px 10px 0!important;line-height:1.15!important;margin-bottom:0!important;
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{margin-bottom:0!important;
   }
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .message-avatar-button,
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .message-avatar-button .avatar,
@@ -1244,8 +1242,7 @@ body [data-room-filter]:active{
 /* Prevent the expanded Rooms list from flex-shrinking when other groups open. */
 #sidebar.sidebar{overflow-y:auto!important;overscroll-behavior:contain!important}
 #sidebar .logo,#sidebar #roomsNavToggle,#sidebar .nav-group,#sidebar>.nav:not(#roomsNavToggle),#sidebar .side-spacer,#sidebar #meMini{flex-shrink:0!important}
-#sidebar #roomsNavList{;flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;min-height:0!important;
-  max-height:52dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;align-content:start!important;
+#sidebar #roomsNavList{;flex-shrink:0!important;overscroll-behavior:contain!important;
 }
 #sidebar #roomsNavList.hidden{display:none!important}
 #sidebar #roomsNavList .rooms-nav-item,#sidebar #roomsNavList .rooms-nav-more{flex:0 0 42px!important}
