@@ -34433,3 +34433,17 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     pointer-events: auto !important;
   }
 }
+
+
+/* 2026-12-27: align Your Space with the other mobile dropdown panels
+   and make its card narrower without changing its contents or controls. */
+@media (max-width: 768px) {
+  #topProfileDropdown.profile-quick-dropdown {
+    top: calc(var(--header-h, 60px) + 10px) !important;
+    right: 8px !important;
+    left: auto !important;
+    width: min(320px, calc(100vw - 24px)) !important;
+    max-width: min(320px, calc(100vw - 24px)) !important;
+    box-sizing: border-box !important;
+  }
+}
