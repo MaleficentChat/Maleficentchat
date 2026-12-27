@@ -75,7 +75,6 @@
 }
 @media(max-width:370px){#viewRooms .discover-room-grid{grid-template-columns:1fr!important}.discover-head h1{font-size:24px}}
 
-
 /* Room directory: keep the full page scrollable and the cards consistent. */
 #viewRooms:not(.chatting){
   width:100%;
@@ -161,8 +160,6 @@
   }
 }
 
-
-
 /* Actual room directory scroll surface: the app shell clips overflow, so the
    directory itself (not #viewRooms) must own vertical scrolling. */
 #viewRooms:not(.chatting){
@@ -191,7 +188,6 @@
 }
 #viewRooms:not(.chatting) > #chatWrap{flex:0 0 auto}
 
-
 /* Scoped room-directory correction: narrow only the room browser, not the app shell. */
 #viewRooms:not(.chatting) > .mc-room-directory{
   margin-left:auto!important;
@@ -212,7 +208,6 @@
   
 }
 @media(max-width:350px){#viewRooms:not(.chatting) .discover-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
-
 
 /* Final compact room-browser layout: landscape cards, left controls, centered search. */
 #viewRooms:not(.chatting) > .mc-room-directory{
@@ -308,7 +303,6 @@
   #viewRooms:not(.chatting) .mc-room-code{width:100%!important}
 }
 
-
 /* 18 Nov 2026 — compact rectangular room directory corrections */
 
 #viewRooms:not(.chatting) .discover-head{display:flex!important;align-items:center!important;padding:0 0 10px!important}
@@ -336,8 +330,6 @@
 #viewRooms:not(.chatting) .mc-room-code{flex-basis:100%!important}
 }
 
-
-
 /* 18 Nov 2026 — keep the secret-room lookup collapsed and above the room list. */
 #viewRooms:not(.chatting) .mc-room-access.hidden{display:none!important}
 #viewRooms:not(.chatting) .mc-room-access:not(.hidden){display:flex!important;margin:0 auto 10px!important}
@@ -345,7 +337,6 @@
 #viewRooms:not(.chatting) .discover-head{padding-top:0!important;padding-bottom:4px!important}
 #viewRooms:not(.chatting) .discover-actions{margin-top:0!important}
 @media(max-width:620px){#viewRooms:not(.chatting) > .mc-room-directory{padding-top:2px!important}}
-
 
 /* Room browser readability: use solid surfaces so controls remain legible over glass themes. */
 #viewRooms .discover-search-toggle,
