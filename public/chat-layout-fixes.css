@@ -150,7 +150,7 @@
 #viewRooms.chatting .chat-card>.composer{
   position:relative!important;
   inset:auto!important;
-  margin:0!important;;
+  margin:0!important;
   transform:none!important;
 }
 /* The wrapper also contains the ⋯ trigger, so do not hide the wrapper itself. */
@@ -171,7 +171,6 @@
 
 
 @media(max-width:800px){
-  #viewRooms.chatting .chat-card{}
   #viewRooms.chatting .chat-card>.composer{margin-bottom:0!important}
 }
 
@@ -245,7 +244,7 @@
     position:relative!important;
     visibility:visible!important;
     opacity:1!important;
-    max-height:96px!important;;
+    max-height:96px!important;
     z-index:61!important;
   }
   #viewRooms.chatting .replybar-content,
