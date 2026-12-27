@@ -4377,7 +4377,7 @@ async function performRoomJoin(id, options = {}) {
     mcGetById("viewRooms").classList.remove("hidden");
     document.querySelectorAll(".view").forEach(view=>{if(view.id!=="viewRooms")view.classList.add("hidden");});
     mcGetById("viewRooms").classList.add("chatting");
-    mcGetById("viewRooms").classList.toggle("main-room-chat",!!(/^(main room|teen chat)$/i.test(String(room.name||"").trim())));
+    mcGetById("viewRooms").classList.add("main-room-chat");
     mcGetById("viewRooms").classList.toggle("quiz-room-chat",/^quiz room$/i.test(String(room.name||"").trim()));
     const displayRoomName=/^(main room|main chat)$/i.test(String(room.name||"").trim())?"Main Chat":String(room.name||"");
     if(mcGetById("roomName"))mcGetById("roomName").innerHTML=(room.banner?'<img class="room-title-picture" src="'+esc(room.banner)+'" alt="" loading="lazy">':esc(room.icon||"💬"))+' <span>'+esc(displayRoomName)+'</span>';
