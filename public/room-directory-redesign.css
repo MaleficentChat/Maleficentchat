@@ -216,24 +216,19 @@
   margin-left:auto!important;
   margin-right:auto!important;
 }
-#viewRooms:not(.chatting) .room-shelf{width:100%;max-width:100%;}
+#viewRooms:not(.chatting) .room-shelf{;max-width:100%;}
 #viewRooms:not(.chatting) .discover-room-grid{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch;
+  display:grid!important;;;
 }
-#viewRooms:not(.chatting) .discover-room-card{
-  width:100%;min-width:0;min-height:0!important;height:auto!important;
-  aspect-ratio:1 / 1!important;box-sizing:border-box;
+#viewRooms:not(.chatting) .discover-room-card{;;min-height:0!important;;
+  aspect-ratio:1 / 1!important;;
 }
-#viewRooms:not(.chatting) .discover-room-open{
-  width:100%;height:100%!important;min-height:0!important;
-  box-sizing:border-box;display:flex;align-items:center;padding:12px!important;
+#viewRooms:not(.chatting) .discover-room-open{;height:100%!important;min-height:0!important;;display:flex;align-items:center;padding:12px!important;
 }
 #viewRooms:not(.chatting) .discover-room-main{min-width:0;width:100%;}
 #viewRooms:not(.chatting) .room-list-actions{z-index:3;}
 @media(max-width:620px){
-  #viewRooms:not(.chatting) > .mc-room-directory{max-width:900px!important;padding:10px 10px 24px!important;}
+  #viewRooms:not(.chatting) > .mc-room-directory{max-width:900px!important;;}
   #viewRooms:not(.chatting) .discover-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;}
   #viewRooms:not(.chatting) .discover-room-card{aspect-ratio:1 / 1!important;}
 }
@@ -278,20 +273,15 @@
 }
 #viewRooms:not(.chatting) #mcRoomSearchToggle{display:none!important}
 #viewRooms:not(.chatting) .room-shelf{margin-top:0!important}
-#viewRooms:not(.chatting) .discover-room-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+#viewRooms:not(.chatting) .discover-room-grid{;
   gap:9px!important;
 }
 #viewRooms:not(.chatting) .discover-room-card{
   aspect-ratio:1.65 / 1!important;
   min-height:88px!important;
-  max-height:118px!important;
-  height:auto!important;
-  border-radius:10px!important;
+  max-height:118px!important;;;
 }
-#viewRooms:not(.chatting) .discover-room-open{
-  min-height:0!important;
-  height:100%!important;
+#viewRooms:not(.chatting) .discover-room-open{;;
   padding:9px 11px!important;
 }
 #viewRooms:not(.chatting) .discover-room-main{gap:4px!important}
@@ -339,7 +329,7 @@
 }
 @media(max-width:620px){
   #viewRooms:not(.chatting) > .mc-room-directory{max-width:560px!important;padding:9px 9px 20px!important}
-  #viewRooms:not(.chatting) .discover-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #viewRooms:not(.chatting) .discover-room-grid{;}
   #viewRooms:not(.chatting) .discover-room-card{aspect-ratio:1.48 / 1!important;min-height:84px!important;max-height:108px!important}
   #viewRooms:not(.chatting) .discover-room-open{padding:8px 9px!important}
   #viewRooms:not(.chatting) .mc-room-access{align-items:flex-start!important;flex-direction:column!important}
@@ -349,33 +339,33 @@
 
 /* 18 Nov 2026 — compact rectangular room directory corrections */
 #viewRooms:not(.chatting) > .mc-room-directory{max-width:900px!important;width:100%!important;box-sizing:border-box!important}
-#viewRooms:not(.chatting) .discover-head{display:flex!important;justify-content:flex-start!important;align-items:center!important;padding:0 0 10px!important}
-#viewRooms:not(.chatting) .discover-actions{display:flex!important;width:auto!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important}
+#viewRooms:not(.chatting) .discover-head{display:flex!important;;align-items:center!important;padding:0 0 10px!important}
+#viewRooms:not(.chatting) .discover-actions{display:flex!important;;;align-items:center!important;gap:8px!important}
 #viewRooms:not(.chatting) .discover-search-toggle{display:none!important}
 #viewRooms:not(.chatting) .mc-room-search-row,#viewRooms:not(.chatting) .mc-room-search-row.is-open{display:flex!important;justify-content:center!important;width:100%!important;margin:0 auto 12px!important;box-sizing:border-box!important}
-#viewRooms:not(.chatting) .mc-room-search{flex:0 1 460px!important;width:min(460px,100%)!important;min-width:0!important;margin:0 auto!important;box-sizing:border-box!important}
-#viewRooms:not(.chatting) .discover-room-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:9px!important}
-#viewRooms:not(.chatting) .discover-room-card{width:100%!important;min-width:0!important;min-height:84px!important;height:84px!important;aspect-ratio:auto!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;border-radius:10px!important}
-#viewRooms:not(.chatting) .discover-room-open{display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;padding:9px 11px!important;box-sizing:border-box!important}
-#viewRooms:not(.chatting) .discover-room-main{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:4px!important;min-width:0!important;width:100%!important}
-#viewRooms:not(.chatting) .room-title-row strong{font-size:12px!important;line-height:1.25!important}
-#viewRooms:not(.chatting) .room-desc{font-size:10px!important;line-height:1.25!important;-webkit-line-clamp:1!important}
+#viewRooms:not(.chatting) .mc-room-search{;;;margin:0 auto!important;}
+#viewRooms:not(.chatting) .discover-room-grid{;;align-items:stretch!important;}
+#viewRooms:not(.chatting) .discover-room-card{width:100%!important;min-width:0!important;min-height:84px!important;height:84px!important;;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;}
+#viewRooms:not(.chatting) .discover-room-open{display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;;;;box-sizing:border-box!important}
+#viewRooms:not(.chatting) .discover-room-main{display:flex!important;flex-direction:column!important;justify-content:center!important;;min-width:0!important;width:100%!important}
+#viewRooms:not(.chatting) .room-title-row strong{;line-height:1.25!important}
+#viewRooms:not(.chatting) .room-desc{;line-height:1.25!important;-webkit-line-clamp:1!important}
 #viewRooms:not(.chatting) .room-card-bottom{margin-top:2px!important}
 #viewRooms:not(.chatting) .room-presence,#viewRooms:not(.chatting) .room-join-label{font-size:9px!important}
 #viewRooms:not(.chatting) .protected-main-room .room-list-actions{display:none!important}
-#viewRooms:not(.chatting) .mc-room-access{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px 14px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:visible!important}
-#viewRooms:not(.chatting) .mc-room-code{display:block!important;flex:1 1 240px!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
-#viewRooms:not(.chatting) .mc-room-code input{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:38px!important;padding:0 12px!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+#viewRooms:not(.chatting) .mc-room-access{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px 14px!important;;;;overflow:visible!important}
+#viewRooms:not(.chatting) .mc-room-code{display:block!important;flex:1 1 240px!important;width:auto!important;;max-width:100%!important;box-sizing:border-box!important}
+#viewRooms:not(.chatting) .mc-room-code input{;;;;height:38px!important;padding:0 12px!important;;white-space:nowrap!important;overflow:visible!important;}
 #viewRooms:not(.chatting) .mc-room-code small{display:block!important;min-height:12px!important;overflow:visible!important}
 @media(max-width:620px){
 #viewRooms:not(.chatting) > .mc-room-directory{padding:10px 10px 22px!important}
-#viewRooms:not(.chatting) .discover-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+#viewRooms:not(.chatting) .discover-room-grid{;}
 #viewRooms:not(.chatting) .discover-room-card{height:82px!important;min-height:82px!important}
-#viewRooms:not(.chatting) .discover-room-open{padding:8px 9px!important}
+#viewRooms:not(.chatting) .discover-room-open{}
 #viewRooms:not(.chatting) .mc-room-access{align-items:stretch!important}
 #viewRooms:not(.chatting) .mc-room-code{flex-basis:100%!important}
 }
-@media(max-width:350px){#viewRooms:not(.chatting) .discover-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:350px){#viewRooms:not(.chatting) .discover-room-grid{}}
 
 
 /* 18 Nov 2026 — keep the secret-room lookup collapsed and above the room list. */
