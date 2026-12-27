@@ -36,6 +36,7 @@ document.addEventListener("click", event => {
   if (target.closest(".message-actions-menu, .message-more-submenu")) return;
   if (target.closest(".message-more-button")) return;
   const message = target.closest("#viewRooms.chatting .msg[data-mid]");
+  if(window.__mcReactionSuppressClick){window.__mcReactionSuppressClick=false;event.preventDefault();event.stopImmediatePropagation();return;}
   if (message && !target.closest("button, a, input, textarea, select, video, audio, [contenteditable='true'], .reaction, .reaction-picker")) {
     event.preventDefault();
     event.stopPropagation();
@@ -5224,9 +5225,9 @@ function messageHTML(message) {
           </div>
         </div>
 
-        <div class="reaction">
-          
-          <div class="reaction-picker hidden" id="reactionPicker-${esc(message.id)}">${['❤️','😂','😭','😮','🔥','👏','👍','👎','🥰','🎉'].map(e=>`<button type="button" onclick="reactMsg('${esc(message.id)}','${e}').finally(()=>toggleReactionPicker('${esc(message.id)}'))">${e}</button>`).join('')}</div>
+        <div class="reaction" aria-label="Message reactions">
+          <div class="reaction-badges" id="reactionBadges-${esc(message.id)}">${Object.entries(message.reactions&&typeof message.reactions==="object"?message.reactions:{}).filter(([,ids])=>Array.isArray(ids)&&ids.length).map(([emoji,ids])=>`<button type="button" class="reaction-badge ${ids.map(String).includes(String(state.user?.id))?"is-own":""}" onclick="showReactionUsers('${esc(message.id)}','${emoji}')" aria-label="${ids.length} reactions">${emoji} <span>${ids.length}</span></button>`).join('')}</div>
+          <div class="reaction-picker hidden" id="reactionPicker-${esc(message.id)}">${['❤️','😂','😮','😢','😡','👍','🔥'].map(e=>`<button type="button" aria-label="React ${e}" onclick="reactMsg('${esc(message.id)}','${e}').finally(()=>toggleReactionPicker('${esc(message.id)}',true))">${e}</button>`).join('')}</div>
         </div>
 
       </div>
@@ -10473,7 +10474,19 @@ function mcSetupPwaInstall(){
 window.addEventListener("DOMContentLoaded",mcSetupPwaInstall,{once:true});
 
 
-function toggleReactionPicker(id){document.getElementById("reactionPicker-"+id)?.classList.toggle("hidden");}
+(function installCompactReactionStyles(){if(document.getElementById("mc-compact-reaction-styles"))return;const s=document.createElement("style");s.id="mc-compact-reaction-styles";s.textContent=".msg-body{position:relative}.reaction{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:0;margin-top:2px}.reaction-badges{display:flex;flex-wrap:wrap;gap:4px}.reaction-badge{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border,rgba(150,150,170,.25));border-radius:999px;padding:2px 7px;background:var(--surface-secondary,rgba(120,120,140,.12));color:var(--text-primary,inherit);font:inherit;font-size:11px;line-height:1.35;cursor:pointer}.reaction-badge.is-own{border-color:var(--mc-accent,#a78bfa);background:color-mix(in srgb,var(--mc-accent,#a78bfa) 15%,transparent)}.reaction-picker{position:absolute;z-index:80;left:0;bottom:calc(100% + 5px);display:flex;align-items:center;gap:2px;max-width:min(94vw,310px);padding:5px 7px;border:1px solid var(--border-strong,var(--border,rgba(150,150,170,.4)));border-radius:999px;background:var(--surface,rgba(20,22,30,.96));box-shadow:0 5px 18px rgba(0,0,0,.28);backdrop-filter:blur(12px)}.reaction-picker.hidden{display:none!important}.reaction-picker button{width:32px;height:32px;flex:0 0 32px;padding:0;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;cursor:pointer}.reaction-picker button:active{transform:scale(1.18)}";document.head.appendChild(s);})();
+function toggleReactionPicker(id,closeOnly=false){const picker=document.getElementById("reactionPicker-"+id);if(!picker)return;if(closeOnly){picker.classList.add("hidden");return;}document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{if(node!==picker)node.classList.add("hidden");});picker.classList.toggle("hidden");}
+async function showReactionUsers(messageId,emoji){try{const data=await api("/api/messages/"+encodeURIComponent(messageId)+"/reactions/users?emoji="+encodeURIComponent(emoji));const names=(data.users||[]).map(u=>u.displayName||u.username||"Member");toast(names.length?emoji+" "+names.join(", "):"No reactions yet.");}catch(error){toast(error.message||"Could not load reactions.");}}
+(function setupCompactMessageReactions(){
+ if(window.__mcCompactReactionsBound)return;window.__mcCompactReactionsBound=true;
+ const gesture={timer:null,x:0,y:0};
+ const clear=()=>{if(gesture.timer)clearTimeout(gesture.timer);gesture.timer=null;};
+ document.addEventListener("pointerdown",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;clear();gesture.x=event.clientX;gesture.y=event.clientY;gesture.timer=setTimeout(()=>{gesture.timer=null;window.__mcReactionSuppressClick=true;toggleReactionPicker(message.dataset.mid);},480);},{capture:true,passive:true});
+ document.addEventListener("pointermove",event=>{if(gesture.timer&&(Math.abs(event.clientX-gesture.x)>12||Math.abs(event.clientY-gesture.y)>12))clear();},{capture:true,passive:true});
+ document.addEventListener("pointerup",clear,{capture:true,passive:true});document.addEventListener("pointercancel",clear,{capture:true,passive:true});
+ document.addEventListener("dblclick",event=>{const target=event.target instanceof Element?event.target:null;const message=target?.closest("#viewRooms.chatting .msg[data-mid]");if(!message||target.closest("button,a,input,textarea,select,video,audio,[contenteditable='true'],.reaction,.message-actions-menu"))return;event.preventDefault();event.stopPropagation();window.__mcReactionSuppressClick=true;reactMsg(message.dataset.mid,"❤️");},{capture:true});
+ document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(target&&!target.closest(".reaction"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));},true);
+})();
 
 // Restore an existing authenticated session on ordinary refreshes and new visits.
 // The saved token is sent by api() as X-Auth-Token; if it is valid, bootstrap()
