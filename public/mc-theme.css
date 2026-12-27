@@ -40155,3 +40155,59 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   transform:translateY(3px)!important;
 }
 
+
+
+/* 2026-12-27: both compact People panels sit directly under the site header.
+   The layer itself never blocks the page; only the compact card receives clicks. */
+#mcCompactActionPanel.mc-compact-action-layer{
+  position:fixed!important;
+  z-index:1000000!important;
+  width:min(360px,calc(100vw - 20px))!important;
+  max-width:calc(100vw - 20px)!important;
+  max-height:calc(100dvh - var(--mc-site-header-height,64px) - 18px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  pointer-events:none!important;
+  background:transparent!important;
+  isolation:isolate!important;
+}
+#mcCompactActionPanel .mc-compact-action-card{
+  width:100%!important;
+  max-width:100%!important;
+  max-height:inherit!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  pointer-events:auto!important;
+  padding:11px 12px 12px!important;
+  border-radius:13px!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover{
+  position:fixed!important;
+  z-index:1000000!important;
+  width:min(260px,calc(100vw - 20px))!important;
+  max-width:calc(100vw - 20px)!important;
+  max-height:calc(100dvh - var(--mc-site-header-height,64px) - 18px)!important;
+  margin:0!important;
+  pointer-events:auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+#mcQuickUserPopover .quick-user-card{
+  max-width:100%!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+}
+@media(max-width:480px){
+  #mcCompactActionPanel.mc-compact-action-layer{
+    width:min(340px,calc(100vw - 16px))!important;
+    max-width:calc(100vw - 16px)!important;
+  }
+  #mcCompactActionPanel .mc-compact-action-card{
+    padding:10px!important;
+  }
+  #mcQuickUserPopover.mc-quick-user-popover{
+    width:min(252px,calc(100vw - 20px))!important;
+    max-width:calc(100vw - 20px)!important;
+  }
+}
