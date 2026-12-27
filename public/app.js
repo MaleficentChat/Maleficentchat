@@ -7894,7 +7894,7 @@ function openMyUserCardGlow(){
  const layer=mcProfileCompactForm("✨ People card glow",'<p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+'<div class="mc-user-glow-palette '+(!owned?"is-locked":"") +'">'+palette+'</div><div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div>');
  if(!layer)return;
  layer.classList.add("mc-people-card-glow-panel");
- // This picker is anchored to the actual site header's lower-left edge.
+ // This picker is anchored to the right edge of the site content below the header.
  // Do not inherit the generic compact-panel screen-centering position.
  const glowHeader=document.querySelector(".top-header");
  const glowAbort=new AbortController();
@@ -7902,6 +7902,8 @@ function openMyUserCardGlow(){
    const headerRect=glowHeader?.getBoundingClientRect();
    const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
    layer.style.top=top+"px";
+   layer.style.right="8px";
+   layer.style.left="auto";
    layer.style.maxHeight=Math.max(160,window.innerHeight-top-12)+"px";
  };
  positionGlowPanel();
