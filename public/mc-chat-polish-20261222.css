@@ -1,6 +1,6 @@
 /* Maleficent Chat: consistent chat bubbles, panels and upload placement. */
 #mcChatOptionsPanel{
-  position:fixed!important;;;;top:calc(var(--header-h,56px) + 8px)!important;;;;margin:0!important;
+  position:fixed!important;top:calc(var(--header-h,56px) + 8px)!important;margin:0!important;
   padding:13px!important;border-radius:15px!important;
 }
 #mcChatOptionsPanel .profile-quick-item{
@@ -21,7 +21,7 @@
   max-width:min(78%,720px)!important;min-width:0!important;
   padding:12px 15px!important;box-sizing:border-box!important;
   border:1px solid var(--border,rgba(160,190,225,.24))!important;
-  border-radius:22px!important;background:var(--panel-2,rgba(35,49,68,.96))!important;;box-shadow:0 4px 16px rgba(0,0,0,.22)!important;;overflow-wrap:anywhere!important;clip-path:none!important;
+  border-radius:22px!important;background:var(--panel-2,rgba(35,49,68,.96))!important;box-shadow:0 4px 16px rgba(0,0,0,.22)!important;overflow-wrap:anywhere!important;clip-path:none!important;
 }
 #messages .msg.mine .msg-body{
   margin-left:auto!important;
