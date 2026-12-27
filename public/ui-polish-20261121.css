@@ -170,7 +170,6 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 
 /* Final Aurora/join notice avatar centering: neutralize inherited avatar offsets. */
 .system-message.system-message-with-avatar{
-  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
 }
 .system-message.system-message-with-avatar>.system-message-profile-avatar{
   position:static!important;top:auto!important;bottom:auto!important;
@@ -241,10 +240,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 /* Room-join announcements: keep icon, avatar, username, join text and time
    on one horizontal line; allow the date itself to use two compact lines. */
 .system-message.system-message-with-avatar{
-  display:flex!important;
   flex-flow:row nowrap!important;
-  align-items:center!important;
-  justify-content:center!important;
   width:max-content!important;
   max-width:calc(100% - 16px)!important;
   gap:clamp(4px,1vw,10px)!important;
