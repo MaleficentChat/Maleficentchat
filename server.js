@@ -5478,6 +5478,81 @@ app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"
   res.json({message});
 });
 
+
+// Shared MalChat AI Core. Future AI features should call this helper rather than
+// creating separate provider clients or exposing credentials to the browser.
+async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOutputTokens=1400}){
+ const provider=String(process.env.AI_PROVIDER||"gemini").trim().toLowerCase();
+ if(provider!=="gemini")throw new Error("The configured MalChat AI provider is not supported.");
+ const apiKey=String(process.env.GEMINI_API_KEY||process.env.AI_COMPANION_API_KEY||"").trim();
+ if(!apiKey)throw new Error("MalChat AI is not configured.");
+ const model=String(process.env.GEMINI_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash").trim().replace(/^models\\//i,"");
+ const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+ const response=await fetch(endpoint,{
+  method:"POST",
+  headers:{"content-type":"application/json"},
+  body:JSON.stringify({
+   systemInstruction:{parts:[{text:String(systemInstruction||"You are MalChat's helpful AI assistant.")}]},
+   contents:[{role:"user",parts:[{text:String(prompt||"")}]}],
+   generationConfig:{temperature:Math.max(0,Math.min(1,Number(temperature)||0)),maxOutputTokens:Math.max(128,Math.min(4096,Number(maxOutputTokens)||1400))}
+  }),
+  signal:AbortSignal.timeout(30000)
+ });
+ if(!response.ok){
+  const status=response.status;
+  if(status===429)throw new Error("MalChat AI is busy right now. Please try again shortly.");
+  throw new Error("MalChat AI could not generate a response (HTTP "+status+").");
+ }
+ const data=await response.json();
+ const output=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
+ if(!output)throw new Error("MalChat AI returned an empty response.");
+ return output;
+}
+
+const roomSummaryRequestTimes=new Map();
+app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
+ res.set("Cache-Control","no-store");
+ const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
+ if(!room)return res.status(404).json({error:"Room not found."});
+ if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before summarizing it."});
+ if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
+ const rateKey=String(actor.id),now=Date.now(),last=Number(roomSummaryRequestTimes.get(rateKey)||0);
+ if(now-last<12000)return res.status(429).json({error:"Please wait a few seconds before requesting another summary."});
+ roomSummaryRequestTimes.set(rateKey,now);
+ if(roomSummaryRequestTimes.size>5000){for(const [key,time] of roomSummaryRequestTimes){if(now-time>10*60*1000)roomSummaryRequestTimes.delete(key);}}
+ try{
+  const result=await pool.query(
+   "SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100",
+   [Number(room.id)]
+  );
+  const messages=result.rows.map(row=>row.data).filter(message=>message&&typeof message==="object"&&!message.deleted).reverse();
+  if(!messages.length)return res.status(400).json({error:"There are no messages in this room to summarize yet."});
+  const transcript=messages.map(message=>{
+   const bot=!!(message.isBot||message.bot||message.system||message.botName);
+   const sender=String(message.displayName||message.username||message.botName||(bot?"Room bot":"Member")).slice(0,80);
+   const time=Number(message.time);
+   const timestamp=Number.isFinite(time)&&time>0?new Date(time).toISOString():"";
+   const body=String(message.text||message.caption||"").trim();
+   const attachment=message.attachment||message.media;
+   const media=attachment?(String(attachment.name||attachment.type||"shared media").slice(0,80)):"";
+   const content=body||(media?"[Shared "+media+"]":"");
+   if(!content)return "";
+   return (timestamp?"["+timestamp+"] ":"")+sender+": "+content.slice(0,1200);
+  }).filter(Boolean).join("\\n").slice(-36000);
+  if(!transcript.trim())return res.status(400).json({error:"There are no readable messages in this room to summarize."});
+  const summary=await malChatGenerateAI({
+   systemInstruction:"You summarize live chat conversations accurately and neutrally. Preserve who said what, important decisions, dates, times, amounts, plans, questions, and commitments. Attribute bot/system messages to the bot or system, never to a human. Do not invent facts or infer agreement. Group related points, mention unresolved questions, and keep the result easy to scan. Return a concise summary with a short overview and bullet points. Do not include private messages or content from any other room.",
+   prompt:"Summarize the following recent messages from the room named \""+String(room.name||"Chat").replace(/["\\\\]/g,"")+"\\". These are the latest messages from this room only, in chronological order.\\n\\n"+transcript,
+   temperature:0.15,
+   maxOutputTokens:1500
+  });
+  res.json({summary,roomId:String(room.id),roomName:String(room.name||"Chat"),messageCount:messages.length});
+ }catch(error){
+  console.error("[MALCHAT_AI] Room summary failed:",error?.message||error);
+  res.status(502).json({error:error?.message||"Could not summarize this room right now."});
+ }
+});
+
 app.post("/api/translate",auth,featureAllowed("translate_messages"),async(req,res)=>{
  const text=String(req.body?.text||"").trim().slice(0,4000);
  if(!text)return res.status(400).json({error:"There is no text to translate."});
