@@ -6396,7 +6396,7 @@ function ensureProfileViewLoaded(){
   if(!mcProfileViewLoadPromise){
     mcProfileViewLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/profile-view.js?v=mc-dual-dp-rank-swipe-20261227-8";
+      script.src="/profile-view.js?v=mc-dual-dp-direct-avatar-swipe-20261227-9";
       script.onload=()=>typeof window.renderUserProfileModalImpl==="function"
         ?resolve()
         :reject(new Error("Profile view did not initialize."));
