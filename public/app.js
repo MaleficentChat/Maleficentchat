@@ -7838,15 +7838,13 @@ function ensureUserGlowPanelStyles(){
  .mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .mc-user-glow-actions button{min-width:0;min-height:40px}
  .mc-user-glow-action-card{width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;padding:18px!important}
- .mc-people-card-glow-panel{width:min(420px,calc(100vw - 16px))!important;padding:17px!important}
- .mc-people-card-glow-panel .mc-profile-pref-panel{display:grid;gap:12px}
- .mc-people-card-glow-panel .mc-profile-pref-panel>h2{margin:0 0 2px;font-size:16px}
+ .mc-people-card-glow-panel{padding:17px!important}
  @media(max-width:380px){.mc-user-glow-palette{gap:7px 4px}.mc-user-glow-swatch{min-height:59px}.mc-user-glow-swatch>span{width:22px;height:22px;flex-basis:22px}.mc-user-glow-swatch>small{font-size:9px}}
  `;
  document.head.appendChild(style);
 }
 function userGlowPaletteMarkup(selected,disabled){
- return '<div class="mc-user-glow-palette '+(disabled?'is-locked':'')+'">'+MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(selected||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(String(selected||"").toUpperCase()===color)+'" style="--swatch:'+color+'" '+(disabled?'disabled':'')+'><span aria-hidden="true"></span><small>'+name+'</small></button>').join("")+'</div>';
+ return '<div class="mc-user-glow-palette">'+MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(selected||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(String(selected||"").toUpperCase()===color)+'" style="--swatch:'+color+'" '+(disabled?'disabled':'')+'><span aria-hidden="true"></span><small>'+name+'</small></button>').join("")+'</div>';
 }
 function openMyUserCardGlow(){
  const u=state.user||{};
