@@ -5228,14 +5228,10 @@ function messageHTML(message) {
           </div>
         </div>
 
-        <div class="reaction" aria-label="Message reactions">
+        ${canFeature("react_message") ? `        <div class="reaction" aria-label="Message reactions">
           <div class="reaction-badges" id="reactionBadges-${esc(message.id)}">${Object.entries(message.reactions&&typeof message.reactions==="object"?message.reactions:{}).filter(([,ids])=>Array.isArray(ids)&&ids.length).map(([emoji,ids])=>`<button type="button" class="reaction-badge ${ids.map(String).includes(String(state.user?.id))?"is-own":""}" onclick="showReactionUsers('${esc(message.id)}','${emoji}')" aria-label="${ids.length} reactions">${emoji} <span>${ids.length}</span></button>`).join('')}</div>
           <div class="reaction-picker hidden" id="reactionPicker-${esc(message.id)}">${['❤️','😂','😮','😢','😡','👍','🔥'].map(e=>`<button type="button" aria-label="React ${e}" onclick="reactMsg('${esc(message.id)}','${e}').finally(()=>toggleReactionPicker('${esc(message.id)}',true))">${e}</button>`).join('')}</div>
-        </div>
-
-      </div>
-    </div>
-  `;
+        </div>        </div>` : ""};
 }
 
 function tagUserFromMessage(username){
@@ -10811,3 +10807,29 @@ window.__MC_APP_READY__ = true;
  css.textContent=".mc-tone-trigger{flex:0 0 38px;min-width:38px;height:38px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:11px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:18px}.mc-tone-panel{display:grid;gap:10px;margin:8px 0;padding:11px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:14px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 5px 18px rgba(0,0,0,.16)}.mc-tone-panel.hidden{display:none!important}.mc-tone-heading{font-size:13px;font-weight:750;margin-bottom:8px}.mc-tone-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mc-tone-buttons button,.mc-tone-actions button{min-height:36px;padding:7px 5px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:12px}.mc-tone-rewritten{padding:10px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.07));white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;min-height:42px}.mc-tone-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.mc-tone-actions [data-mc-tone-use]{background:var(--accent,rgba(100,150,220,.2));font-weight:700}.mc-tone-error{font-size:12px;color:var(--danger,#ef7777)}@media(max-width:420px){.mc-tone-buttons button{font-size:11px;padding:6px 2px}}";
  document.head.appendChild(css);
 })();
+
+
+if(typeof window.ownerFeatureGrantsSpace!=="function"){
+ window.ownerFeatureGrantsSpace=async function(){
+  const data=await api("/api/owner/feature-grants"),ranks=data.ranks||[],current=data.grants||{};
+  const rows=[
+   {key:"ai_tone_fixer_room",label:"AI Tone Fixer — Room Chat",group:"Room Chat"},
+   {key:"react_message",label:"Message Reactions",group:"Room Chat"},
+   {key:"room_summary",label:"Room Summary",group:"Room Chat"},
+   {key:"ai_tone_fixer_dm",label:"AI Tone Fixer — DMs",group:"Private Messages"}
+  ];
+  const options='<option value="">Off</option>'+ranks.map(rank=>'<option value="'+esc(rank)+'">'+esc(rank.replaceAll("_"," "))+'+</option>').join("");
+  const content='<section class="mc-feature-grants"><p class="muted">Choose the minimum rank. That rank and every higher rank will receive access.</p>'+["Room Chat","Private Messages"].map(group=>'<h3>'+group+'</h3>'+rows.filter(row=>row.group===group).map(row=>'<label class="mc-feature-grant-row"><span>'+row.label+'</span><select data-feature-grant="'+row.key+'">'+options+'</select></label>').join("")).join("")+'<div class="toolbar"><button type="button" class="primary" id="mcSaveChatFeatureGrants">Save access</button></div></section>';
+  modal(content);
+  rows.forEach(row=>{const select=mcGetById("modalBody")?.querySelector('[data-feature-grant="'+row.key+'"]');if(select)select.value=Array.isArray(current[row.key])&&current[row.key].length?current[row.key][0]:"";});
+  mcGetById("mcSaveChatFeatureGrants")?.addEventListener("click",async()=>{
+   const button=mcGetById("mcSaveChatFeatureGrants");button.disabled=true;button.textContent="Saving…";
+   try{
+    const grants={};rows.forEach(row=>{const value=mcGetById("modalBody")?.querySelector('[data-feature-grant="'+row.key+'"]')?.value||"";grants[row.key]=value||null;});
+    await api("/api/owner/feature-grants",{method:"PUT",body:JSON.stringify({grants})});
+    closeModal();toast("Chat feature access saved.");state.featureGrants=(await api("/api/owner/feature-grants")).grants||state.featureGrants;applyFeatureVisibility();
+   }catch(error){toast(error.message||"Could not save feature access.");button.disabled=false;button.textContent="Save access";}
+  });
+  if(!document.getElementById("mcFeatureGrantStyle")){const style=document.createElement("style");style.id="mcFeatureGrantStyle";style.textContent=".mc-feature-grants{display:grid;gap:10px}.mc-feature-grants h3{font-size:14px;margin:8px 0 0}.mc-feature-grant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:11px}.mc-feature-grant-row span{font-size:13px;font-weight:650}.mc-feature-grant-row select{max-width:145px;min-width:110px}";document.head.appendChild(style);}
+ };
+}
