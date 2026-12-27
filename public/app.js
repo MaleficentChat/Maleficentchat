@@ -2661,7 +2661,7 @@ document
 // the selected staff view mounted even if another mobile navigation callback
 // tries to restore the previously joined Main Chat.
 document.addEventListener("click",event=>{
-  const button=event.target instanceof Element?event.target.closest("#managementSpaceNav"):null;
+  const button=event.target instanceof Element?event.target.closest("#managementSpaceNav, #staffDashboardNav"):null;
   if(!button)return;
   event.preventDefault();
   event.stopPropagation();
