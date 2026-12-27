@@ -5898,17 +5898,7 @@ if(composer && !composer.dataset.submitBound){
       if(sendButton){sendButton.disabled=true;sendButton.textContent="Clearing…";}
       try{
         const result=await api(`/api/rooms/${encodeURIComponent(state.currentRoom)}/clear`,{method:"POST"});
-        if(result.notice&&String(state.lastRoomClearNoticeId||"")!==String(result.notice.id||"")){
-          const roomId=String(state.currentRoom);
-          await mcClearRoomHistory(roomId).catch(()=>false);
-          state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
-          roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
-          if(mcGetById("messages"))mcGetById("messages").innerHTML="";
-          resetRoomMessageIdSet(roomId,[]);
-          state.lastRoomClearNoticeId=String(result.notice.id||"");
-          appendMessage({...result.notice,system:true});
-          await mcPersistRoomMessage({...result.notice,system:true}).catch(()=>{});
-        }
+                await applyRoomClearNotice(result.notice,state.currentRoom);
         toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
       }catch(error){
         toast(error.message||"Could not clear room.");
@@ -10216,22 +10206,27 @@ async function clearRoom() {
         method: "POST"
       }
     );
-    if(result.notice&&String(state.lastRoomClearNoticeId||"")!==String(result.notice.id||"")){
-      const roomId=String(state.currentRoom);
-      await mcClearRoomHistory(roomId).catch(()=>false);
-      state.messages=(state.messages||[]).filter(m=>String(m.roomId)!==roomId);
-      roomHistoryState={roomId,oldestId:"",hasMore:false,loading:false};
-      if(mcGetById("messages"))mcGetById("messages").innerHTML="";
-      resetRoomMessageIdSet(roomId,[]);
-      state.lastRoomClearNoticeId=String(result.notice.id||"");
-      appendMessage({...result.notice,system:true});
-      await mcPersistRoomMessage({...result.notice,system:true}).catch(()=>{});
-    }
+        await applyRoomClearNotice(result.notice,state.currentRoom);
     closeModal();
     toast("Room cleared. "+Number(result.removed||0)+" messages removed.");
   } catch (error) {
     toast(error.message);
   }
+}
+
+async function applyRoomClearNotice(notice,roomId=state.currentRoom){
+  const noticeId=String(notice?.id||"");
+  if(!notice||String(state.lastRoomClearNoticeId||"")===noticeId)return false;
+  const targetRoomId=String(roomId||"");
+  await mcClearRoomHistory(targetRoomId).catch(()=>false);
+  state.messages=(state.messages||[]).filter(message=>String(message.roomId)!==targetRoomId);
+  roomHistoryState={roomId:targetRoomId,oldestId:"",hasMore:false,loading:false};
+  if(mcGetById("messages"))mcGetById("messages").innerHTML="";
+  resetRoomMessageIdSet(targetRoomId,[]);
+  state.lastRoomClearNoticeId=noticeId;
+  appendMessage({...notice,system:true});
+  await mcPersistRoomMessage({...notice,system:true}).catch(()=>{});
+  return true;
 }
 
 function canEditRoomFromMenu(room){
