@@ -5539,8 +5539,7 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
    const content=body||(media?"[Shared "+media+"]":"");
    if(!content)return "";
    return (timestamp?"["+timestamp+"] ":"")+sender+": "+content.slice(0,1200);
-  }).filter(Boolean).join("\
-").slice(-36000);
+  }).filter(Boolean).join(String.fromCharCode(10)).slice(-36000);
   if(!transcript.trim())return res.status(400).json({error:"There are no readable messages in this room to summarize."});
   const summary=await malChatGenerateAI({
    systemInstruction:"You summarize live chat conversations accurately and neutrally. Preserve who said what, important decisions, dates, times, amounts, plans, questions, and commitments. Attribute bot/system messages to the bot or system, never to a human. Do not invent facts or infer agreement. Group related points, mention unresolved questions, and keep the result easy to scan. Return a concise summary with a short overview and bullet points. Do not include private messages or content from any other room.",
