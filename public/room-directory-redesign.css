@@ -160,9 +160,7 @@
     min-height:98px!important;
   }
 }
-@media(max-width:350px){
-  
-}
+
 
 
 /* Actual room directory scroll surface: the app shell clips overflow, so the
@@ -192,9 +190,7 @@
   scrollbar-width:thin;
 }
 #viewRooms:not(.chatting) > #chatWrap{flex:0 0 auto}
-@media(max-width:620px){
-  
-}
+
 
 /* Scoped room-directory correction: narrow only the room browser, not the app shell. */
 #viewRooms:not(.chatting) > .mc-room-directory{
@@ -339,7 +335,7 @@
 #viewRooms:not(.chatting) .mc-room-access{align-items:stretch!important}
 #viewRooms:not(.chatting) .mc-room-code{flex-basis:100%!important}
 }
-@media(max-width:350px){}
+
 
 
 /* 18 Nov 2026 — keep the secret-room lookup collapsed and above the room list. */
