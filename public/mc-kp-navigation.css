@@ -97,12 +97,11 @@
     transition:color .12s ease,background-color .12s ease!important;
   }
   #sidebar .nav-group .nav>span,
-  #sidebar>.nav:not(#roomsNavToggle)>span{
-    font-size:13px!important;font-weight:450!important;letter-spacing:0!important;
+  #sidebar>.nav:not(#roomsNavToggle)>span{font-weight:450!important;
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(255, 255, 255, .045)!important;color:#ffffff!important;
+    background:rgba(255, 255, 255, .045)!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
