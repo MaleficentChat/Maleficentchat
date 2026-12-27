@@ -2776,13 +2776,8 @@ async function renderView() {
     }
 
     case "management": {
-      const rank=rankSystem.normalize(state.user?.rank);
-      const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
-      if(!staffRanks.includes(rank)){
-        toast("Management Spaces are available only to staff ranks.");
-        state.view="rooms";
-        return loadRooms();
-      }
+      // Staff Space visibility and access are governed by the same rank-minimum
+      // feature grants as the server. Do not add a second hard-coded rank gate here.
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
@@ -9123,7 +9118,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=feature-grant-people-glow-20261226-2";
+      script.src="/staff-space.js?v=staff-space-open-recovery-20261228-3";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
