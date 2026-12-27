@@ -40155,13 +40155,9 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   transform:translateY(3px)!important;
 }
 
-
-
-/* 2026-12-27: both compact People panels sit directly under the site header.
-   The layer itself never blocks the page; only the compact card receives clicks. */
-#mcCompactActionPanel.mc-compact-action-layer{
-  position:fixed!important;
-  z-index:1000000!important;
+/* People card glow only: compact panel directly beneath the site header.
+   Keep the transparent layer click-through so the rest of the site stays usable. */
+#mcCompactActionPanel.mc-compact-action-layer:has(.mc-user-glow-palette){
   width:min(360px,calc(100vw - 20px))!important;
   max-width:calc(100vw - 20px)!important;
   max-height:calc(100dvh - var(--mc-site-header-height,64px) - 18px)!important;
@@ -40169,9 +40165,8 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   overflow-y:auto!important;
   pointer-events:none!important;
   background:transparent!important;
-  isolation:isolate!important;
 }
-#mcCompactActionPanel .mc-compact-action-card{
+#mcCompactActionPanel:has(.mc-user-glow-palette) .mc-compact-action-card{
   width:100%!important;
   max-width:100%!important;
   max-height:inherit!important;
@@ -40182,32 +40177,31 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   padding:11px 12px 12px!important;
   border-radius:13px!important;
 }
-#mcQuickUserPopover.mc-quick-user-popover{
-  position:fixed!important;
-  z-index:1000000!important;
-  width:min(260px,calc(100vw - 20px))!important;
-  max-width:calc(100vw - 20px)!important;
-  max-height:calc(100dvh - var(--mc-site-header-height,64px) - 18px)!important;
-  margin:0!important;
-  pointer-events:auto!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
+#mcCompactActionPanel:has(.mc-user-glow-palette) .mc-profile-pref-panel{
+  display:grid!important;
+  gap:8px!important;
+  padding:0!important;
 }
-#mcQuickUserPopover .quick-user-card{
-  max-width:100%!important;
-  max-height:100%!important;
-  overflow:hidden!important;
+#mcCompactActionPanel:has(.mc-user-glow-palette) .mc-profile-pref-panel h2{
+  margin:0 28px 2px 0!important;
+  font-size:14px!important;
+}
+#mcCompactActionPanel:has(.mc-user-glow-palette) .mc-user-glow-palette{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+#mcCompactActionPanel:has(.mc-user-glow-palette) .mc-user-glow-swatch{
+  min-width:0!important;
+  min-height:48px!important;
+  padding:5px 2px!important;
 }
 @media(max-width:480px){
-  #mcCompactActionPanel.mc-compact-action-layer{
+  #mcCompactActionPanel.mc-compact-action-layer:has(.mc-user-glow-palette){
     width:min(340px,calc(100vw - 16px))!important;
     max-width:calc(100vw - 16px)!important;
   }
-  #mcCompactActionPanel .mc-compact-action-card{
+  #mcCompactActionPanel:has(.mc-user-glow-palette) .mc-compact-action-card{
     padding:10px!important;
-  }
-  #mcQuickUserPopover.mc-quick-user-popover{
-    width:min(252px,calc(100vw - 20px))!important;
-    max-width:calc(100vw - 20px)!important;
   }
 }
