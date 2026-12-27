@@ -10878,7 +10878,7 @@ function mcDMLiveLocationRender(share){
  if(!status||!card)return;
  if(!share){status.classList.add("hidden");card.classList.add("hidden");panel?.classList.add("hidden");return;}
  const mine=String(share.senderId)===String(state.user?.id),remaining=Math.max(0,Number(share.expiresAt)-Date.now());
- if(remaining<=0){mcDMLiveLocationRender(null);return;}
+ if(remaining<=0){if(mcDMLiveLocationWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(mcDMLiveLocationWatchId);mcDMLiveLocationWatchId=null;}mcDMLiveLocationRender(null);return;}
  const mins=Math.floor(remaining/60000),secs=Math.floor(remaining%60000/1000),countdown=mins+":"+String(secs).padStart(2,"0");
  card.innerHTML='<div class="mc-dm-live-map">'+mcDMLiveLocationMapHTML(share)+'</div><div class="mc-dm-live-card-copy"><div><strong>Live location</strong><span class="mc-dm-live-pill">LIVE</span></div><small>Updated '+(Date.now()-Number(share.updatedAt)<20000?"just now":new Date(Number(share.updatedAt)).toLocaleTimeString())+'</small><small>Sharing ends in '+countdown+'</small></div>';
  card.classList.remove("hidden");
