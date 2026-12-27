@@ -7893,6 +7893,9 @@ function openMyUserCardGlow(){
  const purchaseMarkup=owned?'<p class="mc-user-glow-unlocked">🔓 Unlocked permanently · Colour changes are free.</p>':'<div class="mc-user-glow-purchase"><p>Unlock the full People card glow for <strong>💎 '+price.toLocaleString()+' Diamonds</strong>. This is a one-time purchase.</p><button class="primary" id="mcUserGlowPurchase" type="button">💎 Purchase for '+price.toLocaleString()+' Diamonds</button></div>';
  const layer=mcProfileCompactForm("✨ People card glow",'<p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+'<div class="mc-user-glow-palette '+(!owned?"is-locked":"") +'">'+palette+'</div><div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div>');
  if(!layer)return;
+ layer.classList.add("mc-people-card-glow-panel");
+ const closeControl=layer.querySelector(".mc-compact-action-close");
+ if(closeControl){closeControl.textContent="Close";closeControl.setAttribute("aria-label","Close People card glow panel");}
  let selected=String(u.userCardGlowColor||"").toUpperCase();
  layer.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{if(!u.userCardGlowPurchased)return;selected=b.dataset.glow;layer.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
  const refreshPeople=async()=>{if(window.__mcPeoplePanelCache?.users)window.__mcPeoplePanelCache.users.at=0;await renderOnline("users");};
