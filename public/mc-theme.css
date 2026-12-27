@@ -12228,9 +12228,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   overflow:visible;display:block;
 }
 #modal:has(.kp-public-profile) .profile-banner{
-  flex:initial;;height:auto;
-  /* Do not replace/remove the user's selected profile background. */
-  background-size:cover!important;background-position:center;
+  flex:initial;;height:auto;;background-position:center;
 }
 #modal:has(.kp-public-profile) #profileTabContent.profile-info{
   flex:initial;height:auto;max-height:none;;overflow:visible;touch-action:pan-y;
@@ -15239,7 +15237,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 .modal-card:has(.profile-modal){;;;
   padding:0!important;;;;
 }
-.profile-modal{;color:#f7f7f7!important;}
+.profile-modal{;;}
 .profile-banner{
   min-height:0!important;height:auto!important;
   padding:76px 16px 24px!important;
@@ -15329,7 +15327,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
   position:absolute!important;top:10px!important;left:10px!important;right:48px!important;
   display:flex!important;flex-wrap:wrap!important;gap:5px!important;
 }
-#modalBody .profile-hamburger{position:absolute!important;top:10px!important;right:8px!important}
+#modalBody .profile-hamburger{position:absolute!important;top:10px!important;}
 #modalBody .profile-banner .big-avatar{margin:0!important;flex:0 0 88px!important}
 #modalBody .profile-name{max-width:100%!important;font-size:clamp(20px,5vw,27px)!important;line-height:1.2!important;overflow-wrap:anywhere!important}
 #modalBody .profile-tabs{display:flex!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;justify-content:flex-start!important;background:#1e1e1e!important}
@@ -15383,10 +15381,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #viewWall>.topbar p,#viewNews>.topbar p{}
 #viewWall #newWallPost,#viewNews #publishNews{border-radius:999px!important;padding:10px 17px!important;}
 #viewWall .wall-feed{;;;;;;;}
-#viewWall .wall-post{;;;;
-  padding:0!important;border-radius:18px!important;
-  border:1px solid rgba(200, 200, 200, .2)!important;
-  background:linear-gradient(155deg,rgba(36, 36, 36, .98),rgba(22, 22, 22, .98) 72%)!important;;
+#viewWall .wall-post{;;;;;;;;;
 }
 #viewWall .wall-author{;;;;}
 #viewWall .wall-author>img,#viewWall .wall-author>.avatar{;;;;;;}
@@ -15402,7 +15397,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #viewWall .wall-comment{;;}
 #viewWall .wall-comment-form{;;;}
 #viewWall .wall-comment-form input{;;;;;}
-#viewWall .wall-comment-form button{border-radius:999px!important}
+#viewWall .wall-comment-form button{}
 #viewWall .wall-feed>.muted{;;;}
 
 /* News refresh: announcement cards with editorial hierarchy */
@@ -15469,7 +15464,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
   #viewRooms.chatting .composer{;;;;;;;;;;}
   #viewRooms.chatting .composer #message{;;;border-radius:13px!important}
   #viewRooms.chatting .composer .send{border-radius:13px!important}
-  #viewRooms.chatting .chat-tools-drawer{max-width:calc(100vw - 16px)!important;}
+  #viewRooms.chatting .chat-tools-drawer{;}
   #viewRooms.chatting .online-panel{
     display:none!important;position:fixed!important;;
     top:118px!important;right:8px!important;bottom:72px!important;left:auto!important;
@@ -15540,8 +15535,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
     background:radial-gradient(ellipse at top,rgba(89, 89, 89, .13),transparent 55%),#0d0d0d!important;
   }
   #viewRooms.chatting .msg{flex:0 0 auto!important;;box-sizing:border-box!important}
-  #viewRooms.chatting .composer{
-    position:relative!important;inset:auto!important;;;bottom:auto!important;
+  #viewRooms.chatting .composer{;inset:auto!important;;;bottom:auto!important;
     display:grid!important;flex:0 0 60px!important;;
     gap:6px!important;;;;;padding:7px 8px!important;;
     z-index:30!important;background:rgba(17, 17, 17, .99)!important;
@@ -17011,9 +17005,7 @@ button,input,select,textarea {; }
 }
 
 /* Restore the user-profile modal's intended prominence; do not shrink the Developer profile. */
-#modal .modal-card:has(#modalBody .profile-modal) {
-  width:min(520px,calc(100vw - 28px))!important;
-  max-width:520px!important;
+#modal .modal-card:has(#modalBody .profile-modal) {;;
   max-height:min(82dvh,760px)!important;
   padding:0!important;margin:0 auto 52px!important;
 }
@@ -17236,7 +17228,7 @@ button,input,select,textarea {; }
 
 /* Always-visible three-dot actions control, aligned opposite each message bubble */
 #viewRooms.chatting .msg{;}
-#viewRooms.chatting .msg-actions{position:relative!important;display:flex!important;align-items:center!important;align-self:stretch!important;min-width:27px!important;flex:0 0 27px!important;margin:0 3px!important;opacity:1!important;overflow:visible!important}
+#viewRooms.chatting .msg-actions{position:relative!important;;;align-self:stretch!important;min-width:27px!important;flex:0 0 27px!important;margin:0 3px!important;;overflow:visible!important}
 #viewRooms.chatting .message-more-button{display:grid!important;place-items:center!important;width:27px!important;height:32px!important;min-width:27px!important;padding:0!important;border:1px solid var(--border)!important;border-radius:9px!important;background:var(--panel-2)!important;color:var(--text-muted,#a5a5a5)!important;font-size:22px!important;line-height:1!important;cursor:pointer!important;}
 #viewRooms.chatting .message-more-button:hover,#viewRooms.chatting .message-more-button:focus-visible{;border-color:var(--accent,#bcbcbc)!important;color:var(--text)!important}
 #viewRooms.chatting .msg.mine .msg-actions{order:4!important}
@@ -17557,8 +17549,7 @@ body.party-mode-active .msg.dm-msg .chat-gif{
   padding-bottom:calc(28px + env(safe-area-inset-bottom, 0px))!important;
   box-sizing:border-box!important;
 }
-#viewNews #news{;
-  overflow:visible!important;
+#viewNews #news{;;
   padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px))!important;
 }
 #viewNews .news-card{;
@@ -17832,11 +17823,8 @@ button:focus-visible{;}
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 10px !important;
-  min-height: 0 !important;
-  height: auto !important;
-  padding: 14px 12px 18px !important;
+  justify-content: flex-start !important;;;
+  height: auto !important;;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -17847,8 +17835,7 @@ button:focus-visible{;}
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  flex-wrap: wrap !important;;
-  justify-content: center !important;;
+  flex-wrap: wrap !important;;;;
   margin: 0 0 4px !important;
 }
 #viewProfile .profile-settings-top > span {
@@ -17930,13 +17917,10 @@ button:focus-visible{;}
 
 /* Profile and upload overlay hardening (mobile + desktop) */
 .profile-modal{
-  width:min(590px,calc(100vw - 24px))!important;
-  max-width:calc(100vw - 24px)!important;
-  max-height:calc(100dvh - 24px)!important;
+  width:min(590px,calc(100vw - 24px))!important;;;
   overflow-x:hidden!important;
   overflow-y:auto!important;
-  box-sizing:border-box!important;
-  background:#121212!important;
+  box-sizing:border-box!important;;
   color:#f6f6f6!important;
 }
 .profile-modal .profile-banner{;;;;;
@@ -18017,8 +18001,7 @@ button:focus-visible{;}
 }
 #modal .profile-modal .profile-banner{
   position:relative!important;
-  min-width:0!important;
-  min-height:350px!important;;
+  min-width:0!important;;;
   box-sizing:border-box!important;
   overflow:hidden!important;
   display:flex!important;
@@ -18026,8 +18009,7 @@ button:focus-visible{;}
   align-items:center!important;
   justify-content:flex-end!important;;
 }
-#modal .profile-modal .profile-stats{
-  position:absolute!important;
+#modal .profile-modal .profile-stats{;
   top:10px!important;;;;;;;;;;
   z-index:4!important;;
 }
@@ -18211,8 +18193,7 @@ body:has(#modal:not(.hidden) .profile-modal){
   max-width:100vw!important;
   max-height:100dvh!important;;
   margin:0!important;;
-  box-sizing:border-box!important;
-  background:rgba(0, 0, 0, .82)!important;
+  box-sizing:border-box!important;;
 }
 #modal:has(.profile-modal).hidden{display:none!important}
 #modal:has(.profile-modal) #modalBody{;;;;;
@@ -18223,8 +18204,7 @@ body:has(#modal:not(.hidden) .profile-modal){
   box-shadow:0 20px 70px rgba(0, 0, 0, .55),0 0 28px rgba(173, 173, 173, .1)!important;
   box-sizing:border-box!important;
 }
-#modal:has(.profile-modal) .profile-modal{;
-  position:relative!important;;;
+#modal:has(.profile-modal) .profile-modal{;;;;
   min-width:0!important;
   margin:0!important;
   border:0!important;;;
@@ -18234,8 +18214,7 @@ body:has(#modal:not(.hidden) .profile-modal){
 }
 #modal:has(.profile-modal) .profile-banner{;;;;;;
   width:100%!important;
-  min-width:0!important;;;;
-  box-sizing:border-box!important;
+  min-width:0!important;;;;;
   background-color:#151515!important;
   background-position:center!important;
   background-size:cover!important;
@@ -18300,9 +18279,7 @@ body:has(#modal:not(.hidden) .profile-modal){
   text-align:center!important;
 }
 #modal:has(.profile-modal) .profile-name{
-  max-width:100%!important;;
-  overflow-wrap:anywhere!important;
-  text-align:center!important;
+  max-width:100%!important;;;;
 }
 #modal:has(.profile-modal) .profile-handle{
   max-width:100%!important;
@@ -18310,17 +18287,11 @@ body:has(#modal:not(.hidden) .profile-modal){
   text-align:center!important;
 }
 #modal:has(.profile-modal) .profile-tabs{;;;;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  gap:0!important;;
-  background:#242424!important;
-  box-sizing:border-box!important;
+  width:100%!important;;;;;
+  background:#242424!important;;
 }
-#modal:has(.profile-modal) .profile-tab{
-  flex:1 0 auto!important;
-  min-width:0!important;;
-  white-space:nowrap!important;
+#modal:has(.profile-modal) .profile-tab{;
+  min-width:0!important;;;
   color:#ececec!important;
 }
 #modal:has(.profile-modal) .profile-tab.active{
@@ -18329,22 +18300,19 @@ body:has(#modal:not(.hidden) .profile-modal){
 }
 #modal:has(.profile-modal) .profile-info{
   width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;;
+  max-width:100%!important;;;
   overflow-wrap:anywhere!important;
   box-sizing:border-box!important;
 }
-#modal:has(.profile-modal) .profile-info-row{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;;
+#modal:has(.profile-modal) .profile-info-row{;
+  flex-direction:column!important;;;
   width:100%!important;
   min-width:0!important;;
   overflow-wrap:anywhere!important;
   box-sizing:border-box!important;
 }
 #modal:has(.profile-modal) .profile-info-row span{max-width:100%!important;overflow-wrap:anywhere!important}
-#modal:has(.profile-modal) .profile-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+#modal:has(.profile-modal) .profile-actions{;;}
 #modal:has(.profile-modal) button{;}
 @media(max-width:600px){
   #modal:has(.profile-modal){padding:8px!important}
@@ -18375,18 +18343,12 @@ body:has(#modal:not(.hidden) .profile-modal){
   margin:0 auto!important;
   overflow:visible!important;
 }
-#profile .profile-settings-head {
-  height:auto!important;;;;;
+#profile .profile-settings-head {;;;;;
 }
-#profile .profile-settings-top {
-  position:relative!important;
+#profile .profile-settings-top {;
   inset:auto!important;
-  order:0!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  flex-wrap:wrap!important;
-  width:100%!important;;;
+  order:0!important;;;;
+  flex-wrap:wrap!important;;;;
 }
 #profile .profile-settings-head > .big-avatar {
   display:grid!important;
@@ -18445,12 +18407,10 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #modal:has(.profile-modal) .profile-modal {;;
 }
 #modal:has(.profile-modal) .profile-banner {;;;
-  justify-content:flex-start!important;;;;;
-  overflow:visible!important;
+  justify-content:flex-start!important;;;;;;
 }
 #modal:has(.profile-modal) .profile-stats {;;;;
-  flex:0 0 auto!important;;;;;;
-  max-width:100%!important;;;
+  flex:0 0 auto!important;;;;;;;;;
 }
 #modal:has(.profile-modal) .profile-stat,
 #modal:has(.profile-modal) .profile-hamburger,
@@ -19014,8 +18974,8 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 
 /* Compact DM header and taller conversation viewport (mobile-first). */
 .modal-card:has(.dm-chat-header){}
-.dm-chat-header{;padding:8px 12px!important;gap:8px!important;;}
-.dm-chat-person{gap:8px!important;;}
+.dm-chat-header{;padding:8px 12px!important;;;}
+.dm-chat-person{;;}
 .dm-chat-person>.avatar{width:34px!important;height:34px!important;flex:0 0 34px!important}
 .dm-chat-person-copy h2{font-size:14px!important;margin:0 0 2px!important;;;}
 .dm-chat-person-copy span{font-size:10px!important;}
@@ -19026,12 +18986,12 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 .dm-delete-icon{width:27px!important;height:24px!important;min-width:27px!important;padding:2px!important;display:inline-grid!important;place-items:center!important;font-size:12px!important}
 .dm-quick-replies,.dm-conversation-tools{display:none!important}
 @media(max-width:700px){
- .modal-card:has(.dm-chat-header){width:calc(100vw - 8px)!important;max-height:98dvh!important}
+ .modal-card:has(.dm-chat-header){width:calc(100vw - 8px)!important;}
  .dm-chat-header{;;}
  .dm-chat-person>.avatar{width:32px!important;height:32px!important;flex-basis:32px!important}
  .dm-chat-actions{;}
  .dm-chat-actions .mini{flex:0 0 auto!important}
- .dm-message-list{;min-height:260px!important;padding:8px!important}
+ .dm-message-list{;;padding:8px!important}
 }
 
 
@@ -19214,41 +19174,25 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 /* Compact, independently scrollable Friends grid. */
 #modal:has(.profile-modal) .profile-friends-grid-wrap{
   display:block!important;
-  width:100%!important;
-  max-height:min(34dvh,270px)!important;
+  width:100%!important;;
   min-height:0!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
   overscroll-behavior:contain!important;
   -webkit-overflow-scrolling:touch!important;
   scrollbar-width:thin!important;
-  scrollbar-color:#848484 rgba(255, 255, 255, .06)!important;
-  padding:2px 5px 8px 2px!important;
+  scrollbar-color:#848484 rgba(255, 255, 255, .06)!important;;
   box-sizing:border-box!important;
 }
-#modal:has(.profile-modal) .profile-friends-grid{
-  display:grid!important;
-  grid-template-columns:repeat(auto-fill,minmax(76px,1fr))!important;
-  gap:7px!important;
-  width:100%!important;
+#modal:has(.profile-modal) .profile-friends-grid{;;;;
   margin:0!important;
 }
-#modal:has(.profile-modal) .profile-friend-tile{
-  min-width:0!important;
-  min-height:0!important;
-  padding:6px 4px!important;
-  gap:4px!important;
-  border-radius:10px!important;
+#modal:has(.profile-modal) .profile-friend-tile{;
+  min-height:0!important;;;;
 }
-#modal:has(.profile-modal) .profile-friend-photo{
-  width:52px!important;
-  height:52px!important;
-  border-radius:8px!important;
+#modal:has(.profile-modal) .profile-friend-photo{;;;
 }
-#modal:has(.profile-modal) .profile-friend-name{
-  max-width:100%!important;
-  font-size:10px!important;
-  line-height:1.2!important;
+#modal:has(.profile-modal) .profile-friend-name{;;;
 }
 #modal:has(.profile-modal) .profile-friends-grid-wrap::-webkit-scrollbar{width:6px!important}
 #modal:has(.profile-modal) .profile-friends-grid-wrap::-webkit-scrollbar-track{background:rgba(255, 255, 255, .05)!important;border-radius:8px!important}
@@ -19266,14 +19210,12 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 /* Maleficent Chat layout repair — restore the reference chat geometry without timestamp hacks. */
 
 /* Profile stack: stats stay at the top, avatar first, music immediately below it. */
-#modal:has(.profile-modal) .profile-banner{
-  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;
+#modal:has(.profile-modal) .profile-banner{;;flex-direction:column!important;;
 }
-#modal:has(.profile-modal) .profile-stats{
-  position:relative!important;inset:auto!important;;;;order:0!important;z-index:3!important;
+#modal:has(.profile-modal) .profile-stats{;inset:auto!important;;;;order:0!important;;
 }
 #modal:has(.profile-modal) .equipped-profile-frame{
-  order:1!important;;;;;;padding:0!important;
+  order:1!important;;;;;;;
 }
 #modal:has(.profile-modal) .profile-banner .big-avatar{
 }
@@ -19285,8 +19227,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #modal:has(.profile-modal) .profile-handle{order:5!important}
 #modal:has(.profile-modal) .profile-social-stats{order:6!important}
 #modal:has(.profile-modal) .profile-primary-actions{order:7!important}
-#modal:has(.profile-modal) .profile-friend-tile{
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+#modal:has(.profile-modal) .profile-friend-tile{;;;;text-align:center!important;
 }
 #modal:has(.profile-modal) .profile-friend-photo{margin-inline:auto!important}
 
@@ -19400,9 +19341,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #modal:has(.profile-modal) .equipped-profile-frame{margin-top:0!important;margin-bottom:3px!important}
 
 /* Compact profile music control; keep it directly under the avatar. */
-#modal:has(.profile-modal) .profile-music-pill{
-  width:min(178px,78%)!important;min-height:29px!important;gap:6px!important;
-  margin:3px auto 1px!important;padding:3px 7px!important;border-radius:999px!important;
+#modal:has(.profile-modal) .profile-music-pill{;;gap:6px!important;;;border-radius:999px!important;
 }
 #modal:has(.profile-modal) .profile-music-toggle{
   width:21px!important;height:21px!important;flex:0 0 21px!important;font-size:10px!important;
@@ -19449,12 +19388,10 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   border-color:var(--border)!important;
   color:var(--muted)!important;
 }
-#viewRooms.chatting .composer{
-  background:var(--panel-2)!important;
+#viewRooms.chatting .composer{;
   border-color:var(--border-strong)!important;
 }
-#viewRooms.chatting .composer #message{
-  background:var(--panel-3)!important;
+#viewRooms.chatting .composer #message{;
   color:var(--text)!important;
   border-color:var(--border-strong)!important;
 }
@@ -19842,17 +19779,10 @@ html[data-theme] .settings-tab.active {
   max-width:100%!important;;;;
   border-radius:16px!important;
 }
-#modal:has(.profile-modal) .profile-banner{
-  min-height:0!important;
-  height:auto!important;
-  padding:12px 12px 14px!important;
+#modal:has(.profile-modal) .profile-banner{;;;
   gap:6px!important;
 }
-#modal:has(.profile-modal) .profile-stats{
-  width:100%!important;
-  margin:0 0 5px!important;;
-  justify-content:center!important;
-  flex-wrap:wrap!important;
+#modal:has(.profile-modal) .profile-stats{;;;;;
 }
 #modal:has(.profile-modal) .profile-stat,
 #modal:has(.profile-modal) .profile-hamburger,
@@ -19863,17 +19793,12 @@ html[data-theme] .settings-tab.active {
   font-size:10px!important;
   line-height:1.1!important;
 }
-#modal:has(.profile-modal) .equipped-profile-frame{
-  width:76px!important;
-  height:76px!important;
-  min-width:76px!important;
-  min-height:76px!important;
-  margin:0 auto 2px!important;
+#modal:has(.profile-modal) .equipped-profile-frame{;;;;;
 }
 #modal:has(.profile-modal) .profile-banner .big-avatar{
 }
-#modal:has(.profile-modal) .profile-name{font-size:19px!important;margin:0!important}
-#modal:has(.profile-modal) .profile-rank{font-size:11px!important;margin:0!important}
+#modal:has(.profile-modal) .profile-name{;}
+#modal:has(.profile-modal) .profile-rank{;}
 #modal:has(.profile-modal) .profile-handle{font-size:11px!important;margin:0!important}
 #modal:has(.profile-modal) .profile-social-stats{
   display:grid!important;
@@ -19888,7 +19813,7 @@ html[data-theme] .settings-tab.active {
 }
 #modal:has(.profile-modal) .profile-social-stat b{font-size:10px!important}
 #modal:has(.profile-modal) .profile-social-stat small{font-size:8px!important}
-#modal:has(.profile-modal) .profile-primary-actions{gap:6px!important;margin-top:4px!important}
+#modal:has(.profile-modal) .profile-primary-actions{;margin-top:4px!important}
 #modal:has(.profile-modal) .profile-social-button{
   min-height:32px!important;
   min-width:0!important;
@@ -19900,12 +19825,10 @@ html[data-theme] .settings-tab.active {
   top:0!important;
   z-index:8!important;;
 }
-#modal:has(.profile-modal) .profile-tab{
-  padding:9px 10px!important;
-  font-size:10px!important;
+#modal:has(.profile-modal) .profile-tab{;;
 }
-#modal:has(.profile-modal) .profile-info{padding:9px 12px 14px!important}
-#modal:has(.profile-modal) .profile-info-row{padding:7px 0!important;font-size:11px!important;gap:3px!important}
+#modal:has(.profile-modal) .profile-info{}
+#modal:has(.profile-modal) .profile-info-row{;;}
 #modal:has(.profile-modal) .profile-avatar-controls{
   position:absolute!important;
   right:-4px!important;
@@ -19956,14 +19879,14 @@ html[data-theme] .settings-tab.active {
 .profile-account-details .profile-info-row span{;}
 
 /* Profile header controls: hamburger occupies the former Edit position; Edit moves to the former hamburger position. */
-#modal:has(.profile-modal) .profile-stats{display:flex!important;align-items:center!important;gap:7px!important}
+#modal:has(.profile-modal) .profile-stats{;;}
 #modal:has(.profile-modal) .profile-rank-btn{order:1!important}
 #modal:has(.profile-modal) .profile-hamburger{order:2!important}
 #modal:has(.profile-modal) .profile-edit-btn{order:3!important}
 #viewProfile .profile-settings-top{;;gap:7px!important}
 #viewProfile .profile-settings-top .profile-edit-launch{}
 #viewProfile .profile-settings-top #myProfileMenuBtn{}
-#viewProfile .profile-settings-head>.big-avatar{;place-items:center!important;;;;;
+#viewProfile .profile-settings-head>.big-avatar{;;;;;;
 }
 #viewProfile .profile-settings-head>.big-avatar img{;;;;;;;;
 }
@@ -19980,11 +19903,8 @@ html[data-theme] .settings-tab.active {
 #viewProfile .profile-settings-top #myProfileMenuBtn{order:3!important}
 
 /* Keep the profile image centered and remove any floating upload/arrow badge overlay. */
-#viewProfile .profile-settings-head>.big-avatar{isolation:isolate!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  margin:12px auto 8px!important;padding:0!important;
-  border:4px solid rgba(255, 255, 255, .92)!important;border-radius:50%!important;
-  box-sizing:border-box!important;line-height:1!important;
+#viewProfile .profile-settings-head>.big-avatar{isolation:isolate!important;;align-items:center!important;justify-content:center!important;
+  margin:12px auto 8px!important;;;;;line-height:1!important;
 }
 #viewProfile .profile-settings-head>.big-avatar img{
   position:absolute!important;inset:0!important;display:block!important;
@@ -20007,8 +19927,8 @@ html[data-theme] .settings-tab.active {
 /* Mobile profile tabs stay inside the profile card and never push the panel wider. */
 #modal .modal-card:has(#modalBody .profile-modal){width:min(560px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;}
 #modal .profile-modal{min-width:0!important;width:100%!important;max-width:100%!important;overflow:hidden!important;}
-#modal .profile-modal .profile-tabs{display:flex!important;flex-wrap:nowrap!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important;overscroll-behavior-x:contain!important;}
-#modal .profile-modal .profile-tab{flex:0 0 auto!important;white-space:nowrap!important;;font-size:12px!important;}
+#modal .profile-modal .profile-tabs{;flex-wrap:nowrap!important;max-width:100%!important;min-width:0!important;;;;overscroll-behavior-x:contain!important;}
+#modal .profile-modal .profile-tab{;;;font-size:12px!important;}
 #modal .profile-modal #profileTabContent{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;}
 
 
@@ -20126,11 +20046,7 @@ html[data-theme] .settings-tab.active {
   min-height:0!important;
   overflow:visible!important;
 }
-#modal:has(.profile-modal) .profile-tabs{
-  display:flex!important;
-  flex-wrap:nowrap!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
+#modal:has(.profile-modal) .profile-tabs{;;;;
 }
 @media(max-width:800px){
   #modal:has(.profile-modal) .modal-card{
@@ -20450,23 +20366,15 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .bot-join-chat-glow:hover{;}
 
 /* Cross-site join announcement: preserve the wide card, reduce only its height. */
-.bot-join-chat-message .bot-welcome-bubble{;;;;
-  gap:3px!important;
+.bot-join-chat-message .bot-welcome-bubble{;;;;;
 }
-.bot-join-chat-message .bot-welcome-byline{
-  font-size:11px!important;
-  line-height:1.15!important;
-  margin:0 0 3px!important;
+.bot-join-chat-message .bot-welcome-byline{;
+  line-height:1.15!important;;
 }
-.bot-join-chat-message .bot-welcome-glow{
-  font-size:clamp(16px,3.8vw,22px)!important;
-  line-height:1.15!important;
+.bot-join-chat-message .bot-welcome-glow{;;
 }
-.bot-join-chat-message .bot-join-chat-link{
-  width:100%!important;
-  min-height:34px!important;
-  margin-top:5px!important;
-  padding:5px 12px!important;
+.bot-join-chat-message .bot-join-chat-link{;;
+  margin-top:5px!important;;
   box-sizing:border-box!important;
   line-height:1.1!important;
 }
@@ -20489,12 +20397,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* 2026-11-12: compact join announcement, touch-scroll leaderboards, and portal removal. */
 .site-portal{display:none!important}
-.bot-join-chat-message{display:flex!important;justify-content:center!important;align-items:flex-start!important}
-.bot-join-chat-message .bot-welcome-bubble{
-  display:inline-flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;width:max-content!important;max-width:min(92%,560px)!important;
-  min-width:0!important;min-height:0!important;height:auto!important;flex:0 0 auto!important;
-  padding:10px 16px!important;margin:10px auto!important;box-sizing:border-box!important;
+.bot-join-chat-message{;;}
+.bot-join-chat-message .bot-welcome-bubble{;;;;;;;;;flex:0 0 auto!important;;margin:10px auto!important;;
 }
 .bot-join-chat-message .bot-join-chat-glow{
   display:block!important;width:auto!important;min-width:0!important;min-height:0!important;
@@ -20504,11 +20408,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 @media(max-width:560px){
   .bot-join-chat-message .bot-welcome-bubble{max-width:94%!important;padding:8px 11px!important}
 }
-#viewLeaderboard{
-  min-height:0!important;max-height:calc(100dvh - 112px)!important;
-  overflow-y:auto!important;overflow-x:hidden!important;
-  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
-  touch-action:pan-y!important;
+#viewLeaderboard{;;;;;;;
 }
 #leaderboard{min-height:0!important;align-content:start!important}
 #leaderboard>.card{
@@ -20584,9 +20484,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   object-position:center center!important;
 }
 /* Definitive main-profile cover and avatar alignment fix */
-#profile .profile-settings-head{
-  position:relative!important;;
-  overflow:hidden!important;
+#profile .profile-settings-head{;;;
   background-image:none!important;
 }
 #profile .profile-settings-head .profile-cover-image{
@@ -20628,9 +20526,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 /* Public profile banner: render the uploaded cover as a real image layer,
    matching the editable My Profile header without changing its controls. */
 .profile-modal .profile-banner{
-  position:relative!important;;;
-  background-size:cover!important;
-  background-position:center center!important;
+  position:relative!important;;;;;
 }
 .profile-modal .profile-banner .public-profile-cover-image{
   position:absolute!important;
@@ -20667,7 +20563,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .news-social-stats{;;;;;}
 .news-social-stats button{;;;;}
 .news-social-stats button:first-child span{;}
-.news-actions-clean{margin:0!important;padding:10px 14px 13px!important;border-top:1px solid rgba(255, 255, 255, .07)!important;gap:8px!important}
+.news-actions-clean{margin:0!important;;border-top:1px solid rgba(255, 255, 255, .07)!important;gap:8px!important}
 .news-actions-clean button{;;;;;}
 .news-actions-clean .news-like-button.is-liked{;;}
 .news-actions-clean .news-like-button span{;}
@@ -20869,8 +20765,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #onlineUsers .online-status-control{display:none!important;}
 #onlineUsers .online-user-grid{display:flex!important;flex-direction:column!important;gap:0!important;}
 #onlineUsers .online-user-grid .online-user{
- display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
- position:relative!important;box-sizing:border-box!important;width:calc(100% - 16px)!important;
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;;box-sizing:border-box!important;width:calc(100% - 16px)!important;
  min-height:64px!important;height:auto!important;margin:8px!important;padding:9px 12px!important;gap:9px!important;
  border:1px solid var(--border)!important;border-radius:14px!important;background:var(--panel)!important;
  text-align:left!important;overflow:visible!important;aspect-ratio:auto!important;
@@ -20880,7 +20775,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
  min-width:44px!important;min-height:44px!important;border-radius:50%!important;overflow:hidden!important;
 }
 #onlineUsers .online-user-grid .online-user>.avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;}
-#onlineUsers .online-user-grid .online-user-copy{display:block!important;flex:1 1 auto!important;min-width:0!important;text-align:left!important;}
+#onlineUsers .online-user-grid .online-user-copy{display:block!important;flex:1 1 auto!important;;text-align:left!important;}
 #onlineUsers .online-user-grid .online-user-copy b{display:block!important;font-size:14px!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
 #onlineUsers .online-user-grid .online-user-copy small{display:block!important;font-size:11px!important;line-height:1.2!important;margin:2px 0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
 #onlineUsers .online-user-grid .online-user-copy .room-user-rank{display:block!important;font-size:11px!important;line-height:1.2!important;margin-top:2px!important;}
@@ -20931,11 +20826,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 /* Profile modal polish: correctly crop the avatar and keep the menu clear of Close. */
-#modal:has(.profile-modal) .profile-banner .equipped-profile-frame{
-  position:relative!important;
-  display:block!important;
-  flex:0 0 76px!important;
-  width:76px!important;height:76px!important;
+#modal:has(.profile-modal) .profile-banner .equipped-profile-frame{;
+  display:block!important;;;;
   min-width:76px!important;min-height:76px!important;
   aspect-ratio:1/1!important;
   overflow:hidden!important;
@@ -20978,17 +20870,11 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 /* Compact the self-profile hero and keep the two account tabs aligned to the card. */
-#profile .profile-settings-head{
-  min-height:0!important;
-  padding:12px 12px 14px!important;
-  gap:6px!important;
+#profile .profile-settings-head{;;;
 }
-#profile .profile-settings-top{
-  margin:0 0 6px!important;
-  gap:6px!important;
+#profile .profile-settings-top{;;
 }
-#profile .profile-settings-head>.big-avatar{
-  margin:0 auto 2px!important;
+#profile .profile-settings-head>.big-avatar{;
 }
 #profile .profile-settings-head .profile-rank,
 #profile .profile-settings-head .profile-name,
@@ -20997,12 +20883,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   margin-top:2px!important;
   margin-bottom:2px!important;
 }
-#profile .settings-tabs{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch!important;
-  justify-content:stretch!important;
-  gap:6px!important;
+#profile .settings-tabs{;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;;;;
   width:100%!important;
   max-width:100%!important;
   margin:0!important;
@@ -21102,13 +20984,13 @@ html{;}
 .news-comment-name-link:hover{;}
 .news-comment-profile-link:focus-visible,.news-comment-name-link:focus-visible{;;}
 #viewNews #newsCommentsPanel{;}
-#modal{z-index:100000!important;position:fixed!important;inset:0!important;;align-items:center!important;justify-content:center!important;}
+#modal{z-index:100000!important;position:fixed!important;inset:0!important;;;;}
 #modal.hidden{display:none!important;}
 #modal .modal-card:has(.news-likes-modal){position:relative!important;margin:auto!important;align-self:center!important;width:min(420px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(70dvh,560px)!important;overflow:hidden!important;box-sizing:border-box!important;}
 #modal #modalBody:has(.news-likes-modal){;;;;;;}
 #modal .news-likes-modal{;;;;}
 /* Keep each leaderboard title fixed while its own rows scroll, including mobile. */
-#viewLeaderboard #leaderboard{align-items:start!important;overflow:visible!important;}
+#viewLeaderboard #leaderboard{;;}
 #viewLeaderboard #leaderboard>.card,
 #viewLeaderboard #leaderboard>.leaderboard-category{
   display:flex!important;flex-direction:column!important;
@@ -21137,14 +21019,14 @@ html{;}
 .dm-profile-avatar{;;;}
 .dm-profile-name{;;;;;;}
 .dm-profile-link:focus-visible{;;;}
-.dm-chat-header{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;}
-.dm-chat-actions{display:flex!important;;align-items:center!important;;gap:5px!important;flex-wrap:nowrap!important;padding:0!important;width:auto!important;}
+.dm-chat-header{flex-direction:row!important;;;}
+.dm-chat-actions{;;;;;;padding:0!important;width:auto!important;}
 .dm-chat-actions>.mini{flex:0 0 34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;;;;border-radius:9px!important;font-size:16px!important;;}
 .dm-chat-actions .dm-close-button{font-size:22px!important;}
 .dm-chat-actions .dm-settings-menu{;;}
 .dm-message-search{margin:8px 12px 5px!important;}
 .dm-message-search.hidden{display:none!important;}
-.modal-card:has(.dm-chat-header)>.modal-close{display:none!important;}
+.modal-card:has(.dm-chat-header)>.modal-close{;}
 @media(max-width:700px){
  .dm-chat-header{flex-direction:row!important;align-items:center!important;padding:12px 10px!important;gap:6px!important;}
  .dm-chat-person{gap:8px!important;;;}
@@ -21157,10 +21039,7 @@ html{;}
 
 
 /* Add sender avatars while preserving the original private-message bubble styling. */
-.dm-message-list .dm-msg .dm-message-avatar{
-  display:grid!important;place-items:center!important;flex:0 0 34px!important;;;;
-  padding:0!important;margin:0 0 2px!important;border:0!important;
-  border-radius:50%!important;background:transparent!important;box-shadow:none!important;
+.dm-message-list .dm-msg .dm-message-avatar{;;;;;;;;border:0!important;;background:transparent!important;box-shadow:none!important;
   cursor:pointer!important;;
 }
 .dm-message-list .dm-msg .dm-message-avatar .avatar{;;;
@@ -21173,8 +21052,8 @@ html{;}
 
 
 /* Private-message timestamps sit below the bubble; sender avatar anchors to its top. */
-.dm-message-list .dm-msg{align-items:flex-start!important;}
-.dm-message-list .dm-msg .dm-message-avatar{align-self:flex-start!important;margin-top:3px!important;}
+.dm-message-list .dm-msg{;}
+.dm-message-list .dm-msg .dm-message-avatar{;margin-top:3px!important;}
 .dm-message-list .dm-msg .dm-message-meta{
   display:block!important;margin:5px 4px 0!important;padding:0!important;
   color:var(--muted,#a9a9a9)!important;font-size:12px!important;
@@ -21225,11 +21104,8 @@ html{;}
 
 /* Compact icon-only navigation rail */
 :root{}
-#sidebar.sidebar{
-  width:var(--rail-w)!important;
-  min-width:var(--rail-w)!important;
-  padding:12px 7px 10px!important;
-  align-items:center!important;
+#sidebar.sidebar{;;
+  padding:12px 7px 10px!important;;
   gap:6px!important;
 }
 #sidebar .logo{;;padding:5px 0 10px!important}
@@ -21241,10 +21117,8 @@ html{;}
   min-height:42px!important;
   height:42px!important;
   padding:8px 4px!important;
-  justify-content:center!important;
-  gap:0!important;
-  text-align:center!important;
-  font-size:17px!important;
+  justify-content:center!important;;
+  text-align:center!important;;
   border-radius:12px!important;
 }
 #sidebar .nav>span,
@@ -21252,19 +21126,9 @@ html{;}
 #sidebar .nav-group>summary>i,
 #sidebar .me-mini-copy{display:none!important}
 #sidebar .nav-group{;;;;}
-#sidebar .nav-group>summary{
-  width:48px!important;
-  min-width:48px!important;
-  height:38px!important;
-  min-height:38px!important;
-  padding:6px 4px!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:0!important;
-  text-align:center!important;
-  font-size:16px!important;
-  list-style:none!important;
+#sidebar .nav-group>summary{;;
+  height:38px!important;;;;;;;
+  text-align:center!important;;;
 }
 #sidebar .nav-group>summary::-webkit-details-marker{}
 #sidebar .nav-group:not([open])>.nav{}
@@ -21332,7 +21196,7 @@ html{;}
  .dm-chat-actions .mini{;;;}
  .dm-message-search{}
  .dm-conversation-tools{}
- .dm-message-list{height:auto!important;;;}
+ .dm-message-list{;;;}
  .dm-message-list .msg .msg-body{;;}
  .dm-message-list .msg-text{}
  .dm-composer{;;}
@@ -21433,7 +21297,7 @@ html{;}
 }
 #dmMinimizedDock:empty{display:none!important}
 @media(max-width:800px){
-  #viewRooms.chatting .chat-card{padding-bottom:58px!important}
+  #viewRooms.chatting .chat-card{}
   #dmMinimizedDock{
     right:8px!important;
     bottom:7px!important;
@@ -21499,26 +21363,13 @@ html{;}
 
 /* Main-chat minimized private-chat avatars: compact 40px dock on the right. */
 #viewRooms.chatting .chat-card{;}
-#mainChatMinimizedDock{
-  position:absolute!important;
-  right:10px!important;
-  left:auto!important;;
-  z-index:30!important;
-  display:flex!important;
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:flex-end!important;;
-  width:calc(100% - 20px)!important;;
-  max-height:44px!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  padding:2px!important;
-  margin:0!important;
+#mainChatMinimizedDock{;;;;;;
+  flex-direction:row!important;;;;;;;;;;;
 }
 #mainChatMinimizedDock #roomMenu,
 #mainChatMinimizedDock{justify-content:flex-start!important}
 #mainChatMinimizedDock #roomMenu{order:0!important}
-#mainChatMinimizedDock #mainChatMinimizedSpacer{order:2!important;flex:1 1 auto!important;min-width:8px!important;height:1px!important}
+#mainChatMinimizedDock #mainChatMinimizedSpacer{order:2!important;;;height:1px!important}
 #mainChatMinimizedDock .dm-minimized-avatar{}
 #mainChatMinimizedDock #openOnlinePanel{
   position:relative!important;inset:auto!important;order:4!important;
@@ -21531,15 +21382,8 @@ html{;}
 
 #mainChatMinimizedDock .dm-minimized-avatar{order:2!important}
 #mainChatMinimizedDock .dm-minimized-avatar{
-  box-sizing:border-box!important;
-  flex:0 0 40px!important;
-  width:40px!important;
-  min-width:40px!important;
-  max-width:40px!important;
-  height:40px!important;
-  min-height:40px!important;
-  max-height:40px!important;
-  padding:2px!important;
+  box-sizing:border-box!important;;;;
+  max-width:40px!important;;;;;
 }
 #mainChatMinimizedDock .dm-minimized-avatar .avatar{
   width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
@@ -21789,22 +21633,11 @@ html{;}
     margin:0 0 1px!important;
     border-bottom:1px solid rgba(200, 200, 200, .14)!important;;line-height:1.2!important;;;opacity:.72!important;
   }
-  #viewRooms.chatting .chat-tools-drawer>button{
-    display:flex!important;
-    align-items:center!important;
-    justify-content:flex-start!important;;
-    width:100%!important;
-    min-width:0!important;;;;;
-    border:1px solid rgba(200, 200, 200, .18)!important;;
-    background:rgba(255, 255, 255, .035)!important;
-    color:inherit!important;
-    text-align:left!important;
-    white-space:normal!important;
+  #viewRooms.chatting .chat-tools-drawer>button{;;;;;;;;;;;;;;;;
   }
   #viewRooms.chatting .chat-tools-drawer>button .chat-tool-icon{
     display:grid!important;
-    place-items:center!important;
-    flex:0 0 25px!important;;;;
+    place-items:center!important;;;;;
   }
   #viewRooms.chatting .chat-tools-drawer>button>span:last-child{
     display:flex!important;
@@ -21826,23 +21659,19 @@ html{;}
 @media(max-width:800px){
   #viewRooms.chatting .chat-tools-drawer{
     width:min(155px,calc(100vw - 24px))!important;
-    max-width:155px!important;
-    padding:6px!important;
-    gap:4px!important;
+    max-width:155px!important;;;
   }
   #viewRooms.chatting .chat-tools-drawer.open{
     display:flex!important;
     flex-direction:column!important;;
   }
   #viewRooms.chatting .chat-tools-heading{
-    padding:0 1px 5px!important;
-    gap:1px!important;
+    padding:0 1px 5px!important;;
   }
   #viewRooms.chatting .chat-tools-heading strong{font-size:11px!important}
   #viewRooms.chatting .chat-tools-heading span{font-size:8px!important}
   #viewRooms.chatting .chat-tools-drawer>button{
-    min-height:34px!important;
-    height:34px!important;
+    min-height:34px!important;;
     padding:4px 5px!important;
     gap:5px!important;
     border-radius:8px!important;
@@ -21975,11 +21804,9 @@ html{;}
   display:flex!important;
   flex-direction:row!important;
   align-items:center!important;
-  justify-content:flex-start!important;
-  gap:7px!important;
+  justify-content:flex-start!important;;
   width:100%!important;
-  min-width:0!important;
-  min-height:21px!important;
+  min-width:0!important;;
   margin:0 0 4px!important;
   padding:0!important;
   flex-wrap:nowrap!important;
@@ -21987,8 +21814,7 @@ html{;}
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group{
   order:0!important;
   display:flex!important;
-  align-items:center!important;
-  gap:5px!important;
+  align-items:center!important;;
   min-width:0!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .message-author{
@@ -22029,13 +21855,11 @@ html{;}
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
   display:block!important;
   width:auto!important;
-  max-width:100%!important;
-  margin:0!important;;
+  max-width:100%!important;;;
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
-  box-shadow:none!important;;
-  font-size:14px!important;;
+  box-shadow:none!important;;;;
   white-space:pre-wrap!important;
   overflow-wrap:anywhere!important;
 }
@@ -22166,19 +21990,15 @@ html{;}
 
 /* 2026-11-20 — compact main-room rows to the inner orange guide. */
 @media(max-width:700px){
-  #viewRooms.chatting #messages > .msg:not(.dm-msg){
-    min-height:0!important;
-    height:auto!important;
-    padding:0 8px!important;
-    gap:7px!important;
+  #viewRooms.chatting #messages > .msg:not(.dm-msg){;;
+    padding:0 8px!important;;
   }
-  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body{gap:0!important}
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body{}
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top{
     min-height:16px!important;
     margin:0 0 1px!important;
   }
-  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
-    line-height:1.25!important;
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{;
   }
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-actions,
   #viewRooms.chatting #messages > .msg:not(.dm-msg) .reaction{
@@ -22341,19 +22161,19 @@ html{;}
 
 /* Compact public profile vertically without changing its content or horizontal layout. */
 .modal-card:has(.profile-modal){max-height:86dvh!important;}
-.profile-modal .profile-banner{padding:58px 14px 14px!important;gap:5px!important;}
+.profile-modal .profile-banner{;;}
 .profile-modal .profile-banner .big-avatar{}
 .profile-modal .profile-rank{margin-top:0!important;font-size:12px!important;line-height:1.15!important;}
-.profile-modal .profile-name{font-size:clamp(19px,3.8vw,25px)!important;line-height:1.1!important;margin-top:1px!important;}
-.profile-modal .profile-handle{font-size:13px!important;margin-top:0!important;line-height:1.1!important;}
+.profile-modal .profile-name{;line-height:1.1!important;margin-top:1px!important;}
+.profile-modal .profile-handle{;margin-top:0!important;line-height:1.1!important;}
 .profile-modal .profile-music-pill{margin:3px auto!important;padding:7px 10px!important;min-height:34px!important;}
-.profile-modal .profile-social-stats{gap:7px!important;margin-top:5px!important;}
-.profile-modal .profile-social-stat{padding:8px 10px!important;min-height:58px!important;}
-.profile-modal .profile-primary-actions{margin-top:7px!important;gap:7px!important;}
+.profile-modal .profile-social-stats{;margin-top:5px!important;}
+.profile-modal .profile-social-stat{;min-height:58px!important;}
+.profile-modal .profile-primary-actions{;;}
 .profile-modal .profile-primary-actions .profile-social-button{min-height:36px!important;padding:7px 10px!important;}
 .profile-modal .profile-tabs{min-height:52px!important;}
-.profile-modal .profile-tab{padding:10px 13px!important;}
-.profile-modal .profile-info{padding:13px!important;}
+.profile-modal .profile-tab{;}
+.profile-modal .profile-info{;}
 @media(max-width:700px){
  .modal-card:has(.profile-modal){max-height:84dvh!important;}
  .profile-modal .profile-banner{padding:56px 11px 12px!important;gap:4px!important;}
@@ -22386,17 +22206,16 @@ html{;}
 #modal .profile-modal .profile-stats .profile-edit-btn{order:97!important}
 #modal .profile-modal .profile-stats .profile-hamburger{position:static!important;inset:auto!important;order:98!important}
 #modal .profile-modal .profile-stats .profile-rank-btn{order:96!important}
-#modal .profile-modal .profile-banner{
-  padding:58px 14px 14px!important;gap:5px!important;
+#modal .profile-modal .profile-banner{;;
 }
 #modal .profile-modal .profile-banner .big-avatar{
 }
-#modal .profile-modal .profile-name{font-size:22px!important;line-height:1.15!important}
-#modal .profile-modal .profile-rank{margin-top:1px!important;font-size:12px!important}
+#modal .profile-modal .profile-name{;}
+#modal .profile-modal .profile-rank{margin-top:1px!important;}
 #modal .profile-modal .profile-social-stats{gap:6px!important;margin-top:6px!important}
 #modal .profile-modal .profile-social-stat{padding:6px 8px!important}
-#modal .profile-modal .profile-tabs{padding:7px 9px!important;gap:8px!important}
-#modal .profile-modal .profile-tab{padding:8px 10px!important}
+#modal .profile-modal .profile-tabs{;}
+#modal .profile-modal .profile-tab{}
 @media(max-width:700px){
   #modal .profile-modal .profile-stats{;;top:8px!important;}
   #modal .profile-modal .profile-stat{padding:4px 6px!important;font-size:10px!important}
@@ -22408,10 +22227,7 @@ html{;}
 
 /* Keep the public-profile close control visible on narrow screens.
    The stats and action buttons may wrap instead of pushing Close outside the card. */
-#modal .profile-modal .profile-stats{
-  display:flex!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;;;;;
+#modal .profile-modal .profile-stats{;;;;;;;
   overflow:visible!important;
 }
 #modal .profile-modal .profile-stats>.profile-stat{;;
@@ -22435,22 +22251,15 @@ html{;}
 
 
 /* Center the complete public-profile stats/actions strip as one group. */
-#modal .profile-modal .profile-stats{
-  left:0!important;
-  right:0!important;
-  width:100%!important;
-  max-width:100%!important;
+#modal .profile-modal .profile-stats{;;;;
   margin-left:auto!important;
   margin-right:auto!important;
-  padding:0 8px!important;
-  box-sizing:border-box!important;
-  justify-content:center!important;
+  padding:0 8px!important;;;
   align-content:center!important;;
 }
 #modal .profile-modal .profile-stats>.profile-stat{
   flex:0 1 auto!important;
-  min-width:0!important;
-  white-space:nowrap!important;
+  min-width:0!important;;
 }
 #modal .profile-modal .profile-stats>.profile-rank-btn,
 #modal .profile-modal .profile-stats>.profile-edit-btn,
@@ -22462,11 +22271,10 @@ html{;}
 @media(max-width:700px){
   #modal .profile-modal .profile-stats{
     left:0!important;right:0!important;width:100%!important;
-    padding:0 6px!important;gap:5px!important;
+    padding:0 6px!important;;
     justify-content:center!important;
   }
-  #modal .profile-modal .profile-stats>.profile-stat{
-    padding:4px 6px!important;font-size:10px!important;
+  #modal .profile-modal .profile-stats>.profile-stat{;;
   }
 }
 
@@ -22725,32 +22533,26 @@ html{;}
 #viewRooms.main-room-chat #messages{padding:18px clamp(12px,2vw,24px)!important;}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg){
   position:relative!important;align-items:flex-start!important;;
-  width:100%!important;max-width:100%!important;margin:0 auto 8px!important;;border:1px solid transparent!important;border-radius:16px!important;
+  width:100%!important;max-width:100%!important;;;;;
   transition:background .16s ease,border-color .16s ease!important;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg):hover{
-  background:rgba(255,255,255,.025)!important;border-color:var(--border)!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg):hover{;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg)>.avatar{
   width:36px!important;height:36px!important;min-width:36px!important;margin-top:3px!important;
   border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.22)!important;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-body{
-  display:flex!important;flex-direction:column!important;min-width:0!important;max-width:min(88%,820px)!important;;border:1px solid rgba(255,255,255,.065)!important;
-  border-radius:14px 14px 14px 5px!important;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.035))!important;
-  box-shadow:0 3px 12px rgba(0,0,0,.10)!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-body{;flex-direction:column!important;;;;;;;;
 }
 #viewRooms.main-room-chat #messages>.msg.mine:not(.dm-msg) .msg-body{
   border-radius:14px 14px 5px 14px!important;
   background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.065))!important;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-top{
-  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important;
-  min-height:24px!important;height:auto!important;margin:0 0 6px!important;padding:0!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;;;;;;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{
-  display:inline-flex!important;align-items:center!important;;
-  flex:0 1 auto!important;min-width:0!important;max-width:calc(100% - 92px)!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{;;;
+  flex:0 1 auto!important;;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .message-rank-floating{
   position:static!important;float:none!important;display:inline-flex!important;flex:0 0 19px!important;
@@ -22766,12 +22568,12 @@ html{;}
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .message-author{
   min-width:0!important;max-width:min(46vw,330px)!important;overflow:hidden!important;
-  text-overflow:ellipsis!important;white-space:nowrap!important;font-size:13px!important;
-  font-weight:750!important;line-height:1.2!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;;
+  font-weight:750!important;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-time-side{
   order:1!important;flex:0 0 auto!important;margin:0 0 0 auto!important;
-  color:var(--muted)!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;
+  color:var(--muted)!important;;;white-space:nowrap!important;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-header-right{
   order:2!important;display:inline-flex!important;flex:0 0 25px!important;
@@ -22787,16 +22589,15 @@ html{;}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .message-more-button:hover{
   background:rgba(255,255,255,.07)!important;border-color:var(--border)!important;color:var(--text)!important;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-text{
-  margin:0!important;;overflow-wrap:anywhere!important;white-space:pre-wrap!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-text{;;;white-space:pre-wrap!important;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .quoted{max-width:100%!important}
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .quoted{}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-actions{opacity:.72!important;margin-top:8px!important}
 @media(max-width:700px){
   #viewRooms.main-room-chat #messages{padding:10px 7px!important}
-  #viewRooms.main-room-chat #messages>.msg:not(.dm-msg){gap:8px!important;padding:8px 5px!important;margin-bottom:6px!important}
+  #viewRooms.main-room-chat #messages>.msg:not(.dm-msg){;;}
   #viewRooms.main-room-chat #messages>.msg:not(.dm-msg)>.avatar{width:32px!important;height:32px!important;min-width:32px!important}
-  #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-body{max-width:calc(100% - 40px)!important;padding:9px 10px!important}
+  #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-body{max-width:calc(100% - 40px)!important;}
   #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{;max-width:calc(100% - 76px)!important}
   #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .message-rank-floating{flex-basis:18px!important;width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important}
   #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .message-author{font-size:12px!important;max-width:38vw!important}
@@ -22876,12 +22677,9 @@ html{;}
 #viewRooms.chatting .msg-actions>.message-more-button{display:none!important}
 
 /* Main Chat rank emblem now uses the same badge markup and proportions as People. */
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge{
-  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;;display:inline-flex!important;flex:0 0 15px!important;
-  width:15px!important;min-width:15px!important;height:16px!important;min-height:16px!important;
-  align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;
-  transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;
-  color:#ff9b35!important;font-size:12px!important;line-height:1!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge{;;top:auto!important;right:auto!important;;;;;;;;
+  align-items:center!important;justify-content:center!important;;padding:0!important;;border:0!important;border-radius:0!important;background:transparent!important;
+  color:#ff9b35!important;;line-height:1!important;
   filter:drop-shadow(0 1px 2px rgba(255,145,45,.25))!important;overflow:visible!important;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge .mc-rank-ring{
@@ -22891,8 +22689,7 @@ html{;}
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge .mc-rank-glyph{
   position:relative!important;z-index:1!important;display:inline-flex!important;
-  align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;
-  font-size:11px!important;line-height:1!important;
+  align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;;line-height:1!important;
 }
 @keyframes mcRankBadgeSpin{to{}}
 
@@ -22913,13 +22710,10 @@ html{;}
 
 /* 2026-11-20 corrective pass: message header spacing, single menu trigger,
    message-tap action panel, and status picker visibility. */
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{
-  flex-direction:row!important;
-  gap:10px!important;
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge{
-  order:1!important;
-  margin-left:2px!important;
+  order:1!important;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .message-author{
   order:0!important;
@@ -23891,7 +23685,7 @@ body.party-mode-active #partySparkleLayer{}
 
 /* Approved PM layout: receive left, send right, avatar at the outer edge; compact icon actions. */
 .dm-message-list{;;;;overscroll-behavior:contain!important;}
-.dm-message-list .dm-msg{display:flex!important;align-items:flex-end!important;gap:8px!important;width:100%!important;max-width:100%!important;margin:8px 0!important;}
+.dm-message-list .dm-msg{display:flex!important;align-items:flex-end!important;gap:8px!important;width:100%!important;max-width:100%!important;;}
 .dm-message-list .dm-msg.theirs{justify-content:flex-start!important;flex-direction:row!important;}
 .dm-message-list .dm-msg.mine{justify-content:flex-end!important;flex-direction:row-reverse!important;}
 .dm-message-list .dm-msg .dm-message-avatar{align-self:flex-end!important;flex:0 0 34px!important;width:34px!important;height:34px!important;margin:0!important;}
@@ -25443,9 +25237,7 @@ body.party-mode-active #partySparkleLayer{}
 }
 #modal:has(.kp-public-profile) #modalBody{;;;;;
 }
-#modal:has(.kp-public-profile) .profile-banner{;;;
-  /* Do not replace/remove the user's selected profile background. */
-  background-size:cover!important;;
+#modal:has(.kp-public-profile) .profile-banner{;;;;;
 }
 #modal:has(.kp-public-profile) #profileTabContent.profile-info{
   flex:initial!important;;;;;;
@@ -25522,7 +25314,7 @@ body.party-mode-active #partySparkleLayer{}
 #modal:has(.kp-public-profile) .profile-banner .equipped-profile-frame{margin-top:4px!important;}
 
 /* Profile header first-pass redesign (2026-11-30): avatar left, identity stack right. */
-#modal:has(.profile-modal) .profile-banner{;;;;;;;;;position:relative!important;}
+#modal:has(.profile-modal) .profile-banner{;;;;;;;;;;}
 #modal:has(.profile-modal) .profile-stats{position:absolute!important;;;;;flex-direction:row!important;;;;;margin:0!important;z-index:5!important}
 #modal:has(.profile-modal) .profile-stat-group,#modal:has(.profile-modal) .profile-action-group{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important}
 #modal:has(.profile-modal) .equipped-profile-frame{grid-column:1!important;grid-row:1 / span 3!important;justify-self:center!important;align-self:center!important;width:max-content!important;height:max-content!important;min-width:0!important;min-height:0!important;margin:0!important;padding:5px!important;overflow:visible!important;z-index:2!important}
@@ -25670,7 +25462,7 @@ body.party-mode-active #partySparkleLayer{}
 /* Profile preview alignment — authoritative compact layout */
 #modal:has(.profile-modal) .profile-modal{;;;}
 #modal:has(.profile-modal) .profile-banner{display:grid!important;grid-template-columns:minmax(0,40%) minmax(0,60%)!important;grid-template-rows:min-content min-content!important;align-items:center!important;justify-items:center!important;column-gap:8px!important;row-gap:2px!important;padding:48px 10px 10px!important;;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important}
-#modal:has(.profile-modal) .profile-banner .profile-stats{position:absolute!important;;left:8px!important;right:8px!important;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;width:auto!important;margin:0!important;min-width:0!important}
+#modal:has(.profile-modal) .profile-banner .profile-stats{position:absolute!important;;left:8px!important;right:8px!important;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;flex-wrap:nowrap!important;;width:auto!important;margin:0!important;min-width:0!important}
 #modal:has(.profile-modal) .profile-stat-group{display:flex!important;flex:0 1 auto!important;min-width:0!important;align-items:center!important;gap:4px!important;white-space:nowrap!important}
 #modal:has(.profile-modal) .profile-action-group{display:flex!important;flex:0 0 auto!important;align-items:center!important;;white-space:nowrap!important}
 #modal:has(.profile-modal) .profile-banner .equipped-profile-frame{grid-column:1!important;grid-row:1/3!important;align-self:center!important;justify-self:center!important;width:clamp(64px,21vw,88px)!important;height:clamp(64px,21vw,88px)!important;max-width:100%!important;margin:0!important;position:relative!important;}
@@ -36126,15 +35918,11 @@ body .mc-user-actions-overlay .profile-drawer{
 
 /* Private-message conversations open as a bottom sheet so the live chat remains
    visible and usable above them instead of being dimmed or covered. */
-#modal:has(#modalBody .dm-chat-header){
-  display:flex!important;
-  align-items:flex-end!important;
-  justify-content:center!important;
+#modal:has(#modalBody .dm-chat-header){;;;
   padding:0;
   background:transparent;
   -webkit-backdrop-filter:none;
-  backdrop-filter:none;
-  pointer-events:none!important;
+  backdrop-filter:none;;
 }
 #modal:has(#modalBody .dm-chat-header)>.modal-card{
   display:flex!important;
@@ -36159,11 +35947,9 @@ body .mc-user-actions-overlay .profile-drawer{
   height:100%;
   overflow:hidden!important;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-  flex:0 0 auto!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list{
-  flex:1 1 auto!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list{;
   min-height:0!important;
   height:auto!important;
   max-height:none!important;
@@ -36185,32 +35971,19 @@ body .mc-user-actions-overlay .profile-drawer{
 @media(max-width:700px){
   #modal:has(#modalBody .dm-chat-header)>.modal-card{
     width:100vw!important;
-    max-width:100vw!important;
-    height:60dvh!important;
-    max-height:60dvh!important;
-    padding:10px 10px calc(7px + env(safe-area-inset-bottom))!important;
-    border-radius:16px 16px 0 0!important;
+    max-width:100vw!important;;;
+    padding:10px 10px calc(7px + env(safe-area-inset-bottom))!important;;
   }
 }
 
 
 /* Private messages: full-screen conversation and always-visible profile photos. */
-#modal:has(#modalBody .dm-chat-header){
-  padding:0!important;
-  place-items:stretch!important;
-  background:rgba(0,0,0,.42)!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+#modal:has(#modalBody .dm-chat-header){;
+  place-items:stretch!important;;;;
 }
-#modal:has(#modalBody .dm-chat-header)>.modal-card{
-  width:100vw!important;
-  max-width:100vw!important;
-  height:100dvh!important;
-  max-height:100dvh!important;
-  min-height:100dvh!important;
-  margin:0!important;
-  padding:0 0 max(4px,env(safe-area-inset-bottom))!important;
-  border-radius:0!important;
+#modal:has(#modalBody .dm-chat-header)>.modal-card{;
+  max-width:100vw!important;;;;
+  margin:0!important;;;
   box-sizing:border-box!important;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody{
@@ -36407,11 +36180,8 @@ body .mc-user-actions-overlay .profile-drawer{
 
 
 /* Compact Staff Space audit feed: one-line event, thin evidence toggle, adjacent delete. */
-.system-audit-row{
-  display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;column-gap:8px!important;row-gap:3px!important;
-  position:relative;min-width:0;margin:0!important;padding:8px 2px!important;
-  border:0!important;border-bottom:1px solid var(--border,rgba(255,255,255,.12))!important;
-  border-radius:0!important;background:transparent!important;overflow-wrap:anywhere;
+.system-audit-row{;flex-wrap:wrap!important;align-items:flex-start!important;column-gap:8px!important;row-gap:3px!important;
+  position:relative;min-width:0;;;;;;;overflow-wrap:anywhere;
 }
 .audit-row-header{order:1;flex:1 1 100%;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0}
 .audit-row-main{order:1;display:grid;gap:2px;flex:1 1 0;min-width:0}
@@ -36443,20 +36213,20 @@ body .mc-user-actions-overlay .profile-drawer{
 .audit-evidence-content .audit-detail-item{font-size:11px!important;line-height:1.4!important}
 .audit-evidence-content .audit-detail-item>b{display:inline!important;margin:0 5px 0 0!important;font-size:11px!important}
 @media(max-width:560px){
-  .system-audit-row{padding:7px 0!important}
+  .system-audit-row{}
   .audit-sentence{font-size:11.5px!important}
   .audit-delete-button{flex-basis:22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important}
 }
 
 
 /* Staff audit rows: compact inline evidence and per-entry removal. */
-.system-audit-row{display:block!important;padding:8px 2px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;}
-.system-audit-row .audit-row-header{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;}
-.system-audit-row .audit-row-main{flex:1 1 auto!important;min-width:0!important;display:grid!important;gap:2px!important;}
-.system-audit-row .audit-evidence-details{flex:0 0 auto!important;align-self:center!important;margin:0!important;padding:0!important;border:0!important;min-width:0!important;}
-.system-audit-row .audit-evidence-details>summary{display:inline-flex!important;align-items:center!important;min-height:18px!important;padding:2px 6px!important;border:1px solid var(--border)!important;border-radius:5px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;font-size:9px!important;line-height:1.2!important;white-space:nowrap!important;cursor:pointer!important;}
-.system-audit-row .audit-evidence-content{padding:6px 0 2px!important;max-width:100%;}
-.system-audit-row .audit-delete-button{flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;}
+.system-audit-row{display:block!important;;margin:0!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;}
+.system-audit-row .audit-row-header{;;;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;}
+.system-audit-row .audit-row-main{;min-width:0!important;display:grid!important;gap:2px!important;}
+.system-audit-row .audit-evidence-details{;align-self:center!important;;padding:0!important;border:0!important;min-width:0!important;}
+.system-audit-row .audit-evidence-details>summary{display:inline-flex!important;align-items:center!important;;;border:1px solid var(--border)!important;border-radius:5px!important;background:var(--mc-solid-panel-raised,var(--panel-2,#1b2b3d))!important;;line-height:1.2!important;white-space:nowrap!important;cursor:pointer!important;}
+.system-audit-row .audit-evidence-content{;max-width:100%;}
+.system-audit-row .audit-delete-button{;;;;;}
 @media(max-width:560px){.system-audit-row{padding:7px 1px!important}.system-audit-row .audit-row-header{gap:5px!important}.system-audit-row .audit-sentence{font-size:11.5px!important}}
 
 
@@ -36478,7 +36248,7 @@ body .mc-user-actions-overlay .profile-drawer{
 
 
 /* Keep audit evidence control visible and easy to reach on narrow screens. */
-.system-audit-row .audit-row-header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important;}
+.system-audit-row .audit-row-header{display:flex!important;;;;}
 .system-audit-row .audit-row-main{flex:1 1 calc(100% - 34px)!important;;}
 .system-audit-row .audit-delete-button{order:2!important;;}
 .system-audit-row .audit-evidence-details{order:3!important;flex:1 1 100%!important;width:100%!important;;margin:2px 0 0!important;}
@@ -36533,11 +36303,9 @@ body .mc-user-actions-overlay .profile-drawer{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   pointer-events:none!important;z-index:1200!important;
 }
-#modal:has(#modalBody .dm-chat-header)>.modal-card{;position:relative!important;inset:auto!important;;;
-  width:min(100vw,760px)!important;;
-  height:58dvh!important;min-height:390px!important;max-height:720px!important;;padding:0!important;;
+#modal:has(#modalBody .dm-chat-header)>.modal-card{;position:relative!important;inset:auto!important;;;;;;;;;padding:0!important;;
   border:1px solid rgba(111,151,220,.22)!important;
-  border-bottom:0!important;border-radius:20px 20px 0 0!important;
+  border-bottom:0!important;;
   background:#07090f!important;color:#f4f6fb!important;
   box-shadow:0 -12px 42px rgba(0,0,0,.42)!important;
 }
@@ -36547,15 +36315,14 @@ body .mc-user-actions-overlay .profile-drawer{
   background:#07090f!important;gap:0!important;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-  display:flex!important;flex:0 0 70px!important;align-items:center!important;
-  justify-content:space-between!important;gap:10px!important;
-  min-height:70px!important;width:100%!important;box-sizing:border-box!important;
-  margin:0!important;padding:8px 14px 8px 16px!important;
+  display:flex!important;;align-items:center!important;
+  justify-content:space-between!important;gap:10px!important;;width:100%!important;box-sizing:border-box!important;
+  margin:0!important;;
   border:0!important;border-bottom:1px solid rgba(145,169,220,.17)!important;
   border-radius:0!important;background:#0b1228!important;color:#f7f8ff!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-person{
-  display:flex!important;align-items:center!important;gap:12px!important;
+  display:flex!important;align-items:center!important;;
   flex:1 1 auto!important;min-width:0!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-person-copy{
@@ -36564,23 +36331,20 @@ body .mc-user-actions-overlay .profile-drawer{
 }
 #modal:has(#modalBody .dm-chat-header) .dm-profile-name{
   max-width:220px!important;padding:0!important;border:0!important;
-  background:transparent!important;color:#f5f7ff!important;
-  font-size:18px!important;font-weight:650!important;text-align:left!important;
+  background:transparent!important;color:#f5f7ff!important;;font-weight:650!important;text-align:left!important;
   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-person-copy>span{
-  color:#aab4c8!important;font-size:11px!important;
+  color:#aab4c8!important;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions{
   display:flex!important;flex:0 0 auto!important;align-items:center!important;
-  justify-content:flex-end!important;gap:7px!important;width:auto!important;
+  justify-content:flex-end!important;;width:auto!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:0 0 36px!important;width:36px!important;min-width:36px!important;
-  height:36px!important;min-height:36px!important;padding:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;;;;;;padding:0!important;
   border:0!important;border-radius:9px!important;background:transparent!important;
-  color:#f5f7ff!important;font-size:21px!important;line-height:1!important;
+  color:#f5f7ff!important;;line-height:1!important;
   box-shadow:none!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini:hover{
@@ -36608,12 +36372,12 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list{
   display:flex!important;;flex-direction:column!important;;;;
   width:100%!important;box-sizing:border-box!important;
-  margin:0!important;padding:14px 12px 12px!important;
+  margin:0!important;;
   overflow-x:hidden!important;;;;
-  background:#07090f!important;gap:12px!important;
+  background:#07090f!important;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg{
-  display:flex!important;align-items:flex-start!important;gap:9px!important;
+  display:flex!important;align-items:flex-start!important;;
   width:100%!important;max-width:100%!important;margin:0!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg.mine{
@@ -36623,24 +36387,21 @@ body .mc-user-actions-overlay .profile-drawer{
   flex-direction:row!important;justify-content:flex-start!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-avatar,
-#modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-avatar .avatar{
-  flex:0 0 32px!important;width:32px!important;height:32px!important;
-  min-width:32px!important;min-height:32px!important;max-width:32px!important;
+#modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-avatar .avatar{;;;;;;
   overflow:hidden!important;border-radius:50%!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{
   display:flex!important;flex-direction:column!important;align-items:flex-start!important;
-  min-width:0!important;max-width:min(78%,460px)!important;
+  min-width:0!important;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg.mine .msg-body{
   align-items:flex-end!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-text{
   display:block!important;width:fit-content!important;max-width:100%!important;
-  box-sizing:border-box!important;margin:0!important;padding:11px 15px!important;
-  border:0!important;border-radius:17px!important;
-  background:#25272b!important;color:#f4f5f7!important;
-  font-size:16px!important;line-height:1.42!important;overflow-wrap:anywhere!important;
+  box-sizing:border-box!important;margin:0!important;;
+  border:0!important;;
+  background:#25272b!important;color:#f4f5f7!important;;;overflow-wrap:anywhere!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg.mine .msg-text{
   background:linear-gradient(135deg,#078d91,#0799ad)!important;color:#fff!important;
@@ -36651,18 +36412,16 @@ body .mc-user-actions-overlay .profile-drawer{
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-time,
 #modal:has(#modalBody .dm-chat-header) .dm-message-list time{
-  display:block!important;margin:5px 7px 0!important;
-  color:#7f8794!important;font-size:11px!important;
+  display:block!important;;
+  color:#7f8794!important;;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-replybar{
-  flex:0 0 auto!important;margin:0!important;padding:7px 12px!important;
+  flex:0 0 auto!important;margin:0!important;;
   border-top:1px solid rgba(255,255,255,.07)!important;
   background:#0a0d15!important;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{
-  display:flex!important;flex:0 0 auto!important;align-items:center!important;
-  gap:8px!important;width:100%!important;box-sizing:border-box!important;
-  min-height:78px!important;margin:0!important;padding:9px 12px calc(9px + env(safe-area-inset-bottom))!important;
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;;width:100%!important;box-sizing:border-box!important;;margin:0!important;;
   border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;
   border-radius:0!important;background:#080b12!important;
 }
@@ -36679,8 +36438,7 @@ body .mc-user-actions-overlay .profile-drawer{
   border-radius:12px!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-tools-drawer{
-  position:absolute!important;left:10px!important;bottom:calc(100% + 7px)!important;
-  z-index:30!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  position:absolute!important;;;;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:6px!important;width:min(290px,calc(100vw - 24px))!important;
   padding:9px!important;border:1px solid rgba(139,163,211,.22)!important;
   border-radius:14px!important;background:#111827!important;
@@ -36689,20 +36447,16 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal:has(#modalBody .dm-chat-header) .dm-tools-drawer.hidden,
 #modal:has(#modalBody .dm-chat-header) .dm-settings-menu.hidden{display:none!important}
 @media(max-width:700px){
-  #modal:has(#modalBody .dm-chat-header)>.modal-card{;height:58dvh!important;min-height:350px!important;
-    max-height:calc(100dvh - 90px)!important;border-radius:19px 19px 0 0!important;
+  #modal:has(#modalBody .dm-chat-header)>.modal-card{;;;;border-radius:19px 19px 0 0!important;
   }
-  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-    flex-basis:68px!important;min-height:68px!important;padding:8px 12px!important;
+  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{;;;
   }
   #modal:has(#modalBody .dm-chat-header) .dm-profile-name{font-size:16px!important;max-width:140px!important}
-  #modal:has(#modalBody .dm-chat-header) .dm-chat-actions{gap:3px!important}
-  #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
-    flex-basis:32px!important;width:32px!important;min-width:32px!important;
-    height:32px!important;min-height:32px!important;font-size:19px!important;
+  #modal:has(#modalBody .dm-chat-header) .dm-chat-actions{}
+  #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{;;;;;;
   }
   #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg .msg-body{max-width:82%!important}
-  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{min-height:72px!important;padding-left:10px!important;padding-right:10px!important}
+  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{;padding-left:10px!important;padding-right:10px!important}
 }
 @media(min-width:701px){
   #modal:has(#modalBody .dm-chat-header)>.modal-card{height:66dvh!important;max-height:760px!important}
@@ -36767,27 +36521,21 @@ body .mc-user-actions-overlay .profile-drawer{
 
 
 /* PM corrective pass: compact geometry, visible tool row, no oversized bubbles. */
-#modal:has(#modalBody .dm-chat-header)>.modal-card{
-  height:54dvh!important;min-height:320px!important;max-height:640px!important;
+#modal:has(#modalBody .dm-chat-header)>.modal-card{;;;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-  flex-basis:52px!important;min-height:52px!important;padding:5px 10px!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-chat-person{gap:8px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-profile-avatar,
-#modal:has(#modalBody .dm-chat-header) .dm-profile-avatar>.avatar{
-  flex:0 0 34px!important;width:34px!important;height:34px!important;
-  min-width:34px!important;min-height:34px!important;
+#modal:has(#modalBody .dm-chat-header) .dm-profile-avatar>.avatar{;;;;;
 }
-#modal:has(#modalBody .dm-chat-header) .dm-profile-name{font-size:14px!important;line-height:1.2!important}
-#modal:has(#modalBody .dm-chat-header) .dm-chat-person-copy>span{font-size:10px!important}
+#modal:has(#modalBody .dm-chat-header) .dm-profile-name{;line-height:1.2!important}
+#modal:has(#modalBody .dm-chat-header) .dm-chat-person-copy>span{}
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions{gap:2px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
-  flex:0 0 29px!important;width:29px!important;min-width:29px!important;
-  height:29px!important;min-height:29px!important;font-size:16px!important;
+  flex:0 0 29px!important;;;;;;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list{
-  gap:7px!important;padding:9px 9px 8px!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-message-list{;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list>.dm-msg{gap:6px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-avatar,
@@ -36795,10 +36543,8 @@ body .mc-user-actions-overlay .profile-drawer{
   flex:0 0 26px!important;width:26px!important;height:26px!important;
   min-width:26px!important;min-height:26px!important;max-width:26px!important;
 }
-#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{max-width:min(74%,390px)!important}
-#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-text{
-  padding:8px 11px!important;border-radius:14px!important;
-  font-size:14px!important;line-height:1.32!important;
+#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{}
+#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-text{;;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .quoted{
   max-width:100%!important;margin:0 0 4px!important;padding:6px 8px!important;
@@ -36813,12 +36559,10 @@ body .mc-user-actions-overlay .profile-drawer{
   opacity:.82!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-actions>.mini{
-  flex:0 0 25px!important;width:25px!important;min-width:25px!important;
-  height:24px!important;min-height:24px!important;padding:0!important;font-size:12px!important;
+  flex:0 0 25px!important;;;;;padding:0!important;;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{
-  position:relative!important;;flex-wrap:nowrap!important;;gap:6px!important;min-height:58px!important;
-  padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;
+  position:relative!important;;flex-wrap:nowrap!important;;;;;
   overflow:visible!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer .dm-tools-toggle{
@@ -36829,60 +36573,46 @@ body .mc-user-actions-overlay .profile-drawer{
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer #dmFileName{display:none!important}
 #modal:has(#modalBody .dm-chat-header) .dm-composer #dmText{
-  flex:1 1 auto!important;width:1%!important;min-width:0!important;
-  height:40px!important;min-height:40px!important;max-height:40px!important;
-  margin:0!important;padding:8px 11px!important;border-radius:12px!important;
-  font-size:14px!important;
+  flex:1 1 auto!important;width:1%!important;min-width:0!important;;;;
+  margin:0!important;padding:8px 11px!important;border-radius:12px!important;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer button.send{
-  display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
-  justify-content:center!important;min-width:38px!important;width:auto!important;
-  height:38px!important;min-height:38px!important;padding:0 10px!important;
-  border-radius:11px!important;font-size:12px!important;white-space:nowrap!important;
+  display:inline-flex!important;;align-items:center!important;
+  justify-content:center!important;;;;;;;;white-space:nowrap!important;
 }
-#modal:has(#modalBody .dm-chat-header) .dm-tools-drawer{;left:8px!important;bottom:calc(100% + 8px)!important;
-  max-height:min(42dvh,260px)!important;overflow-y:auto!important;
+#modal:has(#modalBody .dm-chat-header) .dm-tools-drawer{;left:8px!important;bottom:calc(100% + 8px)!important;;overflow-y:auto!important;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-replybar{
-  padding:5px 9px!important;max-height:52px!important;overflow:hidden!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-replybar{;;overflow:hidden!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-reply-content{gap:8px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-reply-preview{
-  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-  max-width:70vw!important;font-size:11px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-bottom-controls{display:none!important}
 @media(max-width:700px){
- #modal:has(#modalBody .dm-chat-header)>.modal-card{
-   height:54dvh!important;min-height:310px!important;max-height:calc(100dvh - 115px)!important;
+ #modal:has(#modalBody .dm-chat-header)>.modal-card{;;;
  }
- #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-   flex-basis:50px!important;min-height:50px!important;padding:4px 8px!important;
+ #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{;;padding:4px 8px!important;
  }
- #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
-   flex-basis:27px!important;width:27px!important;min-width:27px!important;
-   height:27px!important;min-height:27px!important;font-size:15px!important;
+ #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{;;;;;;
  }
- #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{max-width:78%!important}
+ #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{}
  #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{min-height:54px!important}
- #modal:has(#modalBody .dm-chat-header) .dm-composer button.send{min-width:34px!important;padding:0 7px!important}
+ #modal:has(#modalBody .dm-chat-header) .dm-composer button.send{;padding:0 7px!important}
 }
 
 
 /* PM system refinement: balanced compact chat, accessible composer and quick actions. */
-#modal:has(#modalBody .dm-chat-header)>.modal-card{
-  height:52dvh!important;min-height:300px!important;max-height:620px!important;
-  border-radius:16px 16px 0 0!important;
+#modal:has(#modalBody .dm-chat-header)>.modal-card{;;;;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-  flex-basis:46px!important;min-height:46px!important;padding:4px 9px!important;
+  flex-basis:46px!important;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-profile-avatar,
 #modal:has(#modalBody .dm-chat-header) .dm-profile-avatar>.avatar{
-  flex:0 0 31px!important;width:31px!important;height:31px!important;
-  min-width:31px!important;min-height:31px!important;
+  flex:0 0 31px!important;;;;;
 }
-#modal:has(#modalBody .dm-chat-header) .dm-profile-name{font-size:13px!important;}
+#modal:has(#modalBody .dm-chat-header) .dm-profile-name{;}
 #modal:has(#modalBody .dm-chat-header) .dm-chat-person-copy>span{font-size:9px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
   flex-basis:27px!important;width:27px!important;min-width:27px!important;
@@ -36892,32 +36622,26 @@ body .mc-user-actions-overlay .profile-drawer{
   flex:1 1 0!important;;padding:8px 9px!important;gap:6px!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{max-width:min(72%,380px)!important}
-#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-text{
-  padding:7px 10px!important;border-radius:13px!important;
-  font-size:13px!important;line-height:1.3!important;
+#modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-text{;border-radius:13px!important;;line-height:1.3!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-actions{}
 #modal:has(#modalBody .dm-chat-header) .dm-message-list .dm-message-actions>.mini{
   flex-basis:23px!important;width:23px!important;min-width:23px!important;
   height:22px!important;min-height:22px!important;font-size:11px!important;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{;;;;;gap:5px!important;
-  min-height:55px!important;;;;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-composer{;;;;;gap:5px!important;;;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer .dm-tools-toggle,
 #modal:has(#modalBody .dm-chat-header) .dm-composer .dm-emoji-toggle{
-  display:inline-flex!important;flex:0 0 32px!important;align-items:center!important;
-  justify-content:center!important;width:32px!important;min-width:32px!important;
-  height:34px!important;min-height:34px!important;padding:0!important;
+  display:inline-flex!important;;align-items:center!important;
+  justify-content:center!important;;;;;padding:0!important;
   border:0!important;border-radius:50%!important;background:transparent!important;
-  color:#e8edf8!important;font-size:22px!important;box-shadow:none!important;
+  color:#e8edf8!important;;box-shadow:none!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer .dm-emoji-toggle{font-size:21px!important}
-#modal:has(#modalBody .dm-chat-header) .dm-composer #dmText{;;;
-  height:39px!important;min-height:39px!important;max-height:39px!important;;;;;
+#modal:has(#modalBody .dm-chat-header) .dm-composer #dmText{;;;;;;;;;;
 }
-#modal:has(#modalBody .dm-chat-header) .dm-composer button.send{
-  flex:0 0 38px!important;width:38px!important;;;;padding:0!important;
+#modal:has(#modalBody .dm-chat-header) .dm-composer button.send{;;;;;padding:0!important;
   border-radius:50%!important;font-size:0!important;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-composer button.send::before{
@@ -36942,7 +36666,7 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal:has(#modalBody .dm-chat-header) .dm-emoji-picker button:hover{background:rgba(255,255,255,.09)!important}
 #modal:has(#modalBody .dm-chat-header) .dm-tools-drawer{;max-height:min(38dvh,230px)!important;;z-index:36!important;
 }
-#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-replybar{;max-height:43px!important;padding:4px 8px!important;
+#modal:has(#modalBody .dm-chat-header) #modalBody>.dm-replybar{;;;
 }
 #modal:has(#modalBody .dm-chat-header) .dm-reply-content{min-height:32px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-reply-preview{
@@ -36952,16 +36676,12 @@ body .mc-user-actions-overlay .profile-drawer{
 #modal:has(#modalBody .dm-chat-header) .dm-message-list time{;margin-top:2px!important}
 #modal:has(#modalBody .dm-chat-header) .dm-inbox-list{max-height:52dvh!important;overflow-y:auto!important}
 @media(max-width:700px){
- #modal:has(#modalBody .dm-chat-header)>.modal-card{
-  height:52dvh!important;min-height:290px!important;max-height:calc(100dvh - 105px)!important;
+ #modal:has(#modalBody .dm-chat-header)>.modal-card{;;;
  }
- #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{
-  flex-basis:45px!important;min-height:45px!important;
+ #modal:has(#modalBody .dm-chat-header) #modalBody>.dm-chat-header{;;
  }
  #modal:has(#modalBody .dm-chat-header) .dm-chat-actions{gap:1px!important}
- #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{
-  flex-basis:25px!important;width:25px!important;min-width:25px!important;
-  height:25px!important;min-height:25px!important;font-size:14px!important;
+ #modal:has(#modalBody .dm-chat-header) .dm-chat-actions>.mini{;;;;;;
  }
  #modal:has(#modalBody .dm-chat-header) .dm-message-list .msg-body{max-width:76%!important}
  #modal:has(#modalBody .dm-chat-header) .dm-composer .dm-tools-toggle,
@@ -36980,10 +36700,7 @@ body .mc-user-actions-overlay .profile-drawer{
 
 
 /* Final PM layout pass: give the conversation room while keeping controls compact. */
-#modal:has(#modalBody .dm-chat-header)>.modal-card{
-  height:min(76dvh,720px)!important;
-  min-height:360px!important;
-  max-height:calc(100dvh - 72px)!important;
+#modal:has(#modalBody .dm-chat-header)>.modal-card{;;;
 }
 #modal:has(#modalBody .dm-chat-header) #modalBody{;;
 }
@@ -37045,7 +36762,7 @@ body .mc-user-actions-overlay .profile-drawer{
 
 
 /* PM interaction fix: keep per-message tools hidden until that message is tapped. */
-#dmMessages .dm-msg .dm-message-actions{display:none!important;}
+#dmMessages .dm-msg .dm-message-actions{;}
 #dmMessages .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;}
 /* Preserve a deliberate 40px breathing space beneath the private-message composer. */
 #dmForm.dm-composer{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}
@@ -37121,9 +36838,7 @@ body .mc-user-actions-overlay .profile-drawer{
 
 /* Definitive PM rhythm/layout correction: neutralize legacy .msg spacing and
    keep the sender avatar at the outside edge of each message row. */
-#modal:has(#modalBody>.dm-chat-header) #dmMessages{
-  display:flex!important;flex-direction:column!important;gap:7px!important;
-  padding:10px 10px 14px!important;overflow-y:auto!important;
+#modal:has(#modalBody>.dm-chat-header) #dmMessages{;;;;overflow-y:auto!important;
   overflow-x:hidden!important;min-height:0!important;
   -webkit-overflow-scrolling:touch!important;scroll-behavior:smooth!important;
   overscroll-behavior-y:contain!important;scrollbar-gutter:stable;
@@ -37133,8 +36848,7 @@ body .mc-user-actions-overlay .profile-drawer{
   width:100%!important;min-width:0!important;flex:0 0 auto!important;
   margin:0!important;padding:0!important;border:0!important;
 }
-#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine{
-  flex-direction:row!important;justify-content:flex-end!important;
+#modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine{;;
 }
 #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body{
   order:1!important;min-width:0!important;max-width:calc(100% - 48px)!important;
@@ -37154,7 +36868,7 @@ body .mc-user-actions-overlay .profile-drawer{
   margin:0!important;flex:0 1 auto!important;
 }
 #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .msg-body{
-  padding:0!important;gap:3px!important;min-height:0!important;
+  padding:0!important;;min-height:0!important;
 }
 #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg .msg-text{
   margin:0!important;line-height:1.35!important;
@@ -37367,16 +37081,13 @@ body .mc-user-actions-overlay .profile-drawer{
   width:100%!important;
   box-sizing:border-box!important;
 }
-#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine{
-  justify-content:flex-end!important;
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine{;
 }
-#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body{
-  order:1!important;
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.msg-body{;
   margin-left:auto!important;
   margin-right:0!important;
 }
-#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.dm-message-avatar{
-  order:2!important;
+#modal:has(#modalBody .dm-chat-header) #dmMessages>.dm-msg.mine>.dm-message-avatar{;
   margin-left:6px!important;
   margin-right:0!important;
 }
@@ -37574,21 +37285,16 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
     inset:0!important;
     width:100vw!important;
     max-width:100vw!important;
-    min-width:100vw!important;
-    padding:60px 0 0!important;
-    margin:0!important;
-    box-sizing:border-box!important;
-    overflow:hidden!important;
+    min-width:100vw!important;;
+    margin:0!important;;;
   }
   html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
     display:flex!important;
-    position:relative!important;
-    flex:0 0 100vw!important;;;;;
+    position:relative!important;;;;;;
     padding:0!important;;
     left:0!important;
     right:0!important;
-    transform:none!important;
-    border-radius:18px 18px 0 0!important;
+    transform:none!important;;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
     width:100%!important;
@@ -37618,37 +37324,26 @@ body #mcComposerInlinePanel.mc-composer-inline-stickers .mc-sticker-grid .mc-sti
 @media(max-width:768px){
   html body #modal:has(#modalBody>.dm-chat-header){
     top:0!important;
-    right:0!important;
-    bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;
-    left:0!important;
-    height:auto!important;
+    right:0!important;;
+    left:0!important;;
     padding:60px 0 0!important;
     box-sizing:border-box!important;
     display:flex!important;
     align-items:stretch!important;
-    justify-content:flex-end!important;
-    overflow:hidden!important;
+    justify-content:flex-end!important;;
   }
   html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
-    flex:1 1 auto!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:100%!important;;;
+    flex:1 1 auto!important;;;;;;
     border-radius:18px 18px 0 0!important;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
     flex:1 1 auto!important;;;;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
-    flex:1 1 auto!important;;
-    overflow-y:auto!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{;;;
     overscroll-behavior:contain!important;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
-    flex:0 0 auto!important;
-    min-height:82px!important;
-    padding-bottom:10px!important;
-    margin-bottom:0!important;;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{;
+    min-height:82px!important;;;;
   }
 }
 
@@ -37775,39 +37470,24 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 
 /* Mobile PM viewport recovery: keep the full composer (including its 40px lower breathing room) inside the visible viewport. */
 @media(max-width:700px){
-  html body #modal:has(#modalBody>.dm-chat-header){
-    padding:10px!important;
-    align-items:center!important;
+  html body #modal:has(#modalBody>.dm-chat-header){;;
   }
-  html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{
-    height:min(78dvh,calc(100dvh - 20px))!important;
-    max-height:calc(100dvh - 20px)!important;
-    min-height:0!important;
-    margin:0!important;
+  html body #modal:has(#modalBody>.dm-chat-header)>.modal-card{;;;;
     overflow:hidden!important;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
-    min-height:0!important;;
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{;;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
-    min-height:0!important;
-    overflow-y:auto!important;
+    min-height:0!important;;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
-    flex:0 0 auto!important;
-    max-width:100%!important;
-    position:relative!important;
-    top:-60px!important;
-    margin-bottom:-60px!important;
-    z-index:20!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{;;;;;;
   }
 }
 
 
 /* PM message-list endpoint: keep the final message fully above the raised composer. */
 @media(max-width:700px){
-  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{
-    display:flex!important;flex-direction:column!important;min-height:0!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #modalBody{;;min-height:0!important;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages{
     flex:1 1 0!important;;height:auto!important;
@@ -37819,9 +37499,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages>.dm-msg:last-child{
     scroll-margin-bottom:5px!important;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
-    flex:0 0 auto!important;position:relative!important;top:-60px!important;
-    margin-bottom:-60px!important;z-index:20!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{;;;;;
   }
 }
 
@@ -37901,11 +37579,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     touch-action:pan-y!important;
     box-sizing:border-box!important;
   }
-  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
-    position:relative!important;
-    inset:auto!important;
-    top:auto!important;
-    bottom:auto!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{;;;;
     flex:0 0 auto!important;;
     min-height:68px!important;
     max-width:100%!important;;
@@ -37919,8 +37593,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
    Keep their relative 30px clearance and leave the conversation header fixed. */
 @media(max-width:700px){
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
-    transform:translateY(-60px)!important;
-    margin-bottom:30px!important;
+    transform:translateY(-60px)!important;;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #dmForm.dm-composer{
     position:relative!important;
@@ -37936,8 +37609,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 
 /* PM final spacing tune: no artificial composer gap; separate each message row. */
 @media(max-width:700px){
-  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{
-    margin-bottom:0!important;
+  html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list{;
     padding-bottom:5px!important;
   }
   html body #modal:has(#modalBody>.dm-chat-header) #dmMessages.dm-message-list>.dm-msg,
@@ -38003,9 +37675,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
  flex:0 1 auto!important;min-width:0!important;margin:0 auto 0 0!important;
 }
 #modal:has(.profile-modal) .profile-banner .profile-action-group{
- flex:0 0 auto!important;min-width:0!important;margin:0 0 0 auto!important;
- display:flex!important;align-items:center!important;justify-content:flex-end!important;
- gap:5px!important;position:static!important;inset:auto!important;
+ flex:0 0 auto!important;min-width:0!important;margin:0 0 0 auto!important;;;;;position:static!important;inset:auto!important;
 }
 #modal:has(.profile-modal) .profile-banner .profile-action-group #profileEditBtn,
 #modal:has(.profile-modal) .profile-banner .profile-action-group #profileMenuBtn,
