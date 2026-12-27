@@ -6815,14 +6815,23 @@ async function openDM(id) {
           : ""
       }
 
+      <section id="dmLiveLocationPanel" class="mc-dm-live-panel hidden" aria-label="Share live location">
+        <div class="mc-dm-live-panel-head"><strong>Share Live Location</strong><button type="button" id="dmLiveLocationClose" aria-label="Close">×</button></div>
+        <div class="mc-dm-live-durations"><button type="button" data-live-duration="15" class="selected">15 minutes</button><button type="button" data-live-duration="60">1 hour</button><button type="button" data-live-duration="480">8 hours</button></div>
+        <button type="button" id="dmLiveLocationStart" class="primary">Share Live Location</button>
+        <p class="muted">Only this conversation can see your live location.</p>
+      </section>
+      <section id="dmLiveLocationStatus" class="mc-dm-live-status hidden" aria-live="polite"></section>
+      <section id="dmLiveLocationCard" class="mc-dm-live-card hidden"></section>
       <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
-        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
+        <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><button type="button" data-dm-tool="live-location" data-mc-feature="live_location_sharing">📍 Share live location</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
         <textarea id="dmText" rows="1" placeholder="Write a private message…" maxlength="4000" autocomplete="off"></textarea>
         <button type="button" class="mc-tone-trigger" data-mc-tone-channel="dm" data-mc-feature="ai_tone_fixer_dm" aria-label="AI Tone Fixer" title="AI Tone Fixer">✨</button><button class="send" type="submit">Send ↗</button>
       </form>
     `);
     applyFeatureVisibility(mcGetById("modalBody"));
+    mcSetupDMLiveLocation(String(id),user);
 
     // Dock the global site header to the top while a PM is open, then start
     // the PM sheet at the header's measured bottom edge (not a guessed 60px).
@@ -10851,3 +10860,94 @@ if(typeof window.ownerFeatureGrantsSpace!=="function"){
   if(!document.getElementById("mcFeatureGrantStyle")){const style=document.createElement("style");style.id="mcFeatureGrantStyle";style.textContent=".mc-feature-grants{display:grid;gap:10px}.mc-feature-grants h3{font-size:14px;margin:8px 0 0}.mc-feature-grant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:11px}.mc-feature-grant-row span{font-size:13px;font-weight:650}.mc-feature-grant-row select{max-width:145px;min-width:110px}";document.head.appendChild(style);}
  };
 }
+
+
+// DM live-location UI. The selector and active Stop Sharing control are docked
+// directly above #dmForm; the composer remains in normal layout and visible.
+let mcDMLiveLocationWatchId=null,mcDMLiveLocationPeer="",mcDMLiveLocationShare=null,mcDMLiveLocationPoll=null,mcDMLiveLocationClock=null,mcDMLiveLocationDuration=15;
+function mcDMLiveLocationMapHTML(share){
+ const lat=Number(share?.latitude),lon=Number(share?.longitude);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return "";
+ const delta=0.008,bbox=[lon-delta,lat-delta,lon+delta,lat+delta].join("%2C");
+ const src="https://www.openstreetmap.org/export/embed.html?bbox="+bbox+"&layer=mapnik&marker="+encodeURIComponent(lat+","+lon);
+ return '<iframe title="Live location map" loading="lazy" referrerpolicy="no-referrer" src="'+src+'"></iframe>';
+}
+function mcDMLiveLocationRender(share){
+ mcDMLiveLocationShare=share||null;
+ const status=mcGetById("dmLiveLocationStatus"),card=mcGetById("dmLiveLocationCard"),panel=mcGetById("dmLiveLocationPanel");
+ if(!status||!card)return;
+ if(!share){status.classList.add("hidden");card.classList.add("hidden");panel?.classList.add("hidden");return;}
+ const mine=String(share.senderId)===String(state.user?.id),remaining=Math.max(0,Number(share.expiresAt)-Date.now());
+ if(remaining<=0){mcDMLiveLocationRender(null);return;}
+ const mins=Math.floor(remaining/60000),secs=Math.floor(remaining%60000/1000),countdown=mins+":"+String(secs).padStart(2,"0");
+ card.innerHTML='<div class="mc-dm-live-map">'+mcDMLiveLocationMapHTML(share)+'</div><div class="mc-dm-live-card-copy"><div><strong>Live location</strong><span class="mc-dm-live-pill">LIVE</span></div><small>Updated '+(Date.now()-Number(share.updatedAt)<20000?"just now":new Date(Number(share.updatedAt)).toLocaleTimeString())+'</small><small>Sharing ends in '+countdown+'</small></div>';
+ card.classList.remove("hidden");
+ if(mine){
+  status.innerHTML='<div class="mc-dm-live-status-copy"><strong>Live location is active</strong><small>Your location is being shared · '+countdown+' remaining</small></div><button type="button" id="dmLiveLocationStop" class="danger">Stop Sharing</button>';
+  status.classList.remove("hidden");
+ }else status.classList.add("hidden");
+}
+async function mcDMLiveLocationRefresh(peerId){
+ try{const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location");if(String(state.dmUserId)===String(peerId))mcDMLiveLocationRender(data.share||null);}
+ catch(error){if(error?.status===403)mcDMLiveLocationRender(null);}
+}
+function mcDMLiveLocationStartWatch(peerId,share){
+ if(!navigator.geolocation||!share?.id)return;
+ if(mcDMLiveLocationWatchId!==null)navigator.geolocation.clearWatch(mcDMLiveLocationWatchId);
+ mcDMLiveLocationWatchId=navigator.geolocation.watchPosition(async position=>{
+  if(!mcDMLiveLocationShare||String(mcDMLiveLocationShare.id)!==String(share.id))return;
+  const latitude=position.coords.latitude,longitude=position.coords.longitude;
+  try{const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location/"+encodeURIComponent(share.id),{method:"POST",body:JSON.stringify({latitude,longitude})});mcDMLiveLocationRender(data.share);}
+  catch(error){toast(error.message||"Live location update failed.");}
+ },error=>{console.warn("Live location permission/update:",error.message);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+async function mcSetupDMLiveLocation(peerId,peer){
+ const panel=mcGetById("dmLiveLocationPanel"),status=mcGetById("dmLiveLocationStatus"),card=mcGetById("dmLiveLocationCard");
+ if(!panel||!status||!card)return;
+ mcDMLiveLocationPeer=peerId;
+ const unavailable=peerId==="system-bot"||peer?.isAuroraBot||peer?.isPhillipBot;
+ panel.classList.toggle("hidden",true);
+ const liveTool=mcGetById("dmToolsDrawer")?.querySelector('[data-dm-tool="live-location"]');
+ if(liveTool)liveTool.classList.toggle("hidden",unavailable||!canFeature("live_location_sharing"));
+ panel.querySelectorAll("[data-live-duration]").forEach(button=>button.addEventListener("click",()=>{mcDMLiveLocationDuration=Number(button.dataset.liveDuration);panel.querySelectorAll("[data-live-duration]").forEach(item=>item.classList.toggle("selected",item===button));}));
+ mcGetById("dmLiveLocationClose")?.addEventListener("click",()=>panel.classList.add("hidden"));
+ mcGetById("dmLiveLocationStart")?.addEventListener("click",()=>{
+  if(!navigator.geolocation){toast("Location sharing is not supported in this browser.");return;}
+  const button=mcGetById("dmLiveLocationStart");button.disabled=true;button.textContent="Getting location…";
+  navigator.geolocation.getCurrentPosition(async position=>{
+   try{
+    const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location",{method:"POST",body:JSON.stringify({durationMinutes:mcDMLiveLocationDuration,latitude:position.coords.latitude,longitude:position.coords.longitude})});
+    panel.classList.add("hidden");mcDMLiveLocationRender(data.share);mcDMLiveLocationStartWatch(peerId,data.share);toast("Live location shared in this DM.");
+   }catch(error){toast(error.message||"Could not start live location sharing.");}
+   finally{button.disabled=false;button.textContent="Share Live Location";}
+  },error=>{toast(error.code===1?"Allow location access to share your live location.":"Could not get your current location.");button.disabled=false;button.textContent="Share Live Location";},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ });
+ status.addEventListener("click",async event=>{
+  if(!event.target.closest("#dmLiveLocationStop"))return;
+  const share=mcDMLiveLocationShare;if(!share?.id)return;
+  const button=mcGetById("dmLiveLocationStop");button.disabled=true;button.textContent="Stopping…";
+  try{
+   await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location/"+encodeURIComponent(share.id)+"/stop",{method:"POST"});
+   if(mcDMLiveLocationWatchId!==null){navigator.geolocation.clearWatch(mcDMLiveLocationWatchId);mcDMLiveLocationWatchId=null;}
+   mcDMLiveLocationRender(null);toast("Live location sharing stopped.");
+  }catch(error){toast(error.message||"Could not stop sharing.");if(button){button.disabled=false;button.textContent="Stop Sharing";}}
+ });
+ if(mcDMLiveLocationPoll)clearInterval(mcDMLiveLocationPoll);
+ if(mcDMLiveLocationClock)clearInterval(mcDMLiveLocationClock);
+ await mcDMLiveLocationRefresh(peerId);
+ mcDMLiveLocationPoll=setInterval(()=>{if(String(state.dmUserId)===peerId)mcDMLiveLocationRefresh(peerId);},10000);
+ mcDMLiveLocationClock=setInterval(()=>{if(mcDMLiveLocationShare)mcDMLiveLocationRender(mcDMLiveLocationShare);},1000);
+}
+(function installDMLiveLocationTool(){
+ if(window.__mcDMLiveLocationToolInstalled)return;window.__mcDMLiveLocationToolInstalled=true;
+ document.addEventListener("click",event=>{
+  const tool=event.target.closest?.('#dmToolsDrawer [data-dm-tool="live-location"]');if(!tool)return;
+  event.preventDefault();event.stopPropagation();
+  if(!canFeature("live_location_sharing")){toast("Live location sharing is not available for your rank.");return;}
+  if(mcDMLiveLocationPeer==="system-bot"){toast("Live location is available in private conversations only.");return;}
+  mcGetById("dmLiveLocationPanel")?.classList.remove("hidden");
+ });
+ const style=document.createElement("style");style.id="mcDMLiveLocationStyle";
+ style.textContent=".mc-dm-live-panel,.mc-dm-live-status,.mc-dm-live-card{position:relative;flex:0 0 auto;margin:6px 10px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:13px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 3px 12px rgba(0,0,0,.12)}.mc-dm-live-panel.hidden,.mc-dm-live-status.hidden,.mc-dm-live-card.hidden{display:none!important}.mc-dm-live-panel-head,.mc-dm-live-status{display:flex;align-items:center;justify-content:space-between;gap:10px}.mc-dm-live-panel-head button{border:0;background:transparent;color:inherit;font-size:22px}.mc-dm-live-durations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}.mc-dm-live-durations button{min-height:34px;padding:5px 3px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--text,inherit);font-size:11px}.mc-dm-live-durations button.selected{border-color:var(--accent,#6c9bd2);background:var(--surface-3,rgba(100,150,220,.18))}.mc-dm-live-panel>p{margin:6px 0 0;font-size:11px}.mc-dm-live-panel>#dmLiveLocationStart{width:100%;min-height:36px}.mc-dm-live-status{margin-bottom:5px;position:sticky;bottom:0;z-index:5}.mc-dm-live-status-copy{display:grid;gap:3px;min-width:0}.mc-dm-live-status-copy small,.mc-dm-live-card-copy small{font-size:11px;color:var(--muted,#9aa6b5)}.mc-dm-live-status #dmLiveLocationStop{flex:0 0 auto;min-height:36px;padding:7px 12px;border:0;border-radius:9px;background:var(--danger,#b93b4b);color:#fff;font-weight:750}.mc-dm-live-map iframe{display:block;width:100%;height:150px;border:0;border-radius:9px;background:var(--surface-2)}.mc-dm-live-card-copy{display:grid;gap:5px;padding-top:8px}.mc-dm-live-card-copy>div{display:flex;align-items:center;justify-content:space-between}.mc-dm-live-pill{font-size:10px;font-weight:800;letter-spacing:.05em;color:#fff;background:#159b65;border-radius:20px;padding:3px 8px}@media(max-height:560px){.mc-dm-live-map iframe{height:105px}}";
+ document.head.appendChild(style);
+})();
