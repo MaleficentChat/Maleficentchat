@@ -34393,8 +34393,8 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 }
 
 
-/* 2026-12-27 correction: set only the composer strip height to 48px.
-   Preserve the original control dimensions and keep the tools drawer usable. */
+/* 2026-12-27 adjustment: 5px smaller composer controls inside the 48px strip.
+   Keep the 50px bottom spacer and preserve the original icon sizing. */
 @media (max-width: 768px) {
   #viewRooms.chatting > #chatWrap > .chat-card::after {
     content: "" !important;
@@ -34412,7 +34412,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     min-height: 48px !important;
     height: 48px !important;
     max-height: 48px !important;
-    grid-template-columns: 36px minmax(0, 1fr) 36px 36px 54px !important;
+    grid-template-columns: 31px minmax(0, 1fr) 31px 31px 49px !important;
     column-gap: 3px !important;
     row-gap: 0 !important;
     align-items: center !important;
@@ -34420,29 +34420,22 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     overflow: visible !important;
   }
 
-  /* Restore normal-sized controls; do not shrink buttons or icons. */
   #viewRooms.chatting #composer #chatToolsToggle,
   #viewRooms.chatting #composer #roomVoiceBtn,
   #viewRooms.chatting #composer .mc-tone-trigger {
-    width: 36px !important;
-    min-width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
-    padding: revert !important;
+    width: 31px !important;
+    min-width: 31px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    max-height: 31px !important;
   }
 
   #viewRooms.chatting #composer .send {
-    width: 54px !important;
-    min-width: 54px !important;
-    max-width: 54px !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    padding: revert !important;
+    width: 49px !important;
+    min-width: 49px !important;
+    max-width: 49px !important;
   }
 
-  /* The quick-actions drawer remains attached to the plus button and usable. */
   #viewRooms.chatting #composer #chatToolsDrawer {
     position: absolute !important;
     left: 6px !important;
