@@ -6821,8 +6821,8 @@ async function openDM(id) {
         <button type="button" id="dmLiveLocationStart" class="primary">Share Live Location</button>
         <p class="muted">Only this conversation can see your live location.</p>
       </section>
-      <section id="dmLiveLocationStatus" class="mc-dm-live-status hidden" aria-live="polite"></section>
       <section id="dmLiveLocationCard" class="mc-dm-live-card hidden"></section>
+      <section id="dmLiveLocationStatus" class="mc-dm-live-status hidden" aria-live="polite"></section>
       <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><button type="button" data-dm-tool="live-location" data-mc-feature="live_location_sharing">📍 Share live location</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
@@ -10888,7 +10888,7 @@ function mcDMLiveLocationRender(share){
  }else status.classList.add("hidden");
 }
 async function mcDMLiveLocationRefresh(peerId){
- try{const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location");if(String(state.dmUserId)===String(peerId))mcDMLiveLocationRender(data.share||null);}
+ try{const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location");if(String(state.dmUserId)===String(peerId)){mcDMLiveLocationRender(data.share||null);if(data.share?.isOwner&&mcDMLiveLocationWatchId===null)mcDMLiveLocationStartWatch(peerId,data.share);}}
  catch(error){if(error?.status===403)mcDMLiveLocationRender(null);}
 }
 function mcDMLiveLocationStartWatch(peerId,share){
