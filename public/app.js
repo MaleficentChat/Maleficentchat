@@ -10834,6 +10834,12 @@ window.__MC_APP_READY__ = true;
  const css=document.createElement("style");
  css.textContent=".mc-tone-trigger{flex:0 0 38px;min-width:38px;height:38px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:11px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:18px}.mc-tone-panel{display:grid;gap:10px;margin:8px 0;padding:11px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:14px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 5px 18px rgba(0,0,0,.16)}.mc-tone-panel.hidden{display:none!important}.mc-tone-heading{font-size:13px;font-weight:750;margin-bottom:8px}.mc-tone-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mc-tone-buttons button,.mc-tone-actions button{min-height:36px;padding:7px 5px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.07));color:var(--text,inherit);font-size:12px}.mc-tone-rewritten{padding:10px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.07));white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;min-height:42px}.mc-tone-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.mc-tone-actions [data-mc-tone-use]{background:var(--accent,rgba(100,150,220,.2));font-weight:700}.mc-tone-error{font-size:12px;color:var(--danger,#ef7777)}@media(max-width:420px){.mc-tone-buttons button{font-size:11px;padding:6px 2px}}";
  document.head.appendChild(css);
+ // PM tone panel is a separate flex item above the composer. Give it its own
+ // bounded scroll area so the modal's clipped message viewport cannot cover it.
+ const dmDockStyle=document.createElement("style");
+ dmDockStyle.id="mcDMTonePanelDockStyle";
+ dmDockStyle.textContent="#modalBody:has(#dmForm)>.mc-tone-panel:not(.hidden){position:relative!important;inset:auto!important;z-index:8!important;flex:0 1 auto!important;min-height:0!important;max-height:min(34dvh,240px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;margin:0 10px 6px!important;}";
+ document.head.appendChild(dmDockStyle);
 })();
 
 
