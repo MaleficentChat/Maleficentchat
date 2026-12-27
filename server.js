@@ -5488,21 +5488,23 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
  if(!apiKey)throw new Error("MalChat AI is not configured.");
  let model=String(process.env.GEMINI_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash").trim();
  if(model.toLowerCase().startsWith("models/"))model=model.slice(7);
- const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+ const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
  const response=await fetch(endpoint,{
   method:"POST",
-  headers:{"content-type":"application/json"},
+  headers:{"content-type":"application/json","x-goog-api-key":apiKey},
   body:JSON.stringify({
    systemInstruction:{parts:[{text:String(systemInstruction||"You are MalChat's helpful AI assistant.")}]},
    contents:[{role:"user",parts:[{text:String(prompt||"")}]}],
    generationConfig:{temperature:Math.max(0,Math.min(1,Number(temperature)||0)),maxOutputTokens:Math.max(128,Math.min(4096,Number(maxOutputTokens)||1400))}
   }),
-  signal:AbortSignal.timeout(30000)
+  signal:AbortSignal.timeout(60000)
  });
  if(!response.ok){
   const status=response.status;
+  let providerMessage="";
+  try{const errorData=await response.json();providerMessage=String(errorData?.error?.message||"").slice(0,240);}catch{}
   if(status===429)throw new Error("MalChat AI is busy right now. Please try again shortly.");
-  throw new Error("MalChat AI could not generate a response (HTTP "+status+").");
+  throw new Error("Gemini request failed (HTTP "+status+")"+(providerMessage?": "+providerMessage:"")+".");
  }
  const data=await response.json();
  const output=(data?.candidates?.[0]?.content?.parts||[]).map(part=>String(part?.text||"")).join("").trim();
