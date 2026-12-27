@@ -141,7 +141,6 @@
   overflow:hidden!important;
 }
 
-
 /* Correction: preserve the intentional 58px bottom breathing room.
    Keep the per-message ⋯ trigger visible, but never render its action panel inline. */
 
@@ -167,11 +166,9 @@
   pointer-events:none!important;
 }
 
-
 @media(max-width:800px){
   #viewRooms.chatting .chat-card>.composer{margin-bottom:0!important}
 }
-
 
 /* 19 Nov 2026 — keep the final message clear of the fixed mobile composer,
    restore bubble-tap message actions, and keep shared doodle images compact. */
@@ -186,17 +183,12 @@
   }
 }
 
-
-
 /* Keep the single message action trigger in the header above each bubble. */
 #viewRooms.chatting .msg .msg-actions > .message-more-button{
   display:none!important;
 }
 
-
 /* Tighten the message-to-composer spacing; composer remains in normal layout. */
-
-
 
 /* 19 Nov 2026 — keep chat content and quote preview above the fixed composer.
    Preserve the requested 58px clear space BELOW the composer, not between
@@ -241,7 +233,6 @@
   }
 }
 
-
 /* 27 Nov 2026 — MC main-chat-only view: collapse room discovery/nav completely.
    Do not leave a hidden Rooms toggle, directory, search or Create Room row taking space. */
 #viewRooms.chatting #roomsNavToggle,
@@ -268,7 +259,6 @@
   padding-top:0!important;
 }
 
-
 /* 27 Nov 2026 — remove room discovery controls unconditionally from the Main Chat view. The view has no chatting class, so the prior conditional did not apply. */
 #viewRooms .discover-head,
 #viewRooms #newRoom,
@@ -289,7 +279,6 @@
   overflow:hidden!important;
 }
 #viewRooms #chatWrap { margin-top:0!important; padding-top:0!important; }
-
 
 /* Keep the bottom dock's reserved layout while hiding Main Chat actions in an open PM. */
 body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #roomMenu,
