@@ -585,10 +585,11 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_name_stickers",
   "delete_staff_applications",
   "delete_cleared_room_evidence",
-  "manage_username_studio"
+  "manage_username_studio",
+  "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=29
+const FEATURE_GRANT_POLICY_VERSION=30
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -2737,11 +2738,11 @@ app.delete("/api/me/profile-music",auth,(req,res)=>{
 });
 
 app.get('/api/me/dual-dp',auth,(req,res)=>{
- const u=current(req);res.set('Cache-Control','no-store');
+ const u=current(req);if(!featureGrantAllowed(u,'dual_dp'))return res.status(403).json({error:'Dual DP has not been granted to your rank.'});res.set('Cache-Control','no-store');
  res.json({enabled:u.settings?.dualDpEnabled===true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
 });
 app.post('/api/me/dual-dp/:kind',auth,upload.single('file'),async(req,res)=>{
- const u=current(req),kind=String(req.params.kind||'');
+ const u=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(u,'dual_dp')){if(req.file)await discardUploadedMedia(req.file);return res.status(403).json({error:'Dual DP has not been granted to your rank.'});}
  if(!['friends','public'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Dual DP photo.'});}
  if(!req.file)return res.status(400).json({error:'Choose a photo to upload.'});
  if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
@@ -2750,7 +2751,7 @@ app.post('/api/me/dual-dp/:kind',auth,upload.single('file'),async(req,res)=>{
  save();await flushSave();res.json({ok:true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
 });
 app.delete('/api/me/dual-dp/:kind',auth,(req,res)=>{
- const u=current(req),kind=String(req.params.kind||'');
+ const u=current(req),kind=String(req.params.kind||'');if(!featureGrantAllowed(u,'dual_dp'))return res.status(403).json({error:'Dual DP has not been granted to your rank.'});
  if(!['friends','public'].includes(kind))return res.status(400).json({error:'Choose a valid Dual DP photo.'});
  if(kind==='friends')u.dpFriends='';else u.dpPublic='';
  save();res.json({ok:true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
@@ -9899,7 +9900,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     u.settings=u.settings||{};
     if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
-    if(pref.dualDpEnabled!==undefined)u.settings.dualDpEnabled=!!pref.dualDpEnabled;
+    if(pref.dualDpEnabled!==undefined){if(!featureGrantAllowed(u,'dual_dp'))return res.status(403).json({error:'Dual DP has not been granted to your rank.'});u.settings.dualDpEnabled=!!pref.dualDpEnabled;}
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
     if(pref.enterToSend!==undefined){
       if(typeof pref.enterToSend!=="boolean")return res.status(400).json({error:"Choose whether Enter sends messages or adds a new line."});
@@ -10412,7 +10413,14 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
-  if(String(v.id)!==String(u.id)&&v.settings?.dualDpEnabled===true){profile.avatar=areAcceptedFriends(u,v)?(v.dpFriends||v.avatar||''):(v.dpPublic||'');}
+  if(String(v.id)!==String(u.id)&&v.settings?.dualDpEnabled===true){
+    const viewerIsFriend=areAcceptedFriends(u,v);
+    profile.avatar=viewerIsFriend?(v.dpFriends||v.avatar||''):(v.dpPublic||'');
+    if(featureGrantAllowed(u,'dual_dp'))profile.dualDpOptions=[
+      {kind:'friends',label:'For Friends',url:v.dpFriends||v.avatar||''},
+      {kind:'public',label:'For Everyone Else',url:v.dpPublic||''}
+    ].filter(option=>!!option.url);
+  }
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)!==String(u.id)){
@@ -10427,7 +10435,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
       profile.currentRoom=null;profile.lastRoom=null;profile.lastRoomId=null;profile.online=false;profile.customStatus='';
       profile.gold=null;profile.diamonds=null;profile.friendsCount=null;profile.profileMusicTitle='';profile.profileMusicUrl='';
       profile.profilePhotos=[];profile.socials={};profile.usernameHistory=[];profile.displayNameHistory=[];profile.settings={};
-      profile.profilePrivacyControls={};profile.privacy={};
+      profile.profilePrivacyControls={};profile.privacy={};profile.dualDpOptions=[];
     }
     const p={lastSeen:true,online:true,country:true,location:true,website:true,bio:true,pronouns:true,relationship:true,mood:true,interests:true,photos:true,friends:true,showGuestbook:true,showGifts:true,...(v.privacy||{})};
     for(const key of ['country','location','website','bio','pronouns','relationship','mood','interests']) if(p[key]===false){if(key==='socials')profile.socials={};else if(key==='interests')profile.interests=[];else profile[key]='';}
