@@ -188,10 +188,6 @@
   }
 }
 #viewRooms.chatting .msg .message-image{
-  width:auto!important;
-  max-width:min(360px,70vw)!important;
-  max-height:260px!important;
-  object-fit:contain!important;
 }
 
 
