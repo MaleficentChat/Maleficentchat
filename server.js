@@ -5486,7 +5486,7 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
  if(provider!=="gemini")throw new Error("The configured MalChat AI provider is not supported.");
  const apiKey=String(process.env.GEMINI_API_KEY||process.env.AI_COMPANION_API_KEY||"").trim();
  if(!apiKey)throw new Error("MalChat AI is not configured.");
- const model=String(process.env.GEMINI_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash").trim().replace(/^models\\//i,"");
+ let model=String(process.env.GEMINI_MODEL||process.env.AI_COMPANION_MODEL||"gemini-2.5-flash").trim();\n if(model.toLowerCase().startsWith("models/"))model=model.slice(7);
  const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
  const response=await fetch(endpoint,{
   method:"POST",
@@ -5542,7 +5542,7 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
   if(!transcript.trim())return res.status(400).json({error:"There are no readable messages in this room to summarize."});
   const summary=await malChatGenerateAI({
    systemInstruction:"You summarize live chat conversations accurately and neutrally. Preserve who said what, important decisions, dates, times, amounts, plans, questions, and commitments. Attribute bot/system messages to the bot or system, never to a human. Do not invent facts or infer agreement. Group related points, mention unresolved questions, and keep the result easy to scan. Return a concise summary with a short overview and bullet points. Do not include private messages or content from any other room.",
-   prompt:"Summarize the following recent messages from the room named \""+String(room.name||"Chat").replace(/["\\\\]/g,"")+"\\". These are the latest messages from this room only, in chronological order.\\n\\n"+transcript,
+prompt:"Summarize the following recent messages from the room named "+String(room.name||"Chat").slice(0,80)+". These are the latest messages from this room only, in chronological order."+String.fromCharCode(10,10)+transcript,
    temperature:0.15,
    maxOutputTokens:1500
   });
