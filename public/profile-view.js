@@ -90,71 +90,46 @@ function renderUserProfileModalImpl(user,data={}){
   if(!document.getElementById('mcSharedProfileEditorStyles')){const style=document.createElement('style');style.id='mcSharedProfileEditorStyles';style.textContent='.mc-self-profile-edit-list{display:flex;flex-direction:column;gap:3px;width:100%;padding:0;margin:0}.mc-self-profile-edit-list .settings-row{width:100%;height:34px;min-height:34px;max-height:34px;box-sizing:border-box;text-align:left;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center!important;gap:7px;padding:3px 8px;margin:0;border:0;border-bottom:1px solid rgba(255,255,255,.09);border-radius:8px;background:transparent;color:inherit;overflow:hidden;white-space:nowrap;line-height:1!important}.mc-self-profile-edit-list .settings-row>span,.mc-self-profile-edit-list .settings-row>b,.mc-self-profile-edit-list .settings-row>strong{align-self:center!important;display:flex;align-items:center;line-height:1!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}.mc-self-profile-edit-list .settings-row>span{height:20px}.mc-self-profile-edit-list .settings-row>b{height:20px;font-size:12px;font-weight:650}.mc-self-profile-edit-list .settings-row>strong{height:20px}.mc-self-profile-edit-list .settings-row>span{display:inline-flex;flex:0 0 20px;width:20px;min-width:20px;align-items:center;justify-content:center;font-size:14px}.mc-self-profile-edit-list .settings-row>b{display:block;flex:1 1 auto;min-width:0;font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis}.mc-self-profile-edit-list .settings-row>small{display:none!important}.mc-self-profile-edit-list .settings-row>strong{display:block;flex:0 0 auto;margin-left:auto;font-size:14px}.profile-modal .profile-tabs{display:flex;justify-content:center;align-items:center;gap:10px}.profile-modal .profile-tabs .profile-tab{flex:0 0 auto;min-width:100px}.mc-profile-avatar-camera,.mc-profile-avatar-remove{position:absolute;z-index:8;display:grid;place-items:center;width:30px;height:30px;border:2px solid #141414;border-radius:50%;box-shadow:0 2px 10px #0008;bottom:-25px;top:auto}.mc-profile-avatar-camera{left:calc(50% - 34px);right:auto;background:var(--accent,#8b5cf6);color:white}.mc-profile-avatar-remove{left:calc(50% + 4px);right:auto;background:#b42335;color:white;font-size:22px}.equipped-profile-frame{position:relative;margin-bottom:38px;overflow:visible}.profile-action-group .profile-banner-camera-action{background:var(--accent,#8b5cf6);color:white}.profile-action-group .profile-banner-remove-action{background:#b42335;color:white;font-size:20px}.profile-action-group .profile-back-action{background:var(--panel,#252525);color:inherit;font-size:17px}.profile-action-group [hidden]{display:none!important}.profile-action-group #profileHeaderClose{order:999!important;margin-left:auto!important;display:inline-flex!important;visibility:visible!important;opacity:1!important}.profile-action-group #profileEditBtn{order:1!important}.mc-profile-back-button{position:absolute;z-index:8;display:grid;place-items:center;width:30px;height:30px;left:calc(50% + 40px);bottom:-36px;top:auto;border:2px solid #141414;border-radius:50%;background:var(--panel,#252525);color:inherit;box-shadow:0 2px 10px #0008;font-size:17px}';document.head.appendChild(style);}
   const profileAvatarFrame=document.querySelector('#modal .profile-modal .equipped-profile-frame');
   if(profileAvatarFrame){
-    profileAvatarFrame.setAttribute('role','button');
-    profileAvatarFrame.setAttribute('tabindex','0');
-    profileAvatarFrame.setAttribute('aria-label','Open profile picture');
-    profileAvatarFrame.style.cursor='zoom-in';
-    const openProfileAvatar=(event)=>{
-      event?.preventDefault?.();
-      event?.stopPropagation?.();
-      if(document.getElementById('profileAvatarViewer'))return;
-      const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
-      const imageUrl=String(user.avatar||profileAvatarImage?.currentSrc||profileAvatarImage?.src||'').trim();
-      const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&typeof option.label==='string'):[];
-      if(!imageUrl&&!dualOptions.length){toast('This profile has no picture to open.');return;}
-      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url&&option.url===imageUrl));
-      const viewer=document.createElement('div');
-      viewer.id='profileAvatarViewer';
-      viewer.className='profile-avatar-viewer';
-      viewer.setAttribute('role','dialog');
-      viewer.setAttribute('aria-modal','true');
-      viewer.setAttribute('aria-label','Profile picture');
-      const image=document.createElement('img');
-      image.alt=(user.displayName||user.username||'Profile picture')+' profile picture';
-      image.loading='eager';
-      image.decoding='async';
-      const emptyPhoto=document.createElement('div');
-      emptyPhoto.textContent='No photo set';
-      emptyPhoto.style.cssText='display:none;min-width:min(72vw,320px);min-height:220px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.07);color:#fff;font-size:14px';
-      if(imageUrl){image.src=imageUrl;}else{image.style.display='none';}
-      let dualLabel=null,dualCounter=null;
-      const setDualIndex=(next)=>{if(!dualOptions.length)return;activeDualIndex=(next+dualOptions.length)%dualOptions.length;const item=dualOptions[activeDualIndex];if(item.url){image.src=item.url;image.style.display='block';emptyPhoto.style.display='none';}else{image.removeAttribute('src');image.style.display='none';emptyPhoto.style.display='flex';}image.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;if(dualLabel)dualLabel.textContent=item.label;if(dualCounter)dualCounter.textContent=(activeDualIndex+1)+' / '+dualOptions.length;};
-      if(dualOptions.length>1){
-        const controls=document.createElement('div');controls.className='mc-dual-dp-viewer-controls';controls.style.cssText='display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;color:white;font-size:13px';
-        const prev=document.createElement('button');prev.type='button';prev.className='profile-avatar-viewer-close';prev.textContent='‹';prev.setAttribute('aria-label','Previous profile photo');prev.style.cssText='position:static;width:38px;height:38px';
-        const next=document.createElement('button');next.type='button';next.className='profile-avatar-viewer-close';next.textContent='›';next.setAttribute('aria-label','Next profile photo');next.style.cssText='position:static;width:38px;height:38px';
-        const info=document.createElement('span');info.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px;min-width:120px';
-        dualLabel=document.createElement('strong');dualCounter=document.createElement('small');info.append(dualLabel,dualCounter);controls.append(prev,info,next);
-        prev.addEventListener('click',()=>setDualIndex(activeDualIndex-1));next.addEventListener('click',()=>setDualIndex(activeDualIndex+1));
-        let touchX=null;image.addEventListener('touchstart',event=>{touchX=event.changedTouches?.[0]?.clientX??null;},{passive:true});image.addEventListener('touchend',event=>{if(touchX===null)return;const dx=(event.changedTouches?.[0]?.clientX??touchX)-touchX;touchX=null;if(Math.abs(dx)>35)setDualIndex(activeDualIndex+(dx<0?1:-1));},{passive:true});
-        viewer.appendChild(controls);setDualIndex(activeDualIndex);
-      }
-      const close=document.createElement('button');
-      close.type='button';
-      close.className='profile-avatar-viewer-close';
-      close.setAttribute('aria-label','Close profile picture');
-      close.textContent='×';
-      const previousOverflow=document.body.style.overflow;
-      const dismiss=()=>{
-        viewer.remove();
-        document.body.style.overflow=previousOverflow;
-        document.removeEventListener('keydown',onKeyDown);
+    const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
+    const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&typeof option.label==='string'):[];
+    if(profileAvatarImage&&dualOptions.length>1){
+      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url&&option.url===String(user.avatar||profileAvatarImage.currentSrc||profileAvatarImage.src||'')));
+      let touchStartX=null,touchStartY=null;
+      const showDualPhoto=(next)=>{
+        activeDualIndex=(next+dualOptions.length)%dualOptions.length;
+        const item=dualOptions[activeDualIndex];
+        if(item.url){
+          profileAvatarImage.src=item.url;
+          profileAvatarImage.style.visibility='visible';
+        }else{
+          profileAvatarImage.removeAttribute('src');
+          profileAvatarImage.style.visibility='hidden';
+        }
+        profileAvatarImage.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;
+        profileAvatarFrame.setAttribute('aria-label',(user.displayName||user.username||'User')+' profile picture, '+item.label+'. Swipe left or right to switch photos.');
       };
-      const onKeyDown=(keyEvent)=>{if(keyEvent.key==='Escape')dismiss();else if(dualOptions.length>1&&keyEvent.key==='ArrowRight')setDualIndex(activeDualIndex+1);else if(dualOptions.length>1&&keyEvent.key==='ArrowLeft')setDualIndex(activeDualIndex-1);};
-      close.addEventListener('click',dismiss);
-      viewer.addEventListener('click',(clickEvent)=>{if(clickEvent.target===viewer)dismiss();});
-      image.addEventListener('click',(clickEvent)=>clickEvent.stopPropagation());
-      image.addEventListener('error',()=>{toast('Could not load this profile picture.');dismiss();});
-      viewer.append(image,emptyPhoto,close);
-      document.body.appendChild(viewer);
-      document.body.style.overflow='hidden';
-      document.addEventListener('keydown',onKeyDown);
-      close.focus();
-    };
-    profileAvatarFrame.addEventListener('click',openProfileAvatar);
-    profileAvatarFrame.addEventListener('keydown',(event)=>{
-      if(event.key==='Enter'||event.key===' '){openProfileAvatar(event);}
-    });
+      profileAvatarFrame.style.touchAction='pan-y';
+      profileAvatarFrame.style.cursor='grab';
+      profileAvatarFrame.setAttribute('role','img');
+      profileAvatarFrame.setAttribute('aria-label','Profile picture. Swipe left or right to switch photos.');
+      profileAvatarFrame.addEventListener('touchstart',event=>{
+        const touch=event.changedTouches?.[0];
+        if(!touch)return;
+        touchStartX=touch.clientX;touchStartY=touch.clientY;
+      },{passive:true});
+      profileAvatarFrame.addEventListener('touchend',event=>{
+        if(touchStartX===null||touchStartY===null)return;
+        const touch=event.changedTouches?.[0];
+        const dx=(touch?.clientX??touchStartX)-touchStartX;
+        const dy=(touch?.clientY??touchStartY)-touchStartY;
+        touchStartX=null;touchStartY=null;
+        if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.2)showDualPhoto(activeDualIndex+(dx<0?1:-1));
+      },{passive:true});
+      profileAvatarFrame.addEventListener('keydown',event=>{
+        if(event.key==='ArrowRight'){event.preventDefault();showDualPhoto(activeDualIndex+1);}
+        else if(event.key==='ArrowLeft'){event.preventDefault();showDualPhoto(activeDualIndex-1);}
+      });
+    }
   }
   const bindProfileMusic=()=>{
     const box=mcGetById('profileTabContent'),audio=mcGetById('profileMusicAudio'),toggle=mcGetById('profileMusicToggle');
