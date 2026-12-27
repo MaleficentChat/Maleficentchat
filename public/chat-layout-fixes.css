@@ -145,7 +145,6 @@
 /* Correction: preserve the intentional 58px bottom breathing room.
    Keep the per-message ⋯ trigger visible, but never render its action panel inline. */
 #viewRooms.chatting .chat-card{
-  padding-bottom:58px!important;
 }
 #viewRooms.chatting .chat-card>.composer{
   position:relative!important;
