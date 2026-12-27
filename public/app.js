@@ -7885,14 +7885,12 @@ async function openDualDPSettings(){
  if(!canFeature('dual_dp')){toast('Dual DP has not been granted to your rank.');return;}
  try{
   const data=await api('/api/me/dual-dp');
-  const layer=mcProfileCompactForm('🖼️ Dual DP','<p class="muted">Friends see your contacts photo. Everyone else sees your public photo, or no photo if left blank.</p><label>For Contacts / Friends<div class="mc-dual-dp-preview" id="mcDualDPFriendsPreview" style="min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:12px"></div><button type="button" class="mini" id="mcDualDPFriendsUpload">Upload friends photo</button><button type="button" class="mini danger" id="mcDualDPFriendsRemove">Remove</button></label><label>For Everyone Else<div class="mc-dual-dp-preview" id="mcDualDPPublicPreview" style="min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:12px"></div><button type="button" class="mini" id="mcDualDPPublicUpload">Upload public photo</button><button type="button" class="mini danger" id="mcDualDPPublicRemove">Use no photo</button></label><label>Enable Dual DP<select id="mcDualDPEnabled"><option value="true">On</option><option value="false">Off</option></select><small>Only accepted Mal Chat friendships count as friends.</small></label><button type="button" class="primary" id="mcDualDPSave">Save Dual DP</button>');
+  const layer=mcProfileCompactForm('🖼️ Dual DP','<p class="muted">This photo is visible only to your accepted Mal Chat friends.</p><div class="mc-dual-dp-editor-card"><div class="mc-dual-dp-preview" id="mcDualDPFriendsPreview" aria-label="Friends DP preview"></div><div class="mc-dual-dp-actions"><button type="button" class="mini" id="mcDualDPFriendsUpload">Upload photo</button><button type="button" class="mini danger" id="mcDualDPFriendsRemove">Remove</button></div></div><label>Enable Dual DP<select id="mcDualDPEnabled"><option value="true">On</option><option value="false">Off</option></select></label><small>Only accepted Mal Chat friendships count as friends.</small><button type="button" class="primary" id="mcDualDPSave">Save Dual DP</button>');
   if(!layer)return;
-  const render=()=>{layer.querySelector('#mcDualDPFriendsPreview').innerHTML=data.dpFriends?'<img src="'+esc(data.dpFriends)+'" alt="Friends photo" style="width:56px;height:56px;object-fit:cover;border-radius:50%">':'<span>No friends photo set</span>';layer.querySelector('#mcDualDPPublicPreview').innerHTML=data.dpPublic?'<img src="'+esc(data.dpPublic)+'" alt="Public photo" style="width:56px;height:56px;object-fit:cover;border-radius:50%">':'<span>No public photo · blank</span>';layer.querySelector('#mcDualDPEnabled').value=String(!!data.enabled);};
-  const upload=kind=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg,image/gif,image/webp,image/avif';picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;const form=new FormData();form.append('file',file);try{const result=await api('/api/me/dual-dp/'+kind,{method:'POST',body:form,uploadProgress:true});data.dpFriends=result.dpFriends;data.dpPublic=result.dpPublic;render();toast('Dual DP photo uploaded.');}catch(error){toast(error.message||'Could not upload photo.');}};picker.click();};
-  const remove=async kind=>{try{const result=await api('/api/me/dual-dp/'+kind,{method:'DELETE'});data.dpFriends=result.dpFriends;data.dpPublic=result.dpPublic;render();}catch(error){toast(error.message||'Could not remove photo.');}};
+  const render=()=>{layer.querySelector('#mcDualDPFriendsPreview').innerHTML=data.dpFriends?'<img src="'+esc(data.dpFriends)+'" alt="Friends DP" style="width:112px;height:112px;object-fit:cover;border-radius:16px">':'<span>No friends photo yet</span>';layer.querySelector('#mcDualDPEnabled').value=String(!!data.enabled);};
   render();
-  layer.querySelector('#mcDualDPFriendsUpload').onclick=()=>upload('friends');layer.querySelector('#mcDualDPPublicUpload').onclick=()=>upload('public');
-  layer.querySelector('#mcDualDPFriendsRemove').onclick=()=>remove('friends');layer.querySelector('#mcDualDPPublicRemove').onclick=()=>remove('public');
+  layer.querySelector('#mcDualDPFriendsUpload').onclick=()=>uploadAvatar(null,async form=>{const result=await api('/api/me/dual-dp/friends',{method:'POST',body:form,uploadProgress:true});data.dpFriends=result.dpFriends;data.dpPublic=result.dpPublic;render();toast('Friends DP saved.');},'Friends DP');
+  layer.querySelector('#mcDualDPFriendsRemove').onclick=async()=>{try{const result=await api('/api/me/dual-dp/friends',{method:'DELETE'});data.dpFriends=result.dpFriends;render();}catch(error){toast(error.message||'Could not remove Friends DP.');}};
   layer.querySelector('#mcDualDPSave').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{const enabled=layer.querySelector('#mcDualDPEnabled').value==='true';await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences:{dualDpEnabled:enabled}})});state.user.settings={...(state.user.settings||{}),dualDpEnabled:enabled};closeCompactActionPanel();toast('Dual DP settings saved.');}catch(error){toast(error.message||'Could not save Dual DP.');}finally{button.disabled=false;}};
  }catch(error){toast(error.message||'Could not open Dual DP settings.');}
 }
@@ -8322,10 +8320,10 @@ async function confirmAccountDeletion(targetUser=null){
 async function editEmail(){try{const r=await api('/api/me/email');modal(`<h2>Edit email</h2><p class="muted">Email is optional. It is not required on the registration screen.</p><input id="emailEdit" type="email" value="${esc(r.email||'')}" placeholder="Email address"><div class="toolbar"><button class="primary" id="saveEmail">Save</button></div>`);mcGetById('saveEmail').onclick=async()=>{try{await api('/api/me/email',{method:'PUT',body:JSON.stringify({email:mcGetById('emailEdit').value.trim()})});closeModal();toast('Email saved.');}catch(e){toast(e.message)}}}catch(e){toast(e.message)}}
 function changePasswordModal(){modal(`<h2>Change password</h2><input id="oldPassword" type="password" placeholder="Current password"><input id="newPassword" type="password" placeholder="New password (8+ characters)"><button class="primary" id="savePassword">Change password</button>`);mcGetById('savePassword').onclick=async()=>{try{await api('/api/password/change',{method:'POST',body:JSON.stringify({currentPassword:mcGetById('oldPassword').value,newPassword:mcGetById('newPassword').value})});closeModal();toast('Password changed.');}catch(e){toast(e.message)}}}
 
-function uploadAvatar(targetUser = null) {
+function uploadAvatar(targetUser = null, uploadHandler = null, editorTitle = 'Profile photo') {
   modal(
     '<div class="avatar-crop-editor">' +
-      '<h2>Profile photo</h2>' +
+      '<h2>' + esc(editorTitle) + '</h2>' +
       '<p class="muted">Drag to reposition and use the zoom bar to adjust your photo.</p>' +
       '<label class="avatar-crop-choose">Choose photo<input type="file" id="avatarCropFile" accept="image/*"></label>' +
       '<div id="avatarCropViewport" class="avatar-crop-viewport" style="display:none;position:relative;width:240px;height:240px;max-width:100%;margin:14px auto;overflow:hidden;border-radius:14px;touch-action:none;cursor:grab;">' +
@@ -8466,6 +8464,12 @@ function uploadAvatar(targetUser = null) {
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
         if (!blob) throw new Error('Could not prepare this photo.');
         form.append('file', blob, 'profile-photo.jpg');
+      }
+      if (typeof uploadHandler === 'function') {
+        await uploadHandler(form);
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        closeModal();
+        return;
       }
       const data = targetUser
         ? await api('/api/staff/user/'+encodeURIComponent(targetUser.id)+'/avatar', {method:'POST', body:form, uploadProgress:true})
