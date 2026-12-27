@@ -100,7 +100,7 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
 #sidebar #roomsNavToggle{width:100%!important;min-width:0!important;justify-content:flex-start!important}
 #sidebar #roomsNavToggle>span{display:inline!important}
 @media(max-width:800px){
-  #sidebar.sidebar{}
+  
   #sidebar .nav>span,#sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{display:inline-flex!important}
 }
@@ -319,8 +319,7 @@ body [data-room-filter]:active{
     width:100%!important;margin:0!important;
     z-index:35!important;
   }
-  #viewRooms.chatting .chat-card{
-  }
+  
 
   /* Rooms is a normal navigation row, never a tall empty panel. */
   #sidebar #roomsNavToggle,
@@ -600,10 +599,8 @@ body [data-room-filter]:active{
 
 
 /* 19 Nov 2026 — compact the room message rows and keep author links visible. */
-#viewRooms.chatting #messages > .msg:not(.dm-msg){
-}
-#viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top{
-}
+
+
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
   margin:0!important;
 }
@@ -1214,8 +1211,7 @@ body [data-room-filter]:active{
   height:22px!important;min-height:22px!important;max-height:22px!important;
   flex:0 0 22px!important;overflow:visible!important;
 }
-#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-}
+
 
 
 /* 20 Nov 2026 — rank badge follows the username; halo is a true circle. */
@@ -1237,7 +1233,7 @@ body [data-room-filter]:active{
   width:100%!important;height:100%!important;line-height:1!important;
 }
 @media(prefers-reduced-motion:reduce){
-  #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{}
+  
 }
 /* Prevent the expanded Rooms list from flex-shrinking when other groups open. */
 #sidebar.sidebar{overflow-y:auto!important;overscroll-behavior:contain!important}
@@ -1289,11 +1285,9 @@ body [data-room-filter]:active{
   from { rotate:0deg; }
   to   { rotate:360deg; }
 }
-#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
-}
+
 @media(prefers-reduced-motion:reduce){
-  #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-  }
+  
 }
 
 
@@ -1326,11 +1320,9 @@ body [data-room-filter]:active{
     border-left-color:#fff2b0!important;
   }
 }
-#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
-}
+
 @media(prefers-reduced-motion:reduce){
-  #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-  }
+  
 }
 
 
@@ -1393,15 +1385,13 @@ body [data-room-filter]:active{
   --mc-profile-green:#174c3b;
   --mc-profile-green-bright:#2b8060;
 }
-.profile-modal.kp-public-profile .profile-banner{
-}
+
 .profile-modal.kp-public-profile .profile-stats .profile-stat{
   border-color:rgba(226,189,115,.25)!important;
   background:rgba(9,25,18,.76)!important;color:#f2e8d2!important;
 }
-.profile-modal.kp-public-profile .profile-rank .rank{
-}
-.profile-modal.kp-public-profile .profile-name{}
+
+
 .profile-modal.kp-public-profile .profile-handle{color:#b9d2c3!important}
 .profile-modal.kp-public-profile .profile-social-stat{
   border-color:rgba(226,189,115,.2)!important;
@@ -1423,17 +1413,12 @@ body [data-room-filter]:active{
 .profile-modal.kp-public-profile .profile-tabs{
   border-color:rgba(226,189,115,.2)!important;
 }
-.profile-modal.kp-public-profile .profile-tab{
-}
-.profile-modal.kp-public-profile .profile-tab.active,
-.profile-modal.kp-public-profile .profile-tab:hover{
-}
-.profile-modal.kp-public-profile .profile-info,
-.profile-modal.kp-public-profile .profile-tab-content{
-}
-.profile-modal.kp-public-profile .profile-info-row{}
-.profile-modal.kp-public-profile .profile-info-row b{}
-.profile-modal.kp-public-profile .profile-info-row span{}
+
+
+
+
+
+
 .profile-modal.kp-public-profile .about-card,
 .profile-modal.kp-public-profile .profile-music-card,
 .profile-modal.kp-public-profile .profile-friend-tile{
@@ -1443,8 +1428,7 @@ body [data-room-filter]:active{
 .profile-modal.kp-public-profile button:not(.modal-close){
   accent-color:#d8b66f;
 }
-.profile-modal.kp-public-profile .modal-close{
-}
+
 
 /* Explicit allow-list wins over the global ring cleanup. */
 #app .mc-rank-ring{display:none!important}
@@ -1460,8 +1444,7 @@ body [data-room-filter]:active{
   --mc-profile-accent-soft:rgba(161,161,161,.16);
   --mc-profile-line:rgba(193,193,193,.24);
 }
-.profile-modal.kp-public-profile .profile-banner{
-}
+
 .profile-modal.kp-public-profile .profile-stats .profile-stat,
 .profile-modal.kp-public-profile .profile-social-stat,
 .profile-modal.kp-public-profile .profile-section,
@@ -1472,8 +1455,7 @@ body [data-room-filter]:active{
   border-color:var(--mc-profile-line)!important;
 }
 .profile-modal.kp-public-profile .profile-name{text-shadow:0 2px 18px rgba(0,0,0,.65)!important}
-.profile-modal.kp-public-profile .profile-handle,
-.profile-modal.kp-public-profile .profile-social-stat small{}
+
 .profile-modal.kp-public-profile .profile-rank .rank{
   border-color:rgba(193,193,193,.42)!important;
 }
@@ -1501,21 +1483,18 @@ body [data-room-filter]:active{
   border-color:var(--mc-profile-line)!important;
   color:#ededed!important;
 }
-.profile-modal.kp-public-profile .profile-tab{}
+
 .profile-modal.kp-public-profile .profile-tab.active,
 .profile-modal.kp-public-profile .profile-tab:hover{
   color:#fff!important;
   background:linear-gradient(135deg,rgba(145,145,145,.3),rgba(193,193,193,.12))!important;
   box-shadow:inset 0 -2px #bcbcbc!important;
 }
-.profile-modal.kp-public-profile .profile-info,
-.profile-modal.kp-public-profile .profile-tab-content{
-}
-.profile-modal.kp-public-profile .profile-info-row{}
-.profile-modal.kp-public-profile .profile-info-row b{}
-.profile-modal.kp-public-profile .profile-info-row span{}
-.profile-modal.kp-public-profile .modal-close{
-}
+
+
+
+
+
 
 
 /* 20 Nov 2026 — jewel-toned public profile + tactile controls.
@@ -1529,8 +1508,7 @@ body [data-room-filter]:active{
   --mc-p-mint-bright:#9af2cf;
   --mc-p-gold:#f0c477;
 }
-.profile-modal.kp-public-profile .profile-banner{
-}
+
 .profile-modal.kp-public-profile .profile-stats .profile-stat,
 .profile-modal.kp-public-profile .profile-social-stat,
 .profile-modal.kp-public-profile .profile-section,
@@ -1543,12 +1521,9 @@ body [data-room-filter]:active{
   color:#f3fff9!important;
   box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.12)!important;
 }
-.profile-modal.kp-public-profile .profile-name{
-}
-.profile-modal.kp-public-profile .profile-handle,
-.profile-modal.kp-public-profile .profile-social-stat small{}
-.profile-modal.kp-public-profile .profile-rank .rank{
-}
+
+
+
 .profile-modal.kp-public-profile .profile-tabs{
   display:flex!important;
   gap:8px!important;
@@ -1571,9 +1546,9 @@ body [data-room-filter]:active{
   background:linear-gradient(160deg,#142b28,#101e1e)!important;
   color:#effbf5!important;
 }
-.profile-modal.kp-public-profile .profile-info-row{}
-.profile-modal.kp-public-profile .profile-info-row b{}
-.profile-modal.kp-public-profile .profile-info-row span{}
+
+
+
 
 /* Every actionable control in the public profile gets a visible button surface:
    message/friend, edit/rank actions, tabs, and any additional profile options. */
@@ -1615,8 +1590,7 @@ body [data-room-filter]:active{
   border-radius:14px!important;
   font-size:15px!important;
 }
-.profile-modal.kp-public-profile .profile-primary-actions .profile-message-button{
-}
+
 .profile-modal.kp-public-profile .profile-primary-actions .profile-friend-button{
   color:#fff8e9!important;
 }
@@ -2076,7 +2050,7 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button{
     flex:none!important;min-width:0!important;padding:8px 5px!important;font-size:12px!important;
   }
-  #modal .profile-modal.kp-public-profile .profile-stats{}
+  
   #modal .profile-action-drawer-layer{padding:10px!important;}
 }
 
