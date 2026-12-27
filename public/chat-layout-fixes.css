@@ -310,3 +310,31 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
     overscroll-behavior:contain!important;
   }
 }
+
+
+/* 28 Dec 2026 — make all Friends header tools identical, including the gear. */
+#topFriendsDropdown .friend-request-head .dm-header-tools{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+}
+#topFriendsDropdown .friend-request-head .dm-header-tools>button.mini{
+  box-sizing:border-box!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+  flex:0 0 34px!important;
+  padding:0!important;
+  margin:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  line-height:1!important;
+  font-size:15px!important;
+  border-radius:10px!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+}
