@@ -119,7 +119,6 @@ button:focus-visible,[role="tab"]:focus-visible,[role="menuitem"]:focus-visible{
   outline-offset:2px!important;
 }
 
-
 /* Screenshot-matched controls: subtle outlines make every interactive target legible. */
 button,a[role="button"],[role="button"],[role="tab"],[role="menuitem"],
 .settings-tab,.settings-tabs button,.auth-tabs button,
