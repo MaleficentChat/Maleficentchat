@@ -5495,7 +5495,7 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
   body:JSON.stringify({
    systemInstruction:{parts:[{text:String(systemInstruction||"You are MalChat's helpful AI assistant.")}]},
    contents:[{role:"user",parts:[{text:String(prompt||"")}]}],
-   generationConfig:{temperature:Math.max(0,Math.min(1,Number(temperature)||0)),maxOutputTokens:Math.max(128,Math.min(4096,Number(maxOutputTokens)||1400))}
+   generationConfig:{thinkingConfig:{thinkingLevel:"MINIMAL"},maxOutputTokens:Math.max(128,Math.min(4096,Number(maxOutputTokens)||1400))}
   }),
   signal:AbortSignal.timeout(25000)
  });
@@ -5513,6 +5513,7 @@ async function malChatGenerateAI({systemInstruction,prompt,temperature=0.2,maxOu
 }
 
 const roomSummaryRequestTimes=new Map();
+const roomSummaryRequestsInFlight=new Set();
 app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
  res.set("Cache-Control","no-store");
  const actor=current(req),room=db.rooms.find(item=>String(item.id)===String(req.params.id));
@@ -5520,8 +5521,9 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
  if(!verifyRoomJoinToken(req.headers["x-room-join-token"],actor.id,room))return res.status(403).json({error:"Join this room before summarizing it."});
  if(!roomAgeAllowed(actor,room)||!roomJoinPolicyAllowed(actor,room,{existingJoinToken:true}))return res.status(403).json({error:"You no longer have access to this room."});
  const rateKey=String(actor.id),now=Date.now(),last=Number(roomSummaryRequestTimes.get(rateKey)||0);
- if(now-last<12000)return res.status(429).json({error:"Please wait a few seconds before requesting another summary."});
- roomSummaryRequestTimes.set(rateKey,now);
+ if(roomSummaryRequestsInFlight.has(rateKey))return res.status(409).json({error:"A room summary is already being generated. Please wait for it to finish."});
+ if(now-last<5000)return res.status(429).json({error:"Please wait a few seconds before requesting another summary."});
+ roomSummaryRequestsInFlight.add(rateKey);
  if(roomSummaryRequestTimes.size>5000){for(const [key,time] of roomSummaryRequestTimes){if(now-time>10*60*1000)roomSummaryRequestTimes.delete(key);}}
  try{
   const result=await pool.query(
@@ -5549,10 +5551,13 @@ prompt:"Summarize the following recent messages from the room named "+String(roo
    temperature:0.15,
    maxOutputTokens:650
   });
+  roomSummaryRequestTimes.set(rateKey,Date.now());
   res.json({summary,roomId:String(room.id),roomName:String(room.name||"Chat"),messageCount:messages.length});
  }catch(error){
   console.error("[MALCHAT_AI] Room summary failed:",error?.message||error);
   res.status(502).json({error:error?.message||"Could not summarize this room right now."});
+ }finally{
+  roomSummaryRequestsInFlight.delete(rateKey);
  }
 });
 
