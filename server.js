@@ -5726,7 +5726,7 @@ app.post("/api/dm/:id/live-location",auth,featureAllowed("private_messages"),asy
   if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)return res.status(400).json({error:"A valid device location is required."});
   if(![15,60,480].includes(duration))return res.status(400).json({error:"Choose 15 minutes, 1 hour, or 8 hours."});
   const shareId=id(),expiresAt=new Date(Date.now()+duration*60000);
-  await pool.query("UPDATE dm_live_locations SET stopped_at=NOW() WHERE sender_id=$1 AND receiver_id=$2 AND stopped_at IS NULL",[Number(actor.id),Number(peer.id)]);
+  await pool.query("DELETE FROM dm_live_locations WHERE sender_id=$1 AND receiver_id=$2",[Number(actor.id),Number(peer.id)]);
   await pool.query("INSERT INTO dm_live_locations(id,sender_id,receiver_id,latitude,longitude,expires_at) VALUES($1,$2,$3,$4,$5,$6)",[shareId,Number(actor.id),Number(peer.id),latitude,longitude,expiresAt]);
   const share={id:shareId,senderId:String(actor.id),receiverId:String(peer.id),latitude,longitude,expiresAt:expiresAt.getTime(),updatedAt:Date.now(),isOwner:true};
   io.to("user:"+actor.id).emit("dm-live-location",{peerId:String(peer.id),share});
@@ -5747,12 +5747,15 @@ app.post("/api/dm/:id/live-location/:shareId",auth,featureAllowed("private_messa
 app.post("/api/dm/:id/live-location/:shareId/stop",auth,featureAllowed("private_messages"),async(req,res)=>{
   const actor=current(req),peer=findUser(req.params.id);
   if(!peer)return res.status(404).json({error:"User not found."});
-  const stopped=await pool.query("UPDATE dm_live_locations SET stopped_at=NOW() WHERE id=$1 AND sender_id=$2 AND receiver_id=$3 AND stopped_at IS NULL RETURNING id",[String(req.params.shareId),Number(actor.id),Number(peer.id)]);
+  const stopped=await pool.query("DELETE FROM dm_live_locations WHERE id=$1 AND sender_id=$2 AND receiver_id=$3 RETURNING id",[String(req.params.shareId),Number(actor.id),Number(peer.id)]);
   if(!stopped.rowCount)return res.status(404).json({error:"This live location has already ended."});
   io.to("user:"+actor.id).emit("dm-live-location",{peerId:String(peer.id),share:null});
   io.to("user:"+peer.id).emit("dm-live-location",{peerId:String(actor.id),share:null});
   res.json({ok:true});
 });
+
+const dmLiveLocationCleanup=setInterval(()=>{pool.query("DELETE FROM dm_live_locations WHERE expires_at<=NOW() OR stopped_at IS NOT NULL").catch(error=>console.warn("[DM_LIVE_LOCATION] Cleanup failed:",error?.message||error));},60000);
+dmLiveLocationCleanup.unref?.();
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
   const u=current(req);
