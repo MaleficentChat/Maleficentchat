@@ -4680,7 +4680,7 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
       const badgeIcons=[...(user?.badge?[String(user.badge)]:[]),...(Array.isArray(user?.equippedCosmetics)?user.equippedCosmetics.map(item=>item?.icon).filter(Boolean):[])].slice(0,3);
       const badgeMarkup=badgeIcons.map(icon=>'<span class="people-user-badge-icon" title="Equipped badge or cosmetic">'+esc(icon)+'</span>').join("");
       const glowPalette=new Set(["#EF4444","#F97316","#EAB308","#22C55E","#06B6D4","#3B82F6","#A855F7","#EC4899","#F8FAFC","#94A3B8"]);
-      const glowColor=user?.userCardGlowEnabled&&user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
+      const glowColor=user?.userCardGlowPurchased&&glowPalette.has(String(user.userCardGlowColor||"").toUpperCase())?String(user.userCardGlowColor).toUpperCase():"";
       return `
       <div class="online-user${peopleCardBorder}${glowColor?" has-people-card-glow":""} ${String(user.id)===String(state.user?.id)?"is-current-user ":""}${(forceOnline||user.online)?'is-online':'is-offline'} ${(!forceOnline&&!user.online)?'people-offline-card':''}" style="--people-card-glow:${glowColor}" onclick="openQuickUserCard('${esc(user.id)}',this)">
         ${avatar(user)}
@@ -7886,15 +7886,14 @@ function mcProfileCompactForm(title,html){
 
 const MC_USER_CARD_GLOW_COLORS=[["Red","#EF4444"],["Orange","#F97316"],["Yellow","#EAB308"],["Green","#22C55E"],["Cyan","#06B6D4"],["Blue","#3B82F6"],["Purple","#A855F7"],["Pink","#EC4899"],["White","#F8FAFC"],["Silver","#94A3B8"]];
 function openMyUserCardGlow(){
- const u=state.user||{},unlocked=!!u.userCardGlowPurchased;
+ const u=state.user||{};
  const palette=MC_USER_CARD_GLOW_COLORS.map(([name,color])=>'<button type="button" class="mc-user-glow-swatch '+(String(u.userCardGlowColor||"").toUpperCase()===color?"selected":"")+'" data-glow="'+color+'" title="'+name+'" style="--swatch:'+color+'"><span></span><small>'+name+'</small></button>').join("");
- const layer=mcProfileCompactForm("✨ User Card Background Glow",'<p class="muted">Choose a glow colour for your complete People panel user card.</p><div class="mc-user-glow-palette">'+palette+'</div><button class="primary" id="mcUserGlowSave" type="button">Save colour</button>'+(unlocked?'<button class="mini danger" id="mcUserGlowRemove" type="button">Turn glow off</button>':'<button class="primary" id="mcUserGlowUnlock" type="button">Unlock · '+Number(u.userCardGlowCost??50).toLocaleString()+' Diamonds</button>'));
+ const layer=mcProfileCompactForm("✨ People card glow",'<p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p><p class="mc-user-glow-unlocked">🔓 Unlocked permanently · Colour changes are free.</p><div class="mc-user-glow-palette">'+palette+'</div><div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button">Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button">Turn glow off</button></div>');
  if(!layer)return;let selected=String(u.userCardGlowColor||"").toUpperCase();
  layer.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{selected=b.dataset.glow;layer.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
- const save=async color=>{try{const r=await api("/api/people-card-glow/equip",{method:"POST",body:JSON.stringify({color})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowColor=color;closeCompactActionPanel();toast("User card glow saved.");renderOnline("users");}catch(e){toast(e.message||"Could not save glow colour.");}};
- layer.querySelector("#mcUserGlowSave").onclick=()=>{if(!unlocked)return toast("Unlock User Card Glow first.");save(selected);};
- layer.querySelector("#mcUserGlowUnlock")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await api("/api/people-card-glow/purchase",{method:"POST",body:JSON.stringify({})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowPurchased=true;toast("User Card Glow unlocked.");openMyUserCardGlow();}catch(err){toast(err.message);b.disabled=false;}});
- layer.querySelector("#mcUserGlowRemove")?.addEventListener("click",()=>save(""));
+ const save=async color=>{const button=layer.querySelector(color?"#mcUserGlowApply":"#mcUserGlowRemove");if(button)button.disabled=true;try{const r=await api("/api/people-card-glow/equip",{method:"POST",body:JSON.stringify({color})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowPurchased=true;state.user.userCardGlowColor=color;closeCompactActionPanel();toast(color?"People card glow applied.":"People card glow turned off.");if(window.__mcPeoplePanelCache?.users)window.__mcPeoplePanelCache.users.at=0;await renderOnline("users");}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update your card glow.");}};
+ layer.querySelector("#mcUserGlowApply").onclick=()=>{if(!selected)return toast("Choose a colour first.");save(selected);};
+ layer.querySelector("#mcUserGlowRemove").onclick=()=>save("");
 }
 
 function openMyProfilePreferences(){
