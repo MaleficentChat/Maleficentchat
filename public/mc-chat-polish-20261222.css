@@ -46,7 +46,6 @@
 
 #messages .msg .msg-body::before,#messages .msg .msg-body::after{content:none!important;display:none!important;}
 
-
 /* Final Chat Options alignment and single-layer outgoing bubbles. */
 #mcChatOptionsPanel{
   left:50%!important;right:auto!important;
@@ -136,7 +135,6 @@ html body #messages .msg.mine .msg-body{
 /* Keep individual chat rows isolated to reduce unnecessary layout recalculation. */
 #messages>.msg{contain:layout style;}
 
-
 /* Reliable main-chat rendering for per-account outgoing bubble and text styling. */
 #messages>.msg.mine.own-message>.msg-body{
   background:var(--mc-own-bubble-color,var(--bubble-color,var(--accent,#416d9e)))!important;
@@ -151,7 +149,6 @@ html body #messages .msg.mine .msg-body{
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-pulse{animation:mcMessagePulse 2.1s ease-in-out infinite!important;}
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f)!important;background-size:300% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:mcMessageRainbow 5s linear infinite!important;}
 #messages .msg .msg-body .msg-text .mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed!important;animation:mcMessageAura 3s ease-in-out infinite alternate!important;}
-
 
 /* Final high-specificity fix for per-account outgoing bubbles and text effects.
    Keep the username/header outside the coloured message-text bubble. */
@@ -218,7 +215,6 @@ html body #chatWrap #messages .msg.mine.own-message .msg-body .msg-text .mc-mess
   border:1px solid rgba(205,170,255,.85)!important;
   box-shadow:0 0 11px rgba(175,125,255,.42),inset 0 0 14px rgba(205,170,255,.15)!important;
 }
-
 
 @keyframes mcMessageGlow{from{filter:brightness(1);text-shadow:0 0 4px currentColor,0 0 8px currentColor}to{filter:brightness(1.2);text-shadow:0 0 7px currentColor,0 0 16px currentColor}}
 @keyframes mcMessageShimmer{from{background-position:100% 0}to{background-position:-150% 0}}
