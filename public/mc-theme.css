@@ -34243,3 +34243,60 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     pointer-events: none !important;
   }
 }
+
+
+/* 2026-12-27: final mobile transcript alignment.
+   Every public-room message shares one left edge and one vertical flow,
+   regardless of whether it was sent by the current user or someone else. */
+@media (max-width: 768px) {
+  #viewRooms.chatting #messages.messages {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    direction: ltr !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 4px 0 !important;
+    padding: 3px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg).mine,
+  #viewRooms.chatting #messages > .msg:not(.dm-msg).theirs {
+    align-self: stretch !important;
+    justify-content: flex-start !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) > .msg-body {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: min(80%, 520px) !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    width: fit-content !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  /* Room Options sits on the left; People remains on the right. */
+  #viewRooms.chatting .mc-mobile-room-menu,
+  #viewRooms.chatting #roomMenu {
+    left: 8px !important;
+    right: auto !important;
+  }
+}
