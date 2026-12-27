@@ -33440,30 +33440,9 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
  order:3!important;margin:0 0 0 0!important;
 }
 
-/* Public People cards: visible outer glow follows the member's saved colour. */
-.online-user.has-people-card-glow{position:relative!important;isolation:isolate!important;border:1px solid color-mix(in srgb,var(--people-card-glow) 72%,transparent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--people-card-glow) 58%,transparent),0 0 12px color-mix(in srgb,var(--people-card-glow) 72%,transparent),0 0 28px color-mix(in srgb,var(--people-card-glow) 42%,transparent),inset 0 0 18px color-mix(in srgb,var(--people-card-glow) 18%,transparent)!important}
-.mc-user-glow-unlocked{margin:0!important;padding:7px 9px;border:1px solid color-mix(in srgb,#22c55e 35%,var(--border,transparent));border-radius:8px;font-size:11px;color:var(--text,var(--text-primary,inherit))}
-.mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.mc-user-glow-actions button{min-width:0;min-height:38px}
-
-/* People card glow purchase panel */
-.mc-user-glow-purchase{display:grid;gap:9px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--panel-2,var(--card-bg,rgba(255,255,255,.04)))}
-.mc-user-glow-purchase p{margin:0;font-size:12px;line-height:1.45}.mc-user-glow-purchase button{min-height:40px}.mc-user-glow-palette.is-locked{opacity:.48}.mc-user-glow-palette button:disabled{cursor:not-allowed;filter:grayscale(.7)}
 #mcCompactActionPanel .mc-compact-action-card{pointer-events:auto!important}
 
 /* Rebuilt 2026-12-27: People card glow + compact quick-profile identity spacing. */
-#onlinePanel .online-user.has-people-card-glow,
-#onlineUsers .online-user.has-people-card-glow,
-#onlinePanel .online-user.has-people-card-glow:hover,
-#onlineUsers .online-user.has-people-card-glow:hover {
-  position:relative!important;
-  isolation:isolate!important;
-  border:1px solid var(--people-card-glow)!important;
-  box-shadow:
-    0 0 0 1px var(--people-card-glow),
-    0 0 10px var(--people-card-glow),
-    0 0 22px color-mix(in srgb,var(--people-card-glow) 68%,transparent),
-    inset 0 0 12px color-mix(in srgb,var(--people-card-glow) 16%,transparent)!important;
-}
 #mcQuickUserPopover.mc-quick-user-popover .quick-user-top {
   gap:1px!important;
   padding:7px 10px 6px!important;
@@ -33490,18 +33469,6 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   line-height:1.1!important;
 }
 
-/* People card glow picker: one authoritative layout rule set. */
-#mcCompactActionPanel.mc-people-card-glow-panel{position:fixed;z-index:10050;left:auto;right:8px;bottom:auto;transform:none;width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:hidden;pointer-events:none;background:transparent;box-sizing:border-box}
-#mcCompactActionPanel.mc-people-card-glow-panel>.mc-compact-action-card{width:100%;max-width:100%;max-height:inherit;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;pointer-events:auto;padding:12px;border-radius:13px}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-profile-pref-panel{display:grid;gap:8px;padding:0}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-profile-pref-panel>h2{margin:0 54px 2px 0;font-size:14px;line-height:1.3}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-profile-pref-panel>p.muted{margin:0;font-size:11px;line-height:1.4}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-unlocked{margin:0;padding:7px 9px}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-swatch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:48px;padding:5px 2px;box-sizing:border-box}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-swatch small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-user-glow-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
-#mcCompactActionPanel.mc-people-card-glow-panel .mc-compact-action-close{top:9px;right:10px;width:auto;min-width:45px;height:25px;padding:0 7px;font-size:10px;line-height:25px;border:1px solid var(--border,rgba(255,255,255,.14))}
 #onlinePanel .online-user>.people-user-rank-country,#onlineUsers .online-user>.people-user-rank-country{position:static!important;display:inline-flex!important;flex:0 0 auto!important;align-self:center!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:20px!important;line-height:1!important;white-space:nowrap!important}
 #onlinePanel .online-user>.people-user-rank-country .online-user-rank-badge,#onlinePanel .online-user>.people-user-rank-country .people-user-country-flag,#onlineUsers .online-user>.people-user-rank-country .online-user-rank-badge,#onlineUsers .online-user>.people-user-rank-country .people-user-country-flag{position:static!important;inset:auto!important;display:inline-flex!important;flex:0 0 auto!important;align-self:center!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;transform:none!important;margin:0!important;line-height:1!important}
 #onlinePanel .online-user>.people-user-rank-country .mc-rank-badge-icon,#onlineUsers .online-user>.people-user-rank-country .mc-rank-badge-icon{position:static!important;transform:none!important;display:inline-block!important;line-height:1!important;vertical-align:middle!important}
