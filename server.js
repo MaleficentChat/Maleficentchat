@@ -7892,6 +7892,7 @@ app.post('/api/people-card-glow/purchase',auth,async(req,res)=>{
 });
 app.post('/api/people-card-glow/equip',auth,async(req,res)=>{
   const u=current(req);if(!featureGrantAllowed(u,'user_card_glow'))return res.status(403).json({error:'People Card Glow has not been granted to your rank.'});
+  if(!u.profile_data?.userCardGlowPurchased)return res.status(403).json({error:'Purchase the People Card Glow unlock first.'});
   const color=String(req.body?.color||'').toUpperCase();
   if(color&&!USER_CARD_GLOW_COLORS.has(color))return res.status(400).json({error:'Choose a colour from the available palette.'});
   try{
