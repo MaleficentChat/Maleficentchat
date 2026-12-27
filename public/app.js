@@ -4517,7 +4517,7 @@ async function renderProfileViewsPanel(){
     if(onlinePanelTab!=="profileviews")return;
     const visitors=data.visitors||[];
     const ranges=[["1h","Last hour"],["3h","Last 3 hours"],["6h","Last 6 hours"],["24h","Last 24 hours"]];
-    const filters='<label class="profile-views-range-control"><span>Filter visitors</span><select class="profile-views-range-select" aria-label="Filter profile views">'+ranges.map(([value,label])=>'<option value="'+value+'" '+(profileViewsRange===value?'selected':'')+'>'+label+'</option>').join("")+'</select></label>';
+    const filters='<label class="profile-views-range-control"><select class="profile-views-range-select" aria-label="Filter profile views">'+ranges.map(([value,label])=>'<option value="'+value+'" '+(profileViewsRange===value?'selected':'')+'>'+label+'</option>').join("")+'</select></label>';
     const rows=visitors.map(item=>{
       const user=item.user||{},last=item.lastViewedAt?new Date(item.lastViewedAt):null;
       const lastLabel=last&&!Number.isNaN(last.getTime())?last.toLocaleString(): "Recently";
