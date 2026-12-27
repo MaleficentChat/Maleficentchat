@@ -1818,7 +1818,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .admin-log-who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.admin-log-who>span:not(.admin-log-arrow){display:grid;gap:3px;min-width:100px}.admin-log-who b{font-size:13px;overflow-wrap:anywhere}.admin-log-arrow{color:#8a8a8a}
 .admin-log-details{margin-top:12px;border-top:1px solid #454545;padding-top:9px}.admin-log-details summary{cursor:pointer;color:#d9d9d9;font-size:12px;font-weight:700}.admin-log-detail-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin-top:9px}
 .admin-logs-empty{text-align:center;padding:30px 12px;color:#e7e7e7}.admin-logs-empty p{font-size:13px;color:#acacac}
-@media(max-width:700px){}
 
 /* Staff report readability and private-message evidence viewer */
 .report-card{align-items:flex-start;flex-wrap:wrap;gap:12px}.report-main{flex:1 1 280px;}.report-main>div{overflow-wrap:anywhere}.report-actions{display:flex;flex-wrap:wrap;gap:7px;flex:1 1 100%}.report-actions button{min-height:34px}
@@ -1936,20 +1935,9 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 @media(max-width:700px){.msg .msg-body{max-width:78%;padding:7px 9px}.msg .message-rank-icon{font-size:11px}}
 
 /* Compact profile menu and chat options dialog */
-.top-header-actions{position:relative}/* Owner Space: compact audit logging controls */
+.top-header-actions{position:relative}
+/* Owner Space: compact audit logging controls */
 
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
 .profile-quick-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:120;width:min(320px,calc(100vw - 20px))}.profile-quick-item{display:flex;align-items:center;gap:11px;width:100%;padding:12px 10px;border:0;border-radius:11px;background:transparent;color:var(--text,#f0f0f0);text-align:left;cursor:pointer}.profile-quick-item:hover{background:rgba(166, 166, 166, .13)}.header-chat-options{display:grid;gap:12px;min-width:0}.header-chat-options h2{margin:0}.header-chat-options>label{display:grid;gap:6px;font-size:12px;color:#d4d4d4}.header-chat-options input[type=color],.header-chat-options select{width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:700px){.profile-quick-dropdown{position:fixed;top:66px;right:8px;width:calc(100vw - 16px);max-width:360px}}
 
@@ -7067,9 +7055,6 @@ body { background:var(--bg); }
   border-radius:50%;
   margin:0;
 }
-@media(max-width:700px){
-  
-}
 
 
 /* Public profile banner: render the uploaded cover as a real image layer,
@@ -12051,7 +12036,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-enchanted{--mc-frame-tone:#f5baff;}
 .kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45;}
 .kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff;}
-@media(prefers-reduced-motion:reduce){}
 
 /* Final public-profile effect stacking: decorative floats stay behind, effects remain visible above panel surfaces. */
 #modal:has(.kp-public-profile) .profile-banner{z-index:1;position:relative;}
@@ -14223,170 +14207,17 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .sidebar {;
   background:#181818; border-right:1px solid rgba(255, 255, 255, .055);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* MAIN */
-
-
-
-
-
-
-
 /* ROOM LIST / CHAT */
-
-
-
-
-
-
-
-
 /* Room list and other views must keep a real scroll area instead of being clipped by the viewport. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* AVATARS */
-
-
-
-
-
 /* ONLINE PANEL */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* USERS / CARDS */
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* MODALS */
-
-
-
-
-
-
-
 /* PROFILE-LIKE MODAL */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* V3 / FEATURE CENTER */
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* RESPONSIVE */
 
-@media (max-width:900px) {
-  
-  
-  
-}
 @media (max-width:700px) {
   
   
@@ -14410,32 +14241,10 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   
   
 }
-
-
 /* ===== Functional profile + owner feature controls ===== */
-
-
-
-
-
-
-
-
-@media (max-width:700px){
-  
-  
-  
-  
-  
-  
-  
-  
-}
-
 
 /* Reference-style personal profile settings */
 
-@media(max-width:700px){}
 
 
 /* MALeficent Chat room-list redesign + themes */
@@ -14489,123 +14298,12 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Owner site settings / filter controls */
 .owner-settings-card h4{margin:22px 0 8px;font-size:15px}
-
-
-
-
-
-
-
-@media(max-width:760px){}
-
-
 /* =========================================================
    MALEFICENT CHAT — CHATTerly-INSPIRED GLASS THEME
    ========================================================= */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media (max-width:900px){
-  
-  
-}
-@media (max-width:560px){}
-
-
 /* ===== FINAL SCROLL + PROFILE MEDIA FIX ===== */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){
-  
-  
-  
-  
-  
-  
-  
-  
-}
 
 /* v4 media/report polish */
 
@@ -14662,13 +14360,6 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
   
   
 }
-@media(max-width:560px){
-  
-  
-  
-  
-  
-}
 
 
 /* 2.5.1 interaction fixes */
@@ -14695,149 +14386,35 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 
 
 
-.action-lock-reason{;margin:0 0 26px!important;}@media(max-width:520px){}
+.action-lock-reason{;margin:0 0 26px!important;}
 
 /* Notification bubbles and in-chat games */
 .top-icon{position:relative!important}
 #topNotifDot,#topDmDot,#topReportDot{;min-width:19px!important;height:19px!important;padding:0 5px!important;align-items:center!important;justify-content:center!important;border-radius:999px!important}
-
-
-
-
-
-
 /* PDF request interaction upgrades */
 
-@keyframes pulse-record{}
-@media(max-width:560px){}
-
-
-
 /* 2.6.1 hardening */
-
-
-
-
-
 /* MALeficent Chat 2.8 upgrade */
 
-@media(max-width:760px){}
 /* ===== Maleficent Chat 3.0 Community Hub ===== */
-@media(max-width:700px){}
 
 /* 3.1 Community Upgrade */
-@media(max-width:800px){}
-
 
 /* COMMUNITY LAB */
 
-
-
-
-
-
-
-
-
-@media(max-width:700px){}
-
 /* ===================== 3.3 SOCIAL PLATFORM UI ===================== */
 
-
-
-
-
-
-
-
-@media(max-width:800px){}
-
-
 /* 3.4 polish: clearer game results, clubs and Mal AI management */
-
-
-
-
-
-
-
-
-
-
-
-
 /* 3.6 navigation reliability: the full sidebar is scrollable, including Owner Space. */
 
-
-@media(min-width:801px){
-  
-  
-  
-}
-
-
-
-
-
-
-
-
-
-
-
-
 /* ===== 3.6 compact message actions ===== */
-
-
-
-
-
-
-
-
-
-
-
 /* 3.6.1 final mobile + community additions */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Notifications dropdown — added without changing the original header styling */
 
 
 
-
-
-@media(max-width:700px){
-  
-}
-
-
 /* 3.6.4 MOBILE HEIGHT FIX — desktop styles above remain unchanged */
 @media (max-width:768px){;}
-
-
-
-@media(max-width:700px){}
 
 /* Latest mobile viewport fix; desktop remains unchanged */
 @media (max-width:768px){;}}
@@ -14890,102 +14467,10 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 #dmSearchResults.user-grid,#dmList.user-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
-
-
 /* Mobile layout repair: prevent the room heading/list from being clipped by fixed heights. */
 @media (max-width: 768px) {; }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media (max-width: 768px) {
-  
-  
-  
-  
-  
-  
-}
-
-
 /* Owner-only IP inspection panel */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){}
 
 
 
@@ -15055,36 +14540,8 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
  .dm-composer #dmText{padding:10px 8px!important;}
  
 }
-
-
 /* Private-message inbox enhancements */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){
- 
- 
- 
- 
- 
- 
- 
- 
-}
 
 
 /* Instagram-inspired member directory cards */
@@ -15124,44 +14581,8 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
   
   
 }
-
-
 /* Profile modal clipping fix: keep the entire profile scrollable on small screens */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
 
 
 /* Profile v2: fix overlapping header controls and improve hierarchy */
@@ -15352,12 +14773,6 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 
 #viewNews .news-actions{;margin:0!important;padding:12px 18px 15px!important;border-top:1px solid rgba(200, 200, 200, .14)!important}
 #viewNews .news-actions button{border-radius:999px!important;padding:8px 13px!important}
-
-
-@media(min-width:900px){
- 
- 
-}
 @media(max-width:700px){
  
  
@@ -15565,7 +14980,6 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 
 
 #viewRooms:not(.chatting) .room-list-actions{margin-top:8px!important}
-@keyframes roomCardEnter{}
 @media(max-width:768px){#viewRooms:not(.chatting) .room-list-card{padding:13px!important}#viewRooms:not(.chatting) .room-open{align-items:center!important}#viewRooms:not(.chatting) .room-list-actions{justify-content:flex-start!important}#viewRooms:not(.chatting) .room-list-actions .mini{min-height:38px!important}}
 /* User requested full-screen chat without redundant floating room/people buttons */
 .mobile-chat-fab{display:none!important}
@@ -15654,25 +15068,10 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
   color:#ffffff!important;background:#686868!important;z-index:999!important;pointer-events:none!important;
 }
 #topNotifDot.green{background:#a4a4a4!important;color:#0d0d0d!important}
-
 /* Admin audit log readability: preserve the site's dark theme while making events scannable. */
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px){}
 
 /* Staff report readability and private-message evidence viewer */
 
-
-@media(max-width:600px){}
 
 
 /* Compact report action panel in the top header */
@@ -15716,30 +15115,12 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
   #modal .modal-card:not(:has(.profile-modal)){width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;padding:16px!important;}
   
 }
-
-
 /* Staff user-history action controls */
 
 
 
-
-
-@media(max-width:600px){}
-
-
 /* Compact header dropdowns for friend requests and private conversations */
 #topFriendDot{;min-width:19px!important;height:19px!important;padding:0 5px!important;align-items:center!important;justify-content:center!important;border-radius:999px!important}
-
-
-
-
-
-
-
-@media(max-width:700px){
-  
-  
-}
 
 
 /* Invisible mode: compact devil toggle and staff-only green indicator. */
@@ -15749,41 +15130,16 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 
 
 @media(max-width:600px){.online-user .invisible-mode-toggle{padding:4px 7px!important}}
-
-
 /* Room browser scrolling: keep the header fixed and make the room list the flexible scroll area. */
 
 
-
-@media(max-width:800px){
-  
-}
-
 /* Invisible accounts are visible to staff, but never expose their online/offline state. */
 .online-user:has(.invisible-staff-dot) .status{display:none!important}
-
 /* Center audit logs and tighten chat bubbles */
-
-
-@media(max-width:700px){}
 
 /* Compact profile menu and chat options dialog */
 /* Owner Space: compact audit logging controls */
 
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
-
-@media(max-width:700px){}
 
 
 
@@ -15815,85 +15171,14 @@ width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;.online-user
 
 
 #viewRooms:not(.chatting)>.topbar{flex:0 0 auto!important}
-
-
-
 /* Owner Space command access management */
 
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
-
 /* Aurora command guide: compact, accessible dropdowns inside the existing modal. */
-@media(max-width:560px){}
 
 /* Instagram-inspired room list and chat bubbles */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
-
-
 /* Reliability patch: keep the room list visible and all primary panels scrollable. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:700px) {
-  
-  
-  
-  
-  
-  
-}
 
 
 /* MIDNIGHT CYBER THEME — visual-only overrides; preserves existing layout and features */
@@ -16003,45 +15288,6 @@ a { color: #adadad; }
 /* Maleficent's Gravity Run */
 .games-root{padding:20px;max-width:1120px;margin:0 auto;min-height:0}
 
-
-
-
-
-
-
-
-
-
-
-
-
-@keyframes gravityFloat{}
-
-
-
-
-
-
-
-
-
-
-@keyframes gravityPulse{}
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:760px){}
-
 /* DM gear dropdown and quick-action panel */
 
 
@@ -16050,36 +15296,8 @@ a { color: #adadad; }
 
 
 .quick-action-menu{padding:14px!important}
-
-
-
-@media(max-width:600px){}
-
 /* Social-feed styling for News and Friends Wall */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 
 /* Maleficent Chat — compact horizontal people rows and social-feed presentation */
@@ -16130,9 +15348,6 @@ a { color: #adadad; }
 
 .aurora-orb{background:linear-gradient(135deg,#c6c6c6,#8f8f8f)!important;color:#222222!important}
 .mal-orb{background:linear-gradient(135deg,#c4c4c4,#8f8f8f)!important;color:#ffffff!important;}
-
-@keyframes gravity-float{}
-@keyframes gravity-twinkle{}
 .gravity-setup{;padding:clamp(20px,3vw,32px)!important;}
 
 
@@ -16162,32 +15377,14 @@ a { color: #adadad; }
 .gravity-result{;margin:16px auto 0!important;padding:20px!important;border:1px solid rgba(209, 209, 209, .25)!important;border-radius:18px!important;background:rgba(255, 255, 255, .035)!important;}
 
 .gravity-waiting{padding:clamp(24px,5vw,50px)!important;}
-
-
-
-
-@keyframes gravity-ping{}
 .gravity-room-invite{;padding:13px!important;border-radius:16px!important;border:1px solid rgba(203, 203, 203, .3)!important;background:linear-gradient(100deg,rgba(55, 55, 55, .96),rgba(34, 34, 34, .96))!important}
 
 
 
 @media(max-width:760px){.gravity-card{grid-template-columns:1fr!important;min-height:0!important}.gravity-hero{padding:20px!important}.gravity-preview{height:225px!important;}.gravity-setup{border-left:0!important;padding:20px!important}.gravity-mode-grid{grid-template-columns:1fr 1fr!important}}
 @media(max-width:390px){.gravity-mode-grid{grid-template-columns:1fr!important}.gravity-hero h1{font-size:32px!important}}
-
-
 /* Persistent room switcher: keep room choices visible while chatting. */
 
-
-
-
-
-
-
-
-@media (max-width: 768px) {
-  
-  
-}
 
 
 /* Final room visibility safeguard based on the supplied 3.6.6 room-first layout. */
@@ -16235,23 +15432,8 @@ a { color: #adadad; }
   #viewRooms:not(.chatting) { height: 100% !important; min-height: 0 !important; }
   #viewRooms:not(.chatting) > #rooms.room-grid { padding: 12px !important; min-height: 120px !important; }
 }
-
-
 /* System Center & Staff Admin Panel */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:760px){}
 
 
 /* Owner Space: simplified feature access panel */
@@ -16262,11 +15444,6 @@ a { color: #adadad; }
 
 
 .feature-grant-simple .feature-grant-row[hidden],.feature-grant-simple .grant-category[hidden]{display:none!important}
-
-
-
-
-@media(max-width:700px){}
 
 
 /* Final room visibility safeguard based on the uploaded 3.6.6 room-first layout.
@@ -16321,146 +15498,24 @@ a { color: #adadad; }
     min-height: 180px !important;
   }
 }
-
-
 /* Readable audit evidence details */
-
-
-
-
-
-
 /* Staff Dashboard — readable Audit & Evidence cards */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 /* Owner Space — Audit Log Management */
 
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:620px){}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:620px){}
-
-
 /* Staff application form and staff-dashboard review */
-
-
-
-
-
-@media(max-width:600px){}
-
 
 /* Gold Boutique — uses the existing Midnight Cyber palette and panel language. */
 
 
 
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
-
-
 /* Gold Boutique cosmetics applied to living profiles */
 
 .equipped-profile-frame .big-avatar{margin:0!important}
-
-
-
-
-
-
-
-
-
-
 /* Private-message inspection account picker and readable results */
-
-
-
-
-
-
-
-
-
-
-@media(max-width:650px){}
-
-
-
 
 /* Owner Space: granular room-rank permissions */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:620px){}
 
 /* SEO landing copy: crawlable, readable and consistent with the existing dark interface. */
 
@@ -16481,19 +15536,8 @@ a { color: #adadad; }
 
 
 @media(max-width:700px){#auth.auth-screen:not(.hidden){display:flex!important;align-content:initial!important;padding:18px 12px 24px!important}}
-
-
 /* Doodle Studio — integrated into Games while preserving the arcade layout. */
 
-
-
-
-
-
-
-
-@media(max-width:820px){}
-@media(max-width:460px){}
 
 
 /* MALeficent SOCIAL — Instagram-inspired visual refresh, feature-safe overrides */
@@ -16555,32 +15599,6 @@ a { color: #adadad; }
 .user-grid .instagram-user-card{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:16px!important}
 
 #viewNews .news-card,#viewWall .wall-post{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:15px!important;box-shadow:none!important}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(min-width:769px){
-  
-  
-  
-  
-}
 @media(max-width:900px){
   
   
@@ -16609,77 +15627,8 @@ a { color: #adadad; }
   #viewWall .wall-post,#viewNews .news-card{border-radius:13px!important}
   
 }
-@media(max-width:390px){
-  
-  
-  
-}
-
-
 /* Compact layout pass: grouped navigation, tighter spacing, aligned responsive workspace */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media (max-width:900px) {
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
-@media (max-width:560px) {
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
 
 
 /* MOBILE LAYOUT HOTFIX — preserve hidden states and prevent horizontal overflow */
@@ -16844,10 +15793,6 @@ a { color: #adadad; }
 .online-user-grid .online-user-copy small { font-size:10px!important;line-height:1.15!important; }
 .online-user-grid .online-user .status { width:7px!important;height:7px!important;flex:0 0 7px!important; }
 .room-icon, .room .icon, .room-list-card .icon { font-size:13px!important; }
-@media(max-width:700px) {
-  
-  
-}
 
 
 /* Match People list density to compact left navigation */
@@ -17080,22 +16025,8 @@ a { color: #adadad; }
 
 
 .reaction-add{display:none!important}
-
 /* Room Theme picker and shared room palettes */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:520px){}
 
 /* Full room theme: background, room chrome, message bubbles and composer */
 #viewRooms.chatting[data-room-theme] .chat-wrap,
@@ -17144,14 +16075,8 @@ a { color: #adadad; }
 
 
 @media(max-width:520px){#viewRooms.chatting .msg-actions{min-width:24px!important;flex-basis:24px!important;margin:0 2px!important}#viewRooms.chatting .message-more-button{width:24px!important;min-width:24px!important;height:29px!important;font-size:20px!important}}
-
 /* Advanced user search filters */
 
-
-
-
-
-@media(max-width:600px){}
 
 
 /* Compact moderation status tags beside usernames in horizontal user cards. */
@@ -17238,156 +16163,17 @@ body.party-mode-active .msg.dm-msg .chat-gif{
   opacity:0!important;pointer-events:none!important;overflow:hidden!important;
   border:0!important;box-shadow:none!important;z-index:-1!important;
 }
-@keyframes party-spin{
-  
-  
-}
-@keyframes party-rainbow-glow{
-  
-  
-  
-  
-  
-  
-  
-}
-@keyframes party-text-neon{
-  
-  
-  
-  
-}
-@keyframes party-chat-glow{
-  
-  
-  
-}
 /* Party Mode is an explicit opt-in, so reduced-motion OS settings must not silently cancel its requested spin. */
-
-
 /* Staff-only cleared room message evidence viewer */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Filter manager categories: visually separate moderation rule types. */
-
-
-
-
-
-
 /* Flag-icon report manager replaces the full Staff Dashboard report section. */
-
-
-
-
-
-
-
-
-@media(min-width:520px){}
-
 
 /* Clear, compact Owner Space filter-management dropdown */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
-
-
 /* Room create/edit: compact gothic editor with clearly separated settings. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
-
 
 /* Maleficent Arcade — game selection and mini-game surfaces */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:640px){}
 
 /* Privacy controls and profile country/social links */
 
@@ -17414,39 +16200,6 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 #viewProfile .profile-settings-head .profile-name{;color:#fafafa!important;}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-}
-
-
 /* News page scroll repair: keep the feed scrollable inside the fixed-height app shell */
 #viewNews{
   height:100%!important;
@@ -17461,48 +16214,13 @@ body.party-mode-active .msg.dm-msg .chat-gif{
   overflow:visible!important;
   padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px))!important;
 }
-
-
-
 /* Chat attachment selection and dedicated MP3/audio picker */
 
-
-
-@media(max-width:600px){}
-
-
 /* Per-user Feature Block panel */
-
-
-
-
-
-
-
-
-
-
-
 /* Bot welcome-back message bubble */
-
-
-
-
-
-@keyframes botWelcomeGlow{}
-@media(prefers-reduced-motion:reduce){}
-
 
 /* Bot compatibility popup-style chat bubble */
 
-
-
-
-
-
-
-
-@media(prefers-reduced-motion:reduce){}
 
 
 /* Private-message unread bubble: keep it visible on the envelope icon at every viewport size. */
@@ -17510,105 +16228,10 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 #topMessages #topDmDot.count-badge{display:inline-flex!important;position:absolute!important;top:-5px!important;right:-5px!important;left:auto!important;bottom:auto!important;align-items:center!important;justify-content:center!important;min-width:19px!important;width:auto!important;height:19px!important;padding:0 5px!important;margin:0!important;box-sizing:border-box!important;border:2px solid #080808!important;border-radius:999px!important;background:#979797!important;color:#ffffff!important;font:800 10px/1 system-ui,sans-serif!important;white-space:nowrap!important;box-shadow:0 0 0 1px rgba(151, 151, 151, .2),0 2px 10px rgba(151, 151, 151, .55)!important;z-index:9999!important;pointer-events:none!important}
 #topMessages #topDmDot:not(.count-badge){display:none!important}
 #sidebar #dmDot.count-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:19px!important;height:19px!important;padding:0 5px!important;border-radius:999px!important;background:#979797!important;color:#ffffff!important;font:800 10px/1 system-ui,sans-serif!important;box-shadow:0 2px 8px rgba(151, 151, 151, .35)!important}
-
-
 /* === MALeficent Chat: Midnight Eclipse visual overhaul ===
    A full visual skin layered over the existing app without changing its behaviour. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Panels, popups and modals share the same soft glass / violet edge treatment. */
 
-@supports(backdrop-filter:blur(8px)){
-  
-}
-
-
-
-
-
-
-
-@media(min-width:900px){
-  
-}
-@media(max-width:760px){
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
@@ -17648,12 +16271,6 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 #viewProfile .account-avatar-preview img {
   width: 100% !important;
   height: 100% !important;
-}
-@media (max-width: 700px) {
-  
-  
-  
-  
 }
 
 
@@ -18347,25 +16964,8 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
     height:clamp(108px,34vw,140px)!important;
   }
 }
-
 /* Midnight Cyber profile social actions and gold/friends/rank stats */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:480px){}
 
 /* Mobile fix: make the public profile dialog an explicitly touch-scrollable viewport. */
 #modal:has(.profile-modal){
@@ -18378,11 +16978,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 #modal:has(.profile-modal) #modalBody{;
   flex:0 1 auto!important;
   overscroll-behavior-y:contain!important;
-}
-
-
-@media(max-width:600px){
-  
 }
 
 /* Midnight Cyber gift collection */
@@ -18783,19 +17378,8 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   font-variant-numeric:tabular-nums!important;line-height:1.4!important;
 }
 #viewWall .wall-like-action.reacted .wall-action-count{background:rgba(132, 132, 132, .16)!important;color:#b2b2b2!important}
-
-
 /* Shadow Reels: compact vertical-video cards and the Main Chat picker */
 
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 
 /* Inline English translations for room and private messages. */
@@ -18847,27 +17431,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
 
 
 .wallet-payment-note{font-size:11px!important;margin:12px 0 0!important}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:760px){}
 
 
 /* Compact DM header and taller conversation viewport (mobile-first). */
@@ -19606,29 +18169,8 @@ html[data-theme] .settings-tab.active {
 
 
 .profile-photo-file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-
-
-
-
-
-@media(max-width:480px){}
-
-
 /* Compact, persistent upload progress cards (works across every multipart upload). */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:520px){}
 
 
 /* Keep the age-room shortcut button spacious, with its full label contained. */
@@ -19637,12 +18179,6 @@ html[data-theme] .settings-tab.active {
   text-orientation:mixed!important;
   flex-direction:row!important;
   white-space:normal!important;
-}
-
-
-@media(max-width:700px){
-  
-  
 }
 
 /* Dedicated senior-staff room pin control, separate from message pinning. */
@@ -19862,28 +18398,8 @@ html[data-theme] .settings-tab.active {
 }
 /* News feed post typography and Instagram-like spacing. */
 #viewNews .news-card-top{margin-bottom:14px!important;}
-
-
-
-
-
-
 /* Instagram-style News post composer. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 
 /* Keep the mobile composer actions accessible while the tools drawer is open. */
@@ -19904,21 +18420,6 @@ html[data-theme] .settings-tab.active {
 
 
 .scrapbook-comments-toggle{flex-direction:row!important;}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){}
 
 
 /* Profile tabs: use one reliable scroll viewport for every tab.
@@ -19968,42 +18469,10 @@ html[data-theme] .settings-tab.active {
   }
   
 }
-
-
 /* News composer refresh: compact, clear, mobile-first publishing controls. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
-
 
 /* ===== Official Brand News: separate editorial identity and layout ===== */
 
-
-
-
-
-
-
-
-
-
-
-@keyframes brandStoryIn{}
 
 
 
@@ -20038,24 +18507,8 @@ html[data-theme] .settings-tab.active {
 
 
 @media(max-width:650px){.brand-news-story-grid{grid-template-columns:1fr!important;}}
-
-
 /* Party Mode 2.0: lightweight floating sparks, avatar halos and a brighter composer. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-@keyframes party-spark-rise{}
 .party-mode-active .user-avatar,.party-mode-active .avatar,.party-mode-active .profile-avatar,.party-mode-active .online-avatar{box-shadow:0 0 0 2px rgba(255, 255, 255, .22),0 0 12px rgba(167, 167, 167, .55),0 0 22px rgba(215, 215, 215, .28)!important}
 .party-mode-active #messageInput,.party-mode-active #dmInput,.party-mode-active .chat-composer textarea{border-color:rgba(167, 167, 167, .72)!important;box-shadow:0 0 0 1px rgba(173, 173, 173, .25),0 0 16px rgba(167, 167, 167, .18)!important}
 
@@ -20108,67 +18561,6 @@ body.party-mode-active .youtube-message iframe {
 
 .kp-room-code{display:grid!important;gap:3px!important;color:#afafaf!important;font-size:9px!important;}
 .kp-room-code input{margin:0!important;padding:9px 10px!important;background:#161616!important;border-color:rgba(172, 172, 172, .2)!important}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:560px){
-  
-  
-  
-  
-  
-  
-  
-  
-}
-@media(prefers-reduced-motion:reduce){
-  
-}
 /* Party Mode also rotates letter/initial message avatars, not only uploaded photos. */
 body.party-mode-active #messages .msg .message-avatar-button,
 body.party-mode-active .msg.dm-msg .message-avatar-button{
@@ -20204,14 +18596,8 @@ body.party-mode-active .msg.dm-msg .message-avatar-button{
   --kp-gold:#c1c1c1; --kp-mint:#a4a4a4; --kp-red:#919191;
 }
 body { background:#0d0d0d !important; color:#f6f6f6 !important; }
-
-
 /* Midnight Live Hub — Maleficent Chat / Obsidian Ember */
 
-
-@keyframes midnightTicker{}
-
-@media(max-width:650px){}
 
 
 
@@ -20220,14 +18606,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #viewRooms:not(.chatting) #composer,
 #viewRooms:not(.chatting) #chatToolsToggle,
 #viewRooms:not(.chatting) #chatToolsDrawer{display:none!important;visibility:hidden!important;pointer-events:none!important}
-
 /* Larger cross-promotion cards: readable at a glance on desktop and mobile. */
 
-
-
-
-
-@media(max-width:560px){}
 
 
 /* Outside a room, keep the room-discovery screen clean: hide all global navigation. */
@@ -20261,7 +18641,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 .bot-join-chat-message .bot-welcome-byline{margin-bottom:5px!important;}
 .bot-join-chat-message .bot-join-chat-link{;padding-top:7px!important;padding-bottom:7px!important;}
-@media(max-width:560px){}
 
 
 /* Secret Societies: private-club identity, distinct from public rooms and dimensions. */
@@ -20442,9 +18821,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   border-radius:50%!important;
   margin:0!important;
 }
-@media(max-width:700px){
-  
-}
 
 
 /* Public profile banner: render the uploaded cover as a real image layer,
@@ -20511,35 +18887,9 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 @media(max-width:600px){#viewWall .wall-post .news-actions button{;padding:7px 10px!important}}
-
 /* Close Friends audience controls */
-
-
-
-
-
-
-
-
-
-
-
 /* Header profile shortcuts and compact mood/status picker */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 
 /* Compact status controls — align with the 39px avatar and user-name scale */
@@ -20851,7 +19201,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 @media(prefers-reduced-motion:reduce){html,.view,.mc-nav-panel-body,.mc-nav-panel-body>.view,.mc-nav-panel-body .games-root,#leaderboard,.games-root,.news-comments-list,.comments-list{scroll-behavior:auto!important;}}
-@media(max-width:700px){}
 
 /* Apply smooth scrolling consistently to nested tabs and option lists. */
 
@@ -21399,21 +19748,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .rooms-more-overlay.hidden{display:none!important}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
-
-
 /* Restore the full-width navigation when the sidebar is opened.
    Keep the compact rail only while it is collapsed. */
 @media(max-width:800px){;
@@ -21684,31 +20018,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
     max-height:122px!important;
   }
 }
-
 /* Admin activity logs: plain text feed instead of separate event cards. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:600px){}
 
 
 /* 2026-11-19 — MC main chat: full-width floating message rows.
@@ -22264,20 +20575,10 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
     padding:4px 6px!important;font-size:10px!important;
   }
 }
-
 /* Give the Main Room username a little breathing room from its rank badge. */
-
-
-
-
 /* 2026-11-20 — add vertical breathing room between the Main Room rank/name line and message bubble,
    while also keeping a clear horizontal gap between the rank badge and username. */
 
-
-
-@media(max-width:700px){
-  
-}
 
 
 /* 2026-11-20 — contain the oversized rank emblem inside the sender header so it never touches the message bubble. */
@@ -22285,10 +20586,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 #viewRooms.main-room-chat #messages > .msg:not(.dm-msg) .msg-author-group .message-rank-floating{
   margin-right:4px!important;
-}
-@media(max-width:700px){
-  
-  
 }
 
 
@@ -22677,7 +20974,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;
   font-size:11px!important;line-height:1!important;
 }
-@keyframes mcRankBadgeSpin{}
 
 /* Keep the status control and its dropdown tappable above the People cards. */
 #onlineUsers .online-user-grid .online-user.is-current-user{overflow:visible!important;isolation:isolate!important}
@@ -23502,13 +21798,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 #modal .room-menu-panel{max-height:86dvh!important}
 
-
-@media(max-width:600px){
- 
- 
- 
-}
-
 /* Final compact sizing approved for room actions: tiny card icons, modestly larger menu rows. */
 
 
@@ -23633,11 +21922,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
  .modal-card:has(.dm-chat-header) .dm-chat-actions>.mini{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;font-size:14px!important}
  .dm-message-list .dm-msg .dm-message-avatar,.dm-message-list .dm-msg .dm-message-avatar .avatar{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
 }
-
 /* Party Mode restoration: ambient screen glow and drifting sparkles */
 
-
-@keyframes party-ambient-breathe{}
 
 /* Approved PM layout: receive left, send right, avatar at the outer edge; compact icon actions. */
 .dm-message-list{;overscroll-behavior:contain!important;}
@@ -23737,8 +22023,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 .notification-dropdown-item.unread{background:rgba(135,165,210,.12)!important;border-left:3px solid #75aaff!important}
 
-@media(max-width:700px){}
-
 /* Notification alignment correction: lock avatar geometry and give text its own grid column. */
 #modal .notification-center,#notificationDropdown{box-sizing:border-box!important;max-width:100%!important;overflow-x:hidden!important}
 #modal .notification-center *{box-sizing:border-box!important}
@@ -23825,8 +22109,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 #modal .notification-card:after{display:none!important;content:none!important}
 
-@media(max-width:700px){}
-
 /* Reliable PM plus-menu: render above the conversation, not clipped by modal scroll containers. */
 
 
@@ -23909,16 +22191,13 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .mc-username-effect-target[data-mc-effect="royal-crown"]{color:#ffda83!important;}
 .mc-username-effect-target[data-mc-effect="rose-glow"]{color:#ff9acb!important;}
 .mc-username-effect-target[data-mc-effect="frosted"]{color:#b7efff!important;}
-
 /* Display Name Color Studio */
 
-@keyframes mcColorGlow{}@keyframes mcColorPulse{}@keyframes mcColorRainbow{}@keyframes mcColorShimmer{}
 
 .mc-name-color-target[data-name-gradient="sunset"],.mc-name-color-target[data-name-gradient="ocean"],.mc-name-color-target[data-name-gradient="gold"],.mc-name-color-target[data-name-gradient="aurora"],.mc-name-color-target[data-name-gradient="candy"]{color:transparent!important;background-clip:text!important;-webkit-background-clip:text!important;}
 .mc-name-color-target[data-name-gradient="sunset"]{background-image:linear-gradient(90deg,#ff7b54,#ff3cac,#a855f7)!important}.mc-name-color-target[data-name-gradient="ocean"]{background-image:linear-gradient(90deg,#42e8ff,#4f8dff,#8a5cff)!important}.mc-name-color-target[data-name-gradient="gold"]{background-image:linear-gradient(90deg,#fff0a6,#ffc34d,#ff8d2f)!important}.mc-name-color-target[data-name-gradient="aurora"]{background-image:linear-gradient(90deg,#55e6a5,#55dcff,#b56cff)!important}.mc-name-color-target[data-name-gradient="candy"]{background-image:linear-gradient(90deg,#ff7bd5,#ff91b5,#a78bfa)!important}
-
 /* Tabbed Username Studio */
-@media(max-width:420px){}
+
 
 /* Compact People panel name row: remove status control spacing and keep decorated names tidy. */
 #onlineUsers .online-user{gap:7px!important;padding:8px 10px!important;min-width:0!important;}
@@ -23987,8 +22266,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #modal .mc-color-palette .mc-color-dot:focus-visible{outline:2px solid var(--accent,#b56cff)!important;outline-offset:3px!important;}
 .mc-name-color-target[data-name-animation="rainbow"],#modal .mc-studio-preview #mcStudioSample[data-name-animation="rainbow"]{display:inline-block!important;background-image:linear-gradient(90deg,#ff3d68 0%,#ffb52e 16.6%,#48dc88 33.3%,#27c9ff 50%,#a15bff 66.6%,#ff4bc4 83.3%,#ff3d68 100%)!important;background-size:220% 100%!important;background-position:0% 50%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;animation:mcColorRainbow 4s linear infinite!important;animation-duration:calc(4.8s - 4.2s * var(--mc-speed,.5))!important;}
 .mc-name-color-target[data-name-animation="shimmer"],#modal .mc-studio-preview #mcStudioSample[data-name-animation="shimmer"]{display:inline-block!important;background-image:linear-gradient(105deg,var(--mc-color,#b56cff) 0%,var(--mc-color,#b56cff) 34%,#fff 50%,var(--mc-color,#b56cff) 66%,var(--mc-color,#b56cff) 100%)!important;background-size:240% 100%!important;background-position:0% 50%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;animation:mcColorShimmer 3s linear infinite!important;animation-duration:calc(5s - 4.4s * var(--mc-speed,.5))!important;}
-@keyframes mcColorRainbow{}
-@keyframes mcColorShimmer{}
 .mc-name-color-target[data-name-animation="pulse"],#modal .mc-studio-preview #mcStudioSample[data-name-animation="pulse"]{animation-duration:calc(2.8s - 1.8s * var(--mc-speed,.5))!important;}
 .mc-name-color-target[data-name-animation="glow"],#modal .mc-studio-preview #mcStudioSample[data-name-animation="glow"]{text-shadow:0 0 calc(3px + 14px * var(--mc-strength,.65)) var(--mc-color,#b56cff)!important;animation-duration:calc(3.4s - 2.4s * var(--mc-speed,.5))!important;}
 #modal .mc-studio-style{;background:linear-gradient(155deg,rgba(255,255,255,.055),transparent 45%),var(--panel-2)!important;}
@@ -24001,28 +22278,11 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 @media(prefers-reduced-motion:reduce){.mc-name-color-target[data-name-animation="rainbow"],.mc-name-color-target[data-name-animation="shimmer"],.mc-name-color-target[data-name-animation="pulse"],.mc-name-color-target[data-name-animation="glow"]{animation:none!important}}
-
 /* Compact notification controls are available directly in the header bell panel. */
 
 
-
-
-
-
-
-
-@media(max-width:700px){}
-
 /* Notifications: remove filter tabs and prevent text/avatar/action overlap on mobile. */
 #notificationDropdown .notification-filters{display:none!important}
-
-
-
-
-
-
-
-@media(max-width:430px){}
 /* Minimized PM avatars: roomy 50px separation for easy switching. */
 #mainChatMinimizedDock{;scrollbar-width:thin!important}
 
@@ -24039,14 +22299,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #notificationDropdown .notification-dropdown-copy small{
  display:block!important;max-width:100%!important;white-space:normal!important;
  overflow-wrap:anywhere!important;word-break:break-word!important;
-}
-
-
-
-@media(max-width:430px){
- 
- 
- 
 }
 
 /* Restore a 50px gap between minimized private-message avatars for easy switching. */
@@ -24069,16 +22321,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   #viewRooms.chatting .chat-card > .composer{margin-bottom:50px!important}
   #mainChatMinimizedDock{bottom:3px!important;max-width:calc(100% - 16px)!important}
 }
-
 /* Requested fixes: notification tabs removed; mobile cards stop text from colliding with avatar/actions. */
 
-
-
-
-
-
-
-@media(max-width:430px){}
 /* 50px reserved bottom strip for minimized PM avatars, BELOW the composer. */
 
 
@@ -24199,18 +22443,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #viewRooms.chatting .composer .composer-voice-btn{grid-column:3!important;grid-row:1!important;}
 #viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important;}
 #viewRooms.chatting .composer-file-name{position:absolute!important;left:50px!important;bottom:calc(100% + 3px)!important;max-width:calc(100% - 130px)!important;z-index:42!important;pointer-events:none!important;}
-
 /* Shared sticker presentation and motion: room chat and PMs use the same animated sticker renderer. */
 
-
-
-
-
-
-@keyframes mcStickerBounce{}
-@keyframes mcStickerWiggle{}
-@keyframes mcStickerPulse{}
-@keyframes mcStickerFloat{}
 @media(prefers-reduced-motion:reduce){.mc-animated-sticker{animation:none!important}}
 
 /* Compact YouTube media previews: requested 220px width */
@@ -24414,20 +22648,13 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #modal .profile-modal .public-profile-account-list .profile-info-row{display:grid!important;grid-template-columns:minmax(110px,38%) minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:12px 0!important;border-bottom:1px solid rgba(255,255,255,.07)!important;}
 #modal .profile-modal .public-profile-account-list .profile-info-row span{min-width:0!important;overflow-wrap:anywhere!important;}
 @media(max-width:600px){#modal .profile-modal .profile-tab{padding:13px 12px!important;font-size:12px!important;}}
-
 /* Tiny animated emoji rank badges: replace legacy shine/float effects. */
 
-
-
-
-
-@keyframes mc-rank-zap{}@keyframes mc-rank-gem{}@keyframes mc-rank-check{}@keyframes mc-rank-heart{}@keyframes mc-rank-spin{}@keyframes mc-rank-shield{}@keyframes mc-rank-star{}@keyframes mc-rank-swords{}@keyframes mc-rank-trident{}@keyframes mc-rank-wings{}@keyframes mc-rank-handshake{}@keyframes mc-rank-crown{}@keyframes mc-rank-tools{}
 @media(prefers-reduced-motion:reduce){.mc-rank-badge-icon{animation:none!important}}
 
 /* Emerald rank crystal badge */
 .mc-rank-emerald .mc-rank-badge-image{;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;}
 #onlineUsers .mc-rank-emerald-image{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important;}
-@keyframes mc-emerald-badge-glow{}
 
 /* 2026-11-29: People-panel Emerald crystal is strictly 20px, including its wrapper. */
 #onlineUsers .online-user-rank-badge.mc-rank-emerald{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;}
@@ -24459,25 +22686,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .mc-sticker-picker .mc-sticker-grid{contain:content!important;}
 /* Animated display-name sticker shop */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:480px){}
 .mc-name-sticker-accessory{display:inline-block!important;box-sizing:border-box!important;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;min-width:20px!important;min-height:20px!important;object-fit:contain!important;margin-left:3px!important;flex:0 0 20px!important;}#onlineUsers .mc-name-sticker-accessory{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;flex:0 0 20px!important}
-@keyframes mc-name-sticker-float{}
 
 
 
@@ -24496,11 +22705,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 .mc-profile-border-goldline{border:2px solid #e6bd58!important;}.mc-profile-border-neonblue{border:2px solid #42d7ff!important;}.mc-profile-border-double{border:4px double #a8c9ff!important;}.mc-profile-border-dotted{border:3px dotted #e2c47a!important}.mc-profile-border-aurora{border:2px solid #71f1d1!important;}.mc-profile-border-rose{border:2px solid #ff80c4!important;}.mc-profile-border-royal{border:3px solid #d7b86d!important;}.mc-profile-border-shadow{border:2px solid #465675!important;}.mc-profile-border-silver{border:2px solid #d5e1ed!important;}.mc-profile-border-rainbow{border:3px solid #ff7bb5!important;}.mc-profile-border-flame{border:2px solid #ffb35c!important;}
-
-@keyframes mcBorderAurora{}@keyframes mcBorderRainbow{}
-
-
-@media(max-width:480px){}
 
 /* Profile Borders shop: keep the profile photo confined to its preview and modal fully visible */
 #modal .modal-card:has(.mc-profile-border-shop){width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;position:relative!important;box-sizing:border-box!important;padding:12px!important;z-index:10001!important}
@@ -24528,83 +22732,10 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .avatar.mc-profile-border-flame{border-color:#ffb35c!important;box-shadow:0 0 9px #ff603c99!important;}
 
 .mc-border-preview-avatar .avatar{width:100%!important;height:100%!important;border:0!important;box-shadow:none!important;animation:none!important}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@keyframes mcGoldPulse{}
-@keyframes mcBluePulse{}
-@keyframes mcRosePulse{}
-@keyframes mcRoyalGlow{}
-@keyframes mcSilverGlow{}
-@keyframes mcFlamePulse{}
 @media(prefers-reduced-motion:reduce){.avatar[class*="mc-profile-border-"],.mc-border-preview-avatar[class*="mc-profile-border-"]{animation:none!important}}
-@media(max-width:480px){}
-
 /* Profile Effects panel: ring and whole-card border are independent equip slots */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Equipped profile border surrounds the entire public profile card */
 
-
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:480px){}
 
 /* Profile Effects fixes: close must dismiss the whole panel; avatar centered within ring preview */
 .mc-border-preview-avatar{display:grid!important;place-items:center!important;align-items:center!important;justify-items:center!important;line-height:0!important;padding:0!important;}
@@ -24637,16 +22768,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .mc-profile-effects .mc-effect-frame-avatar{width:64px!important;height:64px!important;min-width:64px!important;max-width:64px!important;min-height:64px!important;max-height:64px!important;margin:0 auto 8px!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;}
 .mc-profile-effects .mc-effect-frame-avatar>.avatar{width:64px!important;height:64px!important;min-width:64px!important;max-width:64px!important;min-height:64px!important;max-height:64px!important;margin:0!important;display:grid!important;place-items:center!important;position:relative!important;inset:auto!important;transform:none!important;overflow:hidden!important;border-radius:50%!important;box-sizing:border-box!important;}
 .mc-profile-effects .mc-effect-frame-avatar>.avatar>img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;display:block!important;margin:0!important;position:static!important;transform:none!important;border-radius:50%!important;}
-
-
 /* Special Profile Effects collection — distinctive ornament and motion */
-@keyframes mcEffectOrbit{}
-@keyframes mcEffectFloat{}
-@keyframes mcEffectSpark{}
-@keyframes mcEffectPulse{}
-@keyframes mcEffectSweep{}
-@keyframes mcEffectGlitch{}
-@keyframes mcEffectDrift{}
+
 .mc-profile-border-orbit,.mc-profile-frame-orbit{border:2px solid #9ce9ff!important;box-shadow:0 0 0 3px #172f62,0 0 14px #55dfff!important;position:relative!important}
 
 
@@ -24736,7 +22859,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .mc-username-effect-target[data-mc-effect="lunar-wings"]{color:#d4ddff!important;}
 .mc-username-effect-target[data-mc-effect="demon-wings"]{color:#ff7188!important;}
 .mc-username-effect-target[data-mc-effect="aurora-wings"]{color:#87ffd9!important;}
-@keyframes mcAuroraWingGlow{}
 
 /* Symmetric wing ornaments on the name itself and chat labels */
 
@@ -24764,18 +22886,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 .mc-name-color-target[data-name-animation="gold"]{;background-image:linear-gradient(90deg,#b77b24,#fff0a4,#e3a92d,#fff7cf,#b77b24)!important;background-size:250% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important}
-
-@keyframes mcSparkle{}
-@keyframes mcStardust{}
-@keyframes mcElectric{}
-@keyframes mcFire{}
-@keyframes mcFrost{}
-@keyframes mcHeartbeat{}
-@keyframes mcOrbit{}
-@keyframes mcGlitch{}
-@keyframes mcAuroraText{}
-@keyframes mcGold{}
-@keyframes mcShadow{}
 
 /* Username Studio rendering and profile effect spacing corrections */
 .mc-studio-preview #mcStudioSample,.mc-studio-style-preview{display:inline-block!important;position:relative!important;white-space:nowrap!important;line-height:1.5!important;isolation:isolate!important;max-width:100%!important}
@@ -24805,10 +22915,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .mc-name-color-target[data-name-animation="aurora"]{animation:mcAuroraText 4s ease-in-out infinite alternate!important}
 .mc-name-color-target[data-name-animation="gold"]{animation:mcGold 2s linear infinite!important}
 .mc-name-color-target[data-name-animation="shadow"]{animation:mcShadow 2.8s ease-in-out infinite alternate!important}
-@keyframes mcStudioSoftGlow{}
-@keyframes mcStudioPulse{}
-@keyframes mcStudioRainbow{}
-@keyframes mcStudioShimmer{}
 @media(prefers-reduced-motion:reduce){.mc-name-color-target[data-name-animation],.mc-username-effect-target[data-mc-effect]{animation:none!important}}
 /* More polished ring geometry and frame spacing */
 .mc-profile-effects .mc-border-preview-avatar,.mc-border-preview-avatar[class*="mc-profile-border-"]{isolation:isolate!important;box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;position:relative!important;outline-offset:3px!important}
@@ -24916,28 +23022,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 @media(max-width:420px){.mc-studio-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(prefers-reduced-motion:reduce){.mc-username-effect-target::before,.mc-username-effect-target::after{animation:none!important}}
-
 /* Complete Username Studio animation palette: all selectable animation IDs have visible styling. */
 
-
-
-
-
-
-
-
-
-
-
-@keyframes mcNameSparkle{}
-@keyframes mcNameStardust{}
-@keyframes mcNameElectric{}
-@keyframes mcNameFire{}
-@keyframes mcNameFrost{}
-@keyframes mcNameOrbit{}
-@keyframes mcNameGlitch{}
-@keyframes mcNameGold{}
-@keyframes mcNameShadow{}
 @media(prefers-reduced-motion:reduce){.mc-name-color-target[data-name-animation]{animation:none!important;filter:none!important;transform:none!important}}
 
 /* Profile effects: extend full-card decoration and make avatar rings float outside their photo. */
@@ -24975,13 +23061,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .equipped-profile-frame{overflow:visible!important;position:relative!important;z-index:8!important;transform:translateZ(0)!important}
 .equipped-profile-frame>.avatar[class*="mc-profile-border-"]{z-index:9!important}
 .profile-banner .equipped-profile-frame{margin:4px auto 8px!important}
-@keyframes mcFullFrameAurora{}
-@keyframes mcFullFrameRose{}
-@keyframes mcFullFrameRoyal{}
-@keyframes mcFullFrameSilver{}
-@keyframes mcFullFrameRainbow{}
-@keyframes mcFullFrameFlame{}
-@media(prefers-reduced-motion:reduce){}
 
 /* Public profile border effects: ensure the frame decorates the complete card, not only the banner. */
 #modal:has(.kp-public-profile) .modal-card,
@@ -25067,9 +23146,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Orbit ring: floating elliptical path outside the avatar, with a moving satellite. */
 .mc-profile-border-orbit .mc-avatar-effect-orbit{position:absolute!important;inset:-20% -28%!important;width:auto!important;height:auto!important;border:2px solid rgba(104,231,255,.78)!important;border-radius:50%!important;transform:rotate(-28deg)!important;box-shadow:0 0 8px #5be5ff,0 0 15px #35bfff55!important;pointer-events:none!important;z-index:12!important;animation:mcAvatarOrbitPath 7s linear infinite!important;}
-
-
-@keyframes mcAvatarOrbitPath{}
 @media(prefers-reduced-motion:reduce){.mc-profile-border-orbit .mc-avatar-effect-orbit{animation:none!important}}
 
 /* Carry the equipped full-profile frame styling into profile tabs and account separators. */
@@ -25475,18 +23551,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 .mc-effect-live-frame .avatar{;border:0!important;box-shadow:none!important}
-
-
-
-
-
-
-
-
-
-
-
-@media(max-width:420px){}
 /* Static ring colors */
 .avatar.mc-profile-border-ring-ocean{border:3px solid #61dcff!important;box-shadow:0 0 0 3px #0b4d7b,0 0 14px #61dcff!important;animation:none!important}
 .avatar.mc-profile-border-ring-gold{border:3px solid #ffbf57!important;box-shadow:0 0 0 3px #784713,0 0 14px #ffbf57!important;animation:none!important}
@@ -25576,35 +23640,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
  #notificationDropdown .notification-dropdown-actions{flex-direction:row!important;gap:3px!important}
  #notificationDropdown .notification-dropdown-actions button{width:26px!important;min-width:26px!important;height:26px!important}
 }
-
 /* Premium ornamental profile frames. Ring cosmetics intentionally untouched. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@keyframes mcFramePulse{}
 .mc-effects-preview:has(.mc-border-style-preview){padding:12px 8px!important}
 
 .mc-profile-frame-frame-crimson{--mc-profile-frame-color:#ff5268!important}.mc-profile-frame-frame-emerald{--mc-profile-frame-color:#42f59b!important}.mc-profile-frame-frame-azure{--mc-profile-frame-color:#39bfff!important}.mc-profile-frame-frame-gold{--mc-profile-frame-color:#ffd166!important}.mc-profile-frame-frame-violet{--mc-profile-frame-color:#c99cff!important}.mc-profile-frame-frame-silver{--mc-profile-frame-color:#e4efff!important}
@@ -26002,13 +24039,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 
 
-@media(max-width:600px){
-  
-  
-  
-}
-
-
 /* Rank-grouped People panel */
 
 
@@ -26022,15 +24052,9 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 .people-offline-section .online-user-copy b,.people-offline-section .online-user-copy small{color:var(--muted)!important}
 .people-offline-section .online-user-presence{color:var(--muted)!important}
-
-
-
-
 /* Friendship Level cards on public profiles */
-
-
 /* MC Moments story rail and full-screen creator */
-@media(max-width:520px){}@media(max-width:600px){}
+
 
 /* Story creator uses a portrait camera canvas with the editing tools floating on its right edge. */
 #modal:has(.mc-moment-composer) .modal-card{width:min(100vw,590px)!important;max-width:590px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;overflow-y:auto!important}#modal:has(.mc-moment-composer){padding:0!important;align-items:center!important}@media(max-width:600px){#modal:has(.mc-moment-composer) .modal-card{width:100vw!important;max-width:100vw!important;padding:12px!important}}
@@ -26047,12 +24071,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 .mc-moments-strip-heading{display:none!important}
-
-
-
-
-
-@media(max-width:420px){}
 
 /* Moments editor: compact grouped tool controls */
 
@@ -28592,7 +26610,6 @@ button:active{
 #viewManagement .construction-status-pill{padding:3px 8px;border-radius:20px;border:1px solid #b99a52;color:#e1c16e;font-size:12px}
 #viewManagement .construction-message-box,#viewManagement .construction-code-box{margin-top:8px}
 #viewManagement .under-construction-admin-card textarea,#viewManagement .under-construction-admin-card input{margin:3px 0!important}
-@media(max-width:600px){}
 #viewManagement .under-construction-admin-card .construction-switch-row{flex-direction:row;}
 #viewManagement .under-construction-admin-card .construction-status-pill{margin-left:auto;order:1}
 #viewManagement .under-construction-admin-card .construction-switch{order:2}
@@ -30246,24 +28263,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--kp-blue)!important;bo
 #viewRooms .kp-main-room{;padding:0 15px!important;font-size:11px!important}
 
 #viewRooms .room-grid{padding-top:12px!important}
-
-@media(max-width:760px){
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-}
 @media(max-width:390px){
  
  
@@ -30621,7 +28620,6 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
  
  
 }
-@media(max-width:390px){}
 
 
 /* Maleficent Chat staff command center */
@@ -30641,7 +28639,6 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
 .kp-inbox-item{;border:1px solid rgba(181, 210, 241,.13);background:rgba(255, 255, 255,.035)}
 
 .kp-inbox-item small{color:var(--muted,#aaa);}
-@media(max-width:600px){}
 
 
 /* Profile refresh: cleaner identity header, compact stats and easy-to-scan tabs */
