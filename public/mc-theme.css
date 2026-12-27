@@ -33900,3 +33900,38 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     box-sizing: border-box !important;
   }
 }
+
+
+/* 2026-12-27 mobile final alignment: pin the room composer to the bottom
+   of the chat card and anchor Your Space to the right viewport edge. */
+@media (max-width: 768px) {
+  #viewRooms.chatting > #chatWrap > .chat-card {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+
+  #viewRooms.chatting #composer.composer {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: auto 0 0 !important;
+    transform: none !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+  }
+
+  #topProfileDropdown.profile-quick-dropdown {
+    position: fixed !important;
+    top: calc(var(--header-h, 60px) + 6px) !important;
+    right: 8px !important;
+    left: auto !important;
+    width: min(360px, calc(100vw - 16px)) !important;
+    max-width: calc(100vw - 16px) !important;
+    margin: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+}
