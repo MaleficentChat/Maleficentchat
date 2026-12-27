@@ -1747,6 +1747,8 @@ async function start() {
     if(d?.roomId&&String(d.roomId)===String(state.currentRoom)){
       try{const access=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(access?.roomId)===String(d.roomId))safeStorage.removeItem("mc_room_join");}catch{}
       state.currentRoom=null;state.currentRoomRole="USER";state.messages=[];
+      mcGetById("topSummarizeRoom")?.classList.add("hidden");
+      mcCloseRoomSummary();
       if(mcGetById("messages"))mcGetById("messages").innerHTML="";
       try{const fallbackRoom=roomForAgeRouting();joinRoom(fallbackRoom.id).catch(()=>renderRooms());}catch{renderRooms();}
     }
@@ -4356,6 +4358,8 @@ async function performRoomJoin(id, options = {}) {
     rememberMyRoom(id);
 
     mcGetById("chatWrap").classList.remove("hidden");
+    mcGetById("topSummarizeRoom")?.classList.remove("hidden");
+    mcCloseRoomSummary();
     mcGetById("viewRooms").classList.remove("hidden");
     document.querySelectorAll(".view").forEach(view=>{if(view.id!=="viewRooms")view.classList.add("hidden");});
     mcGetById("viewRooms").classList.add("chatting");
@@ -7691,6 +7695,42 @@ async function openDailyRewardsPanel(){
 }
 
 document.addEventListener('click',event=>{const button=event.target.closest('#topDailyRewards');if(!button)return;event.preventDefault();openDailyRewardsPanel();});
+
+function mcCloseRoomSummary(){
+ const panel=mcGetById("mcRoomSummaryPanel");
+ panel?.classList.add("hidden");
+}
+document.addEventListener("click",async event=>{
+ const trigger=event.target.closest("#topSummarizeRoom");
+ if(trigger){
+  event.preventDefault();
+  const panel=mcGetById("mcRoomSummaryPanel"),content=mcGetById("mcRoomSummaryContent"),meta=mcGetById("mcRoomSummaryMeta");
+  const roomId=String(state.currentRoom||"");
+  if(!roomId||mcGetById("chatWrap")?.classList.contains("hidden")){toast("Join a room before summarizing it.");return;}
+  if(!panel||!content)return;
+  panel.classList.remove("hidden");
+  content.className="mc-room-summary-content";
+  content.innerHTML='<span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span>';
+  if(meta)meta.textContent="Reading the latest 100 messages";
+  trigger.disabled=true;
+  try{
+   const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/summarize",{method:"POST",body:"{}"});
+   if(String(state.currentRoom||"")!==roomId){panel.classList.add("hidden");return;}
+   content.className="mc-room-summary-content is-summary";
+   content.textContent=String(result.summary||"No summary was returned.");
+   if(meta)meta.textContent=(result.roomName||"Current room")+" · "+Number(result.messageCount||0)+" messages";
+  }catch(error){
+   content.className="mc-room-summary-content is-error";
+   content.textContent=error?.message||"Could not summarize this room. Please try again.";
+   if(meta)meta.textContent="Summary unavailable";
+  }finally{trigger.disabled=false;}
+  return;
+ }
+ if(event.target.closest("#mcRoomSummaryClose")||event.target.closest("#mcRoomSummaryFull")){
+  event.preventDefault();mcCloseRoomSummary();
+ }
+});
+
 
 if(!document.getElementById("mcRelationshipPanelsCSS")){const style=document.createElement("style");style.id="mcRelationshipPanelsCSS";style.textContent=".mc-relationship-request-list,.mc-relationship-items{display:grid;gap:8px;max-height:min(55dvh,440px);overflow:auto}.mc-relationship-request-row,.mc-relationship-item{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border,rgba(255,255,255,.08));min-width:0}.mc-relationship-request-row>div,.mc-relationship-user{display:grid;gap:3px;flex:1;min-width:0}.mc-relationship-request-row small,.mc-relationship-user small{color:var(--muted);font-size:12px}.mc-relationship-heart{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:rgba(235,65,112,.13);color:#f45b8a;font-size:22px}.mc-my-relationships{display:grid;gap:12px}.mc-my-relationships h2{margin:0}.mc-relationship-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.mc-relationship-counts span{display:grid;text-align:center;padding:10px 5px;border:1px solid var(--border);border-radius:12px;font-size:11px}.mc-relationship-counts b{font-size:20px}.mc-relationship-tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:8px}.mc-relationship-tabs button{border:0;background:transparent;color:inherit;padding:8px 12px;border-radius:10px}.mc-relationship-tabs button.active{background:var(--surface-2,rgba(255,255,255,.1))}.mc-relationship-empty{text-align:center;padding:24px}.mc-public-relationship-list{display:grid;gap:6px;margin:6px 0 10px}.mc-public-relationship-card{display:flex;align-items:center;gap:9px;min-height:62px;padding:8px 11px;border:1px solid rgba(255,255,255,.055);border-radius:12px;background:var(--surface-2,rgba(255,255,255,.075));box-shadow:0 3px 10px rgba(0,0,0,.10)}.mc-public-relationship-card img,.mc-public-relationship-avatar{display:block;width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.08)}.mc-public-relationship-avatar-fallback{display:grid;place-items:center;font-size:19px}.mc-public-relationship-copy{display:grid;gap:2px;min-width:0}.mc-public-relationship-card b{font-size:10px;font-weight:800;letter-spacing:.3px;color:var(--text,var(--foreground,#eee))}.mc-public-relationship-card strong{display:inline-block;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border-radius:4px;font-size:13px;font-weight:800;color:#b9f7ff;background:rgba(71,220,245,.13);text-shadow:0 0 9px rgba(92,226,255,.55)}.mc-public-relationship-card small{font-size:11px;color:var(--muted,#b9b9c4)}";document.head.appendChild(style);}
 async function openRelationshipRequestPanel(user){
