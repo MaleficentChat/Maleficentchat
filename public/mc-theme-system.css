@@ -798,7 +798,7 @@ html[data-theme] body #app .primary {
 }
 html[data-theme] body #app #composer #message,
 html[data-theme] body #app #composer input#message {;
-  background-image:none!important;;;
+  background-image:none!important;
 }
 html[data-theme] body #app .msg-text,
 html[data-theme] body #app .message-bubble,
