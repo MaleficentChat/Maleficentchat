@@ -7902,7 +7902,7 @@ function openMyUserCardGlow(){
    const headerRect=glowHeader?.getBoundingClientRect();
    const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
    const width=Math.min(340,window.innerWidth-16);
-   const left=Math.max(8,Math.min(Math.round(headerRect?.left??8)+10,window.innerWidth-width-8));
+   const left=8; // Align with the full-width site header, not its centred inner content wrapper.
    layer.style.setProperty("position","fixed","important");
    layer.style.setProperty("top",top+"px","important");
    layer.style.setProperty("left",left+"px","important");
