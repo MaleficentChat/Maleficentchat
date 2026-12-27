@@ -34809,3 +34809,21 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 .profile-quick-dropdown .profile-quick-item.danger .mc-space-item-icon{border-color:rgba(240,100,100,.2);background:rgba(240,100,100,.08)}
 .profile-quick-dropdown .profile-shortcut-panel{margin-left:39px!important}
 @media(max-width:700px){.profile-quick-dropdown{max-height:calc(100dvh - 78px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
+
+
+/* 2026-12-27: narrower, taller mobile People drawer; preserve its internal layout and scrollable user list. */
+@media (max-width: 900px) {
+  #viewRooms.chatting .online-panel.mobile-open {
+    top: 8px !important;
+    bottom: 72px !important;
+    right: 8px !important;
+    left: auto !important;
+    width: min(270px, calc(100vw - 32px)) !important;
+    max-width: 270px !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+}
