@@ -7792,7 +7792,6 @@ async function loadProfile(user){
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
       ${canFeature('profile_lock')?'<button class="settings-row" id="myProfileLockToggle"><span>🔒</span><b>Profile Lock</b><strong>'+(state.user?.profileLockEnabled?'ON':'OFF')+' ›</strong></button>':''}
       <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><strong>›</strong></button>
-      <button class="settings-row" id="myUserCardGlow"><span>✨</span><b>User card background glow</b><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
       <button class="settings-row" onclick="editProfileInfo()"><span>🪪</span><b>Edit details</b><strong>›</strong></button>
@@ -7806,7 +7805,6 @@ async function loadProfile(user){
     </div>`;}
     mcGetById('myProfileLockToggle')?.addEventListener('click',async event=>{const button=event.currentTarget,enable=!state.user?.profileLockEnabled;button.disabled=true;try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences:{profileLockEnabled:enable}})});if(result.user){state.user.profileLockEnabled=result.user.profileLockEnabled;state.user.profileLockPurchased=result.user.profileLockPurchased;state.user.profileLockCost=result.user.profileLockCost;state.user.gold=result.user.gold;}button.querySelector('strong').textContent=(enable?'ON':'OFF')+' ›';toast(enable?'Profile Lock activated.':'Profile Lock turned off.');}catch(error){toast(error.message||'Could not update Profile Lock.');}finally{button.disabled=false;}});
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
-    mcGetById('myUserCardGlow')?.addEventListener('click',()=>{if(!canFeature('user_card_glow'))return toast('User Card Glow is not available for your rank.');openMyUserCardGlow();});
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());mcGetById('myProfilePreferences')?.addEventListener('click',openMyProfilePreferences);mcGetById('myProfileLocation')?.addEventListener('click',openMyProfileLocation);  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
 }
