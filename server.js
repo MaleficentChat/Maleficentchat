@@ -5711,7 +5711,7 @@ app.get("/api/dm/:id/live-location",auth,featureAllowed("private_messages"),asyn
   const actor=current(req),peer=findUser(req.params.id);
   if(!peer||String(req.params.id)==="system-bot"||peer.isPhillipBot)return res.status(404).json({error:"Live location is unavailable in this conversation."});
   if(!featureGrantAllowed(actor,"live_location_sharing"))return res.status(403).json({error:"Live location sharing is not available for your rank."});
-  if(!liveLocationPeerAllowed(actor,peer))return res.status(403).json({error:"This conversation does not allow live location sharing."});
+  if(privateMessagesBlocked(actor,peer))return res.status(403).json({error:"Messaging blocked."});
   const found=await pool.query("SELECT id,sender_id,receiver_id,latitude,longitude,expires_at,updated_at FROM dm_live_locations WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND stopped_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1",[Number(actor.id),Number(peer.id)]);
   if(!found.rowCount)return res.json({share:null});
   const row=found.rows[0];
