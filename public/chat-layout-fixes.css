@@ -287,3 +287,26 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
   visibility:hidden!important;
   pointer-events:none!important;
 }
+
+/* 28 Dec 2026 — let the mobile People panel fill the available height and
+   stop exactly at the top edge of the fixed People drawer button. */
+@media(max-width:800px){
+  #onlinePanel.mobile-open{
+    position:fixed!important;
+    top:calc(var(--header-h, 60px) + 8px)!important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 46px)!important;
+    height:auto!important;
+    max-height:none!important;
+    min-height:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    z-index:2147481900!important;
+  }
+  #onlinePanel.mobile-open #onlineUsers{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+}
