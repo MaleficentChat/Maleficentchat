@@ -40,7 +40,7 @@
   overflow-y:auto!important;overscroll-behavior:contain!important;
 }
 @media(max-width:520px){
-  #mcUploadProgress{top:calc(var(--header-h,56px) + 8px)!important;right:12px!important;left:auto!important;width:calc(100vw - 24px)!important;bottom:auto!important}
+  #mcUploadProgress{width:calc(100vw - 24px)!important}
   #messages>.msg .msg-body{max-width:min(84%,720px)!important}
 }
 
