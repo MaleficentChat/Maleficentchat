@@ -7712,7 +7712,7 @@ document.addEventListener("click",async event=>{
   panel.classList.remove("hidden");
   content.className="mc-room-summary-content";
   content.innerHTML='<span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span>';
-  if(meta)meta.textContent="Reading the latest 35 messages";
+  if(meta)meta.textContent="Reading all messages since the last room clear";
   trigger.disabled=true;
   try{
    const result=await api("/api/rooms/"+encodeURIComponent(roomId)+"/summarize",{method:"POST",body:"{}"});
@@ -10832,7 +10832,9 @@ if(typeof window.ownerFeatureGrantsSpace!=="function"){
    try{
     const grants={};rows.forEach(row=>{const value=mcGetById("modalBody")?.querySelector('[data-feature-grant="'+row.key+'"]')?.value||"";grants[row.key]=value||null;});
     await api("/api/owner/feature-grants",{method:"PUT",body:JSON.stringify({grants})});
-    closeModal();toast("Chat feature access saved.");state.featureGrants=(await api("/api/owner/feature-grants")).grants||state.featureGrants;applyFeatureVisibility();
+    const expanded={};rows.forEach(row=>{const value=grants[row.key],index=ranks.indexOf(value);expanded[row.key]=index>=0?ranks.slice(index):[];});
+    state.featureGrants={...state.featureGrants,...expanded};
+    closeModal();toast("Chat feature access saved.");applyFeatureVisibility();
    }catch(error){toast(error.message||"Could not save feature access.");button.disabled=false;button.textContent="Save access";}
   });
   if(!document.getElementById("mcFeatureGrantStyle")){const style=document.createElement("style");style.id="mcFeatureGrantStyle";style.textContent=".mc-feature-grants{display:grid;gap:10px}.mc-feature-grants h3{font-size:14px;margin:8px 0 0}.mc-feature-grant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:11px}.mc-feature-grant-row span{font-size:13px;font-weight:650}.mc-feature-grant-row select{max-width:145px;min-width:110px}";document.head.appendChild(style);}
