@@ -797,11 +797,8 @@ html[data-theme] body #app .primary {
   box-shadow:none!important;
 }
 html[data-theme] body #app #composer #message,
-html[data-theme] body #app #composer input#message {
-  background:var(--panel-2)!important;
-  background-image:none!important;
-  color:var(--text)!important;
-  border-color:var(--border-strong)!important;
+html[data-theme] body #app #composer input#message {;
+  background-image:none!important;;;
 }
 html[data-theme] body #app .msg-text,
 html[data-theme] body #app .message-bubble,
