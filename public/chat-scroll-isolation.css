@@ -124,10 +124,8 @@ body:has(#viewRooms.chatting){
   left:0!important;
   right:0!important;
   bottom:0!important;
-  width:100vw!important;
   height:auto!important;
   max-height:none!important;
-  box-sizing:border-box!important;
 }
 #modal .modal-card:has(.dm-chat-header){
   height:100%!important;
@@ -156,12 +154,6 @@ body:has(#viewRooms.chatting){
 /* PM is below the actual site header; keep the site header above the PM overlay. */
 #modal:has(.dm-chat-header){
   top:0!important;
-  left:0!important;
-  right:0!important;
-  bottom:0!important;
-  width:100vw!important;
-  height:100dvh!important;
-  max-height:100dvh!important;
   z-index:2147483000!important;
   padding:0!important;
   align-items:stretch!important;
