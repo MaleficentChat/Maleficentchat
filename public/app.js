@@ -7894,13 +7894,39 @@ function openMyUserCardGlow(){
  const layer=mcProfileCompactForm("✨ People card glow",'<p class="muted">Choose the glow around your full user card in the People panel. Everyone will see your selected colour.</p>'+purchaseMarkup+'<div class="mc-user-glow-palette '+(!owned?"is-locked":"") +'">'+palette+'</div><div class="mc-user-glow-actions"><button class="primary" id="mcUserGlowApply" type="button" '+(!owned?"disabled":"")+ '>Apply colour</button><button class="mini danger" id="mcUserGlowRemove" type="button" '+(!owned?"disabled":"")+ '>Turn glow off</button></div>');
  if(!layer)return;
  layer.classList.add("mc-people-card-glow-panel");
+ // This picker is anchored to the actual site header's lower-left edge.
+ // Do not inherit the generic compact-panel screen-centering position.
+ const glowHeader=document.querySelector(".top-header");
+ const glowAbort=new AbortController();
+ const positionGlowPanel=()=>{
+   const headerRect=glowHeader?.getBoundingClientRect();
+   const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
+   const width=Math.min(340,window.innerWidth-16);
+   const left=Math.max(8,Math.min(Math.round(headerRect?.left??8)+10,window.innerWidth-width-8));
+   layer.style.setProperty("position","fixed","important");
+   layer.style.setProperty("top",top+"px","important");
+   layer.style.setProperty("left",left+"px","important");
+   layer.style.setProperty("right","auto","important");
+   layer.style.setProperty("bottom","auto","important");
+   layer.style.setProperty("transform","none","important");
+   layer.style.setProperty("width",width+"px","important");
+   layer.style.setProperty("max-width","calc(100vw - 16px)","important");
+   layer.style.setProperty("max-height",Math.max(160,window.innerHeight-top-12)+"px","important");
+   layer.style.setProperty("overflow-y","auto","important");
+   layer.style.setProperty("z-index","10050","important");
+   layer.style.setProperty("pointer-events","none","important");
+ };
+ positionGlowPanel();
+ window.addEventListener("resize",positionGlowPanel,{passive:true,signal:glowAbort.signal});
+ window.addEventListener("scroll",positionGlowPanel,{passive:true,capture:true,signal:glowAbort.signal});
+ const closeGlowPanel=()=>{glowAbort.abort();closeCompactActionPanel();};
  const closeControl=layer.querySelector(".mc-compact-action-close");
- if(closeControl){closeControl.textContent="Close";closeControl.setAttribute("aria-label","Close People card glow panel");}
+ if(closeControl){closeControl.textContent="Close";closeControl.setAttribute("aria-label","Close People card glow panel");closeControl.addEventListener("click",()=>glowAbort.abort(),{once:true});}
  let selected=String(u.userCardGlowColor||"").toUpperCase();
  layer.querySelectorAll("[data-glow]").forEach(b=>b.onclick=()=>{if(!u.userCardGlowPurchased)return;selected=b.dataset.glow;layer.querySelectorAll("[data-glow]").forEach(x=>x.classList.toggle("selected",x===b));});
  const refreshPeople=async()=>{if(window.__mcPeoplePanelCache?.users)window.__mcPeoplePanelCache.users.at=0;await renderOnline("users");};
- const save=async color=>{const button=layer.querySelector(color?"#mcUserGlowApply":"#mcUserGlowRemove");if(button)button.disabled=true;try{const r=await api("/api/people-card-glow/equip",{method:"POST",body:JSON.stringify({color})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowPurchased=true;state.user.userCardGlowColor=color;closeCompactActionPanel();toast(color?"People card glow applied.":"People card glow turned off.");await refreshPeople();}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update your card glow.");}};
- layer.querySelector("#mcUserGlowPurchase")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Processing purchase…";try{const r=await api("/api/people-card-glow/purchase",{method:"POST",body:JSON.stringify({})});if(r.user)Object.assign(state.user,r.user);if(Number.isFinite(Number(r.diamonds)))state.user.diamonds=Number(r.diamonds);state.user.userCardGlowPurchased=true;toast("People card glow unlocked!");closeCompactActionPanel();openMyUserCardGlow();}catch(e){button.disabled=false;button.textContent="💎 Purchase for "+price.toLocaleString()+" Diamonds";toast(e.message||"Could not purchase People card glow.");}});
+ const save=async color=>{const button=layer.querySelector(color?"#mcUserGlowApply":"#mcUserGlowRemove");if(button)button.disabled=true;try{const r=await api("/api/people-card-glow/equip",{method:"POST",body:JSON.stringify({color})});if(r.user)Object.assign(state.user,r.user);state.user.userCardGlowPurchased=true;state.user.userCardGlowColor=color;closeGlowPanel();toast(color?"People card glow applied.":"People card glow turned off.");await refreshPeople();}catch(e){if(button)button.disabled=false;toast(e.message||"Could not update your card glow.");}};
+ layer.querySelector("#mcUserGlowPurchase")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Processing purchase…";try{const r=await api("/api/people-card-glow/purchase",{method:"POST",body:JSON.stringify({})});if(r.user)Object.assign(state.user,r.user);if(Number.isFinite(Number(r.diamonds)))state.user.diamonds=Number(r.diamonds);state.user.userCardGlowPurchased=true;toast("People card glow unlocked!");closeGlowPanel();openMyUserCardGlow();}catch(e){button.disabled=false;button.textContent="💎 Purchase for "+price.toLocaleString()+" Diamonds";toast(e.message||"Could not purchase People card glow.");}});
  layer.querySelector("#mcUserGlowApply").onclick=()=>{if(!selected)return toast("Choose a colour first.");save(selected);};
  layer.querySelector("#mcUserGlowRemove").onclick=()=>save("");
 }
