@@ -67,8 +67,6 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
 
 /* Navigation: always show icon + readable label, including compact/mobile layouts. */
 #sidebar.sidebar{
-  width:224px!important;
-  min-width:224px!important;
   align-items:stretch!important;
 }
 #sidebar .nav,
@@ -79,7 +77,6 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
   min-width:0!important;
   justify-content:flex-start!important;
   align-items:center!important;
-  gap:11px!important;
   text-align:left!important;
 }
 #sidebar .nav>span,
@@ -103,7 +100,7 @@ button.success,.success{border-color:rgba(170, 170, 170, .28)!important}
 #sidebar #roomsNavToggle{width:100%!important;min-width:0!important;justify-content:flex-start!important}
 #sidebar #roomsNavToggle>span{display:inline!important}
 @media(max-width:800px){
-  #sidebar.sidebar{width:250px!important;min-width:250px!important}
+  #sidebar.sidebar{}
   #sidebar .nav>span,#sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{display:inline-flex!important}
 }
@@ -319,13 +316,10 @@ body [data-room-filter]:active{
   /* Keep a real 58px clear area below the composer, above the device navigation bar. */
   #viewRooms.chatting .chat-card>.composer,
   #viewRooms.chatting .composer{
-    position:fixed!important;
-    left:0!important;right:0!important;bottom:58px!important;
     width:100%!important;margin:0!important;
     z-index:35!important;
   }
   #viewRooms.chatting .chat-card{
-    padding-bottom:58px!important;
   }
 
   /* Rooms is a normal navigation row, never a tall empty panel. */
@@ -608,17 +602,11 @@ body [data-room-filter]:active{
 
 /* 19 Nov 2026 — compact the room message rows and keep author links visible. */
 #viewRooms.chatting #messages > .msg:not(.dm-msg){
-  padding-top:5px!important;
-  padding-bottom:3px!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top{
-  margin-bottom:2px!important;
-  min-height:18px!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
-  padding:0!important;
   margin:0!important;
-  line-height:1.35!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group,
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .message-author,
@@ -787,8 +775,7 @@ body [data-room-filter]:active{
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text{
   padding-top:8px!important;padding-right:11px!important;padding-bottom:2px!important;padding-left:11px!important;
 }
-#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted{
-  min-height:46px!important;padding:12px 13px!important;display:flex!important;align-items:center!important;
+#viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted{display:flex!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg) .quoted-text{line-height:1.4!important;}
 @media(max-width:700px){
@@ -978,7 +965,6 @@ body [data-room-filter]:active{
   transform-style:preserve-3d!important;
   backface-visibility:visible!important;
   -webkit-backface-visibility:visible!important;
-  animation:mcRankBadgeFlipVisible 2.4s linear infinite!important;
 }
 @media (prefers-reduced-motion: reduce) {
   .message-rank-floating,
@@ -1007,7 +993,6 @@ body [data-room-filter]:active{
 #onlineUsers .online-user-rank-badge,
 #onlinePanel #onlineUsers .online-user-rank-badge,
 #onlinePanel .online-user-grid .online-user-rank-badge {
-  background-image:url('/images/mc-rank-aura.gif')!important;
   background-position:center!important;
   background-repeat:no-repeat!important;
   background-size:160% 160%!important;
@@ -1060,7 +1045,6 @@ body [data-room-filter]:active{
   pointer-events:none;
   z-index:-1;
   filter:drop-shadow(0 0 3px rgba(255,174,45,.9));
-  animation:mcRankHaloOrbit 1.8s linear infinite!important;
 }
 #onlineUsers .online-user-rank-badge::before,
 #onlinePanel #onlineUsers .online-user-rank-badge::before,
@@ -1231,10 +1215,8 @@ body [data-room-filter]:active{
   width:22px!important;min-width:22px!important;max-width:22px!important;
   height:22px!important;min-height:22px!important;max-height:22px!important;
   flex:0 0 22px!important;overflow:visible!important;
-  margin:0 2px 0 0!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-  inset:-2px!important;
 }
 
 
@@ -1245,22 +1227,19 @@ body [data-room-filter]:active{
   justify-content:flex-start!important;gap:0!important;overflow:visible!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-author{order:0!important;flex:0 1 auto!important}
-#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{
-  order:1!important;position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0 0 0 8px!important;padding:0!important;isolation:isolate!important;line-height:1!important;
+#viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;isolation:isolate!important;line-height:1!important;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
   position:absolute!important;display:block!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;inset:auto!important;
-  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;
   aspect-ratio:1/1!important;box-sizing:border-box!important;border-radius:50%!important;
-  transform:translate(-50%,-50%)!important;transform-origin:center center!important;
-  rotate:0deg;animation:mcRankHaloCircleSpin 1.35s linear infinite!important;
+  rotate:0deg;
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-glyph{
   position:relative!important;z-index:1!important;display:flex!important;align-items:center!important;justify-content:center!important;
   width:100%!important;height:100%!important;line-height:1!important;
 }
 @media(prefers-reduced-motion:reduce){
-  #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{animation:none!important}
+  #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{}
 }
 /* Prevent the expanded Rooms list from flex-shrinking when other groups open. */
 #sidebar.sidebar{overflow-y:auto!important;overscroll-behavior:contain!important}
@@ -1286,7 +1265,6 @@ body [data-room-filter]:active{
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
   transform:translate(-50%,-50%) rotate(0turn)!important;
   transform-origin:50% 50%!important;
-  animation:mcRankHaloSpinCentered 1.8s linear infinite!important;
 }
 @media(prefers-reduced-motion:reduce){
   #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;transform:translate(-50%,-50%)!important;
@@ -1303,7 +1281,6 @@ body [data-room-filter]:active{
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
   width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
   max-width:28px!important;max-height:28px!important;
-  animation:mcMainChatHaloMatchPeople 1.8s linear infinite!important;
 }
 
 
@@ -1316,11 +1293,9 @@ body [data-room-filter]:active{
   to   { rotate:360deg; }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
-  animation:mcMainChatHaloRotateOnly 1.8s linear infinite!important;
 }
 @media(prefers-reduced-motion:reduce){
   #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-    animation:mcMainChatHaloRotateOnly 1.8s linear infinite!important;
   }
 }
 
@@ -1355,12 +1330,9 @@ body [data-room-filter]:active{
   }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
-  border:1.6px solid transparent!important;
-  animation:mcMainChatHaloTravelingArc 1.8s linear infinite!important;
 }
 @media(prefers-reduced-motion:reduce){
   #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
-    animation:mcMainChatHaloTravelingArc 1.8s linear infinite!important;
   }
 }
 
@@ -1375,7 +1347,6 @@ body [data-room-filter]:active{
   border-top-color:#ffe08a!important;border-right-color:#f6a23b!important;
   border-bottom-color:rgba(255,190,88,.82)!important;border-left-color:transparent!important;
   rotate:0deg!important;
-  animation:mcMainChatHaloVisibleSpin 1.8s linear infinite!important;
   opacity:1!important;visibility:visible!important;
   filter:drop-shadow(0 0 3px rgba(255,174,45,.9))!important;
 }
@@ -1424,26 +1395,16 @@ body [data-room-filter]:active{
   --mc-profile-gold-soft:rgba(226,189,115,.16);
   --mc-profile-green:#174c3b;
   --mc-profile-green-bright:#2b8060;
-  background:linear-gradient(155deg,#14251f 0%,#101b17 52%,#0d1512 100%)!important;
-  border:1px solid rgba(226,189,115,.28)!important;
-  box-shadow:0 24px 75px rgba(0,0,0,.55),0 0 36px rgba(36,116,82,.13)!important;
-  color:#f4f0e6!important;
 }
 .profile-modal.kp-public-profile .profile-banner{
-  background-color:#16372b!important;
-  background-image:linear-gradient(180deg,rgba(8,23,17,.12),rgba(8,23,17,.9)),radial-gradient(ellipse at 50% 0%,rgba(67,145,103,.52),transparent 66%)!important;
-  border-bottom:1px solid rgba(226,189,115,.22)!important;
 }
 .profile-modal.kp-public-profile .profile-stats .profile-stat{
   border-color:rgba(226,189,115,.25)!important;
   background:rgba(9,25,18,.76)!important;color:#f2e8d2!important;
 }
 .profile-modal.kp-public-profile .profile-rank .rank{
-  border-color:rgba(226,189,115,.48)!important;
-  background:linear-gradient(135deg,rgba(38,89,65,.92),rgba(18,48,36,.94))!important;
-  color:#f0d49b!important;box-shadow:inset 0 1px rgba(255,255,255,.06)!important;
 }
-.profile-modal.kp-public-profile .profile-name{color:#fff8e9!important;text-shadow:0 2px 18px rgba(0,0,0,.7)!important}
+.profile-modal.kp-public-profile .profile-name{}
 .profile-modal.kp-public-profile .profile-handle{color:#b9d2c3!important}
 .profile-modal.kp-public-profile .profile-social-stat{
   border-color:rgba(226,189,115,.2)!important;
@@ -1456,8 +1417,7 @@ body [data-room-filter]:active{
   background:linear-gradient(135deg,#286b4d,#174b37)!important;
   color:#fff4d9!important;
 }
-.profile-modal.kp-public-profile .profile-primary-actions .profile-message-button{
-  background:linear-gradient(135deg,#a77b36,#755323)!important;color:#fff8e8!important;
+.profile-modal.kp-public-profile .profile-primary-actions .profile-message-button{color:#fff8e8!important;
 }
 .profile-modal.kp-public-profile .kp-profile-tabs-label{
   background:#14251d!important;color:#e4c98f!important;
@@ -1465,24 +1425,18 @@ body [data-room-filter]:active{
 .profile-modal.kp-public-profile .kp-profile-tabs-label small{color:#b5cbb9!important}
 .profile-modal.kp-public-profile .profile-tabs{
   border-color:rgba(226,189,115,.2)!important;
-  background:rgba(13,31,23,.97)!important;
 }
 .profile-modal.kp-public-profile .profile-tab{
-  color:#c5d5c9!important;background:transparent!important;
 }
 .profile-modal.kp-public-profile .profile-tab.active,
 .profile-modal.kp-public-profile .profile-tab:hover{
-  color:#fff0cf!important;
-  background:linear-gradient(135deg,rgba(43,128,96,.38),rgba(226,189,115,.12))!important;
-  box-shadow:inset 0 -2px #e2bd73!important;
 }
 .profile-modal.kp-public-profile .profile-info,
 .profile-modal.kp-public-profile .profile-tab-content{
-  background:linear-gradient(160deg,#14251f,#101a15)!important;color:#eee9dc!important;
 }
-.profile-modal.kp-public-profile .profile-info-row{border-color:rgba(226,189,115,.14)!important}
-.profile-modal.kp-public-profile .profile-info-row b{color:#f0d49b!important}
-.profile-modal.kp-public-profile .profile-info-row span{color:#d2dfd4!important}
+.profile-modal.kp-public-profile .profile-info-row{}
+.profile-modal.kp-public-profile .profile-info-row b{}
+.profile-modal.kp-public-profile .profile-info-row span{}
 .profile-modal.kp-public-profile .about-card,
 .profile-modal.kp-public-profile .profile-music-card,
 .profile-modal.kp-public-profile .profile-friend-tile{
@@ -1493,8 +1447,6 @@ body [data-room-filter]:active{
   accent-color:#d8b66f;
 }
 .profile-modal.kp-public-profile .modal-close{
-  border:1px solid rgba(226,189,115,.35)!important;
-  background:rgba(10,27,19,.8)!important;color:#f4e6c5!important;
 }
 
 /* Explicit allow-list wins over the global ring cleanup. */
@@ -1510,15 +1462,8 @@ body [data-room-filter]:active{
   --mc-profile-accent-bright:#c1c1c1;
   --mc-profile-accent-soft:rgba(161,161,161,.16);
   --mc-profile-line:rgba(193,193,193,.24);
-  background:linear-gradient(155deg,#242424 0%,#1b1b1b 55%,#171717 100%)!important;
-  border:1px solid var(--mc-profile-line)!important;
-  color:#f4f4f4!important;
-  box-shadow:0 24px 75px rgba(0,0,0,.48),0 0 34px rgba(161,161,161,.09)!important;
 }
 .profile-modal.kp-public-profile .profile-banner{
-  background-color:#292929!important;
-  background-image:radial-gradient(ellipse at 50% 0%,rgba(177,177,177,.22),transparent 68%),linear-gradient(180deg,rgba(30,30,30,.05),rgba(20,20,20,.78))!important;
-  border-bottom:1px solid var(--mc-profile-line)!important;
 }
 .profile-modal.kp-public-profile .profile-stats .profile-stat,
 .profile-modal.kp-public-profile .profile-social-stat,
@@ -1528,16 +1473,12 @@ body [data-room-filter]:active{
 .profile-modal.kp-public-profile .profile-music-card,
 .profile-modal.kp-public-profile .profile-friend-tile{
   border-color:var(--mc-profile-line)!important;
-  background:linear-gradient(145deg,rgba(62,62,62,.72),rgba(35,35,35,.94))!important;
-  color:#f3f3f3!important;
 }
-.profile-modal.kp-public-profile .profile-name{color:#fff!important;text-shadow:0 2px 18px rgba(0,0,0,.65)!important}
+.profile-modal.kp-public-profile .profile-name{text-shadow:0 2px 18px rgba(0,0,0,.65)!important}
 .profile-modal.kp-public-profile .profile-handle,
-.profile-modal.kp-public-profile .profile-social-stat small{color:#c2c2c2!important}
+.profile-modal.kp-public-profile .profile-social-stat small{}
 .profile-modal.kp-public-profile .profile-rank .rank{
   border-color:rgba(193,193,193,.42)!important;
-  background:linear-gradient(135deg,rgba(100,100,100,.9),rgba(48,48,48,.96))!important;
-  color:#fff!important;
 }
 .profile-modal.kp-public-profile .profile-primary-actions button,
 .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button,
@@ -1563,7 +1504,7 @@ body [data-room-filter]:active{
   border-color:var(--mc-profile-line)!important;
   color:#ededed!important;
 }
-.profile-modal.kp-public-profile .profile-tab{color:#c5c5c5!important;}
+.profile-modal.kp-public-profile .profile-tab{}
 .profile-modal.kp-public-profile .profile-tab.active,
 .profile-modal.kp-public-profile .profile-tab:hover{
   color:#fff!important;
@@ -1572,16 +1513,11 @@ body [data-room-filter]:active{
 }
 .profile-modal.kp-public-profile .profile-info,
 .profile-modal.kp-public-profile .profile-tab-content{
-  background:linear-gradient(160deg,#242424,#1a1a1a)!important;
-  color:#ededed!important;
 }
-.profile-modal.kp-public-profile .profile-info-row{border-color:rgba(193,193,193,.15)!important}
-.profile-modal.kp-public-profile .profile-info-row b{color:#d0d0d0!important}
-.profile-modal.kp-public-profile .profile-info-row span{color:#e0e0e0!important}
+.profile-modal.kp-public-profile .profile-info-row{}
+.profile-modal.kp-public-profile .profile-info-row b{}
+.profile-modal.kp-public-profile .profile-info-row span{}
 .profile-modal.kp-public-profile .modal-close{
-  border:1px solid rgba(193,193,193,.4)!important;
-  background:linear-gradient(135deg,#555,#333)!important;
-  color:#fff!important;
 }
 
 
@@ -1595,20 +1531,8 @@ body [data-room-filter]:active{
   --mc-p-mint:#65e6b5;
   --mc-p-mint-bright:#9af2cf;
   --mc-p-gold:#f0c477;
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(41,173,132,.22),transparent 42%),
-    radial-gradient(ellipse at 92% 18%,rgba(222,169,88,.12),transparent 38%),
-    linear-gradient(155deg,#142b28 0%,#10211f 54%,#111b1c 100%)!important;
-  border:1px solid rgba(101,230,181,.34)!important;
-  color:#f4fff9!important;
-  box-shadow:0 24px 75px rgba(0,0,0,.58),0 0 36px rgba(42,190,143,.13)!important;
 }
 .profile-modal.kp-public-profile .profile-banner{
-  background-color:#163a33!important;
-  background-image:
-    radial-gradient(ellipse at 50% 0%,rgba(81,220,166,.32),transparent 66%),
-    linear-gradient(180deg,rgba(8,28,24,.04),rgba(9,25,23,.78))!important;
-  border-bottom:1px solid var(--mc-p-line)!important;
 }
 .profile-modal.kp-public-profile .profile-stats .profile-stat,
 .profile-modal.kp-public-profile .profile-social-stat,
@@ -1623,50 +1547,36 @@ body [data-room-filter]:active{
   box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.12)!important;
 }
 .profile-modal.kp-public-profile .profile-name{
-  color:#f7fff9!important;
 }
 .profile-modal.kp-public-profile .profile-handle,
-.profile-modal.kp-public-profile .profile-social-stat small{color:#b8d9cc!important}
+.profile-modal.kp-public-profile .profile-social-stat small{}
 .profile-modal.kp-public-profile .profile-rank .rank{
-  border:1px solid rgba(240,196,119,.58)!important;
-  background:linear-gradient(135deg,#74552b,#a27a3c 58%,#614727)!important;
-  color:#fff3d8!important;
-  box-shadow:0 4px 14px rgba(190,139,65,.18)!important;
 }
 .profile-modal.kp-public-profile .profile-tabs{
   display:flex!important;
   gap:8px!important;
   padding:12px!important;
-  background:rgba(12,31,28,.96)!important;
-  border:1px solid rgba(101,230,181,.2)!important;
 }
 .profile-modal.kp-public-profile .profile-tab{
   flex:0 0 auto!important;
   min-height:42px!important;
   padding:10px 15px!important;
-  border:1px solid rgba(101,230,181,.25)!important;
   border-radius:12px!important;
-  background:linear-gradient(145deg,rgba(34,79,68,.86),rgba(22,51,47,.96))!important;
-  color:#c8e9dc!important;
-  box-shadow:0 4px 12px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.05)!important;
   font-weight:750!important;
   transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease!important;
 }
 .profile-modal.kp-public-profile .profile-tab.active,
 .profile-modal.kp-public-profile .profile-tab[aria-selected="true"]{
-  border-color:rgba(240,196,119,.72)!important;
-  background:linear-gradient(120deg,#24765e,#2c9b75 58%,#b07e3d)!important;
   color:#fff!important;
-  box-shadow:0 6px 18px rgba(31,161,116,.24),inset 0 1px rgba(255,255,255,.2)!important;
 }
 .profile-modal.kp-public-profile .profile-info,
 .profile-modal.kp-public-profile .profile-tab-content{
   background:linear-gradient(160deg,#142b28,#101e1e)!important;
   color:#effbf5!important;
 }
-.profile-modal.kp-public-profile .profile-info-row{border-color:rgba(101,230,181,.16)!important}
-.profile-modal.kp-public-profile .profile-info-row b{color:#8ce9c3!important}
-.profile-modal.kp-public-profile .profile-info-row span{color:#d6eee3!important}
+.profile-modal.kp-public-profile .profile-info-row{}
+.profile-modal.kp-public-profile .profile-info-row b{}
+.profile-modal.kp-public-profile .profile-info-row span{}
 
 /* Every actionable control in the public profile gets a visible button surface:
    message/friend, edit/rank actions, tabs, and any additional profile options. */
@@ -1709,12 +1619,8 @@ body [data-room-filter]:active{
   font-size:15px!important;
 }
 .profile-modal.kp-public-profile .profile-primary-actions .profile-message-button{
-  background:linear-gradient(120deg,#267a69,#2caa83)!important;
-  border-color:rgba(133,242,202,.58)!important;
 }
 .profile-modal.kp-public-profile .profile-primary-actions .profile-friend-button{
-  background:linear-gradient(120deg,#74552e,#b18545)!important;
-  border-color:rgba(255,216,151,.56)!important;
   color:#fff8e9!important;
 }
 .profile-modal.kp-public-profile button:not(.modal-close):hover,
@@ -1741,11 +1647,7 @@ body [data-room-filter]:active{
   filter:brightness(.96)!important;
 }
 .profile-modal.kp-public-profile .modal-close{
-  border:1px solid rgba(101,230,181,.38)!important;
   border-radius:11px!important;
-  background:linear-gradient(135deg,#214d42,#17352f)!important;
-  color:#eafff5!important;
-  box-shadow:0 4px 12px rgba(0,0,0,.2)!important;
 }
 @media(prefers-reduced-motion:reduce){
   .profile-modal.kp-public-profile button,
@@ -1949,9 +1851,7 @@ body [data-room-filter]:active{
   background:linear-gradient(90deg,#3d71a8,#629ddc,#e5c17e)!important;
 }
 #modal .profile-modal.kp-public-profile .legacy-xp-foot{color:#c8d9ec!important}
-#modal .profile-modal.kp-public-profile .profile-primary-actions{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:10px!important;margin:13px 14px 15px!important;
+#modal .profile-modal.kp-public-profile .profile-primary-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;
 }
 #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button,
 #modal .profile-modal.kp-public-profile #profileSendPM,
@@ -1981,8 +1881,7 @@ body [data-room-filter]:active{
   color:#fff!important;box-shadow:0 4px 12px rgba(0,0,0,.28)!important;
 }
 #modal .profile-modal.kp-public-profile .profile-actions{
-  display:flex!important;flex-wrap:wrap!important;gap:9px!important;
-  padding:12px 0 5px!important;
+  display:flex!important;flex-wrap:wrap!important;
 }
 #modal .profile-modal.kp-public-profile .profile-actions button{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
@@ -2002,13 +1901,12 @@ body [data-room-filter]:active{
 }
 #modal .profile-action-drawer-layer{
   position:absolute!important;inset:0!important;z-index:80!important;
-  display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;
-  padding:58px 12px 14px!important;box-sizing:border-box!important;
+  display:flex!important;box-sizing:border-box!important;
   border-radius:inherit!important;background:rgba(3,10,19,.58)!important;
   backdrop-filter:blur(3px)!important;
 }
 #modal .profile-action-drawer-layer .profile-drawer{
-  position:relative!important;width:min(330px,100%)!important;max-height:calc(100% - 8px)!important;
+  position:relative!important;width:min(330px,100%)!important;
   overflow:auto!important;padding:18px 14px 14px!important;
   border:1px solid rgba(229,193,126,.72)!important;border-radius:17px!important;
   background:linear-gradient(150deg,#193653,#0d1b29)!important;color:#f3f7fc!important;
@@ -2122,12 +2020,12 @@ body [data-room-filter]:active{
   flex-basis:100%!important;margin:2px 0 0!important;color:#9eb8d4!important;font-size:11px!important;
 }
 #modal .profile-modal.kp-public-profile .profile-primary-actions{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  flex-wrap:wrap!important;width:min(100%,460px)!important;margin:14px auto 0!important;
+  display:flex!important;
+  flex-wrap:wrap!important;margin:14px auto 0!important;
 }
 #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  gap:8px!important;flex:1 1 150px!important;min-height:42px!important;padding:10px 16px!important;
+  gap:8px!important;min-height:42px!important;
   border:1px solid rgba(137,180,226,.4)!important;border-radius:13px!important;
   background:linear-gradient(125deg,#2d659c,#173b5c 72%,#6f5a36)!important;
   color:#f5f8fc!important;font-weight:850!important;box-shadow:0 7px 20px rgba(0,0,0,.24)!important;
@@ -2155,17 +2053,15 @@ body [data-room-filter]:active{
   flex:none!important;padding:9px 8px!important;
   white-space:nowrap!important;font-size:13px!important;
 }
-#modal .profile-modal.kp-public-profile .profile-stats{
-  right:48px!important;align-items:center!important;flex-wrap:nowrap!important;
+#modal .profile-modal.kp-public-profile .profile-stats{align-items:center!important;flex-wrap:nowrap!important;
 }
 #modal .modal-card:has(#modalBody .profile-modal)>.modal-close{
-  position:absolute!important;top:10px!important;right:10px!important;
+  position:absolute!important;
   display:grid!important;place-items:center!important;
-  width:28px!important;height:28px!important;min-width:28px!important;
   padding:0!important;margin:0!important;box-sizing:border-box!important;
-  border:1px solid rgba(229,193,126,.72)!important;border-radius:9px!important;
+  border:1px solid rgba(229,193,126,.72)!important;
   background:linear-gradient(145deg,#234c73,#12283e)!important;
-  color:#fff!important;font-size:19px!important;line-height:1!important;
+  color:#fff!important;line-height:1!important;
   z-index:20!important;
 }
 #modal .profile-action-drawer-layer{
@@ -2183,7 +2079,7 @@ body [data-room-filter]:active{
   #modal .profile-modal.kp-public-profile .profile-primary-actions .profile-social-button{
     flex:none!important;min-width:0!important;padding:8px 5px!important;font-size:12px!important;
   }
-  #modal .profile-modal.kp-public-profile .profile-stats{right:44px!important;}
+  #modal .profile-modal.kp-public-profile .profile-stats{}
   #modal .profile-action-drawer-layer{padding:10px!important;}
 }
 
