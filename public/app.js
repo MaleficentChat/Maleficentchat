@@ -7852,6 +7852,7 @@ async function loadProfile(user){
     document.querySelectorAll('.settings-tab').forEach(b=>b.classList.toggle('active',b.dataset.st===tab));
     if(tab==='account'){content.innerHTML=`<div class="settings-list">
       ${canFeature('profile_lock')?'<button class="settings-row" id="myProfileLockToggle"><span>🔒</span><b>Profile Lock</b><strong>'+(state.user?.profileLockEnabled?'ON':'OFF')+' ›</strong></button>':''}
+      ${canFeature('dual_dp')?'<button class="settings-row" id="myProfileDualDP"><span>🖼️</span><b>Dual DP</b><strong>›</strong></button>':''}
       <button class="settings-row" id="myProfileEditName"><span>✏️</span><b>Edit name</b><strong>›</strong></button>
       <button class="settings-row" onclick="editEmail()"><span>✉️</span><b>Edit email</b><strong>›</strong></button>
       <button class="settings-row" onclick="changePasswordModal()"><span>🔒</span><b>Edit password</b><strong>›</strong></button>
@@ -7865,6 +7866,7 @@ async function loadProfile(user){
       <button class="settings-row" onclick="usernameHistory()"><span>📜</span><b>Name history</b><strong>›</strong></button>
     </div>`;}
     mcGetById('myProfileLockToggle')?.addEventListener('click',async event=>{const button=event.currentTarget,enable=!state.user?.profileLockEnabled;button.disabled=true;try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({preferences:{profileLockEnabled:enable}})});if(result.user){state.user.profileLockEnabled=result.user.profileLockEnabled;state.user.profileLockPurchased=result.user.profileLockPurchased;state.user.profileLockCost=result.user.profileLockCost;state.user.gold=result.user.gold;}button.querySelector('strong').textContent=(enable?'ON':'OFF')+' ›';toast(enable?'Profile Lock activated.':'Profile Lock turned off.');}catch(error){toast(error.message||'Could not update Profile Lock.');}finally{button.disabled=false;}});
+    mcGetById('myProfileDualDP')?.addEventListener('click',()=>openDualDPSettings());
     mcGetById('myProfileEditName')?.addEventListener('click',()=>openAccountNameEditor());
     mcGetById('myProfileViewAccount')?.addEventListener('click',()=>viewAccountDetails());mcGetById('myProfilePreferences')?.addEventListener('click',openMyProfilePreferences);mcGetById('myProfileLocation')?.addEventListener('click',openMyProfileLocation);  };
   document.querySelectorAll('.settings-tab').forEach(b=>b.addEventListener('click',()=>render(b.dataset.st))); mcGetById('myProfileMenuBtn')?.addEventListener('click',()=>openProfileActionDrawer(state.user,{})); mcGetById('profilePublicPreviewBtn')?.addEventListener('click',()=>renderUserProfileModal(state.user,{})); render('account');
