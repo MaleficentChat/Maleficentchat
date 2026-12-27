@@ -33,39 +33,32 @@
 
   /* KnightPulse-style rows for every non-room navigation option. */
   #sidebar .nav-group{
-    width:100%!important;margin:2px 0!important;padding:3px!important;
-    border:1px solid rgba(169, 169, 169, .14)!important;
-    border-radius:12px!important;background:rgba(255, 255, 255, .018)!important;gap:2px!important;
+    width:100%!important;
   }
   #sidebar .nav-group>summary{
     display:flex!important;
-    width:100%!important;min-height:34px!important;padding:7px 9px!important;
-    gap:10px!important;border-radius:8px!important;
-    color:#d2d2d2!important;font-size:12px!important;font-weight:750!important;
-    letter-spacing:.04em!important;text-transform:none!important;
+    width:100%!important;
+    gap:10px!important;border-radius:8px!important;text-transform:none!important;
   }
   #sidebar .nav-group>summary>span{display:inline!important;flex:1 1 auto!important;min-width:0!important}
   #sidebar .nav-group>summary>i{display:inline!important;margin-left:auto!important;font-style:normal!important}
   #sidebar .nav-group .nav,
   #sidebar>.nav:not(#roomsNavToggle){
-    display:flex!important;height:auto!important;min-height:38px!important;
-    flex:0 0 auto!important;padding:9px 11px!important;margin:1px 0!important;border:1px solid transparent!important;border-radius:10px!important;
+    display:flex!important;height:auto!important;
+    flex:0 0 auto!important;border:1px solid transparent!important;
     text-align:left!important;line-height:1.2!important;
-    color:#d6d6d6!important;
   }
   #sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{
     display:inline!important;
     overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-    font-size:13px!important;font-weight:550!important;letter-spacing:0!important;
+    font-size:13px!important;letter-spacing:0!important;
   }
   #sidebar .nav-group .nav:hover,
-  #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(128, 128, 128, .13)!important;border-color:rgba(169, 169, 169, .18)!important;color:#ffffff!important;
+  #sidebar>.nav:not(#roomsNavToggle):hover{border-color:rgba(169, 169, 169, .18)!important;color:#ffffff!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:linear-gradient(100deg,rgba(128, 128, 128, .22),rgba(196, 196, 196, .055))!important;
     border-color:rgba(169, 169, 169, .2)!important;
     box-shadow:inset 3px 0 0 #a4a4a4!important;
   }
