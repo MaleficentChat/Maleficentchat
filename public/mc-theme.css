@@ -34521,3 +34521,49 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* 2026-12-27 correction: preserve the requested 50px bottom gap.
+   Tighten public message spacing further without changing avatar or control sizes. */
+@media (max-width: 768px) {
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: "" !important;
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    row-gap: 0 !important;
+    column-gap: 7px !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+}
