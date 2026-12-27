@@ -1783,7 +1783,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .admin-log-who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.admin-log-who>span:not(.admin-log-arrow){display:grid;gap:3px;min-width:100px}.admin-log-who b{font-size:13px;overflow-wrap:anywhere}.admin-log-arrow{color:#8a8a8a}
 .admin-log-details{margin-top:12px;border-top:1px solid #454545;padding-top:9px}.admin-log-details summary{cursor:pointer;color:#d9d9d9;font-size:12px;font-weight:700}.admin-log-detail-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin-top:9px}
 .admin-logs-empty{text-align:center;padding:30px 12px;color:#e7e7e7}.admin-logs-empty p{font-size:13px;color:#acacac}
-@media(max-width:700px){}
+
 
 /* Staff report readability and private-message evidence viewer */
 .report-card{align-items:flex-start;flex-wrap:wrap;gap:12px}.report-main{flex:1 1 280px;}.report-main>div{overflow-wrap:anywhere}.report-actions{display:flex;flex-wrap:wrap;gap:7px;flex:1 1 100%}.report-actions button{min-height:34px}
@@ -1914,7 +1914,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 
 
 
-@media(max-width:560px){}
+
 .profile-quick-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:120;width:min(320px,calc(100vw - 20px))}.profile-quick-item{display:flex;align-items:center;gap:11px;width:100%;padding:12px 10px;border:0;border-radius:11px;background:transparent;color:var(--text,#f0f0f0);text-align:left;cursor:pointer}.profile-quick-item:hover{background:rgba(166, 166, 166, .13)}.header-chat-options{display:grid;gap:12px;min-width:0}.header-chat-options h2{margin:0}.header-chat-options>label{display:grid;gap:6px;font-size:12px;color:#d4d4d4}.header-chat-options input[type=color],.header-chat-options select{width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:700px){.profile-quick-dropdown{position:fixed;top:66px;right:8px;width:calc(100vw - 16px);max-width:360px}}
 
@@ -6951,9 +6951,7 @@ body { background:var(--bg);; }
   border-radius:50%;
   margin:0;
 }
-@media(max-width:700px){
-  
-}
+
 
 
 /* Public profile banner: render the uploaded cover as a real image layer,
@@ -11854,7 +11852,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-enchanted{--mc-frame-tone:#f5baff;}
 .kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45;}
 .kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff;}
-@media(prefers-reduced-motion:reduce){}
+
 
 /* Final public-profile effect stacking: decorative floats stay behind, effects remain visible above panel surfaces. */
 #modal:has(.kp-public-profile) .profile-banner{z-index:1;}
@@ -13995,8 +13993,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 /* RESPONSIVE */
 .mobile-head {; }
-@media (max-width:900px) {
-}
+
 @media (max-width:700px) {
   .sidebar.open {;; box-shadow:20px 0 50px #000000; }
 }
@@ -14004,13 +14001,12 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 /* ===== Functional profile + owner feature controls ===== */
 .profile-handle{;;}
-@media (max-width:700px){
-}
+
 
 
 /* Reference-style personal profile settings */
 .my-profile-wrap{;;;;}
-@media(max-width:700px){}
+
 
 
 /* MALeficent Chat room-list redesign + themes */
@@ -14032,7 +14028,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Owner site settings / filter controls */
 .owner-settings-card h4{margin:22px 0 8px;font-size:15px}
-@media(max-width:760px){}
+
 
 
 /* =========================================================
@@ -14040,15 +14036,13 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
    ========================================================= */
 :root{;;;;;;;;;;;;;;;;;;;;;;
 }
-@media (max-width:900px){
-}
-@media (max-width:560px){}
+
+
 
 
 /* ===== FINAL SCROLL + PROFILE MEDIA FIX ===== */
 .main{;;}
-@media(max-width:700px){
-}
+
 
 /* v4 media/report polish */
 .reported-image,.news-attachment{;;;;;;}
@@ -14080,8 +14074,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
   #viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important}
   
 }
-@media(max-width:560px){
-}
+
 
 
 /* 2.5.1 interaction fixes */
@@ -14090,7 +14083,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 #modal.warning-modal{z-index:1000000!important;background:rgba(7, 7, 7, .94)!important;backdrop-filter:blur(12px)!important;padding:18px!important}
 #modal.warning-modal .modal-card{width:min(620px,94vw)!important;max-width:94vw!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important;box-sizing:border-box!important;padding:clamp(22px,5vw,42px)!important;border:1px solid rgba(167, 167, 167, .55)!important;border-radius:26px!important;background:linear-gradient(155deg,#1e1e1e,#0d0d0d 68%)!important;box-shadow:0 24px 100px rgba(0, 0, 0, .75),0 0 38px rgba(167, 167, 167, .13)!important}
 #modal.warning-modal .modal-close{display:none!important}
-.warning-popup.warning-persistent{;min-width:0!important;;;;;;padding:0!important}.action-lock-reason{;;;margin:0 0 26px!important;;;;}@media(max-width:520px){}
+.warning-popup.warning-persistent{;min-width:0!important;;;;;;padding:0!important}.action-lock-reason{;;;margin:0 0 26px!important;;;;}
 
 /* Notification bubbles and in-chat games */
 .top-icon{position:relative!important}
@@ -14099,7 +14092,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 /* PDF request interaction upgrades */
 .tag-author{;;;;;;}
 @keyframes pulse-record{}
-@media(max-width:560px){}
+
 
 /* 2.6.1 hardening */
 #notifDot,#dmDot,#reportDot,#topNotifDot,#topDmDot,#topReportDot{;;;;}
@@ -14108,22 +14101,22 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* MALeficent Chat 2.8 upgrade */
 .notification-center{;}
-@media(max-width:760px){}
+
 /* ===== Maleficent Chat 3.0 Community Hub ===== */
-.hub-shell{;;}@media(max-width:700px){}
+.hub-shell{;;}
 
 /* 3.1 Community Upgrade */
-.hub-grid{;;;}@media(max-width:800px){}
+.hub-grid{;;;}
 
 
 /* COMMUNITY LAB */
 .lab-grid{;;;}
 
-@media(max-width:700px){}
+
 
 /* ===================== 3.3 SOCIAL PLATFORM UI ===================== */
 .platform-grid{;;;}
-@media(max-width:800px){}
+
 
 
 /* 3.4 polish: clearer game results, clubs and Mal AI management */
@@ -14131,11 +14124,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* 3.6 navigation reliability: the full sidebar is scrollable, including Owner Space. */
 .sidebar{;;;}
-@media(min-width:801px){
-  
-  
-  
-}
+
 
 /* ===== 3.6 compact message actions ===== */
 .msg-actions{;;;;}
@@ -14151,8 +14140,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 }
 
 
-@media(max-width:700px){
-}
+
 
 
 /* 3.6.4 MOBILE HEIGHT FIX — desktop styles above remain unchanged */
@@ -14162,7 +14150,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 /* 3.6.4 latest mobile viewport correction — desktop rules remain unchanged */
 @media (max-width: 768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}
 }
-@media(max-width:700px){}
+
 
 /* Latest mobile viewport fix; desktop remains unchanged */
 @media (max-width:768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}}
@@ -14196,15 +14184,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 
 
-@media(max-width:700px){
-  
-  
-  
-  
-  
-  
-  
-}
+
 
 
 /* Mobile layout repair: prevent the room heading/list from being clipped by fixed heights. */
@@ -14216,13 +14196,12 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 /* Room browser: distinct, easy-to-scan rows matching the uploaded room-first structure. */
 #viewRooms:not(.chatting) > .topbar {;;
 }
-@media (max-width: 768px) {
-}
+
 
 
 /* Owner-only IP inspection panel */
 .ip-inspection-card{;;}
-@media(max-width:700px){}
+
 
 
 
@@ -14241,9 +14220,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Private-message inbox enhancements */
 .dm-inbox-toolbar{;;}
-@media(max-width:700px){
- 
-}
+
 
 
 /* Instagram-inspired member directory cards */
@@ -14279,9 +14256,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 }
 
 
-@media(max-width:700px){
-  
-}
+
 
 
 /* Profile v2: fix overlapping header controls and improve hierarchy */
@@ -14425,9 +14400,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 }
 #viewNews .news-actions{;;;margin:0!important;padding:12px 18px 15px!important;border-top:1px solid rgba(200, 200, 200, .14)!important}
 #viewNews .news-actions button{border-radius:999px!important;padding:8px 13px!important}
-@media(min-width:900px){
- 
-}
+
 @media(max-width:700px){
  #viewWall .wall-post,#viewNews .news-card{border-radius:15px!important}
  #viewWall .wall-actions button{;padding:7px 10px!important}
@@ -14665,11 +14638,11 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 
 .admin-log-row-top{;;;;}
-@media(max-width:700px){}
+
 
 /* Staff report readability and private-message evidence viewer */
 .report-card{;;}
-@media(max-width:600px){}
+
 
 
 /* Compact report action panel in the top header */
@@ -14702,15 +14675,12 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 .user-history-entries{;;}
 
-@media(max-width:600px){}
+
 
 
 /* Compact header dropdowns for friend requests and private conversations */
 #topFriendDot{;;min-width:19px!important;height:19px!important;padding:0 5px!important;align-items:center!important;justify-content:center!important;border-radius:999px!important}
-@media(max-width:700px){
-  
-  
-}
+
 
 
 /* Invisible mode: compact devil toggle and staff-only green indicator. */
@@ -14722,8 +14692,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Room browser scrolling: keep the header fixed and make the room list the flexible scroll area. */
 #viewRooms:not(.chatting){;;;;}
-@media(max-width:800px){
-}
+
 
 /* Invisible accounts are visible to staff, but never expose their online/offline state. */
 .online-user:has(.invisible-staff-dot) .status{display:none!important}
@@ -14732,7 +14701,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 #modal 
 .msg .msg-body{;}
-@media(max-width:700px){}
+
 
 /* Compact profile menu and chat options dialog */
 /* Owner Space: compact audit logging controls */
@@ -14748,8 +14717,8 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 
 
-@media(max-width:560px){}
-@media(max-width:700px){}
+
+
 
 /* Final chat polish: smaller, calmer message bubbles and centered audit modal */
 
@@ -14777,20 +14746,19 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Owner Space command access management */
 .command-management{;;;}
-@media(max-width:560px){}
+
 
 /* Aurora command guide: compact, accessible dropdowns inside the existing modal. */
-.command-guide{;;}@media(max-width:560px){}
+.command-guide{;;}
 
 /* Instagram-inspired room list and chat bubbles */
 .room-list-card{;;;;;;}
-@media(max-width:600px){}
+
 
 
 /* Reliability patch: keep the room list visible and all primary panels scrollable. */
 #viewRooms {;;; }
-@media(max-width:700px) {
-}
+
 
 
 /* MIDNIGHT CYBER THEME — visual-only overrides; preserves existing layout and features */
@@ -14901,17 +14869,17 @@ a { color: #adadad; }
 .games-root{padding:20px;max-width:1120px;margin:0 auto;min-height:0}
 @keyframes gravityFloat{}
 @keyframes gravityPulse{}
-@media(max-width:760px){}
+
 
 /* DM gear dropdown and quick-action panel */
 .dm-chat-actions{;;;}
 .quick-action-menu{padding:14px!important}
-@media(max-width:600px){}
+
 
 /* Social-feed styling for News and Friends Wall */
 .social-feed-card{;;;;;}
 
-@media(max-width:600px){}
+
 
 
 /* Maleficent Chat — compact horizontal people rows and social-feed presentation */
@@ -14969,8 +14937,7 @@ a { color: #adadad; }
 /* Persistent room switcher: keep room choices visible while chatting. */
 .room-quick-nav {;;;;;;;;;;;;;
 }
-@media (max-width: 768px) {
-}
+
 
 
 /* Final room visibility safeguard based on the supplied 3.6.6 room-first layout. */
@@ -15024,13 +14991,13 @@ a { color: #adadad; }
 /* System Center & Staff Admin Panel */
 .system-center-panel{;;}
 
-@media(max-width:760px){}
+
 
 
 /* Owner Space: simplified feature access panel */
 .feature-grant-simple{;;;}
 .feature-grant-simple .feature-grant-row[hidden],.feature-grant-simple .grant-category[hidden]{display:none!important}
-@media(max-width:700px){}
+
 
 
 /* Final room visibility safeguard based on the uploaded 3.6.6 room-first layout.
@@ -15093,23 +15060,23 @@ a { color: #adadad; }
 
 /* Staff Dashboard — readable Audit & Evidence cards */
 .system-audit-row{;;;;;;;}
-@media(max-width:600px){}
+
 
 /* Owner Space — Audit Log Management */
 
 .owner-audit-toolbar{;;;;}
-@media(max-width:620px){}
-@media(max-width:620px){}
+
+
 
 
 /* Staff application form and staff-dashboard review */
 .staff-application-card{;;;;}
-@media(max-width:600px){}
+
 
 
 /* Gold Boutique — uses the existing Midnight Cyber palette and panel language. */
 .gold-economy-section{;;;;;}
-@media(max-width:560px){}
+
 
 
 /* Gold Boutique cosmetics applied to living profiles */
@@ -15119,11 +15086,11 @@ a { color: #adadad; }
 
 /* Private-message inspection account picker and readable results */
 .dm-inspection-fields{;;;;}
-@media(max-width:650px){}
+
 
 /* Owner Space: granular room-rank permissions */
 .room-role-permission-grid{;;;}
-@media(max-width:620px){}
+
 
 /* SEO landing copy: crawlable, readable and consistent with the existing dark interface. */
 .seo-intro{;;;;;;;}
@@ -15139,8 +15106,8 @@ a { color: #adadad; }
 
 /* Doodle Studio — integrated into Games while preserving the arcade layout. */
 .doodle-studio-root{;;;}
-@media(max-width:820px){}
-@media(max-width:460px){}
+
+
 
 
 /* MALeficent SOCIAL — Instagram-inspired visual refresh, feature-safe overrides */
@@ -15153,9 +15120,7 @@ a { color: #adadad; }
 .user-grid .instagram-user-card{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:16px!important}
 #viewNews .news-card,#viewWall .wall-post{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:15px!important;box-shadow:none!important}
 
-@media(min-width:769px){
-  
-}
+
 @media(max-width:900px){
   .sidebar.open{;;;box-shadow:20px 0 60px #000000bb}
 }
@@ -15167,17 +15132,13 @@ a { color: #adadad; }
   #viewWall .wall-post,#viewNews .news-card{border-radius:13px!important}
   
 }
-@media(max-width:390px){
-  
-}
+
 
 
 /* Compact layout pass: grouped navigation, tighter spacing, aligned responsive workspace */
 :root {;;; }
-@media (max-width:900px) {
-}
-@media (max-width:560px) {
-}
+
+
 
 
 /* MOBILE LAYOUT HOTFIX — preserve hidden states and prevent horizontal overflow */
@@ -16086,9 +16047,7 @@ a:hover{}
 
 /* Panels, popups and modals share the same soft glass / violet edge treatment. */
 
-@supports(backdrop-filter:blur(8px)){
-  
-}
+
 
 button:focus-visible{;}
 ::-webkit-scrollbar{;}
@@ -16096,9 +16055,7 @@ button:focus-visible{;}
 ::-webkit-scrollbar-thumb{;;}
 
 
-@media(min-width:900px){
-  
-}
+
 @media(max-width:760px){
   :root{;}
   
@@ -17252,7 +17209,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 
 /* Shadow Reels: compact vertical-video cards and the Main Chat picker */
 .shadow-reel-video{;;;;;;}
-@media(max-width:600px){}
+
 
 
 /* Inline English translations for room and private messages. */
@@ -17275,7 +17232,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 /* MC WALLET · Diamond and Gold economy */
 .wallet-hero,.wallet-panel{;;;}
 .wallet-payment-note{font-size:11px!important;margin:12px 0 0!important}
-@media(max-width:760px){}
+
 
 
 /* Compact DM header and taller conversation viewport (mobile-first). */
@@ -17947,7 +17904,7 @@ html[data-theme] .settings-tab.active {
 /* Profile photo gallery */
 .profile-photos-heading{;;;;}
 .profile-photo-file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-@media(max-width:480px){}
+
 
 
 /* Compact, persistent upload progress cards (works across every multipart upload). */
@@ -17955,7 +17912,7 @@ html[data-theme] .settings-tab.active {
 
 
 
-@media(max-width:520px){}
+
 
 
 /* Keep the age-room shortcut button spacious, with its full label contained. */
@@ -17965,8 +17922,7 @@ html[data-theme] .settings-tab.active {
   flex-direction:row!important;;;;;;;;;;;;;;;;;
   white-space:normal!important;;;
 }
-@media(max-width:700px){
-}
+
 
 /* Dedicated senior-staff room pin control, separate from message pinning. */
 .room-list-actions{;;;;}
@@ -18135,7 +18091,7 @@ html[data-theme] .settings-tab.active {
 
 /* Instagram-style News post composer. */
 .instagram-publish-modal{;;;}
-@media(max-width:600px){}
+
 
 
 /* Keep the mobile composer actions accessible while the tools drawer is open. */
@@ -18148,7 +18104,7 @@ html[data-theme] .settings-tab.active {
 .scrapbook{;;;;;;;;}
 .scrapbook-comments-toggle{flex-direction:row!important;}
 
-@media(max-width:560px){}
+
 
 
 /* Profile tabs: use one reliable scroll viewport for every tab.
@@ -18185,7 +18141,7 @@ html[data-theme] .settings-tab.active {
 
 /* News composer refresh: compact, clear, mobile-first publishing controls. */
 .news-compose-v2{;;;;;;}
-@media(max-width:600px){}
+
 
 
 /* ===== Official Brand News: separate editorial identity and layout ===== */
@@ -18233,12 +18189,8 @@ body.party-mode-active .youtube-message iframe {
 .kp-hidden-rooms{;background:#292929!important;border:1px solid rgba(172, 172, 172, .2)!important;color:#d4d4d4!important}
 .kp-room-code{display:grid!important;gap:3px!important;;color:#afafaf!important;font-size:9px!important;}
 .kp-room-code input{margin:0!important;padding:9px 10px!important;background:#161616!important;border-color:rgba(172, 172, 172, .2)!important}
-@media(max-width:560px){
-  
-}
-@media(prefers-reduced-motion:reduce){
-  
-}
+
+
 /* Party Mode also rotates letter/initial message avatars, not only uploaded photos. */
 body.party-mode-active #messages .msg .message-avatar-button,
 body.party-mode-active .msg.dm-msg .message-avatar-button{
@@ -18270,7 +18222,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Midnight Live Hub — Maleficent Chat / Obsidian Ember */
 .midnight-live-hub{;;;;;;;;;;;;}@keyframes midnightTicker{}
-@media(max-width:650px){}
+
 
 
 
@@ -18282,7 +18234,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Larger cross-promotion cards: readable at a glance on desktop and mobile. */
 .bot-join-chat-message{;;;}
-@media(max-width:560px){}
+
 
 
 /* Outside a room, keep the room-discovery screen clean: hide all global navigation. */
@@ -18316,7 +18268,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .bot-join-chat-message .bot-welcome-bubble{;;}
 .bot-join-chat-message .bot-welcome-byline{margin-bottom:5px!important;}
 .bot-join-chat-message .bot-join-chat-link{;;padding-top:7px!important;padding-bottom:7px!important;}
-@media(max-width:560px){}
+
 
 
 /* Secret Societies: private-club identity, distinct from public rooms and dimensions. */
@@ -18467,9 +18419,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   border-radius:50%!important;
   margin:0!important;
 }
-@media(max-width:700px){
-  
-}
+
 
 
 /* Public profile banner: render the uploaded cover as a real image layer,
@@ -18513,7 +18463,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Header profile shortcuts and compact mood/status picker */
 .profile-quick-dropdown .profile-quick-item{;;;;;;;;;;}
-@media(max-width:600px){}
+
 
 
 /* Compact status controls — align with the 39px avatar and user-name scale */
@@ -18740,7 +18690,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #viewNews{;;}
 .news-comments-panel.hidden{display:none!important;}
 @media(prefers-reduced-motion:reduce){html,.view,.mc-nav-panel-body,.mc-nav-panel-body>.view,.mc-nav-panel-body .games-root,#leaderboard,.games-root,.news-comments-list,.comments-list{scroll-behavior:auto!important;}}
-@media(max-width:700px){}
+
 
 /* Apply smooth scrolling consistently to nested tabs and option lists. */
 *{;}
@@ -18920,8 +18870,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #viewDms #dmList.user-grid{;;;;}
 #viewDms .dm-inbox-toolbar input{;;;padding:11px 14px!important;}
 
-@media(max-width:700px){
-}
+
 
 
 /* Private messages: remove the oversized dead space below the composer. */
@@ -19131,7 +19080,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #roomsNavList .rooms-nav-more{;;;;;;;;;;;;;}
 .rooms-more-overlay.hidden{display:none!important}
 
-@media(max-width:600px){}
+
 
 
 /* Restore the full-width navigation when the sidebar is opened.
@@ -21113,8 +21062,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #viewRooms:not(.chatting) .room-card-action{display:grid!important;place-items:center!important;;;;;padding:0!important;border:0!important;;background:rgba(255,255,255,.08)!important;;line-height:1!important;cursor:pointer!important}
 
 #modal .room-menu-panel{max-height:86dvh!important}
-@media(max-width:600px){
-}
+
 
 /* Final compact sizing approved for room actions: tiny card icons, modestly larger menu rows. */
 #viewRooms:not(.chatting) .room-card-actions{;;}
@@ -26172,7 +26120,7 @@ button:active{
 #viewManagement .construction-status-pill{padding:3px 8px;border-radius:20px;border:1px solid #b99a52;color:#e1c16e;font-size:12px}
 #viewManagement .construction-message-box,#viewManagement .construction-code-box{margin-top:8px}
 #viewManagement .under-construction-admin-card textarea,#viewManagement .under-construction-admin-card input{margin:3px 0!important}
-@media(max-width:600px){}
+
 #viewManagement .under-construction-admin-card .construction-switch-row{flex-direction:row;}
 #viewManagement .under-construction-admin-card .construction-status-pill{margin-left:auto;order:1}
 #viewManagement .under-construction-admin-card .construction-switch{order:2}
