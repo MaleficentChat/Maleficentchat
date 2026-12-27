@@ -10493,7 +10493,7 @@ function toggleReactionPicker(id,closeOnly=false){
    if(host)host.appendChild(picker);
   }
   picker.classList.add("hidden");
-  ["position","left","right","top","bottom","z-index","max-width","transform"].forEach(key=>picker.style.removeProperty(key));
+  ["position","left","right","top","bottom","z-index","max-width","max-height","overflow-y","transform","pointer-events"].forEach(key=>picker.style.removeProperty(key));
  };
  if(closeOnly){restore();return;}
  document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{
@@ -10502,7 +10502,7 @@ function toggleReactionPicker(id,closeOnly=false){
    const host=owner?.querySelector(".reaction");
    if(host&&node.parentElement===document.body)host.appendChild(node);
    node.classList.add("hidden");
-   ["position","left","right","top","bottom","z-index","max-width","transform"].forEach(key=>node.style.removeProperty(key));
+   ["position","left","right","top","bottom","z-index","max-width","max-height","overflow-y","transform","pointer-events"].forEach(key=>node.style.removeProperty(key));
   }
  });
  if(!picker.classList.contains("hidden")){restore();return;}
@@ -10515,6 +10515,13 @@ function toggleReactionPicker(id,closeOnly=false){
  const viewportTop=vv?vv.offsetTop:0;
  const viewportWidth=vv?vv.width:document.documentElement.clientWidth;
  const viewportHeight=vv?vv.height:document.documentElement.clientHeight;
+ const messagesArea=document.getElementById("messages")?.getBoundingClientRect();
+ const composerTop=document.getElementById("composer")?.getBoundingClientRect().top;
+ const safeBottom=Math.min(
+  viewportTop+viewportHeight,
+  messagesArea?.bottom??viewportTop+viewportHeight,
+  Number.isFinite(composerTop)?composerTop-8:viewportTop+viewportHeight
+ );
  picker.style.setProperty("position","fixed","important");
  picker.style.setProperty("z-index","2147483647","important");
  picker.style.setProperty("left","0px","important");
@@ -10527,9 +10534,11 @@ function toggleReactionPicker(id,closeOnly=false){
  const bounds=picker.getBoundingClientRect();
  const anchor=message.getBoundingClientRect();
  const left=viewportLeft+Math.max(8,Math.min(viewportWidth-bounds.width-8,anchor.left-viewportLeft));
- const below=anchor.bottom-viewportTop+10;
- // Keep the reaction strip below the message; clamp it inside the visible mobile viewport.
- const top=viewportTop+Math.max(8,Math.min(below,viewportHeight-bounds.height-8));
+ const top=Math.max(viewportTop+8,anchor.bottom+10);
+ const availableHeight=Math.max(0,safeBottom-top-8);
+ // Keep the picker below its message and stop its lower edge above the composer.
+ picker.style.setProperty("max-height",Math.round(availableHeight)+"px","important");
+ picker.style.setProperty("overflow-y","auto","important");
  picker.style.setProperty("left",Math.round(left)+"px","important");
  picker.style.setProperty("top",Math.round(top)+"px","important");
 }
