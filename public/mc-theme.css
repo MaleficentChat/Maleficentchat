@@ -15460,7 +15460,7 @@ a { color: #adadad; }
 .feature-grant-footer{;;;;;;;}
 .feature-grant-note{;;}
 @media(max-width:700px){
- .community-rules-toolbar{;}.community-rule-head{}
+ .community-rules-toolbar{;}
  #dmSearchBtn{;}
  .modal-card:has(.feature-grant-modal){width:100%!important;max-width:100%!important;max-height:94dvh!important;border-radius:16px 16px 0 0!important}
  .feature-grant-modal{;}
@@ -15553,7 +15553,7 @@ a { color: #adadad; }
 
 #viewRooms[data-room-theme] .msg.mine .msg-text{;}
 
-@media(max-width:520px){.room-theme-grid{}.room-theme-card{}}
+@media(max-width:520px){.room-theme-grid{}}
 
 /* Full room theme: background, room chrome, message bubbles and composer */
 #viewRooms.chatting[data-room-theme] .chat-wrap,
@@ -15781,7 +15781,7 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 .filter-quick-row input{;}
 
 .owner-filter-management .filter-category-details>summary{;}
-@media(max-width:560px){.filter-quick-row{}.owner-filter-management-content{}}
+@media(max-width:560px){.filter-quick-row{}}
 
 
 /* Room create/edit: compact gothic editor with clearly separated settings. */
@@ -15806,7 +15806,7 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 
 .room-editor-footer .primary{;}
 .room-editor button:disabled{;}
-@media(max-width:560px){.room-editor{;;}.room-editor-hero-icon{;;}.room-editor-section{;}.room-editor-wide{}.room-editor-footer{;}.room-editor-owner{;}}
+@media(max-width:560px){.room-editor{;;}.room-editor-hero-icon{;;}.room-editor-section{;}.room-editor-footer{;}.room-editor-owner{;}}
 
 
 /* Maleficent Arcade — game selection and mini-game surfaces */
@@ -15820,8 +15820,7 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 .arcade-game-grid{;;}
 .arcade-game-card{;;;;;;;;;;}
 .arcade-game-card:hover{;;}
-.arcade-card-icon{;;;;;;}
-.arcade-pink{}.arcade-gold{}
+.arcade-card-icon{;;;;;;}.arcade-gold{}
 .arcade-card-copy{;;;}
 .arcade-card-copy small{;}.arcade-card-copy em{;;}
 .arcade-play{;;;}
@@ -15842,7 +15841,6 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 .tic-status{;}
 .tic-board{;;;}
 .tic-cell{;;;;;;}
-.tic-cell.tic-x{}
 .reaction-pad{;;;;;;;}
 .reaction-pad.wait{;}.reaction-pad.go{;;}.reaction-pad.early{;}
 .number-question{;;;;;}
@@ -15850,10 +15848,10 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 .number-options button{;;;;;;}
 .number-options button:hover{;}
 .number-finish{;;;;}.number-finish b{;}
-@media(max-width:640px){.arcade-game-grid{}.arcade-orb{;;;;}.arcade-card-icon{;;}.arcade-game-heading{;}.memory-board{}.reaction-pad{}}
+@media(max-width:640px){.arcade-game-grid{}.arcade-orb{;;;;}.arcade-card-icon{;;}.arcade-game-heading{;}.reaction-pad{}}
 
 /* Privacy controls and profile country/social links */
-.privacy-control-list{;;;;}.privacy-control-row{;;;;;;;;}.privacy-control-row span{;}.privacy-control-row small{;}.privacy-control-row input{;;;}.profile-extra a{;}.profile-country{}
+.privacy-control-list{;;;;}.privacy-control-row{;;;;;;;;}.privacy-control-row span{;}.privacy-control-row small{;}.privacy-control-row input{;;;}.profile-extra a{;}
 
 
 /* Compact collapsible sections in Staff Dashboard */
@@ -15987,7 +15985,6 @@ body{;;;
 input,textarea,select,form input,form textarea,form select,.field input,.field textarea,.field select{;;;;;
 }
 input:focus,textarea:focus,select:focus{;;;}
-a:hover{}
 .auth-screen{;
 }
 .auth-card{;;;;;;
@@ -16015,17 +16012,14 @@ a:hover{}
 .room{;;;;;;;}
 .room:before{;;;;;}
 .room:hover,.room.selected{;;}
-.room p{}
 .chat-wrap{;;}
 .chat-card,.online-panel,.card{;;;}
 .chat-card{;;;;}
 .chat-head,.panel-head{;;}
-.chat-head small{}
 .announcement{;;}
 .messages{;}
 .msg{;}
 .msg > .avatar{;}
-.msg-time{}
 .msg-text{;}
 
 .quoted{;;}
@@ -16042,7 +16036,6 @@ a:hover{}
 .big-avatar{;}
 .mini{;;;}
 .mini:hover{;}
-.pinned{}
 
 
 /* Panels, popups and modals share the same soft glass / violet edge treatment. */
@@ -21269,7 +21262,7 @@ body.party-mode-active::before{;;;;;;}
 .notification-dropdown-copy small{;}
 .notification-dropdown-item.unread{background:rgba(135,165,210,.12)!important;border-left:3px solid #75aaff!important}
 
-@media(max-width:700px){.notification-center{;}.notification-head{;}.notification-card{;;}.notification-avatar-wrap{;;}.notification-actions{;}.notification-actions .mini{;;}.notification-copy b{}}
+@media(max-width:700px){.notification-center{;}.notification-head{;}.notification-card{;;}.notification-avatar-wrap{;;}.notification-actions{;}.notification-actions .mini{;;}}
 
 /* Notification alignment correction: lock avatar geometry and give text its own grid column. */
 #modal .notification-center,#notificationDropdown{box-sizing:border-box!important;max-width:100%!important;overflow-x:hidden!important}
@@ -21419,7 +21412,7 @@ body.party-mode-active::before{;;;;;;}
 @media(max-width:700px){#notificationDropdown{top:calc(var(--header-h,54px) + 6px)!important;right:8px!important;left:auto!important;width:min(360px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;;padding:8px!important}#notificationDropdown .notification-dropdown-item{min-height:62px!important;padding:8px!important;gap:7px!important}#notificationDropdown .notification-dropdown-copy span{font-size:11.5px!important}}
 
 /* Username Studio collection */
-.mc-username-studio{;}.mc-username-studio header{;;}.mc-username-studio h2{}.mc-username-studio-current{;;;;;}.mc-username-studio-current small{;}.mc-username-studio-current strong{;;;}.mc-username-effect-list{;}.mc-username-effect-card{;;;;}.mc-username-effect-art{;;;;;;;;;;;}.mc-username-effect-sample{;;;;;}.mc-username-effect-art small{;;}.mc-username-effect-card h3{;}.mc-username-effect-status.unlocked{}.mc-username-effect-select{;;;;;}.mc-username-effect-select.selected{;}.mc-username-studio footer{;}
+.mc-username-studio{;}.mc-username-studio header{;;}.mc-username-studio-current{;;;;;}.mc-username-studio-current small{;}.mc-username-studio-current strong{;;;}.mc-username-effect-list{;}.mc-username-effect-card{;;;;}.mc-username-effect-art{;;;;;;;;;;;}.mc-username-effect-sample{;;;;;}.mc-username-effect-art small{;;}.mc-username-effect-card h3{;}.mc-username-effect-select{;;;;;}.mc-username-effect-select.selected{;}.mc-username-studio footer{;}
 [data-mc-effect="celestial-wings"] .msg-top>b::before,[data-mc-effect="celestial-wings"] .instagram-user-name::before{;}[data-mc-effect="celestial-wings"] .msg-top>b::after,[data-mc-effect="celestial-wings"] .instagram-user-name::after{;}
 [data-mc-effect="shadow-wings"] .msg-top>b,[data-mc-effect="shadow-wings"] .instagram-user-name{color:#ff8cda!important;}[data-mc-effect="shadow-wings"] .msg-top>b::before,[data-mc-effect="shadow-wings"] .instagram-user-name::before{;}
 [data-mc-effect="royal-crown"] .msg-top>b,[data-mc-effect="royal-crown"] .instagram-user-name{color:#ffda83!important;}[data-mc-effect="royal-crown"] .msg-top>b::before,[data-mc-effect="royal-crown"] .instagram-user-name::before{;}
@@ -21429,28 +21422,28 @@ body.party-mode-active::before{;;;;;;}
 /* Username Studio cosmetic previews */
 
 /* Username effects target username handles only, never display names. */
-.mc-username-handle[data-mc-effect="celestial-wings"]{color:#a8ddff!important;}.mc-username-handle[data-mc-effect="celestial-wings"]::after{}
-.mc-username-handle[data-mc-effect="shadow-wings"]{color:#ff8cda!important;}.mc-username-handle[data-mc-effect="shadow-wings"]::after{}
-.mc-username-handle[data-mc-effect="royal-crown"]{color:#ffda83!important;}.mc-username-handle[data-mc-effect="royal-crown"]::after{}
-.mc-username-handle[data-mc-effect="rose-glow"]{color:#ff9acb!important;}.mc-username-handle[data-mc-effect="rose-glow"]::after{}
-.mc-username-handle[data-mc-effect="frosted"]{color:#b7efff!important;}.mc-username-handle[data-mc-effect="frosted"]::after{}
+.mc-username-handle[data-mc-effect="celestial-wings"]{color:#a8ddff!important;}
+.mc-username-handle[data-mc-effect="shadow-wings"]{color:#ff8cda!important;}
+.mc-username-handle[data-mc-effect="royal-crown"]{color:#ffda83!important;}
+.mc-username-handle[data-mc-effect="rose-glow"]{color:#ff9acb!important;}
+.mc-username-handle[data-mc-effect="frosted"]{color:#b7efff!important;}
 
 /* Username Studio effects are applied to own visible username handles and chat name labels. */
-.mc-username-effect-target[data-mc-effect="celestial-wings"]{color:#a8ddff!important;}.mc-username-effect-target[data-mc-effect="celestial-wings"]::after{}
-.mc-username-effect-target[data-mc-effect="shadow-wings"]{color:#ff8cda!important;}.mc-username-effect-target[data-mc-effect="shadow-wings"]::after{}
-.mc-username-effect-target[data-mc-effect="royal-crown"]{color:#ffda83!important;}.mc-username-effect-target[data-mc-effect="royal-crown"]::after{}
-.mc-username-effect-target[data-mc-effect="rose-glow"]{color:#ff9acb!important;}.mc-username-effect-target[data-mc-effect="rose-glow"]::after{}
-.mc-username-effect-target[data-mc-effect="frosted"]{color:#b7efff!important;}.mc-username-effect-target[data-mc-effect="frosted"]::after{}
+.mc-username-effect-target[data-mc-effect="celestial-wings"]{color:#a8ddff!important;}
+.mc-username-effect-target[data-mc-effect="shadow-wings"]{color:#ff8cda!important;}
+.mc-username-effect-target[data-mc-effect="royal-crown"]{color:#ffda83!important;}
+.mc-username-effect-target[data-mc-effect="rose-glow"]{color:#ff9acb!important;}
+.mc-username-effect-target[data-mc-effect="frosted"]{color:#b7efff!important;}
 
 /* Display Name Color Studio */
-.mc-color-studio{;}.mc-color-studio h3{}.mc-color-preview{;;;;;;}.mc-color-preview small{;;}.mc-color-preview strong{;;}.mc-color-palette{;;}.mc-color-dot{;;;;}.mc-color-dot.active{;}.mc-custom-color{;;;}.mc-custom-color input{;;;;}.mc-gradient-list{;;}.mc-gradient-choice{;;;;;;;}.mc-gradient-choice.active,.mc-color-effect.active{;}.mc-color-effects{;;}.mc-color-effect{;;;;}.mc-color-strength{;;}.mc-color-strength input{;}.mc-color-studio footer{;}
+.mc-color-studio{;}.mc-color-preview{;;;;;;}.mc-color-preview small{;;}.mc-color-preview strong{;;}.mc-color-palette{;;}.mc-color-dot{;;;;}.mc-color-dot.active{;}.mc-custom-color{;;;}.mc-custom-color input{;;;;}.mc-gradient-list{;;}.mc-gradient-choice{;;;;;;;}.mc-gradient-choice.active,.mc-color-effect.active{;}.mc-color-effects{;;}.mc-color-effect{;;;;}.mc-color-strength{;;}.mc-color-strength input{;}.mc-color-studio footer{;}
 .mc-name-color-target[data-name-animation="glow"]{;}.mc-name-color-target[data-name-animation="rainbow"]{;;;;;}.mc-name-color-target[data-name-animation="shimmer"]{;;;;;}@keyframes mcColorGlow{from{}}@keyframes mcColorPulse{0%,100%{;}50%{;}}@keyframes mcColorRainbow{to{}}@keyframes mcColorShimmer{to{}}
 
 .mc-name-color-target[data-name-gradient="sunset"],.mc-name-color-target[data-name-gradient="ocean"],.mc-name-color-target[data-name-gradient="gold"],.mc-name-color-target[data-name-gradient="aurora"],.mc-name-color-target[data-name-gradient="candy"]{color:transparent!important;background-clip:text!important;-webkit-background-clip:text!important;}
 .mc-name-color-target[data-name-gradient="sunset"]{background-image:linear-gradient(90deg,#ff7b54,#ff3cac,#a855f7)!important}.mc-name-color-target[data-name-gradient="ocean"]{background-image:linear-gradient(90deg,#42e8ff,#4f8dff,#8a5cff)!important}.mc-name-color-target[data-name-gradient="gold"]{background-image:linear-gradient(90deg,#fff0a6,#ffc34d,#ff8d2f)!important}.mc-name-color-target[data-name-gradient="aurora"]{background-image:linear-gradient(90deg,#55e6a5,#55dcff,#b56cff)!important}.mc-name-color-target[data-name-gradient="candy"]{background-image:linear-gradient(90deg,#ff7bd5,#ff91b5,#a78bfa)!important}
 
 /* Tabbed Username Studio */
-.mc-username-studio{;;;;}.mc-studio-tabs{;;;;;;;;}.mc-studio-tabs button{;;;;;}.mc-studio-tabs button.active{;;}.mc-studio-style-grid{;;}.mc-studio-style{;;;;;;}.mc-studio-style.selected{;}.mc-studio-style-preview{;;;;;;;}.mc-studio-select{;;}.mc-studio-preview{;;;;;;;;;}.mc-studio-preview small{;;}.mc-studio-preview strong{;}.mc-studio-footer{;;;}.mc-studio-slider{;;;;}.mc-studio-slider input{;}.mc-studio-slider b{;;}@media(max-width:420px){.mc-studio-tabs{}.mc-studio-tabs button{;}.mc-studio-style{}}
+.mc-username-studio{;;;;}.mc-studio-tabs{;;;;;;;;}.mc-studio-tabs button{;;;;;}.mc-studio-tabs button.active{;;}.mc-studio-style-grid{;;}.mc-studio-style{;;;;;;}.mc-studio-style.selected{;}.mc-studio-style-preview{;;;;;;;}.mc-studio-select{;;}.mc-studio-preview{;;;;;;;;;}.mc-studio-preview small{;;}.mc-studio-preview strong{;}.mc-studio-footer{;;;}.mc-studio-slider{;;;;}.mc-studio-slider input{;}.mc-studio-slider b{;;}@media(max-width:420px){.mc-studio-tabs{}.mc-studio-tabs button{;}}
 
 /* Compact People panel name row: remove status control spacing and keep decorated names tidy. */
 #onlineUsers .online-user{gap:7px!important;padding:8px 10px!important;min-width:0!important;}
@@ -21955,9 +21948,7 @@ body.party-mode-active::before{;;;;;;}
 /* Tiny animated emoji rank badges: replace legacy shine/float effects. */
 .mc-rank-badge{;;;;;;;;;;}
 .mc-rank-badge-icon{;;;;;;;}
-.mc-rank-badge-label{;;;;}
-.mc-rank-vip{}.mc-rank-emerald{}.mc-rank-mod{}.mc-rank-super_admin{}.mc-rank-guardian{}.mc-rank-owner{}
-.mc-rank-vip .mc-rank-badge-icon{}.mc-rank-emerald .mc-rank-badge-icon{}.mc-rank-mod .mc-rank-badge-icon{}.mc-rank-super_admin .mc-rank-badge-icon{}.mc-rank-guardian .mc-rank-badge-icon{}.mc-rank-owner .mc-rank-badge-icon{}
+.mc-rank-badge-label{;;;;}.mc-rank-emerald{}.mc-rank-super_admin{}.mc-rank-owner{}.mc-rank-emerald .mc-rank-badge-icon{}.mc-rank-super_admin .mc-rank-badge-icon{}.mc-rank-owner .mc-rank-badge-icon{}
 @keyframes mc-rank-zap{0%,100%{;}45%{;}}@keyframes mc-rank-gem{0%,100%{}50%{;}}@keyframes mc-rank-check{0%,70%,100%{}}@keyframes mc-rank-heart{0%,100%{}55%{}}@keyframes mc-rank-spin{0%,100%{}}@keyframes mc-rank-shield{0%,100%{}}@keyframes mc-rank-star{0%,100%{}35%{;}}@keyframes mc-rank-swords{0%,100%{}55%{}}@keyframes mc-rank-trident{0%,100%{}50%{;}}@keyframes mc-rank-wings{0%,100%{}}@keyframes mc-rank-handshake{0%,100%{}65%{}}@keyframes mc-rank-crown{0%,100%{}50%{;}}@keyframes mc-rank-tools{0%,100%{}60%{;}}
 @media(prefers-reduced-motion:reduce){.mc-rank-badge-icon{animation:none!important}}
 
@@ -22033,11 +22024,10 @@ body.party-mode-active::before{;;;;;;}
 .mc-border-tile-sample{;;;;;;;;}
 .mc-border-tile b,.mc-border-tile small{;;;}.mc-border-tile small{;;}
 .mc-profile-border-goldline{border:2px solid #e6bd58!important;}.mc-profile-border-neonblue{border:2px solid #42d7ff!important;}.mc-profile-border-double{border:4px double #a8c9ff!important;}.mc-profile-border-dotted{border:3px dotted #e2c47a!important}.mc-profile-border-aurora{border:2px solid #71f1d1!important;;}.mc-profile-border-rose{border:2px solid #ff80c4!important;}.mc-profile-border-royal{border:3px solid #d7b86d!important;}.mc-profile-border-shadow{border:2px solid #465675!important;}.mc-profile-border-silver{border:2px solid #d5e1ed!important;}.mc-profile-border-rainbow{border:3px solid #ff7bb5!important;;}.mc-profile-border-flame{border:2px solid #ffb35c!important;}
-.mc-border-tile-sample.mc-profile-border-neonblue{;}.mc-border-tile-sample.mc-profile-border-dotted{}.mc-border-tile-sample.mc-profile-border-aurora{;}.mc-border-tile-sample.mc-profile-border-rose{;}.mc-border-tile-sample.mc-profile-border-royal{;}.mc-border-tile-sample.mc-profile-border-shadow{;}.mc-border-tile-sample.mc-profile-border-silver{;}.mc-border-tile-sample.mc-profile-border-rainbow{;}.mc-border-tile-sample.mc-profile-border-flame{;}
+.mc-border-tile-sample.mc-profile-border-neonblue{;}.mc-border-tile-sample.mc-profile-border-aurora{;}.mc-border-tile-sample.mc-profile-border-rose{;}.mc-border-tile-sample.mc-profile-border-royal{;}.mc-border-tile-sample.mc-profile-border-shadow{;}.mc-border-tile-sample.mc-profile-border-silver{;}.mc-border-tile-sample.mc-profile-border-rainbow{;}.mc-border-tile-sample.mc-profile-border-flame{;}
 @keyframes mcBorderAurora{50%{}}@keyframes mcBorderRainbow{to{}}
-.kp-public-profile[class*="mc-profile-border-"]{;}
-.kp-public-profile.mc-profile-border-neonblue{}.kp-public-profile.mc-profile-border-dotted{;}.kp-public-profile.mc-profile-border-rose{}.kp-public-profile.mc-profile-border-shadow{}.kp-public-profile.mc-profile-border-rainbow{}
-@media(max-width:480px){.mc-profile-border-shop{}.mc-border-grid{;}.mc-border-live-preview{}}
+.kp-public-profile[class*="mc-profile-border-"]{;}.kp-public-profile.mc-profile-border-dotted{;}.kp-public-profile.mc-profile-border-shadow{}
+@media(max-width:480px){.mc-profile-border-shop{}.mc-border-grid{;}}
 
 /* Profile Borders shop: keep the profile photo confined to its preview and modal fully visible */
 #modal .modal-card:has(.mc-profile-border-shop){width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;position:relative!important;box-sizing:border-box!important;padding:12px!important;z-index:10001!important}
@@ -22092,7 +22082,7 @@ body.party-mode-active::before{;;;;;;}
 @keyframes mcSilverGlow{50%{}}
 @keyframes mcFlamePulse{50%{}}
 @media(prefers-reduced-motion:reduce){.avatar[class*="mc-profile-border-"],.mc-border-preview-avatar[class*="mc-profile-border-"]{animation:none!important}}
-@media(max-width:480px){.mc-staff-sticker-grid{;}.mc-staff-sticker-manager header,.mc-staff-sticker-manager footer{}}
+@media(max-width:480px){.mc-staff-sticker-grid{;}}
 
 /* Profile Effects panel: ring and whole-card border are independent equip slots */
 .mc-profile-effect-tabs{;;;;;;}
@@ -22431,7 +22421,6 @@ body.party-mode-active::before{;;;;;;}
 .mc-username-effect-target[data-mc-effect="divine-royalty"]{color:#ffe5a0!important;}
 .mc-username-effect-target[data-mc-effect="divine-royalty"]::before{;}.mc-username-effect-target[data-mc-effect="divine-royalty"]::after{;}
 .mc-username-effect-target[data-mc-effect="butterfly-dream"]{color:#dfaaff!important;}
-.mc-username-effect-target[data-mc-effect="butterfly-dream"]::after{}
 .mc-username-effect-target[data-mc-effect="void"]{color:#b9aaff!important;}
 .mc-username-effect-target[data-mc-effect="void"]::before{;}.mc-username-effect-target[data-mc-effect="void"]::after{;}
 .mc-username-effect-target[data-mc-effect="crystal"]{color:#9cf7ff!important;}
@@ -23017,7 +23006,7 @@ body.party-mode-active::before{;;;;;;}
 .mc-static-effect-tile span{;}
 .mc-profile-effects footer{;;;;;;}
 
-@media(max-width:420px){.mc-profile-effects{}.mc-static-effect-tile{}}
+@media(max-width:420px){.mc-profile-effects{}}
 /* Static ring colors */
 .avatar.mc-profile-border-ring-ocean{border:3px solid #61dcff!important;box-shadow:0 0 0 3px #0b4d7b,0 0 14px #61dcff!important;animation:none!important}
 .avatar.mc-profile-border-ring-gold{border:3px solid #ffbf57!important;box-shadow:0 0 0 3px #784713,0 0 14px #ffbf57!important;animation:none!important}
@@ -23558,13 +23547,13 @@ body.party-mode-active::before{;;;;;;}
 
 
 /* Friendship Level cards on public profiles */
-.profile-friendship-wrap{;}.profile-friendship-heading p{}.profile-friendship-list{;}.profile-friendship-card{;;;;;}.profile-friendship-user{;;;;;;;;;}.profile-friendship-avatar{;;;;}.profile-friendship-avatar .avatar{;}.profile-friendship-identity{;;;}.profile-friendship-identity small,.profile-friendship-level small{;}.profile-friendship-level{;;;}.profile-friendship-level>span:nth-child(2){;;;}.profile-friendship-level-number{;;;}.profile-friendship-progress{;;;}.profile-friendship-progress>span{;;;;}
+.profile-friendship-wrap{;}.profile-friendship-list{;}.profile-friendship-card{;;;;;}.profile-friendship-user{;;;;;;;;;}.profile-friendship-avatar{;;;;}.profile-friendship-avatar .avatar{;}.profile-friendship-identity{;;;}.profile-friendship-identity small,.profile-friendship-level small{;}.profile-friendship-level{;;;}.profile-friendship-level>span:nth-child(2){;;;}.profile-friendship-level-number{;;;}.profile-friendship-progress{;;;}.profile-friendship-progress>span{;;;;}
 
 /* MC Moments story rail and full-screen creator */
-.mc-moments-strip{;;;}.mc-moments-strip-heading{;;;;}.mc-moments-strip-heading small{;}.mc-moments-row{;;;;;}.mc-moment-circle{;;;;;;;;;}.mc-moment-circle>b{;;;;;}.mc-moment-avatar{;;;;;;;;}.mc-moment-avatar>.avatar{;;;;}.mc-moment-avatar>.avatar img{;;}.mc-moment-plus{;;;;;;;}.mc-moment-avatar i{;;;;;;;;;;;;}.mc-moment-composer{;;;;;}.mc-moment-composer-head{;;;}.mc-moment-composer-head>span{;}.mc-moment-stage,.mc-moment-editor-stage{;;;;;;;;}.mc-moment-stage>video{;;;}.mc-moment-camera-placeholder{;;;;;;;;}.mc-moment-camera-placeholder small{}.mc-moment-camera-controls{;;;}.mc-moment-gallery,.mc-moment-flip{;;;;;;;;}.mc-moment-shutter{;;;;;;}.mc-moment-modes{;;}.mc-moment-modes button{;;;;;;}.mc-moment-modes button.active{;}.mc-moment-footer{;;}.mc-moment-text-entry{;;;;;;}.mc-moment-text-entry textarea{;;;;;;;}.mc-moment-text-colors{;;;}.mc-moment-text-colors button{;;;;}.mc-moment-edit-media,.mc-moment-view-media{;;;}.mc-moment-text-preview,.mc-moment-share-preview,.mc-moment-view-text{;;;;;;;;;;}.mc-moment-editor{;;;;;;;;}.mc-moment-composer-head>b{;}.mc-moment-composer-head .primary{;;;;}.mc-moment-editor-stage{;;;;;;;}.mc-moment-edit-media{;;;}.mc-moment-overlay-text,.mc-moment-overlay-sticker,.mc-moment-doodle-preview,.mc-moment-overlay-music{;;;;;;;;;}.mc-moment-overlay-text,.mc-moment-overlay-sticker{;;;;;;}.mc-moment-overlay-sticker{;}.mc-moment-doodle-preview{;;;;}.mc-moment-overlay-music{;}.mc-moment-draggable.is-selected{;;}.mc-moment-edit-toolbar{;;;;;;;}.mc-moment-edit-toolbar button{;;;;;;;;;;;}.mc-moment-edit-toolbar button:active{;;}.mc-moment-edit-toolbar small{;;}.mc-moment-editor-bottom{;;}@media(max-width:520px){.mc-moment-editor{;;;}.mc-moment-editor-stage{;}.mc-moment-edit-toolbar{;}.mc-moment-edit-toolbar button{;}}.mc-moment-share-preview-wrap{;;;;;}.mc-moment-share-preview-wrap img,.mc-moment-share-preview-wrap video{;;}.mc-moment-share-preview{;;}.mc-moment-field{;;;}.mc-moment-field textarea,.mc-moment-field select{;;;;;}.mc-moment-field textarea{;}.mc-moment-selected-friends{;;;}.mc-moment-selected-friends label{;;;}.mc-moment-selected-friends .avatar{;;;}.mc-moment-share-meta{;;;;;}.mc-moment-publish{;}.mc-moment-viewer{;;;;;}.mc-moment-viewer>header,.mc-moment-viewer>footer{;;;}.mc-moment-view-author{;;;}.mc-moment-view-author .avatar{;;;}.mc-moment-view-stage{;;;;;;;;}.mc-moment-view-caption{;}.mc-moment-view-caption small{;;}.mc-moment-doodle{;;;;}.mc-moment-doodle header,.mc-moment-doodle footer{;;;}.mc-moment-doodle canvas{;;;;}.mc-moment-doodle footer button{;;;;}.mc-moment-viewers{;;}.mc-moment-viewers>div{;;}.mc-moment-viewers .avatar{;;;}.mc-moment-viewers small{;}@media(max-width:600px){.mc-moments-strip{}.mc-moment-composer,.mc-moment-viewer{}.mc-moment-composer-head .mini{}.mc-moment-share-meta{}}
+.mc-moments-strip{;;;}.mc-moments-strip-heading{;;;;}.mc-moments-strip-heading small{;}.mc-moments-row{;;;;;}.mc-moment-circle{;;;;;;;;;}.mc-moment-circle>b{;;;;;}.mc-moment-avatar{;;;;;;;;}.mc-moment-avatar>.avatar{;;;;}.mc-moment-avatar>.avatar img{;;}.mc-moment-plus{;;;;;;;}.mc-moment-avatar i{;;;;;;;;;;;;}.mc-moment-composer{;;;;;}.mc-moment-composer-head{;;;}.mc-moment-composer-head>span{;}.mc-moment-stage,.mc-moment-editor-stage{;;;;;;;;}.mc-moment-stage>video{;;;}.mc-moment-camera-placeholder{;;;;;;;;}.mc-moment-camera-controls{;;;}.mc-moment-gallery,.mc-moment-flip{;;;;;;;;}.mc-moment-shutter{;;;;;;}.mc-moment-modes{;;}.mc-moment-modes button{;;;;;;}.mc-moment-modes button.active{;}.mc-moment-footer{;;}.mc-moment-text-entry{;;;;;;}.mc-moment-text-entry textarea{;;;;;;;}.mc-moment-text-colors{;;;}.mc-moment-text-colors button{;;;;}.mc-moment-edit-media,.mc-moment-view-media{;;;}.mc-moment-text-preview,.mc-moment-share-preview,.mc-moment-view-text{;;;;;;;;;;}.mc-moment-editor{;;;;;;;;}.mc-moment-composer-head>b{;}.mc-moment-composer-head .primary{;;;;}.mc-moment-editor-stage{;;;;;;;}.mc-moment-edit-media{;;;}.mc-moment-overlay-text,.mc-moment-overlay-sticker,.mc-moment-doodle-preview,.mc-moment-overlay-music{;;;;;;;;;}.mc-moment-overlay-text,.mc-moment-overlay-sticker{;;;;;;}.mc-moment-overlay-sticker{;}.mc-moment-doodle-preview{;;;;}.mc-moment-overlay-music{;}.mc-moment-draggable.is-selected{;;}.mc-moment-edit-toolbar{;;;;;;;}.mc-moment-edit-toolbar button{;;;;;;;;;;;}.mc-moment-edit-toolbar button:active{;;}.mc-moment-edit-toolbar small{;;}.mc-moment-editor-bottom{;;}@media(max-width:520px){.mc-moment-editor{;;;}.mc-moment-editor-stage{;}.mc-moment-edit-toolbar{;}.mc-moment-edit-toolbar button{;}}.mc-moment-share-preview-wrap{;;;;;}.mc-moment-share-preview-wrap img,.mc-moment-share-preview-wrap video{;;}.mc-moment-share-preview{;;}.mc-moment-field{;;;}.mc-moment-field textarea,.mc-moment-field select{;;;;;}.mc-moment-field textarea{;}.mc-moment-selected-friends{;;;}.mc-moment-selected-friends label{;;;}.mc-moment-selected-friends .avatar{;;;}.mc-moment-share-meta{;;;;;}.mc-moment-publish{;}.mc-moment-viewer{;;;;;}.mc-moment-viewer>header,.mc-moment-viewer>footer{;;;}.mc-moment-view-author{;;;}.mc-moment-view-author .avatar{;;;}.mc-moment-view-stage{;;;;;;;;}.mc-moment-view-caption{;}.mc-moment-view-caption small{;;}.mc-moment-doodle{;;;;}.mc-moment-doodle header,.mc-moment-doodle footer{;;;}.mc-moment-doodle canvas{;;;;}.mc-moment-doodle footer button{;;;;}.mc-moment-viewers{;;}.mc-moment-viewers>div{;;}.mc-moment-viewers .avatar{;;;}.mc-moment-viewers small{;}@media(max-width:600px){.mc-moments-strip{}.mc-moment-composer-head .mini{}}
 
 /* Story creator uses a portrait camera canvas with the editing tools floating on its right edge. */
-.mc-moment-composer{;;}.mc-moment-edit-toolbar{;;;;;;;;;;;;;}.mc-moment-edit-toolbar button{;;}.mc-moment-editor-bottom{}#modal:has(.mc-moment-composer) .modal-card{width:min(100vw,590px)!important;max-width:590px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;overflow-y:auto!important}#modal:has(.mc-moment-composer){padding:0!important;align-items:center!important}#modal:has(.mc-moment-composer) #modalBody{;}@media(max-width:600px){#modal:has(.mc-moment-composer) .modal-card{width:100vw!important;max-width:100vw!important;padding:12px!important}.mc-moment-edit-toolbar{;}}
+.mc-moment-composer{;;}.mc-moment-edit-toolbar{;;;;;;;;;;;;;}.mc-moment-edit-toolbar button{;;}#modal:has(.mc-moment-composer) .modal-card{width:min(100vw,590px)!important;max-width:590px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:14px!important;overflow-y:auto!important}#modal:has(.mc-moment-composer){padding:0!important;align-items:center!important}#modal:has(.mc-moment-composer) #modalBody{;}@media(max-width:600px){#modal:has(.mc-moment-composer) .modal-card{width:100vw!important;max-width:100vw!important;padding:12px!important}.mc-moment-edit-toolbar{;}}
 
 /* Instagram-style Moment canvas overlays: touch-draggable and independently positioned. */
 
@@ -28091,7 +28080,7 @@ html[data-theme] body{background-image:radial-gradient(ellipse at 48% -18%,rgba(
  #staff .site-hard-refresh-card{;}
  
 }
-@media(max-width:390px){.staff-space-hero-seal{}.staff-space-hero h2{}}
+@media(max-width:390px){.staff-space-hero-seal{}}
 
 
 /* Maleficent Chat staff command center */
