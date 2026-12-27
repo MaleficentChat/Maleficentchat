@@ -712,7 +712,7 @@ function safeUser(u){
     profileLockCost:Number(db.settings?.profile_lock_cost??50),
     userCardGlowPurchased:!!u.profile_data?.userCardGlowPurchased,
     userCardGlowColor:String(u.profile_data?.userCardGlowColor||''),
-    userCardGlowEnabled:rankFeatureGranted(u,"user_card_glow"),
+    userCardGlowEnabled:!!u.profile_data?.userCardGlowPurchased,
     userCardGlowCost:Number(db.settings?.user_card_glow_cost??50),
     profilePrivacyControls:u.profilePrivacyControls||{},
     turnChatUntil:Number(u.turnChatUntil)||0,
@@ -7894,10 +7894,9 @@ app.post('/api/people-card-glow/equip',auth,async(req,res)=>{
   const u=current(req);if(!featureGrantAllowed(u,'user_card_glow'))return res.status(403).json({error:'People Card Glow has not been granted to your rank.'});
   const color=String(req.body?.color||'').toUpperCase();
   if(color&&!USER_CARD_GLOW_COLORS.has(color))return res.status(400).json({error:'Choose a colour from the available palette.'});
-  if(!u.profile_data?.userCardGlowPurchased)return res.status(403).json({error:'Unlock User Card Glow before choosing a colour.'});
   try{
-    const profileData={...(u.profile_data||{}),userCardGlowColor:color};
-    await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({userCardGlowColor:color}),Number(u.id)]);
+    const profileData={...(u.profile_data||{}),userCardGlowPurchased:true,userCardGlowColor:color};
+    await pool.query("UPDATE users SET profile_data=COALESCE(profile_data,'{}'::jsonb) || $1::jsonb WHERE id=$2",[JSON.stringify({userCardGlowPurchased:true,userCardGlowColor:color}),Number(u.id)]);
     u.profile_data=profileData;save();io.emit('presence');
     res.json({ok:true,user:safeUser(u)});
   }catch(error){console.error('User Card Glow colour update failed:',error);res.status(500).json({error:'Could not save your card glow colour.'});}
