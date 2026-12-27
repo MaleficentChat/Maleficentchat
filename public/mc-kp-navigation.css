@@ -35,10 +35,10 @@
   #sidebar .nav-group{
     width:100%!important;margin:2px 0!important;padding:3px!important;
     border:1px solid rgba(169, 169, 169, .14)!important;
-    border-radius:12px!important;background:rgba(255, 255, 255, .018)!important;;gap:2px!important;
+    border-radius:12px!important;background:rgba(255, 255, 255, .018)!important;gap:2px!important;
   }
   #sidebar .nav-group>summary{
-    display:flex!important;;;
+    display:flex!important;
     width:100%!important;min-height:34px!important;padding:7px 9px!important;
     gap:10px!important;border-radius:8px!important;
     color:#d2d2d2!important;font-size:12px!important;font-weight:750!important;
@@ -48,14 +48,14 @@
   #sidebar .nav-group>summary>i{display:inline!important;margin-left:auto!important;font-style:normal!important}
   #sidebar .nav-group .nav,
   #sidebar>.nav:not(#roomsNavToggle){
-    display:flex!important;;;;;height:auto!important;min-height:38px!important;
-    flex:0 0 auto!important;padding:9px 11px!important;margin:1px 0!important;;border:1px solid transparent!important;border-radius:10px!important;
-    text-align:left!important;;line-height:1.2!important;
+    display:flex!important;height:auto!important;min-height:38px!important;
+    flex:0 0 auto!important;padding:9px 11px!important;margin:1px 0!important;border:1px solid transparent!important;border-radius:10px!important;
+    text-align:left!important;line-height:1.2!important;
     color:#d6d6d6!important;
   }
   #sidebar .nav-group .nav>span,
   #sidebar>.nav:not(#roomsNavToggle)>span{
-    display:inline!important;;;
+    display:inline!important;
     overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
     font-size:13px!important;font-weight:550!important;letter-spacing:0!important;
   }
@@ -66,16 +66,16 @@
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
     background:linear-gradient(100deg,rgba(128, 128, 128, .22),rgba(196, 196, 196, .055))!important;
-    border-color:rgba(169, 169, 169, .2)!important;;
+    border-color:rgba(169, 169, 169, .2)!important;
     box-shadow:inset 3px 0 0 #a4a4a4!important;
   }
   #sidebar .nav-group .nav i,
   #sidebar>.nav:not(#roomsNavToggle) i{margin-left:auto!important;flex:0 0 7px!important}
   #sidebar .side-spacer{flex:1 0 12px!important;min-height:12px!important}
   #sidebar .me-mini{
-    width:100%!important;;;;;
+    width:100%!important;
   }
-  #sidebar .me-mini-copy{display:block!important;;text-align:left!important}
+  #sidebar .me-mini-copy{display:block!important;text-align:left!important}
 }
 
 /* Flat, low-distraction navigation finish: no tiles, cards, borders or gradients. */
@@ -85,14 +85,14 @@
     border-radius:0!important;background:transparent!important;gap:0!important;
   }
   #sidebar .nav-group>summary{
-    min-height:32px!important;padding:6px 10px!important;;;;
+    min-height:32px!important;padding:6px 10px!important;
     color:#acacac!important;font-size:11px!important;font-weight:650!important;
     letter-spacing:.07em!important;
   }
   #sidebar .nav-group .nav,
   #sidebar>.nav:not(#roomsNavToggle){
     min-height:36px!important;padding:7px 10px!important;margin:0!important;
-    gap:11px!important;;border-radius:7px!important;;box-shadow:none!important;
+    gap:11px!important;border-radius:7px!important;box-shadow:none!important;
     color:#cbcbcb!important;font-size:18px!important;
     transition:color .12s ease,background-color .12s ease!important;
   }
@@ -102,17 +102,17 @@
   }
   #sidebar .nav-group .nav:hover,
   #sidebar>.nav:not(#roomsNavToggle):hover{
-    background:rgba(255, 255, 255, .045)!important;;color:#ffffff!important;
+    background:rgba(255, 255, 255, .045)!important;color:#ffffff!important;
   }
   #sidebar .nav-group .nav.active,
   #sidebar>.nav:not(#roomsNavToggle).active{
-    background:rgba(255, 255, 255, .075)!important;;;font-weight:600!important;;
+    background:rgba(255, 255, 255, .075)!important;font-weight:600!important;
   }
   #sidebar .nav-group .nav.active>span,
   #sidebar>.nav:not(#roomsNavToggle).active>span{font-weight:600!important}
   #sidebar .nav-group>summary:hover{background:rgba(255, 255, 255, .035)!important}
   #sidebar .nav-group>summary>span{font-weight:650!important}
-  #sidebar .me-mini{background:transparent!important;;box-shadow:none!important}
+  #sidebar .me-mini{background:transparent!important;box-shadow:none!important}
   #sidebar .me-mini:hover{background:rgba(255, 255, 255, .045)!important}
 }
 
