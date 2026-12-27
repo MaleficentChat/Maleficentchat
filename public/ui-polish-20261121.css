@@ -174,10 +174,10 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 }
 .system-message.system-message-with-avatar>.system-message-profile-avatar{
   position:static!important;top:auto!important;bottom:auto!important;
-  transform:none!important;;
-  display:flex!important;;;
-  box-sizing:border-box!important;;;
-  min-width:28px!important;min-height:28px!important;;;padding:0!important;line-height:0!important;
+  transform:none!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  min-width:28px!important;min-height:28px!important;padding:0!important;line-height:0!important;
 }
 .system-message.system-message-with-avatar>.system-message-profile-avatar>.avatar,
 .system-message.system-message-with-avatar>.system-message-profile-avatar img{
@@ -193,7 +193,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 }
 .system-message.system-message-with-avatar>b{
   position:static!important;top:auto!important;bottom:auto!important;
-  transform:none!important;;;;min-height:28px!important;;;padding:0!important;
+  transform:none!important;min-height:28px!important;padding:0!important;
 }
 
 
@@ -204,8 +204,6 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 #modal #modalBody button[aria-label*="close" i],
 #modal #modalBody button[title*="close" i]{
   display:none!important;
-}
-#modal .modal-card>.modal-close{;;;;;;;;;;;
 }
 
 /* FINAL: one shared top-right close control for every modal/panel.
@@ -255,7 +253,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
   box-sizing:border-box!important;
 }
 .system-message.system-message-with-avatar>b{;
-  flex:0 1 auto!important;;;
+  flex:0 1 auto!important;
   max-width:none!important;
   white-space:nowrap!important;
   overflow:visible!important;
