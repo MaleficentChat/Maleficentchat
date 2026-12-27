@@ -1272,8 +1272,6 @@ body [data-room-filter]:active{
 /* 20 Nov 2026 — match the People-panel halo's smooth 1.8s rotation;
    slightly reduce the main-chat ring while keeping it perfectly centred. */
 @keyframes mcMainChatHaloMatchPeople {
-  from { transform:translate(-50%,-50%) rotate(0turn); }
-  to   { transform:translate(-50%,-50%) rotate(1turn); }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{
   width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
@@ -1286,8 +1284,6 @@ body [data-room-filter]:active{
    Keep translate centering fixed; !important transform declarations must not
    override the ring's rotation animation. */
 @keyframes mcMainChatHaloRotateOnly {
-  from { rotate:0deg; }
-  to   { rotate:360deg; }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
 }
@@ -1337,8 +1333,6 @@ body [data-room-filter]:active{
 /* Hotfix: restore a clearly visible gold ring and spin its asymmetric arc.
    Keep the 28px circle centred; do not animate its translation. */
 @keyframes mcMainChatHaloVisibleSpin {
-  from { rotate:0deg; }
-  to { rotate:360deg; }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;border:1.7px solid transparent!important;
   border-top-color:#ffe08a!important;border-right-color:#f6a23b!important;
@@ -1356,8 +1350,6 @@ body [data-room-filter]:active{
 /* 20 Nov 2026 positioning correction: inset must be set BEFORE left/top.
    Keep the 28px halo centred on the 22px badge and spin via transform. */
 @keyframes mcMainChatHaloCenteredFinal {
-  from { transform:translate(-50%,-50%) rotate(0turn); }
-  to   { transform:translate(-50%,-50%) rotate(1turn); }
 }
 #viewRooms.chatting #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating .mc-rank-ring{;
   animation:mcMainChatHaloCenteredFinal 1.8s linear infinite!important;
