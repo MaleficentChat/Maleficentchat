@@ -2021,14 +2021,6 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
 .quick-user-meta>span{overflow-wrap:anywhere}
 .quick-user-meta>i{font-style:normal;opacity:.55}
 
-/* People panel user-card background glow */
-.online-user.has-people-card-glow{position:relative;isolation:isolate;border-color:color-mix(in srgb,var(--people-card-glow) 58%,var(--border,rgba(255,255,255,.16)))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--people-card-glow) 48%,transparent),0 0 13px color-mix(in srgb,var(--people-card-glow) 58%,transparent),0 0 27px color-mix(in srgb,var(--people-card-glow) 28%,transparent),inset 0 0 16px color-mix(in srgb,var(--people-card-glow) 15%,transparent)!important}
-.mc-user-glow-palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 13px}
-.mc-user-glow-swatch{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:7px 3px;border:1px solid var(--border,rgba(255,255,255,.15));border-radius:9px;background:transparent;color:inherit;font-size:10px}
-.mc-user-glow-swatch>span{width:24px;height:24px;border-radius:50%;background:var(--swatch);box-shadow:0 0 10px color-mix(in srgb,var(--swatch) 75%,transparent)}
-.mc-user-glow-swatch.selected{outline:2px solid var(--accent,#60a5fa);outline-offset:1px}
-.mc-user-glow-swatch small{font-size:9px}
-
 /* Align rank badges and country flags as one compact, vertically centered unit. */
 #onlinePanel .people-user-rank-country{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:28px;white-space:nowrap;align-self:center}
 #onlinePanel .people-user-rank-country .online-user-rank-badge,#onlinePanel .people-user-rank-country .rank-badge-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;min-width:25px;height:25px;margin:0!important;vertical-align:middle}
