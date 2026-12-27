@@ -34750,3 +34750,38 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     padding: 0 !important;
   }
 }
+
+
+/* 2026-12-27: force sent-message metadata to the actual right edge.
+   Main-room mobile bubble max-width rules were constraining .msg-body, so the
+   header could only push the timestamp to the bubble edge, not the chat edge. */
+@media (max-width: 768px) {
+  #viewRooms.main-room-chat.chatting #messages > .msg.mine:not(.dm-msg):not(.system-message) > .msg-body {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.main-room-chat.chatting #messages > .msg.mine:not(.dm-msg):not(.system-message) .msg-top {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    justify-content: flex-start !important;
+  }
+
+  #viewRooms.main-room-chat.chatting #messages > .msg.mine:not(.dm-msg):not(.system-message) .msg-time-side {
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  #viewRooms.main-room-chat.chatting #messages > .msg.mine:not(.dm-msg):not(.system-message) .msg-header-right {
+    flex: 0 0 22px !important;
+    margin-left: 5px !important;
+  }
+}
