@@ -5231,7 +5231,11 @@ function messageHTML(message) {
         ${canFeature("react_message") ? `        <div class="reaction" aria-label="Message reactions">
           <div class="reaction-badges" id="reactionBadges-${esc(message.id)}">${Object.entries(message.reactions&&typeof message.reactions==="object"?message.reactions:{}).filter(([,ids])=>Array.isArray(ids)&&ids.length).map(([emoji,ids])=>`<button type="button" class="reaction-badge ${ids.map(String).includes(String(state.user?.id))?"is-own":""}" onclick="showReactionUsers('${esc(message.id)}','${emoji}')" aria-label="${ids.length} reactions">${emoji} <span>${ids.length}</span></button>`).join('')}</div>
           <div class="reaction-picker hidden" id="reactionPicker-${esc(message.id)}">${['❤️','😂','😮','😢','😡','👍','🔥'].map(e=>`<button type="button" aria-label="React ${e}" onclick="reactMsg('${esc(message.id)}','${e}').finally(()=>toggleReactionPicker('${esc(message.id)}',true))">${e}</button>`).join('')}</div>
-        </div>        </div>` : ""};
+        </div>` : ""}
+
+      </div>
+    </div>
+  `;
 }
 
 function tagUserFromMessage(username){
