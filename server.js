@@ -399,6 +399,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "doodle_studio",
   "mc_moments",
   "private_messages",
+  "live_location_sharing",
   "gif_sending",
   "profile_note",
   "manage_feature_blocks",
@@ -5692,6 +5693,65 @@ app.post("/api/native/dm/reply",async(req,res)=>{
     await pool.query("UPDATE native_device_tokens SET last_used_at=NOW() WHERE credential_hash=$1",[hash]);
     res.json({ok:true,messageId:m.id});
   }catch(error){console.error("Native inline reply failed:",error?.message||error);res.status(500).json({error:"Could not send reply."});}
+});
+
+
+// Live location sharing is private-DM-only. The table stores only the latest
+// coordinate for the active share; stopping/expiry leaves no location history.
+function liveLocationPeerAllowed(actor,peer){
+  if(!actor||!peer||String(actor.id)===String(peer.id))return false;
+  if(privateMessagesBlocked(actor,peer))return false;
+  const policy=String(peer.settings?.privateChatAccess||"on");
+  const staff=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rankSystem.normalize(actor.rank));
+  const friends=db.friends.some(f=>f.status==="ACCEPTED"&&((String(f.a)===String(actor.id)&&String(f.b)===String(peer.id))||(String(f.b)===String(actor.id)&&String(f.a)===String(peer.id))));
+  return !(policy==="off"||(policy==="friends"&&!friends)||(policy==="staff"&&!staff));
+}
+app.get("/api/dm/:id/live-location",auth,featureAllowed("private_messages"),async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const actor=current(req),peer=findUser(req.params.id);
+  if(!peer||String(req.params.id)==="system-bot"||peer.isPhillipBot)return res.status(404).json({error:"Live location is unavailable in this conversation."});
+  if(!featureGrantAllowed(actor,"live_location_sharing"))return res.status(403).json({error:"Live location sharing is not available for your rank."});
+  if(!liveLocationPeerAllowed(actor,peer))return res.status(403).json({error:"This conversation does not allow live location sharing."});
+  const found=await pool.query("SELECT id,sender_id,receiver_id,latitude,longitude,expires_at,updated_at FROM dm_live_locations WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND stopped_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1",[Number(actor.id),Number(peer.id)]);
+  if(!found.rowCount)return res.json({share:null});
+  const row=found.rows[0];
+  res.json({share:{id:row.id,senderId:String(row.sender_id),receiverId:String(row.receiver_id),latitude:Number(row.latitude),longitude:Number(row.longitude),expiresAt:new Date(row.expires_at).getTime(),updatedAt:new Date(row.updated_at).getTime(),isOwner:String(row.sender_id)===String(actor.id)}});
+});
+app.post("/api/dm/:id/live-location",auth,featureAllowed("private_messages"),async(req,res)=>{
+  const actor=current(req),peer=findUser(req.params.id),duration=Number(req.body?.durationMinutes);
+  if(!peer||String(req.params.id)==="system-bot"||peer.isPhillipBot)return res.status(404).json({error:"Live location is unavailable in this conversation."});
+  if(!featureGrantAllowed(actor,"live_location_sharing"))return res.status(403).json({error:"Live location sharing is not available for your rank."});
+  if(!liveLocationPeerAllowed(actor,peer))return res.status(403).json({error:"This conversation does not allow live location sharing."});
+  const latitude=Number(req.body?.latitude),longitude=Number(req.body?.longitude);
+  if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)return res.status(400).json({error:"A valid device location is required."});
+  if(![15,60,480].includes(duration))return res.status(400).json({error:"Choose 15 minutes, 1 hour, or 8 hours."});
+  const shareId=id(),expiresAt=new Date(Date.now()+duration*60000);
+  await pool.query("UPDATE dm_live_locations SET stopped_at=NOW() WHERE sender_id=$1 AND receiver_id=$2 AND stopped_at IS NULL",[Number(actor.id),Number(peer.id)]);
+  await pool.query("INSERT INTO dm_live_locations(id,sender_id,receiver_id,latitude,longitude,expires_at) VALUES($1,$2,$3,$4,$5,$6)",[shareId,Number(actor.id),Number(peer.id),latitude,longitude,expiresAt]);
+  const share={id:shareId,senderId:String(actor.id),receiverId:String(peer.id),latitude,longitude,expiresAt:expiresAt.getTime(),updatedAt:Date.now(),isOwner:true};
+  io.to("user:"+actor.id).emit("dm-live-location",{peerId:String(peer.id),share});
+  io.to("user:"+peer.id).emit("dm-live-location",{peerId:String(actor.id),share:{...share,isOwner:false}});
+  res.json({share});
+});
+app.post("/api/dm/:id/live-location/:shareId",auth,featureAllowed("private_messages"),async(req,res)=>{
+  const actor=current(req),peer=findUser(req.params.id),latitude=Number(req.body?.latitude),longitude=Number(req.body?.longitude);
+  if(!peer||!featureGrantAllowed(actor,"live_location_sharing"))return res.status(403).json({error:"Live location sharing is not available."});
+  if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)return res.status(400).json({error:"Invalid coordinates."});
+  const updated=await pool.query("UPDATE dm_live_locations SET latitude=$1,longitude=$2,updated_at=NOW() WHERE id=$3 AND sender_id=$4 AND receiver_id=$5 AND stopped_at IS NULL AND expires_at>NOW() RETURNING id,sender_id,receiver_id,latitude,longitude,expires_at,updated_at",[latitude,longitude,String(req.params.shareId),Number(actor.id),Number(peer.id)]);
+  if(!updated.rowCount)return res.status(404).json({error:"This live location has ended."});
+  const row=updated.rows[0],share={id:row.id,senderId:String(row.sender_id),receiverId:String(row.receiver_id),latitude:Number(row.latitude),longitude:Number(row.longitude),expiresAt:new Date(row.expires_at).getTime(),updatedAt:new Date(row.updated_at).getTime(),isOwner:true};
+  io.to("user:"+actor.id).emit("dm-live-location",{peerId:String(peer.id),share});
+  io.to("user:"+peer.id).emit("dm-live-location",{peerId:String(actor.id),share:{...share,isOwner:false}});
+  res.json({ok:true,share});
+});
+app.post("/api/dm/:id/live-location/:shareId/stop",auth,featureAllowed("private_messages"),async(req,res)=>{
+  const actor=current(req),peer=findUser(req.params.id);
+  if(!peer)return res.status(404).json({error:"User not found."});
+  const stopped=await pool.query("UPDATE dm_live_locations SET stopped_at=NOW() WHERE id=$1 AND sender_id=$2 AND receiver_id=$3 AND stopped_at IS NULL RETURNING id",[String(req.params.shareId),Number(actor.id),Number(peer.id)]);
+  if(!stopped.rowCount)return res.status(404).json({error:"This live location has already ended."});
+  io.to("user:"+actor.id).emit("dm-live-location",{peerId:String(peer.id),share:null});
+  io.to("user:"+peer.id).emit("dm-live-location",{peerId:String(actor.id),share:null});
+  res.json({ok:true});
 });
 
 app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("file"),async(req,res)=>{
