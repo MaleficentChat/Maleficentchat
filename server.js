@@ -2736,6 +2736,26 @@ app.delete("/api/me/profile-music",auth,(req,res)=>{
   res.json({ok:true,user:safeUser(user)});
 });
 
+app.get('/api/me/dual-dp',auth,(req,res)=>{
+ const u=current(req);res.set('Cache-Control','no-store');
+ res.json({enabled:u.settings?.dualDpEnabled===true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
+});
+app.post('/api/me/dual-dp/:kind',auth,upload.single('file'),async(req,res)=>{
+ const u=current(req),kind=String(req.params.kind||'');
+ if(!['friends','public'].includes(kind)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Dual DP photo.'});}
+ if(!req.file)return res.status(400).json({error:'Choose a photo to upload.'});
+ if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
+ if(!/^image\/(png|jpe?g|gif|webp|avif)$/i.test(req.file.mimetype||'')){await discardUploadedMedia(req.file);return res.status(415).json({error:'Dual DP photos must be PNG, JPG, GIF, WebP or AVIF.'});}
+ u[kind==='friends'?'dpFriends':'dpPublic']='/uploads/'+req.file.filename;
+ save();await flushSave();res.json({ok:true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
+});
+app.delete('/api/me/dual-dp/:kind',auth,(req,res)=>{
+ const u=current(req),kind=String(req.params.kind||'');
+ if(!['friends','public'].includes(kind))return res.status(400).json({error:'Choose a valid Dual DP photo.'});
+ if(kind==='friends')u.dpFriends='';else u.dpPublic='';
+ save();res.json({ok:true,dpFriends:u.dpFriends||u.avatar||'',dpPublic:u.dpPublic||''});
+});
+
 app.post(
   "/api/me/avatar",
   auth,
@@ -9879,6 +9899,7 @@ app.put('/api/profile',auth,async(req,res)=>{
     u.settings=u.settings||{};
     if(pref.privateChatAccess!==undefined)u.settings.privateChatAccess=String(pref.privateChatAccess);
     if(pref.autoPlayProfileMusic!==undefined)u.settings.autoPlayProfileMusic=!!pref.autoPlayProfileMusic;
+    if(pref.dualDpEnabled!==undefined)u.settings.dualDpEnabled=!!pref.dualDpEnabled;
     if(pref.friendRequestsEnabled!==undefined)u.settings.friendRequestsEnabled=!!pref.friendRequestsEnabled;
     if(pref.enterToSend!==undefined){
       if(typeof pref.enterToSend!=="boolean")return res.status(400).json({error:"Choose whether Enter sends messages or adds a new line."});
@@ -10391,6 +10412,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
+  if(String(v.id)!==String(u.id)&&v.settings?.dualDpEnabled===true){profile.avatar=areAcceptedFriends(u,v)?(v.dpFriends||v.avatar||''):(v.dpPublic||'');}
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
   if(String(v.id)!==String(u.id)){
