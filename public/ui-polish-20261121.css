@@ -168,8 +168,7 @@ button.top-profile#topProfile{display:grid!important;place-items:center!importan
 .system-message.system-message-with-avatar>b{vertical-align:middle!important}
 
 /* Final Aurora/join notice avatar centering: neutralize inherited avatar offsets. */
-.system-message.system-message-with-avatar{
-}
+
 .system-message.system-message-with-avatar>.system-message-profile-avatar{
   position:static!important;top:auto!important;bottom:auto!important;
   transform:none!important;
