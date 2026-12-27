@@ -40110,3 +40110,48 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 .mc-user-glow-purchase{display:grid;gap:9px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:10px;background:var(--panel-2,var(--card-bg,rgba(255,255,255,.04)))}
 .mc-user-glow-purchase p{margin:0;font-size:12px;line-height:1.45}.mc-user-glow-purchase button{min-height:40px}.mc-user-glow-palette.is-locked{opacity:.48}.mc-user-glow-palette button:disabled{cursor:not-allowed;filter:grayscale(.7)}
 #mcCompactActionPanel .mc-compact-action-card{pointer-events:auto!important}
+
+/* Rebuilt 2026-12-27: People card glow + compact quick-profile identity spacing. */
+#onlinePanel .online-user.has-people-card-glow,
+#onlineUsers .online-user.has-people-card-glow,
+#onlinePanel .online-user.has-people-card-glow:hover,
+#onlineUsers .online-user.has-people-card-glow:hover {
+  position:relative!important;
+  isolation:isolate!important;
+  border:1px solid var(--people-card-glow)!important;
+  box-shadow:
+    0 0 0 1px var(--people-card-glow),
+    0 0 10px var(--people-card-glow),
+    0 0 22px color-mix(in srgb,var(--people-card-glow) 68%,transparent),
+    inset 0 0 12px color-mix(in srgb,var(--people-card-glow) 16%,transparent)!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-top {
+  gap:1px!important;
+  padding:7px 10px 6px!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-avatar {
+  margin:0 auto 2px!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-top h2,
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-top .quick-user-username {
+  margin:0!important;
+  line-height:1.1!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-meta {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:1px!important;
+  margin:2px auto 0!important;
+  line-height:1.1!important;
+}
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-meta-row,
+#mcQuickUserPopover.mc-quick-user-popover .quick-user-country-line {
+  min-height:0!important;
+  margin:0!important;
+  line-height:1.1!important;
+}
+#onlinePanel .people-user-rank-country .online-user-rank-badge,
+#onlineUsers .people-user-rank-country .online-user-rank-badge {
+  transform:translateY(3px)!important;
+}
+
