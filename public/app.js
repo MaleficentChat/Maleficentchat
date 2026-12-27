@@ -6770,6 +6770,7 @@ async function openDM(id) {
         </div>
         <div class="dm-chat-actions">
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
+          <button type="button" class="mini mc-dm-live-header-stop hidden" id="dmLiveLocationHeaderStop" title="Stop sharing live location" aria-label="Stop sharing live location">📍̸</button>
           
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
           <button type="button" class="mini dm-close-button" id="dmChatCloseBtn" title="Close conversation" aria-label="Close conversation">×</button>
@@ -10895,10 +10896,12 @@ function mcDMLiveLocationRender(share){
  const messages=mcGetById("dmMessages");
  if(messages&&card.parentElement!==messages)messages.appendChild(card);
  if(messages)messages.scrollTop=messages.scrollHeight;
- if(mine){
-  status.innerHTML='<div class="mc-dm-live-status-copy"><strong>Live location is active</strong><small>Your location is being shared · '+countdown+' remaining</small></div><button type="button" id="dmLiveLocationStop" class="danger">Stop Sharing</button>';
-  status.classList.remove("hidden");
- }else status.classList.add("hidden");
+ const headerStop=mcGetById("dmLiveLocationHeaderStop");
+ if(headerStop){
+  headerStop.classList.toggle("hidden",!mine);
+  headerStop.title=mine?"Stop sharing live location · "+countdown+" remaining":"Stop sharing live location";
+ }
+ status.classList.add("hidden");
 }
 async function mcDMLiveLocationRefresh(peerId){
  try{const data=await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location");if(String(state.dmUserId)===String(peerId)){mcDMLiveLocationRender(data.share||null);if(data.share?.isOwner&&mcDMLiveLocationWatchId===null)mcDMLiveLocationStartWatch(peerId,data.share);}}
@@ -10935,15 +10938,14 @@ async function mcSetupDMLiveLocation(peerId,peer){
    finally{button.disabled=false;button.textContent="Share Live Location";}
   },error=>{toast(error.code===1?"Allow location access to share your live location.":"Could not get your current location.");button.disabled=false;button.textContent="Share Live Location";},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
  });
- status.addEventListener("click",async event=>{
-  if(!event.target.closest("#dmLiveLocationStop"))return;
-  const share=mcDMLiveLocationShare;if(!share?.id)return;
-  const button=mcGetById("dmLiveLocationStop");button.disabled=true;button.textContent="Stopping…";
+ mcGetById("dmLiveLocationHeaderStop")?.addEventListener("click",async()=>{
+  const share=mcDMLiveLocationShare;if(!share?.id||String(share.senderId)!==String(state.user?.id))return;
+  const button=mcGetById("dmLiveLocationHeaderStop");button.disabled=true;button.textContent="…";
   try{
    await api("/api/dm/"+encodeURIComponent(peerId)+"/live-location/"+encodeURIComponent(share.id)+"/stop",{method:"POST"});
    if(mcDMLiveLocationWatchId!==null){navigator.geolocation.clearWatch(mcDMLiveLocationWatchId);mcDMLiveLocationWatchId=null;}
    mcDMLiveLocationRender(null);toast("Live location sharing stopped.");
-  }catch(error){toast(error.message||"Could not stop sharing.");if(button){button.disabled=false;button.textContent="Stop Sharing";}}
+  }catch(error){toast(error.message||"Could not stop sharing.");if(button){button.disabled=false;button.textContent="📍̸";}}
  });
  if(mcDMLiveLocationPoll)clearInterval(mcDMLiveLocationPoll);
  if(mcDMLiveLocationClock)clearInterval(mcDMLiveLocationClock);
@@ -10961,6 +10963,6 @@ async function mcSetupDMLiveLocation(peerId,peer){
   mcGetById("dmLiveLocationPanel")?.classList.remove("hidden");
  });
  const style=document.createElement("style");style.id="mcDMLiveLocationStyle";
- style.textContent=".mc-dm-live-panel,.mc-dm-live-status,.mc-dm-live-card{position:relative;flex:0 0 auto;margin:6px 10px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:13px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 3px 12px rgba(0,0,0,.12)}.mc-dm-live-panel.hidden,.mc-dm-live-status.hidden,.mc-dm-live-card.hidden{display:none!important}.mc-dm-live-panel-head,.mc-dm-live-status{display:flex;align-items:center;justify-content:space-between;gap:10px}.mc-dm-live-panel-head button{border:0;background:transparent;color:inherit;font-size:22px}.mc-dm-live-durations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}.mc-dm-live-durations button{min-height:34px;padding:5px 3px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--text,inherit);font-size:11px}.mc-dm-live-durations button.selected{border-color:var(--accent,#6c9bd2);background:var(--surface-3,rgba(100,150,220,.18))}.mc-dm-live-panel>p{margin:6px 0 0;font-size:11px}.mc-dm-live-panel>#dmLiveLocationStart{width:100%;min-height:36px}.mc-dm-live-card{max-width:min(92%,520px);align-self:flex-start;margin:10px 12px 10px 58px;box-sizing:border-box}.mc-dm-live-message-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.mc-dm-live-status{margin:0 8px 5px!important;position:sticky!important;bottom:0!important;z-index:12!important;flex:0 0 auto!important;box-shadow:0 -5px 16px rgba(0,0,0,.22)!important}.mc-dm-live-status-copy{display:grid;gap:3px;min-width:0}.mc-dm-live-status-copy small,.mc-dm-live-card-copy small{font-size:11px;color:var(--muted,#9aa6b5)}.mc-dm-live-status #dmLiveLocationStop{flex:0 0 auto;min-height:36px;padding:7px 12px;border:0;border-radius:9px;background:var(--danger,#b93b4b);color:#fff;font-weight:750}.mc-dm-live-map iframe{display:block;width:100%;height:150px;border:0;border-radius:9px;background:var(--surface-2)}.mc-dm-live-card-copy{display:grid;gap:5px;padding-top:8px}.mc-dm-live-card-copy>div{display:flex;align-items:center;justify-content:space-between}.mc-dm-live-pill{font-size:10px;font-weight:800;letter-spacing:.05em;color:#fff;background:#159b65;border-radius:20px;padding:3px 8px}.mc-dm-live-open-map{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;color:var(--text,inherit);text-decoration:none;font-size:12px;font-weight:700}.mc-dm-live-open-map:hover{background:var(--surface-2,rgba(255,255,255,.08))}@media(max-height:560px){.mc-dm-live-map iframe{height:105px}}";
+ style.textContent=".mc-dm-live-panel,.mc-dm-live-status,.mc-dm-live-card{position:relative;flex:0 0 auto;margin:6px 10px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:13px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 3px 12px rgba(0,0,0,.12)}.mc-dm-live-panel.hidden,.mc-dm-live-status.hidden,.mc-dm-live-card.hidden{display:none!important}.mc-dm-live-panel-head,.mc-dm-live-status{display:flex;align-items:center;justify-content:space-between;gap:10px}.mc-dm-live-panel-head button{border:0;background:transparent;color:inherit;font-size:22px}.mc-dm-live-durations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}.mc-dm-live-durations button{min-height:34px;padding:5px 3px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--text,inherit);font-size:11px}.mc-dm-live-durations button.selected{border-color:var(--accent,#6c9bd2);background:var(--surface-3,rgba(100,150,220,.18))}.mc-dm-live-panel>p{margin:6px 0 0;font-size:11px}.mc-dm-live-panel>#dmLiveLocationStart{width:100%;min-height:36px}.mc-dm-live-card{max-width:min(92%,520px);align-self:flex-start;margin:10px 12px 10px 58px;box-sizing:border-box}.mc-dm-live-message-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.mc-dm-live-status{display:none!important}.mc-dm-live-header-stop{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:34px;border:1px solid rgba(230,75,85,.55)!important;border-radius:10px!important;background:rgba(190,45,58,.16)!important;color:#ff7a83!important;font-size:18px!important}.mc-dm-live-header-stop.hidden{display:none!important}.mc-dm-live-header-stop:disabled{opacity:.65}.mc-dm-live-status-copy{display:grid;gap:3px;min-width:0}.mc-dm-live-status-copy small,.mc-dm-live-card-copy small{font-size:11px;color:var(--muted,#9aa6b5)}.mc-dm-live-status #dmLiveLocationStop{flex:0 0 auto;min-height:36px;padding:7px 12px;border:0;border-radius:9px;background:var(--danger,#b93b4b);color:#fff;font-weight:750}.mc-dm-live-map iframe{display:block;width:100%;height:150px;border:0;border-radius:9px;background:var(--surface-2)}.mc-dm-live-card-copy{display:grid;gap:5px;padding-top:8px}.mc-dm-live-card-copy>div{display:flex;align-items:center;justify-content:space-between}.mc-dm-live-pill{font-size:10px;font-weight:800;letter-spacing:.05em;color:#fff;background:#159b65;border-radius:20px;padding:3px 8px}.mc-dm-live-open-map{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;color:var(--text,inherit);text-decoration:none;font-size:12px;font-weight:700}.mc-dm-live-open-map:hover{background:var(--surface-2,rgba(255,255,255,.08))}@media(max-height:560px){.mc-dm-live-map iframe{height:105px}}";
  document.head.appendChild(style);
 })();
