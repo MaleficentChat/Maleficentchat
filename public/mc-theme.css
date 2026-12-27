@@ -729,21 +729,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   #viewRooms.chatting .online-panel{display:none;}
 }
 
-/* 3.6.4 latest mobile viewport correction — desktop rules remain unchanged */
-@media (max-width: 768px){
-  html,body{height:100%;margin:0;overflow:hidden;}
-  #app,.app,.chat-container{display:flex;flex-direction:column;height:100dvh;height:100vh;height:-webkit-fill-available;min-height:0;}
-  .top-header{position:fixed;top:0;left:0;height:60px;z-index:100;width:100%;box-sizing:border-box;}
-  .main{height:100dvh;;;;margin-left:0;padding-top:60px;;;}
-  #viewRooms{height:100%;;}
-  #viewRooms.chatting{height:100%;;}
-  .chat-wrap{height:100%;;display:flex;;}
-  .chat-card{height:100%;;;;}
-  
-  .messages{flex:1 1 auto;;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:10px;padding-bottom:80px;;}
-  .composer{position:fixed;;right:0;bottom:0;;;;;}
-  .online-panel{max-height:45dvh;overflow:auto;}
-}
 .achievement-modal .achievement-scroll{max-height:min(60vh,520px);overflow:auto;padding-right:4px;}
 .feature-grant-row{;grid-template-columns:minmax(180px,1fr) 180px auto;gap:10px;;padding:10px 0;border-bottom:1px solid rgba(255, 255, 255, .07);}
 @media(max-width:700px){.feature-grant-row{grid-template-columns:1fr;}.feature-grant-row select,.feature-grant-row button{width:100%;}}
