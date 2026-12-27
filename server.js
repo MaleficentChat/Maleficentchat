@@ -10419,7 +10419,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     if(featureGrantAllowed(u,'dual_dp'))profile.dualDpOptions=[
       {kind:'friends',label:'For Friends',url:v.dpFriends||v.avatar||''},
       {kind:'public',label:'For Everyone Else',url:v.dpPublic||''}
-    ].filter(option=>!!option.url);
+    ];
   }
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
