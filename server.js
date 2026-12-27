@@ -5527,10 +5527,10 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
  if(roomSummaryRequestTimes.size>5000){for(const [key,time] of roomSummaryRequestTimes){if(now-time>10*60*1000)roomSummaryRequestTimes.delete(key);}}
  try{
   const result=await pool.query(
-   "SELECT data FROM room_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 35",
+   "SELECT data FROM room_messages WHERE room_id=$1 AND created_at >= COALESCE((SELECT MAX(cleared_at) FROM room_clear_evidence WHERE room_id=$1), '-infinity'::timestamptz) ORDER BY created_at ASC,id ASC",
    [Number(room.id)]
   );
-  const messages=result.rows.map(row=>row.data).filter(message=>message&&typeof message==="object"&&!message.deleted).reverse();
+  const messages=result.rows.map(row=>row.data).filter(message=>message&&typeof message==="object"&&!message.deleted);
   if(!messages.length)return res.status(400).json({error:"There are no messages in this room to summarize yet."});
   const transcript=messages.map(message=>{
    const bot=!!(message.isBot||message.bot||message.system||message.botName);
@@ -5543,13 +5543,13 @@ app.post("/api/rooms/:id/summarize",auth,async(req,res)=>{
    const content=body||(media?"[Shared "+media+"]":"");
    if(!content)return "";
    return (timestamp?"["+timestamp+"] ":"")+sender+": "+content.slice(0,1200);
-  }).filter(Boolean).join(String.fromCharCode(10)).slice(-10000);
+  }).filter(Boolean).join(String.fromCharCode(10));
   if(!transcript.trim())return res.status(400).json({error:"There are no readable messages in this room to summarize."});
   const summary=await malChatGenerateAI({
-   systemInstruction:"You write clean, natural, easy-to-read summaries of casual live chat conversations. Use a friendly, conversational tone rather than formal report language. Do not use emojis, emoticons, decorative symbols, or emoji-prefixed headings. Preserve participant names exactly as supplied, even if a name itself contains an emoji. Start with the bold heading **What's happening?** followed by a short, natural overview paragraph. Then create 2 to 4 relevant sections with short bold headings and compact paragraphs; choose headings that fit the actual conversation, such as a topic or event. Do not use bullet lists or numbered lists. Finish with a short **Overall** paragraph capturing the room's general mood or main takeaway. Keep the whole summary concise, avoid repetitive wording, and use everyday language. Attribute statements to the correct participants when useful. Preserve important decisions, dates, times, amounts, plans, questions, and commitments. Attribute bot/system messages to the bot or system, never to a human. Do not invent facts, infer agreement, or exaggerate drama. Do not include private messages or content from any other room.",
-prompt:"Summarize the following recent messages from the room named "+String(room.name||"Chat").slice(0,80)+". These are the latest messages from this room only, in chronological order."+String.fromCharCode(10,10)+transcript,
+   systemInstruction:"Write a VERY concise recap of a casual live chat. This is a quick recap, NOT a report, article, transcript, or book page. HARD LIMIT: 100-130 words total (never exceed 150 words). Use plain, natural everyday language. No emojis, emoticons, decorative symbols, bullet lists, or numbered lists. Preserve participant names exactly as supplied, even if a name itself contains an emoji. Start with **What's happening?** and one short overview paragraph. Add at most TWO short topic sections with bold headings, each just 1-2 sentences. End with **Overall** and one brief sentence. Merge repeated greetings, joins, goodbyes, and similar chatter instead of narrating every message. Mention only details that matter to understanding the conversation. Attribute statements accurately; bot/system notices must be attributed to the bot/system, never a human. Do not invent facts, exaggerate drama, or include private messages or other rooms.",
+   prompt:"Summarize ALL messages since this room was most recently cleared. The transcript is chronological and may be long; identify only the few meaningful topics and ignore repetitive greetings, join notices, and filler. Room: "+String(room.name||"Chat").slice(0,80)+". Messages included: "+messages.length+"."+String.fromCharCode(10,10)+transcript,
    temperature:0.15,
-   maxOutputTokens:650
+   maxOutputTokens:320
   });
   roomSummaryRequestTimes.set(rateKey,Date.now());
   res.json({summary,roomId:String(room.id),roomName:String(room.name||"Chat"),messageCount:messages.length});
