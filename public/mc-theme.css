@@ -34681,3 +34681,72 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     justify-content: flex-end !important;
   }
 }
+
+
+/* 2026-12-27: final screenshot-led mobile main-chat correction.
+   Give the message header the full available row width so metadata reaches
+   the right edge; tighten only the space between message rows. */
+@media (max-width: 768px) {
+  #viewRooms.chatting #messages.messages {
+    row-gap: 0 !important;
+    gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    margin-top: 0 !important;
+    margin-bottom: -5px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    row-gap: 0 !important;
+    gap: 7px !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) > .msg-body {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group {
+    order: 0 !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-time-side {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+    text-align: right !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-header-right {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    margin-left: 5px !important;
+    justify-content: flex-end !important;
+  }
+
+  /* Keep the user's requested 50px bottom gap exactly intact. */
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: "" !important;
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
