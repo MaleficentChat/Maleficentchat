@@ -4937,6 +4937,22 @@ app.delete(
   }
 );
 
+app.get("/api/messages/:id/reactions/users",auth,async(req,res)=>{
+  try{
+    const emoji=String(req.query?.emoji||"");
+    const allowed=["❤️","😂","😮","😢","😡","👍","🔥","😭","👏","👎","🥰","🎉"];
+    if(!allowed.includes(emoji))return res.status(400).json({error:"Unsupported reaction."});
+    const message=await getStoredRoomMessage(req.params.id);
+    if(!message)return res.status(404).json({error:"Message not found."});
+    const room=db.rooms.find(item=>String(item.id)===String(message.roomId));
+    if(!room)return res.status(404).json({error:"Room not found."});
+    const user=current(req);if(!requirePrivateRoomAccess(req,res,room,user))return;
+    const ids=new Set((Array.isArray(message.reactions?.[emoji])?message.reactions[emoji]:[]).map(String));
+    const users=(db.users||[]).filter(item=>ids.has(String(item.id))).map(item=>({id:item.id,username:item.username,displayName:item.displayName||item.username}));
+    res.json({users});
+  }catch(error){console.error("Reaction users lookup failed:",error);res.status(500).json({error:"Could not load reaction users."});}
+});
+
 app.post(
   "/api/messages/:id/reaction",
   auth,
@@ -4944,7 +4960,7 @@ app.post(
   async(req,res)=>{
     const u=current(req);
     const emoji=String(req.body?.emoji||"👍");
-    const allowed=["❤️","😂","😭","😮","🔥","👏","👍","👎","🥰","🎉"];
+    const allowed=["❤️","😂","😮","😢","😡","👍","🔥","😭","👏","👎","🥰","🎉"];
     if(!allowed.includes(emoji))return res.status(400).json({error:"Unsupported reaction."});
     try{
       const m=await getStoredRoomMessage(req.params.id);
