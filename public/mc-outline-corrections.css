@@ -911,99 +911,32 @@ body [data-room-filter]:active{
   line-height:1.3!important;margin-top:3px!important;
 }
 
-/* 20 Nov 2026 — requested badge placement: People-panel rank icon centered
-   in its right-hand slot; main-room rank icon follows the username in pink. */
-#onlineUsers .online-user{position:relative!important;min-height:84px!important}
-#onlineUsers .online-user-copy{padding-right:96px!important}
-#onlineUsers .online-user-rank-badge{
-  position:absolute!important;top:0!important;right:0!important;bottom:0!important;
-  transform:none!important;width:88px!important;height:100%!important;
-  display:grid!important;place-items:center!important;font-size:23px!important;
-  line-height:1!important;color:#ff9b35!important;
-  filter:drop-shadow(0 1px 3px rgba(255,145,45,.38))!important;
+/* People panel rank badge: one layout, no historical absolute-position/size overrides. */
+#onlinePanel .online-user>.people-user-rank-country,
+#onlineUsers .online-user>.people-user-rank-country{
+  position:static!important;display:inline-flex!important;flex:0 0 auto!important;
+  align-self:center!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;min-height:22px!important;margin-left:auto!important;white-space:nowrap!important;
 }
-#onlineUsers .online-user-grid .online-user-rank-badge{
-  top:0!important;right:0!important;bottom:0!important;width:88px!important;
-  height:100%!important;transform:none!important;display:grid!important;place-items:center!important;
+#onlinePanel .online-user>.people-user-rank-country .online-user-rank-badge,
+#onlineUsers .online-user>.people-user-rank-country .online-user-rank-badge{
+  position:static!important;inset:auto!important;display:inline-flex!important;flex:0 0 22px!important;
+  align-self:center!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  width:22px!important;min-width:22px!important;max-width:22px!important;height:22px!important;min-height:22px!important;max-height:22px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  font-size:16px!important;line-height:1!important;overflow:visible!important;
 }
-#viewRooms.main-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group{
-  display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;
+#onlinePanel .online-user>.people-user-rank-country .people-user-country-flag,
+#onlineUsers .online-user>.people-user-rank-country .people-user-country-flag{
+  position:static!important;display:inline-flex!important;flex:0 0 22px!important;align-items:center!important;justify-content:center!important;
+  width:22px!important;min-width:22px!important;height:22px!important;margin:0!important;font-size:17px!important;line-height:1!important;
 }
-#viewRooms.main-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .message-rank-floating{
-  order:1!important;flex:0 0 auto!important;float:none!important;margin:0!important;
-  color:#ff4fd8!important;filter:drop-shadow(0 0 4px rgba(255,79,216,.45))!important;
-}
-#viewRooms.main-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .message-author{order:0!important;}
-
-/* Corrected 20 Nov 2026: rank badge LEFT of username in main-room messages. */
-#viewRooms.main-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{
-  order:0!important;flex:0 0 auto!important;float:none!important;margin:0!important;
-  color:#ff4fd8!important;filter:drop-shadow(0 0 4px rgba(255,79,216,.45))!important;
-}
-#viewRooms.main-room-chat #messages > .msg:not(.dm-msg):not(.system-message) .msg-author-group .message-author{order:1!important;}
-
-/* Repair: keep People-panel cards compact and center a SMALL orange rank glyph
-   in the right-side badge slot. */
-#onlineUsers .online-user{min-height:55px!important;height:auto!important}
-#onlineUsers .online-user-copy{padding-right:30px!important}
-#onlineUsers .online-user-rank-badge{
- position:absolute!important;right:8px!important;top:50%!important;bottom:auto!important;
- transform:translateY(-50%)!important;width:18px!important;height:20px!important;
- display:inline-flex!important;align-items:center!important;justify-content:center!important;
- font-size:14px!important;line-height:1!important;color:#ff9b35!important;
- filter:drop-shadow(0 1px 2px rgba(255,145,45,.25))!important;
-}
-#onlineUsers .online-user-grid .online-user-rank-badge{
- right:8px!important;top:50%!important;bottom:auto!important;
- width:16px!important;height:18px!important;font-size:12px!important;
-}
-#onlineUsers .online-user-grid .online-user{min-height:55px!important;height:auto!important}
-
-
-/* 20 Nov 2026 hotfix: enforce compact rank glyph sizing in every People-panel layout. */
-#onlineUsers .online-user,
-#onlinePanel #onlineUsers .online-user,
-#onlinePanel .online-user-grid>.online-user{
-  min-height:55px!important;height:auto!important;
-}
-#onlineUsers .online-user-copy,
-#onlinePanel #onlineUsers .online-user-copy{
-  padding-right:28px!important;min-width:0!important;
-}
-#onlineUsers .online-user-rank-badge,
-#onlinePanel #onlineUsers .online-user-rank-badge,
-#onlinePanel .online-user-grid .online-user-rank-badge{
-  position:absolute!important;right:8px!important;left:auto!important;
-  top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  box-sizing:border-box!important;width:18px!important;min-width:18px!important;
-  max-width:18px!important;height:18px!important;min-height:18px!important;
-  max-height:18px!important;padding:0!important;margin:0!important;
-  font-size:13px!important;line-height:18px!important;overflow:hidden!important;
-}
-#onlineUsers .online-user-grid .online-user-rank-badge,
-#onlinePanel .online-user-grid .online-user-rank-badge{
-  width:16px!important;min-width:16px!important;max-width:16px!important;
-  height:16px!important;min-height:16px!important;max-height:16px!important;
-  font-size:12px!important;line-height:16px!important;
-}
-
-
-/* 20 Nov 2026 — final People-panel badge size override: tiny icon, not a badge tile. */
-#onlineUsers .online-user-grid > .online-user > .online-user-rank-badge,
-#onlinePanel #onlineUsers .online-user-grid > .online-user > .online-user-rank-badge{
-  position:absolute!important;
-  right:9px!important;left:auto!important;top:50%!important;bottom:auto!important;
-  top:50%!important;bottom:auto!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  box-sizing:border-box!important;
-  width:12px!important;min-width:12px!important;max-width:12px!important;
-  height:12px!important;min-height:12px!important;max-height:12px!important;
-  padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
-  background:transparent!important;box-shadow:none!important;
-  font-size:10px!important;line-height:12px!important;
-  overflow:visible!important;
-}
+#onlinePanel .online-user>.online-user-copy,
+#onlineUsers .online-user>.online-user-copy{min-width:0!important;padding-right:0!important;flex:1 1 auto!important}
+/* Main-room message badges remain immediately before the username. */
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg):not(.system-message) .msg-author-group{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important}
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg):not(.system-message) .msg-author-group .message-rank-floating{order:0!important;flex:0 0 auto!important;float:none!important;margin:0!important}
+#viewRooms.main-room-chat #messages>.msg:not(.dm-msg):not(.system-message) .msg-author-group .message-author{order:1!important}
 
 
 /* 20 Nov 2026 — smooth horizontal 3D flip for rank badges everywhere.
