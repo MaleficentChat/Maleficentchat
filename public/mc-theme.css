@@ -34447,3 +34447,27 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     box-sizing: border-box !important;
   }
 }
+
+
+/* 2026-12-27: People drawer should end just after its user list content.
+   Preserve its right-side placement and card alignment; remove only the
+   unused trailing area below the final user card while keeping long lists scrollable. */
+@media (max-width: 900px) {
+  #viewRooms.chatting .online-panel.mobile-open {
+    top: 60px !important;
+    bottom: auto !important;
+    height: auto !important;
+    max-height: calc(100dvh - 60px - 116px) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #viewRooms.chatting .online-panel.mobile-open > #onlineUsers {
+    flex: 0 1 auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 190px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding-bottom: 0 !important;
+  }
+}
