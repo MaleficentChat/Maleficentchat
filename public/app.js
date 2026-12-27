@@ -2787,13 +2787,16 @@ async function renderView() {
       const ownerEligible=ownerToolFeatureKeys.some(canFeature);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       // Load the shared Staff Space and its extra owner/developer tools together.
-      const managementView=mcGetById("viewManagement");
-      managementView?.classList.add("hidden");
+      // Keep the selected Staff Space view visible while its tools load.
+      // Hiding the whole view here leaves the previously joined Main Chat showing
+      // until every staff API request resolves (and can look like navigation failed).
       try{
         await loadStaff();
         if(ownerEligible) await loadAdditionalStaffTools();
-      }finally{
-        managementView?.classList.remove("hidden");
+      }catch(error){
+        console.error("Staff Space view initialization failed:",error);
+        const staffRoot=mcGetById("staff");
+        if(staffRoot)staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
       }
       return;
     }
