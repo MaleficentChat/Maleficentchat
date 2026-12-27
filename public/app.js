@@ -7901,20 +7901,8 @@ function openMyUserCardGlow(){
  const positionGlowPanel=()=>{
    const headerRect=glowHeader?.getBoundingClientRect();
    const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
-   const width=Math.min(340,window.innerWidth-16);
-   const left=8; // Align with the full-width site header, not its centred inner content wrapper.
-   layer.style.setProperty("position","fixed","important");
-   layer.style.setProperty("top",top+"px","important");
-   layer.style.setProperty("left",left+"px","important");
-   layer.style.setProperty("right","auto","important");
-   layer.style.setProperty("bottom","auto","important");
-   layer.style.setProperty("transform","none","important");
-   layer.style.setProperty("width",width+"px","important");
-   layer.style.setProperty("max-width","calc(100vw - 16px)","important");
-   layer.style.setProperty("max-height",Math.max(160,window.innerHeight-top-12)+"px","important");
-   layer.style.setProperty("overflow-y","auto","important");
-   layer.style.setProperty("z-index","10050","important");
-   layer.style.setProperty("pointer-events","none","important");
+   layer.style.top=top+"px";
+   layer.style.maxHeight=Math.max(160,window.innerHeight-top-12)+"px";
  };
  positionGlowPanel();
  window.addEventListener("resize",positionGlowPanel,{passive:true,signal:glowAbort.signal});
