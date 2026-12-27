@@ -1303,6 +1303,18 @@ function isRoomDirectoryActive(){
   const chat=mcGetById("chatWrap"),panel=mcGetById("roomsMorePanel");
   return !chat||chat.classList.contains("hidden")||!!(panel&&!panel.classList.contains("hidden"));
 }
+function replaceExistingMessageNode(existing,html){
+  if(!existing)return false;
+  if(html){
+    const holder=document.createElement("div");
+    holder.innerHTML=html;
+    const replacement=holder.firstElementChild;
+    if(replacement)existing.replaceWith(replacement);
+    else existing.remove();
+  }else existing.remove();
+  return true;
+}
+
 async function refreshRoomMessageList(roomId,{force=false}={}){
   if(!state.user||!roomId||String(state.currentRoom)!==String(roomId))return false;
   const requestedRoom=String(roomId),requestEpoch=roomMessageSyncEpoch;
@@ -1418,13 +1430,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
     if(existing){
-      if(html){
-        const holder=document.createElement("div");
-        holder.innerHTML=html;
-        const replacement=holder.firstElementChild;
-        if(replacement)existing.replaceWith(replacement);
-        else existing.remove();
-      }else existing.remove();
+      replaceExistingMessageNode(existing,html);
       existingNodes.delete(messageId);
     }else if(html)list.insertAdjacentHTML("beforeend",html);
   }
@@ -1543,13 +1549,7 @@ async function refreshActiveDMMessageList(peerId){
         if(!needsRender){existingNodes.delete(messageId);continue;}
         const html=dmMessageHTML(message,reconciled,state.dmPeerUser||{});
         if(existing){
-          if(html){
-            const holder=document.createElement("div");
-            holder.innerHTML=html;
-            const replacement=holder.firstElementChild;
-            if(replacement)existing.replaceWith(replacement);
-            else existing.remove();
-          }else existing.remove();
+          replaceExistingMessageNode(existing,html);
           existingNodes.delete(messageId);
         }else if(html){
           list.insertAdjacentHTML("beforeend",html);
