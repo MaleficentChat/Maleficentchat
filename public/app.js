@@ -2541,6 +2541,9 @@ async function openRoomsSidePanel(toggle){
     @media(prefers-reduced-motion:no-preference){.mc-rooms-side-panel{animation:mcRoomsPanelIn .18s ease-out}@keyframes mcRoomsPanelIn{from{transform:translateX(-12px);opacity:.75}to{transform:translateX(0);opacity:1}}}
   `;
   document.head.appendChild(style);
+  const dockStyle=document.createElement("style");dockStyle.id="mcDMLiveLocationDockStyle";
+  dockStyle.textContent="#modalBody:has(#dmForm){position:relative!important}#modalBody:has(#dmForm)>.mc-dm-live-panel{position:absolute!important;left:10px!important;right:10px!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;max-height:min(42dvh,280px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:40!important;margin:0!important;box-sizing:border-box!important}";
+  document.head.appendChild(dockStyle);
 })();
 document.addEventListener("click",event=>{
   const toggle=event.target instanceof Element?event.target.closest("#roomsNavToggle"):null;
