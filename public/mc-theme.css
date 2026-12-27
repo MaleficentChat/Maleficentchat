@@ -40301,3 +40301,22 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     padding:10px!important;
   }
 }
+
+/* People glow picker: fixed to the header's lower-left edge, never screen-centred. */
+#mcCompactActionPanel.mc-people-card-glow-panel{
+  position:fixed!important;
+  z-index:10050!important;
+  transform:none!important;
+  pointer-events:none!important;
+  background:transparent!important;
+  overflow-x:hidden!important;
+  box-sizing:border-box!important;
+}
+#mcCompactActionPanel.mc-people-card-glow-panel>.mc-compact-action-card{
+  pointer-events:auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  overflow-y:auto!important;
+}
