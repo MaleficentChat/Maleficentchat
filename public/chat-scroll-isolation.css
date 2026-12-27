@@ -108,7 +108,6 @@ body:has(#viewRooms.chatting){
   scroll-behavior:auto!important;
 }
 
-
 /* Private messages start below the sticky site header so its navigation stays visible. */
 #modal:has(.dm-chat-header){
   left:0!important;
@@ -132,7 +131,6 @@ body:has(#viewRooms.chatting){
     border-radius:14px 14px 0 0!important;
   }
 }
-
 
 /* PM is below the actual site header; keep the site header above the PM overlay. */
 #modal:has(.dm-chat-header){
