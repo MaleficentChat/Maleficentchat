@@ -465,7 +465,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .comments-list,.news-comments-list{max-height:55vh;overflow:auto;display:grid;gap:8px;padding:4px 2px 10px;}
 .news-comment{;align-items:flex-start;;padding:10px;border:1px solid var(--border);border-radius:11px;background:#151515;}
 .news-comment-avatar{width:36px;height:36px;}
-.news-comment-main{;;}
 .news-comment-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;}
 .news-comment-text{white-space:pre-wrap;word-break:break-word;margin-top:4px;color:var(--text);line-height:1.4;}
 .comment-form,.news-comment-form{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--border);padding-top:10px;}
@@ -775,7 +774,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 
 /* Chat bubbles, compact filter panels and GIF picker */
 .msg .msg-body{max-width:min(78%,760px);padding:10px 13px;border-radius:15px 15px 15px 4px;background:rgba(255, 255, 255, .055);overflow-wrap:anywhere}
-.msg.mine .msg-body{;}
 .dm-msg.theirs .msg-body{background:rgba(255, 255, 255, .07);margin-right:auto}
 .dm-msg.mine .msg-body{background:var(--bubble-color,#282828);margin-left:auto}
 .filter-words-details,.grant-category{margin-top:10px;border:1px solid var(--border-color,rgba(255, 255, 255, .1));border-radius:10px;padding:9px 12px}
@@ -1290,8 +1288,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   justify-content:flex-start;
   background-image:linear-gradient(180deg,rgba(14, 14, 14, .16),rgba(14, 14, 14, .94)),var(--profile-cover,linear-gradient(135deg,#3e3e3e,#222222));
 }
-.profile-stats{;;;;;;;;
-}
 .profile-hamburger{;;;z-index:4}
 .profile-rank-btn{position:static}
 .profile-banner .big-avatar{margin:0;flex:none}
@@ -1307,10 +1303,7 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .profile-info-row span{color:#cbcbcb}
 .profile-actions .mini,.profile-actions .primary{border-radius:12px}
 @media(max-width:700px){
- .modal-card:has(.profile-modal){;;}
  .profile-banner{padding:72px 12px 20px;align-items:center}
- .profile-stats{;;}
- .profile-stat{;}
  
  .profile-info{padding:14px}
  .profile-info-row{;gap:5px;padding:12px 0}
@@ -1777,7 +1770,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
   font-style:normal;font-size:10px;font-weight:800;line-height:19px;
   color:#ffffff;background:#686868;z-index:999;pointer-events:none;
 }
-#topNotifDot.green{;}
 
 /* Admin audit log readability: preserve the site's dark theme while making events scannable. */
 
@@ -2505,7 +2497,6 @@ input,textarea,select{background:rgba(255, 255, 255, .055);border-color:rgba(255
 .room-role-permission-option input{margin-top:3px;accent-color:var(--accent,#8a8a8a);flex:0 0 auto}
 .room-role-grants>p{margin:10px 0}
 .dm-inspection-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:14px 0}
-.dm-inspection-picker{;}
 .dm-inspection-picker label{display:block;margin-bottom:6px;font-weight:600}
 
 #dmSearchBtn{grid-column:1/-1;justify-self:start}
@@ -2676,10 +2667,7 @@ input:focus,textarea:focus,select:focus{border-color:#6e6e6e;box-shadow:0 0 0 2p
 
 /* Compact layout pass: grouped navigation, tighter spacing, aligned responsive workspace */
 :root { --header-h:54px; --rail-w:224px; --online-w:252px; }
-body {; }
 .top-header {; min-height:var(--header-h); padding:0 16px; gap:12px; }
-
-.top-header-actions {; }
 .top-icon,.top-profile { width:36px; height:36px; min-width:36px; }
 .sidebar {; padding:12px 10px 10px; gap:4px;; scrollbar-width:thin; }
 .sidebar .logo { padding:4px 8px 12px; margin-bottom:4px; }
@@ -2702,7 +2690,6 @@ body {; }
 .room-grid,.user-grid,.shop-grid,.settings-grid { gap:10px; }
 .room-card,.user-card,.panel,.card { padding:13px; }
 .chat-wrap { gap:10px; }
-.chat-card {; }
 .chat-head { padding:10px 13px; }
 .room-quick-nav { padding:5px 10px; }
 .messages { padding:12px; }
@@ -2781,11 +2768,9 @@ button,input,select,textarea { max-width:100%; }
   .online-panel { max-width:100%; }
 }
 @media (max-width:560px) {
-  .top-header {;;; }
   .top-menu { flex:0 0 30px; width:30px; padding:0; }
   .brand-avatar { width:38px; height:38px; min-width:38px; }
   .top-brand-copy b { font-size:17px; }
-  .top-brand-copy span {; }
   /* Keep the staff report flag visible on small screens. */
   .main { padding:0 8px 12px ; }
   .profile-banner { padding:18px 12px ; }
@@ -3021,7 +3006,6 @@ button,input,select,textarea { max-width:100%; }
 #modal .modal-card:has(#modalBody .profile-modal) .profile-info {padding:14px}
 #modal .modal-card:has(#modalBody .profile-modal) .profile-info-row {padding:10px 0;gap:7px;font-size:14px}
 @media(max-width:700px) {
-  #modal:has(.profile-modal) {;;}
   #modal .modal-card:has(#modalBody .profile-modal) {
     width:min(430px,calc(100vw - 20px));max-width:430px;
     max-height:76dvh;margin:0 auto calc(48px + env(safe-area-inset-bottom,0px));
@@ -3292,7 +3276,6 @@ button,input,select,textarea { max-width:100%; }
 /* Keep moderation markers visible on compact user cards instead of clipping them with usernames. */
 #viewUsers .horizontal-user-details .instagram-user-handle,.online-user-copy small{display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;}
 .user-moderation-tags{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-inline:3px;white-space:nowrap;}
-.user-moderation-tag{;;;;;;;;}
 
 
 /* 🎉 Party Mode — neon text + reliable spinning media */
@@ -3968,7 +3951,6 @@ button:focus-visible{outline:2px solid #c5c5c5;outline-offset:2px}
   max-width: 100% ;
   box-sizing: border-box ;
 }
-#viewProfile .profile-settings-card {; }
 #viewProfile .profile-settings-head {;
   display: flex ;
   flex-direction: column ;
@@ -4721,8 +4703,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {
   max-width:100%;
   text-align:center;
   overflow-wrap:anywhere;
-}
-#modal:has(.profile-modal) .profile-tabs {;;;
 }
 @media(max-width:600px) {
   #profile .profile-settings-head { padding:14px 10px 20px; }
@@ -6227,8 +6207,6 @@ html[data-theme] .settings-tab.active {
   padding:6px 8px;
   font-size:11px;
 }
-#modal:has(.profile-modal) .profile-tabs{;;;;
-}
 #modal:has(.profile-modal) .profile-tab{
   padding:9px 10px;
   font-size:10px;
@@ -6311,7 +6289,6 @@ html[data-theme] .settings-tab.active {
 /* 2026-11-07 follow-up: exact profile header order, centered avatar, compact chat quick-actions */
 #modal:has(.profile-modal) .profile-stats .profile-edit-btn{order:2}
 #modal:has(.profile-modal) .profile-stats .profile-hamburger{order:3}
-#viewProfile .profile-settings-top{;}
 #viewProfile .profile-settings-top .profile-edit-launch{order:2}
 #viewProfile .profile-settings-top #myProfileMenuBtn{order:3}
 
@@ -6439,10 +6416,6 @@ html[data-theme] .settings-tab.active {
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
-}
-#modal:has(.profile-modal) #modalBody{;;;;;;
-}
-#modal:has(.profile-modal) .profile-modal{;;;;;
 }
 #modal:has(.profile-modal) .profile-info,
 #modal:has(.profile-modal) #profileTabContent{
@@ -7178,16 +7151,12 @@ body { background:var(--bg);; }
 
 /* Small profile avatar and single white status toggle. */
 #onlineUsers .online-status-control{justify-content:flex-start;gap:8px;}
-#onlineUsers .my-status-avatar{;;;;}
 #onlineUsers .my-status-toggle{;;;;;border:1px solid rgba(255, 255, 255, .85);;background:#ffffff;color:#191919;;;}
-#onlineUsers .my-status-toggle #myStatusGlyph{;;}
-#onlineUsers .my-status-toggle #myStatusLabel,#onlineUsers .my-status-toggle>span:last-child{;}
 #onlineUsers .online-user.is-current-user>.avatar,#onlineUsers .online-user.is-current-user>.user-mood-indicator{display:none;}
 
 
 /* Keep the own profile and status in one compact People card. */
 #onlineUsers .online-status-control{display:flex;align-items:center;gap:9px;min-height:64px;padding:9px 12px;margin:8px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-sizing:border-box;}
-#onlineUsers .my-status-avatar{;;;;;}
 #onlineUsers .my-status-toggle{width:20px;height:20px;min-width:20px;min-height:20px;flex:0 0 20px;;border:1px solid rgba(255, 255, 255, .9);;;;;;}
 #onlineUsers .my-status-toggle #myStatusGlyph{font-size:11px;;}
 
@@ -7241,8 +7210,6 @@ body { background:var(--bg);; }
 #onlineUsers .online-user-grid .user-mood-indicator{;;;width:18px;
   height:18px;min-width:18px;font-size:10px;
 }
-#onlineUsers .my-status-toggle{;;;;;;;
-}
 #onlineUsers .online-user.is-current-user{display:flex;}
 
 
@@ -7259,12 +7226,10 @@ body { background:var(--bg);; }
 #onlineUsers .online-user-grid .online-user>.avatar{;;flex:0 0 44px;width:44px;height:44px;
  min-width:44px;min-height:44px;;;
 }
-#onlineUsers .online-user-grid .online-user>.avatar img{;;;;}
 #onlineUsers .online-user-grid .online-user-copy{display:block;;;text-align:left;}
 #onlineUsers .online-user-grid .online-user-copy b{display:block;;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #onlineUsers .online-user-grid .online-user-copy small{display:block;;line-height:1.2;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #onlineUsers .online-user-grid .online-user-copy .room-user-rank{display:block;font-size:11px;line-height:1.2;margin-top:2px;}
-#onlineUsers .online-user-grid .user-mood-indicator{;;;;;;;;;}
 #onlineUsers .online-user-grid .my-status-toggle{position:relative;display:inline-flex;flex:0 0 20px;align-items:center;justify-content:center;width:20px;height:20px;min-width:20px;min-height:20px;padding:0;border:1px solid rgba(255, 255, 255, .9);border-radius:50%;background:#ffffff;color:#191919;font-size:0;line-height:1;}
 #onlineUsers .online-user-grid .my-status-toggle #myStatusGlyph{display:block;font-size:11px;line-height:1;}
 #onlineUsers .online-user-grid .my-status-toggle #myStatusLabel,#onlineUsers .online-user-grid .my-status-toggle>span:last-child{display:none;}
@@ -7601,7 +7566,6 @@ html{scroll-behavior:smooth;}
 #topMessagesDropdown .dm-header-avatar{display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer;overflow:hidden;}
 #topMessagesDropdown .dm-header-avatar .avatar{width:40px;height:40px;min-width:40px;min-height:40px;}
 #topMessagesDropdown .dm-header-avatar:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-#topMessagesDropdown .dm-header-item{;}
 @media(max-width:700px){
  #topMessagesDropdown .dm-header-avatar{flex-basis:38px;width:38px;height:38px;}
  #topMessagesDropdown .dm-header-avatar .avatar{width:36px;height:36px;min-width:36px;min-height:36px;}
@@ -9949,8 +9913,6 @@ html{scroll-behavior:smooth;}
 #onlineUsers .online-user-copy{;
   padding-right:42px;
 }
-#onlineUsers .online-user-heading{;;
-}
 #onlineUsers .online-user-heading>b{
   display:inline-block;;
 }
@@ -10376,7 +10338,6 @@ html{scroll-behavior:smooth;}
 #viewRooms:not(.chatting){display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
 #viewRooms:not(.chatting)>.mc-room-directory{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:100%;overflow:hidden}
 #viewRooms:not(.chatting) .room-directory-shelf{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:auto;overflow:hidden}
-#viewRooms:not(.chatting) #rooms.room-grid{;;;;;;;;;;}
 #viewRooms:not(.chatting) .mc-room-search-row{flex:0 0 auto}
 #viewRooms:not(.chatting) .room-card-gear{position:absolute;z-index:3;top:10px;right:10px;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;border-radius:12px;font-size:19px;cursor:pointer}
 #viewRooms:not(.chatting) .discover-room-card{padding-right:54px}
@@ -10481,7 +10442,6 @@ html{scroll-behavior:smooth;}
  .dm-message-list .dm-msg{gap:7px}
  .dm-message-list .dm-msg .dm-message-avatar,.dm-message-list .dm-msg .dm-message-avatar .avatar{flex-basis:36px;width:36px;height:36px;min-width:36px}
  .dm-message-list .dm-msg .msg-body{max-width:calc(100% - 46px)}
-.modal-card:has(.dm-chat-header) .dm-chat-person{;}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;overflow:hidden;border-radius:50%}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar .avatar{width:100%;height:100%;min-width:0;min-height:0;margin:0;border-radius:50%;overflow:hidden}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{;;;align-items:flex-start;gap:3px;}
@@ -10496,8 +10456,6 @@ html{scroll-behavior:smooth;}
 /* PM reference alignment: display name, presence and handle stay in a single clear identity stack. */
 
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{min-width:0;max-width:100%}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{;;;;}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{;;;;}
 .dm-message-list .dm-msg{;gap:8px}
 .dm-message-list .dm-msg .dm-message-avatar{;flex:0 0 34px;width:34px;height:34px;min-width:34px;margin:2px 0 0}
 .dm-message-list .dm-msg .dm-message-avatar .avatar{width:34px;height:34px;min-width:34px}
@@ -10509,10 +10467,8 @@ html{scroll-behavior:smooth;}
 
 /* PM-only correction: circular avatar alignment and compact, ordered header controls. */
 .modal-card:has(.dm-chat-header) .dm-chat-header{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap}
-.modal-card:has(.dm-chat-header) .dm-chat-person{;;;}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{;;;;;;;;;;line-height:0}
 .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar .avatar{display:block;;;min-width:100%;min-height:100%;;;object-fit:cover;}
-.modal-card:has(.dm-chat-header) .dm-chat-actions{;;;;;;}
 .modal-card:has(.dm-chat-header) .dm-chat-actions>.mini{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:10px;line-height:1}
 .modal-card:has(.dm-chat-header) .dm-chat-actions .dm-search-toggle{order:1}
 .modal-card:has(.dm-chat-header) .dm-chat-actions .dm-settings-toggle{order:2}
@@ -10706,7 +10662,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 #modal .notification-card:after{content:'🔔';grid-area:kind;justify-self:center;align-self:center;font-size:17px}
 #modal .notification-card.unread{background:#1b3b5e;border-color:#4a719b}
-@media(max-width:700px){#modal .notification-center{width:94vw;max-width:94vw}#modal .notification-card{grid-template-columns:38px minmax(0,1fr) 22px;}#modal .notification-card>.notification-avatar-wrap{;;;;;}#modal .notification-head .toolbar button{font-size:11px;padding:6px 8px}}
+@media(max-width:700px){#modal .notification-center{width:94vw;max-width:94vw}#modal .notification-card{grid-template-columns:38px minmax(0,1fr) 22px;}#modal .notification-head .toolbar button{font-size:11px;padding:6px 8px}}
 /* Private-message tools drawer, opened from the new plus control. */
 #modal .dm-composer{display:flex;align-items:center;gap:8px}
 #modal .dm-tools-toggle{flex:0 0 52px;width:52px;height:52px;min-width:52px;border-radius:14px;font-size:29px;display:grid;place-items:center}
@@ -10734,13 +10690,8 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .notification-list{;;;;;box-sizing:border-box;}
 #modal .notification-card{;grid-template-columns:42px minmax(0,1fr) 34px;grid-template-areas:"avatar copy actions";;;;;box-sizing:border-box;padding:10px;}
 #modal .notification-card>.notification-avatar-wrap{;;;;;;;;;;;;;;display:grid;place-items:center}
-#modal .notification-card>.notification-avatar-wrap img,#modal .notification-card>.notification-avatar-wrap span{;;;;;;;;;;}
 #modal .notification-card>.notification-copy{;;;;;;;overflow-wrap:anywhere}
-
-#modal .notification-card .notification-title-row b{;;;}
 #modal .notification-card .notification-kind-badge{display:inline-flex;flex:none}
-#modal .notification-card .notification-copy p{;;;;;;;}
-#modal .notification-card .notification-copy small{;;;}
 #modal .notification-card>.notification-actions{;;;;;;;width:34px;min-width:34px;;;}
 #modal .notification-card .notification-actions .mini{;;width:27px;height:27px;min-width:27px;min-height:27px;;;}
 
@@ -10748,19 +10699,15 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .dm-composer{position:relative;overflow:visible;isolation:isolate}
 #modal .dm-tools-toggle{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;;;font-size:27px;line-height:1}
 #modal .dm-tools-drawer{;left:10px;top:10px;right:auto;bottom:auto;;;grid-template-columns:repeat(2,minmax(110px,1fr));width:min(280px,calc(100vw - 20px));max-height:min(48vh,320px);;;;visibility:visible;opacity:1;pointer-events:auto}
-
-
-#modal .dm-tools-drawer button{;;;;;;}
-@media(max-width:700px){#modal .notification-card{grid-template-columns:38px minmax(0,1fr) 32px;;}#modal .notification-card>.notification-avatar-wrap{;;;;;}#modal .notification-card>.notification-actions{width:32px;min-width:32px}#modal .notification-card .notification-actions .mini{width:25px;height:25px;min-width:25px;min-height:25px}#modal .notification-head{;}#modal .notification-head .toolbar{;;}}
+@media(max-width:700px){#modal .notification-card{grid-template-columns:38px minmax(0,1fr) 32px;;}#modal .notification-card>.notification-actions{width:32px;min-width:32px}#modal .notification-card .notification-actions .mini{width:25px;height:25px;min-width:25px;min-height:25px}}
 
 
 /* 2026-11-26 unified quick-action popovers: prevent stale fixed coordinates. */
 #viewRooms.chatting #chatToolsDrawer.open{display:flex;}
-#modal .dm-tools-drawer.open:not(.hidden){;}
 #viewRooms.chatting #chatToolsDrawer.open>button,#modal .dm-tools-drawer.open:not(.hidden)>button{box-sizing:border-box;min-height:44px;}
 
 /* Notification center 2026 refresh: filters, clearer hierarchy, responsive cards. */
-.notification-filters{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}.notification-filters::-webkit-scrollbar{display:none}.notification-filters button{flex:0 0 auto;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.045);color:var(--text,#e8edf5);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700}.notification-filters button.active{background:linear-gradient(135deg,#315f91,#3f82bf);border-color:rgba(110,180,245,.6);color:#fff}.notification-card.filter-hidden,.notification-dropdown-item.filter-hidden{display:none}.notification-dropdown{max-width:min(420px,calc(100vw - 16px));width:min(420px,calc(100vw - 16px));;overflow:hidden}.notification-dropdown-list{max-height:calc(min(72vh,620px) - 105px);overflow-y:auto}.notification-dropdown-item{;min-height:68px}.notification-dropdown-copy{min-width:0}.notification-dropdown-copy>span{overflow-wrap:anywhere}.notification-copy{}.notification-head{gap:10px}.notification-center .notification-list{max-height:68vh;overflow-y:auto}.notification-empty{padding:16px;}
+.notification-filters{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}.notification-filters::-webkit-scrollbar{display:none}.notification-filters button{flex:0 0 auto;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.045);color:var(--text,#e8edf5);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700}.notification-filters button.active{background:linear-gradient(135deg,#315f91,#3f82bf);border-color:rgba(110,180,245,.6);color:#fff}.notification-card.filter-hidden,.notification-dropdown-item.filter-hidden{display:none}.notification-dropdown{max-width:min(420px,calc(100vw - 16px));width:min(420px,calc(100vw - 16px));;overflow:hidden}.notification-dropdown-list{max-height:calc(min(72vh,620px) - 105px);overflow-y:auto}.notification-dropdown-item{;min-height:68px}.notification-dropdown-copy{min-width:0}.notification-dropdown-copy>span{overflow-wrap:anywhere}.notification-head{gap:10px}.notification-center .notification-list{max-height:68vh;overflow-y:auto}.notification-empty{padding:16px;}
 @media(max-width:700px){.notification-filters{padding:6px 0 8px}.notification-filters button{padding:7px 10px}.notification-dropdown{left:8px;;width:auto}.notification-card{grid-template-columns:42px minmax(0,1fr) auto 6px}.notification-center .notification-head{align-items:flex-start}.notification-center .toolbar{flex-wrap:wrap;justify-content:flex-end}}
 
 /* 2026-11-26 MOBILE NOTIFICATION DROPDOWN LAYOUT REPAIR — reset conflicting legacy item styles */
@@ -10827,15 +10774,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 /* Username Studio fixes: previews and live display-name styling share the same selectors. */
 .mc-username-effect-target[data-mc-effect="celestial-wings"]::before{content:"༺ ✧ ";}
-.mc-username-effect-target[data-mc-effect="celestial-wings"]::after{;}
-.mc-username-effect-target[data-mc-effect="shadow-wings"]::before{;}
-.mc-username-effect-target[data-mc-effect="shadow-wings"]::after{;}
-.mc-username-effect-target[data-mc-effect="royal-crown"]::before{;}
-.mc-username-effect-target[data-mc-effect="royal-crown"]::after{;}
-.mc-username-effect-target[data-mc-effect="rose-glow"]::before{;}
-.mc-username-effect-target[data-mc-effect="rose-glow"]::after{;}
-.mc-username-effect-target[data-mc-effect="frosted"]::before{;}
-.mc-username-effect-target[data-mc-effect="frosted"]::after{;}
 .mc-studio-preview #mcStudioSample{display:inline-block;max-width:100%;overflow-wrap:anywhere;}
 .mc-username-effect-target[data-mc-effect="celestial-wings"]{text-shadow:0 0 8px rgba(168,221,255,.6);}
 .mc-username-effect-target[data-mc-effect="shadow-wings"]{text-shadow:0 0 10px rgba(255,100,210,.55);}
@@ -10933,23 +10871,15 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 #notificationDropdown .notification-dropdown-card{grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:9px;
 }
-#notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{;;;;;;;
-}
-#notificationDropdown .notification-dropdown-copy{;;;;;;;
-}
 #notificationDropdown .notification-dropdown-copy b,
 #notificationDropdown .notification-dropdown-copy span,
 #notificationDropdown .notification-dropdown-copy small{
  display:block;max-width:100%;white-space:normal;
  overflow-wrap:anywhere;word-break:break-word;
 }
-
-#notificationDropdown .notification-dropdown-actions{;;;;;;
-}
 #notificationDropdown .notification-dropdown-actions button{width:30px;min-width:30px;height:30px;}
 @media(max-width:430px){
  #notificationDropdown .notification-dropdown-card{grid-template-columns:34px minmax(0,1fr) 28px;;}
- #notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{;;;}
  #notificationDropdown .notification-dropdown-actions button{width:26px;min-width:26px;height:26px}
 }
 
@@ -10982,11 +10912,9 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 
 #notificationDropdown .notification-dropdown-card{grid-template-columns:36px minmax(0,1fr) auto;gap:7px;align-items:start;overflow:hidden;box-sizing:border-box}
 
-#notificationDropdown .notification-dropdown-copy b,#notificationDropdown .notification-dropdown-copy span,#notificationDropdown .notification-dropdown-copy small{;;;}
-
 #notificationDropdown .notification-dropdown-actions{;;;;;gap:4px}
 
-@media(max-width:430px){#notificationDropdown .notification-dropdown-card{grid-template-columns:32px minmax(0,1fr) 28px;gap:5px;}#notificationDropdown .notification-dropdown-actions button{;;}}
+@media(max-width:430px){#notificationDropdown .notification-dropdown-card{grid-template-columns:32px minmax(0,1fr) 28px;gap:5px;}}
 /* 50px reserved bottom strip for minimized PM avatars, BELOW the composer. */
 #viewRooms.chatting .chat-card>.composer{margin-bottom:50px}
 #mainChatMinimizedDock{;gap:8px;max-height:46px;;}
@@ -11103,9 +11031,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 /* Main chat composer: reserve dedicated compact microphone column on desktop and mobile. */
 #viewRooms.chatting .composer{grid-template-columns:40px minmax(0,1fr) 40px 62px;align-items:center;}
 #viewRooms.chatting .composer .chat-tools-toggle{grid-column:1;grid-row:1;}
-#viewRooms.chatting .composer #message{;;}
-#viewRooms.chatting .composer .composer-voice-btn{;;}
-#viewRooms.chatting .composer .send{;;}
 #viewRooms.chatting .composer-file-name{position:absolute;left:50px;bottom:calc(100% + 3px);max-width:calc(100% - 130px);z-index:42;pointer-events:none;}
 
 /* Shared sticker presentation and motion: room chat and PMs use the same animated sticker renderer. */
@@ -11688,11 +11613,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 /* Username Studio rendering and profile effect spacing corrections */
 .mc-studio-preview #mcStudioSample,.mc-studio-style-preview{display:inline-block;position:relative;white-space:nowrap;line-height:1.5;isolation:isolate;max-width:100%}
 .mc-username-effect-target[data-mc-effect]::before,.mc-username-effect-target[data-mc-effect]::after{display:inline-block;vertical-align:middle;line-height:1;font-size:.88em;opacity:.96;white-space:pre}
-.mc-username-effect-target[data-mc-effect="celestial-wings"]::after{}
-.mc-username-effect-target[data-mc-effect="shadow-wings"]::after{}
-.mc-username-effect-target[data-mc-effect="royal-crown"]::after{}
-.mc-username-effect-target[data-mc-effect="rose-glow"]::after{}
-.mc-username-effect-target[data-mc-effect="frosted"]::after{}
 .mc-username-effect-target[data-mc-effect="celestial-wings"]{text-shadow:0 0 7px #8edaff88}
 .mc-username-effect-target[data-mc-effect="shadow-wings"]{text-shadow:0 0 7px #b66cff88}
 .mc-username-effect-target[data-mc-effect="royal-crown"]{text-shadow:0 0 7px #ffd66c88}
@@ -11934,7 +11854,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .kp-public-profile.mc-profile-frame-enchanted{--mc-frame-tone:#f5baff;}
 .kp-public-profile.mc-profile-frame-lava{--mc-frame-tone:#ff9b45;}
 .kp-public-profile.mc-profile-frame-ice{--mc-frame-tone:#c8f7ff;}
-@media(prefers-reduced-motion:reduce){.kp-public-profile[class*="mc-profile-frame-"]{;}}
+@media(prefers-reduced-motion:reduce){}
 
 /* Final public-profile effect stacking: decorative floats stay behind, effects remain visible above panel surfaces. */
 #modal:has(.kp-public-profile) .profile-banner{z-index:1;}
@@ -12117,8 +12037,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.kp-public-profile) .profile-modal.kp-public-profile{
   height:auto;max-height:none;min-height:0;
   overflow:visible;display:block;
-}
-#modal:has(.kp-public-profile) #modalBody{;;;;;
 }
 #modal:has(.kp-public-profile) .profile-banner{
   height:clamp(190px,27dvh,245px);;max-height:none;
@@ -12323,7 +12241,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal:has(.profile-modal) .profile-banner .profile-rank{grid-column:2;grid-row:2;align-self:start;justify-self:stretch;text-align:center;width:100%;max-width:100%;margin:0;font-size:clamp(11px,3vw,14px);line-height:1.15}
 #modal:has(.profile-modal) .profile-close-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;min-width:32px;height:32px;min-height:32px;;line-height:1;font-size:19px;}
 #modal:has(.profile-modal) .profile-tabs{;flex:0 0 auto;flex-wrap:nowrap;;gap:6px;;;;;min-width:0;padding:4px 2px;;;;}
-#modal:has(.profile-modal) .profile-tabs .profile-tab{;}
 #modal:has(.profile-modal) #profileTabContent{flex:1 1 0;height:0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #modal:has(.profile-modal) .public-profile-account-list .profile-info-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;min-height:36px;box-sizing:border-box}
 #modal:has(.profile-modal) .public-profile-account-list .profile-info-row+ .profile-info-row{border-top:1px solid rgba(145,180,220,.16)}
@@ -12474,7 +12391,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #notificationDropdown .notification-dropdown-card{;grid-template-columns:42px minmax(0,1fr) auto;;gap:9px;flex:0 0 auto;min-height:78px;height:auto;max-height:none;margin:0;padding:10px;overflow:visible;;border-radius:12px}
 #notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{width:42px;height:42px;min-width:42px;max-width:42px;min-height:42px;max-height:42px}
 #notificationDropdown .notification-dropdown-copy{display:flex;flex-direction:column;gap:4px;min-height:0;height:auto;overflow:visible;align-self:center}
-#notificationDropdown .notification-dropdown-copy b,#notificationDropdown .notification-dropdown-copy span,#notificationDropdown .notification-dropdown-copy small{;;;}
 @media(max-width:700px){
  #notificationDropdown{max-height:min(72dvh,680px)}
  #notificationDropdown .notification-dropdown-list{max-height:calc(min(72dvh,680px) - 86px)}
@@ -12649,8 +12565,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 }
 #modal .kp-public-profile .profile-banner{min-height:150px;box-sizing:border-box}
 #modal .kp-public-profile .profile-tabs{width:100%;max-width:100%;min-width:0;box-sizing:border-box;;;;}
-
-#modal .kp-public-profile .profile-tab{;}
 #modal .kp-public-profile .profile-info{min-width:0;width:100%;box-sizing:border-box}
 #modal .kp-public-profile .profile-info-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 #modal .kp-public-profile .profile-info-row b{flex:0 1 auto;min-width:0}
@@ -13286,7 +13200,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{;;display:grid;place-items:center;position:relative;inset:auto;float:none;width:40px;height:40px;min-width:40px;max-width:40px;min-height:40px;max-height:40px;margin:0;padding:0;;border-radius:50%;align-self:center;justify-self:center}
 #notificationDropdown .notification-dropdown-card .notification-avatar-wrap img,#notificationDropdown .notification-dropdown-card .notification-avatar-wrap .notification-avatar,#notificationDropdown .notification-dropdown-card .notification-avatar-wrap .notification-avatar-fallback{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;margin:0;padding:0;object-fit:cover;border-radius:50%}
 #notificationDropdown .notification-dropdown-copy{;;;width:100%;;;;;}
-#notificationDropdown .notification-dropdown-copy b,#notificationDropdown .notification-dropdown-copy span,#notificationDropdown .notification-dropdown-copy small{;;;;;;}
 #notificationDropdown .notification-dropdown-kind{display:block;grid-column:3;grid-row:1;justify-self:end;align-self:start;width:16px;margin:0 0 3px;text-align:center}
 #notificationDropdown .notification-dropdown-actions{;;align-self:end;justify-self:end;;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-end;;width:64px;min-width:64px;max-width:64px;overflow:visible}
 #notificationDropdown .notification-dropdown-actions .mini{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;min-width:28px;height:28px;min-height:28px;margin:0;padding:0;overflow:visible}
@@ -13352,7 +13265,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #notificationDropdown .notification-dropdown-card>.notification-avatar-wrap{grid-area:avatar;;;;;;;;;;;;;;}
 #notificationDropdown .notification-dropdown-card .notification-avatar-wrap img,#notificationDropdown .notification-dropdown-card .notification-avatar-wrap .notification-avatar,#notificationDropdown .notification-dropdown-card .notification-avatar-wrap .notification-avatar-fallback{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;;;;}
 #notificationDropdown .notification-dropdown-copy{grid-area:copy;;;;;;;;}
-#notificationDropdown .notification-dropdown-copy b,#notificationDropdown .notification-dropdown-copy span,#notificationDropdown .notification-dropdown-copy small{;;;;;;}
 
 #notificationDropdown .notification-dropdown-actions{grid-area:actions;;;;;;width:68px;min-width:68px;max-width:68px;margin:0;padding:0;}
 #notificationDropdown .notification-dropdown-actions button{flex:0 0 30px;;;;min-height:30px;;margin:0}
@@ -13419,7 +13331,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 #modal .modal-card:has(.mc-sticker-picker){;;;;;width:min(440px,calc(100vw - 24px));max-width:440px;min-width:0;;}
 .mc-sticker-picker{;;;margin-inline:auto;align-self:stretch;}
 .mc-sticker-picker-head,.mc-sticker-tabs,.mc-sticker-balance,.mc-sticker-content,.mc-sticker-footer{width:100%;max-width:100%;align-self:stretch;}
-.mc-sticker-tabs{;;;}
 .mc-sticker-tabs .mc-sticker-tab{min-width:0;width:100%;border:1px solid rgba(190,211,239,.24);border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045));color:rgba(245,248,255,.84);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
 .mc-sticker-tabs .mc-sticker-tab.active{border-color:rgba(222,190,126,.58);background:linear-gradient(145deg,rgba(199,161,91,.25),rgba(90,127,179,.17));color:#fff;}
 .mc-sticker-picker .mc-sticker-close,.mc-sticker-picker .mc-sticker-collection-tabs button,.mc-sticker-picker .mc-sticker-preview-button,.mc-sticker-picker .mc-sticker-buy-button,.mc-sticker-picker .mc-sticker-shop input,.mc-sticker-picker .mc-sticker-shop select{border:1px solid rgba(205,220,244,.23);border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045));color:#f7f8fc;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
@@ -13435,7 +13346,7 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-picker .mc-sticker-pack-preview-grid .mc-sticker-choice:disabled{opacity:.85;cursor:default;}
 .mc-sticker-picker .mc-sticker-pack-preview-grid .mc-sticker-choice img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;}
 .mc-sticker-picker .mc-sticker-footer{justify-content:space-between;text-align:left;}
-@media(max-width:600px){#modal:has(.mc-sticker-picker){;}#modal .modal-card:has(.mc-sticker-picker){;max-width:440px;margin-inline:auto;;}.mc-sticker-picker .mc-sticker-pack-card{gap:9px;padding:9px;}.mc-sticker-picker .mc-sticker-pack-art{flex-basis:54px;width:54px;height:54px;font-size:29px;}}
+@media(max-width:600px){#modal .modal-card:has(.mc-sticker-picker){;max-width:440px;margin-inline:auto;;}.mc-sticker-picker .mc-sticker-pack-card{gap:9px;padding:9px;}.mc-sticker-picker .mc-sticker-pack-art{flex-basis:54px;width:54px;height:54px;font-size:29px;}}
 
 
 /* Sticker packs: hard-center the modal viewport and keep every control inside its width. */
@@ -13459,7 +13370,6 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
 .mc-sticker-pack-info>.mc-sticker-preview-button:active,.mc-sticker-buy-button:active{transform:scale(.97);}
 .mc-sticker-pack-info>.is-owned{opacity:.72;}
 @media(max-width:600px){
- #modal .modal-card:has(.mc-sticker-picker){;;;}
  .mc-sticker-pack-preview-grid{gap:6px;}
  .mc-sticker-pack-preview-grid .mc-sticker-choice{font-size:23px;}
 }
@@ -14041,317 +13951,70 @@ body.party-mode-active #partySparkleLayer{mix-blend-mode:screen}
   --rail-w: 58px;
   --online-w: 292px;
 }
-
-* {; }
-html, body {;;; }
-body {;;;;
-}
-button,input,textarea,select {; }
-button {; }
-button:disabled {;; }
 .hidden { display:none !important; }
-.muted {; }
-.error {;;; }
-hr {;;; }
 
 /* AUTH */
 .auth-screen {;;;;;
 }
-.auth-card {;;;;;;;
-}
-.brand-mark {; }
-.auth-card h1 {; }
-.auth-card p {; }
-.auth-tabs {;;; }
-.auth-tabs button {;;;;;; }
-.auth-tabs button:hover,.auth-tabs button.active {;; }
-form input,form textarea,form select,.field input,.field textarea,.field select,input,textarea,select {;;;;;;;;
-}
-textarea {;; }
-input:focus,textarea:focus,select:focus {;; }
-.primary,.send {;;;;;;
-}
-.primary:hover,.send:hover {; }
-.auth-card form .primary {;; }
 
 /* APP SHELL */
 .app {;;; }
-.top-header {;;;;;;;;;;;;
-}
-.top-brand,.top-header-actions {;; }
-.top-brand {; }
-.top-menu,.top-icon,.top-profile {;;;;;;;;
-}
-.top-menu {; }
-.top-menu:hover,.top-icon:hover {; }
-.brand-avatar,.rail-logo {;;;;;;;;;;
-}
-.top-brand-copy {;;;; }
-.top-brand-copy span {; }
-.top-header-actions {; }
-.top-icon {;; }
-.top-icon i {;;;;;;; }
-.top-profile {; }
 .top-avatar { width:34px !important; height:34px !important;; }
-.top-profile .top-avatar {;; }
 
 /* LEFT RAIL */
 .sidebar {;;;;;;;;;;;
   background:#181818; border-right:1px solid rgba(255, 255, 255, .055);
 }
-.logo {;;;; }
-.rail-brand {; }
-.rail-logo {;;;; }
-.nav,.icon-btn,.action {;;;;;
-}
-.nav {;;;;;;;; }
-.nav span {; }
-.nav:hover,.nav.active {;;; }
-.nav i,.nav .dot {;;;;;; }
-.side-spacer {; }
-.me-mini {;;;;;;;;;;
-}
-.me-mini .avatar {;;; }
-.me-mini-copy {; }
 
 /* MAIN */
 .main {;;;;; }
-.view {;; }
-.topbar {;;;;;;;;
-}
-.topbar h2 {;; }
-.topbar p {; }
-.topbar input {;; }
 
 /* ROOM LIST / CHAT */
 .room-grid {;;;;;; }
-.room {;;;;;;; }
-.room:hover,.room.selected {;; }
-.room-icon {; }
-.room h3 {; }
-.room p {;; }
-.room-meta {;; }
 
 /* Room list and other views must keep a real scroll area instead of being clipped by the viewport. */
 #viewRooms:not(.chatting) {;;;; }
-#viewRooms:not(.chatting) > .topbar {;; }
-#viewRooms:not(.chatting) > #rooms.room-grid {;;;;;; }
-.view:not(#viewRooms) {;;; }
-#viewRooms.chatting > .topbar,#viewRooms.chatting > #rooms {; }
-#viewRooms.chatting > .chat-wrap {;; }
-.chat-wrap {;;;;; }
-.chat-card,.online-panel,.card {;;;; }
-.chat-card {;;;;;;;
-}
-.chat-head,.panel-head {;;;;;;; }
-.chat-head b {; }
-.chat-head small {;;; }
-.chat-title-wrap,.chat-head-actions {;;; }
-.room-switch {; }
-.chat-head-actions #onlineCount {;; }
-.announcement {;;;; }
-.messages {;;;;;; }
-.msg {;;;; }
-.msg-body {;; }
-.msg-top {;;;; }
-.rank {;;; }
-.msg-time {;; }
-.msg-text {;;;;; }
-.msg > .avatar {;;; }
-.quoted {;;;;;;; }
-.quoted:hover {; }
-.quoted-label {;;;; }
-.quoted-text {;;;;;; }
-.replybar,.typing {;;;;; }
-.replybar-content {;;;; }
-.reply-preview {;;;;; }
-.reply-cancel {;;;;;; }
-.message-image {;;;;;; }
-a {; }
-a:hover {; }
-audio {;; }
-.msg-actions {;;;;;; }
-.msg:hover .msg-actions {; }
-.mini {;;;;; }
-.mini:hover {; }
-.danger {; }
-.reaction {;;;; }
-.pinned {;;; }
-.composer {;;;;;; }
-.composer input {;;;; }
-.composer #message {; }
-.composer > button:first-child {;;;;;; }
-.composer .icon-btn {; }
-.send {; }
 
 /* AVATARS */
 .avatar {;;;;;;;;;; }
-.avatar img {;;; }
-.big-avatar {;;;;;;;;;; }
-.big-avatar img {;;; }
 
 /* ONLINE PANEL */
 .online-panel {;;;; }
-.online-tabs {;;;;;;; }
-.online-tabs span {;;; }
-.online-tabs span.active {;; }
-.panel-head {;;; }
-.panel-head b {; }
-.online-badge {;;;;;;;;;; }
-.panel-more {;;;; }
-.online-user,.user-card {;;;;; }
-.online-user {; }
-.online-user:hover {; }
-.online-user .avatar {;;; }
-.online-user .status {;;;;; }
-.online-user .status.on {;; }
 
 /* USERS / CARDS */
 .user-grid {;;;;;; }
-.user-card {;;; }
-.stack {;;;;; }
-.card {;;;; }
-.card h3 {; }
-.grid2 {;;;;; }
-.toolbar {;;;; }
-.profile-hero {;;;;;;; }
-.profile-row {;;; }
-.table-wrap {; }
-.table {;; }
-.table th,.table td {;;;; }
 
 /* MODALS */
 .modal {;;;;;;;; }
-.modal-card {;;;;;;;;; }
-.modal-close {;;;;;;;; }
-.check-row {;;;;; }
-.check-row input {;; }
-#toast {;;;;;;;;;; }
 
 /* PROFILE-LIKE MODAL */
 .profile-modal {;;;;; }
-.profile-modal .modal-close {;; }
-.profile-banner {;;;;;;;;;;; }
-.profile-banner .big-avatar {;; }
-.profile-rank {;;; }
-.profile-name {;;; }
-.profile-bio {;;; }
-.profile-stats {;;;;; }
-.profile-stat {;;;;; }
-.profile-tabs {;;;;;;; }
-.profile-tabs span.active {;;;; }
-.profile-info {; }
-.profile-info-row {;;;;; }
-.profile-info-row b {; }
-.profile-info-row span {; }
-.profile-actions {;;;; }
 
 /* V3 / FEATURE CENTER */
 .settings-grid {;;;;;; }
-.panel {;;;;; }
-.panel h3 {; }
-.panel input,.panel select {;;;;; }
-.feature-list {;;;; }
-.feature-row {;;;;;;;; }
-.feature-id {;; }
-.big-number {;;; }
-.dm-replybar {;;; }
-.dm-reply-content {;;;; }
-.dm-reply-preview {;;;;;;; }
-.dm-quoted {;; }
 
 /* RESPONSIVE */
 .mobile-head {; }
 @media (max-width:900px) {
-  :root {; }
-  .top-brand-copy {; }
-  .grid2 {; }
 }
 @media (max-width:700px) {
-  body {; }
-  .top-header {; }
-  .sidebar {; }
   .sidebar.open {;; box-shadow:20px 0 50px #000000; }
-  .sidebar.open .rail-brand {; }
-  .sidebar.open .nav {;; }
-  .sidebar.open .nav span {; }
-  .sidebar.open .me-mini {;; }
-  .sidebar.open .me-mini-copy {; }
-  .main {;;;; }
-  .chat-wrap {; }
-  .online-panel {; }
-  .messages {; }
-  .topbar {;;;; }
-  .topbar input {;;; }
-  .room-grid {;; }
-  .user-grid,.stack,.settings-grid {; }
-  .composer {;; }
-  .msg-actions {; }
-  .profile-info-row {;; }
-  .profile-tabs {;; }
 }
 
 
 /* ===== Functional profile + owner feature controls ===== */
 .profile-handle{;;}
-.profile-current-room{;;;;;;;;;;}
-.profile-current-room>span:first-child{;}
-.profile-current-room>span:last-child{;;;}
-.profile-current-room small{;;;}
-.profile-current-room b{;}
-
-.about-card{;;;}.tag-list{;;;}.tag{;;;;}.profile-tabs{;;;;;}.profile-tab{;;;;;}.profile-info{}.feature-grant-list{;;;;}.feature-grant-row{;;;;;;;}.feature-grant-row small{;;}.profile-actions button{}
 @media (max-width:700px){
-  :root{;}
-  .top-header{;;}
-  .top-icon{;;}.top-profile{;}
-  .sidebar{;;;;;}
-  .sidebar.open{;;}.sidebar .nav{;;}.sidebar .me-mini{;;}
-  .main{;;;;}
-  .topbar{;}.topbar input{}.room-grid{;;;}
-  .room{;}.chat-wrap{;}.online-panel{}.messages{;}.msg{;}.msg>.avatar{;;}.composer{;;;;;;;}.composer input{}.emoji-panel{;;;;}.profile-modal{;;}.profile-banner{;}.profile-name{}.profile-tab{;}.profile-info-row{;;}.profile-actions{;}.feature-grant-row{}.modal-card{;;;;}.grid2{}.profile-hero{;}.profile-row .big-avatar{;;}
 }
 
 
 /* Reference-style personal profile settings */
-.my-profile-wrap{;;;;}.profile-settings-card{;;;;;}.profile-settings-head{;;;;;;;;;}.profile-settings-top{;;;;;}.profile-settings-top span,.profile-settings-top .mini{;;}.settings-tabs{;;;}.settings-tab{;;;;;}.settings-list{}.settings-row{;;;;;;;;;;}.settings-row span{;}.settings-row small{;;;;;}.settings-row strong{;;;;}.danger-row b{}
-@media(max-width:700px){.my-profile-wrap{}.profile-settings-head{}.settings-list{}.settings-row small{}}
+.my-profile-wrap{;;;;}
+@media(max-width:700px){}
 
 
 /* MALeficent Chat room-list redesign + themes */
 #viewRooms:not(.chatting) .topbar {; }
-#viewRooms:not(.chatting) .topbar .top-actions {;; }
-#roomSearch {; }
-.room-grid {;;;;;; }
-.room-list-item {;;;;;;;;;;;;;; }
-.room-list-item:hover,.room-list-item.selected {; }
-.room-icon-wrap {;;;;;;;;;; }
-.room-main {;;;;; }
-.room-title-row {;;;; }
-.room-title-row strong {;;; }
-.room-lock {; }
-.room-desc {;;;;;;; }
-.room-subrow {;;;;;; }
-.room-count {;;;;;;; }
-.room-count strong {; }
-.room-count span {;; }
-.room-empty {;;;;;;;; }
-.room-empty div {; }
-.room-empty b {;; }
-.search-result-head {;;; }
-.search-result-text {;;;;;; }
-.report-card {;;;;; }
-.report-main {;; }
-.report-target {; }
-.report-message {;;;;;;; }
-.filter-word-list {;;; }
-.filter-word-row {;;;;;;;; }
-.filter-word-row code {; }
-.field-label {;;;; }
-.theme-picker {;;;; }
-.theme-chip {;;;;;;;; }
-.theme-chip.active {;; }
-.theme-dot {;;;;; }
 html[data-theme="obsidian"] { --bg:#0d0d0d; --panel:#191919; --panel-2:#212121; --panel-3:#2b2b2b; --accent:#8a8a8a; --accent-2:#afafaf; --accent-soft:rgba(173, 173, 173, .15); --bubble:#262626; --mine:#4e4e4e; }
 .theme-chip[data-theme-choice="midnight"] .theme-dot{background:linear-gradient(135deg,#b1b1b1,#c2c2c2)}
 .theme-chip[data-theme-choice="forest"] .theme-dot{background:linear-gradient(135deg,#a2a2a2,#c0c0c0)}
@@ -14369,14 +14032,7 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
 
 /* Owner site settings / filter controls */
 .owner-settings-card h4{margin:22px 0 8px;font-size:15px}
-.owner-settings-grid{;;;}
-.owner-settings-grid label{;;;;}
-.owner-settings-grid input,.owner-settings-grid select{;}
-
-.duration-input{;;}
-
-.duration-input span{;}
-@media(max-width:760px){.owner-settings-grid,.filter-controls-grid{}}
+@media(max-width:760px){}
 
 
 /* =========================================================
@@ -14384,334 +14040,118 @@ html[data-theme="midnight"] body,html[data-theme="forest"] body,html[data-theme=
    ========================================================= */
 :root{;;;;;;;;;;;;;;;;;;;;;;
 }
-body{;
-}
-body:before,body:after{;;;;;;}
-body:before{;;;;}
-body:after{;;;;}
-.top-header{;;}
-.brand-avatar,.rail-logo{;;}
-.sidebar{;;;;;}
-.logo{;;;}
-.rail-logo{;;}
-.rail-brand{;;}.rail-brand span{;}
-.nav{;;;;;;;}
-
-.nav:hover,.nav.active{;;;}
-.me-mini{;;;;}
-.me-mini-copy{;;}
-.me-mini-copy b{;;}
-.main{;}
-.topbar{;;;;}
-
-.room-grid{;;}
-.room{;;;;;;;}
-.room:before{;;;;;;;}
-.room:hover,.room.selected{;;}
-.room-icon-wrap{;;;;;;}
-.room-desc{}.room-count{;;}
-.chat-card,.online-panel,.card{;}
-
-.chat-head,.panel-head{;;}
-.msg{}.quoted{;}
-.composer{;;}
-.composer input{;}
-.primary,.send{;}
-.mini{;}
-.online-panel{;}
-.online-tabs{;;;}
-.online-tabs button{;;;;;;}
-.online-tabs button:hover{;}
-.online-tabs button.active{;}
-.online-user{;}
-
-.online-user-copy{;}.online-user-copy b{;;;}.online-user-copy small{;;;}
-.online-empty,.room-empty{;;;;;}
-.card{;;}
-.stack{;;;;;}
-.news-card-top{;;}.news-body{;;}.news-count{;;}
-.news-actions{;;;;}
-.comments-modal-head{;;;}
-.comments-list{;;;;}
-.news-comment{;;;;;}.news-comment-main{;}.news-comment-main p{;;}
-.comment-form{;}.comment-form input{;}.news-empty-comments{;;}
-.social-summary{;;;}.social-summary>div{;;;;;}.social-summary span{}
-.social-section{;}.section-title{;;;;}
-.friend-row{;;;;}.friend-copy{;}.friend-copy small{;}
-
-
-
-.modal{;}.modal-card{;;}
-input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 @media (max-width:900px){
-  :root{;}.sidebar{;;;;}
-  .main{;}.top-brand-copy{}.online-panel{}.room-grid{;}.social-summary{}.comments-modal{}
 }
-@media (max-width:560px){.top-icon{}.topbar{;;;}.topbar input{;}}
+@media (max-width:560px){}
 
 
 /* ===== FINAL SCROLL + PROFILE MEDIA FIX ===== */
 .main{;;}
-.view{;;;}
-#viewRooms{;}
-#viewRooms:not(.chatting) #rooms{;}
-#viewProfile{;}
-#profile{;}
-.my-profile-wrap{;;;;;;;}
-.profile-settings-card{;;}
-.profile-settings-head{;;}
-.profile-settings-head .big-avatar{;;}
-.profile-settings-head .big-avatar img{;;;;}
-.profile-settings-top{;;;;;;;}
-.news-actions{;;;;}
-.news-card{;}
-.news-comment-count{;;}
-.news-comments-modal{;;;}
-.comments-list,.news-comments-list{;;;;;}
-.news-comment{;;;;;;;}
-.news-comment-avatar{;;}
-.news-comment-main{;;}
-.news-comment-head{;;;;;}
-.news-comment-text{;;;;;}
-.comment-form,.news-comment-form{;;;;;}
-.comment-form input,.news-comment-form textarea{;;}
-.photo-preview{;;;}
-.photo-preview .big-avatar{;;}
-.publish-news-modal{;}
 @media(max-width:700px){
-  .view{;}
-  #viewRooms{;}
-  #viewProfile{;}
-  .my-profile-wrap{;;}
-  .profile-settings-card{;}
-  .comments-list,.news-comments-list{;}
-  .comment-form,.news-comment-form{;;}
-  .comment-form .primary,.news-comment-form .primary{;}
 }
 
 /* v4 media/report polish */
 .reported-image,.news-attachment{;;;;;;}
-#topDmDot,#topReportDot,#topNotifDot,#reportDot,#notifDot{;;;;;;;}
-.feature-grant-list{;}
 
 
 /* Staff deleted media */
 .deleted-media-grid{;;;}
-.deleted-media-card{;;;}
-.deleted-media-image{;;;;;;}
-.deleted-media-text{;}
 
 /* 2.2 feature pack */
-.mention-suggestions{;;;;;;;;;;}.mention-suggestions button{;;;;;;;;;}.mention-suggestions small{;}.mention-blue{;}.system-message{;;;;;;;}.pinned-list{;}.pinned-result{;;;;;;;}.message-avatar-button{;;;}.youtube-results{;;;;}.youtube-result{;;;;;;;}.youtube-result img{;;;}.youtube-result small{;;}.youtube-message{;}.youtube-preview{;;;;;;;;;;;}.youtube-preview img{;;;;}.youtube-play-icon{;;;;;;;;;;;;;}.youtube-preview:hover .youtube-play-icon{;}.youtube-preview-label{;;;;;;;;;;}.youtube-message iframe{;;;;}width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;margin-top:6px}.custom-gift-modal{;}.gift-create-tabs{;}.user-grid .user-card{;}.online-user{padding:7px!important}.online-user .avatar{width:34px!important;height:34px!important}.youtube-panel{}
-@media(max-width:800px){.mention-suggestions{;;}.youtube-result img{;}.sidebar{}.chat-wrap{}.composer{;;}.user-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.user-card{min-width:0!important}}
-.msg-text{;}.compact-chat .msg{;;}.chat-wrap,.messages{}
-.nickname-badge{;;}.gift-preview-text{;;;;}
+.mention-suggestions{;;;;;;;;;;}width:min(100%,420px);aspect-ratio:16/9;border:0;border-radius:12px;margin-top:6px}.online-user{padding:7px!important}.online-user .avatar{width:34px!important;height:34px!important}
+@media(max-width:800px){.user-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.user-card{min-width:0!important}}
 
 /* 2.4 merged feature polish */
 .user-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;gap:10px!important}
 .user-grid .user-card{;min-height:118px!important;height:118px!important;;padding:9px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;border-radius:14px!important}
 .user-grid .user-card .avatar{width:46px!important;height:46px!important}
 .user-grid .user-card .mini{font-size:11px!important;padding:4px 8px!important}
-.dm-composer{;;;}
-.dm-composer #dmText{;}
-.dm-upload-btn{;;;;;;;;}
-.dm-file-name{;;;;}
 #topNotifDot.green{;box-shadow:0 0 0 3px rgba(186, 186, 186, .12)!important}
 #topReportDot{background:#686868!important}
-@media(max-width:700px){.user-grid{}.user-grid .user-card{height:112px!important;min-height:112px!important}.dm-composer{;;;;}}
+@media(max-width:700px){.user-grid .user-card{height:112px!important;min-height:112px!important}}
 
 /* Mobile chat tools and numeric notification bubbles */
 
 
 #notifDot,#dmDot,#topNotifDot,#topDmDot,#reportDot,#topReportDot{;;;;;;;;;;;}
-#topNotifDot.green{;}
-.bot-mention-icon{;;;;;;}
 @media(max-width:800px){
   .main{padding:0!important}
-  
-  #viewRooms.chatting .chat-wrap{;;}
-  #viewRooms.chatting .chat-card{;;;;}
-  #viewRooms.chatting .messages{;;}
-  #viewRooms.chatting .composer{;;;;;;;;;;}
-  #viewRooms.chatting .composer>.mc-message-effects-anchor{;}
   #viewRooms.chatting .composer #message{grid-column:3!important;grid-row:1!important}
   #viewRooms.chatting .composer .send{grid-column:4!important;grid-row:1!important}
-  #viewRooms.chatting .composer #message{;;}
-  
-  .chat-tools-toggle{;;;;;;;}
-  .chat-tools-drawer{;;;;;;;;;;;}
-  
-  .chat-tools-drawer button{;;;;;}
   
 }
 @media(max-width:560px){
-  
-  #topDmDot,#topNotifDot,#topReportDot{;;}
-  .top-header{;}
-  
-  #viewRooms.chatting .composer{;}
 }
 
 
 /* 2.5.1 interaction fixes */
 :root{;;}
-.message-author{;;}
-.msg-text{;}
-
-#notifDot,#topNotifDot,#topDmDot,#reportDot,#topReportDot{;;;;;;;;;;;;;}
-#topNotifDot,#topDmDot,#topReportDot{;;;;}
-
-.warning-popup{;;}
-.warning-title{;;}
-.warning-reason{;;;;;}
 /* Full-screen, non-dismissible moderation warning. */
 #modal.warning-modal{z-index:1000000!important;background:rgba(7, 7, 7, .94)!important;backdrop-filter:blur(12px)!important;padding:18px!important}
 #modal.warning-modal .modal-card{width:min(620px,94vw)!important;max-width:94vw!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important;box-sizing:border-box!important;padding:clamp(22px,5vw,42px)!important;border:1px solid rgba(167, 167, 167, .55)!important;border-radius:26px!important;background:linear-gradient(155deg,#1e1e1e,#0d0d0d 68%)!important;box-shadow:0 24px 100px rgba(0, 0, 0, .75),0 0 38px rgba(167, 167, 167, .13)!important}
 #modal.warning-modal .modal-close{display:none!important}
-.warning-popup.warning-persistent{;min-width:0!important;;;;;;padding:0!important}
-.warning-persistent .warning-icon{;;;}
-.warning-persistent .warning-title{;;;;;;}
-.warning-persistent .warning-reason{;;;;;;;;;;}
-.warning-persistent .warning-understand{;;;;}
-.warning-persistent .warning-understand:disabled{;}
-
-.game-grid{;;}.game-result{;;;;}
-
-.action-lock{;;;;;;;;;}.action-lock-card{;;;;;;}.action-lock-card p{;}.action-lock-full{;;;;;;;;}.action-lock-icon{;;}.action-lock-full h1{;;;}.action-lock-full h2{;;}.action-lock-reason{;;;margin:0 0 26px!important;;;;}.action-lock-countdown-label{;;}.action-lock-countdown{;;;;;}@media(max-width:520px){.action-lock{}.action-lock-full{;;}}
+.warning-popup.warning-persistent{;min-width:0!important;;;;;;padding:0!important}.action-lock-reason{;;;margin:0 0 26px!important;;;;}@media(max-width:520px){}
 
 /* Notification bubbles and in-chat games */
 .top-icon{position:relative!important}
 #topNotifDot,#topDmDot,#topReportDot{;;min-width:19px!important;height:19px!important;padding:0 5px!important;align-items:center!important;justify-content:center!important;border-radius:999px!important}
-#notifDot,#reportDot{;}
-.chat-games-panel{;;;;}
-
-.chat-games-panel .game-grid{;;}
-.chat-games-panel .game-result{;;}
 
 /* PDF request interaction upgrades */
-.tag-author{;;;;;;}.voiceBtn{}.recording{;}.profile-hamburger{;;}.profile-achievements{;;}.achievement-group{}.badge-row{;;;}.achievement-badge{;;;;;;;;;}.profile-action-hint{;;}.profile-drawer-list{;;}.blocked-user-row{;;}.blocked-user-row .avatar{;}.blocked-user-row small{;}.profile-settings-top{;;}.room-announcement-feed{;;;;}.room-announcement-item{;}.room-announcement-item small{}
-@keyframes pulse-record{50%{;}}
-@media(max-width:560px){.profile-drawer-list{}.profile-settings-top{;}}
-
-.profile-extra{;;;;;;}.profile-extra span{;;;}.game-score-modal{}.game-my-score{;;;}.game-score-modal .card{}
+.tag-author{;;;;;;}
+@keyframes pulse-record{}
+@media(max-width:560px){}
 
 /* 2.6.1 hardening */
 #notifDot,#dmDot,#reportDot,#topNotifDot,#topDmDot,#topReportDot{;;;;}
-.profile-drawer-list button{;;}
 
 
 
 /* MALeficent Chat 2.8 upgrade */
-.notification-center{;}.notification-head{;;;;}.notification-card{;;;}.notification-card.unread{;}.notification-card p{;}.game-hub-grid{;;}.game-stat{;;;;;;;;}.game-stat span{;}.game-progress{;;;}.game-result.large{;;;;}.game-big-actions{;}
-@media(max-width:760px){.game-hub-grid{}.notification-head{;}.notification-card .toolbar{}}
+.notification-center{;}
+@media(max-width:760px){}
 /* ===== Maleficent Chat 3.0 Community Hub ===== */
-.hub-shell{;;}.hub-tabs{;;}.hub-grid{;;}.stat-grid{;;}.stat-card{;;;;;;}.stat-card span{;}.hub-row{;;;;;}.shop-grid{;;}.shop-icon{;}.media-gallery{;;}.media-card{;;;;}.media-card img{;;;}.media-card audio{;}.media-card small{;;}@media(max-width:700px){.stat-grid{}.hub-tabs{;}.shop-grid{}}
+.hub-shell{;;}@media(max-width:700px){}
 
 /* 3.1 Community Upgrade */
-.hub-grid{;;;}.hub-hero{;;;}.eyebrow{;;;}.hub-stats{;}.hub-stats small{;}.poll-card,.event-card{;;;;}.poll-option{;;;;;;;;}.theme-swatches{;;}.theme-swatch{;;;;;}.ttt{;;;;}.ttt-cell{;;;;;}@media(max-width:800px){.hub-grid{}.hub-hero{;;}.hub-stats{;}.ttt-cell{}}
+.hub-grid{;;;}@media(max-width:800px){}
 
 
 /* COMMUNITY LAB */
 .lab-grid{;;;}
-.lab-card{;;;}
 
-
-.lab-list{;;;;}
-.tag-row{;;}
-.tag{;;;;;}
-.big-number{;}
-
-@media(max-width:700px){.lab-grid{}}
+@media(max-width:700px){}
 
 /* ===================== 3.3 SOCIAL PLATFORM UI ===================== */
 .platform-grid{;;;}
-.platform-row,.platform-action{;;;;;;;;;;;;}
-.platform-row:hover,.platform-action:hover{;}
-.platform-list{;}.activity-line,.club-row,.art-row,.moment-row,.rank-row{;;;;;}
-
-.activity-line small,.club-row small,.art-row small,.moment-row small,.rank-row span{;}.club-row>span{;;;}.art-row{;}.moment-row{;}.fortune-text{;;}
-.gallery-grid{;;}.gallery-image{;;;;;}.console-grid{;;}.lab-toggle{;;;;;;;}
-.platform-modal textarea{}.platform-modal h3{}
-@media(max-width:800px){.platform-grid,.gallery-grid,.console-grid{}}
+@media(max-width:800px){}
 
 
 /* 3.4 polish: clearer game results, clubs and Mal AI management */
 .game-result-card{;;;;;;;;;}
 
-
-.club-explorer-card{;}
-.club-header-card{;;;}
-.club-chat{;;;}
-.club-message{;;;;;}
-.club-message small{;}
-.mal-ai-row{;;;}
-.mal-ai-row>div:first-child{;;;}
-.mal-ai-row small{;}
-
 /* 3.6 navigation reliability: the full sidebar is scrollable, including Owner Space. */
 .sidebar{;;;}
-.sidebar .side-spacer{;}
 @media(min-width:801px){
   
   
   
 }
-.room-list-actions{;;;;}
-
-.room-list-card .room-open{;;;;;;;;;}
-.club-level-badge{;;;;;}
-.world-grid{;;}
-.world-hero{;;;}
-.world-actions{;;;}
-.feed-post{;;;;}
-.feed-post .feed-meta{;;;}
-.progress-bar{;;;}
-.progress-bar>span{;;}
 
 /* ===== 3.6 compact message actions ===== */
 .msg-actions{;;;;}
-.message-more-btn{;;;;;;;;;}
-.message-more-btn:hover{;;}
-.stefan-card{;;;;;;}
-.stefan-card-head{;;}
-.stefan-sub{;}
-.stefan-options{;;}
-.stefan-option{;;;;;}
 
 
 
 /* 3.6.1 final mobile + community additions */
 .chat-card,.messages,.message,.message-bubble,.chat-wrap,.room-card,.panel,.card{;}
-.wall-feed{;;;}
-.wall-post{;}
-.wall-author{;;}
-.wall-author img{;;;}
-.wall-author small,.wall-author time{;;}
-
-.wall-content{;;}
-.wall-actions{;;}
-.wall-comments{;;}
-.wall-comment{;}
-.wall-comment-form{;;}
-.wall-comment-form input{;}
-.rank-check-grid{;;;}
-.rank-check-grid label{;;}
-#bulkFilterWords{;;}
-.filter-table-row{;;;;;}
-.owner-password-box{;;;;;;;;}
-.password-blur{;}
-.password-blur.password-revealed{;}
 
 
 /* Notifications dropdown — added without changing the original header styling */
 .notification-dropdown{;;;;;;;;;;;;
 }
-.notification-dropdown-head{;;;}
-.notification-dropdown-item{;;;;;;;;;}
 
 
 @media(max-width:700px){
-  .notification-dropdown{;;}
 }
 
 
@@ -14722,9 +14162,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 /* 3.6.4 latest mobile viewport correction — desktop rules remain unchanged */
 @media (max-width: 768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}
 }
-.achievement-modal .achievement-scroll{;;;}
-.feature-grant-row{;;;;;;}
-@media(max-width:700px){.feature-grant-row{;}.feature-grant-row select,.feature-grant-row button{;}}
+@media(max-width:700px){}
 
 /* Latest mobile viewport fix; desktop remains unchanged */
 @media (max-width:768px){;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;}}
@@ -14733,72 +14171,18 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 .message-bubble,.chat-message .message-content,.pm-message .message-content{border-radius:18px!important;padding:10px 14px!important;;}
 .message.mine .message-bubble,.chat-message.mine .message-content{background:var(--bubble-own,#5f5f5f)!important;border-bottom-right-radius:5px!important}
 .message:not(.mine) .message-bubble,.chat-message:not(.mine) .message-content{background:var(--bubble-other,#252525)!important;border-bottom-left-radius:5px!important}
-.filter-word-details summary{;;;}
-.filter-word-details .filter-word-list{;}
 
 /* WhatsApp-inspired chat bubbles and presence sections */
 .msg .msg-body{;;;;;}
-.msg.mine .msg-body{;;}
-.msg.mine{;}
-
-
-.dm-msg .msg-body{;;;}
-
-.reaction{;;;;}
-.reaction-add{;;;;;}
-.reaction-picker{;;;;;;;;;;}
-.reaction-picker button{;;;;}
-.user-presence-section h3,.dm-group h3{;;;;}.user-presence-section h3 small,.dm-group h3 small{;}
 
 /* Chat bubbles, compact filter panels and GIF picker */
 .msg .msg-body{;;;;}
-.msg.mine .msg-body{;}
-.dm-msg.theirs .msg-body{;}
-.dm-msg.mine .msg-body{;}
-.filter-words-details,.grant-category{;;;}
-.filter-words-details summary,.grant-category summary{;}
-.chat-gif img{;;;}
-.gif-results{;;;;;}
-.gif-choice{;;;;;;}
-.gif-choice img{;;;}
-.gif-choice span{;;;;}
-.admin-log-row span,
-.online-user-grid{;;;}.online-user-grid .online-user{;;;;;;;;;;;}.online-user-grid .online-user .avatar{;}.online-user-grid .online-user-copy{;;}.online-user-grid .online-user-copy b,.online-user-grid .online-user-copy small{;;;}.online-user-grid .online-user .status{}.online-user-grid #onlineUsernameSearch{;;}
 
 
 /* Final layout polish for rooms, inbox, account tools, and gifts */
 .room-view-tabs{;;;}
-.room-view-tabs .mini{;}
-.room-view-tabs .mini.active{;;}
-#viewDms{;;;}
-#viewDms>.topbar{;;;;;}
-
-#viewDms>.topbar input{;;}
 
 #dmSearchResults.user-grid,#dmList.user-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;;;;}
-#dmSearchResults.user-grid{;}
-#dmList.user-grid{;;;}
-.dm-group{;;;;}
-.dm-group h3{;;;}
-.dm-group h3 small{;}
-
-#viewDms .dm-contact-card{;;;;;;;;;;;;}
-#viewDms .dm-contact-card>.avatar{;;}
-.dm-contact-copy{;;;}
-.dm-contact-copy b{;;;;}
-.dm-contact-copy small{;;;;}
-.dm-contact-copy .dm-nickname-label{;;;}
-#viewDms .dm-contact-card>.primary{;;}
-
-.account-avatar-editor{;;;;;;;;}
-.account-avatar-preview{;;;;;;;}
-.account-avatar-preview img{;;}
-
-.account-avatar-editor input{;}
-.account-modification-form{;;}
-
-
-.account-modification-form textarea{;}
 
 
 
@@ -14813,14 +14197,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 
 @media(max-width:700px){
-  #viewDms>.topbar{;}
-  
-  
-  #dmList.user-grid,#dmSearchResults.user-grid{;}
-  
-  
-  .account-avatar-preview{;}
-  .account-avatar-editor .danger{;}
   
   
   
@@ -14840,124 +14216,24 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 /* Room browser: distinct, easy-to-scan rows matching the uploaded room-first structure. */
 #viewRooms:not(.chatting) > .topbar {;;
 }
-#viewRooms:not(.chatting) #rooms.room-grid {;;;;;
-}
-#viewRooms:not(.chatting) .room-list-card {;;;;;;
-}
-#viewRooms:not(.chatting) .room-list-card:hover,
-#viewRooms:not(.chatting) .room-list-card.selected {;;
-}
-#viewRooms:not(.chatting) .room-list-card:hover {; }
-#viewRooms:not(.chatting) .room-icon-wrap {;;;;;
-}
-#viewRooms:not(.chatting) .room-title-row {; }
-#viewRooms:not(.chatting) .room-subrow {; }
-#viewRooms:not(.chatting) .room-count {;;;;;;
-}
-#viewRooms:not(.chatting) .room-list-actions {;;;; }
-#viewRooms.chatting .chat-wrap {;;;;
-}
-#viewRooms.chatting .chat-card,
-#viewRooms.chatting .online-panel {;;;;
-}
-#viewRooms.chatting .chat-head,
-#viewRooms.chatting .online-panel > .panel-head {;;
-}
-#viewRooms.chatting .online-panel {; }
-#viewRooms.chatting .chat-games-panel {; }
-#viewRooms.chatting .composer {;;;
-}
 @media (max-width: 768px) {
-  #viewRooms:not(.chatting) #rooms.room-grid {;; }
-  #viewRooms:not(.chatting) .room-list-card {; }
-  #viewRooms:not(.chatting) .room-icon-wrap {;;; }
-  #viewRooms:not(.chatting) .room-list-actions {; }
-  #viewRooms.chatting .chat-wrap {;; }
-  #viewRooms.chatting .chat-card {; }
 }
 
 
 /* Owner-only IP inspection panel */
 .ip-inspection-card{;;}
-.ip-inspection-heading{;;;}
-
-.ip-inspection-form{;;;}
-.ip-inspection-form input{;}
-
-.ip-inspection-table-wrap{;;;}
-.ip-inspection-table{;;;}
-.ip-inspection-table th,.ip-inspection-table td{;;;}
-.ip-inspection-table th{;;;}
-.ip-inspection-table td small{;;;;}
-.ip-inspection-table code{;}
-.ip-user-agent{;;}
-@media(max-width:700px){.ip-inspection-form{;}.ip-inspection-form input,.ip-inspection-form button{;}}
-
-
-.ip-inspection-suggestions{;;;;;;;;;;;}
-
-.ip-inspection-suggestion{;;;;;;;;;;;}
-.ip-inspection-suggestion:hover,.ip-inspection-suggestion:focus{;}
-
-.ip-inspection-suggestion small,.ip-suggestion-empty{;;}
+@media(max-width:700px){}
 
 
 
 /* Maleficent private chat refresh */
 .modal-card:has(.dm-chat-header){;;;;;;;;}
-
-.dm-chat-header{;;;;;;}
-.dm-chat-person{;;;}
-.dm-chat-person>.avatar{;;;;}
-
-.dm-chat-person-copy h2{;;;}
-.dm-chat-person-copy span{;}
-.dm-chat-person-copy i{;;;;}
-.dm-chat-person-copy .is-online{;}
-
-.dm-chat-actions{;;;}
-.dm-chat-actions .mini{;}
-.dm-message-search{;;;;;;;;}
-.dm-message-search>span{;}
 .dm-message-search input{;;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;color:#f7f7f7!important;padding:9px 0!important}
-.dm-message-search small{;;}
-.dm-conversation-tools{;;;;;;}
-
-.dm-message-list{;;;;}
-.dm-message-list .msg{;}
-.dm-message-list .msg .msg-body{;;;}
-.dm-message-list .msg.mine .msg-body{;;}
-.dm-message-list .msg.theirs .msg-body{;;}
-.dm-message-list .msg-top{;;;;}
-.dm-message-list .msg-time{;}
-.dm-message-list .msg-text{;}
-
-.dm-message-list .msg-actions .mini{;;}
-.dm-message-list .dm-quoted{;;;}
-.dm-quick-replies{;;;}
-.dm-quick-replies button{;;;;;;}
-.dm-quick-replies button:hover{;}
 .dm-composer{;;;;;;background:#161616!important;border-top:0!important;}
 .dm-composer #dmText{;;border-radius:12px!important;background:#212121!important;border:1px solid rgba(202, 202, 202, .16)!important;padding:12px!important;color:#f9f9f9!important}
-.dm-composer .send{;;;;;}
-.dm-composer .dm-upload-btn{;;;;}
 
 .dm-message-list .msg[hidden]{display:none!important}
 @media(max-width:700px){
- .modal-card:has(.dm-chat-header){;;}
- .dm-chat-header{;;;}
- .dm-chat-person>.avatar{;;}
- 
- .dm-chat-actions{;}
- .dm-chat-actions .mini{;}
- .dm-message-search{;;}
- .dm-conversation-tools{;}
- .dm-message-list{;;}
- .dm-message-list .msg .msg-body{;}
- 
- .dm-composer{;}
- .dm-composer .dm-upload-btn{;;}
- .dm-composer .send{;}
  .dm-composer #dmText{padding:10px 8px!important;}
  
 }
@@ -14965,30 +14241,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 /* Private-message inbox enhancements */
 .dm-inbox-toolbar{;;}
-.dm-inbox-toolbar>input{;;;;;;;}
-.dm-inbox-toolbar>input:focus{;}
-.dm-inbox-tabs{;;}
-.dm-inbox-tabs button{;;;;}
-.dm-inbox-tabs button.active{;;}
-.dm-inbox-list{;}
-.dm-inbox-card{;;;;;;;}
-.dm-inbox-card.dm-is-pinned{;}
-.dm-inbox-card .dm-contact-copy{;;;}
-.dm-inbox-title{;;;}
-.dm-inbox-title b,.dm-preview{;;}
-.dm-preview{;;}
-.dm-unread-badge{;;;;;;;;;;}
-.dm-inbox-actions{;;;;}
-.dm-inbox-actions .mini{;}
-.dm-empty{;;;}
 @media(max-width:700px){
- .dm-inbox-card{;}
- .dm-inbox-card .avatar{;;}
- 
- .dm-inbox-actions .mini{;}
- 
- 
- .dm-inbox-tabs{;;}
  
 }
 
@@ -15008,28 +14261,15 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 .user-grid .instagram-user-card:hover{;
   border-color:rgba(203, 203, 203, .62)!important;;
 }
-.instagram-user-main{;;;;;;;;;;;
-}
-.instagram-avatar-ring{;;;;;;;;;
-}
 .instagram-avatar-ring>.avatar{
   width:100%!important;height:100%!important;;
   border-radius:50%!important;;;
 }
-.instagram-avatar-ring>.avatar img{;;;}
-.instagram-user-name{;;;;}
-.instagram-user-handle{;;;;;}
-.instagram-user-rank{;}
-.instagram-user-meta{;;;;;}
-.instagram-presence-dot{;;;;;}
-.instagram-presence-dot.is-online{;}
 
 .instagram-user-actions .mini{;border-radius:9px!important;padding:7px 10px!important;;;}
 @media(max-width:700px){
   .user-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important}
   .user-grid .instagram-user-card{border-radius:15px!important}
-  
-  .instagram-avatar-ring{;}
   
 }
 
@@ -15037,49 +14277,9 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 /* Profile modal clipping fix: keep the entire profile scrollable on small screens */
 .modal-card:has(.profile-modal){;;;;;;;;
 }
-.profile-modal{;;;;;;;;
-}
-.profile-banner{;;;;;;;;;;;
-}
-.profile-stats{;;;;;;;;;
-}
-
-.profile-banner .big-avatar{;;;;
-}
-.profile-name{;;;;
-}
-.profile-handle{;}
-.profile-tabs{;;;;;;;;;;;;;;;
-}
-.profile-tab{;;;;
-}
-.profile-tab:hover,.profile-tab.active{;;;
-}
-.profile-info{;;;;;;
-}
-.profile-info-row{;;
-}
-.profile-info-row span{;;}
-
-
-.about-card{;}
-.about-card p{;}
 
 
 @media(max-width:700px){
-  .modal-card:has(.profile-modal){;;;;
-  }
-  
-  .profile-banner{;}
-  
-  .profile-stats{;;;}
-  .profile-stat{;}
-  
-  .profile-tab{;}
-  
-  .profile-info-row{;;}
-  .profile-actions{;;}
-  .profile-actions button{;;}
   
 }
 
@@ -15088,7 +14288,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 .modal-card:has(.profile-modal){;;;
   padding:0!important;;;;
 }
-.profile-modal{;;}
 .profile-banner{
   min-height:0!important;height:auto!important;
   padding:76px 16px 24px!important;
@@ -15128,12 +14327,8 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 /* DM inbox cards match the refreshed member directory */
 #dmList.user-grid{display:flex!important;flex-direction:column!important;gap:12px!important;padding:14px!important}
-#dmList .dm-inbox-toolbar{;;;;;;;}
-#dmList .dm-inbox-toolbar input{;;;;;;;}
-#dmList .dm-inbox-tabs{;;;}
 #dmList .dm-inbox-tabs .mini{;border-radius:999px!important;padding:7px 13px!important;;}
 #dmList .dm-inbox-tabs .mini.active{background:linear-gradient(120deg,#939393,#7e7e7e)!important;;}
-#dmList .dm-inbox-list{;;}
 #dmList .dm-inbox-card{
  display:grid!important;;;
  align-items:center!important;gap:10px!important;padding:12px!important;min-height:0!important;height:auto!important;
@@ -15143,16 +14338,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #dmList .dm-inbox-card:hover{;border-color:rgba(203, 203, 203, .55)!important}
 #dmList .dm-inbox-card.dm-is-pinned{border-color:rgba(201, 201, 201, .5)!important}
 #dmList .dm-inbox-card>.avatar{;;width:54px!important;height:54px!important;;}
-#dmList .dm-contact-copy{;;;;;;}
-#dmList .dm-inbox-title{;;;}
-#dmList .dm-inbox-title b{;;;}
-#dmList .dm-contact-copy small{;;;;;;}
-#dmList .dm-contact-copy .dm-preview{;}
-#dmList .dm-unread-badge{;;;;;;;;;;}
-#dmList .dm-inbox-actions{;;;;;}
 #dmList .dm-inbox-actions button{;;border-radius:10px!important;padding:7px 10px!important}
-#dmList .dm-inbox-actions button:last-child{;}
-#dmList .dm-empty{;;;}
 @media(max-width:700px){
  #dmList.user-grid{padding:10px!important;gap:10px!important}
  #dmList .dm-inbox-card{;gap:8px!important;padding:10px!important}
@@ -15190,7 +14376,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #modalBody .profile-info-row span{color:#cbcbcb!important;overflow-wrap:anywhere!important}
 #modalBody .about-card{background:#1d1d1d!important;border-color:rgba(200, 200, 200, .18)!important}
 @media(max-width:700px){
- #modal .modal-card:has(#modalBody .profile-modal){;;}
  #modalBody>.profile-modal{border-radius:14px!important}
  #modalBody>.profile-modal>.profile-banner{padding:72px 10px 18px!important}
  #modalBody .profile-stats{left:8px!important;right:46px!important}
@@ -15215,7 +14400,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #viewDms #dmList .dm-inbox-toolbar{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0 auto!important}
 #viewDms #dmList .dm-inbox-toolbar input{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 #viewDms #dmList .dm-inbox-list{;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
-#viewDms #dmList .dm-inbox-card{;;;;}
 #viewDms #dmSearchResults .user-card{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important}
 @media(max-width:700px){
  #viewDms>.topbar{padding:12px!important;margin:0!important}
@@ -15227,68 +14411,26 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 /* Friend Wall refresh: social-feed layout with clear author, media and actions */
 #viewWall{;;}
-#viewWall>.topbar,#viewNews>.topbar{;;;;}
 
 
 #viewWall #newWallPost,#viewNews #publishNews{border-radius:999px!important;padding:10px 17px!important;}
-#viewWall .wall-feed{;;;;;;;}
-#viewWall .wall-post{;;;;;;;;;
-}
-#viewWall .wall-author{;;;;}
-#viewWall .wall-author>img,#viewWall .wall-author>.avatar{;;;;;;}
-#viewWall .wall-author>div{;}
-#viewWall .wall-author b{;;;}
-#viewWall .wall-author small{;;}
-#viewWall .wall-author time{;;;;}
-#viewWall .wall-content{;;;}
-#viewWall .wall-media{;;;;;;;;}
-#viewWall .wall-actions{;;;;;;}
 #viewWall .wall-actions button{border-radius:999px!important;padding:7px 12px!important}
-#viewWall .wall-comments{;;}
-#viewWall .wall-comment{;;}
-#viewWall .wall-comment-form{;;;}
-#viewWall .wall-comment-form input{;;;;;}
-
-#viewWall .wall-feed>.muted{;;;}
 
 /* News refresh: announcement cards with editorial hierarchy */
 #viewNews{;;}
-#viewNews #news{;;;;;;;}
 #viewNews .news-card{;;;overflow:hidden!important;
   padding:0!important;border-radius:18px!important;
   border:1px solid rgba(200, 200, 200, .22)!important;
   background:linear-gradient(145deg,rgba(40, 40, 40, .98),rgba(22, 22, 22, .99) 75%)!important;;
 }
-#viewNews .news-card:before{;;;}
-#viewNews .news-card-top{;;}
-#viewNews .news-card-top>div{;}
-#viewNews .news-card h3{;;;;}
-#viewNews .news-card .muted{;}
-#viewNews .news-count{;;;;;;;;}
-#viewNews .news-body{;;;;;}
-#viewNews .news-attachment{;;;;;;;;}
 #viewNews .news-actions{;;;margin:0!important;padding:12px 18px 15px!important;border-top:1px solid rgba(200, 200, 200, .14)!important}
 #viewNews .news-actions button{border-radius:999px!important;padding:8px 13px!important}
-#viewNews .room-empty{;;;;;;}
-#viewNews .room-empty>div{;}
 @media(min-width:900px){
- #viewNews #news{;}
  
 }
 @media(max-width:700px){
- 
- #viewWall .wall-feed,#viewNews #news{;;}
  #viewWall .wall-post,#viewNews .news-card{border-radius:15px!important}
- #viewWall .wall-author{;}
- #viewWall .wall-author>img,#viewWall .wall-author>.avatar{;;}
- #viewWall .wall-author time{;;}
- 
- #viewWall .wall-media{;;;}
- #viewWall .wall-actions{;}
  #viewWall .wall-actions button{;padding:7px 10px!important}
- 
- #viewNews .news-body{;}
- #viewNews .news-attachment{;}
  #viewNews .news-actions{padding:10px 13px 13px!important}
 }
 
@@ -15462,9 +14604,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 .profile-drawer-list{display:flex!important;flex-direction:column!important;gap:8px!important}
 /* Preserve action-row styling in secondary profile drawers; the avatar popup has isolated rules. */
 .profile-drawer .quick-user-row{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:68px!important;padding:14px 20px!important;border:0!important;border-top:1px solid rgba(255,255,255,.045)!important;background:transparent!important;color:#ededed!important;text-align:left!important;font-size:16px!important}
-.profile-drawer .quick-user-row>span{;;;}
-.profile-drawer .quick-user-row>b{;}
-.profile-drawer .quick-user-row>i{;;}
 .profile-drawer .quick-user-row:hover{background:rgba(152,152,152,.09)!important}
 
 .profile-drawer-list .mini{width:100%!important;min-height:46px!important;text-align:left!important;border-radius:12px!important;padding:10px 13px!important}
@@ -15478,10 +14617,9 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 
 #viewRooms:not(.chatting) .room-open{min-height:0!important;height:auto!important}
-#viewRooms:not(.chatting) .room-main{;;}
 
 #viewRooms:not(.chatting) .room-list-actions{margin-top:8px!important}
-@keyframes roomCardEnter{from{;}to{;}}
+@keyframes roomCardEnter{}
 @media(max-width:768px){#viewRooms:not(.chatting) .room-list-card{padding:13px!important}#viewRooms:not(.chatting) .room-open{align-items:center!important}#viewRooms:not(.chatting) .room-list-actions{justify-content:flex-start!important}#viewRooms:not(.chatting) .room-list-actions .mini{min-height:38px!important}}
 /* User requested full-screen chat without redundant floating room/people buttons */
 .mobile-chat-fab{display:none!important}
@@ -15489,53 +14627,12 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 /* Account Settings refresh: polished Maleficent dark glass panels */
 #settings{padding:18px!important;;overflow:auto!important;}
-.settings-hero{;;;;;;;;;;;;;}
-.settings-hero-glow{;;;;;;;;}
-
-.settings-eyebrow{;;;}
-.settings-hero h2{;;;}
-.settings-hero p{;;;;}
-.settings-hero-tags{;;;}
-.settings-hero-tags span{;;;;;}
-.settings-hero-emblem{;;;;;;;;;;;}
-#settings>.grid2{;;;}
 #settings>.panel,#settings>.grid2>.panel{;;padding:19px!important;border:1px solid rgba(200, 200, 200, .15)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(34, 34, 34, .97),rgba(22, 22, 22, .98))!important;;}
 #settings>.panel:hover,#settings>.grid2>.panel:hover{border-color:rgba(200, 200, 200, .32)!important}
-#settings .panel h3{;;;;;}
-#settings .muted{;}
-
-#settings .settings-row{;;;;;;;;;}
-#settings .settings-row span{;;;;;;;}
-#settings .settings-row b{;}
-#settings .settings-row small{;;}
-#settings .settings-row strong{;}
-#settings .settings-row:hover{;;}
-#settings label{;;;;;;}
-#settings input:not([type=checkbox]):not([type=color]),#settings select{;;;}
-#settings input[type=color]{;;;;;;}
-#settings input[type=checkbox]{;;;}
-#settings .primary{;;;;}
-
-#settings .theme-picker{;;;}
-#settings .theme-chip{;;;;;;;;}
-#settings .theme-chip.active{;;}
-#settings .theme-dot{;;;;;;}
 #settings .danger-panel{border-color:rgba(139, 139, 139, .2)!important;background:linear-gradient(145deg,rgba(33, 33, 33, .96),rgba(23, 23, 23, .98))!important}
-
-#settings .hub-row{;;;;;;}
-
-#settings .hub-row small{;;;}
 @media(max-width:760px){
   #settings{padding:12px!important}
-  .settings-hero{;;;}
-  .settings-hero-emblem{;;;;}
-  
-  .settings-hero-tags span{;}
-  #settings>.grid2{;;}
   #settings>.panel,#settings>.grid2>.panel{padding:15px!important;border-radius:17px!important}
-  
-  #settings .settings-row{;}
-  #settings .settings-row span{;}
 }
 
 
@@ -15543,20 +14640,9 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #topNotifications{;}
 #topNotifDot.count-badge,#notifDot.count-badge,#topDmDot.count-badge,#dmDot.count-badge,#reportDot.count-badge,#topReportDot.count-badge{
  display:inline-flex!important;;;;;;;;;;;;;;;;;;}
-#topNotifDot.count-badge{;}
-#notifDot.count-badge{;;}
-#topDmDot.count-badge,#topReportDot.count-badge{;}
-#dmDot.count-badge,#reportDot.count-badge{;;}
 .notification-dropdown{background:linear-gradient(150deg,#222222,#181818)!important;border-color:rgba(192, 192, 192, .28)!important;border-radius:18px!important;padding:12px!important;;;}
 .notification-dropdown-head{;;;;padding:10px 4px 12px!important;;}
-.notification-unread-summary{;;;}
 .notification-dropdown-item{;;;border-top:0!important;border-bottom:1px solid rgba(255, 255, 255, .055)!important}
-.notification-dropdown-item.unread{;}
-.notification-dropdown-item b{;}
-.notification-dropdown-item span{;;;}
-
-.notification-empty{;;}
-#dropdownMarkAll:disabled{;}
 @media(max-width:700px){.notification-dropdown{top:66px!important;;;;;border-radius:16px!important}}
 
 
@@ -15578,34 +14664,21 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 
 
-.admin-log-row-top{;;;;}.admin-log-row time,.admin-log-who small{;}
-.admin-log-kind{;;;;;;}.admin-log-kind.staff{;}.admin-log-kind.economy{;}.admin-log-kind.delete{;}
-.admin-log-who{;;;}.admin-log-who>span:not(.admin-log-arrow){;;}.admin-log-who b{;}
-.admin-log-details{;;}.admin-log-details summary{;;;}.admin-log-detail-list{;;;}
-.admin-logs-empty{;;}.admin-logs-empty p{;}
+.admin-log-row-top{;;;;}
 @media(max-width:700px){}
 
 /* Staff report readability and private-message evidence viewer */
-.report-card{;;}.report-main{;}.report-actions{;;;}
-.private-report-modal{;;;;}.private-report-meta{;;;}.private-report-meta>div{;;;;;;}.private-report-meta small{;}.private-report-meta b{;}.private-report-transcript{;;;;}.private-report-message{;;;}.private-report-message>div{;;;}.private-report-message time{;}.private-report-message p{;;}
-@media(max-width:600px){.report-card{}.report-actions button{}}
+.report-card{;;}
+@media(max-width:600px){}
 
 
 /* Compact report action panel in the top header */
 .report-dropdown-item{;;;;;}
-.report-dropdown-copy{;;;;}
-.report-dropdown-copy b{;;}
-.report-dropdown-copy span{;;;}
-.report-dropdown-copy small{;;}
-.report-dropdown-item .toolbar{;;;}
-.report-dropdown-item .toolbar button{;}
 
 
 /* Owner Space: collapse Site Settings and User controls like Gift Catalog and Filter Words. */
 
 .owner-settings-dropdown>summary,.owner-user-controls-dropdown>summary{;;;;;;;;;;;}
-
-.owner-settings-dropdown>summary::after,.owner-user-controls-dropdown>summary::after{;;;}
 
 
 
@@ -15614,50 +14687,26 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 /* Owner Space searchable user controls */
 .owner-user-search{;;;;;;;;}
-.owner-user-search input{;;;;;;;;}
-.owner-user-search input:focus{;}
-.owner-user-search-count{;}
 .owner-user-control-row[style*="display: none"]{display:none!important}
 
 
 /* Keep modal close controls visible and prevent tall forms being cut off on small screens. */
 #modal{;;;}
-#modal .modal-card:not(:has(.profile-modal)){;;;;;;;
-}
-#modal .modal-card:not(:has(.profile-modal))>.modal-close{;;;;;;;;;;;;;
-}
-#modal .modal-card:not(:has(.profile-modal))>#modalBody{;;;;;;;;;
-}
-#modal .modal-card:not(:has(.profile-modal)) #modalBody form,
-#modal .modal-card:not(:has(.profile-modal)) #modalBody .toolbar{;}
-#modal .modal-card:not(:has(.profile-modal)) #modalBody input,
-#modal .modal-card:not(:has(.profile-modal)) #modalBody textarea,
-#modal .modal-card:not(:has(.profile-modal)) #modalBody select{;}
 @media(max-width:700px){
   #modal{padding:8px!important;}
   #modal .modal-card:not(:has(.profile-modal)){width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;padding:16px!important;}
-  #modal .modal-card:not(:has(.profile-modal))>#modalBody{;;}
 }
 
 
 /* Staff user-history action controls */
 
 .user-history-entries{;;}
-.user-history-entry{;;;;}
-.user-history-entry-copy{;;}
 
-@media(max-width:600px){.user-history-entry{;}}
+@media(max-width:600px){}
 
 
 /* Compact header dropdowns for friend requests and private conversations */
 #topFriendDot{;;min-width:19px!important;height:19px!important;padding:0 5px!important;align-items:center!important;justify-content:center!important;border-radius:999px!important}
-
-.friend-request-panel-row .toolbar{;;}
-
-.dm-header-item{;}
-.dm-header-item b{;;;}
-
-.dm-header-item.unread{;}
 @media(max-width:700px){
   
   
@@ -15667,18 +14716,13 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 /* Invisible mode: compact devil toggle and staff-only green indicator. */
 .invisible-mode-toggle{;;;padding:5px 9px!important;border:1px solid rgba(192, 192, 192, .32)!important;border-radius:9px!important;background:rgba(118, 118, 118, .14)!important;;}
 .invisible-mode-toggle:hover{border-color:#c1c1c1!important;background:rgba(166, 166, 166, .22)!important}
-.invisible-staff-dot{;;;;;;;}
-.online-user .invisible-mode-toggle{;}
 
-@media(max-width:600px){.instagram-user-actions .invisible-mode-toggle{}.online-user .invisible-mode-toggle{padding:4px 7px!important}}
+@media(max-width:600px){.online-user .invisible-mode-toggle{padding:4px 7px!important}}
 
 
 /* Room browser scrolling: keep the header fixed and make the room list the flexible scroll area. */
 #viewRooms:not(.chatting){;;;;}
-
-#viewRooms:not(.chatting)>#rooms.room-grid{;;;;;;;;;}
 @media(max-width:800px){
-  #viewRooms:not(.chatting)>#rooms.room-grid{;;;}
 }
 
 /* Invisible accounts are visible to staff, but never expose their online/offline state. */
@@ -15687,8 +14731,8 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 /* Center audit logs and tighten chat bubbles */
 
 #modal 
-.msg .msg-body{;}.msg .msg-top{;}.msg .message-author{;}.msg .msg-text{;;}.message-rank-icon{;;;}
-@media(max-width:700px){.msg .msg-body{;}}
+.msg .msg-body{;}
+@media(max-width:700px){}
 
 /* Compact profile menu and chat options dialog */
 /* Owner Space: compact audit logging controls */
@@ -15705,12 +14749,7 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 
 
 @media(max-width:560px){}
-.profile-quick-dropdown{;;;;}.profile-quick-item{;;;;;;;;;;}.header-chat-options{;;}.header-chat-options>label{;;;}.header-chat-options input[type=color],.header-chat-options select{;;}
-@media(max-width:700px){.profile-quick-dropdown{;;;;}}
-
-
-
-.msg .msg-body{;;;}.msg .msg-text{;;;;;}.message-rank-icon{;;}
+@media(max-width:700px){}
 
 /* Final chat polish: smaller, calmer message bubbles and centered audit modal */
 
@@ -15720,8 +14759,6 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #viewRooms.chatting .msg .msg-body{;;;;}
 #viewRooms.chatting .msg .msg-text{;;;;;font-size:var(--chat-size,.96em)!important;}
 #viewRooms.chatting .msg .msg-top{gap:5px!important;}
-
-#viewRooms.chatting .msg .message-rank-icon{;}
 @media(max-width:700px){#viewRooms.chatting .msg .msg-text{padding:6px 8px!important}}
 
 
@@ -15735,89 +14772,24 @@ input,textarea,select{;;}input:focus,textarea:focus,select:focus{;}
 #viewRooms.chatting .msg .msg-time{font-size:9px!important;white-space:nowrap!important}
 #viewRooms.chatting .msg .msg-text{display:table!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin-top:0!important;;border-radius:11px 11px 11px 3px!important;background:rgba(33, 33, 33, .94)!important;border:1px solid rgba(186, 186, 186, .15)!important;;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
 #viewRooms.chatting .msg.mine .msg-text{margin-left:auto!important;border-radius:11px 11px 3px 11px!important;background:var(--bubble-color,#282828)!important}
-#viewRooms.chatting .msg .quoted{;}
-
-#viewRooms.chatting .msg .message-image,#viewRooms.chatting .msg .chat-gif img{;;}
-#viewRooms:not(.chatting){;;;}
 #viewRooms:not(.chatting)>.topbar{flex:0 0 auto!important}
-#viewRooms:not(.chatting) #rooms.room-grid{;;;;;;;;;}
 
 
 /* Owner Space command access management */
 .command-management{;;;}
-
-.command-management-list{;;}
-.command-management-row{;;;;;;;}
-.command-management-info{;}
-.command-management-info>b{;}
-.command-management-info p{;}
-.command-management-row label{;;;;;}
-.command-management-row select{;;;;;;}
-@media(max-width:560px){.command-management-row{;}.command-management-row label{;}}
+@media(max-width:560px){}
 
 /* Aurora command guide: compact, accessible dropdowns inside the existing modal. */
-.command-guide{;;}.command-guide-group{;;;}.command-guide-group>summary{;;;;;;;;}.command-guide-group>summary::after{;;}.command-guide-list{;;}.command-guide-item{;;;;;}.command-guide-item code{;;}.command-guide-item span{;;}@media(max-width:560px){.command-guide-item{;}}
+.command-guide{;;}@media(max-width:560px){}
 
 /* Instagram-inspired room list and chat bubbles */
 .room-list-card{;;;;;;}
-.room-list-card:hover{;;}
-.room-list-card.selected{;}
-.room-list-card .room-open{;}
-.room-icon-wrap{;;;;;;;;;}
-.room-main{;;}
-.room-title-row{;;;}
-.room-desc{;;;;;;}
-.room-subrow{;;;;;}
-.room-count{;;;;;;;;}
-.messages{;}
-.msg{;;;;}
-.msg .message-avatar-button{;;;;;}
-.msg .message-avatar-button .avatar{;}
-.msg-body{;;;;;}
-.msg-top{;;;;}
-.msg-text{;;;;;;;;;;;;}
-
-.msg.mine{;;}
-
-
-
-.msg.mine .msg-text{;;;}
-.msg .message-image{;;;}
-.msg .quoted{;;}
-.msg-actions{;}
-
-.system-message{;;;;;;;;}
-.deleted-media-heading{;;}
-
-
-
-.report-dropdown-copy>span{;;;;;;;;;}
-.report-evidence-hint{;;}
-.report-message{;;;;;;}
-@media(max-width:600px){.room-list-card{}.room-icon-wrap{;;;}.msg-body{}.msg-text{;}.msg .message-avatar-button,.msg .message-avatar-button .avatar{;}.messages{}.deleted-media-heading{;}}
+@media(max-width:600px){}
 
 
 /* Reliability patch: keep the room list visible and all primary panels scrollable. */
 #viewRooms {;;; }
-#viewRooms > .topbar {; }
-#viewRooms > #rooms {;;;;;;;; }
-#viewRooms > #rooms:empty {; }
-#viewRooms > #rooms .room-list-card {;;;;;; }
-#viewRooms > #rooms .room-open {;;;;;;;;;; }
-#viewRooms > #rooms .room-main {;;; }
-#viewRooms > #rooms .room-title-row strong, #viewRooms > #rooms .room-desc {; }
-#viewRooms > .chat-wrap {;; }
-#viewRooms .chat-card, #viewRooms .messages, #viewRooms .online-panel {; }
-.view:not(#viewRooms) {;;; }
-.modal, .modal-card {;; }
-.modal-card {;; }
 @media(max-width:700px) {
-  #viewRooms:not(.chatting) {; }
-  #viewRooms:not(.chatting) > .topbar {;;; }
-  #viewRooms:not(.chatting) > #rooms {; }
-  #viewRooms > #rooms .room-open {; }
-  #viewRooms > #rooms .room-icon-wrap {;;; }
-  #viewRooms.chatting .chat-card {; }
 }
 
 
@@ -15927,194 +14899,77 @@ a { color: #adadad; }
 
 /* Maleficent's Gravity Run */
 .games-root{padding:20px;max-width:1120px;margin:0 auto;min-height:0}
-.gravity-card,.gravity-arena-card,.gravity-waiting{;;;;;;}
-.gravity-card{;;}
-.gravity-hero{;;;;;}
-.gravity-kicker{;;;}
-.gravity-hero h1{;;;}
-.gravity-hero h1 span{;;}
-.gravity-hero p{;}
-.gravity-preview{;;;;;;}
-.gravity-wall{;;;;;}
-.gravity-wall.right{}
-.gravity-orb{;;;;;;;;;}
-.aurora-orb{;;;}.mal-orb{;;;;}
-.gravity-spark{;;;;;}
-@keyframes gravityFloat{from{}}
-.gravity-setup{;;;;;;}
-.gravity-difficulty{;;;;;}.gravity-difficulty span:last-child{}.gravity-difficulty input{;;}
-.gravity-diff-caption{;}
-.gravity-mode-grid{;;}
-.gravity-mode{;;;;;;}
-.gravity-mode small{;;;}
-.gravity-mode.selected{;;}
-.gravity-actions{;;}.gravity-play{;;;;;}.gravity-help{;;}
-.gravity-footnote{;;}.gravity-status{;;}.gravity-help-text{;;;;;}
-.gravity-waiting{;;}.gravity-waiting p{}.gravity-pulse{;;;;;}
-@keyframes gravityPulse{50%{;}}
-.gravity-arena-card{;;;}
-.gravity-arena-head{;;;;}.gravity-score{;}
-.gravity-canvas-wrap{;;;;;;}
-#gravityCanvas{;;;}
-.gravity-countdown{;;;;;;;;}
-
-.gravity-winner{;;;;;;;;}
-.gravity-arena-controls{;;;;;}
-.gravity-player-label{;;;}
-.gravity-flip{;;;;;;;}
-.gravity-result{;;;;;;}
-.gravity-room-invite{;;;;;;;;;}
-.gravity-invite-icon{;;;;;;;}.gravity-invite-copy{;;;;}.gravity-invite-copy b{;;}.gravity-invite-copy small{;}
-@media(max-width:760px){.games-root{}.gravity-hero{}.gravity-preview{;}.gravity-setup{;;}.gravity-arena-head h2{}.gravity-arena-controls{;}.gravity-flip{;}.gravity-room-invite .primary{}}
+@keyframes gravityFloat{}
+@keyframes gravityPulse{}
+@media(max-width:760px){}
 
 /* DM gear dropdown and quick-action panel */
 .dm-chat-actions{;;;}
-.dm-settings-menu{;;;;;;;;;}
-.dm-settings-menu button{;;;;;;;;;;}
-
-.dm-settings-menu button>span{;;}
-.dm-settings-menu small{;}
 .quick-action-menu{padding:14px!important}
-
-.quick-action-menu .quick-user-row{;;;;;;;;}
-.quick-action-menu .quick-user-row b{;}
-@media(max-width:600px){.dm-settings-menu{;;}.dm-chat-actions .mini{;}}
+@media(max-width:600px){}
 
 /* Social-feed styling for News and Friends Wall */
 .social-feed-card{;;;;;}
-.news-card-top{;}
-.social-author{;;;}
-.social-author h3{;;}
-.social-author-avatar{;;;;;;;;}
-.social-author-avatar img{;;}
-.social-more{;;;;;;;}
-.social-feed-card .news-body{;;;;}
-.social-reaction-summary{;;;;;}
-.social-reaction-summary span{;;;}
-.social-comments-shortcut{;;;;}
-.social-reaction-actions{;;;;}
-.social-post-options{;;;}
-.social-post-options button{;;;;;}
-.doodle-modal{;;;}
-.doodle-head,.doodle-footer{;;;}
 
-.doodle-tools{;;;}
-.doodle-tools button,.doodle-tools label{;;;;;;;}
-
-.doodle-tools input[type=color]{;;;;}
-#doodleCanvas{;;;;;;;;}
-
-@media(max-width:600px){.social-feed-card{}.social-reaction-summary{;}.doodle-tools button,.doodle-tools label{}}
+@media(max-width:600px){}
 
 
 /* Maleficent Chat — compact horizontal people rows and social-feed presentation */
 #viewUsers .user-grid{display:flex!important;flex-direction:column!important;gap:8px!important;padding:14px 18px 24px!important;align-content:stretch!important}
 #viewUsers .horizontal-user-card{;;;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;;padding:11px 14px!important;text-align:left!important;border-radius:15px!important;background:linear-gradient(110deg,rgba(35, 35, 35, .98),rgba(24, 24, 24, .98))!important;border:1px solid var(--border-strong)!important;}
 #viewUsers .horizontal-user-card:hover{;border-color:rgba(168, 168, 168, .48)!important;}
-#viewUsers .horizontal-user-card .instagram-avatar-ring{;;;;;}
-#viewUsers .horizontal-user-card .instagram-avatar-ring .avatar,#viewUsers .horizontal-user-card .instagram-avatar-ring img{;;;}
-#viewUsers .horizontal-user-details{;;;;;}
-#viewUsers .horizontal-user-details .instagram-user-name{;;;;}
-#viewUsers .horizontal-user-details .instagram-user-handle{;;;;;}
-
-#viewUsers .horizontal-user-details .instagram-user-meta{;;;;}
-#viewUsers .horizontal-user-chevron{;;}
 .online-user-grid{display:flex!important;flex-direction:column!important;;padding:8px!important}
 .online-user-grid .online-user{;;aspect-ratio:auto!important;;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;;;;text-align:left!important;;border:1px solid var(--border)!important}
-.online-user-grid .online-user .avatar{;;;}
 .online-user-grid .online-user-copy{flex:1!important;min-width:0!important;text-align:left!important}
-.online-user-grid .online-user-copy b{;}
-.online-user-grid .online-user-copy small{;}
-.online-user-grid .online-user-copy .rank-badge{;}
 .online-user-grid .online-user .status{;margin-left:auto!important}
-#viewNews .stack,#viewWall .wall-feed{;;}
-#viewNews .news-card,#viewWall .wall-post{;;;;;}
 #viewNews .social-feed-card,#viewWall .social-feed-card{padding:18px!important;border-bottom:1px solid var(--border)!important}
 
-
-#viewNews .news-actions,#viewWall .wall-actions{;;}
-
-@media(max-width:600px){#viewUsers .user-grid{padding:10px!important}#viewUsers .horizontal-user-card{;padding:9px 10px!important;}#viewUsers .horizontal-user-card .instagram-avatar-ring{;;}#viewNews .stack,#viewWall .wall-feed{padding:10px!important}#viewNews .social-feed-card,#viewWall .social-feed-card{padding:13px!important}}
+@media(max-width:600px){#viewUsers .user-grid{padding:10px!important}#viewUsers .horizontal-user-card{;padding:9px 10px!important;}#viewNews .stack,#viewWall .wall-feed{padding:10px!important}#viewNews .social-feed-card,#viewWall .social-feed-card{padding:13px!important}}
 
 
 /* ===== Gravity Run: Midnight Thorn Castle visual upgrade ===== */
 #viewGames .topbar{;}
-#viewGames .topbar h2{;;;;;}
-#viewGames .topbar p{;}
 .games-root{max-width:1180px!important;padding:0 0 24px!important}
 .gravity-card,.gravity-arena-card,.gravity-waiting{;border:1px solid rgba(186, 186, 186, .25)!important;border-radius:26px!important;background:radial-gradient(ellipse at 12% 0%,rgba(181, 181, 181, .16),transparent 34%),radial-gradient(ellipse at 100% 90%,rgba(168, 168, 168, .16),transparent 40%),linear-gradient(145deg,#111111 0%,#181818 46%,#1c1c1c 100%)!important;box-shadow:0 28px 90px rgba(0, 0, 0, .42),inset 0 1px 0 rgba(255, 255, 255, .07)!important}
-.gravity-card:before,.gravity-arena-card:before,.gravity-waiting:before{;;;;;;}
 .gravity-hero{padding:clamp(20px,4vw,38px)!important;}
 .gravity-kicker{;;;;;;;;;font-size:9px!important;letter-spacing:.19em!important}
 .gravity-hero h1{font-size:clamp(32px,5vw,54px)!important;line-height:.99!important;margin:20px 0 14px!important;}
 .gravity-hero h1 span{;;;color:transparent!important;text-shadow:none!important}
-.gravity-hero p{;;}
 .gravity-preview{height:clamp(220px,30vw,310px)!important;border-radius:21px!important;border:1px solid rgba(182, 182, 182, .2)!important;background:radial-gradient(ellipse at 50% 110%,rgba(172, 172, 172, .3),transparent 48%),linear-gradient(180deg,#191919,#1c1c1c 80%)!important;}
 .gravity-wall{width:15px!important;background:linear-gradient(90deg,#2a2a2a,#b2b2b2,#353535)!important;box-shadow:0 0 24px rgba(199, 199, 199, .34)!important}
 .gravity-wall.left{left:18px!important}.gravity-wall.right{right:18px!important}
-.gravity-orb{;}
 .aurora-orb{background:linear-gradient(135deg,#c6c6c6,#8f8f8f)!important;color:#222222!important}
 .mal-orb{background:linear-gradient(135deg,#c4c4c4,#8f8f8f)!important;color:#ffffff!important;}
-.gravity-spark{;}
-@keyframes gravity-float{0%,100%{}}
-@keyframes gravity-twinkle{0%,100%{;}50%{;}}
+@keyframes gravity-float{}
+@keyframes gravity-twinkle{}
 .gravity-setup{;padding:clamp(20px,3vw,32px)!important;;}
-.gravity-difficulty{;;;;;}
-.gravity-difficulty input{;;}
-.gravity-diff-caption{;;}
 .gravity-mode-grid{gap:10px!important}
 .gravity-mode{min-height:92px!important;text-align:left!important;border-radius:16px!important;border:1px solid rgba(196, 196, 196, .14)!important;background:rgba(255, 255, 255, .035)!important;color:#f4f4f4!important;transition:transform .2s,border-color .2s,background .2s!important}
 .gravity-mode:hover{;border-color:rgba(200, 200, 200, .45)!important}
 .gravity-mode.selected{border-color:#cbcbcb!important;background:linear-gradient(135deg,rgba(176, 176, 176, .15),rgba(169, 169, 169, .08))!important;box-shadow:0 0 0 1px rgba(203, 203, 203, .12),0 12px 30px rgba(0, 0, 0, .18)!important}
-.gravity-mode small{;;;}
-.gravity-actions{;;}
 .gravity-play{;;border:0!important;border-radius:14px!important;background:linear-gradient(100deg,#cbcbcb,#a7a7a7)!important;color:#161616!important;font-weight:950!important;;box-shadow:0 8px 24px rgba(183, 183, 183, .2)!important;transition:transform .18s,filter .18s!important}
-.gravity-play:hover{;}
 .gravity-help{;;border-radius:14px!important;background:rgba(255, 255, 255, .06)!important;border:1px solid rgba(255, 255, 255, .13)!important}
 .gravity-footnote{font-size:11px!important;;color:#a0a0a0!important}
-.gravity-status{;;;}
 .gravity-arena-card{padding:clamp(12px,3vw,24px)!important}
-.gravity-arena-head{;;;;;;;}
-.gravity-arena-head h2{;;}
-.gravity-score{;;;;;;}
 .gravity-canvas-wrap{;;width:min(100%,540px)!important;margin:0 auto!important;;border-radius:20px!important;;}
 #gravityCanvas{;width:100%!important;height:auto!important;;;;}
 .gravity-countdown{font-size:clamp(48px,10vw,86px)!important;font-weight:1000!important;color:#ebebeb!important;text-shadow:0 0 35px rgba(207, 207, 207, .8)!important}
-.gravity-arena-controls{;;;;;;;;}
-.gravity-player-label{;;;}
 .gravity-flip{min-height:52px!important;padding:0 24px!important;border:1px solid rgba(221, 221, 221, .42)!important;border-radius:15px!important;background:linear-gradient(100deg,#c5c5c5,#ababab)!important;color:#161616!important;font-weight:1000!important;;box-shadow:0 10px 28px rgba(185, 185, 185, .18)!important;}
 
 .gravity-result{;;margin:16px auto 0!important;;padding:20px!important;border:1px solid rgba(209, 209, 209, .25)!important;border-radius:18px!important;background:rgba(255, 255, 255, .035)!important;}
-.gravity-result h2{;;}
 .gravity-waiting{padding:clamp(24px,5vw,50px)!important;;;;;;;}
 
-.gravity-pulse{;;;;;;}
-.gravity-pulse:before,.gravity-pulse:after{;;;;;}
-
-@keyframes gravity-ping{0%{;}100%{;}}
+@keyframes gravity-ping{}
 .gravity-room-invite{;;;padding:13px!important;border-radius:16px!important;border:1px solid rgba(203, 203, 203, .3)!important;background:linear-gradient(100deg,rgba(55, 55, 55, .96),rgba(34, 34, 34, .96))!important}
-.gravity-invite-icon{;;;;;;}
-.gravity-invite-copy{;;;;}
 
-@media(max-width:760px){.gravity-card{grid-template-columns:1fr!important;min-height:0!important}.gravity-hero{padding:20px!important}.gravity-preview{height:225px!important;}.gravity-setup{border-left:0!important;;padding:20px!important}.gravity-mode-grid{grid-template-columns:1fr 1fr!important}.gravity-player-label{;}.gravity-room-invite{;}}
+@media(max-width:760px){.gravity-card{grid-template-columns:1fr!important;min-height:0!important}.gravity-hero{padding:20px!important}.gravity-preview{height:225px!important;}.gravity-setup{border-left:0!important;;padding:20px!important}.gravity-mode-grid{grid-template-columns:1fr 1fr!important}}
 @media(max-width:390px){.gravity-mode-grid{grid-template-columns:1fr!important}.gravity-hero h1{font-size:32px!important}}
 
 
 /* Persistent room switcher: keep room choices visible while chatting. */
 .room-quick-nav {;;;;;;;;;;;;;
 }
-#viewRooms.chatting .room-quick-nav {; }
-.room-quick-chip {;;;;;;;;;;;;;;
-}
-.room-quick-chip > span:nth-child(2) {;; }
-.room-quick-chip:hover {;; }
-.room-quick-chip.active {;;;;
-}
-.room-quick-lock {; }
-.room-quick-empty {;;; }
 @media (max-width: 768px) {
-  .room-quick-nav {;; }
-  .room-quick-chip {;;; }
 }
 
 
@@ -16168,34 +15023,14 @@ a { color: #adadad; }
 
 /* System Center & Staff Admin Panel */
 .system-center-panel{;;}
-.system-center-panel .about-card{;;;;}
-.system-center-panel .about-card p{;}
-.system-center-panel .about-card small{;}
-.system-admin-tools{;;}
 
-.system-admin-user{;;;}
-.system-admin-user select,.system-admin-user input{;;}
-
-
-.system-audit-row{;;}
-.system-audit-row small{;;}
-
-@media(max-width:760px){.system-admin-user{;}.system-admin-user .system-admin-reason{}.system-center-panel .toolbar{;}}
+@media(max-width:760px){}
 
 
 /* Owner Space: simplified feature access panel */
 .feature-grant-simple{;;;}
-.feature-grant-simple .feature-grant-search-label{;;}
-.feature-grant-simple .feature-grant-search-label input{;;}
-.feature-grant-summary{;;}
-.feature-grant-simple .grant-category{;;;}
-.feature-grant-simple .grant-category>summary{;;}
 .feature-grant-simple .feature-grant-row[hidden],.feature-grant-simple .grant-category[hidden]{display:none!important}
-.feature-grant-simple .feature-grant-row{;}
-.feature-grant-simple .feature-grant-row small{;;;}
-.feature-grant-footer{;;;;;}
-.feature-grant-note{;}
-@media(max-width:700px){.feature-grant-simple .feature-grant-row{}.feature-grant-footer{}}
+@media(max-width:700px){}
 
 
 /* Final room visibility safeguard based on the uploaded 3.6.6 room-first layout.
@@ -16254,156 +15089,46 @@ a { color: #adadad; }
 
 /* Readable audit evidence details */
 .audit-detail-list {;;; }
-.audit-detail-item {;;;;;; }
-.audit-detail-item b {; }
-.audit-detail-empty {;; }
 
 
 /* Staff Dashboard — readable Audit & Evidence cards */
 .system-audit-row{;;;;;;;}
-.system-audit-heading{;;;;;}
-.system-audit-heading>b{;;}
-.audit-source{;;;;;;}
-.system-audit-meta{;;;}
-.system-audit-meta>span{;;;;;;}
-.system-audit-meta small{;;}
-.system-audit-meta b{;;}
-.audit-evidence-details,.audit-raw-details{;;}
-.audit-evidence-details>summary,.audit-raw-details>summary{;;;;}
-
-.audit-evidence-details>summary:before,.audit-raw-details>summary:before{;;}
-
-.audit-evidence-content{;;}
-.audit-detail-list{;;}
-.audit-detail-item{;;}
-.audit-detail-item>b{;;}
-.audit-detail-empty{;;}
-.audit-detail-text{;;}
-.audit-detail-nested{;;}
-.audit-detail-nested>div{;;;;;}
-
-.audit-detail-nested>div b{;}
-.audit-feature-list{;;;;;}
-.audit-feature-list li{;;;;;;;;}
-
-.audit-feature-list li small{;}
-.audit-raw-details pre{;;;;;;;;;}
-@media(max-width:600px){.system-audit-row{}.system-audit-meta>span:last-child{}}
+@media(max-width:600px){}
 
 /* Owner Space — Audit Log Management */
 
 .owner-audit-toolbar{;;;;}
-.owner-audit-toolbar input{;}
-.owner-audit-visibility-list{;;}
-.owner-audit-rule{;;;;;;;}
-.owner-audit-rule-main{;;;}
-
-.owner-audit-rule-main small{;;}
-.owner-audit-toggle{;;;;}
-.owner-audit-rank-label{;;;;}
-.owner-audit-rank-label select{;}
-#ownerAuditSaveStatus{;}
-@media(max-width:620px){.owner-audit-rule{}.owner-audit-toolbar input{}}
-
-
-.owner-audit-dropdown{;}
-.owner-audit-dropdown>summary{;;;;;;;}
-.owner-audit-dropdown>summary::-webkit-details-marker{;}
-.owner-audit-dropdown>summary:after{;;;;}
-.owner-audit-dropdown[open]>summary:after{;}
-.owner-audit-dropdown-content{;}
-.owner-audit-dropdown-content>.owner-audit-management{;}
-.social-reaction-actions .reacted{;;;}
-.wall-content{;;;}
-.wall-content .wall-media{;;;;;;}
-.news-comment-form{;;;}
-.news-comment-form input{;;}
-@media(max-width:620px){.owner-audit-dropdown-content{}.social-reaction-actions{;}}
+@media(max-width:620px){}
+@media(max-width:620px){}
 
 
 /* Staff application form and staff-dashboard review */
 .staff-application-card{;;;;}
-.staff-application-heading{;;;}.staff-application-icon{;;;;;;}
-.staff-application-form{;}.staff-application-form label,.staff-application-review>label{;;}.staff-application-form input,.staff-application-form select,.staff-application-form textarea,.staff-application-review select{;;}.staff-application-form textarea{;}.staff-application-status{;;;;;;}
-.staff-applications-dropdown>summary{;;;;;;}.staff-applications-dropdown>summary:after{;;}.staff-app-count{;;}
-.staff-application-row{;;;;;;;;}.staff-application-user{;;;}.staff-application-user>div:last-child{;}.staff-application-avatar{;;;;;;}.staff-application-status-text{;;;}.staff-application-review{;}.staff-application-answer{;;;;}.staff-application-answer small{;;;;}.staff-application-answer p{;;}.staff-application-review-actions{;;;}
-@media(max-width:600px){.staff-application-row{}.staff-application-heading{}.staff-application-review-actions{;}}
+@media(max-width:600px){}
 
 
 /* Gold Boutique — uses the existing Midnight Cyber palette and panel language. */
 .gold-economy-section{;;;;;}
-.gold-economy-heading{;;;;;}
-.gold-economy-heading p{}
-.gold-balance-pill{;;;;}
-.cosmetic-grid{;;}
-.cosmetic-card{;;;;;;;}
-
-.cosmetic-icon{;;;;;;;}
-.cosmetic-copy{;}.cosmetic-copy small{;;;}.cosmetic-copy p{;;;}
-.cosmetic-actions{;;;}.cosmetic-price{;}.cosmetic-equipped{;;}
-.economy-inventory-panel{;;}.economy-subhead{;;;;}.cosmetic-inventory{;;}.cosmetic-chip{;;;;}
-.economy-history{;;}.economy-history summary{;;}.economy-history-row{;;;;;}.economy-history-row small{;}.gold-positive{}
-@media(max-width:560px){.gold-economy-section{}.cosmetic-card{;}.cosmetic-icon{;;;}}
+@media(max-width:560px){}
 
 
 /* Gold Boutique cosmetics applied to living profiles */
 .equipped-profile-frame{;;;;;;}
 .equipped-profile-frame .big-avatar{margin:0!important}
-.equipped-profile-frame.frame_moonlit{;}
-.equipped-profile-frame.frame_obsidian{;}
-.equipped-profile-frame.frame_arcane{;}
-.equipped-profile-badge{;;;;;;;;;}
-.profile-settings-card.theme_twilight{;}
-.profile-settings-card.theme_crimson{;}
-
-.room-rank-badge{;;;;;;;;;}
 
 
 /* Private-message inspection account picker and readable results */
 .dm-inspection-fields{;;;;}
-.dm-inspection-picker{;;;;}
-.dm-inspection-picker label{;}
-.dm-inspection-picker input{;;}
-.dm-inspection-fields>#dmSearchBtn{;}
-.dm-inspection-picker .ip-inspection-suggestions{;;;;;;}
-.dm-inspection-message{;}
-.dm-inspection-message>div{;;}
-.dm-inspection-message .dm-inspection-body{;}
-.dm-inspection-message small{;}
-@media(max-width:650px){.dm-inspection-fields{}}
-
-
-.online-status-control{;;;;;;;;;;}.online-status-control select{;;;;;}
+@media(max-width:650px){}
 
 /* Owner Space: granular room-rank permissions */
 .room-role-permission-grid{;;;}
-.room-role-permission-card{;;;;}
-.room-role-permission-card h3{;;}
-.room-role-permission-option{;;;;;;;}
-.room-role-permission-option input{;;}
-
-.dm-inspection-fields{;;;;}
-.dm-inspection-picker{;}
-.dm-inspection-picker label{;;}
-
-#dmSearchBtn{;}
-
-.dm-inspection-body{;;}
-@media(max-width:620px){.room-role-permission-grid{}#dmSearchBtn{;}}
+@media(max-width:620px){}
 
 /* SEO landing copy: crawlable, readable and consistent with the existing dark interface. */
 .seo-intro{;;;;;;;}
-.seo-intro h2{;;}
-.seo-intro p{;;;}
-.seo-feature-links{;;;}
-.seo-feature-links a{;;;;;;}
-.seo-feature-links a:hover,.seo-feature-links a:focus{;}
-.seo-info-grid{;;}
-.seo-info-grid article{;;;;}
-.seo-info-grid h3{;;;}
-.seo-info-grid p{;;}
 .seo-note{margin-top:14px!important;;;font-size:.8rem!important}
-@media(max-width:700px){.seo-intro{;;}.seo-info-grid article{}.auth-screen{align-content:start!important;padding-top:18px!important;padding-bottom:24px!important}}
+@media(max-width:700px){.auth-screen{align-content:start!important;padding-top:18px!important;padding-bottom:24px!important}}
 
 /* The public intro is a separate landing section, not part of the narrow login card. */
 #auth.auth-screen:not(.hidden){;;;;;}
@@ -16414,124 +15139,27 @@ a { color: #adadad; }
 
 /* Doodle Studio — integrated into Games while preserving the arcade layout. */
 .doodle-studio-root{;;;}
-.doodle-studio{;;;;}
-.doodle-studio-head{;;;;;;}
-.doodle-studio-head h2{;}.doodle-studio-head p{;;}
-.doodle-studio-layout{;;;}
-.doodle-studio-toolbar{;;;;}.doodle-studio-toolbar button,.doodle-studio-toolbar label{;;;;;;;;;;}.doodle-studio-toolbar button.active{;}.doodle-studio-toolbar input[type=color]{;;;;}.doodle-studio-toolbar input[type=range]{;}
-#doodleStudioCanvas{;;;;;;;;}
-.doodle-studio-bottom{;;;;;}.doodle-studio-bottom input{;}.doodle-studio-gallery{;;;;}.doodle-studio-gallery>p{;;}.doodle-gallery-list{;;;;}.doodle-gallery-item{;;;;}.doodle-gallery-item img{;;;;;}.doodle-gallery-item b{;;;}.doodle-gallery-actions{;;}.doodle-gallery-actions button{;}.doodle-studio-status{;;;}.doodle-studio-hint{;;}
-@media(max-width:820px){.doodle-studio-layout{;}.doodle-gallery-list{;}.doodle-studio-root{}}
-@media(max-width:460px){.doodle-studio-toolbar button,.doodle-studio-toolbar label{;}.doodle-gallery-list{}}
+@media(max-width:820px){}
+@media(max-width:460px){}
 
 
 /* MALeficent SOCIAL — Instagram-inspired visual refresh, feature-safe overrides */
 :root{;;;;;;;;;;;;;;;;;;;;
 }
-html,body{;}
-body{;}
-
-
-
-.top-header{;;;;;}
-.top-brand-copy{;;}
-.top-brand-copy b{;;;}
-
-.brand-avatar,.rail-logo{;;}
-
-
-.top-icon,.top-profile{;;;}
-
-.top-icon i{;}
-.sidebar{;;;;;;;;;}
-.logo{;;;;}
-.rail-logo{;;;;}
-.rail-brand{;;}
-.rail-brand b{;;;;}
-.rail-brand span{;;;;}
-.nav{;;;;;;;;;;;}
-.nav span{;;;}
-.nav:hover{;}
-.nav.active{;;;}
-
-.nav i,.nav .dot{;}
-
-.me-mini{;;;;}
-
-.me-mini-copy{;;}
-.main{;;;;}
-.view{;;}
-.topbar{;;;;}
-.topbar h2{;;;}
-.topbar p{;;}
-.topbar input,.topbar select{;;}
-.primary,.send{;;;}
-
-
-.card,.chat-card,.online-panel{;}
-.card{;}
-.room-grid{;;}
 .room-list-card,.room,.user-card,.news-card,.wall-post,.settings-card,.notification-card{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:15px!important;box-shadow:none!important}
 .room-list-card:hover,.user-card:hover,.news-card:hover,.wall-post:hover{border-color:#464646!important}
 .room-list-card{padding:16px!important}
 
-.chat-card{;}
-.chat-head{;}
-
-
-.composer{;}
-.composer #message{;;}
-
 .user-grid .instagram-user-card{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:16px!important}
-#viewNews #news,#viewWall .wall-feed{;}
 #viewNews .news-card,#viewWall .wall-post{background:#0d0d0d!important;border:1px solid #282828!important;border-radius:15px!important;box-shadow:none!important}
-#viewWall .wall-author>img,#viewWall .wall-author>.avatar{;}
-
-
-#viewDms #dmList.user-grid{;}
-
-
-
-#viewGames .doodle-studio{;;}
-
-input,textarea,select{;;}
-input:focus,textarea:focus,select:focus{;}
-.notification-dropdown{;;;}
-.modal,.modal-card{;}
-
-.auth-card{;;;}
-.auth-card h1{;;}
-.auth-tabs button.active{;}
-.seo-intro{;;}
-.seo-info-grid article{;}
 
 @media(min-width:769px){
   
-  .main{;}
-  #viewRooms:not(.chatting)>.topbar{;;}
-  
 }
 @media(max-width:900px){
-  
-  .top-header{;}
-  
-  
-  .sidebar{;;;;;;}
   .sidebar.open{;;;box-shadow:20px 0 60px #000000bb}
-  .sidebar .nav{;}
-  
-  .sidebar .me-mini{;}
-  .main{;;}
 }
 @media(max-width:768px){
-  .top-header{;;;}
-  .top-brand-copy b{}.brand-avatar{;}
-  .top-icon{;;}.top-profile{;}
-  .main{;}
-  
-  .topbar{;;}
-  
-  .room-grid{;}
   
   
   
@@ -16541,74 +15169,14 @@ input:focus,textarea:focus,select:focus{;}
 }
 @media(max-width:390px){
   
-  .top-header-actions .top-icon{;}
-  
 }
 
 
 /* Compact layout pass: grouped navigation, tighter spacing, aligned responsive workspace */
 :root {;;; }
-body {; }
-.top-header {;;;; }
-
-.top-header-actions {; }
-.top-icon,.top-profile {;;; }
-.sidebar {;;;;; }
-.sidebar .logo {;; }
-.sidebar .nav {;;;;;; }
-.sidebar .nav span {;;;; }
-.nav-group {;;;;; }
-.nav-group > summary {;;;;;;;;;;; }
-.nav-group > summary::-webkit-details-marker {; }
-.nav-group > summary span {; }
-.nav-group > summary i {;; }
-.nav-group[open] > summary i {; }
-.nav-group[open] > summary {; }
-.nav-group .nav {;;; }
-.main {;;; }
-.view {;;; }
-.topbar {;; }
-.topbar h2 {;; }
-
-.panel,.card,.chat-card,.online-panel {; }
-.room-grid,.user-grid,.shop-grid,.settings-grid {; }
-.room-card,.user-card,.panel,.card {; }
-.chat-wrap {; }
-.chat-card {; }
-.chat-head {; }
-.room-quick-nav {; }
-.messages {; }
-.composer {;; }
-.chat-tools-drawer {; }
-.chat-tools-drawer button {;; }
-.online-panel {; }
-.settings-grid .panel,.settings-grid > .panel {; }
-button,input,select,textarea {; }
 @media (max-width:900px) {
-  :root {;; }
-  .top-header {; }
-  .sidebar {;;;;;;;;; }
-  .sidebar.open,.sidebar.mobile-open {; }
-  .main {;; }
-  .topbar {;; }
-  .top-actions {;; }
-  .top-actions input {;; }
-  .chat-wrap {; }
 }
 @media (max-width:560px) {
-  .top-header {;;; }
-  .top-brand-copy span {; }
-  .top-header-actions {; }
-  .top-icon,.top-profile {;;; }
-  .main {; }
-  .topbar h2 {; }
-  .topbar .muted {; }
-  .room-grid,.user-grid,.shop-grid {; }
-  .composer {; }
-  .composer #message {;; }
-  .chat-tools-drawer {;; }
-  .settings-grid,.grid2 {; }
-  .notification-dropdown {; }
 }
 
 
@@ -18373,7 +16941,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
   font-size:clamp(18px,2.5vw,22px)!important;;
 }
 #viewWall>.topbar p{margin:3px 0 0!important;color:#969696!important;font-size:11px!important}
-#viewWall>.topbar .toolbar{;;;;}
 #viewWall>.topbar .toolbar .mini{
   min-height:34px!important;padding:7px 11px!important;border-radius:999px!important;
   border:1px solid #2f2f2f!important;background:#161616!important;color:#d8d8d8!important;
@@ -18439,7 +17006,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
   border-top:1px solid rgba(255, 255, 255, .035)!important;
   color:#ababab!important;font-size:10px!important;
 }
-#viewWall .social-reaction-summary>span{;;}
 #viewWall .social-reaction-summary b{color:#dcdcdc!important;}
 #viewWall .social-comments-shortcut{
   margin-left:auto!important;padding:3px 0!important;border:0!important;background:transparent!important;
@@ -18454,13 +17020,11 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 #viewWall .news-actions.social-reaction-actions .mini.reacted{
   color:#919191!important;background:rgba(117, 117, 117, .1)!important;
 }
-#viewWall .news-actions.social-reaction-actions .mini b{;}
 #viewWall .wall-comments{
   order:5!important;margin:0!important;padding:10px 14px 13px!important;
   border-top:1px solid #2a2a2a!important;background:#0e0e0e!important;
 }
 #viewWall .wall-comments .news-comment{padding:8px 0!important;border-bottom:1px solid rgba(255, 255, 255, .055)!important}
-#viewWall .wall-comments .news-comment-head{;;}
 #viewWall .wall-comments .news-comment-head b{color:#efefef!important;}
 #viewWall .wall-comments .news-comment-head small{color:#939393!important;}
 #viewWall .wall-comments .news-comment-text{;color:#d6d6d6!important;;}
@@ -18498,8 +17062,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
   #viewWall .wall-content{padding:2px 12px 10px!important;font-size:13px!important}
   #viewWall .wall-media{width:calc(100% + 24px)!important;max-width:calc(100% + 24px)!important;margin:10px -12px 0!important;max-height:72vh!important;object-fit:contain!important}
   #viewWall .social-reaction-summary{padding:7px 12px!important}
-  #viewWall .news-actions.social-reaction-actions{;}
-  #viewWall .news-actions.social-reaction-actions .mini{;;}
   #viewWall .news-actions.social-reaction-actions .mini[data-wall-save],
   #viewWall .news-actions.social-reaction-actions .mini[data-wall-feature],
   #viewWall .news-actions.social-reaction-actions .mini[data-wall-delete]{flex:0 0 auto!important}
@@ -18550,7 +17112,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
   display:grid!important;place-items:center!important;;
   background:linear-gradient(145deg,#9d9d9d,#818181)!important;color:white!important;;;
 }
-#viewWall #newWallPost::before{;;;}
 @media(max-width:650px){
  #viewWall .shadow-stories{gap:12px!important;padding:2px 12px 12px!important}
  #viewWall .shadow-story{flex-basis:66px!important}
@@ -18691,15 +17252,7 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 
 /* Shadow Reels: compact vertical-video cards and the Main Chat picker */
 .shadow-reel-video{;;;;;;}
-.message-video-attachment{;;;;;;;}
-.reel-picker-list{;;;}
-.reel-picker-item{;;;;;;;;;}
-.reel-picker-item video{;;;;;}
-.reel-picker-item span{;;;}
-.reel-picker-item small{;;;}
-.reel-picker-item strong{;}
-#wallReelsToggle[aria-pressed="true"]{;;}
-@media(max-width:600px){.shadow-reel-video{}.reel-picker-item{;}}
+@media(max-width:600px){}
 
 
 /* Inline English translations for room and private messages. */
@@ -18708,14 +17261,10 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 
 /* Room options menu: render every action as a visible, thumb-friendly mobile row. */
 .room-menu-panel{;;}
-.room-menu-panel>h2{;;;;}
 .room-menu-actions{display:grid!important;;gap:8px!important;;}
 .room-menu-action{display:flex!important;;;;;;;padding:10px 13px!important;border:1px solid var(--border)!important;border-radius:11px!important;background:var(--panel-2)!important;color:var(--text)!important;text-align:left!important;white-space:normal!important;;}
 .room-menu-action:hover,.room-menu-action:focus-visible{background:var(--accent-soft)!important;border-color:var(--accent-2)!important}
 .room-menu-action.danger{color:var(--danger)!important;border-color:var(--border-strong)!important}
-.room-menu-section{;;;;}
-.room-menu-section>b{;}
-.room-menu-presence{;;}
 @media(max-width:700px){
  #modal .modal-card:has(.room-menu-panel){width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;padding:17px!important;max-height:calc(100dvh - 24px)!important}
  #modal .modal-card:has(.room-menu-panel)>#modalBody{max-height:calc(100dvh - 90px)!important;overflow-y:auto!important;padding:6px 2px 12px!important}
@@ -18725,73 +17274,23 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 
 /* MC WALLET · Diamond and Gold economy */
 .wallet-hero,.wallet-panel{;;;}
-.wallet-hero{;;;}
-.wallet-hero:before{;;;;;;;;}
-.wallet-hero-copy,.wallet-balance-grid,.wallet-actions{;}
-.wallet-eyebrow,.wallet-panel-heading>div>span{;;;}
-.wallet-hero-copy h3{;}
-.wallet-hero-copy p,.wallet-panel p{;}
-.wallet-balance-grid{;;;}
-.wallet-balance-card{;;;;;;}
-
-.wallet-balance-card small{;;;}
-.wallet-balance-card strong{;}
-.wallet-gold-card strong{}
-.wallet-actions{;;}
-.wallet-content-grid{;;;}
-.wallet-panel{;;}
-.wallet-panel-heading{;;;;}
-.wallet-panel-heading h3{;}
-.wallet-panel-heading>b{;}
-.wallet-reward-days{;;;}
-.wallet-reward-day{;;;;;;;;}
-.wallet-reward-day small{;;}
-.wallet-reward-day b{;;}
-.wallet-package-grid{;;}
-.wallet-package{;;;;;;;;}
-.wallet-package>b{}.wallet-package>strong{;}.wallet-package>small{;}
 .wallet-payment-note{font-size:11px!important;margin:12px 0 0!important}
-.wallet-staff-form{;;;;;;}.wallet-staff-form .wallet-grant-button{;;}
-.wallet-staff-form label,.wallet-transfer-modal label{;;;;}
-.wallet-staff-form input,.wallet-transfer-modal input,.wallet-transfer-modal select{;}
-.wallet-transactions{;;}
-.wallet-transaction{;;;;;}
-
-.wallet-transaction-icon{;;;;;;;}
-.wallet-transaction-copy{;;;;}
-.wallet-transaction-copy b{;}
-.wallet-transaction-copy small{;;}
-.wallet-transaction>strong{;;}
-.wallet-negative{}
-.wallet-loading{;;}
-.wallet-transfer-modal{;;}
-
-.wallet-share-balance,.wallet-convert-preview{;;;;;}
-.wallet-transfer-limit{;;}
-.wallet-recipient-results{;;;;}
-.wallet-recipient{;;;;;;;;}
-.wallet-recipient i{;;}
-@media(max-width:760px){.wallet-content-grid{}.wallet-hero{}.wallet-reward-day{}.wallet-reward-day b{}}
+@media(max-width:760px){}
 
 
 /* Compact DM header and taller conversation viewport (mobile-first). */
 
 .dm-chat-header{;padding:8px 12px!important;;;}
-.dm-chat-person{;;}
 .dm-chat-person>.avatar{width:34px!important;height:34px!important;flex:0 0 34px!important}
 .dm-chat-person-copy h2{font-size:14px!important;margin:0 0 2px!important;;;}
 .dm-chat-person-copy span{font-size:10px!important;}
-.dm-chat-actions{;;}
 .dm-chat-actions .dm-settings-toggle{width:30px!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;padding:0!important;font-size:14px!important;border-radius:8px!important}
 .dm-message-search{;min-height:36px!important}
-.dm-message-list{;;}
 .dm-delete-icon{width:27px!important;height:24px!important;min-width:27px!important;padding:2px!important;display:inline-grid!important;place-items:center!important;font-size:12px!important}
 .dm-quick-replies,.dm-conversation-tools{display:none!important}
 @media(max-width:700px){
  .modal-card:has(.dm-chat-header){width:calc(100vw - 8px)!important;}
- .dm-chat-header{;;}
  .dm-chat-person>.avatar{width:32px!important;height:32px!important;flex-basis:32px!important}
- .dm-chat-actions{;}
  .dm-chat-actions .mini{flex:0 0 auto!important}
  .dm-message-list{;;padding:8px!important}
 }
@@ -18957,18 +17456,12 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 
 /* Secret room code entry and owner-only sharing UI */
 .room-code-search-wrap{;;;;;;;;;;;;}
-.room-code-search-wrap>span{;}
 .room-code-search-wrap input{;;;;;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;font:inherit!important;box-shadow:none!important}
-
-.room-code-display{;;;;;;;;;}
-.room-code-share .toolbar{;}
 @media(max-width:700px){
  #viewRooms:not(.chatting) .top-actions{grid-template-columns:minmax(0,1fr) 38px auto!important;grid-template-rows:auto auto auto auto!important}
  #viewRooms:not(.chatting) .top-actions #roomSearch{grid-row:1!important}
  #viewRooms:not(.chatting) .top-actions #hiddenRoomsToggle{grid-row:2!important}
  #viewRooms:not(.chatting) .top-actions .room-code-search-wrap{grid-column:1/-1!important;grid-row:3!important;width:100%!important}
- #viewRooms:not(.chatting) .top-actions #refreshRoomsBtn{;}
- #viewRooms:not(.chatting) .top-actions #newRoom{;}
  .room-code-search-wrap{height:48px!important}
 }
 
@@ -18991,10 +17484,6 @@ html,body,#app,.app,.main,.view,#profile,#viewProfile {equipped-profile-frame,
 }
 #modal:has(.profile-modal) .profile-friend-tile{;
   min-height:0!important;;;;
-}
-#modal:has(.profile-modal) .profile-friend-photo{;;;
-}
-#modal:has(.profile-modal) .profile-friend-name{;;;
 }
 #modal:has(.profile-modal) .profile-friends-grid-wrap::-webkit-scrollbar{width:6px!important}
 #modal:has(.profile-modal) .profile-friends-grid-wrap::-webkit-scrollbar-track{background:rgba(255, 255, 255, .05)!important;border-radius:8px!important}
@@ -19360,9 +17849,6 @@ html[data-theme] .modal-card select {
   color:var(--text)!important;
   border-color:var(--border)!important;
 }
-html[data-theme] .view button:not(.primary):not(.send):not(.danger):not(.room-menu-action),
-html[data-theme] .modal-card button:not(.primary):not(.send):not(.danger) {;
-}
 html[data-theme] .view .primary,
 html[data-theme] .modal-card .primary,
 html[data-theme] .view .send,
@@ -19395,11 +17881,6 @@ html[data-theme] .dm-quick-replies,
 html[data-theme] .dm-composer {
   background:var(--panel-2)!important;
   border-color:var(--border)!important;
-}
-html[data-theme] .dm-chat-person-copy h2,
-html[data-theme] .dm-chat-person-copy span,
-html[data-theme] .dm-message-list .msg-text,
-html[data-theme] .dm-message-list .msg-top {;
 }
 html[data-theme] .dm-message-list {
   background:var(--bg)!important;
@@ -19441,39 +17922,12 @@ html[data-theme] .settings-tab.active {
 /* Keep the Games view inside the app viewport and scroll its content internally. */
 #viewGames {;;;;;;
 }
-#viewGames > .topbar {;;;
-}
 #viewGames > .games-root {;;
   max-width:100%!important;;;;;
   padding:12px clamp(10px,2vw,22px) calc(24px + env(safe-area-inset-bottom,0px))!important;;;;;
 }
-#viewGames .arcade-home,
-#viewGames .arcade-play-view,
-#viewGames .gravity-card,
-#viewGames .gravity-arena-card,
-#viewGames .gravity-result,
-#viewGames .doodle-studio {;;;;
-}
-#viewGames .arcade-welcome,
-#viewGames .arcade-game-card,
-#viewGames .arcade-game-heading,
-#viewGames .gravity-arena-head {;;;
-}
-#viewGames .arcade-card-copy,
-#viewGames .arcade-game-heading > div,
-#viewGames .gravity-invite-copy {;;
-}
-#viewGames img,
-#viewGames canvas,
-#viewGames video,
-#viewGames iframe {;
-}
 @media(max-width:640px) {
-  #viewGames > .topbar {;;;}
   #viewGames > .games-root {padding:10px 10px calc(18px + env(safe-area-inset-bottom,0px))!important}
-  #viewGames .arcade-welcome {;}
-  
-  #viewGames .arcade-game-heading > b {;}
   
   
   
@@ -19482,60 +17936,26 @@ html[data-theme] .settings-tab.active {
 
 /* Friends are managed from the compact header panel, not a full Community page. */
 #topFriendsDropdown .friend-hub-section{;;}
-#topFriendsDropdown .friend-hub-section> b{;;}
 #topFriendsDropdown .friend-hub-row{;;padding:9px 7px!important;border:1px solid var(--border)!important;border-radius:11px!important;}
-#topFriendsDropdown .friend-hub-person{;;;}
-#topFriendsDropdown .friend-hub-person>.avatar{;;}
-
-#topFriendsDropdown .friend-hub-person .report-dropdown-copy b,
-#topFriendsDropdown .friend-hub-person .report-dropdown-copy span{;;;}
-#topFriendsDropdown .friend-hub-row .toolbar{;;}
-#topFriendsDropdown .friend-hub-row .toolbar button{;}
-#topFriendsDropdown .friend-hub-search{;;;;}
-#topFriendsDropdown .friend-hub-find{;}
 
 
 /* Compact private-message controls live in the header dropdown; no full inbox page. */
 #topMessagesDropdown .dm-header-filters{;;;;;}
-#topMessagesDropdown .dm-header-filter{;;;;;;;;;;;;;}
-#topMessagesDropdown .dm-header-filter>span{;}
-#topMessagesDropdown .dm-header-filter>small{;}
-#topMessagesDropdown .dm-header-filter.active{;;}
-#topMessagesDropdown .dm-header-conversations{;;}
-#topMessagesDropdown .dm-header-row{;;;;;;;}
 #topMessagesDropdown .dm-header-item{;;border:0!important;background:transparent!important;margin:0!important;padding:7px!important;}
-#topMessagesDropdown .dm-header-actions{;;}
-#topMessagesDropdown .dm-header-actions .mini{;;}
 
 
 /* Profile photo gallery */
 .profile-photos-heading{;;;;}
-
-.profile-photo-add{;;;;}
 .profile-photo-file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-.profile-photo-grid{;;}
-.profile-photo-tile{;;;;;;}
-.profile-photo-tile img{;;;}
-.profile-photo-remove{;;;;;;;;;;;;}
-.profile-photos-empty{;;;}
-@media(max-width:480px){.profile-photo-grid{}.profile-photos-heading{}}
+@media(max-width:480px){}
 
 
 /* Compact, persistent upload progress cards (works across every multipart upload). */
 .mc-upload-progress{;;;;;;;}
-.mc-upload-item{;;;;;;;}
-.mc-upload-heading,.mc-upload-details{;;;}
-.mc-upload-heading{;}
-.mc-upload-name{;;;}
-.mc-upload-percent{;}
-.mc-upload-track{;;;;}
-.mc-upload-fill{;;;;}
-.mc-upload-details{;}
-.mc-upload-details span:first-child{;;;}
 
 
 
-@media(max-width:520px){.mc-upload-progress{;;}}
+@media(max-width:520px){}
 
 
 /* Keep the age-room shortcut button spacious, with its full label contained. */
@@ -19545,22 +17965,16 @@ html[data-theme] .settings-tab.active {
   flex-direction:row!important;;;;;;;;;;;;;;;;;
   white-space:normal!important;;;
 }
-#refreshRoomsBtn.age-chat-open-button:disabled{;}
-.room-pinned-badge{;;;;;}
 @media(max-width:700px){
-  #viewRooms:not(.chatting) .topbar .top-actions{;}
-  #refreshRoomsBtn.age-chat-open-button{;;;}
 }
 
 /* Dedicated senior-staff room pin control, separate from message pinning. */
 .room-list-actions{;;;;}
-.room-list-actions .room-action-icon{;;;;;;;}
-.room-list-actions .room-pin-toggle{;;}
 
 
 
 /* Profile guestbook */
-.guestbook-card{;}.guestbook-visibility{;;;;;;}.guestbook-visibility input{;}.guestbook-compose{;;;;;}.guestbook-compose textarea{;;;;;;;;;}.guestbook-compose-footer{;;;;}.guestbook-compose-footer small,.guestbook-author small{;}.guestbook-list{;}.guestbook-entry{;;;}.guestbook-entry-head{;;;;}.guestbook-author{;;;}.guestbook-author>span:last-child{;}.guestbook-status{;;;;}.guestbook-message{;;}.guestbook-actions{;;}.guestbook-note,.guestbook-empty{;;;;}.guestbook-author .avatar,.guestbook-author img{;;;;}
+.guestbook-card{;}
 
 
 /* Compact public profile card and self-service edit controls */
@@ -19583,8 +17997,6 @@ html[data-theme] .settings-tab.active {
 #modal:has(.profile-modal) .profile-banner{;;;
   gap:6px!important;
 }
-#modal:has(.profile-modal) .profile-stats{;;;;;
-}
 #modal:has(.profile-modal) .profile-stat,
 #modal:has(.profile-modal) .profile-hamburger,
 #modal:has(.profile-modal) .profile-rank-btn,
@@ -19594,11 +18006,6 @@ html[data-theme] .settings-tab.active {
   font-size:10px!important;
   line-height:1.1!important;
 }
-#modal:has(.profile-modal) .equipped-profile-frame{;;;;;
-}
-
-#modal:has(.profile-modal) .profile-name{;}
-#modal:has(.profile-modal) .profile-rank{;}
 #modal:has(.profile-modal) .profile-handle{font-size:11px!important;margin:0!important}
 #modal:has(.profile-modal) .profile-social-stats{
   display:grid!important;
@@ -19625,10 +18032,6 @@ html[data-theme] .settings-tab.active {
   top:0!important;
   z-index:8!important;;
 }
-#modal:has(.profile-modal) .profile-tab{;;
-}
-
-#modal:has(.profile-modal) .profile-info-row{;;}
 #modal:has(.profile-modal) .profile-avatar-controls{
   position:absolute!important;
   right:-4px!important;
@@ -19653,10 +18056,8 @@ html[data-theme] .settings-tab.active {
 }
 #modal:has(.profile-modal) .profile-avatar-remove{background:#737373!important}
 #modal:has(.profile-modal) .profile-edit-menu{padding:12px!important}
-#modal:has(.profile-modal) .profile-edit-menu-grid{;;}
 #modal:has(.profile-modal) .profile-edit-menu .settings-row{;;;;;;padding:8px 10px!important;;;
 }
-#modal:has(.profile-modal) .profile-edit-menu .settings-row small{;}
 @media(max-width:420px){
   #modal:has(.profile-modal) .modal-card{width:min(360px,calc(100vw - 30px))!important;max-width:360px!important;max-height:80dvh!important}
   #modal:has(.profile-modal) .profile-social-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -19671,25 +18072,12 @@ html[data-theme] .settings-tab.active {
 }
 #modal:has(.profile-modal) .profile-avatar-controls{display:none!important}
 
-
-
-
-.profile-account-details{;}
-.profile-account-details .profile-info-row{;;;;}
-.profile-account-details .profile-info-row span{;}
-
 /* Profile header controls: hamburger occupies the former Edit position; Edit moves to the former hamburger position. */
 #modal:has(.profile-modal) .profile-stats{;;}
 #modal:has(.profile-modal) .profile-rank-btn{order:1!important}
 #modal:has(.profile-modal) .profile-hamburger{order:2!important}
 #modal:has(.profile-modal) .profile-edit-btn{order:3!important}
 #viewProfile .profile-settings-top{;;gap:7px!important}
-
-
-#viewProfile .profile-settings-head>.big-avatar{;;;;;;
-}
-#viewProfile .profile-settings-head>.big-avatar img{;;;;;;;;
-}
 #viewProfile .profile-settings-head>.big-avatar:after,
 #viewProfile .profile-settings-head>.big-avatar:before{content:none!important;display:none!important}
 #viewProfile .profile-settings-head .profile-media-actions{display:none!important}
@@ -19734,16 +18122,6 @@ html[data-theme] .settings-tab.active {
 
 /* Compact wallet activity disclosure and keep the composer Send action visible. */
 .wallet-history-details > summary {;;;;;; }
-.wallet-history-details > summary::-webkit-details-marker {; }
-.wallet-history-details .wallet-history-chevron {; }
-.wallet-history-details[open] .wallet-history-chevron {; }
-.wallet-history-details:not([open]) .wallet-transactions {; }
-#composer .send, #messageForm .send {;;;; }
-#composer, #messageForm {; }
-#composer .composer-actions, #messageForm .composer-actions {;; }
-.doodle-preview img {;;;;;;; }
-
-.news-body{;;}
 
 
 /* Mobile attachment labels must never create a second composer grid row. */
@@ -19753,28 +18131,11 @@ html[data-theme] .settings-tab.active {
 }
 /* News feed post typography and Instagram-like spacing. */
 #viewNews .news-card-top{margin-bottom:14px!important;}
-#viewNews .social-author-avatar{;;;}
-#viewNews .news-post-title{;;;;}
-#viewNews .social-feed-card .news-body{;;;;;}
-#viewNews .news-attachment{;;;;;;}
 
 
 /* Instagram-style News post composer. */
 .instagram-publish-modal{;;;}
-.instagram-compose-head{;;;;}
-.instagram-compose-head h2{;}
-.instagram-compose-author{;;;;;;}
-.instagram-compose-author .avatar{;;}
-.instagram-publish-modal #nt{;}
-.instagram-publish-modal #nb{;;}
-.instagram-photo-picker{;;;;;;;;;}
-.instagram-photo-picker>span{;}
-.instagram-photo-picker small{;;}
-.instagram-photo-preview{;;;}
-.instagram-photo-preview img{;;;;;;}
-.instagram-photo-preview .mini{;}
-.instagram-compose-actions{;;}
-@media(max-width:600px){.instagram-publish-modal{;}.instagram-photo-picker small{;}}
+@media(max-width:600px){}
 
 
 /* Keep the mobile composer actions accessible while the tools drawer is open. */
@@ -19785,31 +18146,9 @@ html[data-theme] .settings-tab.active {
 }
 /* Profile scrapbook: compact, themeable layouts that stay usable on mobile. */
 .scrapbook{;;;;;;;;}
-.scrapbook-theme-violet{;}
-.scrapbook-theme-rose{;}
-.scrapbook-theme-paper{;;;}
-.scrapbook-theme-forest{;}
-.scrapbook-heading{;;;;}
-
-.scrapbook-settings{;;;;;;;}
-.scrapbook-settings label,.scrapbook-note-form{;;;}
-.scrapbook-settings input,.scrapbook-settings select,.scrapbook-note-form input,.scrapbook-note-form textarea{;}
 .scrapbook-comments-toggle{flex-direction:row!important;}
-.scrapbook-note-form{;;;;}
-.scrapbook-entry-grid{;;;}
-.scrapbook-entry{;;;;;}
-.scrapbook-entry>img{;;;}
 
-.scrapbook-entry-copy p{;;}
-
-
-.scrapbook-sticker{;;;}
-
-.scrapbook-layout-minimal .scrapbook-entry{;;;}
-
-.scrapbook-layout-polaroid .scrapbook-entry{;}
-
-@media(max-width:560px){.scrapbook-settings,.scrapbook-entry-grid{}}
+@media(max-width:560px){}
 
 
 /* Profile tabs: use one reliable scroll viewport for every tab.
@@ -19846,90 +18185,19 @@ html[data-theme] .settings-tab.active {
 
 /* News composer refresh: compact, clear, mobile-first publishing controls. */
 .news-compose-v2{;;;;;;}
-.news-compose-v2 .instagram-compose-head{;;}
-.news-compose-mark{;;;;;;;;}
-.news-compose-v2 .instagram-compose-author{;}
-.news-compose-v2 .instagram-compose-author>div:last-child{;;}
-.news-compose-label{;;;;;;;}
-.news-compose-label span{;;}
-.news-compose-v2 #nt,.news-compose-v2 #nb{;;;;;;;}
-.news-compose-v2 #nb{;;;}
-.news-compose-v2 #nt:focus,.news-compose-v2 #nb:focus{;;}
-.news-compose-upload{;;;}
-.news-compose-upload>div{;;;}
-.news-compose-upload>strong{;;}
-.news-compose-footer{;;;;;;;;}
-.news-compose-footer .instagram-compose-actions{;}
-.news-compose-v2 #newsComposePublish{;;;}
-.news-compose-v2 #newsComposeError{;;}
-@media(max-width:600px){.news-compose-v2{;;;;}.news-compose-footer>.muted{}.news-compose-footer .instagram-compose-actions{;}.news-compose-v2 #nb{}}
+@media(max-width:600px){}
 
 
 /* ===== Official Brand News: separate editorial identity and layout ===== */
 .brand-news-masthead{;;;;;;;;}
-.brand-news-orbit{;;;;;;;;}
-.brand-news-kicker,.brand-news-masthead-foot{;;;}
-.brand-news-masthead h2{;;;}
-.brand-news-masthead h2 span{;;;}
-.brand-news-masthead>p{;;;}
-.brand-news-masthead-foot{;;;;;}
-.brand-news-toolbar{;;;;}
-.brand-news-toolbar>div{;}.brand-news-toolbar small{;}
-.brand-news-feed{;;;}
-.brand-news-story{;;;;;}
-@keyframes brandStoryIn{from{;}to{;}}
-.brand-news-story-top{;;;;}
-.brand-news-category{;;;;;;;}
-.brand-news-story-top time{;}
-.brand-news-story-grid{;;;}
-
-
-.brand-news-byline{;;;;;;}
-.brand-news-byline i{;;}
-.brand-news-seal,.brand-news-compose-seal{;;;;;;;}
-.brand-news-story-copy h2{;;;;}
-.brand-news-summary{;;;;}
-.brand-news-body{;;;;}
-.brand-news-story-media{;;}
-.brand-news-art{;;;;;;}
-.brand-news-link{;;;;;;;;;;}
-.brand-news-story-foot{;;;;;;;}
-.brand-news-remove{;;;;}
-.brand-news-empty{;;;;;;;;}
-.brand-news-empty>span{;}.brand-news-empty b{;}.brand-news-empty p{;}
-.brand-news-composer{;;;}
-.brand-news-compose-head{;;;;;;;}
-.brand-news-compose-seal{;;;}
-.brand-news-compose-head small{;;;}
-.brand-news-compose-head h2{;;}.brand-news-compose-head p{;;}
-.brand-news-composer form{;}.brand-news-composer form>label,.brand-news-compose-grid label{;;;;}
-.brand-news-composer label small{;;}
-.brand-news-composer input,.brand-news-composer textarea,.brand-news-composer select{;;;;;;;;}
-.brand-news-composer textarea{;}
-.brand-news-compose-grid{;;}
+@keyframes brandStoryIn{}
 .brand-news-art-picker{display:flex!important;;;;;;color:#dadada!important;}
-.brand-news-art-picker input{;;}
-.brand-news-file-name{;}
-.brand-news-compose-actions{;;;}
-@media(max-width:650px){.brand-news-masthead{;;}.brand-news-feed{}.brand-news-story-grid{grid-template-columns:1fr!important;}.brand-news-art{}.brand-news-composer{}.brand-news-story-foot{}}
+@media(max-width:650px){.brand-news-story-grid{grid-template-columns:1fr!important;}}
 
 
 /* Party Mode 2.0: lightweight floating sparks, avatar halos and a brighter composer. */
 .party-mode-fx{;;;;;}
-.party-mode-fx span{;;;;;;;;;}
-.party-mode-fx span:nth-child(1){;;;}
-.party-mode-fx span:nth-child(2){;;;}
-.party-mode-fx span:nth-child(3){;;;}
-.party-mode-fx span:nth-child(4){;;;}
-.party-mode-fx span:nth-child(5){;;;}
-.party-mode-fx span:nth-child(6){;;;}
-.party-mode-fx span:nth-child(7){;;;}
-.party-mode-fx span:nth-child(8){;;;}
-.party-mode-fx span:nth-child(9){;;;}
-.party-mode-fx span:nth-child(10){;;;}
-.party-mode-fx span:nth-child(11){;;;}
-.party-mode-fx span:nth-child(12){;;;}
-@keyframes party-spark-rise{0%{;}82%{}100%{;}}
+@keyframes party-spark-rise{}
 .party-mode-active .user-avatar,.party-mode-active .avatar,.party-mode-active .profile-avatar,.party-mode-active .online-avatar{box-shadow:0 0 0 2px rgba(255, 255, 255, .22),0 0 12px rgba(167, 167, 167, .55),0 0 22px rgba(215, 215, 215, .28)!important}
 .party-mode-active #messageInput,.party-mode-active #dmInput,.party-mode-active .chat-composer textarea{border-color:rgba(167, 167, 167, .72)!important;box-shadow:0 0 0 1px rgba(173, 173, 173, .25),0 0 16px rgba(167, 167, 167, .18)!important}
 
@@ -19960,85 +18228,12 @@ body.party-mode-active .youtube-message iframe {
 
 #viewRooms:not(.chatting) .kp-room-hub{;;;;;;;;;
 }
-.kp-room-hub-head{;;;}
-.kp-room-emblem{;;;;;;;;;}
-
-.kp-room-eyebrow{;;;}
-.kp-room-copy h2{;;;}
-.kp-room-copy h2 em{;}
-.kp-room-copy p{;;;}
-.kp-room-primary-actions{;;}
-.kp-room-primary-actions button{;;;;;}
-.kp-room-primary-actions .kp-create-room{;}
-.kp-room-tools{;;;}
 .kp-room-search{display:flex!important;;;;;;;;;}
 .kp-room-search input{;;margin:0!important;padding:12px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#f4f4f4!important}
-.kp-room-search kbd{;;;;}
 .kp-hidden-rooms{;background:#292929!important;border:1px solid rgba(172, 172, 172, .2)!important;color:#d4d4d4!important}
-.kp-room-access{;;;;;;;}
-.kp-access-copy{;;;}
-.kp-access-icon{;;;;;;;}
-
-.kp-access-copy b{;}
-.kp-access-copy small{;;}
 .kp-room-code{display:grid!important;gap:3px!important;;color:#afafaf!important;font-size:9px!important;}
 .kp-room-code input{margin:0!important;padding:9px 10px!important;background:#161616!important;border-color:rgba(172, 172, 172, .2)!important}
-.kp-room-code small{;;}
-#rooms.room-grid{;;;}
-#rooms .room-list-card{;;;;;;}
-#rooms .room-list-card:hover{;;}
-#rooms .room-list-card.selected{;}
-#rooms .room-list-card .room-open{;;}
-#rooms .room-icon-wrap{;;;;;;;;}
-
-#rooms .room-title-row{;}
-#rooms .room-desc{;;}
-#rooms .room-subrow{;}
-#rooms .room-count{;;;}
-#rooms .room-list-actions{;}
-#rooms .room-action-icon{;;}
-#rooms .room-empty{;;;;}
-#viewGames .arcade-home{;;}
-#viewGames .arcade-welcome,#viewGames .arcade-studio-card,#viewGames .arcade-library,#viewGames .arcade-game-card,#viewGames .arcade-play-view{;;;;}
-#viewGames .arcade-welcome{;;;;;}
-#viewGames .arcade-welcome h2{;;}
-#viewGames .arcade-welcome p,#viewGames .arcade-studio-card p{;;}
-#viewGames .arcade-kicker{;;;}
-#viewGames .arcade-orb{;;;;;;;;}
-#viewGames .arcade-studio-card{;;;;}
-#viewGames .arcade-studio-card h3{;}
-#viewGames .arcade-studio-card .primary{;}
-
-#viewGames .arcade-game-grid{;;}
-#viewGames .arcade-game-card{;;;;;;;}
-#viewGames .arcade-game-card:hover{;}
-#viewGames .arcade-card-icon{;;;;;;;}
-#viewGames .arcade-violet,#viewGames .arcade-pink,#viewGames .arcade-mint,#viewGames .arcade-gold{;}
-#viewGames .arcade-card-copy{;;;}
-#viewGames .arcade-card-copy b{;}
-#viewGames .arcade-card-copy small{;;}
-#viewGames .arcade-card-copy em{;;}
-#viewGames .arcade-play{;;;}
-#viewGames .arcade-footnote{;;;;;;}
-
-#viewGames .arcade-game-heading{;;;}
-#viewGames .arcade-game-heading h2{;}
-#viewGames .arcade-game-heading p{;}
-#viewGames .arcade-back{;;}
-#viewLeaderboard{;;}
-#leaderboard{;;;}
-#leaderboard>.card{;;;;;}
-#leaderboard>.card h3{;;}
-#leaderboard .user-card{;;;;;;;;}
-#leaderboard .user-card b:last-child{;;}
 @media(max-width:560px){
-  #viewRooms:not(.chatting) .kp-room-hub{;;}
-  .kp-room-emblem{;;;}
-  
-  .kp-room-primary-actions{;}
-  #rooms.room-grid{;}
-  
-  #viewGames .arcade-studio-card{;}
   
 }
 @media(prefers-reduced-motion:reduce){
@@ -20054,20 +18249,8 @@ body.party-mode-active .msg.dm-msg .message-avatar-button{
 
 /* Keep leaderboard columns independently scrollable on desktop and mobile. */
 #leaderboard {; }
-#leaderboard > .card {;;;;;
-}
-#leaderboard > .card > h3 {;;;;;;
-}
-#leaderboard > .card::-webkit-scrollbar {; }
-#leaderboard > .card::-webkit-scrollbar-thumb {;; }
-.bot-join-chat-message .bot-welcome-bubble {;;;
-}
-.bot-join-chat-message .bot-welcome-glow {;;
-}
 .bot-join-chat-link {;;;;;;;;;color:#ffffff!important;;;text-decoration:none!important;
 }
-.bot-join-chat-link:focus-visible {;; }
-.bot-join-chat-footnote {;;;; }
 
 
 /* MALEFICENT CHAT — Obsidian Ember palette (distinct from KnightPulse blue and legacy purple). */
@@ -20086,11 +18269,8 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 
 /* Midnight Live Hub — Maleficent Chat / Obsidian Ember */
-.midnight-live-hub{;;;;;;;;;;;;}
-.midnight-live-head{;;;;}.midnight-live-title{;;;;;;}.midnight-live-title i{;;;;;}.midnight-live-sub{;}
-.midnight-live-ticker{;;;;;;}.midnight-live-ticker span{;;;;}@keyframes midnightTicker{0%{}}
-.midnight-live-grid{;;}.midnight-live-card{;;;;;}.midnight-live-card small{;;;;;;}.midnight-live-card b{;;;}.midnight-live-card p{;;;}.midnight-live-actions{;;;}.midnight-live-actions button{;;;;;;}
-@media(max-width:650px){.midnight-live-hub{;}.midnight-live-card:last-child{}.midnight-live-sub{}}
+.midnight-live-hub{;;;;;;;;;;;;}@keyframes midnightTicker{}
+@media(max-width:650px){}
 
 
 
@@ -20102,11 +18282,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Larger cross-promotion cards: readable at a glance on desktop and mobile. */
 .bot-join-chat-message{;;;}
-.bot-join-chat-message .bot-welcome-bubble{;;;;;;;;;}
-.bot-join-chat-message .bot-welcome-byline{;;}
-.bot-join-chat-message .bot-welcome-glow{;;}
-.bot-join-chat-message .bot-join-chat-link{;;;;;}
-@media(max-width:560px){.bot-join-chat-message{;}.bot-join-chat-message .bot-welcome-bubble{;;;}.bot-join-chat-message .bot-join-chat-link{;}}
+@media(max-width:560px){}
 
 
 /* Outside a room, keep the room-discovery screen clean: hide all global navigation. */
@@ -20140,7 +18316,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .bot-join-chat-message .bot-welcome-bubble{;;}
 .bot-join-chat-message .bot-welcome-byline{margin-bottom:5px!important;}
 .bot-join-chat-message .bot-join-chat-link{;;padding-top:7px!important;padding-bottom:7px!important;}
-@media(max-width:560px){.bot-join-chat-message .bot-welcome-bubble{;;}.bot-join-chat-message .bot-join-chat-link{;;}}
+@media(max-width:560px){}
 
 
 /* Secret Societies: private-club identity, distinct from public rooms and dimensions. */
@@ -20150,15 +18326,12 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Single-layout split rooms and linked promotion text */
 .bot-join-chat-glow{;text-decoration:none!important;;}
-.bot-join-chat-glow:hover{;}
 
 /* Cross-site join announcement: preserve the wide card, reduce only its height. */
 .bot-join-chat-message .bot-welcome-bubble{;;;;;
 }
 .bot-join-chat-message .bot-welcome-byline{;
   line-height:1.15!important;;
-}
-.bot-join-chat-message .bot-welcome-glow{;;
 }
 .bot-join-chat-message .bot-join-chat-link{;;
   margin-top:5px!important;;
@@ -20179,12 +18352,10 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* KnightPulse-inspired profile section heading, adapted to Maleficent's copper palette. */
 .mc-profile-tabs-label{;;;;;;;;;;}
-.mc-profile-tabs-label small{;;;;;}
 
 
 /* 2026-11-12: compact join announcement, touch-scroll leaderboards, and portal removal. */
 .site-portal{display:none!important}
-.bot-join-chat-message{;;}
 .bot-join-chat-message .bot-welcome-bubble{;;;;;;;;;flex:0 0 auto!important;;margin:10px auto!important;;
 }
 .bot-join-chat-message .bot-join-chat-glow{
@@ -20194,8 +18365,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 }
 @media(max-width:560px){
   .bot-join-chat-message .bot-welcome-bubble{max-width:94%!important;padding:8px 11px!important}
-}
-#viewLeaderboard{;;;;;;;
 }
 #leaderboard{min-height:0!important;align-content:start!important}
 #leaderboard>.card{
@@ -20210,7 +18379,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Clickable member names in Aurora room-join announcements. */
 .system-message-user-link{;;;;;;;;;;;}
-.system-message-user-link:hover,.system-message-user-link:focus-visible{;;;}
 
 
 /* Keep the profile modal's real close control aligned to the modal corner.
@@ -20287,10 +18455,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   object-position:center center!important;
   pointer-events:none!important;
 }
-#profile .profile-settings-head::after{;;;;;;
-}
-#profile .profile-settings-head>*:not(.profile-cover-image){;;
-}
 
 #profile .profile-settings-head .big-avatar img{;
   width:100%!important;
@@ -20326,99 +18490,34 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   object-position:center center!important;
   pointer-events:none!important;
 }
-.profile-modal .profile-banner::after{;;;;;;
-}
-.profile-modal .profile-banner>*:not(.public-profile-cover-image){;;
-}
 
 /* News feed refresh: editorial cards with simple Like + Comment actions */
 
 #viewNews>.topbar{;;;;;;}
-#viewNews>.topbar h2{;}
-#viewNews #news{;;;;}
 .news-card-premium{padding:0!important;overflow:hidden!important;border:1px solid rgba(183, 183, 183, .18)!important;border-radius:20px!important;background:linear-gradient(155deg,rgba(28, 28, 28, .98),rgba(15, 15, 15, .99))!important;box-shadow:0 14px 40px rgba(0, 0, 0, .22)!important}
-.news-card-premium .news-card-top{;}
-.news-author-link{;;;;;;;;;}
-.news-author-link>span:last-child{;}.news-author-link small{;}
-.news-author-avatar{;;;;;;;;}
-.news-author-avatar img{;;}
 .news-post-title{;;;margin:0 0 10px!important;}
-.news-card-premium .news-body{;;;}
-.news-card-premium .news-attachment{;;;;}
-.news-social-stats{;;;;;}
-.news-social-stats button{;;;;}
-.news-social-stats button:first-child span{;}
 .news-actions-clean{margin:0!important;;border-top:1px solid rgba(255, 255, 255, .07)!important;gap:8px!important}
-.news-actions-clean button{;;;;;}
-.news-actions-clean .news-like-button.is-liked{;;}
-.news-actions-clean .news-like-button span{;}
-.news-empty-state{;;;;}
-.news-empty-state span{;;;}.news-empty-state b{;;}
-.news-likes-list{;;;}.news-liker-row{;;;;;;;;}.news-liker-row>span:last-child{;}
-@media(max-width:600px){#viewNews>.topbar{;;}#viewNews #news{;}.news-post-content{}.news-actions-clean{padding:9px 10px 11px!important}}
+@media(max-width:600px){.news-actions-clean{padding:9px 10px 11px!important}}
 
 
 /* Friends Wall — polished editorial cards, matching the News section hierarchy */
 #viewWall .wall-post{;;border:1px solid var(--border)!important;border-radius:18px!important;background:linear-gradient(145deg,var(--panel-2),var(--panel))!important;box-shadow:0 10px 28px rgba(0, 0, 0, .18)!important;overflow:hidden!important}
-#viewWall .wall-post:before{;;;}
-#viewWall .wall-post .news-card-top{;;;}
-#viewWall .wall-post .social-author{;}
-#viewWall .wall-post .social-author h3{;;}
-#viewWall .wall-post .social-author-avatar{;;;;}
-#viewWall .wall-post .wall-content{;;}
-#viewWall .wall-post .wall-media{;;;;;;}
-#viewWall .wall-post .news-actions{;;;;;;}
 #viewWall .wall-post .news-actions button{border-radius:999px!important;}
-#viewWall .wall-post .social-post-options,#viewWall .wall-post .wall-comments{;;;;}
 
-@media(max-width:600px){#viewWall .wall-post .news-card-top{}#viewWall .wall-post .wall-media{;;;}#viewWall .wall-post .news-actions{;}#viewWall .wall-post .news-actions button{;padding:7px 10px!important}}
+@media(max-width:600px){#viewWall .wall-post .news-actions button{;padding:7px 10px!important}}
 
 /* Close Friends audience controls */
 
 .close-friends-list{;;;;}
-.close-friend-option{;;;;;;;}
-.close-friend-option input{;;;}
-.close-friend-avatar{;;;;;;;}
-.close-friend-avatar img{;;}
-.close-friend-option>span:last-child{;}
-
-.close-friends-manager .toolbar{;}
 
 
 /* Header profile shortcuts and compact mood/status picker */
 .profile-quick-dropdown .profile-quick-item{;;;;;;;;;;}
-.profile-quick-dropdown .profile-quick-item small{;;}
-
-
-.online-status-control{;;;;}
-.online-status-control label{;;}
-.my-status-toggle{;;;;;;;}
-.my-status-options{;;;;;;;;;;;}
-
-.my-status-option{;;;;;;;;;}
-.my-status-option span{;;}
-.user-mood-indicator{;;;;;;;;;}
-.profile-level-info .card{;}
-.profile-level-info h1{;}
-@media(max-width:600px){.online-status-control{}.my-status-options{;}}
+@media(max-width:600px){}
 
 
 /* Compact status controls — align with the 39px avatar and user-name scale */
 .online-status-control{;;;;}
-.online-status-control label{;}
-.my-status-toggle{;;;;;;;;;;;;;;}
-.my-status-toggle span{;}
-.my-status-toggle b{;;}
-.my-status-options{;;;;;}
-.my-status-option{;;;;;;;;}
-.my-status-option span{;;}
-.online-user{;;;}
-.online-user .avatar{;;}
-
-.online-user-copy b{;}
-.online-user-copy small{;;}
-.user-mood-indicator{;;;;;;;;;;;;;;;;;;}
-.profile-quick-dropdown .profile-quick-item{;;;;}
 
 
 
@@ -20426,27 +18525,15 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
    mood badge anchored over its lower-left corner. */
 #onlineUsers .online-user-grid .online-user{;;;;;;
 }
-#onlineUsers .online-user-grid .online-user>.avatar{;;;;;;;;
-}
-#onlineUsers .online-user-grid .online-user>.avatar img{;;;;
-}
 #onlineUsers .online-user-grid .user-mood-indicator{;;;;;z-index:4!important;display:inline-flex!important;
   align-items:center!important;justify-content:center!important;;;;
   padding:0!important;margin:0!important;border:2px solid var(--panel)!important;
   border-radius:50%!important;background:var(--panel-2)!important;;line-height:1!important;box-shadow:0 1px 3px rgba(0, 0, 0, .2)!important;
   pointer-events:none!important;
 }
-#onlineUsers .online-user-grid .online-user-copy{;}
-#onlineUsers .online-user-grid .online-user-copy b{;}
-#onlineUsers .online-user-grid .online-user-copy small{;}
-#onlineUsers .online-status-control{;;;;;;;
-}
 #onlineUsers .my-status-toggle{;;;
   gap:0!important;;;;;;;;;;
 }
-#onlineUsers .my-status-toggle #myStatusGlyph{;;}
-
-#onlineUsers .my-status-options{;;}
 @media(max-width:700px){
   #viewRooms.chatting .online-panel #onlineUsers .online-user-grid .online-user>.avatar{
     width:56px!important;height:56px!important;flex:0 0 56px!important;min-width:56px!important;
@@ -20477,9 +18564,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* Small profile avatar and single white status toggle. */
 #onlineUsers .online-status-control{;;justify-content:flex-start!important;;}
-#onlineUsers .my-status-avatar{;;;;}
-#onlineUsers .my-status-toggle{;;;;;;;;;;;}
-#onlineUsers .my-status-toggle #myStatusGlyph{;;}
 #onlineUsers .my-status-toggle #myStatusLabel,#onlineUsers .my-status-toggle>span:last-child{display:none!important;}
 #onlineUsers .online-user.is-current-user>.avatar,#onlineUsers .online-user.is-current-user>.user-mood-indicator{display:none!important;}
 
@@ -20494,7 +18578,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #onlineUsers .online-status-control .self-profile-copy b{display:block!important;font-size:14px!important;line-height:1.2!important;}
 #onlineUsers .online-status-control .self-profile-copy small{display:block!important;font-size:11px!important;line-height:1.2!important;margin:2px 0!important;}
 #onlineUsers .online-status-control .self-profile-copy .room-user-rank{display:block!important;font-size:11px!important;line-height:1.2!important;}
-#onlineUsers .online-user.is-current-user{;}
 
 
 /* Unified People cards: every account uses the same compact horizontal layout. */
@@ -20507,9 +18590,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #onlineUsers .my-status-avatar,
 #onlineUsers .online-user-grid .online-user>.avatar{;position:relative!important;;;;;
   min-height:44px!important;border-radius:50%!important;;
-}
-#onlineUsers .my-status-avatar img,
-#onlineUsers .online-user-grid .online-user>.avatar img{;;;;
 }
 #onlineUsers .online-user-grid .online-user-copy,
 #onlineUsers .online-status-control .self-profile-copy{;;;
@@ -20527,8 +18607,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 #onlineUsers .online-user-grid .online-user-copy .room-user-rank,
 #onlineUsers .online-status-control .self-profile-copy .room-user-rank{;;line-height:1.2!important;margin-top:2px!important;
 }
-#onlineUsers .online-user-grid .user-mood-indicator{;;;;;;;
-}
 #onlineUsers .my-status-toggle{
   flex:0 0 20px!important;width:20px!important;height:20px!important;
   min-width:20px!important;min-height:20px!important;background:#ffffff!important;color:#191919!important;
@@ -20539,10 +18617,6 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 /* Final unified People list: every account, including the signed-in account, is one matching card. */
 #onlineUsers .online-status-control{display:none!important;}
 #onlineUsers .online-user-grid{display:flex!important;flex-direction:column!important;gap:0!important;}
-#onlineUsers .online-user-grid .online-user{;;;;;;;;;;;;;;;;;;
-}
-#onlineUsers .online-user-grid .online-user>.avatar{;;;;;;;;;
-}
 #onlineUsers .online-user-grid .online-user>.avatar img{;;;object-fit:cover!important;}
 #onlineUsers .online-user-grid .online-user-copy{;;;text-align:left!important;}
 #onlineUsers .online-user-grid .online-user-copy b{;;;;;text-overflow:ellipsis!important;}
@@ -20630,20 +18704,10 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
   margin-left:auto!important;
   margin-right:0!important;
 }
-.profile-avatar-viewer{;;;;;;;;;;;
-}
-.profile-avatar-viewer>img{;;;;;;;;
-}
-.profile-avatar-viewer-close{;;;;;;;;;;;;
-}
 
 
 /* Compact the self-profile hero and keep the two account tabs aligned to the card. */
 #profile .profile-settings-head{;;;
-}
-#profile .profile-settings-top{;;
-}
-#profile .profile-settings-head>.big-avatar{;
 }
 #profile .profile-settings-head .profile-rank,
 #profile .profile-settings-head .profile-name,
@@ -20674,23 +18738,9 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 
 /* 2026-11-18: news comments stay inside the News panel; account drawer closes on outside tap. */
 #viewNews{;;}
-.news-comments-panel{;;;;;;;;;;;}
 .news-comments-panel.hidden{display:none!important;}
-.news-comments-panel-head{;;;;;;;;}
-.news-comments-panel-head h2{;;;}
-.news-comments-panel-head p{;}
-.news-comments-panel-actions{;;;;}
-.news-comments-panel-close{;;;;;;;;;}
-.news-comments-panel-content{;;;;;;}
-.news-comments-panel .news-comments-list{;;;;;;}
-.news-comments-panel .news-comment-form{;;;;;;}
-.news-comments-panel .news-comment-form input{;;}
-.leaderboard-category{;;}
-#leaderboard>.leaderboard-category>h3{;;;;;;;;}
-html{;}
-.view,.mc-nav-panel-body,.mc-nav-panel-body>.view,.mc-nav-panel-body .games-root,#leaderboard,.games-root,.news-comments-list,.comments-list,.notification-dropdown,.kp-rooms-panel{;;;}
 @media(prefers-reduced-motion:reduce){html,.view,.mc-nav-panel-body,.mc-nav-panel-body>.view,.mc-nav-panel-body .games-root,#leaderboard,.games-root,.news-comments-list,.comments-list{scroll-behavior:auto!important;}}
-@media(max-width:700px){.news-comments-panel{}.news-comments-panel .news-comment-form{;}.news-comments-panel .news-comment-form .primary{;}}
+@media(max-width:700px){}
 
 /* Apply smooth scrolling consistently to nested tabs and option lists. */
 *{;}
@@ -20701,29 +18751,9 @@ html{;}
    contained within their own panel. */
 .news-comments-panel{;;;;;;;
 }
-.news-comments-panel-head{;;}
-.news-comments-panel-head h2{;}
-.news-comments-panel-head p{;;}
-.news-comments-panel-close{;;;;}
-.news-comments-panel-content{;;}
-.news-comments-panel .news-comments-list{;;}
-.news-comments-panel .news-comment{;;;
-}
-.news-comments-panel .news-comment-avatar{;;;}
-.news-comments-panel .news-comment-head{;;}
-.news-comments-panel .news-comment-text{;;;}
-.news-comments-panel .news-comment-main p{;;;}
-.news-comments-panel .news-comment-form{;;}
-.news-comments-panel .news-comment-form input{;;;}
-.news-comments-panel .news-comment-form button{;;;}
 /* The likes dialog and its list remain inside the modal viewport. */
 #modal .modal-card:has(.news-likes-modal){;;;;;
 }
-#modal .news-likes-modal{;;;;;}
-#modal .news-likes-modal h2{;;;}
-#modal .news-likes-list{;;;;;;;;}
-#modal .news-liker-row{;;;;}
-#modal .news-liker-row>span:last-child{;;}
 /* Category titles stay anchored while their own leaderboard lists scroll. */
 #leaderboard>.leaderboard-category{;
   overflow-y:auto!important;
@@ -20738,24 +18768,15 @@ html{;}
   background:#1b1b1b!important;;
 }
 @media(max-width:700px){
-  .news-comments-panel{;;;}
-  .news-comments-panel .news-comment{;}
   #modal .modal-card:has(.news-likes-modal){width:calc(100vw - 28px)!important;}
 }
 
 
 /* News comments: compact author row, profile links, and a true centered likes dialog. */
 .news-comment-profile-link,.news-comment-name-link{;;;;;;;;;;}
-.news-comment-profile-link{;;}
-.news-comment-name-link{;;}
-.news-comment-name-link:hover{;}
-.news-comment-profile-link:focus-visible,.news-comment-name-link:focus-visible{;;}
-#viewNews #newsCommentsPanel{;}
 #modal{z-index:100000!important;position:fixed!important;inset:0!important;;;;}
 #modal.hidden{display:none!important;}
 #modal .modal-card:has(.news-likes-modal){position:relative!important;margin:auto!important;align-self:center!important;width:min(420px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(70dvh,560px)!important;overflow:hidden!important;box-sizing:border-box!important;}
-#modal #modalBody:has(.news-likes-modal){;;;;;;}
-#modal .news-likes-modal{;;;;}
 /* Keep each leaderboard title fixed while its own rows scroll, including mobile. */
 #viewLeaderboard #leaderboard{;;}
 #viewLeaderboard #leaderboard>.card,
@@ -20780,20 +18801,12 @@ html{;}
 /* Private chat interaction polish: reveal message tools on the selected bubble only. */
 .dm-message-list .dm-message-actions{display:none!important;;;;}
 .dm-message-list .dm-msg.dm-actions-open .dm-message-actions{display:flex!important;}
-.dm-message-list .dm-msg{;}
-.dm-message-list .dm-message-actions,.dm-message-list .dm-message-actions *{;}
-.dm-profile-link{;;;;;;;;}
-.dm-profile-avatar{;;;}
-.dm-profile-name{;;;;;;}
-.dm-profile-link:focus-visible{;;;}
 .dm-chat-header{flex-direction:row!important;;;}
 .dm-chat-actions{;;;;;;padding:0!important;width:auto!important;}
 .dm-chat-actions>.mini{flex:0 0 34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;;;;border-radius:9px!important;font-size:16px!important;;}
 .dm-chat-actions .dm-close-button{font-size:22px!important;}
-.dm-chat-actions .dm-settings-menu{;;}
 .dm-message-search{margin:8px 12px 5px!important;}
 .dm-message-search.hidden{display:none!important;}
-.modal-card:has(.dm-chat-header)>.modal-close{;}
 @media(max-width:700px){
  .dm-chat-header{flex-direction:row!important;align-items:center!important;padding:12px 10px!important;gap:6px!important;}
  .dm-chat-person{gap:8px!important;;;}
@@ -20809,9 +18822,6 @@ html{;}
 .dm-message-list .dm-msg .dm-message-avatar{;;;;;;;;border:0!important;;background:transparent!important;box-shadow:none!important;
   cursor:pointer!important;;
 }
-.dm-message-list .dm-msg .dm-message-avatar .avatar{;;;
-}
-.dm-message-list .dm-msg .dm-message-avatar:focus-visible{;;}
 @media(max-width:700px){
  .dm-message-list .dm-msg .dm-message-avatar,
  .dm-message-list .dm-msg .dm-message-avatar .avatar{width:30px!important;height:30px!important;min-width:30px!important;flex-basis:30px!important;}
@@ -20832,22 +18842,14 @@ html{;}
 
 /* Message dropdown: sender avatar beside every conversation and filters tucked under gear. */
 #topMessagesDropdown .notification-dropdown-head{;;;;}
-#topMessagesDropdown .dm-header-tools{;;;;}
-#topMessagesDropdown .dm-header-tools .mini{;;;;;;;}
 #topMessagesDropdown .dm-header-filters.hidden{display:none!important;}
-#topMessagesDropdown .dm-header-row{;;;;}
-#topMessagesDropdown .dm-header-avatar{;;;;;;;;;;;;}
 #topMessagesDropdown .dm-header-avatar .avatar{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
-#topMessagesDropdown .dm-header-avatar:focus-visible{;;}
-#topMessagesDropdown .dm-header-item{;}
 @media(max-width:700px){
- #topMessagesDropdown .dm-header-avatar{;;;}
  #topMessagesDropdown .dm-header-avatar .avatar{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;}
 }
 
 /* Collapsible search and filter controls in Friends and Reports dropdowns. */
 #topFriendsDropdown .dm-header-tools,#reportDropdown .dm-header-tools{;;;;}
-#topFriendsDropdown .dm-header-tools .mini,#reportDropdown .dm-header-tools .mini{;;;;;;;}
 #topFriendsDropdown .friend-hub-search.hidden,#reportDropdown .report-manager-tools.hidden{display:none!important;}
 
 /* Keep Friends, Reports and Messages dropdowns at the same compact panel dimensions. */
@@ -20892,7 +18894,6 @@ html{;}
 #sidebar .nav-group>summary>span,
 #sidebar .nav-group>summary>i,
 #sidebar .me-mini-copy{display:none!important}
-#sidebar .nav-group{;;;;}
 #sidebar .nav-group>summary{;;
   height:38px!important;;;;;;;
   text-align:center!important;;;
@@ -20917,57 +18918,9 @@ html{;}
 /* Private messages — expanded, readable inbox and conversation layout */
 
 #viewDms #dmList.user-grid{;;;;}
-#viewDms .dm-inbox-list{;;;;}
-#viewDms .dm-contact-card{;;;;}
-#viewDms .dm-contact-card>.avatar{;;}
-
-#viewDms .dm-inbox-title b{;}
-#viewDms .dm-inbox-handle{;;;;}
-#viewDms .dm-inbox-handle i{;;;;;}
-#viewDms .dm-inbox-handle i.is-online{;}
-#viewDms .dm-inbox-preview{;;;;;;}
-#viewDms .dm-inbox-time{;}
-#viewDms .dm-inbox-actions{;;;;}
-#viewDms .dm-inbox-actions .mini{;;}
-#viewDms .dm-inbox-actions .primary{;}
-#viewDms .dm-inbox-toolbar{;;;;;;;}
 #viewDms .dm-inbox-toolbar input{;;;padding:11px 14px!important;}
-#viewDms .dm-inbox-tabs{;;}
-#viewDms .dm-inbox-tabs .mini{;}
-.modal-card:has(.dm-chat-header){;}
-.dm-message-list{;;}
-
-.dm-message-list .msg .msg-body{;;}
-.dm-message-list .msg-text{;}
-
-.dm-chat-person>.avatar{;;}
-
-.dm-composer{;}
-.dm-composer #dmText{;}
 
 @media(max-width:700px){
- #viewDms #dmList.user-grid{;}
- #viewDms .dm-inbox-list{;}
- #viewDms .dm-contact-card{;;;}
- #viewDms .dm-contact-card>.avatar{;;}
- #viewDms .dm-contact-copy{;}
- #viewDms .dm-inbox-actions{;;}
- #viewDms .dm-inbox-actions .mini{;}
- 
- 
- .modal-card:has(.dm-chat-header){;;;}
- .dm-chat-header{;;;}
- .dm-chat-person>.avatar{;;}
- 
- .dm-chat-actions{;;}
- .dm-chat-actions .mini{;;;}
- 
- 
- .dm-message-list{;;;}
- .dm-message-list .msg .msg-body{;;}
- 
- .dm-composer{;;}
- .dm-composer #dmText{;}
 }
 
 
@@ -21021,21 +18974,13 @@ html{;}
 /* Private-message minimized chat dock and balanced composer breathing room. */
 #dmMinimizedDock{;;;;;;;;;;;;;;;;
 }
-.dm-minimized-avatar{;;;;;;;;;;;;
-}
-.dm-minimized-avatar .avatar{;;;;;;}
-.dm-minimized-avatar .avatar img{;;;;}
 .dm-chat-actions .dm-minimize-button{font-size:20px!important;font-weight:800!important;}
 /* Keep private-message composer tight; put the 40px breathing gap in the main room chat. */
 #modal .modal-card:has(.dm-chat-header) #modalBody>.dm-composer{
   margin-top:0!important;margin-bottom:0!important;padding:6px 10px 8px!important;
 }
 #modal .modal-card:has(.dm-chat-header) #modalBody>.dm-message-list{margin-bottom:0!important;}
-#viewRooms.chatting .chat-card > .composer{;
-}
 @media(max-width:700px){
-  #dmMinimizedDock{;;;;;;;}
-  .dm-minimized-avatar{;;;}
   #modal .modal-card:has(.dm-chat-header) #modalBody>.dm-composer{margin-top:0!important;padding:5px 7px max(5px,env(safe-area-inset-bottom))!important;}
   #viewRooms.chatting .chat-card > .composer{margin-top:40px!important;}
 }
@@ -21160,16 +19105,8 @@ html{;}
 /* Main chat: relocate room controls into the right-side People dock. */
 #viewRooms.chatting .chat-head{display:none!important}
 #viewRooms.chatting .chat-card{position:relative!important}
-#viewRooms.chatting .chat-people-hamburger{;;;;;;;;;;;;;;}
-#viewRooms.chatting .chat-side-topbar{;;;;;;;;;;;}
-#viewRooms.chatting .chat-side-room{;;;;}
-#viewRooms.chatting .chat-side-room>div{;;;}
-#viewRooms.chatting .chat-side-room b{;;;}
-#viewRooms.chatting .chat-side-room small{;;;;}
-#viewRooms.chatting .chat-side-actions{;;;}
-#viewRooms.chatting .chat-side-actions .icon-btn,#viewRooms.chatting .chat-side-actions .panel-more{;;;;;;;;}
 #viewRooms.chatting .online-panel .mobile-users-head{display:flex!important;;}
-@media(max-width:900px){#viewRooms.chatting .chat-people-hamburger{}#viewRooms.chatting .online-panel.mobile-open{;position:fixed!important;;;;;;z-index:255!important;margin:0!important;}}
+@media(max-width:900px){#viewRooms.chatting .online-panel.mobile-open{;position:fixed!important;;;;;;z-index:255!important;margin:0!important;}}
 
 
 /* Exact People-panel control placement requested: room menu on the left;
@@ -21187,40 +19124,14 @@ html{;}
 /* Inline room picker in the navigation rail — stays in the sidebar, not a closable view. */
 
 #roomsNavToggle .rooms-nav-chevron{;;}
-
-#roomsNavList{;;;;;}
 #roomsNavList.hidden{display:none!important}
-#roomsNavList .rooms-nav-item{;;;;;;;;;;;;;;}
-#roomsNavList .rooms-nav-item:hover{;}
-#roomsNavList .rooms-nav-item.active{;}
-#roomsNavList .rooms-nav-item-icon{;;}
-#roomsNavList .rooms-nav-item-name{;;;;}
-#roomsNavList .rooms-nav-item-lock{;}
-#roomsNavList .rooms-nav-item-count{;;;;}
-#roomsNavList .rooms-nav-empty{;;}
 
 
 /* More room options drawer opened from the final item in the inline room list. */
 #roomsNavList .rooms-nav-more{;;;;;;;;;;;;;}
-#roomsNavList .rooms-nav-more>span:first-child{;;;}
-
-.rooms-more-overlay{;;;;;;;;}
 .rooms-more-overlay.hidden{display:none!important}
-.rooms-more-panel{;;;;;;;}
-.rooms-more-header{;;;;;;;;;}
-.rooms-more-header>div{;;}.rooms-more-header small{;}
-#closeRoomsMore{;;;;;;;;}
-.rooms-more-content{;;;}
-.rooms-more-filters{;;}
-.rooms-more-filters button{;;;;;;;}
-.rooms-more-filters button.active{;}
-.rooms-more-content #mcRoomSearchRow{;;;;}
-.rooms-more-content #mcRoomSearchRow .mc-room-search{;}
-.rooms-more-content #hiddenRoomsToggle{;}
-.rooms-more-content #mcRoomAccess{;}
-.rooms-more-content .discover-actions{;;}
 
-@media(max-width:600px){.rooms-more-overlay{;}.rooms-more-panel{;;}}
+@media(max-width:600px){}
 
 
 /* Restore the full-width navigation when the sidebar is opened.
@@ -22519,8 +20430,6 @@ html{;}
   padding:0!important;
   gap:8px!important;
 }
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{;;
-}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge{;;;;;
   margin-left:1px!important;
   font-size:10px!important;
@@ -22595,11 +20504,6 @@ html{;}
 #onlineUsers .online-user{
   align-items:center!important;;
 }
-#onlineUsers .online-user>.avatar,
-#onlineUsers .online-user>.user-avatar,
-#onlineUsers .online-user>img{;;
-}
-#onlineUsers .online-user-copy{;}
 #onlineUsers .online-user-heading{;
   align-items:center!important;
   justify-content:flex-start!important;;;
@@ -22682,10 +20586,6 @@ html{;}
   object-fit:cover!important;
   overflow:hidden!important;
 }
-#viewRooms.main-room-chat #messages .quoted .quoted-content{;;;;;
-}
-#viewRooms.main-room-chat #messages .quoted .quoted-author-name{;;;;
-}
 #viewRooms.main-room-chat #messages .quoted .quoted-text{
   min-width:0!important;;;
 }
@@ -22721,7 +20621,6 @@ html{;}
 /* 2026-11-21 correction: keep People-panel rank badges in their original
    right-edge position; apply the spacing/compactness changes only to Main Chat. */
 #onlineUsers .online-user{;column-gap:10px!important}
-#onlineUsers .online-user-copy{;;}
 #onlineUsers .online-user-heading{;gap:normal!important}
 #onlineUsers .online-user-heading .online-user-rank-badge{
   position:absolute!important;right:12px!important;top:50%!important;left:auto!important;inset-inline:auto 12px!important;
@@ -22743,8 +20642,6 @@ html{;}
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg)>.message-avatar-button .avatar,
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg)>.message-avatar-button img{
   width:34px!important;height:34px!important;
-}
-#viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group{;;;;
 }
 #viewRooms.main-room-chat #messages>.msg:not(.dm-msg) .msg-author-group .online-user-rank-badge{
   position:static!important;inset:auto!important;transform:none!important;display:inline-flex!important;
@@ -22901,8 +20798,6 @@ html{;}
 /* People panel: rank badge at the right edge of each user card, vertically centred. */
 #onlineUsers .online-user{;
 }
-#onlineUsers .online-user-copy{;;
-}
 #onlineUsers .online-user-heading{
   display:block!important;;
 }
@@ -22986,9 +20881,8 @@ html{;}
 #modal:has(.profile-modal) .profile-stat-icon{;line-height:1!important}
 #modal:has(.profile-modal) .profile-like-trigger{cursor:pointer!important}
 #modal:has(.profile-modal) .profile-like-trigger[aria-pressed="true"]{background:rgba(190,75,105,.23)!important;border-color:rgba(255,145,170,.55)!important}
-#modal:has(.profile-modal) .profile-action-group>.mini{;;;;;}
 
-@media(max-width:430px){#modal:has(.profile-modal) .profile-stats{}#modal:has(.profile-modal) .profile-stat{;;;gap:3px!important}#modal:has(.profile-modal) .profile-action-group>.mini{;;;}}
+@media(max-width:430px){#modal:has(.profile-modal) .profile-stat{;;;gap:3px!important}}
 
 
 /* Final correction: no toolbar/strip backdrop, only small independent glass buttons. */
@@ -23084,56 +20978,10 @@ html{;}
   gap:16px!important;
   padding:4px 3px 6px!important;
 }
-.room-editor-create .room-create-heading{;;;;
-}
-.room-editor-create .room-create-heading h2{;;;
-}
-.room-editor-create .room-create-heading p{;;;
-}
-.room-editor-create #roomForm,
-.room-editor-create .room-create-group{;;;
-}
-.room-editor-create .room-create-group h3{;;;;
-}
-.room-editor-create .room-create-group>label{;;;;;;
-}
-.room-editor-create .room-create-group input:not([type=file]),
-.room-editor-create .room-create-group select,
-.room-editor-create .room-create-group textarea{;;;;;;;;;;;
-}
-.room-editor-create .room-create-group textarea{;}
-.room-editor-create .room-picture-field{;;;;;
-}
-.room-editor-create .room-picture-picker{;;;;;
-}
-.room-editor-create .room-picture-choose{;;;;;;;;;;
-}
-
-.room-editor-create .room-picture-optional,
-.room-editor-create .room-picture-filename{;;;
-}
-
-.room-editor-create .room-editor-footer{;;;;
-}
-.room-editor-create .room-editor-footer button{;}
-.rooms-nav-item-icon img,
-.room-quick-picture img,
-.room-title-picture{;;;;;
-}
-.rooms-nav-item-icon:has(img),
-.room-quick-picture:has(img){;;
-}
-.room-title-picture{;;;;;;
-}
 @media(max-width:600px){
   .room-editor-create{max-height:calc(100dvh - 24px)!important;padding:3px 1px 5px!important}
   
 }
-
-
-.discover-room-picture{;;;;;;;;;;;;
-}
-.discover-room-picture img{;;;}
 
 
 
@@ -23248,7 +21096,6 @@ html{;}
 #viewRooms:not(.chatting) #rooms.room-grid{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;align-content:flex-start!important}
 #viewRooms:not(.chatting) .mc-room-search-row{flex:0 0 auto!important}
 #viewRooms:not(.chatting) .room-card-gear{position:absolute!important;z-index:3!important;;;display:grid!important;place-items:center!important;;;;;;;;;cursor:pointer!important}
-#viewRooms:not(.chatting) .discover-room-card{;}
 #modal .room-menu-panel{display:flex!important;flex-direction:column!important;gap:14px!important;width:min(100%,440px)!important;;overflow-y:auto!important;padding:8px!important;box-sizing:border-box!important}
 #modal .room-menu-panel h2{margin:0!important;font-size:18px!important;line-height:1.3!important}
 #modal .room-menu-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;;width:100%!important}
@@ -23256,7 +21103,6 @@ html{;}
 @media(max-width:600px){
  #viewRooms:not(.chatting) .room-card-gear{top:8px!important;right:8px!important;;}
  #viewRooms:not(.chatting) .discover-room-card{padding-right:58px!important}
- #modal .room-menu-actions>.room-menu-action{;;}
 }
 
 
@@ -23267,22 +21113,15 @@ html{;}
 #viewRooms:not(.chatting) .room-card-action{display:grid!important;place-items:center!important;;;;;padding:0!important;border:0!important;;background:rgba(255,255,255,.08)!important;;line-height:1!important;cursor:pointer!important}
 
 #modal .room-menu-panel{max-height:86dvh!important}
-
-#modal .room-menu-actions>.room-menu-action{;;;;}
 @media(max-width:600px){
- #viewRooms:not(.chatting) .room-card-actions{;;;}
- #viewRooms:not(.chatting) .room-card-action{;;;;}
- #modal .room-menu-actions>.room-menu-action{;;}
 }
 
 /* Final compact sizing approved for room actions: tiny card icons, modestly larger menu rows. */
 #viewRooms:not(.chatting) .room-card-actions{;;}
-#viewRooms:not(.chatting) .room-card-action{;;;;;}
 #modal .room-menu-actions{gap:7px!important}
 #modal .room-menu-actions>.room-menu-action{min-height:42px!important;padding:9px 12px!important;font-size:14px!important;line-height:1.25!important;border-radius:10px!important;gap:9px!important}
 @media(max-width:600px){
  #viewRooms:not(.chatting) .room-card-actions{gap:4px!important;padding:5px!important}
- #viewRooms:not(.chatting) .room-card-action{;;;;}
  #modal .room-menu-actions>.room-menu-action{min-height:42px!important;padding:9px 12px!important;font-size:14px!important}
 }
 
@@ -23327,21 +21166,13 @@ html{;}
 /* Targeted private-message header and avatar alignment fixes. */
 .modal-card:has(.dm-chat-header)>.modal-close{display:none!important}
 .modal-card:has(.dm-chat-header) .dm-chat-header{display:flex!important;;;;;;;}
-.modal-card:has(.dm-chat-header) .dm-chat-person{;;;;}
 .modal-card:has(.dm-chat-header) .dm-profile-avatar{display:grid!important;place-items:center!important;flex:0 0 46px!important;;;;padding:0!important;border:1px solid rgba(151,190,228,.55)!important;border-radius:14px!important;background:rgba(105,151,198,.14)!important;overflow:hidden!important}
 .modal-card:has(.dm-chat-header) .dm-profile-avatar .avatar{width:100%!important;height:100%!important;min-width:0!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy{;;;;}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{;;;;;;;}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{;;;;;}
 .modal-card:has(.dm-chat-header) .dm-chat-actions{;;;;;;width:auto!important;}
 .modal-card:has(.dm-chat-header) .dm-chat-actions .mini{display:grid!important;place-items:center!important;flex:0 0 40px!important;;;;padding:0!important;border-radius:12px!important}
 .modal-card:has(.dm-chat-header) .dm-chat-actions .dm-close-button{font-size:20px!important}
 .dm-message-list .dm-msg{;;;;box-sizing:border-box!important}
-
-.dm-message-list .dm-msg .dm-message-avatar{;;;;;;;;}
-.dm-message-list .dm-msg .dm-message-avatar .avatar{;;;;}
 .dm-message-list .dm-msg .dm-message-avatar .avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
-.dm-message-list .dm-msg .msg-body{;}
  .modal-card:has(.dm-chat-header) .dm-chat-header{;;padding:10px 10px!important;gap:7px!important;}
  .modal-card:has(.dm-chat-header) .dm-profile-avatar{flex-basis:40px!important;width:40px!important;height:40px!important;min-width:40px!important}
  .modal-card:has(.dm-chat-header) .dm-chat-person{gap:8px!important}
@@ -23351,13 +21182,8 @@ html{;}
  .modal-card:has(.dm-chat-header) .dm-chat-actions .mini{flex-basis:32px!important;width:32px!important;height:32px!important;min-height:32px!important;font-size:14px!important}
  
  .dm-message-list .dm-msg .dm-message-avatar,.dm-message-list .dm-msg .dm-message-avatar .avatar{flex-basis:36px!important;width:36px!important;height:36px!important;min-width:36px!important}
- 
-.modal-card:has(.dm-chat-header) .dm-chat-person{;}
-.modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{;;;;;;;;;}
-.modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar .avatar{;;;;;;}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:3px!important;}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{;max-width:100%!important;;;border:0!important;background:transparent!important;color:#f7f7f7!important;font-size:16px!important;font-weight:800!important;;;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-.modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{;;}
 
  .modal-card:has(.dm-chat-header) .dm-chat-person .dm-profile-avatar{flex-basis:40px!important;;;;}
  
@@ -23369,11 +21195,6 @@ html{;}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy{min-width:0!important;max-width:100%!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy .dm-profile-name{display:block!important;margin:0!important;padding:0!important;text-align:left!important;line-height:1.2!important}
 .modal-card:has(.dm-chat-header) .dm-chat-person-copy>span{display:block!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-.dm-message-list .dm-msg{;}
-.dm-message-list .dm-msg .dm-message-avatar{;;;;;}
-.dm-message-list .dm-msg .dm-message-avatar .avatar{;;}
-.dm-message-list .dm-msg .msg-body{;}
-.dm-message-sender{;;;;}
 .dm-message-meta{margin-top:6px!important;font-size:10px!important;line-height:1.2!important;color:#a9a9a9!important}
 @media(max-width:600px){.modal-card:has(.dm-chat-header) .dm-chat-header{gap:6px!important;padding:9px 9px!important}.modal-card:has(.dm-chat-header) .dm-chat-person{gap:7px!important}.modal-card:has(.dm-chat-header) .dm-profile-avatar{flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important}.modal-card:has(.dm-chat-header) .dm-chat-actions .mini{flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important}.dm-message-list .dm-msg .dm-message-avatar,.dm-message-list .dm-msg .dm-message-avatar .avatar{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important}.dm-message-list .dm-msg .msg-body{max-width:calc(100% - 38px)!important}}
 
