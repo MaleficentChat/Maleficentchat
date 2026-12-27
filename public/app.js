@@ -10481,7 +10481,32 @@ window.addEventListener("DOMContentLoaded",mcSetupPwaInstall,{once:true});
 
 
 (function installCompactReactionStyles(){if(document.getElementById("mc-compact-reaction-styles"))return;const s=document.createElement("style");s.id="mc-compact-reaction-styles";s.textContent=".msg-body{position:relative}.reaction{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:0;margin-top:2px}.reaction-badges{display:flex;flex-wrap:wrap;gap:4px}.reaction-badge{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border,rgba(150,150,170,.25));border-radius:999px;padding:2px 7px;background:var(--surface-secondary,rgba(120,120,140,.12));color:var(--text-primary,inherit);font:inherit;font-size:11px;line-height:1.35;cursor:pointer}.reaction-badge.is-own{border-color:var(--mc-accent,#a78bfa);background:color-mix(in srgb,var(--mc-accent,#a78bfa) 15%,transparent)}.reaction-picker{position:absolute;z-index:80;left:0;bottom:calc(100% + 5px);display:flex;align-items:center;gap:2px;max-width:min(94vw,310px);padding:5px 7px;border:1px solid var(--border-strong,var(--border,rgba(150,150,170,.4)));border-radius:999px;background:var(--surface,rgba(20,22,30,.96));box-shadow:0 5px 18px rgba(0,0,0,.28);backdrop-filter:blur(12px)}.reaction-picker.hidden{display:none!important}.reaction-picker button{width:32px;height:32px;flex:0 0 32px;padding:0;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;cursor:pointer}.reaction-picker button:active{transform:scale(1.18)}";document.head.appendChild(s);})();
-function toggleReactionPicker(id,closeOnly=false){const picker=document.getElementById("reactionPicker-"+id);if(!picker)return;if(closeOnly){picker.classList.add("hidden");return;}document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{if(node!==picker)node.classList.add("hidden");});picker.classList.toggle("hidden");}
+function toggleReactionPicker(id,closeOnly=false){
+ const picker=document.getElementById("reactionPicker-"+id);
+ if(!picker)return;
+ if(closeOnly){picker.classList.add("hidden");return;}
+ document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>{if(node!==picker)node.classList.add("hidden");});
+ if(!picker.classList.contains("hidden")){
+  picker.classList.add("hidden");
+  return;
+ }
+ const message=document.querySelector('.msg[data-mid="'+CSS.escape(String(id))+'"]');
+ if(!message)return;
+ const rect=message.getBoundingClientRect();
+ if(picker.parentElement!==document.body)document.body.appendChild(picker);
+ picker.style.position="fixed";
+ picker.style.left="0px";
+ picker.style.right="auto";
+ picker.style.bottom="auto";
+ picker.style.top="0px";
+ picker.classList.remove("hidden");
+ const width=picker.getBoundingClientRect().width;
+ const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left));
+ const height=picker.getBoundingClientRect().height;
+ const top=rect.top>=height+12?rect.top-height-8:Math.min(window.innerHeight-height-8,rect.bottom+8);
+ picker.style.left=left+"px";
+ picker.style.top=Math.max(8,top)+"px";
+}
 async function showReactionUsers(messageId,emoji){try{const data=await api("/api/messages/"+encodeURIComponent(messageId)+"/reactions/users?emoji="+encodeURIComponent(emoji));const names=(data.users||[]).map(u=>u.displayName||u.username||"Member");toast(names.length?emoji+" "+names.join(", "):"No reactions yet.");}catch(error){toast(error.message||"Could not load reactions.");}}
 (function setupCompactMessageReactions(){
  if(window.__mcCompactReactionsBound)return;window.__mcCompactReactionsBound=true;
@@ -10508,7 +10533,7 @@ async function showReactionUsers(messageId,emoji){try{const data=await api("/api
  },{capture:true});
  document.addEventListener("click",event=>{
   const target=event.target instanceof Element?event.target:null;
-  if(target&&!target.closest(".reaction"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));
+  if(target&&!target.closest(".reaction,.reaction-picker"))document.querySelectorAll(".reaction-picker:not(.hidden)").forEach(node=>node.classList.add("hidden"));
  },true);
 })();
 
