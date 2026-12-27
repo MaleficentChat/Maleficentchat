@@ -7901,10 +7901,16 @@ function openMyUserCardGlow(){
  const positionGlowPanel=()=>{
    const headerRect=glowHeader?.getBoundingClientRect();
    const top=Math.max(0,Math.round(headerRect?.bottom??64)+8);
-   layer.style.top=top+"px";
-   layer.style.right="8px";
-   layer.style.left="auto";
-   layer.style.maxHeight=Math.max(160,window.innerHeight-top-12)+"px";
+   // Override the generic compact-panel centering styles, which are set with !important.
+   layer.style.setProperty("position","fixed","important");
+   layer.style.setProperty("top",top+"px","important");
+   layer.style.setProperty("right","8px","important");
+   layer.style.setProperty("left","auto","important");
+   layer.style.setProperty("bottom","auto","important");
+   layer.style.setProperty("transform","none","important");
+   layer.style.setProperty("width","min(340px,calc(100vw - 16px))","important");
+   layer.style.setProperty("max-width","calc(100vw - 16px)","important");
+   layer.style.setProperty("max-height",Math.max(160,window.innerHeight-top-12)+"px","important");
  };
  positionGlowPanel();
  window.addEventListener("resize",positionGlowPanel,{passive:true,signal:glowAbort.signal});
