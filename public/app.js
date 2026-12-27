@@ -421,6 +421,17 @@ async function api(url, opt = {}) {
   const roomMatch=String(url).match(/\/api\/rooms\/([^/?#]+)(?:\/|$)/);
   if(roomMatch&&window.__mcRoomJoinTokens?.[String(roomMatch[1])])headers['x-room-join-token']=window.__mcRoomJoinTokens[String(roomMatch[1])];
   if(roomMatch){try{const roomAccess=JSON.parse(safeStorage.getItem('mc_room_join')||'null');if(roomAccess?.roomId!=null&&String(roomAccess.roomId)===String(roomMatch[1])&&roomAccess.joinToken)headers['x-room-join-token']=roomAccess.joinToken;}catch{}}
+  // The AI Tone endpoint is not nested under /api/rooms/:id, so forward the active room join token explicitly.
+  if(String(url).split(/[?#]/,1)[0]==="/api/ai/tone"){
+    try{
+      const toneBody=typeof opt.body==="string"?JSON.parse(opt.body):opt.body;
+      if(toneBody?.channel==="room"&&toneBody?.roomId!=null){
+        const toneRoomId=String(toneBody.roomId),memoryToken=window.__mcRoomJoinTokens?.[toneRoomId];
+        if(memoryToken)headers["x-room-join-token"]=memoryToken;
+        else{const roomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(String(roomAccess?.roomId||"")===toneRoomId&&roomAccess?.joinToken)headers["x-room-join-token"]=roomAccess.joinToken;}
+      }
+    }catch{}
+  }
   const messageMatch=String(url).match(/\/api\/messages\/[^/?#]+(?:\/|$)/);
   if(!roomMatch&&messageMatch){const activeRoomId=String(state.currentRoom||"");const memoryToken=window.__mcRoomJoinTokens?.[activeRoomId];if(memoryToken)headers["x-room-join-token"]=memoryToken;else{try{const roomAccess=JSON.parse(safeStorage.getItem("mc_room_join")||"null");if(roomAccess?.roomId!=null&&String(roomAccess.roomId)===activeRoomId&&roomAccess.joinToken)headers["x-room-join-token"]=roomAccess.joinToken;}catch{}}}
   if(!roomMatch&&/\/api\/messages\/[^/?#]+\/forward(?:[?#]|$)/.test(String(url))){
