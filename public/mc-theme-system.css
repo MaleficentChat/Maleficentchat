@@ -14,7 +14,6 @@ html[data-theme="sakura"] { --bg:#24151e; --bg-deep:#150b11; --panel:#301d29; --
 html[data-theme="ember"] { --bg:#21110e; --bg-deep:#130805; --panel:#2d1712; --panel-2:#3c1e17; --panel-3:#50271d; --text:#fff3ef; --muted:#d1a69b; --accent:#df6749; --accent-2:#f69a7f; --accent-soft:rgba(223,103,73,.2); --border:rgba(246,154,127,.16); --border-strong:rgba(246,154,127,.3); --bubble:#45221a; --mine:#793b2c; }
 html[data-theme="ice"] { --bg:#101d2a; --bg-deep:#08121c; --panel:#172838; --panel-2:#20374b; --panel-3:#2b465e; --text:#f1f9ff; --muted:#a9c1d4; --accent:#6bb4e6; --accent-2:#a9dcfa; --accent-soft:rgba(107,180,230,.2); --border:rgba(169,220,250,.16); --border-strong:rgba(169,220,250,.3); --bubble:#20384d; --mine:#355f80; }
 
-
 /* Compatibility bridge: map the older KnightPulse token names onto the
    active MC palette. This stylesheet loads after the legacy :root defaults,
    so normal cascade order and selector specificity are sufficient here. */
@@ -108,7 +107,6 @@ html[data-theme] #viewNews .news-actions-clean {border-color:var(--border)!impor
 #settings .theme-chip {background:var(--panel-2);color:var(--text);border-color:var(--border)!important}
 #settings .theme-chip.active {background:var(--accent-soft);border-color:var(--accent-2)}
 #settings .theme-dot {background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 0 12px var(--accent-soft)}
-
 
 /* Production fix: replace legacy hard-coded navy/gold surfaces and accents.
    Keep rank badges, user-selected profile colors and semantic status colors intact. */
@@ -342,7 +340,6 @@ html[data-theme] #modal:has(.profile-modal) .profile-actions>a:not(.danger) {
   color:var(--bg-deep)!important;
 }
 
-
 /* Main chat composer + primary navigation: follow the selected global palette.
    Keep geometry, spacing, icon sizing and message/tool behavior unchanged. */
 html[data-theme] #sidebar {
@@ -469,7 +466,6 @@ html[data-theme] #composer .composer-file-name {
   color:var(--muted)!important;
 }
 
-
 /* Targeted theme surfaces.
    Keep selectors tied to real application components: no class-name suffix
    matching, no global recoloring of every card/row/item, and no layout rules. */
@@ -564,7 +560,6 @@ html[data-theme] body .mc-nav-panel .room-menu-action.danger {
   color:var(--danger)!important;
 }
 
-
 /* FINAL CASCADE BRIDGE — override legacy KnightPulse selectors by specificity.
    These rules change colors only; panel geometry and behavior remain untouched. */
 html[data-theme] body #app #onlinePanel,
@@ -657,7 +652,6 @@ html[data-theme] body #app #composer input#message {
   border-color:var(--border-strong)!important;
 }
 
-
 /* Theme authority for legacy mobile navigation and People panel.
    Geometry is deliberately untouched; these are color-only bindings. */
 html[data-theme] #sidebar.sidebar,
@@ -732,7 +726,6 @@ html[data-theme] #onlinePanel .online-empty>b,
 html[data-theme] #onlinePanel .online-empty>span {
   color:var(--text)!important;
 }
-
 
 /* FINAL FIX: legacy KnightPulse surfaces used literal background gradients.
    Override the shorthand (not only background-color) so the selected account
@@ -830,7 +823,6 @@ html[data-theme] body #app .send:hover {
   color:var(--text)!important;
   border-color:var(--accent-2)!important;
 }
-
 
 /* Selected site palette — actual legacy chat selectors (no wrapper assumptions).
    These override the hard-coded sapphire/champagne theme blocks without touching
@@ -955,7 +947,6 @@ html[data-theme] #app select {
   border-color:var(--border-strong)!important;
 }
 
-
 /* Quiz Room result colors must override the shared bot welcome text palette. */
 #app .mc-quiz-result .mc-quiz-result-heading,
 #app .mc-quiz-result .mc-quiz-result-copy,
@@ -986,7 +977,6 @@ html[data-theme] #app select {
   font-size: clamp(16px, 4vw, 20px) !important;
   line-height: 1.45 !important;
 }
-
 
 /* Selected Site Theme: the floating People user card must use the same palette
    as every other panel instead of its legacy fixed charcoal/navy surfaces. */
@@ -1039,7 +1029,6 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-content {min-widt
 html[data-theme] #viewRooms.chatting #messages .quoted .quoted-author-name {color:var(--accent-2)!important;font-weight:800!important;}
 html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(--text)!important;}
 
-
 /* Keep rank icon; remove only its surrounding badge box in message headers. */
 #viewMain #messages .message-rank-floating,
 #viewRooms.chatting #messages .message-rank-floating,
@@ -1071,7 +1060,6 @@ html[data-theme] #viewRooms.chatting #messages .quoted .quoted-text {color:var(-
   display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
   object-fit:cover!important;border-radius:50%!important;
 }
-
 
 /* 19 Dec 2026 — identical display-name / rank-icon alignment in Main Chat and Quiz Room.
    The message renderer is shared; normalize its header row in both chat surfaces. */
@@ -1205,7 +1193,6 @@ html body .mc-room-options-drawer .mc-nav-panel-body {
   background:var(--panel,#111827)!important;
   background-color:var(--panel,#111827)!important;
 }
-
 
 /* Compact audit history: one-line event rows with evidence on demand. */
 .admin-activity-logs-card .system-audit-row{
