@@ -34814,7 +34814,7 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 /* 2026-12-27: narrower, taller mobile People drawer; preserve its internal layout and scrollable user list. */
 @media (max-width: 900px) {
   #viewRooms.chatting .online-panel.mobile-open {
-    top: 8px !important;
+    top: calc(var(--header-h, 54px) + 4px) !important;
     bottom: 72px !important;
     right: 8px !important;
     left: auto !important;
