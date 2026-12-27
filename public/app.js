@@ -2233,8 +2233,10 @@ function updateNav() {
     if(picture)picture.innerHTML=avatar(state.user,"mc-space-avatar");
     const display=mcGetById("profileQuickDisplayName");
     const username=mcGetById("profileQuickUsername");
+    const rankLabel=mcGetById("profileQuickRank");
     if(display)display.textContent=state.user.displayName||state.user.username||"Member";
     if(username)username.textContent="@"+String(state.user.username||"");
+    if(rankLabel)rankLabel.textContent=String(state.user.rank||"User").replace(/[-_]/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase())+" · Level "+String(state.user.level||1);
   }
 
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
