@@ -33683,3 +33683,220 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     left: 0 !important;
   }
 }
+
+
+/* 2026-12-27 follow-up: correct mobile chat bounds, controls and bubble sizing.
+   Keep the chat card inside the main viewport (not a second 100dvh tall),
+   remove legacy bottom padding, and keep every composer control in its row. */
+@media (max-width: 768px) {
+  #app > .main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting,
+  #viewRooms.chatting > #chatWrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting > #chatWrap {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  #viewRooms.chatting > #chatWrap > .chat-card {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 100% !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+  }
+
+  #viewRooms.chatting #messages.messages {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 10px 9px 12px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  #viewRooms.chatting #composer.composer {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) 38px 38px 58px !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 58px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 6px 7px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 5px !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting #composer #message {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #composer #roomVoiceBtn {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #composer .mc-tone-trigger {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #composer .send {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #composer #chatToolsToggle {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    margin: 0 !important;
+  }
+
+  #viewRooms.chatting #composer #fileName {
+    display: none !important;
+  }
+
+  /* Message rows use the available transcript width; bubbles stay compact. */
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    align-items: flex-start !important;
+    gap: 7px !important;
+    margin: 3px 0 !important;
+    padding: 4px 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: min(78%, 520px) !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    width: fit-content !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere !important;
+    white-space: pre-wrap !important;
+    padding: 9px 12px !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg).mine {
+    justify-content: flex-end !important;
+    margin-left: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg).mine .msg-body {
+    width: auto !important;
+    max-width: min(78%, 520px) !important;
+  }
+
+  #viewRooms.chatting > #chatWrap > .online-panel {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+
+  /* The mobile sidebar must stay attached to the left edge, never the content rail. */
+  #app > #sidebar.sidebar {
+    left: -260px !important;
+    right: auto !important;
+    width: min(260px, 86vw) !important;
+    min-width: min(260px, 86vw) !important;
+    max-width: min(260px, 86vw) !important;
+    transform: none !important;
+    transition: left .18s ease !important;
+  }
+
+  #app > #sidebar.sidebar.open {
+    left: 0 !important;
+    transform: none !important;
+  }
+
+  #app > #sidebar.sidebar .rooms-nav-toggle,
+  #app > #sidebar.sidebar #roomsNavList {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
