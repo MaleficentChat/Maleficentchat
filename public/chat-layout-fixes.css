@@ -371,3 +371,9 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
   clip-path:circle(50%)!important;
   aspect-ratio:1/1!important;
 }
+
+
+/* 28 Dec 2026 — nudge the Your Space profile picture 4px left. */
+#topProfileDropdown #profileQuickAvatar{
+  transform:translateX(-4px)!important;
+}
