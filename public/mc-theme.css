@@ -34643,3 +34643,41 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     padding: 0 !important;
   }
 }
+
+
+/* 2026-12-27: tighten mobile public-message rhythm by another 5px and
+   pin each message timestamp + action menu to the far-right of its header. */
+@media (max-width: 768px) {
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    margin-bottom: -5px !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-author-group {
+    order: 0 !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-time-side {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+    text-align: right !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-header-right {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    margin-left: 5px !important;
+    justify-content: flex-end !important;
+  }
+}
