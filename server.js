@@ -588,7 +588,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "manage_username_studio"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=28
+const FEATURE_GRANT_POLICY_VERSION=29
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -603,6 +603,11 @@ function ensureFeatureGrants(){
   const featureGrantPolicyUpgrade=Number(db.settings.feature_grant_policy_version||0)<FEATURE_GRANT_POLICY_VERSION;
   if(featureGrantPolicyUpgrade)db.settings.feature_grant_policy_version=FEATURE_GRANT_POLICY_VERSION;
   if(!db.settings.feature_grants||typeof db.settings.feature_grants!=="object"||Array.isArray(db.settings.feature_grants))db.settings.feature_grants={};
+  // One-time explicit user-approved initial grant for Live Location Sharing.
+  // The normal rank-grant UI remains authoritative for all later changes.
+  if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.live_location_sharing).length){
+    db.settings.feature_grants.live_location_sharing=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VERIFIED"));
+  }
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
     const legacy=canonicalRankGrantList(db.settings.feature_grants[legacyKey]);
