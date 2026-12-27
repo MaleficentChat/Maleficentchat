@@ -2657,24 +2657,25 @@ document
     };
   });
 
-// Capture Staff Space navigation before the generic sidebar handler. This keeps
-// the selected staff view mounted even if another mobile navigation callback
-// tries to restore the previously joined Main Chat.
+// Capture Staff Space navigation before the generic sidebar handler.
 document.addEventListener("click",event=>{
-  const button=event.target instanceof Element?event.target.closest("#staffDashboardNav"):null;
+  const button=event.target instanceof Element?event.target.closest("#managementSpaceNav"):null;
   if(!button)return;
-  event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
   const rank=rankSystem.normalize(state.user?.rank);
   const controller=rank==="DEVELOPER"||(rank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
   const allowed=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(rank)||controller;
-  if(!allowed){toast("Staff Dashboard is available only to staff ranks.");return;}
-  state.view="staffDashboard";
+  if(!allowed){toast("Staff Space is available only to staff ranks.");return;}
+  state.view="management";
   document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
   mcGetById("sidebar")?.classList.remove("open");
   document.querySelectorAll(".view").forEach(item=>item.classList.add("hidden"));
-  const dashboardView=mcGetById("viewStaffDashboard"); dashboardView?.classList.remove("hidden");
+  const staffView=mcGetById("viewManagement");
+  staffView?.classList.remove("hidden");
   const staffRoot=mcGetById("staff");
-  if(staffRoot&&!staffRoot.children.length)staffRoot.innerHTML="<p class=\"muted\">Loading Staff Dashboard…</p>";
+  if(staffRoot&&!staffRoot.children.length)staffRoot.innerHTML='<p class="muted">Loading Staff Space…</p>';
   (async()=>{
     try{
       await loadStaff();
@@ -2683,11 +2684,11 @@ document.addEventListener("click",event=>{
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
       if(ownerEligible)await loadAdditionalStaffTools();
     }catch(error){
-      console.error("Staff Dashboard navigation failed:",error);
-      if(staffRoot)staffRoot.innerHTML="<section class=\"card\" role=\"alert\"><h3>Staff Dashboard could not load</h3><p class=\"error\">"+esc(error?.message||"Please refresh and try again.")+"</p><button class=\"mini primary\" type=\"button\" onclick=\"loadStaff()\">↻ Retry</button></section>";
+      console.error("Staff Space navigation failed:",error);
+      if(staffRoot)staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
     }finally{
-      if(state.view==="staffDashboard"){
-        document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==dashboardView));
+      if(state.view==="management"){
+        document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==staffView));
         document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
       }
     }
@@ -2805,13 +2806,6 @@ async function renderView() {
       mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
       mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
       mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!canFeature("audit_log_settings")){toast("Audit log management has not been granted to your rank.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
-      return;
-    }
-
-    case "staffDashboard": {
-      const dashboard=mcGetById("viewStaffDashboard");
-      if(!dashboard)return;
-      dashboard.classList.remove("hidden");
       return;
     }
 
