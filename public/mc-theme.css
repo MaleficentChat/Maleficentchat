@@ -34471,3 +34471,53 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     padding-bottom: 0 !important;
   }
 }
+
+
+/* 2026-12-27: compact mobile public-chat rhythm and reclaim the bottom dock gap.
+   Preserve avatar/button dimensions, one-column message alignment, and room controls. */
+@media (max-width: 768px) {
+  /* Cancel the legacy 50px pseudo-element that leaves a blank strip below composer. */
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: none !important;
+    display: none !important;
+    flex: 0 0 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Remove row-level reserved height and excess vertical margins only.
+     Do not alter avatar dimensions, text size, or message content layout. */
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    min-height: 0 !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    margin-top: 1px !important;
+    margin-bottom: 1px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    row-gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-body {
+    min-height: 0 !important;
+    gap: 0 !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-top {
+    min-height: 0 !important;
+    margin-bottom: 1px !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) .msg-text {
+    line-height: 1.25 !important;
+  }
+
+  /* Keep the existing control sizes; reduce only excess strip padding. */
+  #viewRooms.chatting #composer.composer {
+    padding-top: 4px !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
