@@ -34391,3 +34391,88 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
     display: none !important;
   }
 }
+
+
+/* 2026-12-27 correction: compact the composer strip itself, restore its
+   50px bottom breathing space, and tighten the public transcript vertically. */
+@media (max-width: 768px) {
+  #viewRooms.chatting > #chatWrap > .chat-card::after {
+    content: "" !important;
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #viewRooms.chatting #composer.composer {
+    min-height: 42px !important;
+    height: 42px !important;
+    max-height: 42px !important;
+    grid-template-columns: 32px minmax(0, 1fr) 32px 32px 48px !important;
+    column-gap: 3px !important;
+    row-gap: 0 !important;
+    align-items: center !important;
+    padding: 3px 5px !important;
+    overflow: visible !important;
+  }
+
+  #viewRooms.chatting #composer #chatToolsToggle,
+  #viewRooms.chatting #composer #roomVoiceBtn,
+  #viewRooms.chatting #composer .mc-tone-trigger {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+  }
+
+  #viewRooms.chatting #composer #message {
+    min-height: 32px !important;
+    height: 32px !important;
+    max-height: 32px !important;
+    padding: 6px 8px !important;
+    line-height: 18px !important;
+    resize: none !important;
+    box-sizing: border-box !important;
+  }
+
+  #viewRooms.chatting #composer .send {
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    padding: 0 3px !important;
+    line-height: 1 !important;
+  }
+
+  /* The quick-actions drawer remains attached to the plus button and usable. */
+  #viewRooms.chatting #composer #chatToolsDrawer {
+    position: absolute !important;
+    left: 5px !important;
+    bottom: calc(100% + 5px) !important;
+    z-index: 280 !important;
+    max-height: min(55vh, 360px) !important;
+    overflow-y: auto !important;
+  }
+
+  #viewRooms.chatting #messages.messages {
+    padding-top: 5px !important;
+    padding-bottom: 6px !important;
+  }
+
+  #viewRooms.chatting #messages > .msg:not(.dm-msg) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    row-gap: 0 !important;
+  }
+}
