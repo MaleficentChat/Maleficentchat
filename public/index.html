@@ -247,7 +247,7 @@
 
 <style id="mc-room-summary-styles">
 .mc-summarize-trigger{font-size:17px!important}
-.mc-room-summary-panel{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--border-color,var(--border,rgba(145,165,190,.25)));border-radius:13px;background:var(--surface,var(--panel,rgba(20,25,34,.94)));color:var(--text,var(--text-primary,inherit));box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.mc-room-summary-panel{grid-column:1/-1;position:relative;z-index:5;box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--border-color,var(--border,rgba(145,165,190,.25)));border-radius:13px;background:var(--surface,var(--panel,rgba(20,25,34,.94)));color:var(--text,var(--text-primary,inherit));box-shadow:0 5px 18px rgba(0,0,0,.12)}
 .mc-room-summary-panel.hidden{display:none!important}
 .mc-room-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mc-room-summary-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -322,6 +322,11 @@
     <button class="top-profile" id="topProfile" title="Profile and chat options"></button><div id="topProfileDropdown" class="notification-dropdown profile-quick-dropdown hidden"><div class="notification-dropdown-head"><div><b>👤 Your space</b></div></div><button type="button" class="mc-space-identity" id="profileQuickIdentity" aria-label="Open your public profile"><span class="mc-space-identity-avatar" id="profileQuickAvatar"></span><span class="mc-space-identity-copy"><strong id="profileQuickDisplayName">User</strong><small id="profileQuickUsername">@Account</small></span><span class="mc-space-identity-chevron" aria-hidden="true">›</span></button><button type="button" class="profile-quick-item" id="profileLevelInfo" data-mc-space-action="level" aria-expanded="false" aria-controls="profileLevelContent">🏅 Level info</button><div id="profileLevelContent" class="profile-shortcut-panel hidden" aria-live="polite" style="padding:10px 14px;margin:0 8px 8px;border-radius:12px;background:var(--panel-soft,rgba(255,255,255,.06));"></div><button type="button" class="profile-quick-item" id="profileWallet" data-mc-space-action="wallet" aria-expanded="false" aria-controls="profileWalletContent">💰 Wallet</button><div id="profileWalletContent" class="profile-shortcut-panel hidden" aria-live="polite" style="padding:10px 14px;margin:0 8px 8px;border-radius:12px;background:var(--panel-soft,rgba(255,255,255,.06));"></div><button type="button" class="profile-quick-item" id="profileMyRelationships">💞 My relationships</button><button type="button" class="profile-quick-item" id="profileChatOptions">💬 Chat options</button><button type="button" class="profile-quick-item" id="profileInstallMC">⬇ Add to home screen</button><button type="button" class="profile-quick-item danger" id="profileLogout">↪ Logout</button></div>
   </div>
 </header>
+<div id="mcRoomSummaryPanel" class="mc-room-summary-panel hidden" aria-live="polite">
+  <div class="mc-room-summary-head"><div><strong>✨ Room Summary</strong><small id="mcRoomSummaryMeta">Summarizing recent messages…</small></div><button type="button" id="mcRoomSummaryClose" class="mc-room-summary-close" aria-label="Close summary">×</button></div>
+  <div id="mcRoomSummaryContent" class="mc-room-summary-content"><span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span></div>
+  <div class="mc-room-summary-foot"><button type="button" id="mcRoomSummaryFull" class="mini">See Full Messages</button></div>
+</div>
 <aside class="sidebar" id="sidebar">
   <div class="logo"><div class="rail-logo"><img src="/mc-brand-icon.webp?v=20261206-2" alt="MC"></div><div class="rail-brand"><b>🛠️Maleficent Chat</b><span>Community</span></div></div>
   <button type="button" class="nav rooms-nav-toggle" id="roomsNavToggle" aria-expanded="false" aria-controls="roomsNavList">🏠 <span>Rooms</span><i class="rooms-nav-chevron" aria-hidden="true">⌄</i></button>
@@ -361,11 +366,7 @@
 
 <main class="main">
   <div id="viewHome" class="view hidden"></div>
-  <div id="viewRooms" class="view"><div id="mcRoomSummaryPanel" class="mc-room-summary-panel hidden" aria-live="polite">
-  <div class="mc-room-summary-head"><div><strong>✨ Room Summary</strong><small id="mcRoomSummaryMeta">Summarizing recent messages…</small></div><button type="button" id="mcRoomSummaryClose" class="mc-room-summary-close" aria-label="Close summary">×</button></div>
-  <div id="mcRoomSummaryContent" class="mc-room-summary-content"><span class="mc-room-summary-spinner"></span><span>Summarizing this room…</span></div>
-  <div class="mc-room-summary-foot"><button type="button" id="mcRoomSummaryFull" class="mini">See Full Messages</button></div>
-</div>
+  <div id="viewRooms" class="view">
     <section class="mc-room-directory" aria-labelledby="mc-room-directory-title">
       <header class="discover-head" aria-label="Room controls">
         <div class="discover-actions">
@@ -618,7 +619,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=mc-ai-summary-20261227-1"></script>
+<script src="/app.js?v=mc-ai-summary-20261227-2"></script>
 
 
 <script src="/navigation-panels.js?v=mobile-panels-20261221-1"></script>
