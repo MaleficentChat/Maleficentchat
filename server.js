@@ -9065,7 +9065,7 @@ app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
   let storyEvidence=null;
   if(reportKind==="story"){
     const storyId=String(req.body.storyId||"").trim();
-    if(!/^\\d+$/.test(storyId))return res.status(400).json({error:"A valid story is required for this report."});
+    if(!/^\d+$/.test(storyId))return res.status(400).json({error:"A valid story is required for this report."});
     const story=await pool.query("SELECT id,user_id,moment_type,media_url,caption,text_content,created_at,expires_at FROM mc_moments WHERE id=$1",[storyId]);
     if(!story.rowCount||String(story.rows[0].user_id)!==String(target.id))return res.status(404).json({error:"The reported story could not be verified."});
     const row=story.rows[0];
