@@ -643,8 +643,8 @@
     if(!(group instanceof HTMLDetailsElement)||!group.open)return;
     const label=group.querySelector(":scope > summary span");
     if(!group.classList.contains("nav-group")||String(label?.textContent||"").trim().toLowerCase()!=="staff tools")return;
-    if(!window.state?.user||typeof window.loadStaff!=="function")return;
-    const userKey=String(window.state.user.id||window.state.user.username||"")+"|"+String(window.state.user.rank||"");
+    if(typeof state==="undefined"||!state.user||typeof window.loadStaff!=="function")return;
+    const userKey=String(state.user.id||state.user.username||"")+"|"+String(state.user.rank||"");
     if(window.__mcStaffNavPreparedFor===userKey){
       window.refreshStaffPanelShortcuts?.();
       return;
