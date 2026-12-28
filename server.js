@@ -4032,7 +4032,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   }
   // Configurable AutoGuard: flood and repeated-message checks run on the server.
   if(!req.file){
-    const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\\s+/g," ").trim().slice(0,300);
+    const now=Date.now(), key=String(u.id), signature=String(text||"").toLowerCase().replace(/\s+/g," ").trim().slice(0,300);
     const floodWindowMs=Math.max(3,Math.min(120,Number(db.settings?.flood_message_window_seconds)||10))*1000;
     const duplicateWindowMs=Math.max(5,Math.min(600,Number(db.settings?.duplicate_message_window_seconds)||60))*1000;
     const floodThreshold=Math.max(2,Math.min(100,Number(db.settings?.flood_message_threshold)||6));
@@ -8039,11 +8039,11 @@ async function wsosMusicCatalog(){
   const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html','User-Agent':'MaleficentChat-MalFeed/1.0'},signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Object.assign(new Error('The free music library is temporarily unavailable.'),{status:502});
   const html=await response.text(),tracks=[],seen=new Set();
-  const re=/<a\\b[^>]*href=["']\\/music\\/([a-z0-9-]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+  const re=/<a\b[^>]*href=["']\/music\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match;
   while((match=re.exec(html))!==null){
     const slug=match[1];if(seen.has(slug))continue;seen.add(slug);
-    const title=match[2].replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\\s+/g,' ').trim();
+    const title=match[2].replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
     if(!title||title.length>120)continue;
     tracks.push({id:slug,title,artist:'WSOS CC0 Music',previewUrl:'https://wsos.app/media/music/'+slug+'.m4a',duration:0,moods:[],genres:[],instrumental:true,explicit:false,source:'WSOS CC0',license:'CC0 1.0',trackUrl:'https://wsos.app/music/'+slug});
   }
