@@ -623,6 +623,8 @@ document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=
 window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
   try{
     const d=await api('/api/owner/feature-grants');
+    // Keep the administrator's exact minimum-rank selections separately from inherited access lists.
+    state.featureGrantMinimums=d.grants||{};
     const labels={
       send_messages:'Send messages',private_messages:'Private messages',pm_screenshot_announcements:'PM Screenshot Announcements',room_screenshot_announcements:'Room Screenshot Announcements',create_rooms:'Create rooms',edit_rooms:'Edit rooms',delete_rooms:'Delete rooms',join_rooms:'Join rooms',age_restriction_bypass:'Bypass age restrictions',delete_own_room:'Delete own room',news_posting:'Publish news',
       change_avatar:'Change own avatar',change_bio:'Edit own bio',profile_music:'Manage profile music',account_modifications:'Edit other accounts',birthday_changes:'Change own birthday',profile_note:'Staff profile notes',manage_feature_blocks:'Open rank-based Feature Block controls',linked_account_ban_exemption:'Exempt from linked-account bans',emojis_stickers:'Use emojis and stickers',
@@ -821,10 +823,13 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
 
 keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'"]')?.value||'OFF';});
         const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
+        state.featureGrantMinimums=grants;
         state.featureGrants=saved?.grants||grants;
         applyFeatureVisibility();
         const staffView=mcGetById('staff')?.closest('.view');
         if(staffView&&!staffView.classList.contains('hidden')&&typeof window.loadStaffPanels==='function')await window.loadStaffPanels();
+        // Rebuild rank divisions from the exact saved minimum ranks, even if Staff Space is closed.
+        window.refreshStaffPanelShortcuts?.();
         toast('All feature access settings saved.');await ownerFeatureGrants();
       }catch(error){toast(error.message||'Could not save feature access.');button.disabled=false;button.textContent='Save all changes';}
     });
@@ -914,7 +919,10 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
       :(grantMap[key]||[]);
     const candidates=[];
     for(const permission of permissions){
-      const raw=state.featureGrants?.[permission];
+      // Prefer the exact minimum-rank setting. state.featureGrants may contain
+      // inherited ranks, which must never pull an option into a lower division.
+      const exact=state.featureGrantMinimums?.[permission];
+      const raw=exact!==undefined?exact:state.featureGrants?.[permission];
       const values=Array.isArray(raw)?raw:
         (typeof raw==="string"&&raw.trim()&&raw.trim().toUpperCase()!=="OFF"?[raw]:[]);
       for(const value of values){
