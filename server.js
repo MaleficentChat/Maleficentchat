@@ -672,6 +672,12 @@ function featureAllowed(key){
     next();
   };
 }
+function storyViewAllowed(req,res,next){
+  const u=current(req);
+  if(!u)return res.status(401).json({error:"Login required"});
+  if(!featureGrantAllowed(u,"story_view")&&!featureGrantAllowed(u,"manage_stories"))return res.status(403).json({error:"Viewing Stories has not been granted to your rank."});
+  next();
+}
 
 // Enforce configured rank grants on feature-using API actions, not just by hiding UI controls.
 app.use('/api',(req,res,next)=>{
@@ -7874,7 +7880,7 @@ function canViewMcMoment(viewer,owner,moment){
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
 }
-app.get('/api/moments',auth,featureAllowed('story_view'),async(req,res)=>{
+app.get('/api/moments',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
@@ -7923,7 +7929,7 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
-app.post('/api/moments/:id/view',auth,featureAllowed('story_view'),async(req,res)=>{
+app.post('/api/moments/:id/view',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
