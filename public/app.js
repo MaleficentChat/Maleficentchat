@@ -7692,25 +7692,6 @@ async function loadLeaderboardCategory(type,period="weekly"){
 
 /* ---------------- PROFILE ---------------- */
 
-async function staffFeatureBlockModal(user){
-  if(!canFeature("manage_feature_blocks")){toast("Feature Block access has not been granted to your rank.");return;}
-  try{
-    const data=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks');
-    const features=Array.isArray(data.features)?data.features:[];
-    const rows=features.map(feature=>'<label class="privacy-control-row mc-user-feature-block-row"><span><b>'+esc(feature.label)+'</b><small>'+esc(feature.key)+'</small></span><input type="checkbox" data-user-feature="'+esc(feature.key)+'" '+(feature.enabled?'checked':'')+' aria-label="Enable '+esc(feature.label)+'"></label>').join('');
-    showCompactActionPanel('<div class="privacy-control-modal mc-user-feature-block-panel"><h2>🧩 Feature Access · @'+esc(user.username||'Member')+'</h2><p class="muted">These are the features granted to this user by their current rank: '+esc(data.rank||user.rank||'Unknown')+'. Switch one off to block it for this account only. Other users of the same rank are unchanged.</p><div class="privacy-control-list mc-user-feature-block-list">'+(rows||'<p class="muted">No features are currently granted to this user’s rank.</p>')+'</div><p class="muted mc-user-feature-block-status" aria-live="polite">On means this user can use the feature. Off blocks only this account.</p></div>',true);
-    const panel=document.querySelector('#mcCompactActionPanel');
-    panel?.querySelectorAll('[data-user-feature]').forEach(toggle=>toggle.addEventListener('change',async()=>{
-      const input=toggle,previous=!input.checked;input.disabled=true;
-      try{
-        await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks/'+encodeURIComponent(input.dataset.userFeature),{method:'PATCH',body:JSON.stringify({enabled:input.checked})});
-        const status=panel.querySelector('.mc-user-feature-block-status');
-        if(status)status.textContent=(input.checked?'Enabled ':'Blocked ')+input.dataset.userFeature.replace(/_/g,' ')+' for this account only.';
-      }catch(error){input.checked=previous;toast(error.message||'Could not update this user’s feature access.');}
-      finally{input.disabled=false;}
-    }));
-  }catch(error){toast(error.message||'Could not load this user’s feature access.');}
-}
 async function staffProfileNoteModal(user){
   try{
     const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note'),note=d.note||'';
@@ -8250,7 +8231,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'editDetails',icon:'🪪',title:'Edit details',tab:'staff',show:(self||canModify)&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'viewAccount',icon:'👁️',title:'View account',tab:'staff',show:canViewAccount&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'profileNote',icon:'📝',title:'Profile note',tab:'staff',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&canFeature('profile_note')&&canAccessStaffTarget(user)},
-    {id:'featureBlock',icon:'🧩',title:'Feature Block',tab:'staff',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&canFeature('manage_feature_blocks')&&canAccessStaffTarget(user)},
     {id:'warn',icon:'⚠️',title:'Warn',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
     {id:'mute',icon:'🔇',title:'Mute',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
     {id:'kick',icon:'👢',title:'Kick',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
@@ -8320,7 +8300,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     editEmail:()=>openAccountEmailEditor(self?null:user),editPassword:()=>openAccountPasswordEditor(self?null:user),
     editDetails:()=>openAccountDetailsEditor(self?null:user),viewAccount:()=>viewAccountDetails(self?null:user),
     profileNote:()=>staffProfileNoteModal(user),
-    featureBlock:()=>staffFeatureBlockModal(user),
     warn:()=>openModerationAction(String(user.id),user,'WARN'),
     mute:()=>moderationExpiry(moderationState.mutedUntil)>Date.now()?reverseProfileModeration('UNMUTE'):openModerationAction(String(user.id),user,'MUTE',refreshModerationRows),
     kick:()=>moderationExpiry(moderationState.kickedUntil)>Date.now()?reverseProfileModeration('REVOKE_KICK'):openModerationAction(String(user.id),user,'KICK',refreshModerationRows),
