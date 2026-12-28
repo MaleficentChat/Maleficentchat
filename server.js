@@ -7951,8 +7951,10 @@ app.get('/api/moments/:id/views',auth,featureAllowed('story_view'),async(req,res
   try{
     const found=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
     if(!found.rowCount||String(found.rows[0].user_id)!==String(viewer.id))return res.status(404).json({error:'Moment not found.'});
-    const result=await pool.query("SELECT v.viewed_at,u.id,u.username,u.display_name,u.avatar FROM mc_moment_views v JOIN users u ON u.id=v.user_id WHERE v.moment_id=$1 ORDER BY v.viewed_at DESC",[Number(req.params.id)]);
-    res.json({views:result.rows.map(row=>({id:String(row.id),username:row.username,displayName:row.display_name||row.username,avatar:row.avatar||'',viewedAt:row.viewed_at}))});
+    // The Render users table has no display_name column; use the canonical
+    // username and avatar fields so the viewers list works on the live schema.
+    const result=await pool.query("SELECT v.viewed_at,u.id,u.username,u.avatar FROM mc_moment_views v JOIN users u ON u.id=v.user_id WHERE v.moment_id=$1 ORDER BY v.viewed_at DESC",[Number(req.params.id)]);
+    res.json({views:result.rows.map(row=>({id:String(row.id),username:row.username,displayName:row.username,avatar:row.avatar||'',viewedAt:row.viewed_at}))});
   }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
 });
 setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC Moments cleanup failed:',error?.message||error)),5*60*1000);
