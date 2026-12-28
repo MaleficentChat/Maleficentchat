@@ -132,7 +132,7 @@ assert.match(server,/const canField=field=>featureGrantAllowed\(actor,"ip_inspec
 assert.match(server,/\.filter\(\(\[,key\]\)=>canField\(key\)\)\.map\(\(\[field\]\)=>field\)/,"IP inspection responses must include only fields granted to the viewer rank");
 assert.match(client,/const isDeveloperActor=isDeveloperRankActor&&String\(state\.user\?\.username\|\|""\)\.toLowerCase\(\)==="maleficent"/,"only the original permanent Developer account has Developer-specific rank controls");
 assert.match(client,/const isOwner=actorRank==="OWNER" \|\| isDeveloperRankActor/,"Owner and Developer ranks use the owner rank-change endpoint");
-assert.match(client,/const allowed=ranks\.filter\(r=>rankSystem\.normalize\(r\)!=="DEVELOPER"\)/,"rank choices must protect the Developer rank");
+assert.match(client,/const allowed=isDeveloperActor\?\[\.\.\.new Set\(\[\.\.\.ranks,"DEVELOPER"\]\)\]:ranks\.filter\(r=>rankSystem\.normalize\(r\)!=="DEVELOPER"\)/,"only the original permanent Developer can grant or revoke Developer rank");
 assert.match(client,/\['GUARDIAN','ELITE','COOWNER','OWNER','DEVELOPER'\]\.includes\(rankSystem\.normalize\(state\.user\?\.rank\)\)/);
 assert.doesNotMatch(client,/requires Commissor or higher/);
 assert.doesNotMatch(server,/viewerRank==="INSTRUCTOR"/);
