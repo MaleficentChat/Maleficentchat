@@ -8147,24 +8147,6 @@ app.post('/api/mal-feed/:id/share',auth,featureAllowed('mal_feed_access'),async(
     res.json({ok:true,message:m});
   }catch(error){res.status(500).json({error:'Could not share Reel to chat.'});}
 });
-app.post('/api/mal-feed/:id/remix',auth,featureAllowed('mal_feed_access'),upload.single('file'),async(req,res)=>{
-  const user=current(req),original=await mcReelVisibleRow(user,req.params.id),file=req.file;
-  if(!original){if(file)await discardUploadedMedia(file);return res.status(404).json({error:'Original Reel not found.'});}
-  const remixType=String(req.body?.remixType||'').toLowerCase();
-  if(!['duet','stitch'].includes(remixType)){if(file)await discardUploadedMedia(file);return res.status(400).json({error:'Choose Duet or Stitch.'});}
-  if((remixType==='duet'&&!original.row.allow_duet)||(remixType==='stitch'&&!original.row.allow_stitch)){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'The creator has disabled this remix type.'});}
-  if(!file||!String(file.mimetype||'').startsWith('video/')){if(file)await discardUploadedMedia(file);return res.status(415).json({error:'Choose a video for your response.'});}
-  if(await checkRestrictedMediaUpload(req,res,user,file))return;
-  const duration=Number(req.body?.durationSeconds||0);
-  if(!Number.isFinite(duration)||duration<=0||duration>60.5){await discardUploadedMedia(file);return res.status(400).json({error:'Responses must be 60 seconds or shorter.'});}
-  try{
-    const result=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,audience,selected_user_ids,remix_of,remix_type)
-      VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8) RETURNING id,media_url,media_type,caption,created_at`,
-      [Number(user.id),'/uploads/'+file.filename,file.mimetype,cleanText(req.body?.caption||'').trim().slice(0,600),original.row.audience,JSON.stringify(original.row.selected_user_ids||[]),Number(req.params.id),remixType]);
-    res.status(201).json({ok:true,reel:{id:String(result.rows[0].id),mediaUrl:result.rows[0].media_url,mediaType:result.rows[0].media_type,caption:result.rows[0].caption,createdAt:result.rows[0].created_at,remixOf:String(req.params.id),remixType}});
-  }catch(error){await discardUploadedMedia(file);res.status(500).json({error:'Could not publish your response.'});}
-});
-
 app.get('/api/moments',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
   try{
