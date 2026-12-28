@@ -839,7 +839,7 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
       :key==="network"?developer
       :key==="feature-grants"?(featureGrantManager||(grantMap[key]||[]).some(canFeature))
       :(grantMap[key]||[]).some(canFeature);
-    const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]"));
+    const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]")&&!target.closest(".hidden"));
     button.hidden=!visible;
     button.classList.toggle("hidden",!visible);
   });
@@ -860,7 +860,7 @@ window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
   };
   if(key==="reports"){await toggleReportDropdown(true);return true;}
   const target=targets[key]?document.querySelector(targets[key]):null;
-  if(!target||target.closest("[hidden]")){toast("This panel is not available to your rank.");return false;}
+  if(!target||target.closest("[hidden]")||target.closest(".hidden")){toast("This panel is not available to your rank.");return false;}
   const root=target.closest("#owner")?ownerRoot:staffRoot;
   if(!root)return false;
   [staffRoot,ownerRoot].filter(Boolean).forEach(container=>{
