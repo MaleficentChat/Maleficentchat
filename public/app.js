@@ -2618,6 +2618,7 @@ if(!window.__mcStaffSpaceCaptureOpenBound){
         mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
         await loadStaff();
         if(ownerEligible)await loadAdditionalStaffTools();
+        window.refreshStaffPanelShortcuts?.();
       }catch(error){
         console.error("Staff Space opening failed:",error);
         staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
@@ -2676,6 +2677,7 @@ if(!window.__mcStaffPanelNavBound){
         mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
         await loadStaff();
         if(ownerEligible)await loadAdditionalStaffTools();
+        window.refreshStaffPanelShortcuts?.();
         if(typeof window.openStaffDashboardPanel==="function")await window.openStaffDashboardPanel(key);
         else toast("Staff panel did not initialize. Please refresh and try again.");
       }catch(error){console.error("Staff panel shortcut failed:",error);toast(error?.message||"Could not open this Staff Space panel.");}
@@ -9214,7 +9216,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-space-original-nav-20261228-3";
+      script.src="/staff-space.js?v=staff-panel-shortcuts-20261228-1";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
