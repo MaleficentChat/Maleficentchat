@@ -2261,7 +2261,7 @@ function updateNav() {
     const allowed=key==="network"
       ?rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"
       :key==="feature-grants"
-        ?featureGrantManager||staffPanelGrantMap[key].some(canFeature)
+        ?(rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent"))||staffPanelGrantMap[key].some(canFeature)
         :(staffPanelGrantMap[key]||[]).some(canFeature);
     button.hidden=!allowed;
     button.classList.toggle("hidden",!allowed);
