@@ -10449,13 +10449,20 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
   const liked=Array.isArray(db.profileLikes)&&db.profileLikes.some(x=>x.target===v.id&&x.by===u.id);
   const friendship=db.friends.find(f=>((f.a===u.id&&f.b===v.id)||(f.a===v.id&&f.b===u.id)));
   const profile=safeUser(v);
-  if(String(v.id)!==String(u.id)&&v.settings?.dualDpEnabled===true){
-    const viewerIsFriend=areAcceptedFriends(u,v);
-    profile.avatar=viewerIsFriend?(v.dpFriends||v.avatar||''):(v.dpPublic||'');
-    if(featureGrantAllowed(u,'dual_dp'))profile.dualDpOptions=[
-      {kind:'friends',label:'For Friends',url:v.dpFriends||v.avatar||''},
-      {kind:'public',label:'For Everyone Else',url:v.dpPublic||''}
-    ];
+  if(v.settings?.dualDpEnabled===true){
+    const isSelf=String(v.id)===String(u.id);
+    const viewerIsFriend=isSelf||areAcceptedFriends(u,v);
+    // Friends DP is only included in the response for the profile owner or an accepted friend.
+    // Other viewers receive only the public photo; the private image URL is never exposed to them.
+    profile.avatar=viewerIsFriend?(v.dpFriends||v.avatar||''):(v.dpPublic||v.avatar||'');
+    if(viewerIsFriend){
+      profile.dualDpOptions=[
+        {kind:'friends',label:'Friends photo',url:v.dpFriends||v.avatar||''},
+        {kind:'public',label:'Public photo',url:v.dpPublic||v.avatar||''}
+      ];
+    }else{
+      profile.dualDpOptions=[];
+    }
   }
   const privacyControls={accountTab:true,aboutTab:true,friendsTab:true,friendshipTab:true,guestbookTab:true,giftsTab:true,photosTab:true,rankBadge:true,levelXp:true,wallet:true,song:true,profileCustomization:true,onlineStatus:true,lastSeen:true,bio:true,country:true,pronouns:true,website:true,...(v.profilePrivacyControls||{})};
   profile.profilePrivacyControls=privacyControls;
