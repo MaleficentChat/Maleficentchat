@@ -119,8 +119,10 @@ function report(){
  };
 }
 async function reply(){var m=moment(),owner=activeGroup.user,input=$("mcStoryReply"),message=String(input.value||"").trim();if(!message)return;try{await api("/api/dm/"+encodeURIComponent(owner.id),{method:"POST",body:JSON.stringify({text:"↪ Story reply: "+String(m.textContent||m.caption||(m.type==="photo"?"Photo story":"Video story")).slice(0,180)+"\n"+message})});input.value="";toast("Story reply sent in your private messages.");}catch(e){toast(e.message||"Could not send reply.");}}
-function init(){if(!state.user||!ensure())return;syncStoryAccess();refresh();}
+var lastUserId=null;
+function init(){if(!ensure())return;var id=state.user?String(state.user.id):"";syncStoryAccess();if(id&&id!==lastUserId){lastUserId=id;refresh();}else if(!id)lastUserId=null;}
 if(!document.getElementById("mc-stories-style")){var style=document.createElement("style");style.id="mc-stories-style";style.textContent=styleText;document.head.appendChild(style);}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){init();setInterval(init,30000);},{once:true});else{init();setInterval(init,30000);}
+function start(){init();setInterval(init,1500);setInterval(function(){if(state.user)refresh();},30000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.user)refresh();});
 })();
