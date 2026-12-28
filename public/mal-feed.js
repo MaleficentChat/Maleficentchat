@@ -99,10 +99,9 @@ async function reelMore(id){
  w.querySelector("[data-report]").onclick=()=>toast("Report flow will be connected to Mal Chat moderation.");
 }
 function globalMore(){
- const w=modal("More", '<div class="mf-form"><button data-my-reels>My Reels</button><button data-open-drafts>Drafts</button><button data-open-saved>Saved Reels</button><button data-open-following>Followed creators</button><button data-refresh-feed>Refresh feed</button></div>');
- w.querySelector("[data-my-reels]").onclick=()=>{w.remove();myReels("drafts");};w.querySelector("[data-open-drafts]").onclick=()=>{w.remove();myReels("drafts");};w.querySelector("[data-refresh-feed]").onclick=()=>{w.remove();load();};
- w.querySelector("[data-open-saved]").onclick=()=>{w.remove();myReels("saved");};
- w.querySelector("[data-open-following]").onclick=()=>{w.remove();myReels("following");};
+ const w=modal("More", '<div class="mf-form"><button data-my-reels>My Reels</button><button data-refresh-feed>Refresh feed</button></div>');
+ w.querySelector("[data-my-reels]").onclick=()=>{w.remove();myReels("drafts");};
+ w.querySelector("[data-refresh-feed]").onclick=()=>{w.remove();load();};
 }
 function myReels(tab){
  const w=modal("My Reels",`<div class="mf-tabs"><button data-tab="drafts">Drafts</button><button data-tab="saved">Saved Reels</button><button data-tab="following">Followed Creators</button></div><div id="mfMyList">Loading…</div>`);
