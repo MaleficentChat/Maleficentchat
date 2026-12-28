@@ -129,7 +129,7 @@ assert.match(html,/id="doodleBtn" data-mc-feature="doodle_studio"/);
 assert.match(html,/id="youtubeComposerBtn" data-mc-feature="use_youtube"/);
 assert.match(html,/id="stickerPickerBtn" data-mc-feature="emojis_stickers"/);
 assert.match(server,/const canField=field=>featureGrantAllowed\(actor,"ip_inspection_"\+field\)/,"IP inspection detail visibility must use separate rank-based field grants");
-assert.match(server,/\]\s*\.filter\(\(\[,key\]\)=>canField\(key\)\)\.map\(\[field\]\)=>field\)/,"IP inspection responses must include only fields granted to the viewer rank");
+assert.match(server,/\.filter\(\(\[,key\]\)=>canField\(key\)\)\.map\(\(\[field\]\)=>field\)/,"IP inspection responses must include only fields granted to the viewer rank");
 assert.match(client,/actorRank==="OWNER" \|\| isDeveloperActor/);
 assert.match(client,/const isOwner=actorRank==="OWNER" \|\| isDeveloperActor/,"only Owner and the permanent Developer account use the owner rank-change endpoint");
 assert.match(client,/const allowed=ranks\.filter\(r=>rankSystem\.normalize\(r\)!=="DEVELOPER"\)/,"rank choices must protect the Developer rank");
