@@ -8012,7 +8012,7 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   if(![0.5,1,1.5,2].includes(speed)){await discardUploadedMedia(file);return res.status(400).json({error:'Choose 0.5x, 1x or 2x speed.'});}
   const hashtags=mcReelHashtags(String(caption.match(/#[\p{L}\p{N}_]+/gu)||'').split(','));
   const musicTitle=cleanText(req.body?.musicTitle||'').trim().slice(0,100);
-  let tagged=[];try{tagged=JSON.parse(String(req.body?.taggedUserIds||'[]'));}catch{}if(!Array.isArray(tagged))tagged=[];tagged=[...new Set(tagged.map(x=>String(x)).filter(x=>/^\\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,50);
+  let tagged=[];try{tagged=JSON.parse(String(req.body?.taggedUserIds||'[]'));}catch{}if(!Array.isArray(tagged))tagged=[];tagged=[...new Set(tagged.map(x=>String(x)).filter(x=>/^\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,50);
   const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
   const allowDuet=String(req.body?.allowDuet??'true')!=='false',allowStitch=String(req.body?.allowStitch??'true')!=='false';
   try{
