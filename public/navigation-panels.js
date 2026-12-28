@@ -234,8 +234,14 @@
   function restoreSelected(content){
     if(!content)return;
     Array.from(content.children).forEach(function(node){
-      var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
-      if(origin){origin.appendChild(node);origin.style.setProperty("display","none","important");}
+      var original=node.__mcStaffNavOriginalPosition;
+      if(original&&original.parent&&original.parent.isConnected){
+        original.parent.insertBefore(node,original.next&&original.next.parentNode===original.parent?original.next:null);
+        delete node.__mcStaffNavOriginalPosition;
+      }else{
+        var origin=node.dataset.mcStaffNavOrigin==="owner"?document.getElementById("owner"):document.getElementById("staff");
+        if(origin)origin.appendChild(node);
+      }
       node.hidden=false;
     });
     var root=document.getElementById("viewManagement");
@@ -295,40 +301,44 @@
   }
   function collect(rootNode,origin,items){
     if(!rootNode||rootNode.classList.contains("hidden"))return;
-    Array.from(rootNode.children).forEach(function(node){
-      if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
-      var labelText=String(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
-      if(/\bfiltered\s+words\b/i.test(labelText)&&!node.id)return;
-      // Treat layout-only wrappers as containers, not destinations.
-      // The legacy .grid2 wrapper holds several unrelated tools; exposing it
-      // as one item makes the old dashboard appear all at once.
-      if(node.classList.contains("grid2")){
-        Array.from(node.children).forEach(function(child){
-          if(child.hidden||child.classList.contains("hidden")||child.classList.contains("filtered-words-card"))return;
-          var childText=String(child.innerText||child.textContent||"").replace(/\s+/g," ").trim();
-          if(/\bfiltered\s+words\b/i.test(childText)&&!child.id)return;
-          var childGroup=classify(child);
-          child.dataset.mcStaffNavGroup=childGroup;
-          child.dataset.mcStaffNavOrigin=origin;
-          var childLabel=textLabel(child);
-          if(childGroup==="users"&&child.classList.contains("developer-statistics-card"))childLabel="📊 Dashboard Overview";
-          items.push({group:childGroup,label:childLabel,node:child});
-        });
-        return;
-      }
-      var group=classify(node);
-      node.dataset.mcStaffNavGroup=group;
-      node.dataset.mcStaffNavOrigin=origin;
-      var label=textLabel(node);
-      if(group==="site"){
-        if(node.id==="systemNotificationsDropdown")label="🔔 System Notification";
-        else if(node.classList.contains("owner-settings-card")||node.querySelector(".owner-settings-card"))label="⚙️ Site Settings";
-        else if(node.classList.contains("site-hard-refresh-card"))label="⟳ Hard Refresh";
-        else if(node.classList.contains("site-renew-card"))label="♻️ Renew Site";
-      }
-      if(group==="users"&&node.classList.contains("developer-statistics-card"))label="📊 Dashboard Overview";
-      items.push({group:group,label:label,node:node});
-    });
+    var destinationSelector=[
+      ".admin-activity-logs",".developer-statistics-card","#activeModerationActionsDropdown",
+      "#staffApplicationsDropdown","#staffFilterManagementDropdown",".ip-inspection-card",
+      ".cleared-room-evidence-card","#developerNetworkConsole","#systemNotificationsDropdown",
+      ".owner-settings-card",".site-hard-refresh-card",".site-renew-card",".staff-action-refresh",
+      "#featureGrantingNav","#staffFeatureGrantingDropdown",".owner-inspect-dms-card",
+      ".owner-message-refresh-card","#mcUserControl",".premium-requests-dropdown"
+    ].join(",");
+    function visit(parent){
+      Array.from(parent.children).forEach(function(node){
+        if(node.hidden||node.classList.contains("hidden")||node.classList.contains("filtered-words-card"))return;
+        var labelText=String(node.innerText||node.textContent||"").replace(/\\s+/g," ").trim();
+        if(/\\bfiltered\\s+words\\b/i.test(labelText)&&!node.id)return;
+        var matches=node.matches&&node.matches(destinationSelector);
+        var containsKnown=node.querySelector&&node.querySelector(destinationSelector);
+        // If a layout wrapper contains real tools, descend into it. Never expose
+        // the wrapper as a destination: that is what made unrelated tools appear
+        // together when one shortcut was selected.
+        if(!matches&&containsKnown){visit(node);return;}
+        var group=classify(node);
+        node.dataset.mcStaffNavGroup=group;
+        node.dataset.mcStaffNavOrigin=origin;
+        var label=textLabel(node);
+        if(group==="site"){
+          if(node.id==="systemNotificationsDropdown")label="🔔 System Notification";
+          else if(node.classList.contains("owner-settings-card"))label="⚙️ Site Settings";
+          else if(node.classList.contains("site-hard-refresh-card")||node.classList.contains("staff-action-refresh"))label="⟳ Server Refresh";
+          else if(node.classList.contains("site-renew-card"))label="♻️ Renew Site";
+        }
+        if(group==="users"&&node.classList.contains("developer-statistics-card"))label="📊 Dashboard Overview";
+        if(node.classList.contains("admin-activity-logs"))label="📋 Admin Logs";
+        if(node.id==="featureGrantingNav"||node.id==="staffFeatureGrantingDropdown")label="⚙️ Feature Granting";
+        // Remember the exact DOM position before the item is ever detached.
+        if(!node.__mcStaffNavOriginalPosition)node.__mcStaffNavOriginalPosition={parent:node.parentNode,next:node.nextSibling};
+        items.push({group:group,label:label,node:node});
+      });
+    }
+    visit(rootNode);
   }
   function quickAccessLabel(label){
     var value=String(label||"").replace(/\s+/g," ").trim();
