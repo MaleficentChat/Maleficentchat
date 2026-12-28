@@ -10954,10 +10954,13 @@ if(typeof window.ownerFeatureGrantsSpace!=="function"){
    {key:"ai_tone_fixer_room",label:"AI Tone Fixer — Room Chat",group:"Room Chat"},
    {key:"react_message",label:"Message Reactions",group:"Room Chat"},
    {key:"room_summary",label:"Room Summary",group:"Room Chat"},
-   {key:"ai_tone_fixer_dm",label:"AI Tone Fixer — DMs",group:"Private Messages"}
+   {key:"ai_tone_fixer_dm",label:"AI Tone Fixer — DMs",group:"Private Messages"},
+   {key:"story_view",label:"View Stories",group:"Stories"},
+   {key:"story_post",label:"Post Stories",group:"Stories"},
+   {key:"manage_stories",label:"Manage Stories",group:"Stories"}
   ];
   const options='<option value="">Off</option>'+ranks.map(rank=>'<option value="'+esc(rank)+'">'+esc(rank.replaceAll("_"," "))+'+</option>').join("");
-  const content='<section class="mc-feature-grants"><p class="muted">Choose the minimum rank. That rank and every higher rank will receive access.</p>'+["Room Chat","Private Messages"].map(group=>'<h3>'+group+'</h3>'+rows.filter(row=>row.group===group).map(row=>'<label class="mc-feature-grant-row"><span>'+row.label+'</span><select data-feature-grant="'+row.key+'">'+options+'</select></label>').join("")).join("")+'<div class="toolbar"><button type="button" class="primary" id="mcSaveChatFeatureGrants">Save access</button></div></section>';
+  const content='<section class="mc-feature-grants"><p class="muted">Choose the minimum rank. That rank and every higher rank will receive access.</p>'+["Room Chat","Private Messages","Stories"].map(group=>'<h3>'+group+'</h3>'+rows.filter(row=>row.group===group).map(row=>'<label class="mc-feature-grant-row"><span>'+row.label+'</span><select data-feature-grant="'+row.key+'">'+options+'</select></label>').join("")).join("")+'<div class="toolbar"><button type="button" class="primary" id="mcSaveChatFeatureGrants">Save access</button></div></section>';
   modal(content);
   rows.forEach(row=>{const select=mcGetById("modalBody")?.querySelector('[data-feature-grant="'+row.key+'"]');if(select)select.value=Array.isArray(current[row.key])&&current[row.key].length?current[row.key][0]:"";});
   mcGetById("mcSaveChatFeatureGrants")?.addEventListener("click",async()=>{
