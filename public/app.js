@@ -2588,6 +2588,49 @@ mcGetById("closeRoomsMore")?.addEventListener("click",closeRoomsMorePanel);
 mcGetById("roomsMorePanel")?.addEventListener("click",event=>{if(event.target===mcGetById("roomsMorePanel"))closeRoomsMorePanel();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!mcGetById("roomsMorePanel")?.classList.contains("hidden"))closeRoomsMorePanel();});
 
+// Dedicated capture-phase opener for Staff Space. It must run before the generic
+// sidebar handler so a second navigation callback cannot replace the selected view.
+if(!window.__mcStaffSpaceCaptureOpenBound){
+  window.__mcStaffSpaceCaptureOpenBound=true;
+  document.addEventListener("click",event=>{
+    const button=event.target instanceof Element?event.target.closest("#managementSpaceNav"):null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const featureKeys=["view_staff_dashboard","manage_reports","report_resolve","report_assign","view_user_history","delete_user_history","manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails","view_system_center","audit_log_access","audit_log_delete","audit_log_settings","manage_site_refresh","site_hard_refresh","view_cleared_room_messages","delete_cleared_room_evidence","manage_owner_space","manage_feature_granting","manage_rank_feature_grants","inspect_ip_details","inspect_similar_ips","staff_application_review","delete_staff_applications","system_notifications","staff_notifications","manage_bans","manage_kicks","manage_mutes","manage_warnings","moderation_actions","grant_premium","premium_granting","manage_settings","inspect_private_messages","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
+    const rank=rankSystem.normalize(state.user?.rank);
+    const controller=rank==="DEVELOPER"||(rank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+    if(!controller&&!featureKeys.some(canFeature)){toast("Staff Space is not available for your rank.");return;}
+    const staffView=mcGetById("viewManagement");
+    const staffRoot=mcGetById("staff");
+    if(!staffView||!staffRoot){toast("Staff Space could not be found. Please refresh and try again.");return;}
+    state.view="management";
+    document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
+    mcGetById("sidebar")?.classList.remove("open");
+    document.querySelectorAll(".view").forEach(item=>item.classList.add("hidden"));
+    staffView.classList.remove("hidden");
+    if(!staffRoot.children.length)staffRoot.innerHTML='<p class="muted">Loading Staff Space…</p>';
+    (async()=>{
+      try{
+        const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
+        const ownerEligible=controller||ownerKeys.some(canFeature);
+        mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
+        await loadStaff();
+        if(ownerEligible)await loadAdditionalStaffTools();
+      }catch(error){
+        console.error("Staff Space opening failed:",error);
+        staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
+      }finally{
+        if(state.view==="management"){
+          document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==staffView));
+          document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
+        }
+      }
+    })();
+  },true);
+}
+
 document
   .querySelectorAll(".nav[data-view]")
   .forEach(button => {
