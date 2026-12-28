@@ -9419,7 +9419,8 @@ app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{
     client=await pool.connect();
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
-    if(await rejectRateLimitedReport(client,reporter.id,res))return;
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){await client.query("ROLLBACK");res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));return res.status(429).json({error:"Report limit reached. Try again later."});}
     const q=await client.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
     if(!q.rows.length){
       await client.query("ROLLBACK");
