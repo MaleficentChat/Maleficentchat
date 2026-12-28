@@ -959,7 +959,7 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
   if(document.getElementById("mc-staff-rank-nav-style"))return;
   const style=document.createElement("style");
   style.id="mc-staff-rank-nav-style";
-  style.textContent=".mc-staff-rank-group{display:flex;flex-direction:column;gap:2px;margin:0 0 9px}.mc-staff-rank-heading{padding:8px 9px 4px;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;opacity:.62;border-bottom:1px solid var(--border-color,rgba(150,170,195,.2));margin-bottom:3px}.mc-staff-rank-group>.nav{width:100%;text-align:left}";
+  style.textContent=".mc-staff-rank-group{display:flex;flex-direction:column;gap:3px;margin:0 0 12px;padding:0 0 8px;border-bottom:1px solid var(--border-color,rgba(150,170,195,.28))}.mc-staff-rank-heading{display:flex;align-items:center;min-height:30px;padding:7px 10px;margin:0 0 4px;border:1px solid var(--border-color,rgba(150,170,195,.32));border-radius:8px;background:rgba(105,145,190,.16);color:var(--text,#fff);font-size:12px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;opacity:1}.mc-staff-rank-group>.nav{width:100%;text-align:left}";
   document.head.appendChild(style);
 })();
 
