@@ -2786,7 +2786,7 @@ async function renderView() {
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
-      if(description)description.textContent="";
+      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
       const ownerToolFeatureKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
       const ownerEligible=ownerToolFeatureKeys.some(canFeature);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
