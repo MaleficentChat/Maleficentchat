@@ -5815,6 +5815,19 @@ document.addEventListener("visibilitychange",()=>{
   if(partySparkleCanvas&&partySparkleCtx&&!partySparkleRAF)partySparkleRAF=requestAnimationFrame(partySparkleFrame);
   if(mcChatFireworksLoopOn&&!mcChatFireworksLoopTimer)mcChatFireworksLoopTimer=window.setInterval(launchMCChatFireworksWave,1800);
 });
+// Pause decorative animation work while the page is backgrounded, then resume
+// only the effects that are still active when the user returns.
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    if(mcHoliRAF){cancelAnimationFrame(mcHoliRAF);mcHoliRAF=0;}
+    if(partySparkleRAF){cancelAnimationFrame(partySparkleRAF);partySparkleRAF=0;}
+    if(mcChatFireworksLoopTimer){clearInterval(mcChatFireworksLoopTimer);mcChatFireworksLoopTimer=null;}
+    return;
+  }
+  if(mcHoliActive&&mcHoliContext&&!mcHoliRAF)mcHoliRAF=requestAnimationFrame(paint);
+  if(partySparkleCanvas&&partySparkleCtx&&!partySparkleRAF)partySparkleRAF=requestAnimationFrame(partySparkleFrame);
+  if(mcChatFireworksLoopOn&&!mcChatFireworksLoopTimer)mcChatFireworksLoopTimer=window.setInterval(launchMCChatFireworksWave,1800);
+});
 function isPartyModeActive(){return document.body.classList.contains("party-mode-active");}
 function setPartyMode(enabled){
   if(enabled&&!canUsePartyMode()){toast("Party Mode is available to SUPER_ADMIN and higher ranks.");return;}
