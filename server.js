@@ -4284,7 +4284,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       try{
         await client.query("BEGIN");
         const locked=await client.query(
-          "SELECT id,gold,diamonds FROM users WHERE id::text=ANY($1::text[]) ORDER BY id FOR UPDATE",
+          "SELECT id,gold,diamonds FROM users WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",
           [[Number(u.id),Number(target.id)]]
         );
         const balances=new Map(locked.rows.map(row=>[String(row.id),Math.max(0,Math.floor(Number(row.gold)||0))]));
