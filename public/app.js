@@ -9185,7 +9185,7 @@ function ensureStaffPanelsLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=rank-headings-cachefix-20261228-4";
+      script.src="/staff-space.js?v=rank-headings-cachefix-20261228-5";
       script.onload=()=>typeof window.loadStaffPanels==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
