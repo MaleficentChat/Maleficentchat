@@ -5174,7 +5174,7 @@ function messageHTML(message) {
   // legacy message payload omitted the boolean stickerMedia flag.
   if(message.type==="sticker" && message.attachment?.url && String(message.attachment.type||"").startsWith("image/")){
     const stickerUrl=String(message.attachment.url);
-    attachment='<img class="mc-sent-sticker'+(message.stickerPackId?' mc-packed-sticker-art':'')+'" src="'+esc(stickerUrl)+'" alt="Sticker" loading="eager" decoding="async">';
+    attachment='<img class="mc-sent-sticker'+(message.stickerPackId?' mc-packed-sticker-art':'')+'" src="'+esc(stickerUrl)+'" alt="Sticker" loading="lazy" decoding="async">';
   }
 
   if (message.attachment) {
