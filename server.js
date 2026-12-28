@@ -8906,9 +8906,7 @@ function rankFeatureGranted(u,key){
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
 function featureGrantAllowed(u,key){
-  if(!rankFeatureGranted(u,key))return false;
-  const grantKey=canonicalFeatureGrantKey(key);
-  return u?.settings?.featureBlocks?.[grantKey]!==false;
+  return rankFeatureGranted(u,key);
 }
 app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();const grants=Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]));const minimumRanks=Object.fromEntries(Object.entries(grants).map(([key,values])=>[key,FEATURE_GRANT_RANKS.find(rank=>values.includes(rank))||'OFF']));res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants,minimumRanks});});
 app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
