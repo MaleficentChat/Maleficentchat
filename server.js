@@ -407,7 +407,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "live_location_sharing",
   "gif_sending",
   "profile_note",
-  "manage_feature_blocks",
   "linked_account_ban_exemption",
   "account_modifications",
   "birthday_changes",
@@ -1868,7 +1867,6 @@ app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  "https://maleficentchat-74cd.onrender.com",
 ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
@@ -1879,7 +1877,6 @@ const ALLOWED_ORIGINS = new Set(
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  "https://maleficentchat-74cd.onrender.com",
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
@@ -2207,7 +2204,6 @@ app.get(
 
 function clientBootstrapSettings(actor){
   if(!actor)return {};
-  ensureFeatureGrants();
   const settings=db.settings||{};
   // Bootstrap is available before and after login. Never serialize internal
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
@@ -3981,6 +3977,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
   const u=current(req);
   if(req.body?.replyTo&&(!featureGrantAllowed(u,"reply_messages")||!featureGrantAllowed(u,"quote_messages")))return res.status(403).json({error:"Replying to messages is not available for your rank."});
   let requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   if(/^🎆 FIREWORKS WISH 🎆/m.test(String(req.body.text||""))&&!featureGrantAllowed(u,"fireworks_wish"))return res.status(403).json({error:"Fireworks Wish is not available for your rank."});
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(req.file&&/^audio\//i.test(String(req.file.mimetype||""))&&!featureGrantAllowed(u,"voice_note"))return res.status(403).json({error:"Voice notes are not available for your rank."});
@@ -4288,7 +4285,7 @@ app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.s
       try{
         await client.query("BEGIN");
         const locked=await client.query(
-          "SELECT id,gold,diamonds FROM users WHERE id::text=ANY($1::text[]) ORDER BY id FOR UPDATE",
+          "SELECT id,gold,diamonds FROM users WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",
           [[Number(u.id),Number(target.id)]]
         );
         const balances=new Map(locked.rows.map(row=>[String(row.id),Math.max(0,Math.floor(Number(row.gold)||0))]));
@@ -5872,6 +5869,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
     }
     if(!isGreeting&&!text)return res.status(400).json({error:"Write a message first."});
     let requestedEffectId=isGreeting?"":String(req.body?.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
         if(isGreeting){
       const lastBot=await pool.query("SELECT created_at FROM private_messages WHERE sender_id IS NULL AND receiver_id=$1 AND data->>'from'='system-bot' ORDER BY created_at DESC,id DESC LIMIT 1",[Number(u.id)]);
       if(lastBot.rows[0]?.created_at&&Date.now()-new Date(lastBot.rows[0].created_at).getTime()<30*60*1000)return res.json({skipped:true});
@@ -5967,6 +5965,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   const areFriends=db.friends.some(f=>f.status==="ACCEPTED"&&((String(f.a)===String(u.id)&&String(f.b)===String(v.id))||(String(f.b)===String(u.id)&&String(f.a)===String(v.id))));
   if(privatePolicy==="off"||(privatePolicy==="friends"&&!areFriends)||(privatePolicy==="staff"&&!senderIsStaff))return res.status(403).json({error:"This user's private-chat preferences do not allow messages from your account."});
   let requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   if(await checkRestrictedMediaUpload(req,res,u,req.file))return;
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
@@ -6285,7 +6284,7 @@ async function auroraRoomAIReply(user, room, promptText, mediaMessages=[]){
     const answer=await auroraGenerateRoomReply(user,room,promptText,mediaMessages);
     const gifMarker=answer.match(/\[\[GIF:([^\]]{1,60})\]\]/i);
     const replyText=answer.replace(/\s*\[\[GIF:[^\]]{1,60}\]\]/ig,"").trim();
-    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
+    const recentAuroraReplies=(Array.isArray(db.messages)?db.messages:[]).filter(msg=>String(msg.roomId||msg.room_id)===String(room.id)&&(String(msg.userId||msg.from||"")==="system-bot"||String(msg.username||"").toLowerCase()==="aurora")&&!msg.deleted&&!msg.system).slice(-14);const gifCooldownActive=recentAuroraReplies.some(msg=>Boolean(msg.gifUrl));const selectedGif=db.settings?.aurora_gifs_enabled!==false&&gifMarker&&!gifCooldownActive?DEFAULT_GIFS.find(g=>g.title.toLowerCase()===String(gifMarker[1]).trim().toLowerCase()):null;
     const auroraProfile=db.settings?.aurora_profile||{};auroraProfile.displayName="Aurora";const bot={id:id(),system:false,isBot:true,isAuroraBot:true,userId:"system-bot",username:"Aurora",displayName:"Aurora",rank:rankSystem.normalize(auroraProfile.rank||"MEMBER"),bot:"Aurora",avatar:auroraProfile.avatar||"",bio:auroraProfile.bio||"",profileMusicTitle:auroraProfile.profileMusicTitle||"",profileMusicUrl:auroraProfile.profileMusicUrl||"",profileColor:auroraProfile.profileColor||"",profileBorderId:auroraProfile.profileBorderId||"default",text:replyText,roomId:String(room.id),time:Date.now(),reactions:{},pinned:false,deleted:false,...(selectedGif?{gifUrl:selectedGif.url}: {})};
     await pool.query(`INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,NULL,$3::jsonb,NOW())`,[bot.id,Number(room.id),JSON.stringify(bot)]);
     db.messages.push(bot);
@@ -8908,9 +8907,13 @@ function rankFeatureGranted(u,key){
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
 function featureGrantAllowed(u,key){
-  if(!rankFeatureGranted(u,key))return false;
-  const grantKey=canonicalFeatureGrantKey(key);
-  return u?.settings?.featureBlocks?.[grantKey]!==false;
+  if(!u)return false;
+  const rawRank=String(u.rank??"").trim().toUpperCase().replace(/[\\s-]+/g,"_");
+  if(!Object.prototype.hasOwnProperty.call(rankSystem.aliases,rawRank)&&!Object.prototype.hasOwnProperty.call(rankSystem.order,rawRank))return false;
+  ensureFeatureGrants();
+  const rankName=rankSystem.normalize(rawRank),grantKey=canonicalFeatureGrantKey(key);
+  const configured=db.settings?.feature_grants?.[grantKey];
+  return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
 app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();const grants=Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]));const minimumRanks=Object.fromEntries(Object.entries(grants).map(([key,values])=>[key,FEATURE_GRANT_RANKS.find(rank=>values.includes(rank))||'OFF']));res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants,minimumRanks});});
 app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
@@ -8938,33 +8941,6 @@ app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting
   }catch(e){console.error("Feature grant settings save failed:",e);res.status(500).json({error:"Could not save feature grants."});}
 });
 
-
-app.get('/api/staff/user/:id/feature-blocks',auth,(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);
-  if(!target)return res.status(404).json({error:'User not found.'});
-  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
-  ensureFeatureGrants();
-  const features=Object.keys(FEATURE_GRANT_CATALOG).filter(key=>rankFeatureGranted(target,key)).map(key=>({
-    key,
-    label:key.replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase()),
-    enabled:target.settings?.featureBlocks?.[key]!==false
-  }));
-  res.json({userId:String(target.id),rank:rankSystem.normalize(target.rank),features});
-});
-app.patch('/api/staff/user/:id/feature-blocks/:featureKey',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id),key=canonicalFeatureGrantKey(req.params.featureKey);
-  if(!target)return res.status(404).json({error:'User not found.'});
-  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
-  if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)||!rankFeatureGranted(target,key))return res.status(400).json({error:'This feature is not granted to the selected user rank.'});
-  if(typeof req.body?.enabled!=='boolean')return res.status(400).json({error:'Choose whether this feature is enabled.'});
-  target.settings=target.settings||{};
-  target.settings.featureBlocks=target.settings.featureBlocks||{};
-  if(req.body.enabled)delete target.settings.featureBlocks[key];
-  else target.settings.featureBlocks[key]=false;
-  save();
-  log(actor,req.body.enabled?'USER_FEATURE_UNBLOCK':'USER_FEATURE_BLOCK',target.username,{feature:key,rank:rankSystem.normalize(target.rank)});
-  res.json({ok:true,key,enabled:req.body.enabled});
-});
 
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
@@ -9420,7 +9396,8 @@ app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
     client=await pool.connect();
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
-    if(await rejectRateLimitedReport(client,reporter.id,res))return;
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){await client.query("ROLLBACK");res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));return res.status(429).json({error:"Report limit reached. Try again later."});}
     await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
     await client.query("COMMIT");
     db.reports ||= [];db.reports.push(data);
@@ -9445,7 +9422,8 @@ app.post("/api/report",auth,featureAllowed("dm_report"),async(req,res)=>{
     client=await pool.connect();
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
-    if(await rejectRateLimitedReport(client,reporter.id,res))return;
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){await client.query("ROLLBACK");res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));return res.status(429).json({error:"Report limit reached. Try again later."});}
     const q=await client.query(`SELECT data FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY created_at DESC LIMIT 200`,[Number(reported.id),Number(convo.id)]);
     if(!q.rows.length){
       await client.query("ROLLBACK");
@@ -10250,6 +10228,10 @@ app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
 
 app.put('/api/profile',auth,async(req,res)=>{
   const u=current(req); ensureUserSchema(u);
+  const body=req.body||{};
+  if((body.birthDate!==undefined||body.dateOfBirth!==undefined||body.birthday!==undefined)&&!featureGrantAllowed(u,'birthday_changes'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
+  if(body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
+  if(body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))return res.status(403).json({error:'Account settings have not been granted to your rank.'});
   if(req.body.preferences&&typeof req.body.preferences==='object'){
     const pref=req.body.preferences,privateModes=new Set(['friends','staff','on','off']),loginModes=new Set(['username_display','email','all']);
     if(pref.privateChatAccess!==undefined&&!privateModes.has(String(pref.privateChatAccess)))return res.status(400).json({error:'Choose a valid private-chat preference.'});
@@ -10945,8 +10927,8 @@ app.delete('/api/friends/:id/nickname',auth,(req,res)=>{const u=current(req);if(
 async function walletTransferHandler(req,res){
   const u=current(req),v=findUser(req.params.id),currency=String(req.body?.currency||'GOLD').toUpperCase(),amount=Number(req.body?.amount),note=cleanText(req.body?.note||'').trim().slice(0,160);
   if(!v||String(v.id)===String(u.id)||!['GOLD','DIAMONDS'].includes(currency)||!Number.isSafeInteger(amount)||amount<1)return res.status(400).json({error:'Choose another member, a currency and a whole positive amount.'});
-  // Wallet sharing is one feature: either legacy currency grant enables both Gold and Diamond transfers.
-  if(!featureGrantAllowed(u,'share_gold')&&!featureGrantAllowed(u,'share_diamonds'))return res.status(403).json({error:'Wallet sharing permission required.'});
+  const sharePermission=currency==='DIAMONDS'?'share_diamonds':'share_gold';
+  if(!featureGrantAllowed(u,sharePermission))return res.status(403).json({error:'Wallet sharing permission required.'});
   const dailyLimit=Math.max(0,Math.floor(Number(currency==='DIAMONDS'?(db.settings?.daily_diamonds_sharing_limit??100):(db.settings?.daily_gold_sharing_limit??10000)))),column=currency==='DIAMONDS'?'diamonds':'gold',client=await pool.connect();
   let senderBalance,recipientBalance;
   try{
@@ -11049,6 +11031,7 @@ app.post('/api/rooms/:id/sticker',auth,featureAllowed('emojis_stickers'),async(r
  if(u.banned===true||(u.kickedUntil&&u.kickedUntil>Date.now())||(u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:'Your account cannot send messages right now.'});
  if(!featureGrantAllowed(u,'emojis_stickers'))return res.status(403).json({error:'Your rank cannot send stickers.'});
  let requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
  const emoji=String(req.body.emoji||'').trim(),media=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||'').trim(),stickerId=String(req.body.stickerId||'').trim();let attachment=null;
  if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:'Invalid sticker pack item.'});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:'Collect this sticker pack before using its stickers.'});}
  if(media){const rawUrl=String(media.url||'');const localSticker=/^\/sticker-assets\/[a-z0-9-]+\.(?:webp|svg)$/i.test(rawUrl);let parsed;try{if(!localSticker)parsed=new URL(rawUrl);}catch{}const type=String(media.type||'');if((!localSticker&&(!parsed||parsed.protocol!=='https:'||!['media.giphy.com','fonts.gstatic.com','fahswetools.com','www.fahswetools.com'].includes(parsed.hostname)))||!['image/gif','image/png','image/webp','image/svg+xml'].includes(type))return res.status(400).json({error:'Invalid sticker media.'});attachment={url:localSticker?rawUrl:parsed.href,type,name:String(media.name||'Sticker').slice(0,80)};}
@@ -11065,6 +11048,7 @@ app.post('/api/rooms/:id/gif',auth,featureAllowed('gif_sending'),async(req,res)=
   if(u.banned===true || (u.kickedUntil&&u.kickedUntil>Date.now()) || (u.mutedUntil&&u.mutedUntil>Date.now()))return res.status(403).json({error:'Your account cannot send messages right now.'});
   if(!featureGrantAllowed(u,'gif_sending'))return res.status(403).json({error:'Your rank cannot send GIFs.'});
   let requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   const url=String(req.body.url||''); let parsed;try{parsed=new URL(url)}catch{return res.status(400).json({error:'Invalid GIF URL.'})}
   if(parsed.protocol!=='https:' || !parsed.hostname || !parsed.hostname.includes('.'))return res.status(400).json({error:'Choose a valid HTTPS GIF URL.'});
   const cost=Math.floor(Math.max(0,Math.min(100000,Number(db.settings.gif_cost??10))));
@@ -11096,6 +11080,7 @@ app.post('/api/rooms/:id/youtube',auth,featureAllowed('use_youtube'),async(req,r
   const videoId=String(req.body.videoId||"").trim(),title=cleanText(req.body.title||"YouTube video").slice(0,200);
   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return res.status(400).json({error:"Invalid YouTube video ID."});
   let requestedEffectId=String(req.body.effectId||"").trim();
+  if(requestedEffectId&&!featureGrantAllowed(u,"message_effects"))requestedEffectId="";
   const m={id:id(),roomId:String(room.id),userId:u.id,username:u.username,displayName:u.displayName,rank:u.rank,avatar:u.avatar||"",text:"",youtube:{videoId,title,platform:"youtube"},reactions:{},edited:false,deleted:false,pinned:false,time:Date.now(),delivered:true};
   try{
     await pool.query('INSERT INTO room_messages(id,room_id,user_id,data,created_at) VALUES($1,$2,$3,$4::jsonb,NOW())',[m.id,Number(room.id),Number(u.id),JSON.stringify(m)]);

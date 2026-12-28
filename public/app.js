@@ -2257,16 +2257,14 @@ function updateNav() {
     cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],network:[],
     notifications:["system_notifications"],"private-messages":["inspect_private_messages"],
     "clear-messages":["manage_owner_space"],"user-control":["manage_owner_space"],
-    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
+    "feature-grants":["manage_feature_granting"],premium:["premium_granting"],
     settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
   };
   document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
     const key=button.dataset.mcStaffPanel;
     const allowed=key==="network"
       ?rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"
-      :key==="feature-grants"
-        ?(rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent"))||staffPanelGrantMap[key].some(canFeature)
-        :(staffPanelGrantMap[key]||[]).some(canFeature);
+      :(staffPanelGrantMap[key]||[]).some(canFeature);
     button.hidden=!allowed;
     button.classList.toggle("hidden",!allowed);
   });
@@ -2284,11 +2282,7 @@ function updateNav() {
       )
     );
 
-  // Keep Feature Granting visible to the Developer and designated Owner accounts.
-  // Other ranks continue to follow the configured central rank grant.
-  const featureGrantManager = rankSystem.normalize(state.user.rank) === "DEVELOPER" ||
-    (rankSystem.normalize(state.user.rank) === "OWNER" && state.user.username === "Maleficent");
-  const canManageFeatureGrants = featureGrantManager || canFeature("manage_feature_granting") || canFeature("manage_rank_feature_grants");
+  const canManageFeatureGrants = canFeature("manage_feature_granting");
   document.querySelectorAll(".owner-developer-only").forEach(el => {
     el.classList.toggle("hidden", !canManageFeatureGrants);
     el.setAttribute("aria-hidden", canManageFeatureGrants ? "false" : "true");
@@ -2632,15 +2626,14 @@ if(!window.__mcStaffPanelNavBound){
       "private-messages":["inspect_private_messages"],
       "clear-messages":["manage_owner_space"],
       "user-control":["manage_owner_space"],
-      "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
+      "feature-grants":["manage_feature_granting"],
       premium:["premium_granting"],
       settings:["manage_settings"],
       refresh:["manage_site_refresh","site_hard_refresh"],
       renew:["manage_owner_space"]
     };
     const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
-    const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    const allowed=key==="network"?developer:key==="feature-grants"?(controller||(grants[key]||[]).some(canFeature)):((grants[key]||[]).some(canFeature));
+    const allowed=key==="network"?developer:((grants[key]||[]).some(canFeature));
     if(!allowed){toast("This staff option is not available to your rank.");return;}
     const view=mcGetById("viewStaffTools"),staffRoot=mcGetById("staff");
     if(!view||!staffRoot){toast("staff tools could not be found. Please refresh and try again.");return;}
@@ -3735,7 +3728,7 @@ const MC_STICKERS=[
 ];
 function stickerPickerMarkup(gridId,dm=false){
  const balance=Number(state.user?.diamonds||0).toLocaleString();
- return '<section class="mc-sticker-picker"><header class="mc-sticker-picker-head mc-sticker-picker-head-compact"><button type="button" class="mc-sticker-close" onclick="mcCloseComposerInlinePanel()" aria-label="Close stickers">×</button></header><nav class="mc-sticker-tabs" role="tablist" aria-label="Sticker sections"><button type="button" class="mc-sticker-tab active" data-sticker-section="recent" aria-selected="true">Recent</button><button type="button" class="mc-sticker-tab" data-sticker-section="collections" aria-selected="false">Collections</button><button type="button" class="mc-sticker-tab" data-sticker-section="shop" aria-selected="false">Shop</button></nav><div class="mc-sticker-balance">💎 <b>'+balance+'</b> Diamonds</div><div class="mc-sticker-content" id="'+gridId+'"></div>'+(dm?'<footer class="mc-sticker-footer"><label><input id="mcStickerSound" type="checkbox"> Reaction sound</label><span class="muted">ON</span></footer>':'')+'</section>';
+ return '<section class="mc-sticker-picker"><header class="mc-sticker-picker-head mc-sticker-picker-head-compact"><button type="button" class="mc-sticker-close" onclick="mcCloseComposerInlinePanel()" aria-label="Close stickers">×</button></header><nav class="mc-sticker-tabs" role="tablist" aria-label="Sticker sections"><button type="button" class="mc-sticker-tab active" data-sticker-section="recent" aria-selected="true">Recent</button><button type="button" class="mc-sticker-tab" data-sticker-section="collections" aria-selected="false">Collections</button><button type="button" class="mc-sticker-tab" data-sticker-section="yellow-angel" aria-selected="false">😇 Yellow Angel</button><button type="button" class="mc-sticker-tab" data-sticker-section="shop" aria-selected="false">Shop</button></nav><div class="mc-sticker-balance">💎 <b>'+balance+'</b> Diamonds</div><div class="mc-sticker-content" id="'+gridId+'"></div>'+(dm?'<footer class="mc-sticker-footer"><label><input id="mcStickerSound" type="checkbox"> Reaction sound</label><span class="muted">ON</span></footer>':'')+'</section>';
 }
 const MC_IMAGE_STICKERS=["1f600","1f602","1f60d","1f618","1f44d","1f64f","1f389","1f525","1f496","1f680","1f431","1f415","1f984","1f47b","1f480","1f923","1f62d","1f621","1f914","1f929","1f970","1f979","1f61c","1f92a","1f643","1f62e","1f631","1f633","1f622","1f62b","1f634","1f60e","1f60f","1f917","1f92b","1f92c","1f92d","1f440","1f44f","1f4aa","1f3c6","1f38a","1f381","1f47e","1f916","1f47d","1f43b","1f43c","1f98a","1f436","1f437","1f438","1f435","1f412","1f427","1f426","1f414","1f989","1f98b","1f40d","1f422","1f419","1f41a","1f420","1f433","1f42c","1f988","1f99a","1f9a9","1f98c","1f99d","1f43e","1f33a","1f338","1f339","1f340","1f344","1f34a","1f353","1f355","1f354","1f36d","1f369","1f370","1f382","1f37c","1f95c","1f9cb","1f4a5","1f4ab","1f4a8","1f31f","1f308","1f30a","1f319","1f4a1","1f3b5","1f3b6","1f3b8","1f3ae","1f3af","1f6a8","1f48c","1f48b","1f49d","1f49e","1f49f","1f4af","1f4ac","1f4ad"];
 const MC_ANIMATED_STICKERS=[
@@ -7699,25 +7692,6 @@ async function loadLeaderboardCategory(type,period="weekly"){
 
 /* ---------------- PROFILE ---------------- */
 
-async function staffFeatureBlockModal(user){
-  if(!canFeature("manage_feature_blocks")){toast("Feature Block access has not been granted to your rank.");return;}
-  try{
-    const data=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks');
-    const features=Array.isArray(data.features)?data.features:[];
-    const rows=features.map(feature=>'<label class="privacy-control-row mc-user-feature-block-row"><span><b>'+esc(feature.label)+'</b><small>'+esc(feature.key)+'</small></span><input type="checkbox" data-user-feature="'+esc(feature.key)+'" '+(feature.enabled?'checked':'')+' aria-label="Enable '+esc(feature.label)+'"></label>').join('');
-    showCompactActionPanel('<div class="privacy-control-modal mc-user-feature-block-panel"><h2>🧩 Feature Access · @'+esc(user.username||'Member')+'</h2><p class="muted">These are the features granted to this user by their current rank: '+esc(data.rank||user.rank||'Unknown')+'. Switch one off to block it for this account only. Other users of the same rank are unchanged.</p><div class="privacy-control-list mc-user-feature-block-list">'+(rows||'<p class="muted">No features are currently granted to this user’s rank.</p>')+'</div><p class="muted mc-user-feature-block-status" aria-live="polite">On means this user can use the feature. Off blocks only this account.</p></div>',true);
-    const panel=document.querySelector('#mcCompactActionPanel');
-    panel?.querySelectorAll('[data-user-feature]').forEach(toggle=>toggle.addEventListener('change',async()=>{
-      const input=toggle,previous=!input.checked;input.disabled=true;
-      try{
-        await api('/api/staff/user/'+encodeURIComponent(user.id)+'/feature-blocks/'+encodeURIComponent(input.dataset.userFeature),{method:'PATCH',body:JSON.stringify({enabled:input.checked})});
-        const status=panel.querySelector('.mc-user-feature-block-status');
-        if(status)status.textContent=(input.checked?'Enabled ':'Blocked ')+input.dataset.userFeature.replace(/_/g,' ')+' for this account only.';
-      }catch(error){input.checked=previous;toast(error.message||'Could not update this user’s feature access.');}
-      finally{input.disabled=false;}
-    }));
-  }catch(error){toast(error.message||'Could not load this user’s feature access.');}
-}
 async function staffProfileNoteModal(user){
   try{
     const d=await api('/api/staff/user/'+encodeURIComponent(user.id)+'/note'),note=d.note||'';
@@ -8257,7 +8231,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     {id:'editDetails',icon:'🪪',title:'Edit details',tab:'staff',show:(self||canModify)&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'viewAccount',icon:'👁️',title:'View account',tab:'staff',show:canViewAccount&&canAccessStaffTarget(user)&&!isAuroraTarget},
     {id:'profileNote',icon:'📝',title:'Profile note',tab:'staff',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&canFeature('profile_note')&&canAccessStaffTarget(user)},
-    {id:'featureBlock',icon:'🧩',title:'Feature Block',tab:'staff',show:!self&&!isAuroraTarget&&!isManagedBotTarget&&canFeature('manage_feature_blocks')&&canAccessStaffTarget(user)},
     {id:'warn',icon:'⚠️',title:'Warn',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
     {id:'mute',icon:'🔇',title:'Mute',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
     {id:'kick',icon:'👢',title:'Kick',tab:'more',show:!self&&canActOnTarget&&canFeature('moderate_users')&&canAccessStaffTarget(user)},
@@ -8327,7 +8300,6 @@ function openProfileEditMenu(targetUser=null,actionContext={}){
     editEmail:()=>openAccountEmailEditor(self?null:user),editPassword:()=>openAccountPasswordEditor(self?null:user),
     editDetails:()=>openAccountDetailsEditor(self?null:user),viewAccount:()=>viewAccountDetails(self?null:user),
     profileNote:()=>staffProfileNoteModal(user),
-    featureBlock:()=>staffFeatureBlockModal(user),
     warn:()=>openModerationAction(String(user.id),user,'WARN'),
     mute:()=>moderationExpiry(moderationState.mutedUntil)>Date.now()?reverseProfileModeration('UNMUTE'):openModerationAction(String(user.id),user,'MUTE',refreshModerationRows),
     kick:()=>moderationExpiry(moderationState.kickedUntil)>Date.now()?reverseProfileModeration('REVOKE_KICK'):openModerationAction(String(user.id),user,'KICK',refreshModerationRows),
@@ -9850,9 +9822,7 @@ async function ownerFeatureGrants(){
 mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
   event.preventDefault();
   event.stopPropagation();
-  const featureGrantManager = rankSystem.normalize(state.user?.rank) === "DEVELOPER" ||
-    (rankSystem.normalize(state.user?.rank) === "OWNER" && state.user?.username === "Maleficent");
-  if (!featureGrantManager && !canFeature("manage_feature_granting") && !canFeature("manage_rank_feature_grants")) {
+  if (!canFeature("manage_feature_granting")) {
     toast("Feature Granting access is not enabled for your rank.");
     return;
   }
