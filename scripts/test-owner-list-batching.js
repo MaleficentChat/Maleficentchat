@@ -13,7 +13,9 @@ assert.match(server, /for\(const user of users\)[\s\S]*?db\.users\.find\(cached=
 assert.match(server, /if\(existing\)Object\.assign\(existing,user\);\s*else db\.users\.push\(user\)/);
 assert.match(server, /res\.json\(\{users:users\.map\(user=>\(\{\.\.\.safeUser\(user\),email:user\.email\|\|\"\"\}\)\)/);
 
-assert.match(server, /if\(total===0&&Array\.isArray\(db\.users\)&&db\.users\.length\)/);
+assert.match(server, /PostgreSQL is the source of truth for accounts/);
+assert.match(server, /SELECT COUNT\(\*\)::int AS total FROM users u WHERE /);
+assert.doesNotMatch(server, /if\(total===0&&Array\.isArray\(db\.users\)&&db\.users\.length\)/, "owner account pagination must not fall back to a stale in-memory user cache");
 const overviewStart = server.indexOf('"/api/owner/overview"');
 const overviewEnd = server.indexOf('app.patch("/api/owner/settings"', overviewStart);
 assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
