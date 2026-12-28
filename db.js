@@ -340,6 +340,14 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(reel_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS mc_reel_follows(
+      follower_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      creator_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(follower_id,creator_id),
+      CHECK(follower_id<>creator_id)
+    );
+    CREATE INDEX IF NOT EXISTS mc_reel_follows_creator_idx ON mc_reel_follows(creator_id,follower_id);
     CREATE TABLE IF NOT EXISTS mc_reel_comments(
       id BIGSERIAL PRIMARY KEY,
       reel_id BIGINT NOT NULL REFERENCES mc_reels(id) ON DELETE CASCADE,
