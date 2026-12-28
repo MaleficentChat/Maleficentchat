@@ -24,7 +24,7 @@ function ensure(){
 function closePanel(){if(storyTimer)clearInterval(storyTimer);storyTimer=null;activeGroup=null;var p=$("mcStoriesPanel");if(p){p.classList.remove("is-open");p.innerHTML="";}}
 function panel(html){if(!ensure())return;var p=$("mcStoriesPanel");p.innerHTML=html;p.classList.add("is-open");}
 function hasGrant(key){return typeof window.hasFeatureGrant==="function"&&window.hasFeatureGrant(key);}
-function storyAccess(){return {view:hasGrant("story_view"),post:hasGrant("story_post"),manage:hasGrant("manage_stories")};}
+function storyAccess(){var manage=hasGrant("manage_stories");return {view:hasGrant("story_view")||manage,post:hasGrant("story_post"),manage:manage};}
 function syncStoryAccess(){
  var access=storyAccess(),toggle=$("topStories"),shelf=$("mcStoriesShelf"),panel=$("mcStoriesPanel");
  if(toggle)toggle.classList.toggle("hidden",!access.view&&!access.post);
