@@ -853,97 +853,107 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
     renew:"#staff .site-renew-card"
   };
   const grantMap={
-    overview:["view_staff_dashboard"],moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
-    applications:["staff_application_review"],logs:["audit_log_access"],
+    overview:["view_staff_dashboard"],
+    reports:["manage_reports","report_resolve","report_assign"],
+    moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
+    applications:["staff_application_review"],
+    logs:["audit_log_access"],
     filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
-    cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],notifications:["system_notifications"],
-    "private-messages":["inspect_private_messages"],"clear-messages":["manage_owner_space"],"user-control":["manage_owner_space"],
-    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
-    settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
+    cleared:["view_cleared_room_messages"],
+    ip:["inspect_ip_details"],
+    network:[],
+    notifications:["system_notifications"],
+    "private-messages":["inspect_private_messages"],
+    "clear-messages":["manage_owner_space"],
+    "user-control":["manage_owner_space"],
+    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
+    premium:["premium_granting"],
+    settings:["manage_settings"],
+    refresh:["manage_site_refresh","site_hard_refresh"],
+    renew:["manage_owner_space"]
   };
   const normalizedRank=rankSystem.normalize(state.user?.rank);
-  const developer=normalizedRank==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
-  const controller=normalizedRank==="DEVELOPER"||(normalizedRank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-  const featureGrantManager=controller;
+  const isMaleficent=String(state.user?.username||"").toLowerCase()==="maleficent";
+  const developer=normalizedRank==="DEVELOPER"&&isMaleficent;
+  const controller=developer||(normalizedRank==="OWNER"&&isMaleficent);
+  const nav=document.querySelector(".mc-staff-nav-items");
+  if(!nav)return;
+
+  // Keep visibility and rank grouping based on the same canonical permission keys.
+  // The API expands a minimum-rank setting into that rank and every higher rank.
   document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
     const key=button.dataset.mcStaffPanel;
     const target=selectors[key]?document.querySelector(selectors[key]):null;
+    const permissions=grantMap[key]||[];
     const permitted=key==="network"?developer
-      :key==="feature-grants"?(featureGrantManager||(grantMap[key]||[]).some(canFeature))
-      :(key==="reports"?["manage_reports","report_resolve","report_assign"].some(canFeature):(grantMap[key]||[]).some(canFeature));
+      :key==="feature-grants"?(controller||permissions.some(canFeature))
+      :(key==="reports"?permissions.some(canFeature):permissions.some(canFeature));
     const visible=permitted&&(key==="reports"||!!target);
     button.hidden=!visible;
     button.classList.toggle("hidden",!visible);
   });
 
-  // Group each visible shortcut under the lowest configured rank that receives
-  // at least one of its permissions. This reads the live rank grants rather
-  // than hard-coding staff-role assignments.
-  const nav=document.querySelector(".mc-staff-nav-items");
-  if(nav){
-    const rankApi=window.MCRanks||rankSystem;
-    const rankDefs=Array.isArray(rankApi.definitions)?rankApi.definitions:[];
-    const rankOrder=rankApi.order||{};
-    const labels=rankApi.labels||{};
-    const permissionKeys={
-      overview:["view_staff_dashboard"],
-      reports:["manage_reports","report_resolve","report_assign"],
-      moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
-      applications:["staff_application_review"],
-      logs:["audit_log_access"],
-      filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
-      cleared:["view_cleared_room_messages"],
-      ip:["inspect_ip_details"],
-      network:[],
-      notifications:["system_notifications"],
-      "private-messages":["inspect_private_messages"],
-      "clear-messages":["manage_owner_space"],
-      "user-control":["manage_owner_space"],
-      "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
-      premium:["premium_granting"],
-      settings:["manage_settings"],
-      refresh:["manage_site_refresh","site_hard_refresh"],
-      renew:["manage_owner_space"]
-    };
-    const thresholdFor=(button)=>{
-      const key=button.dataset.mcStaffPanel;
-      if(key==="network")return "DEVELOPER";
-      const permissions=button.dataset.mcFeature
-        ?button.dataset.mcFeature.split(",").map(value=>value.trim()).filter(Boolean)
-        :(permissionKeys[key]||[]);
-      const granted=permissions.flatMap(permission=>{
-        const value=state.featureGrants?.[permission];
-        // Feature grants may arrive as a single minimum-rank string or as
-        // an expanded array of ranks, depending on which API path loaded them.
-        const values=Array.isArray(value)?value:
-          (typeof value==="string"&&value.trim()&&value.trim().toUpperCase()!=="OFF"?[value]:[]);
-        return values.map(rank=>rankApi.normalize(rank));
-      });
-      if(key==="feature-grants"&&!granted.length)return "DEVELOPER";
-      if(!granted.length)return "MEMBER";
-      return granted.sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999))[0];
-    };
-    const buttons=[...nav.querySelectorAll("button[data-mc-staff-panel],button[data-mc-feature]")];
-    const groups=new Map();
-    buttons.forEach(button=>{
-      const rank=thresholdFor(button);
-      if(!groups.has(rank))groups.set(rank,[]);
-      groups.get(rank).push(button);
-    });
-    nav.replaceChildren();
-    [...groups.keys()].sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999)).forEach(rank=>{
-      const group=document.createElement("section");
-      group.className="mc-staff-rank-group";
-      const heading=document.createElement("div");
-      heading.className="mc-staff-rank-heading";
-      heading.textContent=labels[rank]||rank.replace(/_/g," ");
-      group.appendChild(heading);
-      groups.get(rank).forEach(button=>group.appendChild(button));
-      if(groups.get(rank).some(button=>!button.hidden&&!button.classList.contains("hidden")))nav.appendChild(group);
-    });
-  }
-};
+  const rankApi=window.MCRanks||rankSystem;
+  const definitions=Array.isArray(rankApi.definitions)?rankApi.definitions:[];
+  const rankOrder=rankApi.order||Object.fromEntries(definitions.map((item,index)=>[item.key,index]));
+  const labels=rankApi.labels||Object.fromEntries(definitions.map(item=>[item.key,item.label]));
+  const fallbackRank={
+    "staff-application":"MEMBER",
+    "feature-grants":"OWNER",
+    "clear-messages":"OWNER",
+    "user-control":"OWNER",
+    premium:"OWNER",
+    settings:"OWNER",
+    renew:"OWNER",
+    network:"DEVELOPER"
+  };
+  const minimumRankFor=(button)=>{
+    const key=button.dataset.mcStaffPanel||"staff-application";
+    const permissions=button.dataset.mcFeature
+      ?button.dataset.mcFeature.split(",").map(value=>value.trim()).filter(Boolean)
+      :(grantMap[key]||[]);
+    const candidates=[];
+    for(const permission of permissions){
+      const raw=state.featureGrants?.[permission];
+      const values=Array.isArray(raw)?raw:
+        (typeof raw==="string"&&raw.trim()&&raw.trim().toUpperCase()!=="OFF"?[raw]:[]);
+      for(const value of values){
+        const rank=rankApi.normalize(value);
+        if(rankOrder[rank]!==undefined)candidates.push(rank);
+      }
+    }
+    if(candidates.length){
+      return candidates.reduce((best,rank)=>
+        rankOrder[rank]<rankOrder[best]?rank:best,candidates[0]);
+    }
+    // Some owner tools are deliberately available to the protected account
+    // without a configurable per-tool grant. Do not mislabel those as User.
+    return fallbackRank[key]||"MEMBER";
+  };
 
+  const buttons=[...nav.querySelectorAll("button[data-mc-staff-panel],button[data-mc-feature]")];
+  const groups=new Map();
+  buttons.forEach(button=>{
+    const rank=minimumRankFor(button);
+    if(!groups.has(rank))groups.set(rank,[]);
+    groups.get(rank).push(button);
+  });
+
+  nav.replaceChildren();
+  [...groups.keys()].sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999)).forEach(rank=>{
+    const members=groups.get(rank);
+    if(!members.some(button=>!button.hidden&&!button.classList.contains("hidden")))return;
+    const group=document.createElement("section");
+    group.className="mc-staff-rank-group";
+    group.dataset.rank=rank;
+    const heading=document.createElement("div");
+    heading.className="mc-staff-rank-heading";
+    heading.textContent=labels[rank]||rank.replace(/_/g," ");
+    group.appendChild(heading);
+    members.forEach(button=>group.appendChild(button));
+    nav.appendChild(group);
+  });
+};
 // Compact rank headings for the grouped staff navigation.
 (function(){
   if(document.getElementById("mc-staff-rank-nav-style"))return;
