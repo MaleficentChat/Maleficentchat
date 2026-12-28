@@ -2257,16 +2257,14 @@ function updateNav() {
     cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],network:[],
     notifications:["system_notifications"],"private-messages":["inspect_private_messages"],
     "clear-messages":["manage_owner_space"],"user-control":["manage_owner_space"],
-    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
+    "feature-grants":["manage_feature_granting"],premium:["premium_granting"],
     settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
   };
   document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
     const key=button.dataset.mcStaffPanel;
     const allowed=key==="network"
       ?rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"
-      :key==="feature-grants"
-        ?(rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent"))||staffPanelGrantMap[key].some(canFeature)
-        :(staffPanelGrantMap[key]||[]).some(canFeature);
+      :(staffPanelGrantMap[key]||[]).some(canFeature);
     button.hidden=!allowed;
     button.classList.toggle("hidden",!allowed);
   });
@@ -2284,11 +2282,7 @@ function updateNav() {
       )
     );
 
-  // Keep Feature Granting visible to the Developer and designated Owner accounts.
-  // Other ranks continue to follow the configured central rank grant.
-  const featureGrantManager = rankSystem.normalize(state.user.rank) === "DEVELOPER" ||
-    (rankSystem.normalize(state.user.rank) === "OWNER" && state.user.username === "Maleficent");
-  const canManageFeatureGrants = featureGrantManager || canFeature("manage_feature_granting") || canFeature("manage_rank_feature_grants");
+  const canManageFeatureGrants = canFeature("manage_feature_granting");
   document.querySelectorAll(".owner-developer-only").forEach(el => {
     el.classList.toggle("hidden", !canManageFeatureGrants);
     el.setAttribute("aria-hidden", canManageFeatureGrants ? "false" : "true");
@@ -2632,15 +2626,14 @@ if(!window.__mcStaffPanelNavBound){
       "private-messages":["inspect_private_messages"],
       "clear-messages":["manage_owner_space"],
       "user-control":["manage_owner_space"],
-      "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
+      "feature-grants":["manage_feature_granting"],
       premium:["premium_granting"],
       settings:["manage_settings"],
       refresh:["manage_site_refresh","site_hard_refresh"],
       renew:["manage_owner_space"]
     };
     const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
-    const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    const allowed=key==="network"?developer:key==="feature-grants"?(controller||(grants[key]||[]).some(canFeature)):((grants[key]||[]).some(canFeature));
+    const allowed=key==="network"?developer:((grants[key]||[]).some(canFeature));
     if(!allowed){toast("This staff option is not available to your rank.");return;}
     const view=mcGetById("viewStaffTools"),staffRoot=mcGetById("staff");
     if(!view||!staffRoot){toast("staff tools could not be found. Please refresh and try again.");return;}
@@ -9850,9 +9843,7 @@ async function ownerFeatureGrants(){
 mcGetById("featureGrantingNav")?.addEventListener("click", async event => {
   event.preventDefault();
   event.stopPropagation();
-  const featureGrantManager = rankSystem.normalize(state.user?.rank) === "DEVELOPER" ||
-    (rankSystem.normalize(state.user?.rank) === "OWNER" && state.user?.username === "Maleficent");
-  if (!featureGrantManager && !canFeature("manage_feature_granting") && !canFeature("manage_rank_feature_grants")) {
+  if (!canFeature("manage_feature_granting")) {
     toast("Feature Granting access is not enabled for your rank.");
     return;
   }
