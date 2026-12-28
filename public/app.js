@@ -2245,6 +2245,27 @@ function updateNav() {
   document.querySelectorAll(".staff-only").forEach(el =>
     el.classList.toggle("hidden", !canAccessStaffTools)
   );
+  const staffPanelGrantMap={
+    overview:["view_staff_dashboard"],reports:["manage_reports","report_resolve","report_assign"],
+    moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
+    applications:["staff_application_review"],logs:["audit_log_access"],
+    filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
+    cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],network:[],
+    notifications:["system_notifications"],"private-messages":["inspect_private_messages"],
+    "clear-messages":["manage_owner_space"],"user-control":["manage_owner_space"],
+    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
+    settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
+  };
+  document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
+    const key=button.dataset.mcStaffPanel;
+    const allowed=key==="network"
+      ?rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"
+      :key==="feature-grants"
+        ?featureGrantManager||staffPanelGrantMap[key].some(canFeature)
+        :(staffPanelGrantMap[key]||[]).some(canFeature);
+    button.hidden=!allowed;
+    button.classList.toggle("hidden",!allowed);
+  });
   const reportButton=mcGetById("topFlag");
   if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
