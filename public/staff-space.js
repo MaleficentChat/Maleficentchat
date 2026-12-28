@@ -784,7 +784,64 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
     mcGetById('saveAllFeatureGrants')?.addEventListener('click',async event=>{
       const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
       try{
-        const grants={};keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'"]')?.value||'OFF';});
+        const grants={};
+
+// Open exactly one existing Staff Space panel from its dedicated sidebar shortcut.
+window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
+  const staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
+  const targets={
+    overview:["#staff .developer-statistics-card"],
+    moderation:["#staff #activeModerationActionsDropdown"],
+    applications:["#staff #staffApplicationsDropdown"],
+    logs:["#staff #adminActivityLogsDropdown"],
+    filters:["#staff #staffFilterManagementDropdown"],
+    cleared:["#staff .cleared-room-evidence-card"],
+    ip:["#staff .ip-inspection-card"],
+    network:["#staff #developerNetworkConsole"],
+    notifications:["#staff #systemNotificationsDropdown"],
+    "private-messages":["#owner .owner-inspect-dms-card"],
+    "clear-messages":["#owner .owner-message-refresh-card"],
+    "user-control":["#owner #mcUserControl"],
+    "feature-grants":["#staff #staffFeatureGrantingDropdown"],
+    premium:["#owner .premium-requests-dropdown"],
+    settings:["#owner .owner-settings-card"],
+    refresh:["#staff .staff-action-refresh"],
+    renew:["#staff .site-renew-card"]
+  };
+  if(key==="reports"){
+    await toggleReportDropdown(true);
+    return true;
+  }
+  const selector=(targets[key]||[])[0];
+  const target=selector?document.querySelector(selector):null;
+  if(!target||target.closest("[hidden]")){
+    toast("This panel is not available to your rank.");
+    return false;
+  }
+  const root=target.closest("#owner")?ownerRoot:staffRoot;
+  if(!root)return false;
+  if(staffRoot)staffRoot.hidden=root!==staffRoot;
+  if(ownerRoot){ownerRoot.hidden=root!==ownerRoot;ownerRoot.classList.toggle("hidden",root!==ownerRoot);}
+  const isolate=(container,node)=>{
+    [...container.children].forEach(child=>{
+      const keep=child===node||child.contains(node);
+      child.hidden=!keep;
+      if(keep&&child!==node)isolate(child,node);
+    });
+  };
+  isolate(root,target);
+  let current=target;
+  while(current&&current!==root){
+    if(current.tagName==="DETAILS")current.open=true;
+    current.hidden=false;
+    current.classList.remove("hidden");
+    current=current.parentElement;
+  }
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+  if(key==="feature-grants")mcGetById("openStaffFeatureGranting")?.click();
+  return true;
+};
+keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'"]')?.value||'OFF';});
         const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
         state.featureGrants=saved?.grants||grants;
         applyFeatureVisibility();
