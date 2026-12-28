@@ -407,7 +407,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "live_location_sharing",
   "gif_sending",
   "profile_note",
-  "manage_feature_blocks",
   "linked_account_ban_exemption",
   "account_modifications",
   "birthday_changes",
