@@ -786,61 +786,6 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       try{
         const grants={};
 
-// Open exactly one existing Staff Space panel from its dedicated sidebar shortcut.
-window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
-  const staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
-  const targets={
-    overview:["#staff .developer-statistics-card"],
-    moderation:["#staff #activeModerationActionsDropdown"],
-    applications:["#staff #staffApplicationsDropdown"],
-    logs:["#staff #adminActivityLogsDropdown"],
-    filters:["#staff #staffFilterManagementDropdown"],
-    cleared:["#staff .cleared-room-evidence-card"],
-    ip:["#staff .ip-inspection-card"],
-    network:["#staff #developerNetworkConsole"],
-    notifications:["#staff #systemNotificationsDropdown"],
-    "private-messages":["#owner .owner-inspect-dms-card"],
-    "clear-messages":["#owner .owner-message-refresh-card"],
-    "user-control":["#owner #mcUserControl"],
-    "feature-grants":["#staff #staffFeatureGrantingDropdown"],
-    premium:["#owner .premium-requests-dropdown"],
-    settings:["#owner .owner-settings-card"],
-    refresh:["#staff .staff-action-refresh"],
-    renew:["#staff .site-renew-card"]
-  };
-  if(key==="reports"){
-    await toggleReportDropdown(true);
-    return true;
-  }
-  const selector=(targets[key]||[])[0];
-  const target=selector?document.querySelector(selector):null;
-  if(!target||target.closest("[hidden]")){
-    toast("This panel is not available to your rank.");
-    return false;
-  }
-  const root=target.closest("#owner")?ownerRoot:staffRoot;
-  if(!root)return false;
-  if(staffRoot)staffRoot.hidden=root!==staffRoot;
-  if(ownerRoot){ownerRoot.hidden=root!==ownerRoot;ownerRoot.classList.toggle("hidden",root!==ownerRoot);}
-  const isolate=(container,node)=>{
-    [...container.children].forEach(child=>{
-      const keep=child===node||child.contains(node);
-      child.hidden=!keep;
-      if(keep&&child!==node)isolate(child,node);
-    });
-  };
-  isolate(root,target);
-  let current=target;
-  while(current&&current!==root){
-    if(current.tagName==="DETAILS")current.open=true;
-    current.hidden=false;
-    current.classList.remove("hidden");
-    current=current.parentElement;
-  }
-  target.scrollIntoView({behavior:"smooth",block:"start"});
-  if(key==="feature-grants")mcGetById("openStaffFeatureGranting")?.click();
-  return true;
-};
 keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'"]')?.value||'OFF';});
         const saved=await api('/api/owner/feature-grants',{method:'PUT',body:JSON.stringify({grants})});
         state.featureGrants=saved?.grants||grants;
@@ -852,4 +797,95 @@ keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'
     });
   }catch(error){toast(error.message||'Could not load feature access.');}
 }
+
+// Refresh the shortcut list from the actual rendered panels and current feature grants.
+window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
+  const selectors={
+    overview:"#staff .developer-statistics-card",
+    moderation:"#staff #activeModerationActionsDropdown",
+    applications:"#staff #staffApplicationsDropdown",
+    logs:"#staff #adminActivityLogsDropdown",
+    filters:"#staff #staffFilterManagementDropdown",
+    cleared:"#staff .cleared-room-evidence-card",
+    ip:"#staff .ip-inspection-card",
+    network:"#staff #developerNetworkConsole",
+    notifications:"#staff #systemNotificationsDropdown",
+    "private-messages":"#owner .owner-inspect-dms-card",
+    "clear-messages":"#owner .owner-message-refresh-card",
+    "user-control":"#owner #mcUserControl",
+    "feature-grants":"#staff #staffFeatureGrantingDropdown",
+    premium:"#owner .premium-requests-dropdown",
+    settings:"#owner .owner-settings-card",
+    refresh:"#staff .staff-action-refresh",
+    renew:"#staff .site-renew-card"
+  };
+  const grantMap={
+    overview:["view_staff_dashboard"],moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
+    applications:["staff_application_review"],logs:["audit_log_access"],
+    filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
+    cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],notifications:["system_notifications"],
+    "private-messages":["inspect_private_messages"],"clear-messages":["manage_owner_space"],"user-control":["manage_owner_space"],
+    "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
+    settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
+  };
+  const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
+  document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
+    const key=button.dataset.mcStaffPanel;
+    const target=selectors[key]?document.querySelector(selectors[key]):null;
+    const permitted=key==="reports"
+      ?["manage_reports","report_resolve","report_assign"].some(canFeature)
+      :key==="network"?developer
+      :(grantMap[key]||[]).some(canFeature);
+    const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]"));
+    button.hidden=!visible;
+    button.classList.toggle("hidden",!visible);
+  });
+};
+
+// Open exactly one existing Staff Space panel from its dedicated sidebar shortcut.
+window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
+  const staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
+  const targets={
+    overview:"#staff .developer-statistics-card",moderation:"#staff #activeModerationActionsDropdown",
+    applications:"#staff #staffApplicationsDropdown",logs:"#staff #adminActivityLogsDropdown",
+    filters:"#staff #staffFilterManagementDropdown",cleared:"#staff .cleared-room-evidence-card",
+    ip:"#staff .ip-inspection-card",network:"#staff #developerNetworkConsole",
+    notifications:"#staff #systemNotificationsDropdown","private-messages":"#owner .owner-inspect-dms-card",
+    "clear-messages":"#owner .owner-message-refresh-card","user-control":"#owner #mcUserControl",
+    "feature-grants":"#staff #staffFeatureGrantingDropdown",premium:"#owner .premium-requests-dropdown",
+    settings:"#owner .owner-settings-card",refresh:"#staff .staff-action-refresh",renew:"#staff .site-renew-card"
+  };
+  if(key==="reports"){await toggleReportDropdown(true);return true;}
+  const target=targets[key]?document.querySelector(targets[key]):null;
+  if(!target||target.closest("[hidden]")){toast("This panel is not available to your rank.");return false;}
+  const root=target.closest("#owner")?ownerRoot:staffRoot;
+  if(!root)return false;
+  [staffRoot,ownerRoot].filter(Boolean).forEach(container=>{
+    container.querySelectorAll("[data-mc-panel-original-hidden]").forEach(el=>{
+      el.hidden=el.dataset.mcPanelOriginalHidden==="true";
+      delete el.dataset.mcPanelOriginalHidden;
+    });
+  });
+  if(staffRoot)staffRoot.hidden=root!==staffRoot;
+  if(ownerRoot){ownerRoot.hidden=root!==ownerRoot;ownerRoot.classList.toggle("hidden",root!==ownerRoot);}
+  const isolate=(container,node)=>{
+    [...container.children].forEach(child=>{
+      const keep=child===node||child.contains(node);
+      if(!child.hasAttribute("data-mc-panel-original-hidden"))child.dataset.mcPanelOriginalHidden=String(child.hidden);
+      child.hidden=!keep;
+      if(keep&&child!==node)isolate(child,node);
+    });
+  };
+  isolate(root,target);
+  let current=target;
+  while(current&&current!==root){
+    current.hidden=false;
+    current.classList.remove("hidden");
+    if(current.tagName==="DETAILS")current.open=true;
+    current=current.parentElement;
+  }
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+  if(key==="feature-grants")mcGetById("openStaffFeatureGranting")?.click();
+  return true;
+};
 
