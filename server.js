@@ -392,6 +392,7 @@ const GRANT_RANKS=["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","
 const FEATURE_GRANT_RANKS=[...GRANT_RANKS,"DEVELOPER"];
 const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "send_messages",
+  "chat_reminders",
   "ai_tone_fixer_room",
   "ai_tone_fixer_dm",
   "room_summary",
@@ -593,7 +594,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=32
+const FEATURE_GRANT_POLICY_VERSION=33
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -618,6 +619,10 @@ function ensureFeatureGrants(){
     db.settings.feature_grants.story_view=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
     db.settings.feature_grants.story_post=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
     db.settings.feature_grants.manage_stories=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("MOD"));
+  }
+  // Initial user-approved grant: VIP and higher can use Chat Reminders.
+  if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.chat_reminders).length){
+    db.settings.feature_grants.chat_reminders=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
   }
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
@@ -3926,6 +3931,43 @@ app.get("/api/rooms/:id/messages/:messageId",auth,async(req,res)=>{
   const message=rows[0]?.data;
   if(!message||message.deleted)return res.status(404).json({error:"Original message is no longer available."});
   res.json({message:{...message,avatar:message.avatar||(db.users.find(user=>String(user.id)===String(message.userId))?.avatar||""),roomRank:roomRole(room.id,message.userId)}});
+});
+
+app.post("/api/reminders",auth,async(req,res)=>{
+  const u=current(req);
+  if(!featureGrantAllowed(u,"chat_reminders"))return res.status(403).json({error:"Chat Reminders are not available for your rank."});
+  const text=cleanText(req.body?.text||"").trim().slice(0,240),remindAt=new Date(req.body?.remindAt||"");
+  const chatType=String(req.body?.chatType||"room").toLowerCase(),chatId=String(req.body?.chatId||"").trim();
+  if(!text)return res.status(400).json({error:"Enter reminder text."});
+  if(!Number.isFinite(remindAt.getTime())||remindAt.getTime()<=Date.now()||remindAt.getTime()>Date.now()+366*86400000)return res.status(400).json({error:"Choose a future reminder time within one year."});
+  if(!chatId||!["room","dm"].includes(chatType))return res.status(400).json({error:"Choose a valid chat."});
+  if(chatType==="room"){
+    const room=db.rooms.find(item=>String(item.id)===chatId);
+    if(!room||!verifyRoomJoinToken(req.body?.joinToken||req.headers["x-room-join-token"],u.id,room))return res.status(403).json({error:"Join that room before setting a reminder."});
+  }else{
+    const peer=findUser(chatId);
+    if(!peer||String(peer.id)===String(u.id)||!featureGrantAllowed(u,"private_messages"))return res.status(403).json({error:"That private chat is not available."});
+  }
+  try{
+    const result=await pool.query("INSERT INTO reminders(user_id,chat_type,chat_id,text,remind_at) VALUES($1,$2,$3,$4,$5) RETURNING id,chat_type,chat_id,text,remind_at,done",[Number(u.id),chatType,chatId,text,remindAt.toISOString()]);
+    res.status(201).json({ok:true,reminder:result.rows[0]});
+  }catch(error){console.error("Reminder create failed:",error?.message||error);res.status(500).json({error:"Could not save this reminder."});}
+});
+app.get("/api/reminders/due",auth,async(req,res)=>{
+  const u=current(req);
+  if(!featureGrantAllowed(u,"chat_reminders"))return res.status(403).json({error:"Chat Reminders are not available for your rank."});
+  const result=await pool.query("SELECT id,chat_type,chat_id,text,remind_at,done FROM reminders WHERE user_id=$1 AND done=false AND remind_at<=NOW() ORDER BY remind_at ASC LIMIT 10",[Number(u.id)]);
+  res.json({reminders:result.rows});
+});
+app.post("/api/reminders/:id/done",auth,async(req,res)=>{
+  const u=current(req),result=await pool.query("UPDATE reminders SET done=true,done_at=NOW() WHERE id=$1 AND user_id=$2 AND done=false RETURNING id",[Number(req.params.id),Number(u.id)]);
+  if(!result.rowCount)return res.status(404).json({error:"Reminder not found or already completed."});
+  res.json({ok:true});
+});
+app.post("/api/reminders/:id/snooze",auth,async(req,res)=>{
+  const u=current(req),result=await pool.query("UPDATE reminders SET remind_at=NOW()+INTERVAL '10 minutes',delivered_at=NULL WHERE id=$1 AND user_id=$2 AND done=false RETURNING id,remind_at",[Number(req.params.id),Number(u.id)]);
+  if(!result.rowCount)return res.status(404).json({error:"Reminder not found or already completed."});
+  res.json({ok:true,remindAt:result.rows[0].remind_at});
 });
 
 app.post("/api/rooms/:id/messages",auth,featureAllowed("send_messages"),upload.single("file"),async(req,res)=>{
@@ -11068,6 +11110,17 @@ async function seedCuratedFilterWords(){
   }finally{client.release();}
 }
 
+async function processDueReminders(){
+  try{
+    const due=await pool.query("UPDATE reminders SET delivered_at=NOW() WHERE id IN (SELECT id FROM reminders WHERE done=false AND delivered_at IS NULL AND remind_at<=NOW() ORDER BY remind_at ASC LIMIT 100) AND done=false AND delivered_at IS NULL RETURNING id,user_id,chat_type,chat_id,text,remind_at");
+    for(const reminder of due.rows){
+      const payload={id:String(reminder.id),text:String(reminder.text||""),chatType:reminder.chat_type,chatId:String(reminder.chat_id),remindAt:reminder.remind_at};
+      io.to("user:"+String(reminder.user_id)).emit("reminder:due",payload);
+      await sendWebPushToUser(reminder.user_id,{title:"Mal Chat Reminder",body:String(reminder.text||"Your reminder is due").slice(0,180),url:"/",tag:"mc-reminder-"+String(reminder.id),kind:"reminder",reminderId:String(reminder.id)});
+    }
+  }catch(error){console.error("Reminder scheduler failed:",error?.message||error);}
+}
+
 // Render/production bootstrap: initialize PostgreSQL state before accepting traffic,
 // then bind to Render's assigned PORT (or 3000 locally).
 (async function bootstrap(){
@@ -11091,6 +11144,11 @@ async function seedCuratedFilterWords(){
     setInterval(()=>pool.query("DELETE FROM profile_views WHERE viewed_at < NOW() - INTERVAL '24 hours'").catch(error=>console.error("Profile-view retention cleanup failed:",error?.message||error)),15*60*1000);
     await pool.query('CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_used_at TIMESTAMPTZ)');
     await pool.query('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id)');
+    await pool.query("CREATE TABLE IF NOT EXISTS reminders(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,chat_type TEXT NOT NULL CHECK(chat_type IN ('room','dm')),chat_id TEXT NOT NULL,text TEXT NOT NULL,remind_at TIMESTAMPTZ NOT NULL,done BOOLEAN NOT NULL DEFAULT false,delivered_at TIMESTAMPTZ,done_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("CREATE INDEX IF NOT EXISTS reminders_due_idx ON reminders(remind_at) WHERE done=false AND delivered_at IS NULL");
+    await pool.query("CREATE INDEX IF NOT EXISTS reminders_user_due_idx ON reminders(user_id,remind_at) WHERE done=false");
+    await processDueReminders();
+    setInterval(processDueReminders,60*1000);
 
     // Initialize system rooms before accepting traffic; preserve existing room data.
     await ensureSystemRooms();
