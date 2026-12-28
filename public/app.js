@@ -1685,7 +1685,7 @@ async function start() {
     // If the staff tools is currently open, rebuild its grant-controlled sections.
     const staffView=mcGetById("staff")?.closest(".view");
     if(staffView&&!staffView.classList.contains("hidden")&&typeof window.loadStaffPanels==="function"){
-      window.loadStaffPanels().catch(error=>console.warn("Live feature-grant dashboard refresh failed:",error?.message||error));
+      window.loadStaffPanels().catch(error=>console.warn("Live feature-grant panel refresh failed:",error?.message||error));
     }
     toast("Your feature permissions were updated.");
   });
@@ -2128,7 +2128,7 @@ async function start() {
     toast("We couldn't open your age-appropriate room automatically. Please contact staff. "+lastJoinError);
   }
   loadNotifications().catch(error=>console.warn("Initial notification refresh failed:",error?.message||error));
-  if(bootParams.get("staffSpace")==="1"){
+  if(bootParams.get("staffTools")==="1"){
     state.view="staffTools";
     await renderView();
   }
@@ -2615,16 +2615,15 @@ if(!window.__mcStaffPanelNavBound){
     };
     const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
     const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    const allowed=key==="network"?developer:(controller||((grants[key]||[]).some(canFeature)));
+    const allowed=key==="network"?developer:key==="feature-grants"?(controller||(grants[key]||[]).some(canFeature)):((grants[key]||[]).some(canFeature));
     if(!allowed){toast("This staff option is not available to your rank.");return;}
     const view=mcGetById("viewStaffTools"),staffRoot=mcGetById("staff");
     if(!view||!staffRoot){toast("staff tools could not be found. Please refresh and try again.");return;}
     state.view="staffTools";
     document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==view));
-    document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item.id==="managementSpaceNav"));
     mcGetById("sidebar")?.classList.remove("open");
     const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
-    const ownerEligible=controller||ownerKeys.some(canFeature);
+    const ownerEligible=ownerKeys.some(canFeature);
     (async()=>{
       try{
         mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
@@ -2825,7 +2824,7 @@ async function renderView() {
       const rank=rankSystem.normalize(state.user?.rank);
       const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
       if(!staffRanks.includes(rank)){
-        toast("Management Spaces are available only to staff ranks.");
+        toast("These staff tools are available only to authorized staff ranks.");
         state.view="rooms";
         return loadRooms();
       }
