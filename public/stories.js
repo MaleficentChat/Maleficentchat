@@ -28,7 +28,7 @@ function renderShelf(){
 }
 async function refresh(){
  if(!state.user||busy||!ensure())return;busy=true;
- try{var data=await api("/api/moments");stories=Array.isArray(data.stories)?data.stories:[];stories.forEach(function(g){g.moments.forEach(function(m){m.seenByMe=String(g.user.id)!==String(state.user.id)&&Number(m.viewsCount)>0;});});renderShelf();$("mcStoriesShelf").classList.toggle("hidden",!$("chatWrap")||$("chatWrap").classList.contains("hidden"));}
+ try{var data=await api("/api/moments");stories=Array.isArray(data.stories)?data.stories:[];stories.forEach(function(g){g.moments.forEach(function(m){m.seenByMe=String(g.user.id)!==String(state.user.id)&&!!m.seenByMe;});});renderShelf();$("mcStoriesShelf").classList.toggle("hidden",!$("chatWrap")||$("chatWrap").classList.contains("hidden"));}
  catch(e){if(e.status===403)$("mcStoriesShelf").classList.add("hidden");else console.warn("Stories refresh failed",e);}
  finally{busy=false;}
 }
@@ -73,7 +73,7 @@ function options(){
 }
 async function viewers(){var host=$("mcStorySubpanel"),m=moment();try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/views");host.innerHTML='<div class="mc-story-menu"><b>Viewed by</b>'+(d.views||[]).map(function(v){return '<div style="width:100%;font-size:12px">'+escHtml(v.displayName||v.username)+' · '+escHtml(new Date(v.viewedAt).toLocaleString())+'</div>';}).join("")+'</div>';}catch(e){toast(e.message||"Could not load viewers.");}}
 async function removeStory(){var m=moment();if(!confirm("Delete this story?"))return;try{await api("/api/moments/"+encodeURIComponent(m.id),{method:"DELETE"});closePanel();await refresh();toast("Story deleted.");}catch(e){toast(e.message||"Could not delete story.");}}
-async function report(){var m=moment(),owner=activeGroup.user,reason=prompt("Why are you reporting this story?","Inappropriate content");if(!reason||!reason.trim())return;try{await api("/api/reports",{method:"POST",body:JSON.stringify({targetId:owner.id,reason:"Story report · ID "+m.id+" · "+reason.trim()})});closePanel();toast("Story report submitted to Staff Reports.");}catch(e){toast(e.message||"Could not report story.");}}
+async function report(){var m=moment(),owner=activeGroup.user,reason=prompt("Why are you reporting this story?","Inappropriate content");if(!reason||!reason.trim())return;try{await api("/api/reports",{method:"POST",body:JSON.stringify({targetId:owner.id,reportKind:"story",storyId:m.id,reason:reason.trim()})});closePanel();toast("Story report submitted to Staff Reports.");}catch(e){toast(e.message||"Could not report story.");}}
 async function reply(){var m=moment(),owner=activeGroup.user,input=$("mcStoryReply"),message=String(input.value||"").trim();if(!message)return;try{await api("/api/dm/"+encodeURIComponent(owner.id),{method:"POST",body:JSON.stringify({text:"↪ Story reply: "+String(m.textContent||m.caption||(m.type==="photo"?"Photo story":"Video story")).slice(0,180)+"\n"+message})});input.value="";toast("Story reply sent in your private messages.");}catch(e){toast(e.message||"Could not send reply.");}}
 function init(){if(!state.user||!ensure())return;refresh();}
 if(!document.getElementById("mc-stories-style")){var style=document.createElement("style");style.id="mc-stories-style";style.textContent=styleText;document.head.appendChild(style);}
