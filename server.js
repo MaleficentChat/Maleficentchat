@@ -8018,6 +8018,13 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
     res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:row.media_url,mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
+app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
+  const viewer=current(req);
+  const friends=(db.friends||[]).filter(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&(String(f.a)===String(viewer.id)||String(f.b)===String(viewer.id)))
+    .map(f=>findUser(String(f.a)===String(viewer.id)?f.b:f.a)).filter(u=>u&&!u.hideMode&&!privateMessagesBlocked(viewer,u))
+    .map(u=>({id:String(u.id),username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||''}));
+  res.json({friends});
+});
 app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
   if(!found)return res.status(404).json({error:'Reel not found.'});
