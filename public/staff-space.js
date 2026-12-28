@@ -830,15 +830,13 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
   };
   const normalizedRank=rankSystem.normalize(state.user?.rank);
   const developer=normalizedRank==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
-  const featureGrantManager=developer||(normalizedRank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+  const controller=normalizedRank==="DEVELOPER"||(normalizedRank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+  const featureGrantManager=controller;
   document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
     const key=button.dataset.mcStaffPanel;
     const target=selectors[key]?document.querySelector(selectors[key]):null;
-    const permitted=key==="reports"
-      ?["manage_reports","report_resolve","report_assign"].some(canFeature)
-      :key==="network"?developer
-      :key==="feature-grants"?(featureGrantManager||(grantMap[key]||[]).some(canFeature))
-      :(grantMap[key]||[]).some(canFeature);
+    const permitted=key==="network"?developer
+      :controller||(key==="reports"?["manage_reports","report_resolve","report_assign"].some(canFeature):(grantMap[key]||[]).some(canFeature));
     const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]")&&!target.closest(".hidden"));
     button.hidden=!visible;
     button.classList.toggle("hidden",!visible);
