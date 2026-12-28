@@ -872,7 +872,77 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
     button.hidden=!visible;
     button.classList.toggle("hidden",!visible);
   });
+
+  // Group each visible shortcut under the lowest configured rank that receives
+  // at least one of its permissions. This reads the live rank grants rather
+  // than hard-coding staff-role assignments.
+  const nav=document.querySelector(".mc-staff-nav-items");
+  if(nav){
+    const rankApi=window.MCRanks||rankSystem;
+    const rankDefs=Array.isArray(rankApi.definitions)?rankApi.definitions:[];
+    const rankOrder=rankApi.order||{};
+    const labels=rankApi.labels||{};
+    const permissionKeys={
+      overview:["view_staff_dashboard"],
+      reports:["manage_reports","report_resolve","report_assign"],
+      moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
+      applications:["staff_application_review"],
+      logs:["audit_log_access"],
+      filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
+      cleared:["view_cleared_room_messages"],
+      ip:["inspect_ip_details"],
+      network:[],
+      notifications:["system_notifications"],
+      "private-messages":["inspect_private_messages"],
+      "clear-messages":["manage_owner_space"],
+      "user-control":["manage_owner_space"],
+      "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
+      premium:["premium_granting"],
+      settings:["manage_settings"],
+      refresh:["manage_site_refresh","site_hard_refresh"],
+      renew:["manage_owner_space"]
+    };
+    const thresholdFor=(button)=>{
+      const key=button.dataset.mcStaffPanel;
+      if(key==="network")return "DEVELOPER";
+      const permissions=key==="application-submit"?["staff_application_submit"]:(permissionKeys[key]||[]);
+      const granted=permissions.flatMap(permission=>{
+        const ranks=state.featureGrants?.[permission];
+        return Array.isArray(ranks)?ranks.map(rank=>rankApi.normalize(rank)):[];
+      });
+      if(key==="feature-grants"&&!granted.length)return "DEVELOPER";
+      if(!granted.length)return "MEMBER";
+      return granted.sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999))[0];
+    };
+    const buttons=[...nav.querySelectorAll(":scope > button[data-mc-staff-panel],:scope > button[data-mc-feature]")];
+    const groups=new Map();
+    buttons.forEach(button=>{
+      const rank=thresholdFor(button);
+      if(!groups.has(rank))groups.set(rank,[]);
+      groups.get(rank).push(button);
+    });
+    nav.replaceChildren();
+    [...groups.keys()].sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999)).forEach(rank=>{
+      const group=document.createElement("section");
+      group.className="mc-staff-rank-group";
+      const heading=document.createElement("div");
+      heading.className="mc-staff-rank-heading";
+      heading.textContent=labels[rank]||rank.replace(/_/g," ");
+      group.appendChild(heading);
+      groups.get(rank).forEach(button=>group.appendChild(button));
+      if(groups.get(rank).some(button=>!button.hidden&&!button.classList.contains("hidden")))nav.appendChild(group);
+    });
+  }
 };
+
+// Compact rank headings for the grouped staff navigation.
+(function(){
+  if(document.getElementById("mc-staff-rank-nav-style"))return;
+  const style=document.createElement("style");
+  style.id="mc-staff-rank-nav-style";
+  style.textContent=".mc-staff-rank-group{display:flex;flex-direction:column;gap:2px;margin:0 0 9px}.mc-staff-rank-heading{padding:8px 9px 4px;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;opacity:.62;border-bottom:1px solid var(--border-color,rgba(150,170,195,.2));margin-bottom:3px}.mc-staff-rank-group>.nav{width:100%;text-align:left}";
+  document.head.appendChild(style);
+})();
 
 // Open exactly one existing staff panel from its dedicated sidebar shortcut.
 window.openStaffPanel=async function openStaffPanel(key){
