@@ -2631,6 +2631,58 @@ if(!window.__mcStaffSpaceCaptureOpenBound){
   },true);
 }
 
+// Individual Staff Space shortcuts reuse the existing staff panels and permission checks.
+if(!window.__mcStaffPanelNavBound){
+  window.__mcStaffPanelNavBound=true;
+  document.addEventListener("click",event=>{
+    const button=event.target instanceof Element?event.target.closest("[data-mc-staff-panel]"):null;
+    if(!button)return;
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    const key=button.dataset.mcStaffPanel;
+    const grants={
+      overview:["view_staff_dashboard"],
+      reports:["manage_reports","report_resolve","report_assign"],
+      moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
+      applications:["staff_application_review"],
+      logs:["audit_log_access"],
+      filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
+      cleared:["view_cleared_room_messages"],
+      ip:["inspect_ip_details"],
+      network:[],
+      notifications:["system_notifications"],
+      "private-messages":["inspect_private_messages"],
+      "clear-messages":["manage_owner_space"],
+      "user-control":["manage_owner_space"],
+      "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],
+      premium:["premium_granting"],
+      settings:["manage_settings"],
+      refresh:["manage_site_refresh","site_hard_refresh"],
+      renew:["manage_owner_space"]
+    };
+    const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
+    const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+    const allowed=key==="network"?developer:(controller&&key==="feature-grants"||((grants[key]||[]).some(canFeature)));
+    if(!allowed){toast("This Staff Space option is not available to your rank.");return;}
+    const view=mcGetById("viewManagement"),staffRoot=mcGetById("staff");
+    if(!view||!staffRoot){toast("Staff Space could not be found. Please refresh and try again.");return;}
+    state.view="management";
+    document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==view));
+    document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item.id==="managementSpaceNav"));
+    mcGetById("sidebar")?.classList.remove("open");
+    const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
+    const ownerEligible=controller||ownerKeys.some(canFeature);
+    (async()=>{
+      try{
+        mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
+        await loadStaff();
+        if(ownerEligible)await loadAdditionalStaffTools();
+        if(typeof window.openStaffDashboardPanel==="function")await window.openStaffDashboardPanel(key);
+        else toast("Staff panel did not initialize. Please refresh and try again.");
+      }catch(error){console.error("Staff panel shortcut failed:",error);toast(error?.message||"Could not open this Staff Space panel.");}
+    })();
+  },true);
+}
+
 document
   .querySelectorAll(".nav[data-view]")
   .forEach(button => {
