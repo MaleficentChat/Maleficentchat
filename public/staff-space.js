@@ -18,7 +18,7 @@ window.loadStaffPanels = async function loadStaffPanels() {
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
     const isFeatureGrantManager=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||
-      (rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
+      (rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"").toLowerCase()==="maleficent");
     const hasFeatureGrant=key=>(isFeatureGrantManager&&["manage_feature_granting","manage_rank_feature_grants"].includes(key))||(typeof canFeature==="function"&&canFeature(key));
     const staffFeatureKeys=['view_staff_dashboard','manage_reports','report_resolve','report_assign','view_user_history','delete_user_history','manage_filter_words','manage_filter_reports','manage_filter_usernames','manage_filter_media','manage_filter_links','manage_filter_emails','view_system_center','audit_log_access','audit_log_delete','audit_log_settings','manage_site_refresh','site_hard_refresh','view_cleared_room_messages','delete_cleared_room_evidence','manage_owner_space','manage_feature_granting','manage_rank_feature_grants','inspect_ip_details','inspect_similar_ips','staff_application_review','delete_staff_applications','system_notifications','staff_notifications','manage_bans','manage_kicks','manage_mutes','manage_warnings','moderation_actions','grant_premium','premium_granting','manage_settings','inspect_private_messages','manage_gold','manage_diamonds','manage_xp_level','manage_ranks','manage_staff_accounts','staff_rank_assignment','manage_economy_settings','manage_premium_settings','manage_notifications_settings','manage_community_features','manage_push_notifications','manage_news','delete_news','news_pin','manage_profile_photos','manage_profile_borders','manage_name_stickers','manage_username_studio'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
@@ -140,7 +140,13 @@ window.loadStaffPanels = async function loadStaffPanels() {
     // Put staff tools sections in the numbered order requested in the mobile screenshot.
     if(!hasFeatureGrant('system_notifications'))staffRoot?.querySelector("#systemNotificationsDropdown")?.remove();
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
-    if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
+    if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent"))developerNetworkConsole.remove();
+    // Developer Network Security is a standalone destination, not a child of IP Inspection.
+    if(developerNetworkConsole&&staffRoot){
+      const ipSection=developerNetworkConsole.closest(".ip-inspection-card")?.closest("details");
+      if(ipSection?.parentNode)ipSection.parentNode.insertBefore(developerNetworkConsole,ipSection.nextSibling);
+      else if(developerNetworkConsole.parentNode!==staffRoot)staffRoot.appendChild(developerNetworkConsole);
+    }
     staffRoot?.querySelector("#staffFilterManagementDropdown")?.remove();
     if(canManageGuidesAndFilters&&staffRoot){
       const clearedSection=staffRoot.querySelector(".cleared-room-evidence-card")?.closest("details");
@@ -239,7 +245,7 @@ window.loadStaffPanels = async function loadStaffPanels() {
     if(!developerOnly)mcGetById('developerNetworkConsole')?.remove();
     // Developer network-security UI handlers are registered once below, through loadDeveloperNetworkSecurity.
 
-    if(rankSystem.normalize(state.user?.rank)==='DEVELOPER'&&String(state.user?.username||'')==='Maleficent'){
+    if(rankSystem.normalize(state.user?.rank)==='DEVELOPER'&&String(state.user?.username||'').toLowerCase()==='maleficent'){
       loadDeveloperNetworkSecurity('',true);
       mcGetById('devIpRuleForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/developer/network-security/ip-rules',{method:'POST',body:JSON.stringify({pattern:mcGetById('devIpRulePattern').value.trim(),reason:mcGetById('devIpRuleReason').value.trim()})});mcGetById('devIpRulePattern').value='';mcGetById('devIpRuleReason').value='';toast('IP / range ban added.');await loadDeveloperNetworkSecurity();}catch(err){toast(err.message);}});
       mcGetById('devIpRulesList')?.addEventListener('click',async e=>{const btn=e.target.closest('[data-dev-delete-ip-rule]');if(!btn)return;try{await api('/api/developer/network-security/ip-rules/'+encodeURIComponent(btn.dataset.devDeleteIpRule),{method:'DELETE'});toast('IP / range ban removed.');await loadDeveloperNetworkSecurity();}catch(err){toast(err.message);}});
