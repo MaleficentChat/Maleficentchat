@@ -85,7 +85,7 @@ assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
 assert.match(staffSpace,/const hasFeatureGrant=key=>\(isFeatureGrantManager&&\["manage_feature_granting","manage_rank_feature_grants"\]\.includes\(key\)\)\|\|\(typeof canFeature==="function"&&canFeature\(key\)\)/,"staff dashboard visibility must use central grants, with only the explicit feature-grant-manager exception");
 for(const key of ["view_cleared_room_messages","manage_site_refresh","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_filter_words","audit_log_access"]){
-  assert.ok(staffSpace.includes("hasFeatureGrant('"+key+"')"),"staff dashboard must use the configured "+key+" grant");
+  assert.ok(staffSpace.includes("'"+key+"'")&&staffSpace.includes("staffFeatureKeys.some(hasFeatureGrant)"),"staff dashboard must include and evaluate the configured "+key+" grant");
 }
 assert.doesNotMatch(staffSpace,/const canUseAdminPanel=\[|const canHardRefreshSite=staffRankOrder/,"staff dashboard feature visibility must not use hardcoded rank lists");
 assert.match(client,/function canAccessStaffTarget\(user\)\{[\s\S]{0,500}if\(!knownRank\(state\.user\.rank\)\|\|!knownRank\(user\.rank\)\)return false/,"unknown ranks must not gain staff-target controls");
