@@ -8125,8 +8125,8 @@ app.post('/api/mal-feed/:id/remix',auth,featureAllowed('mal_feed_access'),upload
   if(!Number.isFinite(duration)||duration<=0||duration>60.5){await discardUploadedMedia(file);return res.status(400).json({error:'Responses must be 60 seconds or shorter.'});}
   try{
     const result=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,audience,selected_user_ids,remix_of,remix_type)
-      VALUES($1,$2,$3,$4,'friends','[]'::jsonb,$5,$6) RETURNING id,media_url,media_type,caption,created_at`,
-      [Number(user.id),'/uploads/'+file.filename,file.mimetype,cleanText(req.body?.caption||'').trim().slice(0,600),Number(req.params.id),remixType]);
+      VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8) RETURNING id,media_url,media_type,caption,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,cleanText(req.body?.caption||'').trim().slice(0,600),original.row.audience,JSON.stringify(original.row.selected_user_ids||[]),Number(req.params.id),remixType]);
     res.status(201).json({ok:true,reel:{id:String(result.rows[0].id),mediaUrl:result.rows[0].media_url,mediaType:result.rows[0].media_type,caption:result.rows[0].caption,createdAt:result.rows[0].created_at,remixOf:String(req.params.id),remixType}});
   }catch(error){await discardUploadedMedia(file);res.status(500).json({error:'Could not publish your response.'});}
 });
