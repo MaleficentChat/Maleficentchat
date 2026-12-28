@@ -1,5 +1,5 @@
-/* Lazy-loaded staff dashboard. Loaded only when a staff space is opened. */
-window.loadStaffSpace = async function loadStaffSpace() {
+/* Lazy-loaded staff tools. Loaded only when a staff tools is opened. */
+window.loadStaffPanels = async function loadStaffPanels() {
     const staffActionStyleId="mc-staff-action-pages-style";
     if(!document.getElementById(staffActionStyleId)){
       const style=document.createElement("style");style.id=staffActionStyleId;
@@ -11,21 +11,19 @@ window.loadStaffSpace = async function loadStaffSpace() {
   // This prevents an old staff-space preview flashing while the new one loads.
   const staffRoot=mcGetById('staff');
   const ownerRoot=mcGetById('owner');
-  window.resetStaffDashboardNavigation?.();
   if(staffRoot){
     staffRoot.setAttribute('aria-busy','true');
-    staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff space…</p></section>';
+    staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff tools…</p></section>';
   }
   if(ownerRoot)ownerRoot.innerHTML='';
   try {
     const isFeatureGrantManager=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||
       (rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    const hasFeatureGrant=key=>(isFeatureGrantManager&&["manage_feature_granting","manage_rank_feature_grants"].includes(key))||
-      (typeof canFeature==="function"&&canFeature(key));
+    const hasFeatureGrant=key=>isFeatureGrantManager||(typeof canFeature==="function"&&canFeature(key));
     const staffFeatureKeys=['view_staff_dashboard','manage_reports','report_resolve','report_assign','view_user_history','delete_user_history','manage_filter_words','manage_filter_reports','manage_filter_usernames','manage_filter_media','manage_filter_links','manage_filter_emails','view_system_center','audit_log_access','audit_log_delete','audit_log_settings','manage_site_refresh','site_hard_refresh','view_cleared_room_messages','delete_cleared_room_evidence','manage_owner_space','manage_feature_granting','manage_rank_feature_grants','inspect_ip_details','inspect_similar_ips','staff_application_review','delete_staff_applications','system_notifications','staff_notifications','manage_bans','manage_kicks','manage_mutes','manage_warnings','moderation_actions','grant_premium','premium_granting','manage_settings','inspect_private_messages','manage_gold','manage_diamonds','manage_xp_level','manage_ranks','manage_staff_accounts','staff_rank_assignment','manage_economy_settings','manage_premium_settings','manage_notifications_settings','manage_community_features','manage_push_notifications','manage_news','delete_news','news_pin','manage_profile_photos','manage_profile_borders','manage_name_stickers','manage_username_studio'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
     if(!hasAnyStaffTool){
-      if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open Staff Space; tools appear here when access is granted.</p></section>';
+      if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ staff tools</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open staff tools; tools appear here when access is granted.</p></section>';
       return;
     }
     const needsDashboardData=['view_staff_dashboard','manage_reports','view_user_history','manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
@@ -38,7 +36,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       hasFeatureGrant('view_system_center')?api('/api/staff/system-center').catch(()=>null):Promise.resolve(null)
     ]);
     const canUseAdminPanel=hasFeatureGrant('audit_log_access');
-    // Resolve this before the staff dashboard template references it below.
+    // Resolve this before the staff tools template references it below.
     const canViewActiveModeration=['manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
     const staffRankOrder=['MEMBER','VIP','VERIFIED','PREMIUM','EMERALD','MOD','ADMIN','SUPER_ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'];
     const canViewDashboardOverview=hasFeatureGrant('view_staff_dashboard');
@@ -125,7 +123,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
       // The database-usage panel is no longer part of the Developer UI; don't keep a background polling timer for it.
     }
 
-    // Put staff dashboard sections in the numbered order requested in the mobile screenshot.
+    // Put staff tools sections in the numbered order requested in the mobile screenshot.
     if(!hasFeatureGrant('system_notifications'))staffRoot?.querySelector("#systemNotificationsDropdown")?.remove();
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
     if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
@@ -304,17 +302,15 @@ window.loadStaffSpace = async function loadStaffSpace() {
     renderActiveActions();
   }catch(e){
     const root=mcGetById('staff');
-    if(root)root.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(e.message||'Please try again.')+'</p><button type="button" class="mini primary" id="retryStaffSpaceLoad">↻ Retry</button></section>';
-    mcGetById('retryStaffSpaceLoad')?.addEventListener('click',()=>window.loadStaffSpace());
-    toast(e.message||'Could not load Staff Space.');
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>staff tools could not load</h3><p class="error">'+esc(e.message||'Please try again.')+'</p><button type="button" class="mini primary" id="retryStaffSpaceLoad">↻ Retry</button></section>';
+    mcGetById('retryStaffSpaceLoad')?.addEventListener('click',()=>window.loadStaffPanels());
+    toast(e.message||'Could not load staff tools.');
   }finally{
     mcGetById('staff')?.removeAttribute('aria-busy');
-    window.refreshStaffDashboardNavigation?.();
   }
 };
 
 window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
-  window.resetStaffDashboardNavigation?.();
   try {
     // Owner overview and premium requests are independent; don't serialize their latency.
     const canManageOwnerSpace=canFeature("manage_owner_space");
@@ -411,10 +407,10 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
 
     
     
-    // Owner/developer tools are rendered as an additional section of this same Staff Space.
+    // Owner/developer tools are rendered as an additional section of this same staff tools.
     mcGetById('owner')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
 
-    // Avoid duplicate guide/filter sections; these tools are already rendered in the main Staff Space section.
+    // Avoid duplicate guide/filter sections; these tools are already rendered in the main staff tools section.
     const ownerRoot=mcGetById("owner");
     ownerRoot?.querySelectorAll("details").forEach(section=>{
       const heading=String(section.querySelector("summary")?.textContent||"").toLowerCase();
@@ -454,7 +450,7 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
       ["private_messages","Private message moderation","PRIVATE_MESSAGE, DM_"],
       ["file_uploads","Uploads and attachments","UPLOAD, ATTACHMENT"],
       ["profile_changes","Profile and avatar changes","PROFILE, AVATAR, BIO"],
-      ["staff_actions","Staff dashboard actions","STAFF_"]
+      ["staff_actions","staff tools actions","STAFF_"]
     ];
     const auditRanks = ["MEMBER","VIP","VERIFIED","PREMIUM","EMERALD","MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
     const defaultAuditVisibility = Object.fromEntries(auditTypes.map(([key])=>[key,{enabled:true,minimumRank:"ADMIN"}]));
@@ -577,8 +573,6 @@ window.loadAdditionalStaffTools = async function loadAdditionalStaffTools() {
     document.querySelectorAll('[data-filter-delete]').forEach(b=>b.onclick=async()=>{try{await api('/api/filter-words/'+b.dataset.filterDelete,{method:'DELETE'});window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
     document.querySelectorAll('[data-grant-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/owner/premium-requests/'+b.dataset.grantPremium+'/grant',{method:'POST'});toast('Premium granted.');window.loadAdditionalStaffTools()}catch(e){toast(e.message)}});
 document.querySelectorAll('[data-cancel-premium]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/premium/cancel',{method:'POST',body:JSON.stringify({userId:b.dataset.cancelPremium})});b.closest('.hub-row')?.remove();toast('Premium cancelled.');}catch(e){toast(e.message)}});
-    window.refreshStaffDashboardNavigation?.();
-    
   } catch (error) {
     const root=mcGetById("owner");
     if(root)root.innerHTML='<section class="card" role="alert"><h3>Owner tools could not load</h3><p class="error">'+esc(error.message||"Please try again.")+'</p><button type="button" class="mini primary" id="retryOwnerSpaceLoad">↻ Retry</button></section>';
@@ -640,7 +634,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
       news_read:'Read news',news_comment:'Comment on news',news_react:'React to news',news_report:'Report news',news_pin:'Pin news',suggestions_submit:'Submit suggestions',suggestions_review:'Review suggestions',suggestions_set_status:'Set suggestion status',suggestions_notify_submitter:'Notify suggestion submitter',
       games_access:'Access games',doodle_studio_save:'Save Doodle Studio drawings',doodle_studio_share:'Share Doodle Studio drawings',gif_search:'Search GIF library',media_embeds:'Use media embeds',
       premium_access:'Access Premium features',vip_access:'Access VIP features',gold_wallet:'View gold wallet',gold_catalogue:'Browse gold catalogue',gold_purchase:'Purchase catalogue items',gold_equip:'Equip owned items',gold_transaction_history:'View gold transaction history',daily_rewards:'Claim daily rewards',premium_requests:'Submit Premium requests',grant_premium:'Grant Premium status',
-      view_rules:'View site rules',submit_reports:'Submit reports',manage_reports:'Manage reports',report_assign:'Assign reports',report_resolve:'Resolve reports',edit_site_rules:'Edit site rules',leaderboard_access:'View leaderboards',saved_messages:'Access saved messages',advanced_search:'Use advanced search',staff_application_submit:'Submit staff applications',staff_application_review:'Review staff applications',delete_staff_applications:'Delete staff applications',view_staff_dashboard:'Access staff dashboard',staff_notifications:'Manage staff notifications',system_notifications:'Send system notifications',audit_log_access:'View audit logs',audit_log_delete:'Delete individual audit entries',audit_log_settings:'Manage audit log settings and clear logs',site_hard_refresh:'Use staff site refresh',
+      view_rules:'View site rules',submit_reports:'Submit reports',manage_reports:'Manage reports',report_assign:'Assign reports',report_resolve:'Resolve reports',edit_site_rules:'Edit site rules',leaderboard_access:'View leaderboards',saved_messages:'Access saved messages',advanced_search:'Use advanced search',staff_application_submit:'Submit staff applications',staff_application_review:'Review staff applications',delete_staff_applications:'Delete staff applications',view_staff_dashboard:'Access staff tools',staff_notifications:'Manage staff notifications',system_notifications:'Send system notifications',audit_log_access:'View audit logs',audit_log_delete:'Delete individual audit entries',audit_log_settings:'Manage audit log settings and clear logs',site_hard_refresh:'Use staff site refresh',
       inspect_ip_details:'Open IP Inspection',
       ip_inspection_email:'IP Inspection · Registered email',
       ip_inspection_location:'IP Inspection · Approximate location',
@@ -791,7 +785,7 @@ keys.forEach(key=>{grants[key]=document.querySelector('[data-grant-rank="'+key+'
         state.featureGrants=saved?.grants||grants;
         applyFeatureVisibility();
         const staffView=mcGetById('staff')?.closest('.view');
-        if(staffView&&!staffView.classList.contains('hidden')&&typeof window.loadStaffSpace==='function')await window.loadStaffSpace();
+        if(staffView&&!staffView.classList.contains('hidden')&&typeof window.loadStaffPanels==='function')await window.loadStaffPanels();
         toast('All feature access settings saved.');await ownerFeatureGrants();
       }catch(error){toast(error.message||'Could not save feature access.');button.disabled=false;button.textContent='Save all changes';}
     });
@@ -837,14 +831,14 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
     const target=selectors[key]?document.querySelector(selectors[key]):null;
     const permitted=key==="network"?developer
       :controller||(key==="reports"?["manage_reports","report_resolve","report_assign"].some(canFeature):(grantMap[key]||[]).some(canFeature));
-    const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]")&&!target.closest(".hidden"));
+    const visible=permitted&&(key==="reports"||!!target);
     button.hidden=!visible;
     button.classList.toggle("hidden",!visible);
   });
 };
 
-// Open exactly one existing Staff Space panel from its dedicated sidebar shortcut.
-window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
+// Open exactly one existing staff panel from its dedicated sidebar shortcut.
+window.openStaffPanel=async function openStaffDashboardPanel(key){
   const staffRoot=mcGetById("staff"),ownerRoot=mcGetById("owner");
   const targets={
     overview:"#staff .developer-statistics-card",moderation:"#staff #activeModerationActionsDropdown",
@@ -858,7 +852,7 @@ window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
   };
   if(key==="reports"){await toggleReportDropdown(true);return true;}
   const target=targets[key]?document.querySelector(targets[key]):null;
-  if(!target){toast("This panel is not loaded yet. Reopen Staff Space and try again.");return false;}
+  if(!target){toast("This panel is not loaded yet. Reopen staff tools and try again.");return false;}
   const root=target.closest("#owner")?ownerRoot:staffRoot;
   if(!root)return false;
   [staffRoot,ownerRoot].filter(Boolean).forEach(container=>{
