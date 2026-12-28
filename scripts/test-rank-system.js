@@ -158,14 +158,12 @@ assert.ok(server.includes('bytes.length>5*1024*1024'),"Aurora media loading must
 console.log("Rank-system tests passed.");
 
 assert.match(server,/app\.post\(['"]\/api\/chat-effects\/activate['"],auth,async\(req,res\)=>\{\s*const actor=current\(req\);\s*if\(!featureGrantAllowed\(actor,['"]snow_effect['"]\)\)/,"chat-effect activation must enforce the dedicated snow_effect rank grant");
-assert.ok(server.includes('"mc_moments"'),"MC Moments must be configurable in the central feature-grant catalog");
-for(const route of [
-  "app.get('/api/moments',auth,featureAllowed('mc_moments')",
-  "app.post('/api/moments',auth,featureAllowed('mc_moments')",
-  "app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments')",
-  "app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments')",
-  "app.delete('/api/moments/:id',auth,featureAllowed('mc_moments')"
-])assert.ok(server.includes(route),route+" must enforce the central mc_moments rank grant");
+assert.ok(server.includes('"story_view"')&&server.includes('"story_post"')&&server.includes('"manage_stories"'),"MC Moments must use the central story_view, story_post and manage_stories rank grants");
+assert.ok(server.includes("app.get('/api/moments',auth,storyViewAllowed"),"Moment viewing must enforce story_view or manage_stories");
+assert.ok(server.includes("app.post('/api/moments',auth,featureAllowed('story_post')"),"Moment publishing must enforce story_post");
+assert.ok(server.includes("app.post('/api/moments/:id/view',auth,storyViewAllowed"),"Moment view recording must enforce story_view or manage_stories");
+assert.ok(server.includes("app.get('/api/moments/:id/views',auth,featureAllowed('story_view')"),"Moment view lists must enforce story_view");
+assert.ok(server.includes('!featureGrantAllowed(viewer,"manage_stories")'),"deleting another user's Moment must enforce manage_stories");
 
 for(const [route,grant] of [
  ["app.get('/api/economy/catalog',auth,featureAllowed('gold_catalogue')","gold_catalogue"],
