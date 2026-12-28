@@ -912,8 +912,12 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
         ?button.dataset.mcFeature.split(",").map(value=>value.trim()).filter(Boolean)
         :(permissionKeys[key]||[]);
       const granted=permissions.flatMap(permission=>{
-        const ranks=state.featureGrants?.[permission];
-        return Array.isArray(ranks)?ranks.map(rank=>rankApi.normalize(rank)):[];
+        const value=state.featureGrants?.[permission];
+        // Feature grants may arrive as a single minimum-rank string or as
+        // an expanded array of ranks, depending on which API path loaded them.
+        const values=Array.isArray(value)?value:
+          (typeof value==="string"&&value.trim()&&value.trim().toUpperCase()!=="OFF"?[value]:[]);
+        return values.map(rank=>rankApi.normalize(rank));
       });
       if(key==="feature-grants"&&!granted.length)return "DEVELOPER";
       if(!granted.length)return "MEMBER";
