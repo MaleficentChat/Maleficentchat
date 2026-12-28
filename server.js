@@ -8941,33 +8941,6 @@ app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting
 });
 
 
-app.get('/api/staff/user/:id/feature-blocks',auth,(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id);
-  if(!target)return res.status(404).json({error:'User not found.'});
-  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
-  ensureFeatureGrants();
-  const features=Object.keys(FEATURE_GRANT_CATALOG).filter(key=>rankFeatureGranted(target,key)).map(key=>({
-    key,
-    label:key.replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase()),
-    enabled:target.settings?.featureBlocks?.[key]!==false
-  }));
-  res.json({userId:String(target.id),rank:rankSystem.normalize(target.rank),features});
-});
-app.patch('/api/staff/user/:id/feature-blocks/:featureKey',auth,async(req,res)=>{
-  const actor=current(req),target=findUser(req.params.id),key=canonicalFeatureGrantKey(req.params.featureKey);
-  if(!target)return res.status(404).json({error:'User not found.'});
-  if(!featureGrantAllowed(actor,'manage_feature_blocks')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot manage feature access for this account.'});
-  if(!Object.prototype.hasOwnProperty.call(FEATURE_GRANT_CATALOG,key)||!rankFeatureGranted(target,key))return res.status(400).json({error:'This feature is not granted to the selected user rank.'});
-  if(typeof req.body?.enabled!=='boolean')return res.status(400).json({error:'Choose whether this feature is enabled.'});
-  target.settings=target.settings||{};
-  target.settings.featureBlocks=target.settings.featureBlocks||{};
-  if(req.body.enabled)delete target.settings.featureBlocks[key];
-  else target.settings.featureBlocks[key]=false;
-  save();
-  log(actor,req.body.enabled?'USER_FEATURE_UNBLOCK':'USER_FEATURE_BLOCK',target.username,{feature:key,rank:rankSystem.normalize(target.rank)});
-  res.json({ok:true,key,enabled:req.body.enabled});
-});
-
 app.patch('/api/staff/user/:id/username-style',auth,(req,res)=>{
   const actor=current(req),target=findUser(req.params.id);
   if(!target)return res.status(404).json({error:'User not found.'});
