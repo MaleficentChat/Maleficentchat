@@ -12,6 +12,24 @@ window.loadStaffSpace = async function loadStaffSpace() {
   const staffRoot=mcGetById('staff');
   const ownerRoot=mcGetById('owner');
   window.resetStaffDashboardNavigation?.();
+  const dashboardRank=rankSystem.normalize(state.user?.rank)||"STAFF";
+  const dashboardMeta={
+    MOD:{icon:"🛡️",name:"Moderator",eyebrow:"COMMUNITY GUARDIAN",copy:"A focused command space for keeping conversations safe and welcoming."},
+    ADMIN:{icon:"⭐",name:"Admin",eyebrow:"COMMUNITY OPERATIONS",copy:"Your operations desk for community oversight and staff activity."},
+    SUPER_ADMIN:{icon:"🌟",name:"Super Admin",eyebrow:"ADVANCED OPERATIONS",copy:"A higher-level operations space for trusted community management."},
+    ELITE:{icon:"✨",name:"Elite",eyebrow:"ELITE COMMAND",copy:"Elevated community controls and rank-authorized staff tools."},
+    GUARDIAN:{icon:"🛡️",name:"Guardian",eyebrow:"COMMUNITY PROTECTION",copy:"A trusted space for community safety and staff oversight."},
+    COOWNER:{icon:"🦉",name:"CoOwner",eyebrow:"EXECUTIVE COMMAND",copy:"Coordinate staff operations and oversee important community systems."},
+    OWNER:{icon:"👑",name:"Owner",eyebrow:"OWNER COMMAND",copy:"The complete command space for Maleficent Chat administration."},
+    DEVELOPER:{icon:"⚒️",name:"Developer",eyebrow:"DEVELOPER COMMAND",copy:"The full development and administration dashboard for Maleficent Chat."},
+    EMERALD:{icon:"💚",name:"Emerald",eyebrow:"COMMUNITY ACCESS",copy:"Your rank-authorized community tools and account controls."},
+    PREMIUM:{icon:"🏅",name:"Premium",eyebrow:"PREMIUM ACCESS",copy:"Your rank-authorized community tools and account controls."},
+    VERIFIED:{icon:"✓",name:"Verified",eyebrow:"VERIFIED ACCESS",copy:"Your rank-authorized community tools and account controls."},
+    VIP:{icon:"💎",name:"VIP",eyebrow:"VIP ACCESS",copy:"Your rank-authorized community tools and account controls."}
+  };
+  const dashboardSpace=dashboardMeta[dashboardRank]||{icon:"✦",name:"Staff",eyebrow:"STAFF COMMAND",copy:"Your rank-authorized Maleficent Chat management tools."};
+  const staffHero='<section class="staff-space-hero"><div class="staff-space-hero-orbit" aria-hidden="true"></div><div class="staff-space-hero-copy"><span class="staff-space-eyebrow">'+esc(dashboardSpace.eyebrow)+'</span><h2><span class="staff-space-emblem">'+dashboardSpace.icon+'</span>'+esc(dashboardSpace.name)+' Space</h2><p>'+esc(dashboardSpace.copy)+'</p><div class="staff-space-trust"><span><i></i> Secure staff access</span><span>✦ Rank-authorized tools</span></div></div><div class="staff-space-hero-seal" aria-hidden="true">'+dashboardSpace.icon+'</div></section>';
+
   if(staffRoot){
     staffRoot.setAttribute('aria-busy','true');
     staffRoot.innerHTML='<section class="card" role="status" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;text-align:center"><span aria-hidden="true">✦</span><p>Loading your staff space…</p></section>';
@@ -25,7 +43,7 @@ window.loadStaffSpace = async function loadStaffSpace() {
     const staffFeatureKeys=['view_staff_dashboard','manage_reports','report_resolve','report_assign','view_user_history','delete_user_history','manage_filter_words','manage_filter_reports','manage_filter_usernames','manage_filter_media','manage_filter_links','manage_filter_emails','view_system_center','audit_log_access','audit_log_delete','audit_log_settings','manage_site_refresh','site_hard_refresh','view_cleared_room_messages','delete_cleared_room_evidence','manage_owner_space','manage_feature_granting','manage_rank_feature_grants','inspect_ip_details','inspect_similar_ips','staff_application_review','delete_staff_applications','system_notifications','staff_notifications','manage_bans','manage_kicks','manage_mutes','manage_warnings','moderation_actions','grant_premium','premium_granting','manage_settings','inspect_private_messages','manage_gold','manage_diamonds','manage_xp_level','manage_ranks','manage_staff_accounts','staff_rank_assignment','manage_economy_settings','manage_premium_settings','manage_notifications_settings','manage_community_features','manage_push_notifications','manage_news','delete_news','news_pin','manage_profile_photos','manage_profile_borders','manage_name_stickers','manage_username_studio'];
     const hasAnyStaffTool=staffFeatureKeys.some(hasFeatureGrant);
     if(!hasAnyStaffTool){
-      if(staffRoot)staffRoot.innerHTML='<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. You can still open Staff Space; tools appear here when access is granted.</p></section>';
+      if(staffRoot){staffRoot.innerHTML=staffHero+'<section class="card staff-space-empty" role="status"><h3>🛡️ Staff Space</h3><p class="muted">No staff tools are currently assigned to your rank. Tools appear here when access is granted.</p></section>';staffRoot.classList.add('staff-space-root','staff-space-rank-'+dashboardRank.toLowerCase().replace(/[^a-z0-9_-]/g,''));staffRoot.setAttribute('aria-busy','false');}
       return;
     }
     const needsDashboardData=['view_staff_dashboard','manage_reports','view_user_history','manage_mutes','manage_kicks','manage_bans','moderation_actions'].some(hasFeatureGrant);
@@ -98,6 +116,11 @@ window.loadStaffSpace = async function loadStaffSpace() {
 
       
 `;
+
+    // Knightpulse dashboard shell: preserve MC's own tools and rank-minimum grants.
+    staffRoot?.classList.add('staff-space-root','staff-space-rank-'+dashboardRank.toLowerCase().replace(/[^a-z0-9_-]/g,''));
+    staffRoot?.insertAdjacentHTML('afterbegin',staffHero);
+    staffRoot?.setAttribute('aria-busy','false');
 
     // Keep every staff-space dropdown collapsed until the user opens it.
     mcGetById('staff')?.querySelectorAll('details').forEach(dropdown=>{dropdown.open=false;});
