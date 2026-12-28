@@ -157,7 +157,7 @@ assert.ok(server.includes('bytes.length>5*1024*1024'),"Aurora media loading must
 
 console.log("Rank-system tests passed.");
 
-assert.ok(server.includes("app.post('/api/chat-effects/activate',auth,featureAllowed('message_effects')"),"chat-effect activation must enforce the message_effects rank grant");
+assert.match(server,/app\.post\(['"]\/api\/chat-effects\/activate['"],auth,async\(req,res\)=>\{\s*const actor=current\(req\);\s*if\(!featureGrantAllowed\(actor,['"]snow_effect['"]\)\)/,"chat-effect activation must enforce the dedicated snow_effect rank grant");
 assert.ok(server.includes('"mc_moments"'),"MC Moments must be configurable in the central feature-grant catalog");
 for(const route of [
   "app.get('/api/moments',auth,featureAllowed('mc_moments')",
