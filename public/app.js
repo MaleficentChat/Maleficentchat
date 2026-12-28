@@ -2777,6 +2777,9 @@ async function renderView() {
       return loadBrandNews();
     case "suggestions":
       return loadSuggestions();
+    case "malFeed":
+      return window.MalFeed?.open();
+
     case "games":
       return renderArcade();
     case "shop":
