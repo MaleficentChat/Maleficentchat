@@ -905,7 +905,9 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
     const thresholdFor=(button)=>{
       const key=button.dataset.mcStaffPanel;
       if(key==="network")return "DEVELOPER";
-      const permissions=key==="application-submit"?["staff_application_submit"]:(permissionKeys[key]||[]);
+      const permissions=button.dataset.mcFeature
+        ?button.dataset.mcFeature.split(",").map(value=>value.trim()).filter(Boolean)
+        :(permissionKeys[key]||[]);
       const granted=permissions.flatMap(permission=>{
         const ranks=state.featureGrants?.[permission];
         return Array.isArray(ranks)?ranks.map(rank=>rankApi.normalize(rank)):[];
