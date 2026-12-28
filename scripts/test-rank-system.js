@@ -206,4 +206,7 @@ assert.match(server,/function featureAllowed\(key\)\{[\s\S]{0,350}featureGrantAl
 assert.match(server,/delete db\.settings\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");
 
 assert.match(server,/function canManageFeatureGranting\(user\)\{[\s\S]{0,300}featureGrantAllowed\(user,"manage_feature_granting"\)[\s\S]{0,180}featureGrantAllowed\(user,"manage_rank_feature_grants"\)[\s\S]{0,80}\}/,"server Feature Granting access must use only configured rank grants, including the legacy grant-key alias");
-assert.doesNotMatch(server,/canManageFeatureGranting\(user\)[\s\S]{0,300}DEVELOPER/,"server Feature Granting must not hard-code Developer access");
+const canManageGrantStart=server.indexOf("function canManageFeatureGranting(user){");
+const canManageGrantEnd=server.indexOf("\nfunction featureAllowed(key)",canManageGrantStart);
+assert.ok(canManageGrantStart>=0&&canManageGrantEnd>canManageGrantStart,"server Feature Granting helper must exist");
+assert.doesNotMatch(server.slice(canManageGrantStart,canManageGrantEnd),/DEVELOPER/,"server Feature Granting must not hard-code Developer access");
