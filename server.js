@@ -7980,7 +7980,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
         remixType:row.remix_type||'',musicTitle:row.music_title||'',playbackSpeed:Number(row.playback_speed)||1,
-        filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
+        filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],allowComments:row.allow_comments!==false,createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
         _friend:friend,_trend:trend
       });
     }
@@ -8016,10 +8016,10 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
   const allowDuet=String(req.body?.allowDuet??'true')!=='false',allowStitch=String(req.body?.allowStitch??'true')!=='false';
   try{
-    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids)
-      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12,$13::jsonb)
-      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,created_at`,
-      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName,JSON.stringify(tagged)]);
+    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,allow_comments)
+      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12,$13::jsonb,$14)
+      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,allow_comments,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName,JSON.stringify(tagged),String(req.body?.allowComments??'true')!=='false']);
     const row=saved.rows[0];
     res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
@@ -8100,23 +8100,30 @@ app.post('/api/mal-feed/:id/save',auth,featureAllowed('mal_feed_access'),async(r
   }catch(error){res.status(500).json({error:'Could not save this Reel.'});}
 });
 app.get('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
-  if(!found)return res.status(404).json({error:'Reel not found.'});
-  try{
-    const threadId=Number(found.row.remix_of||found.row.id);
-    const {rows}=await pool.query('SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_reel_comments c JOIN users u ON u.id=c.user_id WHERE c.reel_id=$1 ORDER BY c.created_at ASC LIMIT 100',[threadId]);
-    res.json({comments:rows.map(c=>({id:String(c.id),body:c.body,createdAt:c.created_at,user:{id:String(c.user_id),username:c.username,avatar:c.avatar||''}}))});
-  }catch(error){res.status(500).json({error:'Could not load comments.'});}
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.status(404).json({error:'Reel not found.'});
+ try{const tid=Number(found.row.remix_of||found.row.id),sort=String(req.query.sort||'top')==='newest'?'c.created_at DESC':'c.is_pinned DESC,like_count DESC,c.created_at ASC';
+ const q=await pool.query(`SELECT c.id,c.parent_id,c.body,c.created_at,c.is_pinned,u.id AS user_id,u.username,u.avatar,COUNT(DISTINCT l.user_id)::int AS like_count,BOOL_OR(l.user_id=$2) AS liked FROM mc_reel_comments c JOIN users u ON u.id=c.user_id LEFT JOIN mc_reel_comment_likes l ON l.comment_id=c.id WHERE c.reel_id=$1 GROUP BY c.id,u.id ORDER BY ${sort} LIMIT 200`,[tid,Number(viewer.id)]);
+ res.json({allowComments:found.row.allow_comments!==false,comments:q.rows.map(c=>({id:String(c.id),parentId:c.parent_id?String(c.parent_id):null,body:c.body,createdAt:c.created_at,isPinned:!!c.is_pinned,likesCount:Number(c.like_count||0),liked:!!c.liked,user:{id:String(c.user_id),username:c.username,avatar:c.avatar||''}}))});
+ }catch(error){console.error('Mal Feed comments load failed:',error?.message||error);res.status(500).json({error:'Could not load comments.'});}
 });
 app.post('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id),body=cleanText(req.body?.body||'').trim().slice(0,600);
-  if(!found)return res.status(404).json({error:'Reel not found.'});
-  if(!body)return res.status(400).json({error:'Write a comment first.'});
-  try{
-    const threadId=Number(found.row.remix_of||found.row.id);
-    const result=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at',[threadId,Number(viewer.id),body]);
-    res.status(201).json({comment:{id:String(result.rows[0].id),body,createdAt:result.rows[0].created_at,user:{id:String(viewer.id),username:viewer.username,avatar:viewer.avatar||''}}});
-  }catch(error){res.status(500).json({error:'Could not post comment.'});}
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id),body=cleanText(req.body?.body||'').trim().slice(0,600);
+ if(!found)return res.status(404).json({error:'Reel not found.'});if(found.row.allow_comments===false)return res.status(403).json({error:'Comments are turned off for this Reel.'});if(!body)return res.status(400).json({error:'Write a comment first.');
+ const parentId=req.body?.parentId?Number(req.body.parentId):null;
+ try{const tid=Number(found.row.remix_of||found.row.id);if(parentId){const p=await pool.query('SELECT id FROM mc_reel_comments WHERE id=$1 AND reel_id=$2',[parentId,tid]);if(!p.rowCount)return res.status(400).json({error:'Reply target was not found.'});}
+ const q=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body,parent_id) VALUES($1,$2,$3,$4) RETURNING id,parent_id,body,created_at',[tid,Number(viewer.id),body,parentId]);const c=q.rows[0];res.status(201).json({comment:{id:String(c.id),parentId:c.parent_id?String(c.parent_id):null,body:c.body,createdAt:c.created_at,isPinned:false,likesCount:0,liked:false,user:{id:String(viewer.id),username:viewer.username,avatar:viewer.avatar||''}}});
+ }catch(error){res.status(500).json({error:'Could not post comment.'});}
+});
+app.post('/api/mal-feed/:id/comments/:commentId/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.status(404).json({error:'Reel not found.'});
+ try{const tid=Number(found.row.remix_of||found.row.id),cid=Number(req.params.commentId),c=await pool.query('SELECT id FROM mc_reel_comments WHERE id=$1 AND reel_id=$2',[cid,tid]);if(!c.rowCount)return res.status(404).json({error:'Comment not found.'});
+ const prior=await pool.query('DELETE FROM mc_reel_comment_likes WHERE comment_id=$1 AND user_id=$2 RETURNING comment_id',[cid,Number(viewer.id)]);const liked=!prior.rowCount;if(liked)await pool.query('INSERT INTO mc_reel_comment_likes(comment_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[cid,Number(viewer.id)]);
+ const count=await pool.query('SELECT COUNT(*)::int AS n FROM mc_reel_comment_likes WHERE comment_id=$1',[cid]);res.json({liked,likesCount:Number(count.rows[0].n)});
+ }catch(error){res.status(500).json({error:'Could not update comment like.'});}
+});
+app.post('/api/mal-feed/:id/comments/:commentId/pin',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.status(404).json({error:'Reel not found.'});if(String(found.row.user_id)!==String(viewer.id))return res.status(403).json({error:'Only the Reel creator can pin comments.'});
+ try{const tid=Number(found.row.remix_of||found.row.id),cid=Number(req.params.commentId),c=await pool.query('SELECT id,is_pinned FROM mc_reel_comments WHERE id=$1 AND reel_id=$2',[cid,tid]);if(!c.rowCount)return res.status(404).json({error:'Comment not found.'});const pinned=!c.rows[0].is_pinned;if(pinned)await pool.query('UPDATE mc_reel_comments SET is_pinned=false WHERE reel_id=$1',[tid]);await pool.query('UPDATE mc_reel_comments SET is_pinned=$2 WHERE id=$1',[cid,pinned]);res.json({pinned});}catch(error){res.status(500).json({error:'Could not pin comment.'});}
 });
 app.delete('/api/mal-feed/:id',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
