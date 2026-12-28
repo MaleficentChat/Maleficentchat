@@ -356,7 +356,12 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       body TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE mc_reels ADD COLUMN IF NOT EXISTS allow_comments BOOLEAN NOT NULL DEFAULT true;
+    ALTER TABLE mc_reel_comments ADD COLUMN IF NOT EXISTS parent_id BIGINT REFERENCES mc_reel_comments(id) ON DELETE CASCADE;
+    ALTER TABLE mc_reel_comments ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false;
     CREATE INDEX IF NOT EXISTS mc_reel_comments_idx ON mc_reel_comments(reel_id,created_at);
+    CREATE INDEX IF NOT EXISTS mc_reel_comments_parent_idx ON mc_reel_comments(parent_id,created_at);
+    CREATE TABLE IF NOT EXISTS mc_reel_comment_likes(comment_id BIGINT NOT NULL REFERENCES mc_reel_comments(id) ON DELETE CASCADE,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(comment_id,user_id));
 
 
 
