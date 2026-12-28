@@ -344,7 +344,6 @@
   </details>
   <details class="nav-group"><summary>♜ <span>Staff tools</span><i>⌄</i></summary>
     <button type="button" class="nav" data-view="staffApplications" data-mc-feature="staff_application_submit">📝 <span>Staff Application</span></button>
-    <button type="button" class="nav staff-only hidden" data-view="management" id="managementSpaceNav">🛡️ <span id="managementSpaceNavLabel">Staff Space</span><i id="reportDot"></i></button>
     <button type="button" class="nav staff-only hidden mc-staff-panel-nav" data-mc-staff-panel="overview" hidden>📊 <span>Dashboard Overview</span></button>
     <button type="button" class="nav staff-only hidden mc-staff-panel-nav" data-mc-staff-panel="reports" hidden>🚩 <span>Reports</span></button>
     <button type="button" class="nav staff-only hidden mc-staff-panel-nav" data-mc-staff-panel="moderation" hidden>🛡️ <span>Active Moderation</span></button>
@@ -489,11 +488,7 @@
   <div id="viewSettings" class="view hidden"><div class="topbar"><div><h2>⚙️ Account Settings</h2><p class="muted">Security, status, appearance and notification controls.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="mini" id="enableSiteNotifications" type="button">🔔 Enable site notifications</button><button class="mini" id="testSiteNotifications" type="button">🧪 Send test</button></div></div><div id="settings" class="settings-grid"></div></div>
   <div id="viewWallet" class="view hidden"><div class="topbar"><div><h2>🏦 MC Wallet</h2><p class="muted">Diamonds, Gold, rewards and secure transfers.</p></div></div><div id="walletRoot"></div></div>
   <div id="viewStaffApplications" class="view hidden"><div id="staffApplicationFormRoot"></div></div>
-  <div id="viewManagement" class="view hidden">
-    <div class="topbar management-space-topbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <button class="mini primary" type="button" id="staffDashboardNavToggle" aria-label="Open staff navigation" aria-expanded="false" title="Staff navigation">☰</button>
-      <div><h2 id="managementSpaceTitle">🛡️ Staff Space</h2></div>
-    </div>
+  <div id="viewStaffTools" class="view hidden">
     <div id="staff"></div>
     <div id="owner"></div>
   </div>
@@ -638,7 +633,7 @@
 })();
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
-<script src="/app.js?v=staff-panel-shortcuts-20261228-1"></script>
+<script src="/app.js?v=individual-staff-panels-20261228-2"></script>
 
 
 <script src="/navigation-panels.js?v=mobile-panels-20261221-1"></script>
