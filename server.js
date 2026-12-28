@@ -11359,9 +11359,19 @@ app.post('/api/admin/profile-note',auth,async(req,res)=>{const actor=current(req
 app.get('/api/admin/profile-note/:userId',auth,async(req,res)=>{const actor=current(req),target=findUser(req.params.userId);if(!target)return res.status(404).json({error:'User not found'});if(!featureGrantAllowed(actor,'profile_note')||!canAccessStaffTarget(actor,target))return res.status(403).json({error:'You cannot view this staff note.'});const q=await pool.query('SELECT n.*,u.username AS added_by_username FROM profile_notes n LEFT JOIN users u ON u.id=n.added_by WHERE n.user_id=$1 ORDER BY n.created_at DESC LIMIT 20',[Number(target.id)]);res.json({notes:q.rows});});
 app.delete('/api/admin/history/:historyId',auth,async(req,res)=>{const actor=current(req);if(!featureGrantAllowed(actor,'delete_user_history'))return res.status(403).json({error:'Deleting user history has not been granted to your rank.'});const q=await pool.query('DELETE FROM history WHERE id=$1 RETURNING id',[req.params.historyId]);if(!q.rowCount)return res.status(404).json({error:'History entry not found'});res.json({ok:true});});
 
-// Consistent diagnostics for missing endpoints and unexpected route failures.
-app.use((req, res) => {
-  if (req.path.startsWith("/api/")) return res.status(404).json({ error: "API endpoint not found", path: req.path });
+// Browser navigation fallback: serve the chat shell for client-side routes.
+ // Keep API misses as JSON so broken endpoints remain visible to diagnostics.
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ error: "API endpoint not found", path: req.path });
+  }
+  const acceptsHtml = String(req.headers.accept || "").includes("text/html");
+  if ((req.method === "GET" || req.method === "HEAD") && acceptsHtml) {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    return res.sendFile(path.join(__dirname, "public", "index.html"), error => {
+      if (error && !res.headersSent) next(error);
+    });
+  }
   return res.status(404).type("text").send("Page not found");
 });
 app.use((err, req, res, next) => {
