@@ -7875,7 +7875,7 @@ app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
-    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500");
+    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count,EXISTS(SELECT 1 FROM mc_moment_views mine WHERE mine.moment_id=m.id AND mine.user_id=$1) AS seen_by_me FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500",[Number(viewer.id)]);
     const grouped=new Map();
     for(const row of rows){
       const owner=findUser(row.user_id);
@@ -7883,7 +7883,7 @@ app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
       if(String(owner.id)!==String(viewer.id)&&owner.hideMode)continue;
       const key=String(owner.id);
       if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
-      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,isMine:String(owner.id)===String(viewer.id)});
+      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,seenByMe:!!row.seen_by_me,isMine:String(owner.id)===String(viewer.id)});
     }
     const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
     res.json({stories});
@@ -9058,10 +9058,20 @@ async function rejectRateLimitedReport(client,reporterId,res){
 app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
   const reporter=current(req),targetId=String(req.body.target||req.body.targetId||"").trim();
   const target=findUser(targetId),reason=cleanText(req.body.reason||"").trim().slice(0,1000);
+  const reportKind=String(req.body.reportKind||"profile").toLowerCase()==="story"?"story":"profile";
   if(!target)return res.status(404).json({error:"Reported user not found."});
   if(String(target.id)===String(reporter.id))return res.status(400).json({error:"You cannot report your own account."});
   if(!reason)return res.status(400).json({error:"Please provide a reason for this report."});
-  const reportId=id(),data={id:reportId,reporter:reporter.id,reportedUserId:target.id,reason,status:"OPEN",time:Date.now(),kind:"profile"};
+  let storyEvidence=null;
+  if(reportKind==="story"){
+    const storyId=String(req.body.storyId||"").trim();
+    if(!/^\\d+$/.test(storyId))return res.status(400).json({error:"A valid story is required for this report."});
+    const story=await pool.query("SELECT id,user_id,moment_type,media_url,caption,text_content,created_at,expires_at FROM mc_moments WHERE id=$1",[storyId]);
+    if(!story.rowCount||String(story.rows[0].user_id)!==String(target.id))return res.status(404).json({error:"The reported story could not be verified."});
+    const row=story.rows[0];
+    storyEvidence={storyId:String(row.id),storyType:row.moment_type,storyMediaUrl:row.media_url||"",storyCaption:row.caption||"",storyTextContent:row.text_content||"",storyCreatedAt:row.created_at,storyExpiresAt:row.expires_at};
+  }
+  const reportId=id(),data={id:reportId,reporter:reporter.id,reportedUserId:target.id,reason,status:"OPEN",time:Date.now(),kind:reportKind,...(storyEvidence||{})};
   let client;
   try{
     client=await pool.connect();
@@ -9071,7 +9081,7 @@ app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
     await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
     await client.query("COMMIT");
     db.reports ||= [];db.reports.push(data);
-    notifyStaff("report","New profile report",`@${reporter.username} reported @${target.username}.`);
+    notifyStaff("report",reportKind==="story"?"New story report":"New profile report","@"+reporter.username+" reported @"+target.username+(reportKind==="story"?" story":"")+".");
     res.json({ok:true,report:data});
   }catch(e){
     if(client)try{await client.query("ROLLBACK");}catch(_){}
