@@ -2588,11 +2588,6 @@ mcGetById("closeRoomsMore")?.addEventListener("click",closeRoomsMorePanel);
 mcGetById("roomsMorePanel")?.addEventListener("click",event=>{if(event.target===mcGetById("roomsMorePanel"))closeRoomsMorePanel();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!mcGetById("roomsMorePanel")?.classList.contains("hidden"))closeRoomsMorePanel();});
 
-// Staff Space follows Knightpulse's single shared navigation path:
-// the standard .nav[data-view] handler selects the view, then renderView()
-// loads Staff Space. Keep feature-grant checks in renderView/loadStaffSpace;
-// do not intercept the click in a competing capture-phase handler.
-
 document
   .querySelectorAll(".nav[data-view]")
   .forEach(button => {
@@ -2661,10 +2656,6 @@ document
       mcGetById("sidebar").classList.remove("open");
     };
   });
-
-// Staff Space uses the same delegated navigation flow as every other view.
-// The generic .nav[data-view] handler calls renderView(), which hides all sibling
-// views before showing #viewManagement and loading its staff tools.
 
 function returnToMainChat(){
   state.view="home";
@@ -2781,12 +2772,17 @@ async function renderView() {
     }
 
     case "management": {
-      // Staff Space visibility and access are governed by the same rank-minimum
-      // feature grants as the server. Do not add a second hard-coded rank gate here.
+      const rank=rankSystem.normalize(state.user?.rank);
+      const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
+      if(!staffRanks.includes(rank)){
+        toast("Management Spaces are available only to staff ranks.");
+        state.view="rooms";
+        return loadRooms();
+      }
       const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
       if(title)title.textContent="🛡️ Staff Space";
       if(navLabel)navLabel.textContent="Staff Space";
-      if(description)description.textContent="Staff Dashboard tools and rank-authorized controls, all in one place.";
+      if(description)description.textContent="";
       const ownerToolFeatureKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
       const ownerEligible=ownerToolFeatureKeys.some(canFeature);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
@@ -9123,7 +9119,7 @@ function ensureStaffSpaceLoaded(){
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-space-root-fix-20261228-2";
+      script.src="/staff-space.js?v=staff-space-original-nav-20261228-3";
       script.onload=()=>typeof window.loadStaffSpace==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
