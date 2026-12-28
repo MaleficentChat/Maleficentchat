@@ -42,7 +42,7 @@ async function exportEditedVideo(state){
  if(!needsEdit)return state.file||new File([state.blob],"reel-upload",{type:state.blob.type||"video/mp4"});
  const estimated=(state.end-state.start)/state.speed;
  if(!Number.isFinite(estimated)||estimated<=0||estimated>60.5)throw new Error("The edited Reel must be 60 seconds or shorter.");
- const video=document.createElement("video"),url=URL.createObjectURL(state.blob);
+ const video=document.createElement("video"),url=URL.createObjectURL(state.blob);let stream=null;
  video.preload="auto";video.playsInline=true;video.muted=false;video.src=url;
  const cleanup=()=>{try{video.pause();}catch{};try{URL.revokeObjectURL(url);}catch{}};
  try{
@@ -55,7 +55,7 @@ async function exportEditedVideo(state){
   video.currentTime=state.start;
   await new Promise(resolve=>{if(Math.abs(video.currentTime-state.start)<0.03)resolve();else video.onseeked=resolve;});
   video.playbackRate=state.speed;
-  const stream=capture.call(video),chunks=[],recorder=new MediaRecorder(stream,{mimeType:supported});
+  stream=capture.call(video);const chunks=[],recorder=new MediaRecorder(stream,{mimeType:supported});
   const result=new Promise((resolve,reject)=>{
    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
    recorder.onerror=()=>reject(new Error("Could not process the edited video."));
@@ -66,11 +66,10 @@ async function exportEditedVideo(state){
   recorder.start(250);
   try{await video.play();}catch{if(recorder.state!=="inactive")recorder.stop();await result.catch(()=>{});throw new Error("The browser could not start video processing. Please try again.");}
   const blob=await result;
-  stream.getTracks().forEach(track=>track.stop());
   if(!blob.size)throw new Error("The edited video export was empty. Please try again.");
   if(blob.size>15*1024*1024)throw new Error("The edited video is larger than 15 MB. Trim it further or choose a smaller video.");
   return new File([blob],"maleficent-reel.webm",{type:blob.type||"video/webm"});
- }finally{cleanup();}
+ }finally{if(stream)stream.getTracks().forEach(track=>track.stop());cleanup();}
 }
 async function composer(existingDraft){
  const w=modal("Create a Reel",'<div class="mf-wizard"><div class="mf-steps"><span data-step-label="1">1 Video</span><span data-step-label="2">2 Edit</span><span data-step-label="3">3 Details</span><span data-step-label="4">4 Publish</span></div><div id="mfWizardBody"></div><div class="mf-wizard-actions"><button type="button" data-back>Back</button><button type="button" class="mf-primary" data-next>Next</button></div></div>');
