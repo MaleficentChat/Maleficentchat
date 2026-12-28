@@ -8108,7 +8108,7 @@ app.get('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),asyn
 });
 app.post('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id),body=cleanText(req.body?.body||'').trim().slice(0,600);
- if(!found)return res.status(404).json({error:'Reel not found.'});if(found.row.allow_comments===false)return res.status(403).json({error:'Comments are turned off for this Reel.'});if(!body)return res.status(400).json({error:'Write a comment first.');
+ if(!found)return res.status(404).json({error:'Reel not found.'});if(found.row.allow_comments===false)return res.status(403).json({error:'Comments are turned off for this Reel.'});if(!body)return res.status(400).json({error:'Write a comment first.'});
  const parentId=req.body?.parentId?Number(req.body.parentId):null;
  try{const tid=Number(found.row.remix_of||found.row.id);if(parentId){const p=await pool.query('SELECT id FROM mc_reel_comments WHERE id=$1 AND reel_id=$2',[parentId,tid]);if(!p.rowCount)return res.status(400).json({error:'Reply target was not found.'});}
  const q=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body,parent_id) VALUES($1,$2,$3,$4) RETURNING id,parent_id,body,created_at',[tid,Number(viewer.id),body,parentId]);const c=q.rows[0];res.status(201).json({comment:{id:String(c.id),parentId:c.parent_id?String(c.parent_id):null,body:c.body,createdAt:c.created_at,isPinned:false,likesCount:0,liked:false,user:{id:String(viewer.id),username:viewer.username,avatar:viewer.avatar||''}}});
