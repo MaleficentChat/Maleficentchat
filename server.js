@@ -7979,7 +7979,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption||'',hashtags:row.hashtags||[],
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
-        remixType:row.remix_type||'',musicTitle:row.music_title||'',playbackSpeed:Number(row.playback_speed)||1,
+        remixType:row.remix_type||'',musicTitle:row.music_title||'',musicTrackId:row.music_track_id||'',playbackSpeed:Number(row.playback_speed)||1,
         filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],allowComments:row.allow_comments!==false,createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
         _friend:friend,_trend:trend
       });
@@ -8011,19 +8011,86 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   const speed=Number(req.body?.playbackSpeed||1);
   if(![0.5,1,1.5,2].includes(speed)){await discardUploadedMedia(file);return res.status(400).json({error:'Choose 0.5x, 1x or 2x speed.'});}
   const hashtags=mcReelHashtags(String(caption.match(/#[\p{L}\p{N}_]+/gu)||'').split(','));
-  const musicTitle=cleanText(req.body?.musicTitle||'').trim().slice(0,100);
+  let musicTrackId=String(req.body?.musicTrackId||'').trim().slice(0,80),musicTitle='';
+  if(musicTrackId){
+    try{
+      const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(user.id)]);
+      if(!consent.rowCount)throw new Error('Accept the Soundstripe Terms of Use before using music.');
+      const trackPayload=await soundstripeFetch('songs/'+encodeURIComponent(musicTrackId));
+      const track=await soundstripeSongInfo(trackPayload);
+      if(!track.id||track.id!==musicTrackId)throw new Error('Selected music track could not be verified.');
+      musicTitle=track.title;
+    }catch(error){await discardUploadedMedia(file);return res.status(error.status||400).json({error:error.message||'Could not verify the selected music track.'});}
+  }
   let tagged=[];try{tagged=JSON.parse(String(req.body?.taggedUserIds||'[]'));}catch{}if(!Array.isArray(tagged))tagged=[];tagged=[...new Set(tagged.map(x=>String(x)).filter(x=>/^\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,50);
   const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
   const allowDuet=String(req.body?.allowDuet??'true')!=='false',allowStitch=String(req.body?.allowStitch??'true')!=='false';
   try{
-    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,allow_comments)
-      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12,$13::jsonb,$14)
-      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,allow_comments,created_at`,
-      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName,JSON.stringify(tagged),String(req.body?.allowComments??'true')!=='false']);
+    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,music_track_id,playback_speed,filter_name,tagged_user_ids,allow_comments)
+      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14::jsonb,$15)
+      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,music_track_id,playback_speed,filter_name,tagged_user_ids,allow_comments,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,musicTrackId,speed,filterName,JSON.stringify(tagged),String(req.body?.allowComments??'true')!=='false']);
     const row=saved.rows[0];
-    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
+    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,musicTrackId:row.music_track_id||'',playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
+
+const soundstripeApiKey=()=>String(process.env.SOUNDSTRIPE_API_KEY||'').trim();
+async function soundstripeFetch(resource){
+  const key=soundstripeApiKey();
+  if(!key)throw Object.assign(new Error('Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.'),{status:503});
+  const response=await fetch('https://api.soundstripe.com/v1/'+resource,{headers:{Authorization:'Token '+key,Accept:'application/vnd.api+json'}});
+  let payload={};try{payload=await response.json();}catch{}
+  if(!response.ok)throw Object.assign(new Error(response.status===401||response.status===403?'Soundstripe rejected the API key or this key does not have access.':response.status===429?'Soundstripe rate limit reached. Try again shortly.':'Soundstripe music catalogue is temporarily unavailable.'),{status:response.status>=500?502:response.status});
+  return payload;
+}
+async function soundstripeSongInfo(song){
+  const included=Array.isArray(song?.included)?song.included:[];
+  const resource=song?.data||song;
+  const rel=resource?.relationships||{};
+  const artistId=rel.artists?.data?.[0]?.id;
+  const audioId=rel.audio_files?.data?.[0]?.id;
+  const artist=included.find(x=>x.type==='artists'&&String(x.id)===String(artistId));
+  const audio=included.find(x=>x.type==='audio_files'&&String(x.id)===String(audioId));
+  const attrs=resource?.attributes||{};
+  const artistName=artist?.attributes?.name||artist?.attributes?.title||'Soundstripe artist';
+  const previewUrl=audio?.attributes?.versions?.mp3||'';
+  return {id:String(resource?.id||''),title:String(attrs.title||'Untitled track'),artist:artistName,previewUrl,duration:Number(audio?.attributes?.duration)||0,bpm:Number(attrs.bpm)||null,energy:attrs.energy||'',moods:attrs.tags?.mood||[],genres:attrs.tags?.genre||[],instrumental:!!audio?.attributes?.instrumental,explicit:!!attrs.explicit,source:'Soundstripe'};
+}
+app.post('/api/mal-feed/music/consent',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  if(req.body?.accepted!==true)return res.status(400).json({error:'Accept the Soundstripe Terms of Use to continue.'});
+  try{await pool.query("INSERT INTO mc_soundstripe_consents(user_id,terms_version) VALUES($1,'soundstripe-api-terms-v1') ON CONFLICT(user_id) DO UPDATE SET terms_version=EXCLUDED.terms_version,accepted_at=NOW()",[Number(current(req).id)]);res.json({ok:true});}
+  catch(error){console.error('Soundstripe consent save failed:',error?.message||error);res.status(500).json({error:'Could not save music terms acceptance.'});}
+});
+app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(viewer.id)]);
+    if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.',requiresConsent:true});
+    if(!soundstripeApiKey())return res.status(503).json({error:'Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.',notConfigured:true});
+    const page=Math.max(1,Math.min(5,Number.parseInt(req.query.page,10)||1));
+    const q=String(req.query.q||'').trim().slice(0,120);
+    const params=new URLSearchParams({'page[size]':'100','page[number]':String(page)});
+    if(q)params.set('filter[q]',q);
+    const payload=await soundstripeFetch('songs?'+params.toString());
+    const included=Array.isArray(payload.included)?payload.included:[];
+    const songs=(payload.data||[]).map(song=>soundstripeSongInfo({data:song,included})).filter(song=>song.id&&song.previewUrl);
+    res.set('Cache-Control','private, no-store');
+    res.json({tracks:songs,page,hasMore:page<5&&!!payload.links?.next,maximumTracks:500,source:'Soundstripe'});
+  }catch(error){console.error('Soundstripe catalogue request failed:',error?.message||error);res.status(error.status||502).json({error:error.message||'Could not load licensed music.'});}
+});
+app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(viewer.id)]);
+    if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.'});
+    const payload=await soundstripeFetch('songs/'+encodeURIComponent(String(req.params.trackId).slice(0,80)));
+    const track=await soundstripeSongInfo(payload);
+    if(!track.id||!track.previewUrl)return res.status(404).json({error:'This track is not available.'});
+    res.set('Cache-Control','private, no-store');res.json({track});
+  }catch(error){res.status(error.status||502).json({error:error.message||'Could not retrieve this track.'});}
+});
+
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
   const viewer=current(req);
   const friends=(db.friends||[]).filter(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&(String(f.a)===String(viewer.id)||String(f.b)===String(viewer.id)))
