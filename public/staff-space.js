@@ -343,6 +343,9 @@ window.loadStaffPanels = async function loadStaffPanels() {
     toast(e.message||'Could not load staff tools.');
   }finally{
     mcGetById('staff')?.removeAttribute('aria-busy');
+    // Rebuild the navigation after its destination panels and live grants exist.
+    // This is the point where the rank headings can be calculated reliably.
+    window.refreshStaffPanelShortcuts?.();
   }
 };
 
