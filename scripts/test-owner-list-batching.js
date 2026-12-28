@@ -4,7 +4,7 @@ const staff = fs.readFileSync('public/staff-space.js', 'utf8');
 const server = fs.readFileSync('server.js', 'utf8');
 assert.match(staff, /auditVisibleCount=30/);
 assert.match(staff, /Load 30 more/);
-assert.match(staff, /ownerLoadMoreUsers/);
+assert.match(staff, /const loadMcUsers=async\(reset=false\)=>/);
 assert.match(staff, /\/api\/owner\/users\?limit=30/);
 assert.match(server, /app\.get\("\/api\/owner\/users",auth,featureAllowed\("manage_owner_space"\)/);
 assert.match(server, /hasMore:offset\+users\.length<total/);
