@@ -363,6 +363,7 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
     CREATE INDEX IF NOT EXISTS mc_reel_comments_parent_idx ON mc_reel_comments(parent_id,created_at);
     CREATE TABLE IF NOT EXISTS mc_reel_comment_likes(comment_id BIGINT NOT NULL REFERENCES mc_reel_comments(id) ON DELETE CASCADE,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(comment_id,user_id));
     ALTER TABLE mc_reels ADD COLUMN IF NOT EXISTS music_track_id TEXT NOT NULL DEFAULT '';
+    ALTER TABLE mc_reels ADD COLUMN IF NOT EXISTS music_artist TEXT NOT NULL DEFAULT '';
     CREATE TABLE IF NOT EXISTS mc_soundstripe_consents(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,terms_version TEXT NOT NULL,accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 
 
