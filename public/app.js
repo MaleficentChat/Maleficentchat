@@ -375,7 +375,7 @@ function mcPanelHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=
 function mcPanelPersistentKey(url,token){return mcPanelHash(String(token||"guest"))+"|"+String(url);}
 function mcPanelCanPersist(url){
   // Persist only low-sensitivity reference content. Never persist DMs, wallet,
-  // notifications, account settings, sessions, staff dashboards or moderation data.
+  // notifications, account settings, sessions, staff toolss or moderation data.
   return /^\/api\/(?:community-rules|shop|name-stickers|leaderboard)(?:[/?#]|$)/.test(String(url));
 }
 function mcReadPersistentPanelCache(key){
@@ -1008,7 +1008,7 @@ function applyFeatureVisibility(){
   if(!state.user)return;
   const scope=root&&typeof root.querySelectorAll==="function"?root:document;
   const labelRules=[
-    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff dashboard|management space/i],
+    ["staff_application_submit",/staff application/i],["view_staff_dashboard",/staff tools|management space/i],
     ["media_access",/^upload$/i],["doodle_studio",/^doodle$/i],["gif_search|gif_sending",/^gif$/i],
     ["audit_log_access",/admin logs|audit logs/i],["media_access",/^media$/i],
     ["fireworks_wish",/fireworks wish/i],["use_youtube",/^youtube$/i],
@@ -1682,10 +1682,10 @@ async function start() {
     if(!state.user||!payload?.grants||typeof payload.grants!=="object")return;
     state.featureGrants=payload.grants;
     applyFeatureVisibility();
-    // If the staff dashboard is currently open, rebuild its grant-controlled sections.
+    // If the staff tools is currently open, rebuild its grant-controlled sections.
     const staffView=mcGetById("staff")?.closest(".view");
-    if(staffView&&!staffView.classList.contains("hidden")&&typeof window.loadStaffSpace==="function"){
-      window.loadStaffSpace().catch(error=>console.warn("Live feature-grant dashboard refresh failed:",error?.message||error));
+    if(staffView&&!staffView.classList.contains("hidden")&&typeof window.loadStaffPanels==="function"){
+      window.loadStaffPanels().catch(error=>console.warn("Live feature-grant dashboard refresh failed:",error?.message||error));
     }
     toast("Your feature permissions were updated.");
   });
@@ -2129,8 +2129,7 @@ async function start() {
   }
   loadNotifications().catch(error=>console.warn("Initial notification refresh failed:",error?.message||error));
   if(bootParams.get("staffSpace")==="1"){
-    state.view="management";
-    document.querySelectorAll(".nav[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view==="management"));
+    state.view="staffTools";
     await renderView();
   }
   // Notification Reply/Open actions deep-link directly into the sender conversation.
@@ -2241,13 +2240,11 @@ function updateNav() {
 
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
   const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","report_resolve","report_assign","manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails","view_user_history","delete_user_history","view_system_center","audit_log_access","audit_log_delete","audit_log_settings","manage_site_refresh","site_hard_refresh","view_cleared_room_messages","delete_cleared_room_evidence","manage_owner_space","manage_feature_granting","manage_rank_feature_grants","inspect_ip_details","inspect_similar_ips","staff_application_review","delete_staff_applications","system_notifications","staff_notifications","manage_mutes","manage_kicks","manage_bans","manage_warnings","moderation_actions","manage_settings","inspect_private_messages","premium_granting","grant_premium","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
-  const isStaffSpaceController=rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (rankSystem.normalize(state.user?.rank)==="OWNER" && String(state.user?.username||"")==="Maleficent");
-  const canOpenStaffSpace=isStaffSpaceController || staffSpaceFeatureKeys.some(canFeature);
+  const isStaffToolsController=rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (rankSystem.normalize(state.user?.rank)==="OWNER" && String(state.user?.username||"")==="Maleficent");
+  const canAccessStaffTools=isStaffToolsController || staffSpaceFeatureKeys.some(canFeature);
   document.querySelectorAll(".staff-only").forEach(el =>
-    el.classList.toggle("hidden", !canOpenStaffSpace)
+    el.classList.toggle("hidden", !canAccessStaffTools)
   );
-  const managementLabel=mcGetById("managementSpaceNavLabel");
-  if(managementLabel) managementLabel.textContent="Staff Space";
   const reportButton=mcGetById("topFlag");
   if(reportButton) reportButton.classList.toggle("hidden", !canFeature("manage_reports"));
 
@@ -2279,7 +2276,7 @@ function updateNav() {
     );
 
   // News publishing follows the actual feature-grant policy, not a hard-coded
-  // ADMIN class. This keeps the button in sync with Staff Space grants.
+  // ADMIN class. This keeps the button in sync with staff tools grants.
   const newsPublishButton=mcGetById("publishNews");
   if(newsPublishButton)newsPublishButton.classList.toggle("hidden",!canFeature("publish_news"));
   const brandNewsPublishButton=mcGetById("publishBrandNews");
@@ -2588,51 +2585,7 @@ mcGetById("closeRoomsMore")?.addEventListener("click",closeRoomsMorePanel);
 mcGetById("roomsMorePanel")?.addEventListener("click",event=>{if(event.target===mcGetById("roomsMorePanel"))closeRoomsMorePanel();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!mcGetById("roomsMorePanel")?.classList.contains("hidden"))closeRoomsMorePanel();});
 
-// Dedicated capture-phase opener for Staff Space. It must run before the generic
-// sidebar handler so a second navigation callback cannot replace the selected view.
-if(!window.__mcStaffSpaceCaptureOpenBound){
-  window.__mcStaffSpaceCaptureOpenBound=true;
-  document.addEventListener("click",event=>{
-    const button=event.target instanceof Element?event.target.closest("#managementSpaceNav"):null;
-    if(!button)return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    const featureKeys=["view_staff_dashboard","manage_reports","report_resolve","report_assign","view_user_history","delete_user_history","manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails","view_system_center","audit_log_access","audit_log_delete","audit_log_settings","manage_site_refresh","site_hard_refresh","view_cleared_room_messages","delete_cleared_room_evidence","manage_owner_space","manage_feature_granting","manage_rank_feature_grants","inspect_ip_details","inspect_similar_ips","staff_application_review","delete_staff_applications","system_notifications","staff_notifications","manage_bans","manage_kicks","manage_mutes","manage_warnings","moderation_actions","grant_premium","premium_granting","manage_settings","inspect_private_messages","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
-    const rank=rankSystem.normalize(state.user?.rank);
-    const controller=rank==="DEVELOPER"||(rank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    if(!controller&&!featureKeys.some(canFeature)){toast("Staff Space is not available for your rank.");return;}
-    const staffView=mcGetById("viewManagement");
-    const staffRoot=mcGetById("staff");
-    if(!staffView||!staffRoot){toast("Staff Space could not be found. Please refresh and try again.");return;}
-    state.view="management";
-    document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
-    mcGetById("sidebar")?.classList.remove("open");
-    document.querySelectorAll(".view").forEach(item=>item.classList.add("hidden"));
-    staffView.classList.remove("hidden");
-    if(!staffRoot.children.length)staffRoot.innerHTML='<p class="muted">Loading Staff Space…</p>';
-    (async()=>{
-      try{
-        const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
-        const ownerEligible=controller||ownerKeys.some(canFeature);
-        mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
-        await loadStaff();
-        if(ownerEligible)await loadAdditionalStaffTools();
-        window.refreshStaffPanelShortcuts?.();
-      }catch(error){
-        console.error("Staff Space opening failed:",error);
-        staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
-      }finally{
-        if(state.view==="management"){
-          document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==staffView));
-          document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item===button));
-        }
-      }
-    })();
-  },true);
-}
-
-// Individual Staff Space shortcuts reuse the existing staff panels and permission checks.
+// Individual staff tools shortcuts reuse the existing staff panels and permission checks.
 if(!window.__mcStaffPanelNavBound){
   window.__mcStaffPanelNavBound=true;
   document.addEventListener("click",event=>{
@@ -2663,10 +2616,10 @@ if(!window.__mcStaffPanelNavBound){
     const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
     const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
     const allowed=key==="network"?developer:(controller||((grants[key]||[]).some(canFeature)));
-    if(!allowed){toast("This Staff Space option is not available to your rank.");return;}
-    const view=mcGetById("viewManagement"),staffRoot=mcGetById("staff");
-    if(!view||!staffRoot){toast("Staff Space could not be found. Please refresh and try again.");return;}
-    state.view="management";
+    if(!allowed){toast("This staff option is not available to your rank.");return;}
+    const view=mcGetById("viewStaffTools"),staffRoot=mcGetById("staff");
+    if(!view||!staffRoot){toast("staff tools could not be found. Please refresh and try again.");return;}
+    state.view="staffTools";
     document.querySelectorAll(".view").forEach(item=>item.classList.toggle("hidden",item!==view));
     document.querySelectorAll(".nav[data-view]").forEach(item=>item.classList.toggle("active",item.id==="managementSpaceNav"));
     mcGetById("sidebar")?.classList.remove("open");
@@ -2678,9 +2631,9 @@ if(!window.__mcStaffPanelNavBound){
         await loadStaff();
         if(ownerEligible)await loadAdditionalStaffTools();
         window.refreshStaffPanelShortcuts?.();
-        if(typeof window.openStaffDashboardPanel==="function")await window.openStaffDashboardPanel(key);
+        if(typeof window.openStaffPanel==="function")await window.openStaffPanel(key);
         else toast("Staff panel did not initialize. Please refresh and try again.");
-      }catch(error){console.error("Staff panel shortcut failed:",error);toast(error?.message||"Could not open this Staff Space panel.");}
+      }catch(error){console.error("Staff panel shortcut failed:",error);toast(error?.message||"Could not open this staff panel.");}
     })();
   },true);
 }
@@ -2868,7 +2821,7 @@ async function renderView() {
       return;
     }
 
-    case "management": {
+    case "staffTools": {
       const rank=rankSystem.normalize(state.user?.rank);
       const staffRanks=["MOD","ADMIN","SUPER_ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"];
       if(!staffRanks.includes(rank)){
@@ -2876,24 +2829,20 @@ async function renderView() {
         state.view="rooms";
         return loadRooms();
       }
-      const title=mcGetById("managementSpaceTitle"), description=mcGetById("managementSpaceDescription"), navLabel=mcGetById("managementSpaceNavLabel");
-      if(title)title.textContent="🛡️ Staff Space";
-      if(navLabel)navLabel.textContent="Staff Space";
-      if(description)description.textContent="";
       const ownerToolFeatureKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
       const ownerEligible=ownerToolFeatureKeys.some(canFeature);
       mcGetById("owner")?.classList.toggle("hidden",!ownerEligible);
-      // Load the shared Staff Space and its extra owner/developer tools together.
-      // Keep the selected Staff Space view visible while its tools load.
+      // Load the shared staff tools and its extra owner/developer tools together.
+      // Keep the selected staff tools view visible while its tools load.
       // Hiding the whole view here leaves the previously joined Main Chat showing
       // until every staff API request resolves (and can look like navigation failed).
       try{
         await loadStaff();
         if(ownerEligible) await loadAdditionalStaffTools();
       }catch(error){
-        console.error("Staff Space view initialization failed:",error);
+        console.error("staff tools view initialization failed:",error);
         const staffRoot=mcGetById("staff");
-        if(staffRoot)staffRoot.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
+        if(staffRoot)staffRoot.innerHTML='<section class="card" role="alert"><h3>staff tools could not load</h3><p class="error">'+esc(error?.message||"Please refresh and try again.")+'</p><button class="mini primary" type="button" onclick="loadStaff()">↻ Retry</button></section>';
       }
       return;
     }
@@ -9211,13 +9160,13 @@ async function loadStaffFilterManagement(){
   await refresh();
 }
 let mcStaffSpaceLoadPromise = null;
-function ensureStaffSpaceLoaded(){
-  if(typeof window.loadStaffSpace==="function")return Promise.resolve();
+function ensureStaffPanelsLoaded(){
+  if(typeof window.loadStaffPanels==="function")return Promise.resolve();
   if(!mcStaffSpaceLoadPromise){
     mcStaffSpaceLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="/staff-space.js?v=staff-panel-shortcuts-20261228-1";
-      script.onload=()=>typeof window.loadStaffSpace==="function"
+      script.src="/staff-space.js?v=individual-staff-panels-20261228-2";
+      script.onload=()=>typeof window.loadStaffPanels==="function"
         ?resolve()
         :reject(new Error("Staff tools did not initialize. Please refresh and try again."));
       script.onerror=()=>reject(new Error("Staff tools could not be loaded. Please refresh and try again."));
@@ -9229,13 +9178,13 @@ function ensureStaffSpaceLoaded(){
 async function loadStaff(){
   const root=mcGetById("staff");
   try{
-    await ensureStaffSpaceLoaded();
-    return await window.loadStaffSpace();
+    await ensureStaffPanelsLoaded();
+    return await window.loadStaffPanels();
   }catch(error){
-    const message=esc(error?.message||"Could not load the staff dashboard.");
-    if(root)root.innerHTML='<section class="card" role="alert"><h3>Staff Space could not load</h3><p class="error">'+message+'</p><button class="mini primary" type="button" id="retryStaffSpaceBundle">↻ Retry</button></section>';
+    const message=esc(error?.message||"Could not load the staff tools.");
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>staff tools could not load</h3><p class="error">'+message+'</p><button class="mini primary" type="button" id="retryStaffSpaceBundle">↻ Retry</button></section>';
     mcGetById("retryStaffSpaceBundle")?.addEventListener("click",()=>loadStaff());
-    toast(error?.message||"Could not load the staff dashboard.");
+    toast(error?.message||"Could not load the staff tools.");
   }
 }
 
@@ -9425,20 +9374,20 @@ async function resolveReport(id) {
   try {
     await api(`/api/staff/reports/${encodeURIComponent(id)}/resolve`,{method:"POST",body:JSON.stringify({status:"RESOLVED",resolutionNote})});
     toast("Report resolved and note saved.");
-    if(state.view==="management") await loadStaff();
+    if(state.view==="staffTools") await loadStaff();
     const box=mcGetById("reportDropdown");
     if(box&&!box.classList.contains("hidden")) await toggleReportDropdown(true);
     await loadNotifications();
   } catch (error) { toast(error.message); }
 }
-async function dismissReport(id){if(!confirm("Dismiss this report without taking action against the user?"))return;try{await api(`/api/staff/reports/${encodeURIComponent(id)}/resolve`,{method:"POST",body:JSON.stringify({status:"DISMISSED",resolutionNote:"Dismissed by staff."})});toast("Report dismissed.");if(state.view==="management")await loadStaff();}catch(error){toast(error.message||"Could not dismiss report.");}}
+async function dismissReport(id){if(!confirm("Dismiss this report without taking action against the user?"))return;try{await api(`/api/staff/reports/${encodeURIComponent(id)}/resolve`,{method:"POST",body:JSON.stringify({status:"DISMISSED",resolutionNote:"Dismissed by staff."})});toast("Report dismissed.");if(state.view==="staffTools")await loadStaff();}catch(error){toast(error.message||"Could not dismiss report.");}}
 async function assignReport(id){
   const username=prompt("Enter the username of the site staff member to assign this report to (you can include @):");
   if(!username)return;
   try{
     await api(`/api/staff/reports/${encodeURIComponent(id)}/assign`,{method:"POST",body:JSON.stringify({username:username.trim().replace(/^@/,"")})});
     toast("Report assigned.");
-    if(state.view==="management")await loadStaff();
+    if(state.view==="staffTools")await loadStaff();
   }catch(error){toast(error.message||"Could not assign report.");}
 }
 
@@ -9497,13 +9446,13 @@ async function loadCommunityRules(){
 
 async function loadAdditionalStaffTools(){
   try{
-    await ensureStaffSpaceLoaded();
+    await ensureStaffPanelsLoaded();
     return await window.loadAdditionalStaffTools();
   }catch(error){
     const root=mcGetById("owner");
-    if(root)root.innerHTML='<section class="card" role="alert"><h3>Additional Staff Space tools could not load</h3><p class="error">'+esc(error?.message||"Please try again.")+'</p><button class="mini primary" type="button" id="retryOwnerSpaceBundle">↻ Retry</button></section>';
+    if(root)root.innerHTML='<section class="card" role="alert"><h3>Additional staff tools tools could not load</h3><p class="error">'+esc(error?.message||"Please try again.")+'</p><button class="mini primary" type="button" id="retryOwnerSpaceBundle">↻ Retry</button></section>';
     mcGetById("retryOwnerSpaceBundle")?.addEventListener("click",()=>loadAdditionalStaffTools());
-    toast(error?.message||"Could not load additional Staff Space tools.");
+    toast(error?.message||"Could not load additional staff tools tools.");
   }
 }
 
@@ -9875,7 +9824,7 @@ async function toggleReportDropdown(refresh=false){
         const decision=b.dataset.profileChangeReview,reportId=b.dataset.reportId;
         const promptText=decision==="accept"?"Accept these profile changes and publish them to the member's profile?":"Reject these profile changes and keep the existing profile?";
         if(!confirm(promptText))return;b.disabled=true;
-        try{await api("/api/staff/reports/"+encodeURIComponent(reportId)+"/profile-change",{method:"POST",body:JSON.stringify({decision})});toast(decision==="accept"?"Profile changes accepted and published.":"Profile changes rejected.");await toggleReportDropdown(true);if(state.view==="management")await loadStaff();}
+        try{await api("/api/staff/reports/"+encodeURIComponent(reportId)+"/profile-change",{method:"POST",body:JSON.stringify({decision})});toast(decision==="accept"?"Profile changes accepted and published.":"Profile changes rejected.");await toggleReportDropdown(true);if(state.view==="staffTools")await loadStaff();}
         catch(error){b.disabled=false;toast(error.message||"Could not review profile changes.");}
       });
       box.querySelectorAll("[data-report-assign]").forEach(b=>b.onclick=async()=>{await assignReport(b.dataset.reportAssign);await toggleReportDropdown(true);});
