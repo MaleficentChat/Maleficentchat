@@ -10228,6 +10228,10 @@ app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
 
 app.put('/api/profile',auth,async(req,res)=>{
   const u=current(req); ensureUserSchema(u);
+  const body=req.body||{};
+  if((body.birthDate!==undefined||body.dateOfBirth!==undefined||body.birthday!==undefined)&&!featureGrantAllowed(u,'birthday_changes'))return res.status(403).json({error:'Birthday changes have not been granted to your rank.'});
+  if(body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))return res.status(403).json({error:'Bio changes have not been granted to your rank.'});
+  if(body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))return res.status(403).json({error:'Account settings have not been granted to your rank.'});
   if(req.body.preferences&&typeof req.body.preferences==='object'){
     const pref=req.body.preferences,privateModes=new Set(['friends','staff','on','off']),loginModes=new Set(['username_display','email','all']);
     if(pref.privateChatAccess!==undefined&&!privateModes.has(String(pref.privateChatAccess)))return res.status(400).json({error:'Choose a valid private-chat preference.'});
