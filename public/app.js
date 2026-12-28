@@ -1656,6 +1656,9 @@ async function start() {
   syncSiteNotificationState().catch(error=>console.warn("Push notification state restore failed:",error?.message||error));
   // Restore any outstanding warning immediately on login, independent of socket state.
   loadPendingWarning().catch(error=>console.warn("Pending warning restore failed:",error?.message||error));
+  mcLoadDueReminders().catch(()=>{});
+  if(window.__mcReminderRecoveryTimer)clearInterval(window.__mcReminderRecoveryTimer);
+  window.__mcReminderRecoveryTimer=setInterval(()=>mcLoadDueReminders().catch(()=>{}),60000);
   updateNav();
   applyTheme(state.user?.settings?.theme||state.user?.theme||'obsidian');
   mcApplyTurnChat(state.user?.turnChatUntil||0);
@@ -1669,6 +1672,7 @@ async function start() {
 
   state.socket = io();
   state.socket.on("chat:turn",payload=>{mcApplyTurnChat(Number(payload?.until)||0);});
+  state.socket.on("reminder:due",payload=>mcShowReminderPopup(payload));
   // Reconcile the open room every 2 seconds. Socket.IO remains the instant path;
   // this catches any event missed by a sleeping or temporarily disconnected client.
   startRoomMessageBackgroundSync();
@@ -5956,6 +5960,53 @@ function openDoodleComposer(dmTarget=null){
 mcGetById('doodleBtn')?.addEventListener('click',()=>openDoodleComposer());
 
 
+function mcParseReminderCommand(raw){
+  const match=String(raw||"").trim().match(/^\/remind\s+(?:(\d{1,4})(m|h|d)|tomorrow\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?|(\d{1,2})(?::(\d{2}))?\s*(am|pm))\s+([\s\S]+)$/i);
+  if(!match)return null;
+  const now=new Date();let due=new Date(now),message=String(match[9]||"").trim();
+  if(match[1]){const amount=Number(match[1]),unit=match[2].toLowerCase();due=new Date(now.getTime()+amount*(unit==="m"?60000:unit==="h"?3600000:86400000));}
+  else{
+    const tomorrow=!!match[3],hourText=match[3]||match[6],minuteText=match[4]||match[7]||"0",meridiem=(match[5]||match[8]||"").toLowerCase();
+    let hour=Number(hourText),minute=Number(minuteText);
+    if(!Number.isInteger(hour)||hour<1||hour>(meridiem?12:23)||minute>59||!Number.isInteger(minute))return null;
+    if(meridiem)hour=(hour%12)+(meridiem==="pm"?12:0);
+    due.setSeconds(0,0);due.setHours(hour,minute,0,0);
+    if(tomorrow)due.setDate(due.getDate()+1);else if(due.getTime()<=now.getTime())due.setDate(due.getDate()+1);
+  }
+  return message&&due.getTime()>now.getTime()?{text:message,remindAt:due.toISOString()}:null;
+}
+async function mcCreateReminderCommand(raw,chatType,chatId,input,joinToken){
+  if(!canFeature("chat_reminders")){toast("Chat Reminders are not available for your rank.");return;}
+  const parsed=mcParseReminderCommand(raw);
+  if(!parsed){toast("Use /remind 10m Drink water, /remind 8pm Call mom, or /remind tomorrow 9am Study.");return;}
+  try{await api("/api/reminders",{method:"POST",body:JSON.stringify({...parsed,chatType,chatId:String(chatId),joinToken:joinToken||""})});if(input)input.value="";toast("Reminder saved privately.");}
+  catch(error){toast(error.message||"Could not save reminder.");}
+}
+function mcShowReminderPopup(reminder){
+  if(!reminder?.id)return;
+  const id=String(reminder.id),existing=document.getElementById("mcReminderOverlay");
+  if(existing&&existing.dataset.reminderId===id)return;
+  existing?.remove();
+  const overlay=document.createElement("div");overlay.id="mcReminderOverlay";overlay.className="mc-reminder-overlay";overlay.dataset.reminderId=id;overlay.setAttribute("role","alertdialog");overlay.setAttribute("aria-modal","true");
+  const panel=document.createElement("section");panel.className="mc-reminder-panel";
+  const heading=document.createElement("h1");heading.textContent="Reminder";
+  const body=document.createElement("p");body.textContent=String(reminder.text||"Your reminder is due.");
+  const actions=document.createElement("div");actions.className="mc-reminder-actions";
+  const done=document.createElement("button");done.type="button";done.className="mc-reminder-done";done.textContent="Done";
+  const snooze=document.createElement("button");snooze.type="button";snooze.className="mc-reminder-snooze";snooze.textContent="Snooze 10 min";
+  const act=async(action,button)=>{button.disabled=true;try{await api("/api/reminders/"+encodeURIComponent(id)+"/"+action,{method:"POST"});overlay.remove();if(action==="snooze")toast("Reminder snoozed for 10 minutes.");}catch(error){button.disabled=false;toast(error.message||"Could not update reminder.");}};
+  done.addEventListener("click",()=>act("done",done));snooze.addEventListener("click",()=>act("snooze",snooze));
+  actions.append(done,snooze);panel.append(heading,body,actions);overlay.append(panel);document.body.append(overlay);done.focus({preventScroll:true});
+}
+async function mcLoadDueReminders(){
+  if(!state.user||!canFeature("chat_reminders"))return;
+  try{const result=await api("/api/reminders/due");if(result?.reminders?.length)mcShowReminderPopup(result.reminders[0]);}
+  catch(error){if(!/403/.test(String(error?.message||"")))console.warn("Reminder recovery failed:",error?.message||error);}
+}
+if(!document.getElementById("mc-reminder-styles")){
+  const style=document.createElement("style");style.id="mc-reminder-styles";style.textContent=".mc-reminder-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:22px;background:rgba(4,18,12,.96);box-sizing:border-box}.mc-reminder-panel{width:min(100%,520px);min-height:48vh;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:clamp(24px,7vw,42px);box-sizing:border-box;border:1px solid #397b56;border-radius:24px;background:linear-gradient(155deg,#194a34,#102f22);color:#f1fff5;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.42)}.mc-reminder-panel h1{margin:0;color:#b9f0cc;font-size:clamp(24px,6vw,32px)}.mc-reminder-panel p{margin:0;overflow-wrap:anywhere;font-size:clamp(20px,5vw,27px);font-weight:700;line-height:1.4}.mc-reminder-actions{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}.mc-reminder-actions button{min-height:52px;border-radius:13px;font:inherit;font-weight:750;cursor:pointer}.mc-reminder-done{border:1px solid #7ad59a;background:#55bd79;color:#082515}.mc-reminder-snooze{border:1px solid #76ad8a;background:transparent;color:#e7fff0}.mc-reminder-actions button:disabled{opacity:.6}@media(min-width:520px){.mc-reminder-actions{grid-template-columns:1fr 1fr}}";
+  document.head.append(style);
+}
 function mcBindEnterToSend(input,form){
   if(!input||!form||input.dataset.enterSendBound)return;
   input.dataset.enterSendBound="true";
@@ -5977,6 +6028,7 @@ if(composer && !composer.dataset.submitBound){
     if(!state.currentRoom){toast("Join a room before sending a message.");return;}
     const input=mcGetById("message"),fileInput=mcGetById("file"),sendButton=composer.querySelector(".send");
     const textValue=(input?.value||"").trim(),selectedFiles=Array.from(fileInput?.files||[]);let file=selectedFiles[0]||null;
+    if(/^\/remind(?:\s|$)/i.test(textValue)){if(file){toast("Set a reminder without an attachment.");return;}await mcCreateReminderCommand(textValue,"room",state.currentRoom,input,window.__mcRoomJoinTokens?.[String(state.currentRoom)]||"");return;}
     // /clear uses the same permission-checked, evidence-preserving room clear endpoint as the room controls.
     if(/^\/clear(?:\s|$)/i.test(textValue)){
       if(file){toast("Send /clear without an attachment.");return;}
@@ -7065,6 +7117,7 @@ async function openDM(id) {
       const input = mcGetById("dmText");
       const dmFileInput=mcGetById("dmFile"),selectedFiles=Array.from(dmFileInput?.files||[]);let file=selectedFiles[0]||null;
       const text = input?.value.trim()||"";
+      if(/^\/remind(?:\s|$)/i.test(text)){if(selectedFiles.length){toast("Set a reminder without an attachment.");return;}await mcCreateReminderCommand(text,"dm",id,input,"");return;}
       if(selectedFiles.length){
         if(selectedFiles.length>1&&!selectedFiles.every(item=>String(item.type||"").startsWith("image/"))){toast("Select photos of the same type to send them together.");return;}
         const queuedFiles=selectedFiles.slice(),peerId=String(id),queuedReply=state.dmReplyTo,albumId="alb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),hasText=!!text;
