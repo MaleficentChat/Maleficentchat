@@ -630,7 +630,7 @@ window.ownerFeatureGrantsSpace = async function ownerFeatureGrantsSpace(){
   try{
     const d=await api('/api/owner/feature-grants');
     // Keep the administrator's exact minimum-rank selections separately from inherited access lists.
-    state.featureGrantMinimums=d.grants||{};
+    state.featureGrantMinimums=d.minimumRanks||{};
     const labels={
       send_messages:'Send messages',private_messages:'Private messages',pm_screenshot_announcements:'PM Screenshot Announcements',room_screenshot_announcements:'Room Screenshot Announcements',create_rooms:'Create rooms',edit_rooms:'Edit rooms',delete_rooms:'Delete rooms',join_rooms:'Join rooms',age_restriction_bypass:'Bypass age restrictions',delete_own_room:'Delete own room',news_posting:'Publish news',
       change_avatar:'Change own avatar',change_bio:'Edit own bio',profile_music:'Manage profile music',account_modifications:'Edit other accounts',birthday_changes:'Change own birthday',profile_note:'Staff profile notes',manage_feature_blocks:'Open rank-based Feature Block controls',linked_account_ban_exemption:'Exempt from linked-account bans',emojis_stickers:'Use emojis and stickers',
