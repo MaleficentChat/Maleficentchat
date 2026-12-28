@@ -860,7 +860,7 @@ window.openStaffDashboardPanel=async function openStaffDashboardPanel(key){
   };
   if(key==="reports"){await toggleReportDropdown(true);return true;}
   const target=targets[key]?document.querySelector(targets[key]):null;
-  if(!target||target.closest("[hidden]")||target.closest(".hidden")){toast("This panel is not available to your rank.");return false;}
+  if(!target){toast("This panel is not loaded yet. Reopen Staff Space and try again.");return false;}
   const root=target.closest("#owner")?ownerRoot:staffRoot;
   if(!root)return false;
   [staffRoot,ownerRoot].filter(Boolean).forEach(container=>{
