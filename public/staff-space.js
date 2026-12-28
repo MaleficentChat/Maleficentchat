@@ -149,7 +149,6 @@ window.loadStaffSpace = async function loadStaffSpace() {
     }
 
     // Put staff dashboard sections in the numbered order requested in the mobile screenshot.
-    const staffRoot=mcGetById("staff");
     if(!hasFeatureGrant('system_notifications'))staffRoot?.querySelector("#systemNotificationsDropdown")?.remove();
     const developerNetworkConsole=mcGetById("developerNetworkConsole");
     if(developerNetworkConsole&&!(rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"")==="Maleficent"))developerNetworkConsole.remove();
