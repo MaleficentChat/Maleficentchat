@@ -82,7 +82,7 @@ async function publish(){
  try{await api("/api/moments",{method:"POST",body:form,uploadProgress:true});closePanel();await refresh();toast("Your story has been shared.");}
  catch(e){toast(e.message||"Could not share story.");btn.disabled=false;btn.textContent="Share Story";}
 }
-function showViewer(group,index){if(storyTimer)clearInterval(storyTimer);activeGroup=group;activeIndex=index;renderViewer();}
+function showViewer(group,index){if(storyTimer)clearInterval(storyTimer);var shelf=$("mcStoriesShelf");if(shelf)shelf.classList.add("mc-story-viewing");activeGroup=group;activeIndex=index;renderViewer();}
 function moment(){return activeGroup&&activeGroup.moments[activeIndex];}
 function renderViewer(){
  var m=moment(),owner=activeGroup&&activeGroup.user;if(!m||!owner)return closePanel();
