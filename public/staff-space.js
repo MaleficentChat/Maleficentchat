@@ -828,13 +828,16 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
     "feature-grants":["manage_feature_granting","manage_rank_feature_grants"],premium:["premium_granting"],
     settings:["manage_settings"],refresh:["manage_site_refresh","site_hard_refresh"],renew:["manage_owner_space"]
   };
-  const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
+  const normalizedRank=rankSystem.normalize(state.user?.rank);
+  const developer=normalizedRank==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
+  const featureGrantManager=developer||(normalizedRank==="OWNER"&&String(state.user?.username||"")==="Maleficent");
   document.querySelectorAll("[data-mc-staff-panel]").forEach(button=>{
     const key=button.dataset.mcStaffPanel;
     const target=selectors[key]?document.querySelector(selectors[key]):null;
     const permitted=key==="reports"
       ?["manage_reports","report_resolve","report_assign"].some(canFeature)
       :key==="network"?developer
+      :key==="feature-grants"?(featureGrantManager||(grantMap[key]||[]).some(canFeature))
       :(grantMap[key]||[]).some(canFeature);
     const visible=permitted&&(key==="reports"||!!target&&!target.closest("[hidden]"));
     button.hidden=!visible;
