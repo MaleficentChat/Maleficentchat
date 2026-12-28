@@ -8634,7 +8634,7 @@ function featureGrantAllowed(u,key){
   const grantKey=canonicalFeatureGrantKey(key);
   return u?.settings?.featureBlocks?.[grantKey]!==false;
 }
-app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants:Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]))});});
+app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();const grants=Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]));const minimumRanks=Object.fromEntries(Object.entries(grants).map(([key,values])=>[key,FEATURE_GRANT_RANKS.find(rank=>values.includes(rank))||'OFF']));res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants,minimumRanks});});
 app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
