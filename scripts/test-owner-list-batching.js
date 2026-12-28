@@ -23,7 +23,7 @@ assert.doesNotMatch(server.slice(overviewStart, overviewEnd), /db\.users\.map\(u
 console.log('Owner account and Admin Logs batching checks passed.');
 
 const app = fs.readFileSync('public/app.js', 'utf8');
-assert.ok(app.includes('if (!user && selectedAccount &&'));
-assert.ok(app.includes('String(selectedAccount.id) === String(id)'));
-assert.ok(app.includes('String(selectedAccount.username||"").toLowerCase() === exactName.toLowerCase()'));
+assert.match(app,/const exactUsername=String\(username\|\|selectedAccount\?\.username\|\|""\)\.trim\(\)/,"owner editor must resolve the selected account using its stable username");
+assert.match(app,/api\("\/api\/owner\/users\?limit=1&username="/,"owner editor must request an exact PostgreSQL username lookup");
+assert.match(app,/api\("\/api\/owner\/users\?limit=1&id="/,"owner editor must retain an immutable-ID fallback");
 console.log('Owner Manage dialog selected-row fallback checks passed.');
