@@ -8038,8 +8038,8 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
 const soundstripeApiKey=()=>String(process.env.SOUNDSTRIPE_API_KEY||'').trim();
 async function soundstripeFetch(resource){
   const key=soundstripeApiKey();
-  if(String(process.env.SOUNDSTRIPE_MUSIC_ENABLED||'').toLowerCase()!=='true')throw Object.assign(new Error('Soundstripe production music is not enabled. Complete licensing, then set SOUNDSTRIPE_MUSIC_ENABLED=true in Render.'),{status:503});
-  if(!key)throw Object.assign(new Error('Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.'),{status:503});
+  if(String(process.env.SOUNDSTRIPE_MUSIC_ENABLED||'').toLowerCase()!=='true')throw Object.assign(new Error('The licensed music catalogue is not connected yet. It will appear once Mal Feed production music access is enabled.'),{status:503});
+  if(!key)throw Object.assign(new Error('The licensed music catalogue is not connected yet. It will appear once Mal Feed production music access is enabled.'),{status:503});
   const response=await fetch('https://api.soundstripe.com/v1/'+resource,{headers:{Authorization:'Token '+key,Accept:'application/vnd.api+json'}});
   let payload={};try{payload=await response.json();}catch{}
   if(!response.ok)throw Object.assign(new Error(response.status===401||response.status===403?'Soundstripe rejected the API key or this key does not have access.':response.status===429?'Soundstripe rate limit reached. Try again shortly.':'Soundstripe music catalogue is temporarily unavailable.'),{status:response.status>=500?502:response.status});
