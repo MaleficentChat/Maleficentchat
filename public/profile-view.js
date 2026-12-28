@@ -93,8 +93,10 @@ function renderUserProfileModalImpl(user,data={}){
     const profileAvatarImage=profileAvatarFrame.querySelector('.big-avatar img');
     const dualOptions=Array.isArray(user.dualDpOptions)?user.dualDpOptions.filter(option=>option&&typeof option.label==='string'):[];
     if(profileAvatarImage&&dualOptions.length>1){
-      let activeDualIndex=Math.max(0,dualOptions.findIndex(option=>option.url&&option.url===String(user.avatar||profileAvatarImage.currentSrc||profileAvatarImage.src||'')));
-      let touchStartX=null,touchStartY=null;
+      const currentImageUrl=String(profileAvatarImage.currentSrc||profileAvatarImage.src||user.avatar||'');
+      const currentIndex=dualOptions.findIndex(option=>option.url&&option.url===currentImageUrl);
+      let activeDualIndex=currentIndex>=0?currentIndex:0;
+      let swipeStart=null;
       const showDualPhoto=(next)=>{
         activeDualIndex=(next+dualOptions.length)%dualOptions.length;
         const item=dualOptions[activeDualIndex];
@@ -108,27 +110,37 @@ function renderUserProfileModalImpl(user,data={}){
         profileAvatarImage.alt=(user.displayName||user.username||'Profile picture')+' · '+item.label;
         profileAvatarFrame.setAttribute('aria-label',(user.displayName||user.username||'User')+' profile picture, '+item.label+'. Swipe left or right to switch photos.');
       };
+      const startSwipe=event=>{
+        if(event.pointerType==='mouse'&&event.button!==0)return;
+        swipeStart={x:event.clientX,y:event.clientY,id:event.pointerId};
+      };
+      const finishSwipe=event=>{
+        if(!swipeStart||event.pointerId!==swipeStart.id)return;
+        const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;
+        swipeStart=null;
+        if(Math.abs(dx)>=24&&Math.abs(dx)>Math.abs(dy)*1.15){
+          event.preventDefault();
+          showDualPhoto(activeDualIndex+(dx<0?1:-1));
+        }
+      };
       profileAvatarFrame.style.touchAction='pan-y';
+      profileAvatarFrame.style.userSelect='none';
+      profileAvatarFrame.style.webkitUserSelect='none';
       profileAvatarFrame.style.cursor='grab';
-      profileAvatarFrame.setAttribute('role','img');
+      profileAvatarImage.style.touchAction='pan-y';
+      profileAvatarImage.style.userSelect='none';
+      profileAvatarImage.draggable=false;
+      profileAvatarFrame.setAttribute('role','group');
+      profileAvatarFrame.setAttribute('tabindex','0');
       profileAvatarFrame.setAttribute('aria-label','Profile picture. Swipe left or right to switch photos.');
-      profileAvatarFrame.addEventListener('touchstart',event=>{
-        const touch=event.changedTouches?.[0];
-        if(!touch)return;
-        touchStartX=touch.clientX;touchStartY=touch.clientY;
-      },{passive:true});
-      profileAvatarFrame.addEventListener('touchend',event=>{
-        if(touchStartX===null||touchStartY===null)return;
-        const touch=event.changedTouches?.[0];
-        const dx=(touch?.clientX??touchStartX)-touchStartX;
-        const dy=(touch?.clientY??touchStartY)-touchStartY;
-        touchStartX=null;touchStartY=null;
-        if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.2)showDualPhoto(activeDualIndex+(dx<0?1:-1));
-      },{passive:true});
+      profileAvatarFrame.addEventListener('pointerdown',startSwipe,{passive:true});
+      profileAvatarFrame.addEventListener('pointerup',finishSwipe);
+      profileAvatarFrame.addEventListener('pointercancel',()=>{swipeStart=null;});
       profileAvatarFrame.addEventListener('keydown',event=>{
         if(event.key==='ArrowRight'){event.preventDefault();showDualPhoto(activeDualIndex+1);}
         else if(event.key==='ArrowLeft'){event.preventDefault();showDualPhoto(activeDualIndex-1);}
       });
+      showDualPhoto(activeDualIndex);
     }
   }
   const bindProfileMusic=()=>{
