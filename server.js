@@ -8014,7 +8014,7 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   let musicTrackId=String(req.body?.musicTrackId||'').trim().slice(0,80),musicTitle='',musicArtist='';
   if(musicTrackId){
     try{
-      const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(user.id)]);
+      const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(user.id)]);
       if(!consent.rowCount)throw new Error('Accept the Soundstripe Terms of Use before using music.');
       const trackPayload=await soundstripeFetch('songs/'+encodeURIComponent(musicTrackId));
       const track=await soundstripeSongInfo(trackPayload);
@@ -8031,13 +8031,14 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
       RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,music_track_id,music_artist,playback_speed,filter_name,tagged_user_ids,allow_comments,created_at`,
       [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,musicTrackId,musicArtist,speed,filterName,JSON.stringify(tagged),String(req.body?.allowComments??'true')!=='false']);
     const row=saved.rows[0];
-    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,musicTrackId:row.music_track_id||'',playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
+    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,musicTrackId:row.music_track_id||'',musicArtist:row.music_artist||'',playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 
 const soundstripeApiKey=()=>String(process.env.SOUNDSTRIPE_API_KEY||'').trim();
 async function soundstripeFetch(resource){
   const key=soundstripeApiKey();
+  if(String(process.env.SOUNDSTRIPE_MUSIC_ENABLED||'').toLowerCase()!=='true')throw Object.assign(new Error('Soundstripe production music is not enabled. Complete licensing, then set SOUNDSTRIPE_MUSIC_ENABLED=true in Render.'),{status:503});
   if(!key)throw Object.assign(new Error('Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.'),{status:503});
   const response=await fetch('https://api.soundstripe.com/v1/'+resource,{headers:{Authorization:'Token '+key,Accept:'application/vnd.api+json'}});
   let payload={};try{payload=await response.json();}catch{}
@@ -8059,13 +8060,13 @@ async function soundstripeSongInfo(song){
 }
 app.post('/api/mal-feed/music/consent',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   if(req.body?.accepted!==true)return res.status(400).json({error:'Accept the Soundstripe Terms of Use to continue.'});
-  try{await pool.query("INSERT INTO mc_soundstripe_consents(user_id,terms_version) VALUES($1,'soundstripe-api-terms-v1') ON CONFLICT(user_id) DO UPDATE SET terms_version=EXCLUDED.terms_version,accepted_at=NOW()",[Number(current(req).id)]);res.json({ok:true});}
+  try{await pool.query("INSERT INTO mc_soundstripe_consents(user_id,terms_version) VALUES($1,'soundstripe-terms-2026-11-12-v1') ON CONFLICT(user_id) DO UPDATE SET terms_version=EXCLUDED.terms_version,accepted_at=NOW()",[Number(current(req).id)]);res.json({ok:true});}
   catch(error){console.error('Soundstripe consent save failed:',error?.message||error);res.status(500).json({error:'Could not save music terms acceptance.'});}
 });
 app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req);
   try{
-    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(viewer.id)]);
+    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(viewer.id)]);
     if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.',requiresConsent:true});
     if(!soundstripeApiKey())return res.status(503).json({error:'Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.',notConfigured:true});
     const page=Math.max(1,Math.min(5,Number.parseInt(req.query.page,10)||1));
@@ -8082,7 +8083,7 @@ app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,r
 app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req);
   try{
-    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-api-terms-v1'",[Number(viewer.id)]);
+    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(viewer.id)]);
     if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.'});
     const payload=await soundstripeFetch('songs/'+encodeURIComponent(String(req.params.trackId).slice(0,80)));
     const track=await soundstripeSongInfo(payload);
