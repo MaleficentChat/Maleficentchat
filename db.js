@@ -326,6 +326,7 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       filter_name TEXT NOT NULL DEFAULT 'none',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE mc_reels ADD COLUMN IF NOT EXISTS tagged_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
     CREATE INDEX IF NOT EXISTS mc_reels_created_idx ON mc_reels(created_at DESC);
     CREATE INDEX IF NOT EXISTS mc_reels_user_created_idx ON mc_reels(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS mc_reel_likes(
