@@ -308,6 +308,48 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
     );
     CREATE INDEX IF NOT EXISTS mc_moment_views_user_idx ON mc_moment_views(user_id,viewed_at DESC);
 
+    CREATE TABLE IF NOT EXISTS mc_reels(
+      id BIGSERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      media_url TEXT NOT NULL,
+      media_type TEXT NOT NULL DEFAULT 'video/mp4',
+      caption TEXT NOT NULL DEFAULT '',
+      hashtags JSONB NOT NULL DEFAULT '[]'::jsonb,
+      audience TEXT NOT NULL DEFAULT 'friends' CHECK(audience IN ('everyone','friends','selected')),
+      selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+      allow_duet BOOLEAN NOT NULL DEFAULT true,
+      allow_stitch BOOLEAN NOT NULL DEFAULT true,
+      remix_of BIGINT REFERENCES mc_reels(id) ON DELETE CASCADE,
+      remix_type TEXT NOT NULL DEFAULT '',
+      music_title TEXT NOT NULL DEFAULT '',
+      playback_speed NUMERIC NOT NULL DEFAULT 1,
+      filter_name TEXT NOT NULL DEFAULT 'none',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS mc_reels_created_idx ON mc_reels(created_at DESC);
+    CREATE INDEX IF NOT EXISTS mc_reels_user_created_idx ON mc_reels(user_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS mc_reel_likes(
+      reel_id BIGINT NOT NULL REFERENCES mc_reels(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(reel_id,user_id)
+    );
+    CREATE TABLE IF NOT EXISTS mc_reel_saves(
+      reel_id BIGINT NOT NULL REFERENCES mc_reels(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(reel_id,user_id)
+    );
+    CREATE TABLE IF NOT EXISTS mc_reel_comments(
+      id BIGSERIAL PRIMARY KEY,
+      reel_id BIGINT NOT NULL REFERENCES mc_reels(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS mc_reel_comments_idx ON mc_reel_comments(reel_id,created_at);
+
+
 
     CREATE TABLE IF NOT EXISTS doodles(
       id BIGSERIAL PRIMARY KEY,
