@@ -7980,7 +7980,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
         remixType:row.remix_type||'',musicTitle:row.music_title||'',playbackSpeed:Number(row.playback_speed)||1,
-        filterName:row.filter_name||'none',createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
+        filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
         _friend:friend,_trend:trend
       });
     }
@@ -8012,15 +8012,16 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   if(![0.5,1,2].includes(speed)){await discardUploadedMedia(file);return res.status(400).json({error:'Choose 0.5x, 1x or 2x speed.'});}
   const hashtags=mcReelHashtags(String(caption.match(/#[\p{L}\p{N}_]+/gu)||'').split(','));
   const musicTitle=cleanText(req.body?.musicTitle||'').trim().slice(0,100);
+  let tagged=[];try{tagged=JSON.parse(String(req.body?.taggedUserIds||'[]'));}catch{}if(!Array.isArray(tagged))tagged=[];tagged=[...new Set(tagged.map(x=>String(x)).filter(x=>/^\\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,50);
   const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
   const allowDuet=String(req.body?.allowDuet??'true')!=='false',allowStitch=String(req.body?.allowStitch??'true')!=='false';
   try{
-    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name)
-      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12)
-      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,created_at`,
-      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName]);
+    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids)
+      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12,$13::jsonb)
+      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,tagged_user_ids,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName,JSON.stringify(tagged)]);
     const row=saved.rows[0];
-    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,createdAt:row.created_at}});
+    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,taggedUserIds:row.tagged_user_ids||[],createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
