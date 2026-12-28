@@ -399,6 +399,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "customised_text",
   "command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
+  "mal_feed_access",
   "story_view",
   "story_post",
   "manage_stories",
@@ -7929,6 +7930,177 @@ function canViewMcMoment(viewer,owner,moment){
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
 }
+
+function canViewMcReel(viewer,owner,reel){
+  if(String(viewer.id)===String(owner.id))return true;
+  if(privateMessagesBlocked(viewer,owner))return false;
+  const audience=String(reel.audience||'friends');
+  if(audience==='everyone')return !owner.hideMode;
+  if(audience==='friends')return areAcceptedFriends(viewer,owner);
+  const selected=Array.isArray(reel.selected_user_ids)?reel.selected_user_ids:[];
+  return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
+}
+function mcReelHashtags(value){
+  const raw=Array.isArray(value)?value:[];
+  return [...new Set(raw.map(x=>String(x||'').replace(/^#/,'').trim().replace(/[^\p{L}\p{N}_]/gu,'').slice(0,32)).filter(Boolean))].slice(0,12);
+}
+async function mcReelVisibleRow(viewer,id){
+  const result=await pool.query("SELECT r.*,u.username,u.avatar FROM mc_reels r JOIN users u ON u.id=r.user_id WHERE r.id=$1",[id]);
+  if(!result.rowCount)return null;
+  const row=result.rows[0],owner=findUser(row.user_id);
+  return owner&&canViewMcReel(viewer,owner,row)?{row,owner}:null;
+}
+app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const {rows}=await pool.query(`
+      SELECT r.*,u.username,u.avatar,
+        (SELECT COUNT(*)::int FROM mc_reel_likes l WHERE l.reel_id=r.id) AS likes_count,
+        (SELECT COUNT(*)::int FROM mc_reel_comments c WHERE c.reel_id=r.id) AS comments_count,
+        EXISTS(SELECT 1 FROM mc_reel_likes mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS liked_by_me,
+        EXISTS(SELECT 1 FROM mc_reel_saves mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS saved_by_me
+      FROM mc_reels r JOIN users u ON u.id=r.user_id
+      ORDER BY r.created_at DESC LIMIT 180`,[Number(viewer.id)]);
+    const items=[];
+    for(const row of rows){
+      const owner=findUser(row.user_id);
+      if(!owner||!canViewMcReel(viewer,owner,row))continue;
+      const friend=areAcceptedFriends(viewer,owner);
+      const likes=Number(row.likes_count)||0,comments=Number(row.comments_count)||0;
+      const ageHours=Math.max(0,(Date.now()-new Date(row.created_at).getTime())/3600000);
+      const trend=(likes*1.5+comments*2)/(Math.pow(ageHours+2,0.65));
+      items.push({
+        id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},
+        mediaUrl:row.media_url,mediaType:row.media_type,caption:row.caption||'',hashtags:row.hashtags||[],
+        audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
+        allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
+        remixType:row.remix_type||'',musicTitle:row.music_title||'',playbackSpeed:Number(row.playback_speed)||1,
+        filterName:row.filter_name||'none',createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
+        _friend:friend,_trend:trend
+      });
+    }
+    // Mixed discovery: friend/followed creators get a strong boost, while trending
+    // clips from other creators remain interleaved instead of being hidden.
+    items.sort((a,b)=>((b._friend?7:0)+b._trend*0.35)-((a._friend?7:0)+a._trend*0.35));
+    res.set('Cache-Control','no-store');
+    res.json({reels:items.map(({_friend,_trend,...item})=>item)});
+  }catch(error){console.error('Mal Feed load failed:',error?.message||error);res.status(500).json({error:'Could not load Mal Feed.'});}
+});
+app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('file'),async(req,res)=>{
+  const user=current(req),file=req.file;
+  if(!file)return res.status(400).json({error:'Choose a video to publish.'});
+  if(await checkRestrictedMediaUpload(req,res,user,file))return;
+  if(!String(file.mimetype||'').startsWith('video/')){await discardUploadedMedia(file);return res.status(415).json({error:'Mal Feed accepts video files only.'});}
+  const duration=Number(req.body?.durationSeconds||0);
+  if(!Number.isFinite(duration)||duration<=0||duration>60.5){await discardUploadedMedia(file);return res.status(400).json({error:'Reels must be 60 seconds or shorter.'});}
+  const caption=cleanText(req.body?.caption||'').trim().slice(0,1200);
+  const audience=String(req.body?.audience||'friends').toLowerCase();
+  if(!['everyone','friends','selected'].includes(audience)){await discardUploadedMedia(file);return res.status(400).json({error:'Choose a valid audience.'});}
+  let selected=[];try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{}
+  if(!Array.isArray(selected))selected=[];
+  selected=[...new Set(selected.map(x=>String(x)).filter(x=>/^\d+$/.test(x)))].slice(0,100);
+  if(audience==='selected'){
+    selected=selected.filter(id=>areAcceptedFriends(user,findUser(id)));
+    if(!selected.length){await discardUploadedMedia(file);return res.status(400).json({error:'Select at least one accepted friend.'});}
+  }else selected=[];
+  const speed=Number(req.body?.playbackSpeed||1);
+  if(![0.5,1,2].includes(speed)){await discardUploadedMedia(file);return res.status(400).json({error:'Choose 0.5x, 1x or 2x speed.'});}
+  const hashtags=mcReelHashtags(String(caption.match(/#[\p{L}\p{N}_]+/gu)||'').split(','));
+  const musicTitle=cleanText(req.body?.musicTitle||'').trim().slice(0,100);
+  const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
+  const allowDuet=String(req.body?.allowDuet??'true')!=='false',allowStitch=String(req.body?.allowStitch??'true')!=='false';
+  try{
+    const saved=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,hashtags,audience,selected_user_ids,allow_duet,allow_stitch,music_title,playback_speed,filter_name)
+      VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$12)
+      RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName]);
+    const row=saved.rows[0];
+    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:row.media_url,mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,createdAt:row.created_at}});
+  }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
+});
+app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  try{
+    const existing=await pool.query('SELECT 1 FROM mc_reel_likes WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
+    if(existing.rowCount)await pool.query('DELETE FROM mc_reel_likes WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
+    else await pool.query('INSERT INTO mc_reel_likes(reel_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(req.params.id),Number(viewer.id)]);
+    const count=await pool.query('SELECT COUNT(*)::int AS count FROM mc_reel_likes WHERE reel_id=$1',[Number(req.params.id)]);
+    res.json({liked:!existing.rowCount,likesCount:Number(count.rows[0].count)});
+  }catch(error){res.status(500).json({error:'Could not update Reel like.'});}
+});
+app.post('/api/mal-feed/:id/save',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  try{
+    const existing=await pool.query('SELECT 1 FROM mc_reel_saves WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
+    if(existing.rowCount)await pool.query('DELETE FROM mc_reel_saves WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
+    else await pool.query('INSERT INTO mc_reel_saves(reel_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(req.params.id),Number(viewer.id)]);
+    res.json({saved:!existing.rowCount});
+  }catch(error){res.status(500).json({error:'Could not save this Reel.'});}
+});
+app.get('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  try{
+    const {rows}=await pool.query('SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_reel_comments c JOIN users u ON u.id=c.user_id WHERE c.reel_id=$1 ORDER BY c.created_at ASC LIMIT 100',[Number(req.params.id)]);
+    res.json({comments:rows.map(c=>({id:String(c.id),body:c.body,createdAt:c.created_at,user:{id:String(c.user_id),username:c.username,avatar:c.avatar||''}}))});
+  }catch(error){res.status(500).json({error:'Could not load comments.'});}
+});
+app.post('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id),body=cleanText(req.body?.body||'').trim().slice(0,600);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  if(!body)return res.status(400).json({error:'Write a comment first.'});
+  try{
+    const result=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at',[Number(req.params.id),Number(viewer.id),body]);
+    res.status(201).json({comment:{id:String(result.rows[0].id),body,createdAt:result.rows[0].created_at,user:{id:String(viewer.id),username:viewer.username,avatar:viewer.avatar||''}}});
+  }catch(error){res.status(500).json({error:'Could not post comment.'});}
+});
+app.delete('/api/mal-feed/:id',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  if(String(found.row.user_id)!==String(viewer.id))return res.status(403).json({error:'You can delete only your own Reels.'});
+  try{
+    const result=await pool.query('DELETE FROM mc_reels WHERE id=$1 RETURNING media_url',[Number(req.params.id)]);
+    const key=String(result.rows[0]?.media_url||'').replace('/uploads/','');
+    if(key){await pool.query('DELETE FROM stored_media WHERE media_key=$1',[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+    res.json({ok:true});
+  }catch(error){res.status(500).json({error:'Could not delete this Reel.'});}
+});
+app.post('/api/mal-feed/:id/share',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const sender=current(req),peer=findUser(req.body?.peerId);
+  const found=await mcReelVisibleRow(sender,req.params.id);
+  if(!found)return res.status(404).json({error:'Reel not found.'});
+  if(!peer||String(peer.id)===String(sender.id)||privateMessagesBlocked(sender,peer))return res.status(400).json({error:'Choose a valid chat recipient.'});
+  if(!featureGrantAllowed(sender,'private_messages'))return res.status(403).json({error:'Private messaging is not available for your rank.'});
+  const policy=String(peer.settings?.privateChatAccess||'on');
+  const friends=areAcceptedFriends(sender,peer);
+  if(policy==='off'||(policy==='friends'&&!friends))return res.status(403).json({error:'This person does not accept messages from your account.'});
+  const m={id:id(),from:String(sender.id),to:String(peer.id),text:'🎬 Shared a Reel with you',attachment:{url:found.row.media_url,type:found.row.media_type,name:'Mal Feed Reel'},time:Date.now(),read:false,delivered:true,reelId:String(req.params.id)};
+  try{
+    await pool.query('INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())',[m.id,Number(sender.id),Number(peer.id),m.text,JSON.stringify(m)]);
+    db.privateMessages.push(m);io.to('user:'+sender.id).emit('dm',m);io.to('user:'+peer.id).emit('dm',m);
+    res.json({ok:true,message:m});
+  }catch(error){res.status(500).json({error:'Could not share Reel to chat.'});}
+});
+app.post('/api/mal-feed/:id/remix',auth,featureAllowed('mal_feed_access'),upload.single('file'),async(req,res)=>{
+  const user=current(req),original=await mcReelVisibleRow(user,req.params.id),file=req.file;
+  if(!original){if(file)await discardUploadedMedia(file);return res.status(404).json({error:'Original Reel not found.'});}
+  const remixType=String(req.body?.remixType||'').toLowerCase();
+  if(!['duet','stitch'].includes(remixType)){if(file)await discardUploadedMedia(file);return res.status(400).json({error:'Choose Duet or Stitch.'});}
+  if((remixType==='duet'&&!original.row.allow_duet)||(remixType==='stitch'&&!original.row.allow_stitch)){if(file)await discardUploadedMedia(file);return res.status(403).json({error:'The creator has disabled this remix type.'});}
+  if(!file||!String(file.mimetype||'').startsWith('video/')){if(file)await discardUploadedMedia(file);return res.status(415).json({error:'Choose a video for your response.'});}
+  if(await checkRestrictedMediaUpload(req,res,user,file))return;
+  const duration=Number(req.body?.durationSeconds||0);
+  if(!Number.isFinite(duration)||duration<=0||duration>60.5){await discardUploadedMedia(file);return res.status(400).json({error:'Responses must be 60 seconds or shorter.'});}
+  try{
+    const result=await pool.query(`INSERT INTO mc_reels(user_id,media_url,media_type,caption,audience,selected_user_ids,remix_of,remix_type)
+      VALUES($1,$2,$3,$4,'friends','[]'::jsonb,$5,$6) RETURNING id,media_url,media_type,caption,created_at`,
+      [Number(user.id),'/uploads/'+file.filename,file.mimetype,cleanText(req.body?.caption||'').trim().slice(0,600),Number(req.params.id),remixType]);
+    res.status(201).json({ok:true,reel:{id:String(result.rows[0].id),mediaUrl:result.rows[0].media_url,mediaType:result.rows[0].media_type,caption:result.rows[0].caption,createdAt:result.rows[0].created_at,remixOf:String(req.params.id),remixType}});
+  }catch(error){await discardUploadedMedia(file);res.status(500).json({error:'Could not publish your response.'});}
+});
+
 app.get('/api/moments',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
   try{
