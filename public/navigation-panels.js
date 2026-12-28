@@ -192,7 +192,7 @@
   var css=document.createElement("style");
   css.id="mc-developer-space-navigation-layout";
   css.textContent=[
-    "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0}",
+    "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;max-height:calc(100dvh - 150px);min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}",
     "#viewManagement .mc-staff-dashboard-content[hidden]{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content>*{width:100%;min-width:0;box-sizing:border-box}",
     "#viewManagement .mc-staff-dashboard-content details{display:block!important}",
@@ -372,10 +372,11 @@
             content.appendChild(item.node);
             item.node.hidden=false;
             // Staff navigation is the only accordion: selected content is fully expanded.
-            content.querySelectorAll("details").forEach(function(dropdown){dropdown.open=true;});
+            // Expand only the selected destination itself. Opening every nested details
+            // element exposed unrelated staff tools at the same time.
             if(item.node.tagName==="DETAILS")item.node.open=true;
-            var primaryDropdown=item.node.querySelector(":scope > details, .owner-settings-dropdown, .owner-user-controls-dropdown");
-            if(primaryDropdown)primaryDropdown.open=true;
+            var primaryDropdown=item.node.querySelector(":scope > details, :scope > .owner-settings-dropdown, :scope > .owner-user-controls-dropdown");
+            if(primaryDropdown && primaryDropdown.tagName==="DETAILS")primaryDropdown.open=true;
             content.hidden=false;content.style.setProperty("display","block","important");
             closePanel();
           });
