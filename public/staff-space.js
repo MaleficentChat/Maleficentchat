@@ -916,7 +916,7 @@ window.refreshStaffPanelShortcuts=function refreshStaffPanelShortcuts(){
       if(!granted.length)return "MEMBER";
       return granted.sort((a,b)=>(rankOrder[a]??999)-(rankOrder[b]??999))[0];
     };
-    const buttons=[...nav.querySelectorAll(":scope > button[data-mc-staff-panel],:scope > button[data-mc-feature]")];
+    const buttons=[...nav.querySelectorAll("button[data-mc-staff-panel],button[data-mc-feature]")];
     const groups=new Map();
     buttons.forEach(button=>{
       const rank=thresholdFor(button);
