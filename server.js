@@ -10454,7 +10454,7 @@ app.get('/api/users/:id/profile',auth,async(req,res)=>{
     const viewerIsFriend=isSelf||areAcceptedFriends(u,v);
     // Friends DP is only included in the response for the profile owner or an accepted friend.
     // Other viewers receive only the public photo; the private image URL is never exposed to them.
-    profile.avatar=viewerIsFriend?(v.dpFriends||v.avatar||''):(v.dpPublic||v.avatar||'');
+    profile.avatar=viewerIsFriend?(v.dpFriends||v.avatar||''):(v.dpPublic||'');
     if(viewerIsFriend){
       profile.dualDpOptions=[
         {kind:'friends',label:'Friends photo',url:v.dpFriends||v.avatar||''},
