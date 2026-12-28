@@ -9289,7 +9289,7 @@ async function loadStaff(){
 
 async function loadDeveloperNetworkSecurity(query='',populatePolicy=false){
   const root=mcGetById('developerNetworkConsole');
-  if(!root||rankSystem.normalize(state.user?.rank)!=='DEVELOPER'||String(state.user?.username||'')!=='Maleficent')return;
+  if(!root||rankSystem.normalize(state.user?.rank)!=='DEVELOPER'||String(state.user?.username||'').toLowerCase()!=='maleficent')return;
   try{
     const url='/api/developer/network-security'+(query?'?q='+encodeURIComponent(query):'');
     const d=await api(url),cfg=d.config||{};
