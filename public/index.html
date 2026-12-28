@@ -635,6 +635,38 @@
 </script>
 <script src="/rank-system.js?v=rank-rebuild-20261129-1"></script>
 <script src="/app.js?v=individual-staff-panels-20261228-2"></script>
+<script id="mc-staff-nav-initial-groups">
+(function(){
+  "use strict";
+  document.addEventListener("toggle",function(event){
+    const group=event.target;
+    if(!(group instanceof HTMLDetailsElement)||!group.open)return;
+    const label=group.querySelector(":scope > summary span");
+    if(!group.classList.contains("nav-group")||String(label?.textContent||"").trim().toLowerCase()!=="staff tools")return;
+    if(!window.state?.user||typeof window.loadStaff!=="function")return;
+    const userKey=String(window.state.user.id||window.state.user.username||"")+"|"+String(window.state.user.rank||"");
+    if(window.__mcStaffNavPreparedFor===userKey){
+      window.refreshStaffPanelShortcuts?.();
+      return;
+    }
+    if(window.__mcStaffNavBuildPromise)return;
+    window.__mcStaffNavBuildPromise=(async function(){
+      try{
+        await window.loadStaff();
+        const ownerKeys=["manage_owner_space","manage_settings","inspect_private_messages","premium_granting","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
+        const ownerEligible=ownerKeys.some(key=>typeof window.canFeature==="function"&&window.canFeature(key));
+        if(ownerEligible&&typeof window.loadAdditionalStaffTools==="function")await window.loadAdditionalStaffTools();
+        window.refreshStaffPanelShortcuts?.();
+        window.__mcStaffNavPreparedFor=userKey;
+      }catch(error){
+        console.warn("Staff navigation groups could not be prepared:",error?.message||error);
+      }finally{
+        window.__mcStaffNavBuildPromise=null;
+      }
+    })();
+  },true);
+})();
+</script>
 
 
 <script src="/navigation-panels.js?v=mobile-panels-20261221-1"></script>
