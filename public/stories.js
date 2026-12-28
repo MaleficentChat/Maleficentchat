@@ -22,9 +22,18 @@ function renderShelf(){
  var mine=visible.find(function(g){return String(g.user.id)===String(state.user.id);}),others=visible.filter(function(g){return String(g.user.id)!==String(state.user.id);});
  list.innerHTML='<button class="mc-story-item" data-story-add><span class="mc-story-ring"><span class="mc-story-avatar">＋</span></span><span class="mc-story-label">My story</span></button>'+
  (mine?'<button class="mc-story-item" data-story-user="'+escHtml(mine.user.id)+'"><span class="mc-story-ring"><span class="mc-story-avatar">'+avatar(mine.user)+'</span></span><span class="mc-story-label">My story</span></button>':'')+
- others.map(function(g){var seen=g.moments.every(function(m){return m.seenByMe;});return '<button class="mc-story-item" data-story-user="'+escHtml(g.user.id)+'"><span class="mc-story-ring '+(seen?'seen':'')+'"><span class="mc-story-avatar">'+avatar(g.user)+'</span></span><span class="mc-story-label">'+escHtml(g.user.displayName||g.user.username)+'</span></button>';}).join("");
+ others.map(function(g){var seen=g.moments.every(function(m){return m.seenByMe;});return '<button class="mc-story-item" data-story-user="'+escHtml(g.user.id)+'"><span class="mc-story-ring '+(seen?'seen':'')+'"><span class="mc-story-avatar">'+avatar(g.user)+'</span></span><span class="mc-story-label">'+escHtml(g.user.displayName||g.user.username)+'</span></button>';}).join("")+
+ (stories.some(function(g){return muted.has(String(g.user.id));})?'<button class="mc-story-item" data-story-muted><span class="mc-story-ring seen"><span class="mc-story-avatar">⋯</span></span><span class="mc-story-label">Muted</span></button>':'');
  list.querySelector("[data-story-add]").onclick=showCreate;
+ list.querySelector("[data-story-muted]")?.addEventListener("click",showMuted);
  list.querySelectorAll("[data-story-user]").forEach(function(b){b.onclick=function(){var g=visible.find(function(x){return String(x.user.id)===String(b.dataset.storyUser);});if(g)showViewer(g,0);};});
+}
+function showMuted(){
+ var muted=mutedIds(),items=stories.filter(function(g){return muted.has(String(g.user.id));});
+ panel('<div class="mc-stories-head"><span>Muted stories</span><button class="mc-stories-close" id="mcMutedClose">×</button></div>'+
+ (items.map(function(g){return '<div class="mc-stories-actions"><span>'+escHtml(g.user.displayName||g.user.username)+'</span><button class="mc-story-btn" data-story-unmute="'+escHtml(g.user.id)+'">Unmute</button></div>';}).join("")||'<span class="mc-story-muted">No muted stories.</span>'));
+ $("mcMutedClose").onclick=closePanel;
+ $("mcStoriesPanel").querySelectorAll("[data-story-unmute]").forEach(function(b){b.onclick=function(){var ids=mutedIds();ids.delete(String(b.dataset.storyUnmute));localStorage.setItem(mutedKey(),JSON.stringify(Array.from(ids)));renderShelf();showMuted();};});
 }
 async function refresh(){
  if(!state.user||busy||!ensure())return;busy=true;
@@ -73,7 +82,20 @@ function options(){
 }
 async function viewers(){var host=$("mcStorySubpanel"),m=moment();try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/views");host.innerHTML='<div class="mc-story-menu"><b>Viewed by</b>'+(d.views||[]).map(function(v){return '<div style="width:100%;font-size:12px">'+escHtml(v.displayName||v.username)+' · '+escHtml(new Date(v.viewedAt).toLocaleString())+'</div>';}).join("")+'</div>';}catch(e){toast(e.message||"Could not load viewers.");}}
 async function removeStory(){var m=moment();if(!confirm("Delete this story?"))return;try{await api("/api/moments/"+encodeURIComponent(m.id),{method:"DELETE"});closePanel();await refresh();toast("Story deleted.");}catch(e){toast(e.message||"Could not delete story.");}}
-async function report(){var m=moment(),owner=activeGroup.user,reason=prompt("Why are you reporting this story?","Inappropriate content");if(!reason||!reason.trim())return;try{await api("/api/reports",{method:"POST",body:JSON.stringify({targetId:owner.id,reportKind:"story",storyId:m.id,reason:reason.trim()})});closePanel();toast("Story report submitted to Staff Reports.");}catch(e){toast(e.message||"Could not report story.");}}
+function report(){
+ var m=moment(),owner=activeGroup.user;
+ panel('<div class="mc-stories-head"><span>Report Story</span><button class="mc-stories-close" id="mcReportClose">×</button></div>'+
+ '<div class="mc-story-muted">Reporting story by '+escHtml(owner.displayName||owner.username)+'</div>'+
+ '<select id="mcStoryReportReason"><option>Inappropriate content</option><option>Harassment or bullying</option><option>Hate speech</option><option>Violence or dangerous content</option><option>Spam or scam</option><option>Nudity or sexual content</option><option>Other</option></select>'+
+ '<textarea id="mcStoryReportDetails" maxlength="800" placeholder="Additional details (optional)"></textarea>'+
+ '<div class="mc-stories-actions"><span class="mc-story-muted">Confidential report</span><button class="mc-story-btn primary" id="mcStoryReportSubmit">Submit report</button></div>');
+ $("mcReportClose").onclick=renderViewer;
+ $("mcStoryReportSubmit").onclick=async function(){
+  var reason=$("mcStoryReportReason").value,details=String($("mcStoryReportDetails").value||"").trim();
+  try{await api("/api/reports",{method:"POST",body:JSON.stringify({targetId:owner.id,reportKind:"story",storyId:m.id,reason:reason+(details?" · "+details:"")})});closePanel();toast("Story report submitted to Staff Reports.");}
+  catch(e){toast(e.message||"Could not report story.");}
+ };
+}
 async function reply(){var m=moment(),owner=activeGroup.user,input=$("mcStoryReply"),message=String(input.value||"").trim();if(!message)return;try{await api("/api/dm/"+encodeURIComponent(owner.id),{method:"POST",body:JSON.stringify({text:"↪ Story reply: "+String(m.textContent||m.caption||(m.type==="photo"?"Photo story":"Video story")).slice(0,180)+"\n"+message})});input.value="";toast("Story reply sent in your private messages.");}catch(e){toast(e.message||"Could not send reply.");}}
 function init(){if(!state.user||!ensure())return;refresh();}
 if(!document.getElementById("mc-stories-style")){var style=document.createElement("style");style.id="mc-stories-style";style.textContent=styleText;document.head.appendChild(style);}
