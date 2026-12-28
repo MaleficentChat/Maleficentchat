@@ -190,7 +190,7 @@ assert.ok(server.includes("app.get('/api/shop',auth,featureAllowed('vip_access')
 assert.ok(server.includes('"profile_badges"'),"profile badge customization must be in the central feature-grant catalog");
 assert.ok(server.includes('if(req.body.badge!==undefined&&!featureGrantAllowed(u,"profile_badges"))'),"legacy /api/me badge updates must enforce profile_badges");
 assert.ok(server.includes("if(req.body.badge!==undefined&&!featureGrantAllowed(u,'profile_badges'))"),"/api/profile badge updates must enforce profile_badges");
-assert.ok(server.includes("if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'account_modifications'))"),"/api/profile birthday updates must enforce account_modifications");
+assert.ok(server.includes("if((req.body.birthDate!==undefined||req.body.dateOfBirth!==undefined||req.body.birthday!==undefined)&&!featureGrantAllowed(u,'birthday_changes'))"),"/api/profile birthday updates must enforce birthday_changes");
 assert.ok(server.includes("if(req.body.bio!==undefined&&!featureGrantAllowed(u,'change_bio'))"),"/api/profile bio updates must enforce change_bio");
 assert.ok(server.includes("if(req.body.theme!==undefined&&!featureGrantAllowed(u,'account_settings'))"),"/api/profile theme updates must enforce account_settings");
 
