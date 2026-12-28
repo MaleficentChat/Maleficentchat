@@ -2204,7 +2204,6 @@ app.get(
 
 function clientBootstrapSettings(actor){
   if(!actor)return {};
-  ensureFeatureGrants();
   const settings=db.settings||{};
   // Bootstrap is available before and after login. Never serialize internal
   // room moderation state, staff logs, mutes, blocks, kicks, or private notes.
