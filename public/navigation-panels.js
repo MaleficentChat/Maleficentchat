@@ -192,12 +192,11 @@
   var css=document.createElement("style");
   css.id="mc-developer-space-navigation-layout";
   css.textContent=[
-    "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;max-height:calc(100dvh - 150px);min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}",
+    "#viewManagement .mc-staff-dashboard-content{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;height:calc(100dvh - 150px);max-height:calc(100dvh - 150px);min-height:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding:0 0 24px}",
     "#viewManagement .mc-staff-dashboard-content[hidden]{display:none!important}",
     "#viewManagement .mc-staff-dashboard-content>*{width:100%;min-width:0;box-sizing:border-box}",
     "#viewManagement .mc-staff-dashboard-content details{display:block!important}",
     "#viewManagement .mc-staff-dashboard-content details>summary{display:none!important}",
-    "#viewManagement .mc-staff-dashboard-content details:not([open])>:not(summary){display:block!important}",
     "#viewManagement .mc-staff-dashboard-back{align-self:flex-start;width:auto;margin:0 0 2px}",
     ".mc-staff-nav-overlay{position:fixed;inset:0;z-index:1800;background:rgba(4,9,20,.65);contain:paint}",
     ".mc-staff-nav-panel{position:fixed!important;left:50%!important;right:auto!important;top:12px!important;bottom:12px!important;transform:translateX(-50%)!important;width:min(620px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;z-index:1801!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border:1px solid var(--border,rgba(255,255,255,.14))!important;border-right:0!important;border-radius:18px 0 0 18px!important;background:var(--panel-bg,var(--card-bg,#171522))!important;box-shadow:-8px 0 24px rgba(0,0,0,.28)!important}",
