@@ -239,7 +239,25 @@
       if(origin){origin.appendChild(node);origin.style.setProperty("display","none","important");}
       node.hidden=false;
     });
+    var root=document.getElementById("viewManagement");
+    (root&&root.__mcStaffNavItems||[]).forEach(function(item){
+      var node=item.node;
+      if(!node)return;
+      if(node.dataset.mcStaffNavWasHidden!==undefined){
+        node.hidden=node.dataset.mcStaffNavWasHidden==="true";
+        delete node.dataset.mcStaffNavWasHidden;
+      }
+    });
     content.hidden=true;content.style.setProperty("display","none","important");
+  }
+  function isolateSelectedItem(root,selected){
+    (root.__mcStaffNavItems||[]).forEach(function(item){
+      var node=item.node;
+      if(!node||node===selected)return;
+      if(node.dataset.mcStaffNavWasHidden===undefined)node.dataset.mcStaffNavWasHidden=String(node.hidden);
+      node.hidden=true;
+    });
+    if(selected)selected.hidden=false;
   }
   function ensureContent(root){
     var content=root.querySelector(".mc-staff-dashboard-content");
@@ -369,6 +387,10 @@
             if(item.node?.id==="featureGrantingNav"){closePanel();item.node.click();return;}
             var content=ensureContent(root);
             restoreSelected(content);
+            // Hide every other destination at its original location as well.
+            // Some tools are children of legacy grid wrappers, so moving one
+            // card alone otherwise leaves sibling cards visible above it.
+            isolateSelectedItem(root,item.node);
             content.appendChild(item.node);
             item.node.hidden=false;
             // Staff navigation is the only accordion: selected content is fully expanded.
