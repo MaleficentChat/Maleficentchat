@@ -8030,6 +8030,35 @@ app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)
     .map(u=>({id:String(u.id),username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||''}));
   res.json({friends});
 });
+app.get('/api/mal-feed/following',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const {rows}=await pool.query(`
+      SELECT u.id,u.username,u.avatar,COUNT(r.id)::int AS reels_count,
+        MAX(r.created_at) AS latest_reel,
+        EXISTS(SELECT 1 FROM mc_reel_follows f2 WHERE f2.follower_id=$1 AND f2.creator_id=u.id) AS followed
+      FROM mc_reel_follows f
+      JOIN users u ON u.id=f.creator_id
+      LEFT JOIN mc_reels r ON r.user_id=u.id
+      WHERE f.follower_id=$1
+      GROUP BY u.id,u.username,u.avatar
+      ORDER BY MAX(f.created_at) DESC
+    `,[Number(viewer.id)]);
+    res.set('Cache-Control','no-store');
+    res.json({creators:rows.map(r=>({id:String(r.id),username:r.username,avatar:r.avatar||'',reelsCount:Number(r.reels_count)||0,latestReel:r.latest_reel}))});
+  }catch(error){console.error('Mal Feed following list failed:',error?.message||error);res.status(500).json({error:'Could not load followed creators.'});}
+});
+app.post('/api/mal-feed/follow/:userId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  const viewer=current(req),creator=findUser(req.params.userId);
+  if(!creator||String(creator.id)===String(viewer.id))return res.status(400).json({error:'Choose another valid creator.'});
+  if(privateMessagesBlocked(viewer,creator))return res.status(403).json({error:'This creator is unavailable.'});
+  try{
+    const existing=await pool.query('SELECT 1 FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2',[Number(viewer.id),Number(creator.id)]);
+    if(existing.rowCount)await pool.query('DELETE FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2',[Number(viewer.id),Number(creator.id)]);
+    else await pool.query('INSERT INTO mc_reel_follows(follower_id,creator_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(viewer.id),Number(creator.id)]);
+    res.json({following:!existing.rowCount});
+  }catch(error){console.error('Mal Feed follow update failed:',error?.message||error);res.status(500).json({error:'Could not update creator follow.'});}
+});
 app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
   const viewer=current(req);
   try{
