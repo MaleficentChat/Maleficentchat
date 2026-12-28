@@ -2662,7 +2662,7 @@ if(!window.__mcStaffPanelNavBound){
     };
     const developer=rankSystem.normalize(state.user?.rank)==="DEVELOPER"&&String(state.user?.username||"").toLowerCase()==="maleficent";
     const controller=rankSystem.normalize(state.user?.rank)==="DEVELOPER"||(rankSystem.normalize(state.user?.rank)==="OWNER"&&String(state.user?.username||"")==="Maleficent");
-    const allowed=key==="network"?developer:(controller&&key==="feature-grants"||((grants[key]||[]).some(canFeature)));
+    const allowed=key==="network"?developer:(controller||((grants[key]||[]).some(canFeature)));
     if(!allowed){toast("This Staff Space option is not available to your rank.");return;}
     const view=mcGetById("viewManagement"),staffRoot=mcGetById("staff");
     if(!view||!staffRoot){toast("Staff Space could not be found. Please refresh and try again.");return;}
