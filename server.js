@@ -8015,7 +8015,7 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
       RETURNING id,media_url,media_type,caption,hashtags,audience,allow_duet,allow_stitch,music_title,playback_speed,filter_name,created_at`,
       [Number(user.id),'/uploads/'+file.filename,file.mimetype,caption,JSON.stringify(hashtags),audience,JSON.stringify(selected),allowDuet,allowStitch,musicTitle,speed,filterName]);
     const row=saved.rows[0];
-    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:row.media_url,mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,createdAt:row.created_at}});
+    res.status(201).json({ok:true,reel:{id:String(row.id),mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption,hashtags:row.hashtags,audience:row.audience,allowDuet:row.allow_duet,allowStitch:row.allow_stitch,musicTitle:row.music_title,playbackSpeed:Number(row.playback_speed),filterName:row.filter_name,createdAt:row.created_at}});
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
