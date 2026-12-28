@@ -1,7 +1,7 @@
 /* Mal Chat Stories: compact, in-flow panels backed by the existing MC Moments API. */
 (function(){
 "use strict";
-var stories=[],activeGroup=null,activeIndex=0,storyTimer=null,storyType="text",busy=false;
+var stories=[],activeGroup=null,activeIndex=0,storyTimer=null,storyType="text",busy=false,previewObjectUrl=null;
 var $=function(id){return document.getElementById(id);};
 var mutedKey=function(){return "mc_story_muted_"+String(state.user&&state.user.id||"guest");};
 var mutedIds=function(){try{return new Set(JSON.parse(localStorage.getItem(mutedKey())||"[]").map(String));}catch(e){return new Set();}};
@@ -64,13 +64,14 @@ async function refresh(){
 }
 function showCreate(){if(!storyAccess().post)return toast("Posting Stories has not been granted to your rank.");storyType="text";renderCreate();}
 function renderCreate(){
+ if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}
  var buttons=["text","photo","video"].map(function(t){return '<button class="mc-story-type '+(storyType===t?'active':'')+'" data-story-type="'+t+'">'+({text:"Aa · Text",photo:"▧ · Photo",video:"▶ · Video"}[t])+'</button>';}).join("");
  var editor=storyType==="text"?'<textarea id="mcStoryText" maxlength="1000" placeholder="What’s on your mind?"></textarea><div class="mc-story-text" id="mcStoryTextPreview" style="background:#49315f">Your text preview</div>':
  '<label class="mc-story-btn" style="display:block;text-align:center">Choose '+storyType+'<input id="mcStoryFile" type="file" accept="'+(storyType==="photo"?"image/*":"video/*")+'" hidden></label><div class="mc-story-media" id="mcStoryMediaPreview"><span class="mc-story-muted">Your '+storyType+' preview</span></div><input id="mcStoryCaption" type="text" maxlength="400" placeholder="Add a caption...">';
  panel('<div class="mc-stories-head"><span>Create Story · 24 hours</span><button class="mc-stories-close" id="mcStoryClose">×</button></div><div class="mc-story-types">'+buttons+'</div>'+editor+'<div class="mc-stories-actions"><span class="mc-story-muted">Visibility: Friends</span><button class="mc-story-btn primary" id="mcStoryPublish">Share Story</button></div>');
  $("mcStoryClose").onclick=closePanel;$("mcStoriesPanel").querySelectorAll("[data-story-type]").forEach(function(b){b.onclick=function(){storyType=b.dataset.storyType;renderCreate();};});
  $("mcStoryText")?.addEventListener("input",function(e){$("mcStoryTextPreview").textContent=e.target.value||"Your text preview";});
- $("mcStoryFile")?.addEventListener("change",function(e){var f=e.target.files&&e.target.files[0],host=$("mcStoryMediaPreview");if(!f)return;var url=URL.createObjectURL(f);host.innerHTML=storyType==="photo"?'<img src="'+url+'" alt="Photo preview">':'<video src="'+url+'" controls playsinline></video>';});
+ $("mcStoryFile")?.addEventListener("change",function(e){var f=e.target.files&&e.target.files[0],host=$("mcStoryMediaPreview");if(!f)return;if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(f);host.replaceChildren();var media=document.createElement(storyType==="photo"?"img":"video");media.src=previewObjectUrl;if(storyType==="photo"){media.alt="Selected photo preview";}else{media.controls=true;media.playsInline=true;}host.appendChild(media);});
  $("mcStoryPublish").onclick=publish;
 }
 async function publish(){
@@ -87,22 +88,25 @@ function renderViewer(){
  var m=moment(),owner=activeGroup&&activeGroup.user;if(!m||!owner)return closePanel();
  var mine=String(owner.id)===String(state.user.id),progress=activeGroup.moments.map(function(x,i){return '<span class="mc-story-progress"><i style="'+(i<activeIndex?'width:100%;animation:none':'')+'"></i></span>';}).join("");
  var media=m.type==="text"?'<div class="mc-story-text" style="background:#49315f">'+escHtml(m.textContent||m.caption)+'</div>':(m.type==="video"?'<video src="'+escHtml(m.mediaUrl)+'" controls playsinline></video>':'<img src="'+escHtml(m.mediaUrl)+'" alt="Story">');
- panel('<div class="mc-story-viewer">'+progress+'<div class="mc-stories-head"><span>'+avatar(owner)+' '+escHtml(owner.displayName||owner.username)+'</span><span><button class="mc-stories-more" id="mcStoryMore">⋯</button><button class="mc-stories-close" id="mcStoryClose">×</button></span></div><div class="mc-story-media">'+media+'</div>'+(m.caption?'<div>'+escHtml(m.caption)+'</div>':'')+'<div class="mc-story-foot"><button class="mc-story-btn" id="mcStoryPrev">‹</button><span class="mc-story-muted">Story '+(activeIndex+1)+' of '+activeGroup.moments.length+'</span><button class="mc-story-btn" id="mcStoryNext">›</button></div>'+(mine?'<div class="mc-stories-actions"><button class="mc-story-btn" id="mcStoryViews">Viewers · '+Number(m.viewsCount||0)+'</button><button class="mc-story-btn" id="mcStoryDelete">Delete</button></div>':'<div class="mc-stories-actions"><input type="text" id="mcStoryReply" maxlength="1000" placeholder="Reply to story..."><button class="mc-story-btn primary" id="mcStorySend">Send</button></div>')+'<div id="mcStorySubpanel"></div></div>');
- $("mcStoryClose").onclick=closePanel;$("mcStoryPrev").onclick=function(){move(-1);};$("mcStoryNext").onclick=function(){move(1);};$("mcStoryMore").onclick=options;
+ panel('<div class="mc-story-viewer">'+progress+'<div class="mc-stories-head"><span>'+avatar(owner)+' '+escHtml(owner.displayName||owner.username)+'</span><span><button type="button" class="mc-stories-more" id="mcStoryMore" aria-label="Story options" aria-expanded="false">⋯</button><button class="mc-stories-close" id="mcStoryClose">×</button></span></div><div class="mc-story-media">'+media+'</div>'+(m.caption?'<div>'+escHtml(m.caption)+'</div>':'')+'<div class="mc-story-foot"><button class="mc-story-btn" id="mcStoryPrev">‹</button><span class="mc-story-muted">Story '+(activeIndex+1)+' of '+activeGroup.moments.length+'</span><button class="mc-story-btn" id="mcStoryNext">›</button></div>'+(mine?'<div class="mc-stories-actions"><button class="mc-story-btn" id="mcStoryViews">Viewers · '+Number(m.viewsCount||0)+'</button><button class="mc-story-btn" id="mcStoryDelete">Delete</button></div>':'<div class="mc-stories-actions"><input type="text" id="mcStoryReply" maxlength="1000" placeholder="Reply to story..."><button class="mc-story-btn primary" id="mcStorySend">Send</button></div>')+'<div id="mcStorySubpanel"></div></div>');
+ $("mcStoryClose").onclick=closePanel;$("mcStoryPrev").onclick=function(){move(-1);};$("mcStoryNext").onclick=function(){move(1);};$("mcStoryMore").onclick=function(e){e.preventDefault();e.stopPropagation();options();};
  $("mcStoryViews")?.addEventListener("click",viewers);$("mcStoryDelete")?.addEventListener("click",removeStory);$("mcStorySend")?.addEventListener("click",reply);
  api("/api/moments/"+encodeURIComponent(m.id)+"/view",{method:"POST",body:"{}"}).catch(function(){});
  if(storyTimer)clearInterval(storyTimer);if(activeIndex<activeGroup.moments.length-1){var sec=5;storyTimer=setInterval(function(){sec--;if(sec<=0)move(1);},1000);}
 }
 function move(n){if(storyTimer)clearInterval(storyTimer);var next=activeIndex+n;if(next<0)return;if(next>=activeGroup.moments.length)return closePanel();activeIndex=next;renderViewer();}
 function options(){
- var mine=String(activeGroup.user.id)===String(state.user.id),host=$("mcStorySubpanel");
+ var mine=String(activeGroup.user.id)===String(state.user.id),host=$("mcStorySubpanel"),trigger=$("mcStoryMore");
+ if(!host||!trigger)return;
+ if(host.dataset.menuOpen==="1"){host.replaceChildren();host.dataset.menuOpen="0";trigger.setAttribute("aria-expanded","false");return;}
  var canManage=storyAccess().manage;
- host.innerHTML=mine?'<div class="mc-story-menu"><button class="mc-story-btn" id="mcStoryMenuViews">Viewers list</button><button class="mc-story-btn" id="mcStoryMenuDelete">Delete story</button></div>':'<div class="mc-story-menu"><button class="mc-story-btn" id="mcStoryMute">Mute stories</button>'+(canManage?'<button class="mc-story-btn" id="mcStoryMenuDelete">Delete story</button>':'<button class="mc-story-btn" id="mcStoryReport">Report story</button>')+'</div>';
+ host.innerHTML=mine?'<div class="mc-story-menu"><button type="button" class="mc-story-btn" id="mcStoryMenuViews">Viewers list</button><button type="button" class="mc-story-btn" id="mcStoryMenuDelete">Delete story</button></div>':'<div class="mc-story-menu"><button type="button" class="mc-story-btn" id="mcStoryMute">Mute stories</button>'+(canManage?'<button type="button" class="mc-story-btn" id="mcStoryMenuDelete">Delete story</button>':'<button type="button" class="mc-story-btn" id="mcStoryReport">Report story</button>')+'</div>';
+ host.dataset.menuOpen="1";trigger.setAttribute("aria-expanded","true");
  $("mcStoryMenuViews")?.addEventListener("click",viewers);$("mcStoryMenuDelete")?.addEventListener("click",removeStory);
  $("mcStoryMute")?.addEventListener("click",function(){var ids=mutedIds();ids.add(String(activeGroup.user.id));localStorage.setItem(mutedKey(),JSON.stringify(Array.from(ids)));closePanel();renderShelf();toast("Stories muted on this device.");});
  $("mcStoryReport")?.addEventListener("click",report);
 }
-async function viewers(){var host=$("mcStorySubpanel"),m=moment();try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/views");host.innerHTML='<div class="mc-story-menu"><b>Viewed by</b>'+(d.views||[]).map(function(v){return '<div style="width:100%;font-size:12px">'+escHtml(v.displayName||v.username)+' · '+escHtml(new Date(v.viewedAt).toLocaleString())+'</div>';}).join("")+'</div>';}catch(e){toast(e.message||"Could not load viewers.");}}
+async function viewers(){var host=$("mcStorySubpanel"),m=moment();if(!host||!m)return;try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/views");host.innerHTML='<div class="mc-story-menu"><b>Viewed by</b>'+(d.views||[]).map(function(v){return '<div style="width:100%;font-size:12px">'+escHtml(v.displayName||v.username)+' · '+escHtml(new Date(v.viewedAt).toLocaleString())+'</div>';}).join("")+'</div>';}catch(e){host.innerHTML='<div class="mc-story-menu"><b>Viewers could not be loaded</b><span class="mc-story-muted">'+escHtml(e.message||"Please try again.")+'</span><button type="button" class="mc-story-btn" id="mcStoryRetryViews">Retry</button></div>';$("mcStoryRetryViews")?.addEventListener("click",viewers);}}
 async function removeStory(){var m=moment(),isMine=String(activeGroup.user.id)===String(state.user.id);if(!isMine&&!storyAccess().manage)return toast("Manage Stories has not been granted to your rank.");if(!confirm((isMine?"Delete your story?":"Delete this member's story?")+" This cannot be undone."))return;try{await api("/api/moments/"+encodeURIComponent(m.id),{method:"DELETE"});closePanel();await refresh();toast("Story deleted.");}catch(e){toast(e.message||"Could not delete story.");}}
 function report(){
  var m=moment(),owner=activeGroup.user;
