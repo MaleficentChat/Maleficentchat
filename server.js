@@ -401,7 +401,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "story_view",
   "story_post",
   "manage_stories",
-  "mc_moments",
   "private_messages",
   "live_location_sharing",
   "gif_sending",
