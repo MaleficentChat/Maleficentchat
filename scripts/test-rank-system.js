@@ -83,7 +83,7 @@ assert.match(client,/const canManageRequests=canFeature\("friend_requests"\)/,"f
 assert.match(client,/if\(!canFeature\("manage_friends"\)&&!canFeature\("friend_requests"\)\)/,"friend request dropdown must respect friend grants");
 assert.match(server,/featureGrantAllowed\(u,"ghost_mode"\)|featureGrantAllowed\(u,"dead_mode"\)|featureGrantAllowed\(u,"invisible_mode"\)/,"presence modes must use central feature grants");
 assert.match(client,/function canFeature\(key\)/,"client feature visibility helper must exist");
-assert.match(staffSpace,/const hasFeatureGrant=key=>typeof canFeature==="function"&&canFeature\(key\)/,"staff dashboard visibility must use the central feature-grant helper");
+assert.match(staffSpace,/const hasFeatureGrant=key=>\(isFeatureGrantManager&&\["manage_feature_granting","manage_rank_feature_grants"\]\.includes\(key\)\)\|\|\(typeof canFeature==="function"&&canFeature\(key\)\)/,"staff dashboard visibility must use central grants, with only the explicit feature-grant-manager exception");
 for(const key of ["view_cleared_room_messages","manage_site_refresh","manage_owner_space","inspect_ip_details","staff_application_review","system_notifications","manage_filter_words","audit_log_access"]){
   assert.ok(staffSpace.includes("hasFeatureGrant('"+key+"')"),"staff dashboard must use the configured "+key+" grant");
 }
