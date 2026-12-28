@@ -7971,7 +7971,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
       const trend=(likes*1.5+comments*2)/(Math.pow(ageHours+2,0.65));
       items.push({
         id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},
-        mediaUrl:row.media_url,mediaType:row.media_type,caption:row.caption||'',hashtags:row.hashtags||[],
+        mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption||'',hashtags:row.hashtags||[],
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
         remixType:row.remix_type||'',musicTitle:row.music_title||'',playbackSpeed:Number(row.playback_speed)||1,
@@ -8025,6 +8025,24 @@ app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)
     .map(u=>({id:String(u.id),username:u.username,displayName:u.displayName||u.username,avatar:u.avatar||''}));
   res.json({friends});
 });
+app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
+  const viewer=current(req);
+  try{
+    const found=await pool.query('SELECT id,user_id,media_url FROM mc_reels WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).end();
+    const row=found.rows[0],owner=findUser(row.user_id);
+    let allowed=!!owner&&canViewMcReel(viewer,owner,row);
+    if(!allowed){
+      const shared=await pool.query("SELECT 1 FROM private_messages WHERE data->>'reelId'=$1 AND (sender_id=$2 OR receiver_id=$2) LIMIT 1",[String(req.params.id),Number(viewer.id)]);
+      allowed=!!shared.rowCount&&!!owner&&!privateMessagesBlocked(viewer,owner);
+    }
+    if(!allowed)return res.status(404).end();
+    const key=String(row.media_url||'').replace(/^\/uploads\//,'');
+    if(!key||path.basename(key)!==key)return res.status(404).end();
+    res.set('Cache-Control','private, no-store');
+    res.sendFile(path.join(UP,key),error=>{if(error&&!res.headersSent)res.status(error.statusCode||404).end();});
+  }catch(error){console.warn('Mal Feed media delivery failed:',error?.message||error);if(!res.headersSent)res.status(404).end();}
+});
 app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
   if(!found)return res.status(404).json({error:'Reel not found.'});
@@ -8050,7 +8068,8 @@ app.get('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),asyn
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
   if(!found)return res.status(404).json({error:'Reel not found.'});
   try{
-    const {rows}=await pool.query('SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_reel_comments c JOIN users u ON u.id=c.user_id WHERE c.reel_id=$1 ORDER BY c.created_at ASC LIMIT 100',[Number(req.params.id)]);
+    const threadId=Number(found.row.remix_of||found.row.id);
+    const {rows}=await pool.query('SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_reel_comments c JOIN users u ON u.id=c.user_id WHERE c.reel_id=$1 ORDER BY c.created_at ASC LIMIT 100',[threadId]);
     res.json({comments:rows.map(c=>({id:String(c.id),body:c.body,createdAt:c.created_at,user:{id:String(c.user_id),username:c.username,avatar:c.avatar||''}}))});
   }catch(error){res.status(500).json({error:'Could not load comments.'});}
 });
@@ -8059,7 +8078,8 @@ app.post('/api/mal-feed/:id/comments',auth,featureAllowed('mal_feed_access'),asy
   if(!found)return res.status(404).json({error:'Reel not found.'});
   if(!body)return res.status(400).json({error:'Write a comment first.'});
   try{
-    const result=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at',[Number(req.params.id),Number(viewer.id),body]);
+    const threadId=Number(found.row.remix_of||found.row.id);
+    const result=await pool.query('INSERT INTO mc_reel_comments(reel_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at',[threadId,Number(viewer.id),body]);
     res.status(201).json({comment:{id:String(result.rows[0].id),body,createdAt:result.rows[0].created_at,user:{id:String(viewer.id),username:viewer.username,avatar:viewer.avatar||''}}});
   }catch(error){res.status(500).json({error:'Could not post comment.'});}
 });
@@ -8082,8 +8102,11 @@ app.post('/api/mal-feed/:id/share',auth,featureAllowed('mal_feed_access'),async(
   if(!featureGrantAllowed(sender,'private_messages'))return res.status(403).json({error:'Private messaging is not available for your rank.'});
   const policy=String(peer.settings?.privateChatAccess||'on');
   const friends=areAcceptedFriends(sender,peer);
-  if(policy==='off'||(policy==='friends'&&!friends))return res.status(403).json({error:'This person does not accept messages from your account.'});
-  const m={id:id(),from:String(sender.id),to:String(peer.id),text:'🎬 Shared a Reel with you',attachment:{url:found.row.media_url,type:found.row.media_type,name:'Mal Feed Reel'},time:Date.now(),read:false,delivered:true,reelId:String(req.params.id)};
+  const senderIsStaff=['MOD','ADMIN','SUPER ADMIN','ELITE','GUARDIAN','COOWNER','OWNER','DEVELOPER'].includes(rankSystem.normalize(sender.rank));
+  if(policy==='off'||(policy==='friends'&&!friends)||(policy==='staff'&&!senderIsStaff))return res.status(403).json({error:'This person does not accept messages from your account.'});
+  const rateWait=privateMessageSendRateWait(sender.id);
+  if(rateWait>0){res.set('Retry-After',String(rateWait));return res.status(429).json({error:'You are sending private messages too quickly. Please wait.',retryAfter:rateWait});}
+  const m={id:id(),from:String(sender.id),to:String(peer.id),text:'🎬 Shared a Reel with you',attachment:{url:'/api/mal-feed/'+req.params.id+'/media',type:found.row.media_type,name:'Mal Feed Reel'},time:Date.now(),read:false,delivered:true,reelId:String(req.params.id)};
   try{
     await pool.query('INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())',[m.id,Number(sender.id),Number(peer.id),m.text,JSON.stringify(m)]);
     db.privateMessages.push(m);io.to('user:'+sender.id).emit('dm',m);io.to('user:'+peer.id).emit('dm',m);
