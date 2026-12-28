@@ -593,7 +593,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=31
+const FEATURE_GRANT_POLICY_VERSION=32
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -612,6 +612,12 @@ function ensureFeatureGrants(){
   // The normal rank-grant UI remains authoritative for all later changes.
   if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.live_location_sharing).length){
     db.settings.feature_grants.live_location_sharing=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VERIFIED"));
+  }
+  // User-approved Stories defaults: VIP+ can view and post; Mod+ can manage.
+  if(featureGrantPolicyUpgrade){
+    db.settings.feature_grants.story_view=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
+    db.settings.feature_grants.story_post=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
+    db.settings.feature_grants.manage_stories=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("MOD"));
   }
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
