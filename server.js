@@ -378,7 +378,8 @@ const FEATURE_GRANT_ALIASES=Object.freeze({
   reports_management:"manage_reports",
   teen_chat_access:"age_restriction_bypass",
   adult_chat_access:"age_restriction_bypass",
-  bypass_media_filter:"bypass_filter_media"
+  bypass_media_filter:"bypass_filter_media",
+  mc_moments:"story_view"
 });
 function canonicalFeatureGrantKey(key){
   const normalized=String(key||"").trim().toLowerCase();
@@ -397,6 +398,9 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "customised_text",
   "command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
+  "story_view",
+  "story_post",
+  "manage_stories",
   "mc_moments",
   "private_messages",
   "live_location_sharing",
@@ -590,7 +594,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=30
+const FEATURE_GRANT_POLICY_VERSION=31
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -7871,7 +7875,7 @@ function canViewMcMoment(viewer,owner,moment){
   const selected=Array.isArray(moment.selected_user_ids)?moment.selected_user_ids:[];
   return selected.some(id=>String(id)===String(viewer.id))&&areAcceptedFriends(viewer,owner);
 }
-app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
+app.get('/api/moments',auth,featureAllowed('story_view'),async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
@@ -7889,7 +7893,7 @@ app.get('/api/moments',auth,featureAllowed('mc_moments'),async(req,res)=>{
     res.json({stories});
   }catch(error){console.error('MC Moments list failed:',error?.message||error);res.status(500).json({error:'Could not load MC Moments.'});}
 });
-app.post('/api/moments',auth,featureAllowed('mc_moments'),upload.single('file'),async(req,res)=>{
+app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),async(req,res)=>{
   const user=current(req),type=String(req.body?.type||'').toLowerCase(),caption=cleanText(req.body?.caption||'').trim().slice(0,400);
   if(await checkRestrictedMediaUpload(req,res,user,req.file))return;
   if(!['photo','video','text'].includes(type)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a photo, video or text Moment.'});}
@@ -7920,7 +7924,7 @@ app.post('/api/moments',auth,featureAllowed('mc_moments'),upload.single('file'),
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
-app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments'),async(req,res)=>{
+app.post('/api/moments/:id/view',auth,featureAllowed('story_view'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -7931,7 +7935,7 @@ app.post('/api/moments/:id/view',auth,featureAllowed('mc_moments'),async(req,res
     res.json({ok:true});
   }catch(error){res.status(500).json({error:'Could not record Moment view.'});}
 });
-app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments'),async(req,res)=>{
+app.get('/api/moments/:id/views',auth,featureAllowed('story_view'),async(req,res)=>{
   const viewer=current(req);
   try{
     const found=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
@@ -7941,15 +7945,20 @@ app.get('/api/moments/:id/views',auth,featureAllowed('mc_moments'),async(req,res
   }catch(error){res.status(500).json({error:'Could not load Moment viewers.'});}
 });
 setInterval(()=>cleanupExpiredMcMoments().catch(error=>console.warn('Expired MC Moments cleanup failed:',error?.message||error)),5*60*1000);
-app.delete('/api/moments/:id',auth,featureAllowed('mc_moments'),async(req,res)=>{
+app.delete('/api/moments/:id',auth,async(req,res)=>{
   const viewer=current(req);
   try{
-    const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 AND user_id=$2 RETURNING media_url",[req.params.id,Number(viewer.id)]);
-    if(!result.rowCount)return res.status(404).json({error:'Moment not found.'});
+    const found=await pool.query("SELECT id,user_id,media_url FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({error:'Story not found or expired.'});
+    const owner=findUser(found.rows[0].user_id),isOwner=String(found.rows[0].user_id)===String(viewer.id);
+    if(!isOwner&&!featureGrantAllowed(viewer,"manage_stories"))return res.status(403).json({error:'Manage Stories has not been granted to your rank.'});
+    const result=await pool.query("DELETE FROM mc_moments WHERE id=$1 RETURNING media_url",[req.params.id]);
+    if(!result.rowCount)return res.status(404).json({error:'Story not found.'});
     const key=String(result.rows[0].media_url||'').replace('/uploads/','');
     if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]);await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+    if(!isOwner)log(viewer,"MC_MOMENT_STAFF_DELETE",owner?.username||String(found.rows[0].user_id),{momentId:String(req.params.id)});
     res.json({ok:true});
-  }catch(error){res.status(500).json({error:'Could not delete Moment.'});}
+  }catch(error){res.status(500).json({error:'Could not delete story.'});}
 });
 
 // History / clear-history permissions.
