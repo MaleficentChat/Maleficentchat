@@ -9393,7 +9393,8 @@ app.post('/api/reports',auth,featureAllowed('submit_reports'),async(req,res)=>{
     client=await pool.connect();
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
-    if(await rejectRateLimitedReport(client,reporter.id,res))return;
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){await client.query("ROLLBACK");res.set("Retry-After",String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));return res.status(429).json({error:"Report limit reached. Try again later."});}
     await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(target.id),reason,JSON.stringify(data)]);
     await client.query("COMMIT");
     db.reports ||= [];db.reports.push(data);
