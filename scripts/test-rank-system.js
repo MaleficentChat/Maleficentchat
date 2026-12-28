@@ -205,4 +205,4 @@ assert.match(server,/function featureGrantAllowed\(u,key\)\{[\s\S]{0,1200}canoni
 assert.match(server,/function featureAllowed\(key\)\{[\s\S]{0,350}featureGrantAllowed\(u,key\)/,"route middleware must delegate to the central rank-grant check");
 assert.match(server,/delete db\.settings\.user_feature_blocks/,"legacy per-account feature blocks must be cleared during migration");
 
-assert.match(server,/function canManageFeatureGranting\(user\)\{\s*return featureGrantAllowed\(user,"manage_feature_granting"\);\s*\}/,"server Feature Granting access must have no hard-coded Developer bypass");
+assert.match(server,/function canManageFeatureGranting\(user\)\{\s*return featureGrantAllowed\(user,"manage_feature_granting"\)\s*\|\|\s*featureGrantAllowed\(user,"manage_rank_feature_grants"\);\s*\}/,"server Feature Granting access must use only configured rank grants, including the legacy grant-key alias");
