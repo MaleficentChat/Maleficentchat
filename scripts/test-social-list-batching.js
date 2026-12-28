@@ -34,7 +34,7 @@ console.log('People panel and Friends list caching regression checks passed.');
 assert.match(server,/\.\.\.\(u\.isPhillipBot\?\{online:!!u\.online\}:\{\}\)/);
 assert.match(server,/\.\.\.\(u\.isPhillipBot\?\{isPhillipBot:true\}:\{\}\)/);
 
-assert.match(app,/const visibleOnline=onlinePanelCache\.filter\(u=>u\.online&&!u\.invisible&&!u\.isAuroraBot&&!u\.isMalBot&&!u\.isBotBot&&!u\.isQuizBot\)/);
-assert.match(app,/const visibleOffline=onlinePanelCache\.filter\(u=>!u\.online&&!u\.invisible&&!u\.isAuroraBot&&!u\.isMalBot&&!u\.isBotBot&&!u\.isQuizBot\)/);
-assert.doesNotMatch(app,/!u\.isPhillipBot/,"Phillip must remain in the normal online/offline People sections");
+assert.match(app,/const visibleOnline=onlinePanelCache\.filter\(user=>!isPeopleBot\(user\)&&user\.online&&!user\.invisible&&String\(user\.activeRoomId\|\|user\.roomId\|\|""\)===roomId\)/,"online People entries must exclude only designated bots and stay scoped to the active room");
+assert.match(app,/const visibleOffline=onlinePanelCache\.filter\(user=>!isPeopleBot\(user\)&&!user\.online&&!user\.invisible&&String\(user\.lastRoomId\|\|user\.last_room_id\|\|user\.roomId\|\|""\)===roomId\)/,"offline People entries must exclude only designated bots and stay scoped to their last room");
+assert.doesNotMatch(app,/isPeopleBot\s*=\s*user=>[^;]*isPhillipBot/,"Phillip must remain a normal People entry, not a bot");
 console.log('Phillip presence and People visibility regression checks passed.');
