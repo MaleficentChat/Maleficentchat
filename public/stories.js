@@ -1,0 +1,82 @@
+/* Mal Chat Stories: compact, in-flow panels backed by the existing MC Moments API. */
+(function(){
+"use strict";
+var stories=[],activeGroup=null,activeIndex=0,storyTimer=null,storyType="text",busy=false;
+var $=function(id){return document.getElementById(id);};
+var mutedKey=function(){return "mc_story_muted_"+String(state.user&&state.user.id||"guest");};
+var mutedIds=function(){try{return new Set(JSON.parse(localStorage.getItem(mutedKey())||"[]").map(String));}catch(e){return new Set();}};
+var styleText=".mc-stories-shelf{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border,rgba(128,128,128,.18));overflow-x:auto}.mc-stories-heading{font-size:12px;font-weight:700;white-space:nowrap}.mc-stories-list{display:flex;gap:10px;flex:1;overflow-x:auto;scrollbar-width:none}.mc-story-item{flex:0 0 54px;width:54px;border:0;background:transparent;color:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}.mc-story-ring{width:45px;height:45px;padding:2px;border:2px solid var(--accent,#a855f7);border-radius:50%;display:grid;place-items:center}.mc-story-ring.seen{border-color:var(--muted,#888);opacity:.75}.mc-story-avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--panel-soft,rgba(128,128,128,.12))}.mc-story-avatar img{width:100%;height:100%;object-fit:cover}.mc-story-label{font-size:10px;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc-stories-panel{display:none;flex-direction:column;gap:8px;padding:10px;margin:0 10px 8px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:12px;background:var(--panel,var(--card,transparent));color:var(--text,inherit);max-height:265px;overflow:auto;position:relative;z-index:2}.mc-stories-panel.is-open{display:flex}.mc-stories-head,.mc-stories-actions,.mc-story-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}.mc-stories-head{font-size:13px;font-weight:700}.mc-stories-panel button{cursor:pointer}.mc-stories-close,.mc-stories-more{border:0;background:transparent;color:inherit;font-size:19px;padding:2px 6px}.mc-story-types{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.mc-story-type,.mc-story-btn{border:1px solid var(--border,rgba(128,128,128,.2));border-radius:9px;padding:8px;background:var(--panel-soft,rgba(128,128,128,.1));color:inherit;font-size:12px}.mc-story-type.active{border-color:var(--accent,#a855f7)}.mc-story-btn.primary{background:var(--accent,#8754ce);color:white}.mc-stories-panel textarea,.mc-stories-panel input[type=text]{width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:9px;background:var(--panel-soft,transparent);color:inherit;font:inherit;font-size:13px}.mc-stories-panel textarea{min-height:58px;resize:vertical}.mc-story-media{max-height:150px;min-height:90px;border-radius:9px;display:grid;place-items:center;overflow:hidden;background:var(--panel-soft,rgba(128,128,128,.1))}.mc-story-media img,.mc-story-media video{max-width:100%;max-height:145px;object-fit:contain}.mc-story-text{min-height:115px;display:grid;place-items:center;padding:12px;box-sizing:border-box;border-radius:9px;color:white;text-align:center;font-size:18px;font-weight:700;overflow-wrap:anywhere}.mc-story-progress{height:3px;background:var(--panel-soft,rgba(128,128,128,.25));border-radius:5px;overflow:hidden}.mc-story-progress i{display:block;height:100%;width:0;background:var(--accent,#a855f7);animation:mcStoryProgress 5s linear forwards}@keyframes mcStoryProgress{to{width:100%}}.mc-story-menu{display:flex;flex-wrap:wrap;gap:6px;padding:7px;background:var(--panel-soft,rgba(128,128,128,.1));border-radius:9px}.mc-story-muted{font-size:11px;color:var(--muted,#888)}@media(max-width:600px){.mc-stories-shelf{padding:7px 8px}.mc-stories-panel{margin:0 6px 7px;max-height:245px}}";
+function escHtml(v){return esc(String(v==null?"":v));}
+function ensure(){
+ var card=document.querySelector("#viewRooms #chatWrap .chat-card"),messages=$("messages");
+ if(!card||!messages)return false;
+ if(!$("mcStoriesShelf")){var shelf=document.createElement("section");shelf.id="mcStoriesShelf";shelf.className="mc-stories-shelf";shelf.innerHTML='<b class="mc-stories-heading">Stories</b><div class="mc-stories-list" id="mcStoriesList"></div>';card.insertBefore(shelf,messages);}
+ if(!$("mcStoriesPanel")){var panel=document.createElement("section");panel.id="mcStoriesPanel";panel.className="mc-stories-panel";$("mcStoriesShelf").insertAdjacentElement("afterend",panel);}
+ return true;
+}
+function closePanel(){if(storyTimer)clearInterval(storyTimer);storyTimer=null;activeGroup=null;var p=$("mcStoriesPanel");if(p){p.classList.remove("is-open");p.innerHTML="";}}
+function panel(html){if(!ensure())return;var p=$("mcStoriesPanel");p.innerHTML=html;p.classList.add("is-open");}
+function avatar(u){var src=String(u.avatar||"");return src?'<img src="'+escHtml(src)+'" alt="">':escHtml(String(u.displayName||u.username||"?").slice(0,1).toUpperCase());}
+function renderShelf(){
+ if(!ensure())return;var list=$("mcStoriesList"),muted=mutedIds(),visible=stories.filter(function(g){return !muted.has(String(g.user.id));});
+ var mine=visible.find(function(g){return String(g.user.id)===String(state.user.id);}),others=visible.filter(function(g){return String(g.user.id)!==String(state.user.id);});
+ list.innerHTML='<button class="mc-story-item" data-story-add><span class="mc-story-ring"><span class="mc-story-avatar">＋</span></span><span class="mc-story-label">My story</span></button>'+
+ (mine?'<button class="mc-story-item" data-story-user="'+escHtml(mine.user.id)+'"><span class="mc-story-ring"><span class="mc-story-avatar">'+avatar(mine.user)+'</span></span><span class="mc-story-label">My story</span></button>':'')+
+ others.map(function(g){var seen=g.moments.every(function(m){return m.seenByMe;});return '<button class="mc-story-item" data-story-user="'+escHtml(g.user.id)+'"><span class="mc-story-ring '+(seen?'seen':'')+'"><span class="mc-story-avatar">'+avatar(g.user)+'</span></span><span class="mc-story-label">'+escHtml(g.user.displayName||g.user.username)+'</span></button>';}).join("");
+ list.querySelector("[data-story-add]").onclick=showCreate;
+ list.querySelectorAll("[data-story-user]").forEach(function(b){b.onclick=function(){var g=visible.find(function(x){return String(x.user.id)===String(b.dataset.storyUser);});if(g)showViewer(g,0);};});
+}
+async function refresh(){
+ if(!state.user||busy||!ensure())return;busy=true;
+ try{var data=await api("/api/moments");stories=Array.isArray(data.stories)?data.stories:[];stories.forEach(function(g){g.moments.forEach(function(m){m.seenByMe=String(g.user.id)!==String(state.user.id)&&Number(m.viewsCount)>0;});});renderShelf();$("mcStoriesShelf").classList.toggle("hidden",!$("chatWrap")||$("chatWrap").classList.contains("hidden"));}
+ catch(e){if(e.status===403)$("mcStoriesShelf").classList.add("hidden");else console.warn("Stories refresh failed",e);}
+ finally{busy=false;}
+}
+function showCreate(){storyType="text";renderCreate();}
+function renderCreate(){
+ var buttons=["text","photo","video"].map(function(t){return '<button class="mc-story-type '+(storyType===t?'active':'')+'" data-story-type="'+t+'">'+({text:"Aa · Text",photo:"▧ · Photo",video:"▶ · Video"}[t])+'</button>';}).join("");
+ var editor=storyType==="text"?'<textarea id="mcStoryText" maxlength="1000" placeholder="What’s on your mind?"></textarea><div class="mc-story-text" id="mcStoryTextPreview" style="background:#49315f">Your text preview</div>':
+ '<label class="mc-story-btn" style="display:block;text-align:center">Choose '+storyType+'<input id="mcStoryFile" type="file" accept="'+(storyType==="photo"?"image/*":"video/*")+'" hidden></label><div class="mc-story-media" id="mcStoryMediaPreview"><span class="mc-story-muted">Your '+storyType+' preview</span></div><input id="mcStoryCaption" type="text" maxlength="400" placeholder="Add a caption...">';
+ panel('<div class="mc-stories-head"><span>Create Story · 24 hours</span><button class="mc-stories-close" id="mcStoryClose">×</button></div><div class="mc-story-types">'+buttons+'</div>'+editor+'<div class="mc-stories-actions"><span class="mc-story-muted">Visibility: Friends</span><button class="mc-story-btn primary" id="mcStoryPublish">Share Story</button></div>');
+ $("mcStoryClose").onclick=closePanel;$("mcStoriesPanel").querySelectorAll("[data-story-type]").forEach(function(b){b.onclick=function(){storyType=b.dataset.storyType;renderCreate();};});
+ $("mcStoryText")?.addEventListener("input",function(e){$("mcStoryTextPreview").textContent=e.target.value||"Your text preview";});
+ $("mcStoryFile")?.addEventListener("change",function(e){var f=e.target.files&&e.target.files[0],host=$("mcStoryMediaPreview");if(!f)return;var url=URL.createObjectURL(f);host.innerHTML=storyType==="photo"?'<img src="'+url+'" alt="Photo preview">':'<video src="'+url+'" controls playsinline></video>';});
+ $("mcStoryPublish").onclick=publish;
+}
+async function publish(){
+ var btn=$("mcStoryPublish"),form=new FormData();form.set("type",storyType);
+ if(storyType==="text")form.set("textContent",$("mcStoryText").value);
+ else{var file=$("mcStoryFile").files[0];if(!file)return toast("Choose a "+storyType+" first.");form.set("file",file);form.set("caption",$("mcStoryCaption").value||"");}
+ btn.disabled=true;btn.textContent="Sharing…";
+ try{await api("/api/moments",{method:"POST",body:form,uploadProgress:true});closePanel();await refresh();toast("Your story has been shared.");}
+ catch(e){toast(e.message||"Could not share story.");btn.disabled=false;btn.textContent="Share Story";}
+}
+function showViewer(group,index){if(storyTimer)clearInterval(storyTimer);activeGroup=group;activeIndex=index;renderViewer();}
+function moment(){return activeGroup&&activeGroup.moments[activeIndex];}
+function renderViewer(){
+ var m=moment(),owner=activeGroup&&activeGroup.user;if(!m||!owner)return closePanel();
+ var mine=String(owner.id)===String(state.user.id),progress=activeGroup.moments.map(function(x,i){return '<span class="mc-story-progress"><i style="'+(i<activeIndex?'width:100%;animation:none':'')+'"></i></span>';}).join("");
+ var media=m.type==="text"?'<div class="mc-story-text" style="background:#49315f">'+escHtml(m.textContent||m.caption)+'</div>':(m.type==="video"?'<video src="'+escHtml(m.mediaUrl)+'" controls playsinline></video>':'<img src="'+escHtml(m.mediaUrl)+'" alt="Story">');
+ panel('<div class="mc-story-viewer">'+progress+'<div class="mc-stories-head"><span>'+avatar(owner)+' '+escHtml(owner.displayName||owner.username)+'</span><span><button class="mc-stories-more" id="mcStoryMore">⋯</button><button class="mc-stories-close" id="mcStoryClose">×</button></span></div><div class="mc-story-media">'+media+'</div>'+(m.caption?'<div>'+escHtml(m.caption)+'</div>':'')+'<div class="mc-story-foot"><button class="mc-story-btn" id="mcStoryPrev">‹</button><span class="mc-story-muted">Story '+(activeIndex+1)+' of '+activeGroup.moments.length+'</span><button class="mc-story-btn" id="mcStoryNext">›</button></div>'+(mine?'<div class="mc-stories-actions"><button class="mc-story-btn" id="mcStoryViews">Viewers · '+Number(m.viewsCount||0)+'</button><button class="mc-story-btn" id="mcStoryDelete">Delete</button></div>':'<div class="mc-stories-actions"><input type="text" id="mcStoryReply" maxlength="1000" placeholder="Reply to story..."><button class="mc-story-btn primary" id="mcStorySend">Send</button></div>')+'<div id="mcStorySubpanel"></div></div>');
+ $("mcStoryClose").onclick=closePanel;$("mcStoryPrev").onclick=function(){move(-1);};$("mcStoryNext").onclick=function(){move(1);};$("mcStoryMore").onclick=options;
+ $("mcStoryViews")?.addEventListener("click",viewers);$("mcStoryDelete")?.addEventListener("click",removeStory);$("mcStorySend")?.addEventListener("click",reply);
+ api("/api/moments/"+encodeURIComponent(m.id)+"/view",{method:"POST",body:"{}"}).catch(function(){});
+ if(storyTimer)clearInterval(storyTimer);if(activeIndex<activeGroup.moments.length-1){var sec=5;storyTimer=setInterval(function(){sec--;if(sec<=0)move(1);},1000);}
+}
+function move(n){if(storyTimer)clearInterval(storyTimer);var next=activeIndex+n;if(next<0)return;if(next>=activeGroup.moments.length)return closePanel();activeIndex=next;renderViewer();}
+function options(){
+ var mine=String(activeGroup.user.id)===String(state.user.id),host=$("mcStorySubpanel");
+ host.innerHTML=mine?'<div class="mc-story-menu"><button class="mc-story-btn" id="mcStoryMenuViews">Viewers list</button><button class="mc-story-btn" id="mcStoryMenuDelete">Delete story</button></div>':'<div class="mc-story-menu"><button class="mc-story-btn" id="mcStoryMute">Mute stories</button><button class="mc-story-btn" id="mcStoryReport">Report story</button></div>';
+ $("mcStoryMenuViews")?.addEventListener("click",viewers);$("mcStoryMenuDelete")?.addEventListener("click",removeStory);
+ $("mcStoryMute")?.addEventListener("click",function(){var ids=mutedIds();ids.add(String(activeGroup.user.id));localStorage.setItem(mutedKey(),JSON.stringify(Array.from(ids)));closePanel();renderShelf();toast("Stories muted on this device.");});
+ $("mcStoryReport")?.addEventListener("click",report);
+}
+async function viewers(){var host=$("mcStorySubpanel"),m=moment();try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/views");host.innerHTML='<div class="mc-story-menu"><b>Viewed by</b>'+(d.views||[]).map(function(v){return '<div style="width:100%;font-size:12px">'+escHtml(v.displayName||v.username)+' · '+escHtml(new Date(v.viewedAt).toLocaleString())+'</div>';}).join("")+'</div>';}catch(e){toast(e.message||"Could not load viewers.");}}
+async function removeStory(){var m=moment();if(!confirm("Delete this story?"))return;try{await api("/api/moments/"+encodeURIComponent(m.id),{method:"DELETE"});closePanel();await refresh();toast("Story deleted.");}catch(e){toast(e.message||"Could not delete story.");}}
+async function report(){var m=moment(),owner=activeGroup.user,reason=prompt("Why are you reporting this story?","Inappropriate content");if(!reason||!reason.trim())return;try{await api("/api/reports",{method:"POST",body:JSON.stringify({targetId:owner.id,reason:"Story report · ID "+m.id+" · "+reason.trim()})});closePanel();toast("Story report submitted to Staff Reports.");}catch(e){toast(e.message||"Could not report story.");}}
+async function reply(){var m=moment(),owner=activeGroup.user,input=$("mcStoryReply"),message=String(input.value||"").trim();if(!message)return;try{await api("/api/dm/"+encodeURIComponent(owner.id),{method:"POST",body:JSON.stringify({text:"↪ Story reply: "+String(m.textContent||m.caption||(m.type==="photo"?"Photo story":"Video story")).slice(0,180)+"\n"+message})});input.value="";toast("Story reply sent in your private messages.");}catch(e){toast(e.message||"Could not send reply.");}}
+function init(){if(!state.user||!ensure())return;refresh();}
+if(!document.getElementById("mc-stories-style")){var style=document.createElement("style");style.id="mc-stories-style";style.textContent=styleText;document.head.appendChild(style);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){init();setInterval(init,30000);},{once:true});else{init();setInterval(init,30000);}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.user)refresh();});
+})();
