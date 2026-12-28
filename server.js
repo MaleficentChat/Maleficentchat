@@ -8014,13 +8014,10 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   let musicTrackId=String(req.body?.musicTrackId||'').trim().slice(0,80),musicTitle='',musicArtist='';
   if(musicTrackId){
     try{
-      const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(user.id)]);
-      if(!consent.rowCount)throw new Error('Accept the Soundstripe Terms of Use before using music.');
-      const trackPayload=await soundstripeFetch('songs/'+encodeURIComponent(musicTrackId));
-      const track=await soundstripeSongInfo(trackPayload);
-      if(!track.id||track.id!==musicTrackId)throw new Error('Selected music track could not be verified.');
+      const track=await wsosGetTrack(musicTrackId);
+      if(!track||track.id!==musicTrackId)throw new Error('Selected track is not in the free CC0 music library.');
       musicTitle=track.title;musicArtist=track.artist;
-    }catch(error){await discardUploadedMedia(file);return res.status(error.status||400).json({error:error.message||'Could not verify the selected music track.'});}
+    }catch(error){await discardUploadedMedia(file);return res.status(error.status||400).json({error:error.message||'Could not verify the selected free music track.'});}
   }
   let tagged=[];try{tagged=JSON.parse(String(req.body?.taggedUserIds||'[]'));}catch{}if(!Array.isArray(tagged))tagged=[];tagged=[...new Set(tagged.map(x=>String(x)).filter(x=>/^\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,50);
   const filterName=['none','warm','mono','dream','cool'].includes(String(req.body?.filterName))?String(req.body.filterName):'none';
@@ -8035,61 +8032,48 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 
-const soundstripeApiKey=()=>String(process.env.SOUNDSTRIPE_API_KEY||'').trim();
-async function soundstripeFetch(resource){
-  const key=soundstripeApiKey();
-  if(String(process.env.SOUNDSTRIPE_MUSIC_ENABLED||'').toLowerCase()!=='true')throw Object.assign(new Error('The licensed music catalogue is not connected yet. It will appear once Mal Feed production music access is enabled.'),{status:503});
-  if(!key)throw Object.assign(new Error('The licensed music catalogue is not connected yet. It will appear once Mal Feed production music access is enabled.'),{status:503});
-  const response=await fetch('https://api.soundstripe.com/v1/'+resource,{headers:{Authorization:'Token '+key,Accept:'application/vnd.api+json'}});
-  let payload={};try{payload=await response.json();}catch{}
-  if(!response.ok)throw Object.assign(new Error(response.status===401||response.status===403?'Soundstripe rejected the API key or this key does not have access.':response.status===429?'Soundstripe rate limit reached. Try again shortly.':'Soundstripe music catalogue is temporarily unavailable.'),{status:response.status>=500?502:response.status});
-  return payload;
+let wsosMusicCache={expiresAt:0,tracks:[]};
+function wsosSlug(value){return String(value||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100);}
+async function wsosMusicCatalog(){
+  if(wsosMusicCache.expiresAt>Date.now()&&wsosMusicCache.tracks.length)return wsosMusicCache.tracks;
+  const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html','User-Agent':'MaleficentChat-MalFeed/1.0'},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Object.assign(new Error('The free music library is temporarily unavailable.'),{status:502});
+  const html=await response.text(),tracks=[],seen=new Set();
+  const re=/<a\\b[^>]*href=["']\\/music\\/([a-z0-9-]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+  let match;
+  while((match=re.exec(html))!==null){
+    const slug=match[1];if(seen.has(slug))continue;seen.add(slug);
+    const title=match[2].replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\\s+/g,' ').trim();
+    if(!title||title.length>120)continue;
+    tracks.push({id:slug,title,artist:'WSOS CC0 Music',previewUrl:'https://wsos.app/media/music/'+slug+'.m4a',duration:0,moods:[],genres:[],instrumental:true,explicit:false,source:'WSOS CC0',license:'CC0 1.0',trackUrl:'https://wsos.app/music/'+slug});
+  }
+  if(!tracks.length)throw Object.assign(new Error('Could not read the free music catalogue. Please try again later.'),{status:502});
+  wsosMusicCache={tracks,expiresAt:Date.now()+10*60*1000};
+  return tracks;
 }
-async function soundstripeSongInfo(song){
-  const included=Array.isArray(song?.included)?song.included:[];
-  const resource=song?.data||song;
-  const rel=resource?.relationships||{};
-  const artistId=rel.artists?.data?.[0]?.id;
-  const audioId=rel.audio_files?.data?.[0]?.id;
-  const artist=included.find(x=>x.type==='artists'&&String(x.id)===String(artistId));
-  const audio=included.find(x=>x.type==='audio_files'&&String(x.id)===String(audioId));
-  const attrs=resource?.attributes||{};
-  const artistName=artist?.attributes?.name||artist?.attributes?.title||'Soundstripe artist';
-  const previewUrl=audio?.attributes?.versions?.mp3||'';
-  return {id:String(resource?.id||''),title:String(attrs.title||'Untitled track'),artist:artistName,previewUrl,duration:Number(audio?.attributes?.duration)||0,bpm:Number(attrs.bpm)||null,energy:attrs.energy||'',moods:attrs.tags?.mood||[],genres:attrs.tags?.genre||[],instrumental:!!audio?.attributes?.instrumental,explicit:!!attrs.explicit,source:'Soundstripe'};
+async function wsosGetTrack(trackId){
+  const id=String(trackId||'').trim().toLowerCase();
+  if(!/^[a-z0-9-]{1,100}$/.test(id))return null;
+  const tracks=await wsosMusicCatalog();
+  return tracks.find(track=>track.id===id)||null;
 }
-app.post('/api/mal-feed/music/consent',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  if(req.body?.accepted!==true)return res.status(400).json({error:'Accept the Soundstripe Terms of Use to continue.'});
-  try{await pool.query("INSERT INTO mc_soundstripe_consents(user_id,terms_version) VALUES($1,'soundstripe-terms-2026-11-12-v1') ON CONFLICT(user_id) DO UPDATE SET terms_version=EXCLUDED.terms_version,accepted_at=NOW()",[Number(current(req).id)]);res.json({ok:true});}
-  catch(error){console.error('Soundstripe consent save failed:',error?.message||error);res.status(500).json({error:'Could not save music terms acceptance.'});}
-});
 app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  const viewer=current(req);
   try{
-    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(viewer.id)]);
-    if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.',requiresConsent:true});
-    if(!soundstripeApiKey())return res.status(503).json({error:'Soundstripe is not connected yet. Add SOUNDSTRIPE_API_KEY in the Render service environment.',notConfigured:true});
-    const page=Math.max(1,Math.min(5,Number.parseInt(req.query.page,10)||1));
-    const q=String(req.query.q||'').trim().slice(0,120);
-    const params=new URLSearchParams({'page[size]':'100','page[number]':String(page)});
-    if(q)params.set('filter[q]',q);
-    const payload=await soundstripeFetch('songs?'+params.toString());
-    const included=Array.isArray(payload.included)?payload.included:[];
-    const songs=(payload.data||[]).map(song=>soundstripeSongInfo({data:song,included})).filter(song=>song.id&&song.previewUrl);
-    res.set('Cache-Control','private, no-store');
-    res.json({tracks:songs,page,hasMore:page<5&&!!payload.links?.next,maximumTracks:500,source:'Soundstripe'});
-  }catch(error){console.error('Soundstripe catalogue request failed:',error?.message||error);res.status(error.status||502).json({error:error.message||'Could not load licensed music.'});}
+    const tracks=await wsosMusicCatalog();
+    const q=String(req.query.q||'').trim().toLowerCase().slice(0,120);
+    const filtered=q?tracks.filter(track=>(track.title+' '+track.artist).toLowerCase().includes(q)):tracks;
+    const page=Math.max(1,Math.min(3,Number.parseInt(req.query.page,10)||1));
+    const pageSize=100,start=(page-1)*pageSize;
+    res.set('Cache-Control','private, max-age=300');
+    res.json({tracks:filtered.slice(start,start+pageSize),page,hasMore:start+pageSize<filtered.length,maximumTracks:tracks.length,source:'WSOS CC0',license:'CC0 1.0 Universal',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/'});
+  }catch(error){console.error('Free music catalogue request failed:',error?.message||error);res.status(error.status||502).json({error:error.message||'Could not load free music.'});}
 });
 app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  const viewer=current(req);
   try{
-    const consent=await pool.query("SELECT 1 FROM mc_soundstripe_consents WHERE user_id=$1 AND terms_version='soundstripe-terms-2026-11-12-v1'",[Number(viewer.id)]);
-    if(!consent.rowCount)return res.status(403).json({error:'Soundstripe terms acceptance is required.'});
-    const payload=await soundstripeFetch('songs/'+encodeURIComponent(String(req.params.trackId).slice(0,80)));
-    const track=await soundstripeSongInfo(payload);
-    if(!track.id||!track.previewUrl)return res.status(404).json({error:'This track is not available.'});
-    res.set('Cache-Control','private, no-store');res.json({track});
-  }catch(error){res.status(error.status||502).json({error:error.message||'Could not retrieve this track.'});}
+    const track=await wsosGetTrack(req.params.trackId);
+    if(!track)return res.status(404).json({error:'This music track is not available in the CC0 library.'});
+    res.set('Cache-Control','private, max-age=300');res.json({track});
+  }catch(error){res.status(error.status||502).json({error:error.message||'Could not retrieve this music track.'});}
 });
 
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
