@@ -8038,73 +8038,14 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 
-const wsosBundledMusic=require("./wsos-music-catalog");
-let wsosMusicCache={expiresAt:0,tracks:[]};
-function wsosSlug(value){
-  const title=String(value||"").trim();
-  // WSOS publishes one track under a shortened download filename.
-  if(title==="Porch Light Hours")return "porch-light";
-  return title.normalize("NFKD").replace(/\p{Diacritic}/gu,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
-}
-async function wsosMusicCatalog(){
-  if(wsosMusicCache.expiresAt>Date.now()&&wsosMusicCache.tracks.length)return wsosMusicCache.tracks;
-  const genreMoods={
-    Chill:["Lo-Fi","Chillhop","Ambient","Downtempo","Bossa Nova","Jazz","Acoustic","Piano"],
-    Romantic:["R&B","Soul","Bachata","Pop","Jazz","Acoustic"],
-    Happy:["Pop","Funk","Gospel","Kids","Afrobeats","Bhangra"],
-    Dance:["EDM","House","Tech House","UK Garage","Dancehall","Reggaeton","Amapiano","Disco","Drum & Bass","Trance","Techno","Bhangra"],
-    Cinematic:["Cinematic","Classical","Ambient","Piano"],
-    Funny:["Kids","Funk","Jazz","Disco"],
-    Aesthetic:["Synthwave","Lo-Fi","Piano","Ambient","Acoustic","Jazz","Bossa Nova"],
-    Sad:["Soul","Blues","Piano","Ambient","R&B","Acoustic"]
-  };
-  const tracks=wsosBundledMusic.map(([title,genre])=>{
-    const id=wsosSlug(title);
-    const moods=Object.entries(genreMoods).filter(([,genres])=>genres.some(g=>g.toLowerCase()===genre.toLowerCase())).map(([mood])=>mood);
-    if(!moods.length&&genre==="Instrumental")moods.push("Instrumental");
-    return {id,title,artist:"WSOS CC0 Music",previewUrl:"/api/mal-feed/music/"+id+"/audio",duration:0,moods,genres:[genre],instrumental:true,explicit:false,source:"WSOS CC0",license:"CC0 1.0",trackUrl:"https://wsos.app/music/"+id};
-  });
-  wsosMusicCache={tracks,expiresAt:Date.now()+60*60*1000};
-  return tracks;
-}
-async function wsosGetTrack(trackId){
-  const id=String(trackId||'').trim().toLowerCase();
-  if(!/^[a-z0-9-]{1,100}$/.test(id))return null;
-  const tracks=await wsosMusicCatalog();
-  return tracks.find(track=>track.id===id)||null;
-}
-app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  try{
-    const tracks=await wsosMusicCatalog();
-    const q=String(req.query.q||'').trim().toLowerCase().slice(0,120);
-    const category=({trending:'',chill:'chill',romantic:'romantic',happy:'happy',dance:'dance',cinematic:'cinematic',funny:'funny',aesthetic:'aesthetic',instrumental:'instrumental',sad:'sad'})[q];
-    const filtered=!q||q==='trending'?tracks:category==='instrumental'?tracks.filter(track=>track.instrumental):category?tracks.filter(track=>(track.moods||[]).some(m=>m.toLowerCase()===category)||(track.genres||[]).some(g=>(g+' '+(track.moods||[]).join(' ')).toLowerCase().includes(category))):tracks.filter(track=>(track.title+' '+track.artist+' '+(track.genres||[]).join(' ')+' '+(track.moods||[]).join(' ')).toLowerCase().includes(q));
-    const page=Math.max(1,Math.min(10,Number.parseInt(req.query.page,10)||1));
-    const pageSize=30,start=(page-1)*pageSize;
-    res.set('Cache-Control','private, max-age=300');
-    res.json({tracks:filtered.slice(start,start+pageSize),page,hasMore:start+pageSize<filtered.length,maximumTracks:tracks.length,source:'WSOS CC0',license:'CC0 1.0 Universal',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/'});
-  }catch(error){console.error('Free music catalogue request failed:',error?.message||error);res.status(error.status||502).json({error:error.message||'Could not load free music.'});}
-});
-app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  try{
-    const track=await wsosGetTrack(req.params.trackId);
-    if(!track)return res.status(404).json({error:'This music track is not available in the CC0 library.'});
-    res.set('Cache-Control','private, max-age=300');res.json({track});
-  }catch(error){res.status(error.status||502).json({error:error.message||'Could not retrieve this music track.'});}
-});
-
-app.get('/api/mal-feed/music/:trackId/audio',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
-  try{
-    const track=await wsosGetTrack(req.params.trackId);
-    if(!track)return res.status(404).json({error:'This music track is not available in the CC0 library.'});
-    const response=await fetch('https://wsos.app/media/music/'+encodeURIComponent(track.id)+'.m4a',{headers:{'Accept':'audio/mp4,audio/*;q=0.9,*/*;q=0.5','Accept-Language':'en-US,en;q=0.9','Referer':'https://wsos.app/music/'+encodeURIComponent(track.id),'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'},signal:AbortSignal.timeout(20000)});
-    if(!response.ok)return res.status(502).json({error:'The selected music preview is temporarily unavailable.'});
-    const bytes=Buffer.from(await response.arrayBuffer());
-    if(!bytes.length||bytes.length>20*1024*1024)return res.status(502).json({error:'The selected music file is unavailable or too large.'});
-    res.set({'Content-Type':response.headers.get('content-type')||'audio/mp4','Content-Length':String(bytes.length),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
-    res.end(bytes);
-  }catch(error){console.error('Mal Feed music audio proxy failed:',error?.message||error);if(!res.headersSent)res.status(502).json({error:'Could not load this music track.'});}
-});
+// Artist-submitted community music. All uploads remain pending until staff approval.
+async function getCommunityMusicTrack(trackId){const id=String(trackId||'').trim();if(!/^\d{1,18}$/.test(id))return null;const r=await pool.query("SELECT id,title,artist,language,genre,mood,audio_key,audio_mime FROM mc_music_tracks WHERE id=$1 AND status='approved'",[id]);const x=r.rows[0];if(!x)return null;return {id:String(x.id),title:x.title,artist:x.artist,language:x.language,genres:[x.genre],moods:x.mood?[x.mood]:[],instrumental:false,previewUrl:'/api/mal-feed/music/'+x.id+'/audio',audioKey:x.audio_key,audioMime:x.audio_mime};}
+app.get('/api/mal-feed/music',auth,featureAllowed('mal_feed_access'),async(req,res)=>{try{const q=String(req.query.q||'').trim().slice(0,120),page=Math.max(1,parseInt(req.query.page,10)||1),v=[],w=["status='approved'"];if(q){v.push('%'+q+'%');w.push("(title ILIKE $1 OR artist ILIKE $1 OR language ILIKE $1 OR genre ILIKE $1 OR mood ILIKE $1)");}v.push(31,(page-1)*30);const r=await pool.query("SELECT id,title,artist,language,genre,mood FROM mc_music_tracks WHERE "+w.join(' AND ')+" ORDER BY created_at DESC,id DESC LIMIT $"+(v.length-1)+" OFFSET $"+v.length,v);res.set('Cache-Control','private, max-age=60');res.json({tracks:r.rows.slice(0,30).map(x=>({id:String(x.id),title:x.title,artist:x.artist,language:x.language,genres:[x.genre],moods:x.mood?[x.mood]:[],previewUrl:'/api/mal-feed/music/'+x.id+'/audio'})),page,hasMore:r.rows.length>30,source:'Mal Feed Community Music'});}catch(e){console.error('Music catalogue:',e.message);res.status(500).json({error:'Could not load community songs.'});}});
+app.post('/api/mal-feed/music/submit',auth,featureAllowed('mal_feed_access'),upload.single('audio'),async(req,res)=>{const f=req.file;try{if(!f)return res.status(400).json({error:'Choose an audio file.'});if(!String(f.mimetype||'').startsWith('audio/')){await discardUploadedMedia(f);return res.status(415).json({error:'Upload an audio file.'});}const title=String(req.body?.title||'').trim().slice(0,100),artist=String(req.body?.artist||'').trim().slice(0,100),language=String(req.body?.language||'').toLowerCase(),genre=String(req.body?.genre||'').trim().slice(0,50),mood=String(req.body?.mood||'').trim().slice(0,40);if(!title||!artist||!['hindi','english','other'].includes(language)||!genre||String(req.body?.rightsConfirmed)!=='true'){await discardUploadedMedia(f);return res.status(400).json({error:'Complete song details and confirm recording rights.'});}const key=String(f.mediaKey||f.filename||'');const r=await pool.query("INSERT INTO mc_music_tracks(user_id,title,artist,language,genre,mood,audio_key,audio_mime,status,rights_confirmed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending',NOW()) RETURNING id",[Number(current(req).id),title,artist,language,genre,mood,key,f.mimetype]);res.status(201).json({ok:true,id:String(r.rows[0].id),message:'Submitted for staff review. The song appears after approval.'});}catch(e){if(f)await discardUploadedMedia(f);console.error('Song submission:',e.message);res.status(500).json({error:'Could not submit this song.'});}});
+app.get('/api/mal-feed/music/review',auth,featureAllowed('mal_feed_access'),async(req,res)=>{if(!rankSystem.isStaff(current(req)?.rank))return res.sendStatus(403);const r=await pool.query("SELECT id,title,artist,language,genre,mood FROM mc_music_tracks WHERE status='pending' ORDER BY created_at ASC LIMIT 100");res.json({tracks:r.rows.map(x=>({...x,id:String(x.id)}))});});
+app.post('/api/mal-feed/music/:trackId/review',auth,featureAllowed('mal_feed_access'),async(req,res)=>{if(!rankSystem.isStaff(current(req)?.rank))return res.sendStatus(403);const status=String(req.body?.status||'');if(!['approved','rejected'].includes(status))return res.status(400).json({error:'Invalid review decision.'});const r=await pool.query("UPDATE mc_music_tracks SET status=$1,reviewed_by=$2,reviewed_at=NOW() WHERE id=$3 AND status='pending' RETURNING id",[status,Number(current(req).id),String(req.params.trackId)]);if(!r.rowCount)return res.sendStatus(404);res.json({ok:true,status});});
+app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{try{const t=await getCommunityMusicTrack(req.params.trackId);if(!t)return res.sendStatus(404);delete t.audioKey;delete t.audioMime;res.json({track:t});}catch(e){res.status(500).json({error:'Could not retrieve this song.'});}});
+app.get('/api/mal-feed/music/:trackId/audio',auth,featureAllowed('mal_feed_access'),async(req,res)=>{try{const t=await getCommunityMusicTrack(req.params.trackId);if(!t)return res.sendStatus(404);const r=await pool.query("SELECT mime_type,content FROM stored_media WHERE media_key=$1",[t.audioKey]);if(!r.rows[0])return res.sendStatus(404);const x=r.rows[0];res.set({'Content-Type':x.mime_type||t.audioMime||'audio/mpeg','Content-Length':String(x.content.length),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});res.end(x.content);}catch(e){console.error('Song playback:',e.message);if(!res.headersSent)res.status(500).json({error:'Could not play this song.'});}});
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
   const viewer=current(req);
   const friends=(db.friends||[]).filter(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&(String(f.a)===String(viewer.id)||String(f.b)===String(viewer.id)))
