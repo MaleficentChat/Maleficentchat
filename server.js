@@ -8165,7 +8165,7 @@ app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
       res.set({'Content-Type':mime,'Accept-Ranges':'bytes','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'inline'});
       const range=String(req.headers.range||'');
       if(range){
-        const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
+        const match=/^bytes=(\d*)-(\d*)$/.exec(range);
         if(!match||!bytes.length)return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
         let start,end;
         if(match[1]===''){
