@@ -12,7 +12,9 @@ module.exports = function installMalFeedSocial(app, d) {
     await pool.query("CREATE TABLE IF NOT EXISTS mc_feed_close_friends(owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,friend_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(owner_id,friend_id),CHECK(owner_id<>friend_id))");
     await pool.query("CREATE TABLE IF NOT EXISTS mc_moment_interactions(id BIGSERIAL PRIMARY KEY,moment_id BIGINT NOT NULL REFERENCES mc_moments(id) ON DELETE CASCADE,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('poll','question','slider','reaction')),payload JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(moment_id,user_id,kind))");
     await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlights(id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,cover_url TEXT NOT NULL DEFAULT '',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-    await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlight_items(id BIGSERIAL PRIMARY KEY,highlight_id BIGINT NOT NULL REFERENCES mc_story_highlights(id) ON DELETE CASCADE,moment_id BIGINT NOT NULL,media_url TEXT NOT NULL DEFAULT '',moment_type TEXT NOT NULL DEFAULT 'photo',caption TEXT NOT NULL DEFAULT '',text_content TEXT NOT NULL DEFAULT '',overlay_data JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),position INTEGER NOT NULL DEFAULT 0,UNIQUE(highlight_id,moment_id))");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlight_items(id BIGSERIAL PRIMARY KEY,highlight_id BIGINT NOT NULL REFERENCES mc_story_highlights(id) ON DELETE CASCADE,moment_id BIGINT NOT NULL,media_url TEXT NOT NULL DEFAULT '',moment_type TEXT NOT NULL DEFAULT 'photo',caption TEXT NOT NULL DEFAULT '',text_content TEXT NOT NULL DEFAULT '',overlay_data JSONB NOT NULL DEFAULT '{}'::jsonb,audience TEXT NOT NULL DEFAULT 'friends',selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),position INTEGER NOT NULL DEFAULT 0,UNIQUE(highlight_id,moment_id))");
+    await pool.query("ALTER TABLE mc_story_highlight_items ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'friends'");
+    await pool.query("ALTER TABLE mc_story_highlight_items ADD COLUMN IF NOT EXISTS selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS tagged_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ");
@@ -78,23 +80,30 @@ module.exports = function installMalFeedSocial(app, d) {
     if(kind==="poll"){const counts=await pool.query("SELECT payload->>'choice' AS choice,COUNT(*)::int AS votes FROM mc_moment_interactions WHERE moment_id=$1 AND kind='poll' GROUP BY payload->>'choice'",[momentId]);return res.json({ok:true,votes:counts.rows.map(x=>({choice:Number(x.choice),count:Number(x.votes)}))});}
     res.json({ok:true});
   });
+  app.get("/api/moments/:id/interactions",auth,featureAllowed("story_view"),async(req,res)=>{
+    const viewer=current(req),momentId=idOf(req.params.id),q=await pool.query("SELECT user_id FROM mc_moments WHERE id=$1",[momentId]);
+    if(!q.rowCount||String(q.rows[0].user_id)!==String(viewer.id))return res.sendStatus(404);
+    const rows=await pool.query("SELECT i.kind,i.payload,i.created_at,u.id,u.username,u.avatar FROM mc_moment_interactions i JOIN users u ON u.id=i.user_id WHERE i.moment_id=$1 ORDER BY i.created_at DESC LIMIT 500",[momentId]);
+    res.json({interactions:rows.rows.map(x=>({kind:x.kind,payload:x.payload,createdAt:x.created_at,user:{id:String(x.id),username:x.username,avatar:x.avatar||""}}))});
+  });
   app.post("/api/mal-feed/highlights",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id),title=String(cleanText(req.body?.title||"").trim()).slice(0,40),ids=Array.isArray(req.body?.momentIds)?[...new Set(req.body.momentIds.map(idOf).filter(Boolean))].slice(0,50):[];
     if(!title||!ids.length)return res.status(400).json({error:"Add a title and at least one Story."});
-    const moments=await pool.query("SELECT id,moment_type,media_url,caption,text_content,overlay_data FROM mc_moments WHERE user_id=$1 AND id=ANY($2::bigint[]) ORDER BY created_at ASC",[uid,ids]);if(!moments.rowCount)return res.status(400).json({error:"No eligible Stories were found."});
-    const client=await pool.connect();try{await client.query("BEGIN");const h=await client.query("INSERT INTO mc_story_highlights(user_id,title,cover_url) VALUES($1,$2,$3) RETURNING id,title,cover_url,created_at",[uid,title,moments.rows[0].media_url||""]);for(let i=0;i<moments.rows.length;i++){const m=moments.rows[i];await client.query("INSERT INTO mc_story_highlight_items(highlight_id,moment_id,media_url,moment_type,caption,text_content,overlay_data,position) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) ON CONFLICT DO NOTHING",[h.rows[0].id,m.id,m.media_url||"",m.moment_type,m.caption||"",m.text_content||"",JSON.stringify(m.overlay_data||{}),i]);}await client.query("COMMIT");res.status(201).json({highlight:{...h.rows[0],id:String(h.rows[0].id)}});}catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+    const moments=await pool.query("SELECT id,moment_type,media_url,caption,text_content,overlay_data,audience,selected_user_ids FROM mc_moments WHERE user_id=$1 AND id=ANY($2::bigint[]) ORDER BY created_at ASC",[uid,ids]);if(!moments.rowCount)return res.status(400).json({error:"No eligible Stories were found."});
+    const client=await pool.connect();try{await client.query("BEGIN");const h=await client.query("INSERT INTO mc_story_highlights(user_id,title,cover_url) VALUES($1,$2,$3) RETURNING id,title,cover_url,created_at",[uid,title,moments.rows[0].media_url||""]);for(let i=0;i<moments.rows.length;i++){const m=moments.rows[i];await client.query("INSERT INTO mc_story_highlight_items(highlight_id,moment_id,media_url,moment_type,caption,text_content,overlay_data,audience,selected_user_ids,position) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10) ON CONFLICT DO NOTHING",[h.rows[0].id,m.id,m.media_url||"",m.moment_type,m.caption||"",m.text_content||"",JSON.stringify(m.overlay_data||{}),m.audience||"friends",JSON.stringify(m.selected_user_ids||[]),i]);}await client.query("COMMIT");res.status(201).json({highlight:{...h.rows[0],id:String(h.rows[0].id)}});}catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
   });
   app.get("/api/mal-feed/highlights/:userId",auth,gate,async(req,res)=>{
     const target=findUser(req.params.userId);if(!target)return res.sendStatus(404);
-    const viewer=current(req);if(String(target.id)!==String(viewer.id)&&privateMessagesBlocked(viewer,target))return res.sendStatus(404);
+    const viewer=current(req);if(String(target.id)!==String(viewer.id)&&(privateMessagesBlocked(viewer,target)||target.hideMode))return res.sendStatus(404);
     const q=await pool.query("SELECT h.id,h.title,h.cover_url,h.created_at,COUNT(i.id)::int AS story_count FROM mc_story_highlights h LEFT JOIN mc_story_highlight_items i ON i.highlight_id=h.id WHERE h.user_id=$1 GROUP BY h.id ORDER BY h.created_at DESC",[Number(target.id)]);
     res.json({highlights:q.rows.map(x=>({...x,id:String(x.id),storyCount:Number(x.story_count)||0}))});
   });
   app.get("/api/mal-feed/highlights/:id/items",auth,gate,async(req,res)=>{
     const viewer=current(req),q=await pool.query("SELECT h.*,u.id AS owner_id FROM mc_story_highlights h JOIN users u ON u.id=h.user_id WHERE h.id=$1",[idOf(req.params.id)]);if(!q.rowCount)return res.sendStatus(404);
     const owner=findUser(q.rows[0].owner_id);if(!owner||privateMessagesBlocked(viewer,owner))return res.sendStatus(404);
-    const items=await pool.query("SELECT moment_id,moment_type,media_url,caption,text_content,overlay_data,position FROM mc_story_highlight_items WHERE highlight_id=$1 ORDER BY position,id",[idOf(req.params.id)]);
-    res.json({items:items.rows.map(x=>({...x,momentId:String(x.moment_id)}))});
+    const items=await pool.query("SELECT moment_id,moment_type,media_url,caption,text_content,overlay_data,position,audience,selected_user_ids FROM mc_story_highlight_items WHERE highlight_id=$1 ORDER BY position,id",[idOf(req.params.id)]);
+    const visible=items.rows.filter(x=>canViewMcMoment(viewer,owner,{audience:x.audience,selected_user_ids:x.selected_user_ids||[]}));
+    res.json({items:visible.map(x=>({...x,momentId:String(x.moment_id)}))});
   });
   app.patch("/api/mal-feed/posts/:id",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id),postId=idOf(req.params.id),caption=String(cleanText(req.body?.caption||"").trim()).slice(0,2200);
@@ -117,7 +126,7 @@ module.exports = function installMalFeedSocial(app, d) {
   });
   app.get("/api/mal-feed/social/profile/:userId",auth,gate,async(req,res)=>{
     const viewer=current(req),target=findUser(req.params.userId);if(!target)return res.sendStatus(404);
-    if(privateMessagesBlocked(viewer,target))return res.sendStatus(404);
+    if(privateMessagesBlocked(viewer,target)||(target.hideMode&&String(viewer.id)!==String(target.id)))return res.sendStatus(404);
     const q=await pool.query("SELECT profile_data FROM users WHERE id=$1",[Number(target.id)]),data=q.rows[0]?.profile_data||{};
     const [counts,mutual]=await Promise.all([
       pool.query("SELECT (SELECT COUNT(*)::int FROM mc_reel_follows WHERE creator_id=$1) AS followers,(SELECT COUNT(*)::int FROM mc_reel_follows WHERE follower_id=$1) AS following,(SELECT COUNT(*)::int FROM mc_posts WHERE user_id=$1) AS posts,(SELECT COUNT(*)::int FROM mc_reels WHERE user_id=$1) AS reels",( [Number(target.id)] )),
