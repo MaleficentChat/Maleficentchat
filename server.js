@@ -8373,6 +8373,7 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
   try{
     const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,text_content,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,text_content,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,textContent,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
     const row=result.rows[0];
+    for(const id of mentionIds){if(String(id)!==String(user.id))await notify(id,"mention","You were mentioned in a Story","@"+String(user.username||"Someone")+" mentioned you in a Story.","/mal-feed",user.id);}
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
 });
