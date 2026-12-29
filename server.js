@@ -8031,41 +8031,30 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   }catch(error){await discardUploadedMedia(file);console.error('Mal Feed publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this Reel.'});}
 });
 
+const wsosBundledMusic=require("./wsos-music-catalog");
 let wsosMusicCache={expiresAt:0,tracks:[]};
-function wsosSlug(value){return String(value||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100);}
+function wsosSlug(value){
+  return String(value||"").normalize("NFKD").replace(/\p{Diacritic}/gu,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
+}
 async function wsosMusicCatalog(){
   if(wsosMusicCache.expiresAt>Date.now()&&wsosMusicCache.tracks.length)return wsosMusicCache.tracks;
-  const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'en-US,en;q=0.9','Referer':'https://wsos.app/','User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Sec-Fetch-Dest':'document','Sec-Fetch-Mode':'navigate','Sec-Fetch-Site':'same-origin'},signal:AbortSignal.timeout(18000)});
-  if(!response.ok)throw Object.assign(new Error('The free music provider returned HTTP '+response.status+'. Please retry shortly.'),{status:502});
-  const html=await response.text(),tracks=[],seen=new Set();
-  const knownGenres=['Drum & Bass','Tech House','UK Garage','Bossa Nova','Future Bass','Synthwave','Afrobeats','Dancehall','Reggaeton','Bachata','Amapiano','Chillhop','Lo-Fi','Downtempo','Deep House','Classical','Cinematic','Ambient','Acoustic','Country','Gospel','Holiday','Trance','Techno','Disco','Funk','Jazz','R&B','Soul','Blues','Piano','Pop','Hip-Hop','House','Trap','Latin','Reggae','World','Bhangra','Kids','EDM'];
   const genreMoods={
-    Chill:['Lo-Fi','Chillhop','Ambient','Downtempo','Bossa Nova','Jazz','Acoustic','Piano'],
-    Romantic:['R&B','Soul','Bachata','Pop','Jazz','Acoustic'],
-    Happy:['Pop','Funk','Gospel','Kids','Afrobeats','Bhangra'],
-    Dance:['EDM','House','Tech House','UK Garage','Dancehall','Reggaeton','Amapiano','Disco','Drum & Bass','Trance','Techno','Bhangra'],
-    Cinematic:['Cinematic','Classical','Ambient','Piano'],
-    Funny:['Kids','Funk','Jazz','Disco'],
-    Aesthetic:['Synthwave','Lo-Fi','Piano','Ambient','Acoustic','Jazz','Bossa Nova'],
-    Sad:['Soul','Blues','Piano','Ambient','R&B','Acoustic']
+    Chill:["Lo-Fi","Chillhop","Ambient","Downtempo","Bossa Nova","Jazz","Acoustic","Piano"],
+    Romantic:["R&B","Soul","Bachata","Pop","Jazz","Acoustic"],
+    Happy:["Pop","Funk","Gospel","Kids","Afrobeats","Bhangra"],
+    Dance:["EDM","House","Tech House","UK Garage","Dancehall","Reggaeton","Amapiano","Disco","Drum & Bass","Trance","Techno","Bhangra"],
+    Cinematic:["Cinematic","Classical","Ambient","Piano"],
+    Funny:["Kids","Funk","Jazz","Disco"],
+    Aesthetic:["Synthwave","Lo-Fi","Piano","Ambient","Acoustic","Jazz","Bossa Nova"],
+    Sad:["Soul","Blues","Piano","Ambient","R&B","Acoustic"]
   };
-  const re=/<a\b[^>]*href=["'](?:https?:\/\/wsos\.app)?\/music\/([a-z0-9-]+)\/?(?:[?#][^"']*)?["'][^>]*>([\s\S]*?)<\/a>/gi;
-  let match;
-  while((match=re.exec(html))!==null){
-    const slug=match[1];if(seen.has(slug))continue;seen.add(slug);
-    const raw=match[2].replace(/<\/(?:div|span|p|strong|small|h[1-6]|li)>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
-    const genre=knownGenres.find(g=>raw.toLowerCase().includes(g.toLowerCase()))||'Instrumental';
-    let title=raw;
-    const gi=raw.toLowerCase().lastIndexOf(genre.toLowerCase());
-    if(gi>0)title=raw.slice(0,gi).trim();
-    title=title.replace(/\s*[·|].*$/,'').replace(/\s+\d{2,3}\s*BPM.*$/i,'').trim();
-    if(!title||title.length>120)title=slug.replace(/-/g,' ').replace(/\b\w/g,x=>x.toUpperCase());
+  const tracks=wsosBundledMusic.map(([title,genre])=>{
+    const id=wsosSlug(title);
     const moods=Object.entries(genreMoods).filter(([,genres])=>genres.some(g=>g.toLowerCase()===genre.toLowerCase())).map(([mood])=>mood);
-    if(!moods.length&&genre==='Instrumental')moods.push('Instrumental');
-    tracks.push({id:slug,title,artist:'WSOS CC0 Music',previewUrl:'/api/mal-feed/music/'+slug+'/audio',duration:0,moods,genres:[genre],instrumental:true,explicit:false,source:'WSOS CC0',license:'CC0 1.0',trackUrl:'https://wsos.app/music/'+slug});
-  }
-  if(!tracks.length)throw Object.assign(new Error('Could not read the free music catalogue. Please try again later.'),{status:502});
-  wsosMusicCache={tracks,expiresAt:Date.now()+10*60*1000};
+    if(!moods.length&&genre==="Instrumental")moods.push("Instrumental");
+    return {id,title,artist:"WSOS CC0 Music",previewUrl:"/api/mal-feed/music/"+id+"/audio",duration:0,moods,genres:[genre],instrumental:true,explicit:false,source:"WSOS CC0",license:"CC0 1.0",trackUrl:"https://wsos.app/music/"+id};
+  });
+  wsosMusicCache={tracks,expiresAt:Date.now()+60*60*1000};
   return tracks;
 }
 async function wsosGetTrack(trackId){
