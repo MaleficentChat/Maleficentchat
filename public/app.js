@@ -6833,6 +6833,7 @@ function dmMessageHTML(message, messages, user) {
         </div>
       </div>
       ${isMine ? avatarHTML : ""}
+      ${isMine ? `<div class="dm-message-receipt" aria-label="${message.read ? "Seen" : "Sent"}">${message.read ? "✓✓ Seen" : "✓ Sent"}</div>` : ""}
     </div>
   `;
 }
@@ -7031,6 +7032,7 @@ async function openDM(id) {
         <p class="muted">Only this conversation can see your live location.</p>
       </section>
       <section id="dmLiveLocationStatus" class="mc-dm-live-status hidden" aria-live="polite"></section>
+      <div id="dmTypingStatus" class="dm-typing-status" aria-live="polite" style="min-height:18px;padding:2px 14px;font-size:12px;color:var(--muted,#9ca3af)"></div>
       <form id="dmForm" class="composer dm-composer" data-peer-id="${esc(id)}">
         <button type="button" class="dm-tools-toggle" id="dmToolsToggle" aria-expanded="false" aria-label="More message tools">＋</button><div class="dm-tools-drawer hidden" id="dmToolsDrawer"><button type="button" data-dm-tool="attach" data-mc-feature="media_access">📎 Upload</button><button type="button" data-dm-tool="voice" data-mc-feature="voice_note">🎤 Voice message</button><button type="button" data-dm-tool="sticker" data-mc-feature="emojis_stickers">🩷 Stickers</button><button type="button" data-dm-tool="youtube" data-mc-feature="use_youtube">▶️ YouTube</button><button type="button" data-dm-tool="doodle" data-mc-feature="doodle_studio">✏️ Doodle</button><button type="button" data-dm-tool="gif" data-mc-feature="gif_search|gif_sending">🎞️ GIF</button><button type="button" data-dm-tool="live-location" data-mc-feature="live_location_sharing">📍 Share live location</button><input id="dmFile" type="file" accept="image/*,audio/*" hidden></div>
         <span id="dmFileName" class="muted dm-file-name"></span>
