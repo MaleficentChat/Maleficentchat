@@ -99,7 +99,7 @@ function stickerMarkup(m){
  if(o.poll&&Array.isArray(o.poll.options))return '<div class="mc-story-sticker"><b>'+escHtml(o.poll.question||"Vote")+'</b><div>'+o.poll.options.map(function(x,i){return '<button type="button" data-story-poll="'+i+'">'+escHtml(x)+'</button>';}).join("")+'</div><small id="mcStoryPollResult"></small></div>';
  if(o.question)return '<div class="mc-story-sticker"><b>'+escHtml(o.question.prompt||"Question")+'</b><input id="mcStoryQuestionAnswer" maxlength="500" placeholder="Write your answer"><button type="button" id="mcStoryQuestionSend">Send answer</button></div>';
  if(o.slider)return '<div class="mc-story-sticker"><b>'+escHtml(o.slider.prompt||"How much?")+'</b><input id="mcStorySliderValue" type="range" min="0" max="100" value="50"><button type="button" id="mcStorySliderSend">Send reaction</button></div>';
- if(o.musicTrackId)return '<div class="mc-story-sticker">♫ '+escHtml(o.music||"Music")+'<audio controls preload="none" src="/api/mal-feed/music/'+encodeURIComponent(o.musicTrackId)+'/audio"></audio></div>';if(o.music)return '<div class="mc-story-sticker">♫ '+escHtml(o.music)+'</div>';
+ if(o.musicTrackId)return '<div class="mc-story-sticker">♫ '+escHtml(o.music||"Music")+'<audio controls preload="none" data-story-music="'+escHtml(o.musicTrackId)+'"></audio></div>';if(o.music)return '<div class="mc-story-sticker">♫ '+escHtml(o.music)+'</div>';
  if(Array.isArray(o.mentionUserIds)&&o.mentionUserIds.length)return '<div class="mc-story-sticker">Mentioned friends · '+o.mentionUserIds.length+'</div>';
  return "";
 }
@@ -113,6 +113,7 @@ function renderViewer(){
  document.querySelectorAll("[data-story-poll]").forEach(function(b){b.onclick=async function(){try{var d=await api("/api/moments/"+encodeURIComponent(m.id)+"/interaction",{method:"POST",body:JSON.stringify({kind:"poll",payload:{choice:Number(b.dataset.storyPoll)}})});$("mcStoryPollResult").textContent=(d.votes||[]).map(function(v){return v.count+" votes";}).join(" · ")||"Vote recorded";}catch(e){toast(e.message||"Could not vote.");}};});
  $("mcStoryQuestionSend")?.addEventListener("click",async function(){var answer=$("mcStoryQuestionAnswer").value.trim();if(!answer)return;try{await api("/api/moments/"+encodeURIComponent(m.id)+"/interaction",{method:"POST",body:JSON.stringify({kind:"question",payload:{answer:answer}})});toast("Answer sent.");}catch(e){toast(e.message||"Could not send answer.");}});
  $("mcStorySliderSend")?.addEventListener("click",async function(){try{await api("/api/moments/"+encodeURIComponent(m.id)+"/interaction",{method:"POST",body:JSON.stringify({kind:"slider",payload:{value:Number($("mcStorySliderValue").value)}})});toast("Reaction sent.");}catch(e){toast(e.message||"Could not send reaction.");}});
+ var storyAudio=$("mcStoriesPanel")?.querySelector("[data-story-music]");if(storyAudio){api("/api/mal-feed/music/"+encodeURIComponent(storyAudio.dataset.storyMusic)).then(function(x){if(x.track?.previewUrl){storyAudio.src=x.track.previewUrl;storyAudio.load();}}).catch(function(){});}
  api("/api/moments/"+encodeURIComponent(m.id)+"/view",{method:"POST",body:"{}"}).catch(function(){});
  if(storyTimer)clearInterval(storyTimer);if(m.type!=="video"&&activeIndex<activeGroup.moments.length-1){var sec=5;storyTimer=setInterval(function(){if(storyPaused)return;sec--;if(sec<=0)move(1);},1000);}
 }
