@@ -209,6 +209,7 @@ async function exportEditedVideo(state){
  let canvasStream=null,audioContext=null,recorder=null,raf=0,musicUrl="",musicAudio=null;
  const cleanup=()=>{cancelAnimationFrame(raf);try{video.pause();}catch{}try{musicAudio?.pause();}catch{};if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());try{audioContext?.close();}catch{};URL.revokeObjectURL(sourceUrl);if(musicUrl)URL.revokeObjectURL(musicUrl);};
  try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(AC){audioContext=new AC();audioContext.resume().catch(()=>{});}
   video.preload="auto";video.playsInline=true;video.src=sourceUrl;
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("This video format could not be opened for editing."));});
   if(!canvas.captureStream)throw new Error("Canvas video export is unavailable in this browser.");
@@ -220,9 +221,8 @@ async function exportEditedVideo(state){
    musicUrl=URL.createObjectURL(audioBlob);musicAudio=document.createElement("audio");musicAudio.src=musicUrl;musicAudio.preload="auto";
    await new Promise((resolve,reject)=>{musicAudio.oncanplay=resolve;musicAudio.onerror=()=>reject(new Error("The selected music could not be decoded for export."));musicAudio.load();});
   }
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(AC){
-   audioContext=new AC();const destination=audioContext.createMediaStreamDestination();
+  if(audioContext){
+   const destination=audioContext.createMediaStreamDestination();
    const originalSource=audioContext.createMediaElementSource(video),originalGain=audioContext.createGain();
    originalGain.gain.value=Math.max(0,Math.min(100,Number(state.originalVolume??100)))/100;
    originalSource.connect(originalGain);originalGain.connect(destination);
