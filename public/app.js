@@ -4709,6 +4709,8 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     }
     const roomRoleIcon={ROOM_MODERATOR:"🛡️",ROOM_ADMIN:"👑",ROOM_OWNER:"🎩"};
     const roomRoleLabel={ROOM_MODERATOR:"Room Moderator",ROOM_ADMIN:"Room Admin",ROOM_OWNER:"Room Owner"};
+    const PEOPLE_BOT_IDS=new Set(["system-bot","mal-bot","bot-bot","quiz-bot"]);
+    const isPeopleBot=user=>PEOPLE_BOT_IDS.has(String(user?.id||""))||!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot);
     if(tab==="searchusers"){
       mcGetById("onlinePanelTitle").textContent="Search users";
       const root=mcGetById("onlineUsers");
@@ -4740,8 +4742,6 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
     let list=[];
     let title="Online";
-    const PEOPLE_BOT_IDS=new Set(["system-bot","mal-bot","bot-bot","quiz-bot"]);
-    const isPeopleBot=user=>PEOPLE_BOT_IDS.has(String(user?.id||""))||!!(user?.isAuroraBot||user?.isMalBot||user?.isBotBot||user?.isQuizBot);
 
     if(tab==="all"){ list=onlinePanelCache; title="All users"; }
     else if(tab==="offline"){ list=offline; title="Offline users"; }
