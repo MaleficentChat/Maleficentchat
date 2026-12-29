@@ -307,6 +307,13 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       PRIMARY KEY(moment_id,user_id)
     );
     CREATE INDEX IF NOT EXISTS mc_moment_views_user_idx ON mc_moment_views(user_id,viewed_at DESC);
+    CREATE TABLE IF NOT EXISTS mc_moment_likes(
+      moment_id BIGINT NOT NULL REFERENCES mc_moments(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(moment_id,user_id)
+    );
+    CREATE INDEX IF NOT EXISTS mc_moment_likes_user_idx ON mc_moment_likes(user_id,created_at DESC);
 
     CREATE TABLE IF NOT EXISTS mc_posts(
       id BIGSERIAL PRIMARY KEY,
