@@ -7971,7 +7971,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         EXISTS(SELECT 1 FROM mc_reel_likes mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS liked_by_me,
         EXISTS(SELECT 1 FROM mc_reel_saves mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS saved_by_me
       FROM mc_reels r JOIN users u ON u.id=r.user_id
-      ORDER BY r.created_at DESC LIMIT 180`,[Number(viewer.id)]);
+      ORDER BY r.created_at DESC LIMIT 60`,[Number(viewer.id)]);
     const items=[];
     for(const row of rows){
       const owner=findUser(row.user_id);
