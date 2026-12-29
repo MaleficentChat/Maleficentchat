@@ -8136,16 +8136,16 @@ app.post('/api/mal-feed/posts/:id/like',auth,featureAllowed('mal_feed_access'),a
  catch(error){res.status(500).json({error:'Could not update post like.'});}
 });
 app.get('/api/mal-feed/posts/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
- try{const q=await pool.query("SELECT u.id,u.username,u.avatar,l.created_at FROM mc_post_likes l JOIN users u ON u.id=l.user_id WHERE l.post_id=$1 ORDER BY l.created_at DESC LIMIT 500",[Number(req.params.id)]);res.json({users:q.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||''}))});}
+ try{const p=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[Number(req.params.id)]);if(!p.rowCount)return res.sendStatus(404);const owner=findUser(p.rows[0].user_id);if(!owner||!canViewMcReel(current(req),owner,p.rows[0]))return res.sendStatus(404);const q=await pool.query("SELECT u.id,u.username,u.avatar,l.created_at FROM mc_post_likes l JOIN users u ON u.id=l.user_id WHERE l.post_id=$1 ORDER BY l.created_at DESC LIMIT 500",[Number(req.params.id)]);res.json({users:q.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||''}))});}
  catch(error){res.status(500).json({error:'Could not load post likes.'});}
 });
 app.get('/api/mal-feed/posts/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
- try{const q=await pool.query("SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_post_comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=$1 ORDER BY c.created_at ASC LIMIT 300",[Number(req.params.id)]);res.json({comments:q.rows.map(x=>({id:String(x.id),body:x.body,createdAt:x.created_at,user:{id:String(x.user_id),username:x.username,avatar:x.avatar||''}}))});}
+ try{const p=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[Number(req.params.id)]);if(!p.rowCount)return res.sendStatus(404);const owner=findUser(p.rows[0].user_id);if(!owner||!canViewMcReel(current(req),owner,p.rows[0]))return res.sendStatus(404);const q=await pool.query("SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_post_comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=$1 ORDER BY c.created_at ASC LIMIT 300",[Number(req.params.id)]);res.json({comments:q.rows.map(x=>({id:String(x.id),body:x.body,createdAt:x.created_at,user:{id:String(x.user_id),username:x.username,avatar:x.avatar||''}}))});}
  catch(error){res.status(500).json({error:'Could not load post comments.'});}
 });
 app.post('/api/mal-feed/posts/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const body=cleanText(req.body?.body||'').trim().slice(0,600);if(!body)return res.status(400).json({error:'Write a comment first.'});
- try{const q=await pool.query("INSERT INTO mc_post_comments(post_id,user_id,body) SELECT p.id,$2,$3 FROM mc_posts p WHERE p.id=$1 RETURNING id,body,created_at",[Number(req.params.id),Number(current(req).id),body]);if(!q.rowCount)return res.sendStatus(404);res.status(201).json({comment:{id:String(q.rows[0].id),body,createdAt:q.rows[0].created_at}});}
+ try{const p=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[Number(req.params.id)]);if(!p.rowCount)return res.sendStatus(404);const owner=findUser(p.rows[0].user_id);if(!owner||!canViewMcReel(current(req),owner,p.rows[0]))return res.sendStatus(404);const q=await pool.query("INSERT INTO mc_post_comments(post_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at",[Number(req.params.id),Number(current(req).id),body]);if(!q.rowCount)return res.sendStatus(404);res.status(201).json({comment:{id:String(q.rows[0].id),body,createdAt:q.rows[0].created_at}});}
  catch(error){res.status(500).json({error:'Could not post comment.'});}
 });
 app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
