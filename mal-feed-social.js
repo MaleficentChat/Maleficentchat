@@ -24,6 +24,24 @@ module.exports = function installMalFeedSocial(app, d) {
     await pool.query("CREATE INDEX IF NOT EXISTS mc_post_comments_parent_idx ON mc_post_comments(post_id,parent_id,created_at)");
   }
   const gate=featureAllowed("mal_feed_access");
+  app.get("/api/mal-feed/history",auth,gate,async(req,res)=>{
+    const viewer=current(req),q=await pool.query("SELECT v.reel_id,v.updated_at,v.watched_seconds,r.*,u.username,u.avatar FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id JOIN users u ON u.id=r.user_id WHERE v.user_id=$1 ORDER BY v.updated_at DESC LIMIT 150",[Number(viewer.id)]);
+    const items=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;items.push({id:String(row.reel_id),caption:row.caption||"",mediaUrl:"/api/mal-feed/"+row.reel_id+"/media",watchedSeconds:Number(row.watched_seconds)||0,watchedAt:row.updated_at,user:{id:String(owner.id),username:owner.username,avatar:owner.avatar||""}});}
+    res.json({history:items});
+  });
+  app.get("/api/mal-feed/friends/activity",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id);
+    const sql="SELECT * FROM ("+
+      "SELECT 'reel_like' AS kind,l.user_id AS actor_id,l.created_at,r.id AS item_id,'reel' AS item_kind,r.caption AS text FROM mc_reel_likes l JOIN mc_reels r ON r.id=l.reel_id WHERE l.user_id IN (SELECT creator_id FROM mc_reel_follows WHERE follower_id=$1) "+
+      "UNION ALL SELECT 'post_like',l.user_id,l.created_at,p.id,'post',p.caption FROM mc_post_likes l JOIN mc_posts p ON p.id=l.post_id WHERE l.user_id IN (SELECT creator_id FROM mc_reel_follows WHERE follower_id=$1) "+
+      "UNION ALL SELECT 'reel_comment',c.user_id,c.created_at,r.id,'reel',c.body FROM mc_reel_comments c JOIN mc_reels r ON r.id=c.reel_id WHERE c.user_id IN (SELECT creator_id FROM mc_reel_follows WHERE follower_id=$1) "+
+      "UNION ALL SELECT 'post_comment',c.user_id,c.created_at,p.id,'post',c.body FROM mc_post_comments c JOIN mc_posts p ON p.id=c.post_id WHERE c.user_id IN (SELECT creator_id FROM mc_reel_follows WHERE follower_id=$1) "+
+      "UNION ALL SELECT 'follow',f.follower_id,f.created_at,f.creator_id,'profile','started following a creator' FROM mc_reel_follows f WHERE f.follower_id IN (SELECT creator_id FROM mc_reel_follows WHERE follower_id=$1) "+
+      ") a ORDER BY created_at DESC LIMIT 100";
+    const q=await pool.query(sql,[uid]);
+    const activity=q.rows.map(x=>{const u=findUser(x.actor_id);return u?{kind:x.kind,createdAt:x.created_at,itemKind:x.item_kind,itemId:String(x.item_id),text:String(x.text||"").slice(0,180),user:{id:String(u.id),username:u.username,avatar:u.avatar||""}}:null;}).filter(Boolean);
+    res.json({activity});
+  });
   app.get("/api/mal-feed/collections",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id);
     const q=await pool.query("SELECT c.id,c.name,c.kind,c.created_at,COUNT(i.id)::int AS item_count FROM mc_feed_collections c LEFT JOIN mc_feed_collection_items i ON i.collection_id=c.id WHERE c.user_id=$1 GROUP BY c.id ORDER BY c.created_at DESC",[uid]);
