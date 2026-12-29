@@ -5029,8 +5029,10 @@ function messageHTML(message) {
   const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor||state.user?.bubbleColor||message?.bubbleColor||""): "";
   const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor||state.user?.messageTextColor||message?.messageTextColor||""):String(message?.messageTextColor||"");
   const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont||state.user?.messageFont||message?.messageFont||""):String(message?.messageFont||"");
-  const isPhillipMessage=!!(message?.isPhillipBot||message?.isPhillip||String(message?.bot||message?.username||message?.displayName||"").trim().toLowerCase()==="phillip");
-  const effectiveMessageFontSize=isPhillipMessage?18:Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
+  const phillipIdentity=[message?.bot,message?.username,message?.displayName,message?.senderName,message?.name].some(value=>/^@?phillip(?:\\b|[-_ ])?/i.test(String(value||"").trim()));
+  const isPhillipMessage=!!(message?.isPhillipBot||message?.isPhillip||message?.isPhillipUser||phillipIdentity);
+  // Phillip follows Aurora's standard bot-message typography and never inherits a user's custom font size.
+  const effectiveMessageFontSize=isPhillipMessage?16:Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
   const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect||state.user?.messageTextEffect||message?.messageTextEffect||""):String(message?.messageTextEffect||"");
   const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
   const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
