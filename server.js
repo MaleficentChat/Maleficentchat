@@ -405,6 +405,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "story_post",
   "manage_stories",
   "private_messages",
+  "clear_private_messages",
   "live_location_sharing",
   "gif_sending",
   "profile_note",
@@ -595,7 +596,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=36
+const FEATURE_GRANT_POLICY_VERSION=37
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -624,6 +625,10 @@ function ensureFeatureGrants(){
   // Initial user-approved grant: VIP and higher can use Chat Reminders.
   if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.chat_reminders).length){
     db.settings.feature_grants.chat_reminders=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
+  }
+  // User-approved PM clearing access: Owner and Developer.
+  if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.clear_private_messages).length){
+    db.settings.feature_grants.clear_private_messages=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("OWNER"));
   }
   // User-approved Font Size access: VIP and every higher rank.
   if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.font_size).length){
@@ -5578,6 +5583,22 @@ app.get("/api/dm/:id/messages/:messageId",auth,featureAllowed("private_messages"
   const {rows}=await pool.query("SELECT data FROM private_messages WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND data->>'id'=$3 LIMIT 1",[Number(u.id),Number(peer.id),String(req.params.messageId)]);
   const message=rows[0]?.data;if(!message||message.deleted)return res.status(404).json({error:"Original message is no longer available."});
   res.json({message});
+});
+
+app.delete("/api/dm/:id/clear",auth,async(req,res)=>{
+  const actor=current(req),peer=findUser(req.params.id);
+  if(!featureGrantAllowed(actor,"clear_private_messages"))return res.status(403).json({error:"Clearing private conversations has not been granted to your rank."});
+  if(!peer)return res.status(404).json({error:"User not found."});
+  if(String(actor.id)===String(peer.id)||String(req.params.id)==="system-bot")return res.status(400).json({error:"This conversation cannot be cleared."});
+  const actorRank=rankSystem.normalize(actor.rank),peerRank=rankSystem.normalize(peer.rank);
+  const actorLevel=rankOrder[actorRank],peerLevel=rankOrder[peerRank];
+  if(!Number.isInteger(actorLevel)||!Number.isInteger(peerLevel)||actorLevel<peerLevel)return res.status(403).json({error:"You cannot clear private messages with a higher-ranked user."});
+  const result=await pool.query("DELETE FROM private_messages WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)",[Number(actor.id),Number(peer.id)]);
+  db.privateMessages=(db.privateMessages||[]).filter(message=>!((String(message.from)===String(actor.id)&&String(message.to)===String(peer.id))||(String(message.from)===String(peer.id)&&String(message.to)===String(actor.id))));
+  io.to("user:"+actor.id).emit("dm:cleared",{peerId:String(peer.id)});
+  io.to("user:"+peer.id).emit("dm:cleared",{peerId:String(actor.id)});
+  log(actor,"PRIVATE_CONVERSATION_CLEARED",String(peer.id),{peerUsername:peer.username,removed:Number(result.rowCount||0)});
+  res.json({ok:true,removed:Number(result.rowCount||0)});
 });
 
 
