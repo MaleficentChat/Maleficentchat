@@ -89,7 +89,7 @@ function validateMediaFile(file) {
   }
   if (ext && !extensionMime) return { ok: false, error: "This file extension is not supported." };
 
-  const claimed = String(file.mimetype || "").toLowerCase();
+  const claimed = String(file.mimetype || "").split(";")[0].trim().toLowerCase();
   if (claimed && claimed !== "application/octet-stream" && claimed !== "binary/octet-stream" &&
       claimed !== detectedMime &&
       !(claimed === "audio/opus" && detectedMime === "audio/ogg") &&
