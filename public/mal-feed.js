@@ -29,6 +29,37 @@ function styles(){
  .mf-actions{position:absolute;z-index:3;right:10px;bottom:18px;display:flex;flex-direction:column;gap:15px;align-items:center}
  .mf-action-wrap{display:grid;justify-items:center;gap:4px;min-width:48px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 4px #000}.mf-action[data-action="sound"]{font-size:20px;background:#17131f9c;border-color:#ffffff55}
  .mf-action{display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffffff24;border-radius:50%;background:#10101866;color:#fff;font-size:25px;line-height:1;text-shadow:0 2px 7px #0009;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .16s ease,background .16s ease,color .16s ease}.mf-action:active{transform:scale(.9)}
+
+/* Instagram-style Reel actions: clean glyphs, no floating button circles. */
+ .mf-actions .mf-action{
+   border:0!important;
+   border-color:transparent!important;
+   border-radius:0!important;
+   background:transparent!important;
+   box-shadow:none!important;
+   backdrop-filter:none!important;
+   -webkit-backdrop-filter:none!important;
+   width:42px!important;
+   height:42px!important;
+   padding:0!important;
+ }
+ .mf-actions .mf-action[data-action="sound"]{
+   border:0!important;
+   border-color:transparent!important;
+   border-radius:0!important;
+   background:transparent!important;
+   box-shadow:none!important;
+ }
+ .mf-actions .mf-action:hover,
+ .mf-actions .mf-action:focus,
+ .mf-actions .mf-action:active{
+   border:0!important;
+   background:transparent!important;
+   box-shadow:none!important;
+   outline:0!important;
+ }
+ .mf-actions .mf-action.active{background:transparent!important;box-shadow:none!important}
+ .mf-actions .mf-action:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important;border-radius:4px!important}
  .mf-action.active{color:#ff668f;background:#3b172766}.mf-action-wrap span{font-variant-numeric:tabular-nums}.mf-empty{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:420px;margin:auto;padding:25px;text-align:center}
  .mf-empty h2{font-size:23px}.mf-empty p,.mf-hint{font-size:12px;color:#aaa;line-height:1.5}
  .mf-bottom{position:relative;z-index:5;display:flex;flex:0 0 calc(64px + env(safe-area-inset-bottom));height:calc(64px + env(safe-area-inset-bottom));min-height:64px;align-items:center;justify-content:space-around;gap:2px;box-sizing:border-box;padding:5px 7px env(safe-area-inset-bottom);background:rgba(13,13,20,.98);border-top:1px solid #ffffff1b;box-shadow:0 -8px 28px #0005;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -142,7 +173,7 @@ async function draftAll(){const db=await draftOpen();return new Promise((resolve
 async function draftDelete(id){const db=await draftOpen();return new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete(id);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error||new Error("Could not delete this draft."));};});}
 function modal(title,body){const host=root();host.querySelector(".mf-modal-bg")?.remove();const bg=document.createElement("div");bg.className="mf-modal-bg";bg.innerHTML='<section class="mf-modal" role="dialog" aria-modal="true"><header class="mf-modal-head"><b>'+esc(title)+'</b><button type="button" aria-label="Close">×</button></header>'+body+'</section>';host.appendChild(bg);bg.querySelector(".mf-modal-head button").onclick=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)bg.remove();};return bg;}
 function action(type,icon,label,active){return '<div class="mf-action-wrap"><button type="button" class="mf-action '+(active?"active":"")+(active?'" aria-pressed="true"':'" aria-pressed="false"')+' data-action="'+type+'" aria-label="'+type+'">'+icon+'</button><span>'+esc(label)+'</span></div>';}
-function card(r){const u=r.user||{},followControl=!r.isMine?'<button type="button" class="mf-follow-btn" data-follow-creator="' + esc(u.id) + '" aria-pressed="' + String(followedCreators.has(String(u.id))) + '">' + (followedCreators.has(String(u.id))?"Following":"Follow") + '</button>':"",avatar=u.avatar?'<img class="mf-avatar" src="'+esc(u.avatar)+'">':'<span class="mf-avatar" style="display:grid;place-items:center">'+esc((u.username||"?").slice(0,1).toUpperCase())+'</span>';return '<article class="mf-card" data-id="'+esc(r.id)+'"><video class="mf-video '+filterClass(r.filterName)+'" data-speed="'+esc(r.playbackSpeed||1)+'" data-src="'+esc(r.mediaUrl)+'" loop playsinline webkit-playsinline preload="none"></video><div class="mf-video-error">This Reel could not be played.<br>Try refreshing the feed.</div><div class="mf-shade"></div><div class="mf-info"><div class="mf-user" data-user="'+esc(u.id)+'">'+avatar+' @'+esc(u.username||"member")+(r.remixType?' · '+esc(r.remixType):'')+followControl+'</div><div class="mf-caption">'+esc(r.caption||"")+'</div><div class="mf-tags">'+esc((r.hashtags||[]).map(x=>"#"+x).join(" "))+'</div><div class="mf-music">♫ '+esc(r.musicTitle||"Original audio")+(r.musicArtist?' · '+esc(r.musicArtist):'')+'</div></div><div class="mf-actions">'+action("sound","🔊","Sound on",false)+action("like",r.liked?"♥":"♡",r.likesCount||0,r.liked)+action("comments","♡",r.commentsCount||0,false)+action("share","↗","Share",false)+action("save",r.saved?"▣":"♧",r.saved?"Saved":"Save",!!r.saved)+action("more","···","More",false)+'</div></article>';}
+function card(r){const u=r.user||{},followControl=!r.isMine?'<button type="button" class="mf-follow-btn" data-follow-creator="' + esc(u.id) + '" aria-pressed="' + String(followedCreators.has(String(u.id))) + '">' + (followedCreators.has(String(u.id))?"Following":"Follow") + '</button>':"",avatar=u.avatar?'<img class="mf-avatar" src="'+esc(u.avatar)+'">':'<span class="mf-avatar" style="display:grid;place-items:center">'+esc((u.username||"?").slice(0,1).toUpperCase())+'</span>';return '<article class="mf-card" data-id="'+esc(r.id)+'"><video class="mf-video '+filterClass(r.filterName)+'" data-speed="'+esc(r.playbackSpeed||1)+'" data-src="'+esc(r.mediaUrl)+'" loop playsinline webkit-playsinline preload="none"></video><div class="mf-video-error">This Reel could not be played.<br>Try refreshing the feed.</div><div class="mf-shade"></div><div class="mf-info"><div class="mf-user" data-user="'+esc(u.id)+'">'+avatar+' @'+esc(u.username||"member")+(r.remixType?' · '+esc(r.remixType):'')+followControl+'</div><div class="mf-caption">'+esc(r.caption||"")+'</div><div class="mf-tags">'+esc((r.hashtags||[]).map(x=>"#"+x).join(" "))+'</div><div class="mf-music">♫ '+esc(r.musicTitle||"Original audio")+(r.musicArtist?' · '+esc(r.musicArtist):'')+'</div></div><div class="mf-actions">'+action("sound","🔊","Sound on",false)+action("like",r.liked?"♥":"♡",r.likesCount||0,r.liked)+action("comments","💬",r.commentsCount||0,false)+action("share","↗","Share",false)+action("save",r.saved?"▣":"♧",r.saved?"Saved":"Save",!!r.saved)+action("more","···","More",false)+'</div></article>';}
 function feedNav(){return '<nav class="mf-bottom" aria-label="Mal Feed navigation"><button type="button" data-pms><span>✉</span><small>PMs</small></button><button type="button" data-create><span>＋</span><small>Add Reel</small></button><button type="button" data-my-reels><span>▤</span><small>My Reels</small></button><button type="button" data-global-more><span>⋯</span><small>More</small></button></nav>';}
 function bindFeedNav(host){host.querySelectorAll("[data-create]").forEach(b=>b.onclick=()=>composer());host.querySelector("[data-my-reels]")?.addEventListener("click",()=>myReels("mine"));host.querySelector("[data-global-more]")?.addEventListener("click",globalMore);host.querySelector("[data-pms]")?.addEventListener("click",friendsForPM);}
 function setupPlayback(scroll){
