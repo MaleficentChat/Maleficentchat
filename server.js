@@ -8350,12 +8350,13 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
   if(type==='text'&&req.file){await discardUploadedMedia(req.file);return res.status(400).json({error:'Text Moments do not need an attachment.'});}
   const textContent=cleanText(req.body?.textContent||'').trim().slice(0,1000);
   if(type==='text'&&!textContent)return res.status(400).json({error:'Write something before sharing your Moment.'});
-  const audience=String(req.body?.audience||'friends').toLowerCase();
-  if(!['everyone','friends','selected'].includes(audience)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Moment audience.'});}
+  let audience=String(req.body?.audience||'friends').toLowerCase();
+  if(!['everyone','friends','selected','close_friends'].includes(audience)){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Choose a valid Moment audience.'});}
   let selected=[];
   try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{selected=[];}
   if(!Array.isArray(selected))selected=[];
   selected=[...new Set(selected.map(x=>String(x)).filter(x=>/^[0-9]+$/.test(x)))].slice(0,100);
+  if(audience==='close_friends'){const close=await pool.query('SELECT friend_id FROM mc_feed_close_friends WHERE owner_id=$1',[Number(user.id)]);selected=close.rows.map(x=>String(x.friend_id));if(!selected.length){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Add friends to your Close Friends list first.'});}audience='selected';}
   if(audience==='selected'){
     const valid=selected.filter(id=>areAcceptedFriends(user,findUser(id)));
     if(!valid.length){if(req.file)await discardUploadedMedia(req.file);return res.status(400).json({error:'Select at least one accepted friend.'});}
@@ -8364,7 +8365,9 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
   let overlay={};
   try{overlay=JSON.parse(String(req.body?.overlayData||'{}'));}catch{overlay={};}
   if(!overlay||typeof overlay!=='object'||Array.isArray(overlay))overlay={};
-  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100)};
+  const poll=overlay.poll&&typeof overlay.poll==='object'?overlay.poll:{};const pollOptions=Array.isArray(poll.options)?poll.options.map(x=>String(cleanText(x||'').trim()).slice(0,40)).filter(Boolean).slice(0,4):[];
+  const mentionIds=Array.isArray(overlay.mentionUserIds)?[...new Set(overlay.mentionUserIds.map(String).filter(x=>/^\\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,10):[];
+  overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100),poll:pollOptions.length>=2?{question:String(cleanText(poll.question||'').slice(0,100)),options:pollOptions}:{},question:overlay.question&&typeof overlay.question==='object'?{prompt:String(cleanText(overlay.question.prompt||'').slice(0,100))}:{},slider:overlay.slider&&typeof overlay.slider==='object'?{prompt:String(cleanText(overlay.slider.prompt||'').slice(0,100)),emoji:'❤️'}:{},mentionUserIds:mentionIds};
   const mediaUrl=req.file?'/uploads/'+req.file.filename:'';
   try{
     const result=await pool.query("INSERT INTO mc_moments(user_id,moment_type,media_url,caption,text_content,audience,selected_user_ids,overlay_data,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,NOW()+INTERVAL '24 hours') RETURNING id,moment_type,media_url,caption,text_content,audience,overlay_data,created_at,expires_at",[Number(user.id),type,mediaUrl,caption,textContent,audience,JSON.stringify(selected),JSON.stringify(overlay)]);
