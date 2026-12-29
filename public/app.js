@@ -1704,7 +1704,7 @@ async function start() {
     const userId=String(user.id);
     const color=String(user.settings?.messageTextColor||"");
     const fontSize=Math.max(12,Math.min(32,Number(user.settings?.messageFontSize)||20));
-    const font=String(user.settings?.messageFont||"");    const font=String(user.settings?.messageFont||"");
+    const font=String(user.settings?.messageFont||"");
     const effect=String(user.settings?.messageTextEffect||"");
     if(state.user&&String(state.user.id)===userId)state.user=user;
     const list=mcGetById("messages");
