@@ -115,5 +115,23 @@ module.exports = function installMalFeedSocial(app, d) {
     const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
     if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({insights:{likes:Number(q.rows[0].likes)||0,comments:Number(q.rows[0].comments)||0,saves:Number(q.rows[0].saves)||0}});
   });
+  app.get("/api/mal-feed/social/profile/:userId",auth,gate,async(req,res)=>{
+    const viewer=current(req),target=findUser(req.params.userId);if(!target)return res.sendStatus(404);
+    if(privateMessagesBlocked(viewer,target))return res.sendStatus(404);
+    const q=await pool.query("SELECT profile_data FROM users WHERE id=$1",[Number(target.id)]),data=q.rows[0]?.profile_data||{};
+    const [counts,mutual]=await Promise.all([
+      pool.query("SELECT (SELECT COUNT(*)::int FROM mc_reel_follows WHERE creator_id=$1) AS followers,(SELECT COUNT(*)::int FROM mc_reel_follows WHERE follower_id=$1) AS following,(SELECT COUNT(*)::int FROM mc_posts WHERE user_id=$1) AS posts,(SELECT COUNT(*)::int FROM mc_reels WHERE user_id=$1) AS reels",( [Number(target.id)] )),
+      pool.query("SELECT COUNT(*)::int AS n FROM mc_reel_follows a JOIN mc_reel_follows b ON b.creator_id=a.creator_id WHERE a.follower_id=$1 AND b.follower_id=$2",[Number(viewer.id),Number(target.id)])
+    ]);
+    const following=String(viewer.id)!==String(target.id)?(await pool.query("SELECT 1 FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2",[Number(viewer.id),Number(target.id)])).rowCount>0:false;
+    const isPrivate=target.hideMode===true;
+    res.set("Cache-Control","no-store");
+    res.json({identity:{id:String(target.id),username:target.username,displayName:target.displayName||target.username,avatar:target.avatar||"",rank:target.rank,level:Number(target.level)||1,xp:Number(target.xp)||0,bio:target.bio||"",verified:!!data.malFeedVerified,malFeedBio:String(data.malFeedBio||""),links:Array.isArray(data.malFeedLinks)?data.malFeedLinks:[]},counts:{followers:Number(counts.rows[0].followers)||0,following:Number(counts.rows[0].following)||0,posts:Number(counts.rows[0].posts)||0,reels:Number(counts.rows[0].reels)||0,mutual:Number(mutual.rows[0].n)||0},isFollowing:following,isSelf:String(viewer.id)===String(target.id),isPrivate});
+  });
+  app.put("/api/mal-feed/social/profile",auth,gate,async(req,res)=>{
+    const u=current(req),bio=String(cleanText(req.body?.bio||"").trim()).slice(0,300),links=Array.isArray(req.body?.links)?req.body.links.slice(0,5).map(x=>({label:String(cleanText(x?.label||"").trim()).slice(0,40),url:safeLink(x?.url)})).filter(x=>x.label&&x.url):[];
+    const q=await pool.query("UPDATE users SET profile_data=jsonb_set(jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{malFeedBio}',to_jsonb($1::text),true),'{malFeedLinks}',$2::jsonb,true) WHERE id=$3 RETURNING profile_data",[bio,JSON.stringify(links),Number(u.id)]);
+    if(!q.rowCount)return res.status(404).json({error:"Account not found."});res.json({ok:true,bio,links});
+  });
   return {ensureSchema};
 };
