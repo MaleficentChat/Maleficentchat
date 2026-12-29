@@ -6768,10 +6768,10 @@ function updateDMPinnedBanner(){
   const bar=mcGetById("dmPinnedMessages");if(!bar)return;
   const pinned=(state.dmMessages||[]).filter(message=>message?.pinned&&!message.deleted).sort((x,y)=>Number(x.pinnedAt||0)-Number(y.pinnedAt||0)).slice(0,3);
   bar.classList.toggle("hidden",!pinned.length);
-  bar.innerHTML=pinned.length?'<div class="dm-pinned-head">📌 Pinned messages</div>'+pinned.map((message,index)=>{
+  bar.innerHTML=pinned.map(message=>{
     const preview=String(message.text||"").trim()||(message.attachment?"Photo or attachment":"Message");
-    return '<button type="button" class="dm-pinned-item" data-dm-pinned-jump="'+esc(message.id)+'"><span class="dm-pinned-index">'+(index+1)+'</span><span class="dm-pinned-preview">'+esc(preview.slice(0,100))+'</span><span aria-hidden="true">›</span></button>';
-  }).join(""):"";
+    return '<button type="button" class="dm-pinned-item" data-dm-pinned-jump="'+esc(message.id)+'"><span class="dm-pinned-preview">'+esc(preview.slice(0,100))+'</span></button>';
+  }).join("");
 }
 
 function dmMessageHTML(message, messages, user) {
