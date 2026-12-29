@@ -400,7 +400,6 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "customised_text",
   "command_rose","command_bread","command_brain","command_welcome","command_punch","command_punchoff","command_turn","command_turnoff","command_ship","command_bank","command_convert","command_steal","command_roast","command_aura","command_anonymous","command_abrakadabra","command_clear",
   "doodle_studio",
-  "mal_feed_access",
   "story_view",
   "story_post",
   "manage_stories",
@@ -595,7 +594,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=34
+const FEATURE_GRANT_POLICY_VERSION=35
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -624,11 +623,6 @@ function ensureFeatureGrants(){
   // Initial user-approved grant: VIP and higher can use Chat Reminders.
   if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.chat_reminders).length){
     db.settings.feature_grants.chat_reminders=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
-  }
-  // User-approved temporary Mal Feed access: VIP and every higher rank.
-  // Seed only when no minimum rank has already been configured.
-  if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.mal_feed_access).length){
-    db.settings.feature_grants.mal_feed_access=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
   }
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
