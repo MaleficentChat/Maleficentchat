@@ -7671,7 +7671,7 @@ app.get("/api/staff/dashboard",auth,(req,res,next)=>{
     const stored=req.canManageReports?await pool.query("SELECT r.id,r.reporter_id,r.reported_id,r.conversation_user_id,r.reason,r.data,r.created_at,reporter.username AS reporter_username,target.username AS reported_username,convo.username AS conversation_username FROM reports r LEFT JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN users target ON target.id=r.reported_id LEFT JOIN users convo ON convo.id=r.conversation_user_id ORDER BY r.created_at DESC LIMIT 500"):{rows:[]};
     const pgReports=stored.rows.map(row=>{
       const d=row.data&&typeof row.data==="object"?row.data:{};
-      return {...d,id:String(row.id),reporter:d.reporter??row.reporter_id,reporterUsername:d.reporterUsername||row.reporter_username||"Unknown",reportedUserId:d.reportedUserId??row.reported_id,reportedUserUsername:d.reportedUserUsername||row.reported_username||"Unknown",conversationUserId:d.conversationUserId??row.conversation_user_id??null,conversationUsername:d.conversationUsername||row.conversation_username||"",reason:d.reason||row.reason||"No reason supplied",time:d.time||new Date(row.created_at).getTime(),kind:d.kind||(row.conversation_user_id?"private_message":d.newsId?"news":d.messageId?"message":"profile"),category:d.category||(row.conversation_user_id?"Private message report":d.newsId?"News report":d.messageId?"Message report":"Profile report"),status:d.status||"OPEN"};
+      return {...d,id:String(row.id),reporter:d.reporter??row.reporter_id,reporterUsername:d.reporterUsername||row.reporter_username||"Unknown",reportedUserId:d.reportedUserId??row.reported_id,reportedUserUsername:d.reportedUserUsername||row.reported_username||"Unknown",conversationUserId:d.conversationUserId??row.conversation_user_id??null,conversationUsername:d.conversationUsername||row.conversation_username||"",reason:d.reason||row.reason||"No reason supplied",time:d.time||new Date(row.created_at).getTime(),kind:d.kind||(row.conversation_user_id?"private_message":d.reelId?"reel":d.newsId?"news":d.storyId?"story":d.messageId?"message":"profile"),category:d.category||(row.conversation_user_id?"Private message report":d.reelId?"Reel report":d.newsId?"News report":d.storyId?"Story report":d.messageId?"Message report":"Profile report"),status:d.status||"OPEN"};
     });
     const ids=new Set(pgReports.map(r=>String(r.id)));
     const reports=[...pgReports,...(db.reports||[]).filter(r=>!ids.has(String(r.id)))].sort((a,b)=>Number(b.time||0)-Number(a.time||0));
@@ -8187,6 +8187,43 @@ app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     res.sendFile(path.join(UP,key),error=>{if(error&&!res.headersSent)res.status(error.statusCode||404).end();});
   }catch(error){console.warn('Mal Feed media delivery failed:',error?.message||error);if(!res.headersSent)res.status(404).end();}
+});
+app.post('/api/mal-feed/:id/report',auth,featureAllowed('submit_reports'),async(req,res)=>{
+  const reporter=current(req),reason=cleanText(req.body?.reason||'').trim().slice(0,1000);
+  if(!reason)return res.status(400).json({error:'Please choose a reason for this report.'});
+  let client;
+  try{
+    const found=await pool.query('SELECT id,user_id,media_url,media_type,caption,created_at FROM mc_reels WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({error:'Reel not found.'});
+    const reel=found.rows[0],owner=findUser(reel.user_id);
+    if(!owner||String(owner.id)===String(reporter.id))return res.status(404).json({error:'This Reel cannot be reported.'});
+    if(!canViewMcReel(reporter,owner,reel))return res.status(404).json({error:'Reel not found.'});
+    const reportId=id(),data={
+      id:reportId,time:Date.now(),reporter:reporter.id,reporterUsername:reporter.username,
+      reportedUserId:owner.id,reportedUserUsername:owner.username,
+      reelId:String(reel.id),reelSnapshot:{id:String(reel.id),ownerId:owner.id,ownerUsername:owner.username,
+        mediaUrl:reel.media_url||'',mediaType:reel.media_type||'video/mp4',caption:String(reel.caption||'').slice(0,1200),createdAt:reel.created_at},
+      reason,status:'OPEN',kind:'reel',category:'Reel report'
+    };
+    client=await pool.connect();
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('report-rate:' || $1::text))",[String(reporter.id)]);
+    const rate=await client.query("SELECT COUNT(*)::int AS count,CEIL(EXTRACT(EPOCH FROM (MIN(created_at)+INTERVAL '1 hour'-NOW())))::int AS retry_after FROM reports WHERE reporter_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[Number(reporter.id)]);
+    if(Number(rate.rows[0]?.count||0)>=10){
+      await client.query('ROLLBACK');
+      res.set('Retry-After',String(Math.max(1,Number(rate.rows[0]?.retry_after)||3600)));
+      return res.status(429).json({error:'Report limit reached. Try again later.'});
+    }
+    await client.query('INSERT INTO reports(id,reporter_id,reported_id,conversation_user_id,reason,data,created_at) VALUES($1,$2,$3,NULL,$4,$5::jsonb,NOW())',[reportId,Number(reporter.id),Number(owner.id),reason,JSON.stringify(data)]);
+    await client.query('COMMIT');
+    db.reports ||= [];db.reports.push(data);
+    notifyStaff('report','New Reel report','@'+reporter.username+' reported a Reel by @'+owner.username+'.');
+    return res.status(201).json({ok:true,report:data});
+  }catch(error){
+    if(client)try{await client.query('ROLLBACK');}catch(_){}
+    console.error('Mal Feed Reel report failed:',error?.message||error);
+    return res.status(503).json({error:'Report service is temporarily unavailable.'});
+  }finally{if(client)client.release();}
 });
 app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
