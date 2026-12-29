@@ -27,4 +27,7 @@ assert.equal(validateMediaFile({buffer:oggVideo,originalname:"clip.ogv",mimetype
   "genuine Ogg video must remain supported");
 assert.equal(validateMediaFile({buffer:webmAudio,originalname:"voice.weba",mimetype:"audio/webm"}).ok,true,
   "WebM audio must remain supported");
+const webmVideo = Buffer.from([0x1a,0x45,0xdf,0xa3,0x93,0x42,0x82,0x84]);
+assert.deepEqual(validateMediaFile({buffer:webmVideo,originalname:"maleficent-reel.webm",mimetype:"video/webm;codecs=vp9,opus"}),{ok:true,mime:"video/webm"},
+  "MediaRecorder WebM codec parameters must not cause valid Reel uploads to be rejected");
 console.log("Uploaded-media signature validation tests passed.");
