@@ -2731,6 +2731,16 @@ function returnToMainChat(){
   renderView();
 }
 
+// Mal Feed Home must return through the app router so state.view cannot remain "malFeed".
+window.mcReturnToRooms = function(){
+  state.view="rooms";
+  document.querySelectorAll(".nav[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view==="rooms"));
+  mcGetById("sidebar")?.classList.remove("open");
+  mcGetById("viewRooms")?.classList.remove("chatting");
+  mcGetById("chatWrap")?.classList.add("hidden");
+  return renderView();
+};
+
 async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
   // The authenticated /api/staff/dashboard endpoint is the authority for this view.
