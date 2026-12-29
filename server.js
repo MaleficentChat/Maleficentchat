@@ -8035,7 +8035,7 @@ let wsosMusicCache={expiresAt:0,tracks:[]};
 function wsosSlug(value){return String(value||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100);}
 async function wsosMusicCatalog(){
   if(wsosMusicCache.expiresAt>Date.now()&&wsosMusicCache.tracks.length)return wsosMusicCache.tracks;
-  const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html,application/xhtml+xml','User-Agent':'Mozilla/5.0 (compatible; MaleficentChat/1.0)'},signal:AbortSignal.timeout(18000)});
+  const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'en-US,en;q=0.9','Referer':'https://wsos.app/','User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Sec-Fetch-Dest':'document','Sec-Fetch-Mode':'navigate','Sec-Fetch-Site':'same-origin'},signal:AbortSignal.timeout(18000)});
   if(!response.ok)throw Object.assign(new Error('The free music provider returned HTTP '+response.status+'. Please retry shortly.'),{status:502});
   const html=await response.text(),tracks=[],seen=new Set();
   const knownGenres=['Drum & Bass','Tech House','Bossa Nova','Future Bass','Synthwave','Afrobeats','Dancehall','Reggaeton','Bachata','Amapiano','Chillhop','Downtempo','Deep House','Classical','Cinematic','Ambient','Acoustic','Country','Gospel','Holiday','Trance','Techno','Disco','Funk','Jazz','R&B','Soul','Blues','Piano','Pop','Hip-Hop','House','Trap','Latin','Reggae','World','Bhangra','Kids','EDM'];
@@ -8098,7 +8098,7 @@ app.get('/api/mal-feed/music/:trackId/audio',auth,featureAllowed('mal_feed_acces
   try{
     const track=await wsosGetTrack(req.params.trackId);
     if(!track)return res.status(404).json({error:'This music track is not available in the CC0 library.'});
-    const response=await fetch('https://wsos.app/media/music/'+encodeURIComponent(track.id)+'.m4a',{headers:{'Accept':'audio/mp4,audio/*;q=0.9,*/*;q=0.5','User-Agent':'Mozilla/5.0 (compatible; MaleficentChat/1.0)'},signal:AbortSignal.timeout(20000)});
+    const response=await fetch('https://wsos.app/media/music/'+encodeURIComponent(track.id)+'.m4a',{headers:{'Accept':'audio/mp4,audio/*;q=0.9,*/*;q=0.5','Accept-Language':'en-US,en;q=0.9','Referer':'https://wsos.app/music/'+encodeURIComponent(track.id),'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'},signal:AbortSignal.timeout(20000)});
     if(!response.ok)return res.status(502).json({error:'The selected music preview is temporarily unavailable.'});
     const bytes=Buffer.from(await response.arrayBuffer());
     if(!bytes.length||bytes.length>20*1024*1024)return res.status(502).json({error:'The selected music file is unavailable or too large.'});
