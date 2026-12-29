@@ -20660,7 +20660,7 @@ body { background:#0d0d0d !important; color:#f6f6f6 !important; }
 .doodle-compact-tools>button,.doodle-compact-tools .doodle-size-control{padding:6px 9px!important;}
 
 .doodle-palette[hidden]{display:none!important;}
-.doodle-swatch{;padding:0!important;border-radius:7px!important;background:var(--swatch)!important;border:1px solid rgba(255,255,255,.35)!important;}
+.doodle-swatch{padding:0!important;border-radius:7px!important;background-color:var(--swatch)!important;background-image:none!important;border:1px solid rgba(255,255,255,.35)!important;}
 
 /* Compact GIF previews in room chat, private messages, and quoted media. */
 #viewRooms.chatting .msg:not(.dm-msg) .chat-gif{display:block!important;width:fit-content!important;max-width:min(200px,52vw)!important;overflow:hidden!important;border-radius:10px!important}
