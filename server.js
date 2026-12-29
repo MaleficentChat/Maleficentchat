@@ -8155,6 +8155,35 @@ app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
     if(!allowed)return res.status(404).end();
     const key=String(row.media_url||'').replace(/^\/uploads\//,'');
     if(!key||path.basename(key)!==key)return res.status(404).end();
+    // Reel uploads are persisted in PostgreSQL because Render's app filesystem
+    // can be replaced during deploys. Serve the stored bytes here (not only the
+    // temporary local copy), while preserving the Reel audience check above.
+    const stored=await pool.query('SELECT mime_type,content FROM stored_media WHERE media_key=$1',[key]);
+    if(stored.rowCount&&stored.rows[0].content){
+      const bytes=Buffer.from(stored.rows[0].content);
+      const mime=String(stored.rows[0].mime_type||'video/mp4');
+      res.set({'Content-Type':mime,'Accept-Ranges':'bytes','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'inline'});
+      const range=String(req.headers.range||'');
+      if(range){
+        const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
+        if(!match||!bytes.length)return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
+        let start,end;
+        if(match[1]===''){
+          const suffix=Number(match[2]);
+          if(!Number.isSafeInteger(suffix)||suffix<=0)return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
+          start=Math.max(0,bytes.length-suffix);end=bytes.length-1;
+        }else{
+          start=Number(match[1]);end=match[2]===''?bytes.length-1:Number(match[2]);
+        }
+        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=bytes.length)return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
+        end=Math.min(end,bytes.length-1);
+        res.status(206).set({'Content-Range':'bytes '+start+'-'+end+'/'+bytes.length,'Content-Length':String(end-start+1)});
+        return res.end(bytes.subarray(start,end+1));
+      }
+      res.set('Content-Length',String(bytes.length));
+      return res.end(bytes);
+    }
+    // Compatibility fallback for legacy media that predates PostgreSQL storage.
     res.set('Cache-Control','private, no-store');
     res.sendFile(path.join(UP,key),error=>{if(error&&!res.headersSent)res.status(error.statusCode||404).end();});
   }catch(error){console.warn('Mal Feed media delivery failed:',error?.message||error);if(!res.headersSent)res.status(404).end();}
