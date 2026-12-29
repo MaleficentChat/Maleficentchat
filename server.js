@@ -7972,6 +7972,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         EXISTS(SELECT 1 FROM mc_reel_likes mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS liked_by_me,
         EXISTS(SELECT 1 FROM mc_reel_saves mine WHERE mine.reel_id=r.id AND mine.user_id=$1) AS saved_by_me
       FROM mc_reels r JOIN users u ON u.id=r.user_id
+      WHERE NOT EXISTS(SELECT 1 FROM mc_feed_not_interested ni WHERE ni.user_id=$1 AND ni.item_kind='reel' AND ni.item_id=r.id)
       ORDER BY r.created_at DESC LIMIT 60`,[Number(viewer.id)]);
     const items=[];
     for(const row of rows){
@@ -8079,7 +8080,7 @@ app.post('/api/mal-feed/follow/:userId',auth,featureAllowed('mal_feed_access'),a
   try{
     const existing=await pool.query('SELECT 1 FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2',[Number(viewer.id),Number(creator.id)]);
     if(existing.rowCount)await pool.query('DELETE FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2',[Number(viewer.id),Number(creator.id)]);
-    else await pool.query('INSERT INTO mc_reel_follows(follower_id,creator_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(viewer.id),Number(creator.id)]);
+    else {await pool.query('INSERT INTO mc_reel_follows(follower_id,creator_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(viewer.id),Number(creator.id)]);await notify(creator.id,"follow","New follower","@"+String(viewer.username||"Someone")+" started following you.","/mal-feed",viewer.id);}
     res.json({following:!existing.rowCount});
   }catch(error){console.error('Mal Feed follow update failed:',error?.message||error);res.status(500).json({error:'Could not update creator follow.'});}
 });
@@ -8115,7 +8116,7 @@ app.post('/api/mal-feed/:id/cover',auth,featureAllowed('mal_feed_access'),upload
 });
 app.get('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req);
- try{const q=await pool.query("SELECT p.*,u.username,u.avatar,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments_count,EXISTS(SELECT 1 FROM mc_post_likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked FROM mc_posts p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100",[Number(viewer.id)]);
+ try{const q=await pool.query("SELECT p.*,u.username,u.avatar,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments_count,EXISTS(SELECT 1 FROM mc_post_likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked FROM mc_posts p JOIN users u ON u.id=p.user_id WHERE NOT EXISTS(SELECT 1 FROM mc_feed_not_interested ni WHERE ni.user_id=$1 AND ni.item_kind='post' AND ni.item_id=p.id) ORDER BY p.is_pinned DESC,p.created_at DESC LIMIT 100",[Number(viewer.id)]);
  const posts=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;posts.push({id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},mediaUrls:row.media_urls||[],caption:row.caption||'',hashtags:row.hashtags||[],likesCount:Number(row.likes_count)||0,commentsCount:Number(row.comments_count)||0,liked:!!row.liked,isMine:String(owner.id)===String(viewer.id),createdAt:row.created_at});}
  res.set('Cache-Control','no-store');res.json({posts});}
  catch(error){console.error('Mal Feed posts load failed:',error?.message||error);res.status(500).json({error:'Could not load posts.'});}
@@ -8134,7 +8135,7 @@ app.post('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),upload.arr
 });
 app.post('/api/mal-feed/posts/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req);try{const post=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[Number(req.params.id)]);if(!post.rowCount)return res.sendStatus(404);const owner=findUser(post.rows[0].user_id);if(!owner||!canViewMcReel(viewer,owner,post.rows[0]))return res.sendStatus(404);
- const prior=await pool.query("DELETE FROM mc_post_likes WHERE post_id=$1 AND user_id=$2 RETURNING post_id",[Number(req.params.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked)await pool.query("INSERT INTO mc_post_likes(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(req.params.id),Number(viewer.id)]);const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_post_likes WHERE post_id=$1",[Number(req.params.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
+ const prior=await pool.query("DELETE FROM mc_post_likes WHERE post_id=$1 AND user_id=$2 RETURNING post_id",[Number(req.params.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked){await pool.query("INSERT INTO mc_post_likes(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(req.params.id),Number(viewer.id)]);if(String(owner.id)!==String(viewer.id))await notify(owner.id,"like","New post like","@"+String(viewer.username||"Someone")+" liked your post.","/mal-feed",viewer.id);}const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_post_likes WHERE post_id=$1",[Number(req.params.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
  catch(error){res.status(500).json({error:'Could not update post like.'});}
 });
 app.get('/api/mal-feed/posts/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
@@ -8240,7 +8241,7 @@ app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(r
   try{
     const existing=await pool.query('SELECT 1 FROM mc_reel_likes WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
     if(existing.rowCount)await pool.query('DELETE FROM mc_reel_likes WHERE reel_id=$1 AND user_id=$2',[Number(req.params.id),Number(viewer.id)]);
-    else await pool.query('INSERT INTO mc_reel_likes(reel_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(req.params.id),Number(viewer.id)]);
+    else {await pool.query('INSERT INTO mc_reel_likes(reel_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[Number(req.params.id),Number(viewer.id)]);if(String(found.owner.id)!==String(viewer.id))await notify(found.owner.id,"like","New Reel like","@"+String(viewer.username||"Someone")+" liked your Reel.","/mal-feed",viewer.id);}
     const count=await pool.query('SELECT COUNT(*)::int AS count FROM mc_reel_likes WHERE reel_id=$1',[Number(req.params.id)]);
     res.json({liked:!existing.rowCount,likesCount:Number(count.rows[0].count)});
   }catch(error){res.status(500).json({error:'Could not update Reel like.'});}
@@ -8373,7 +8374,7 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
 });
 app.post('/api/moments/:id/like',auth,storyViewAllowed,async(req,res)=>{
  const viewer=current(req);try{const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);if(!found.rowCount)return res.sendStatus(404);const row=found.rows[0],owner=findUser(row.user_id);if(!owner||!canViewMcMoment(viewer,owner,row))return res.sendStatus(404);
- const prior=await pool.query("DELETE FROM mc_moment_likes WHERE moment_id=$1 AND user_id=$2 RETURNING moment_id",[Number(row.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked)await pool.query("INSERT INTO mc_moment_likes(moment_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(row.id),Number(viewer.id)]);const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_moment_likes WHERE moment_id=$1",[Number(row.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
+ const prior=await pool.query("DELETE FROM mc_moment_likes WHERE moment_id=$1 AND user_id=$2 RETURNING moment_id",[Number(row.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked){await pool.query("INSERT INTO mc_moment_likes(moment_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(row.id),Number(viewer.id)]);if(String(owner.id)!==String(viewer.id))await notify(owner.id,"story-interaction","Story interaction","@"+String(viewer.username||"Someone")+" reacted to your Story.","/mal-feed",viewer.id);}const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_moment_likes WHERE moment_id=$1",[Number(row.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
  catch(error){res.status(500).json({error:'Could not react to this Story.'});}
 });
 app.post('/api/moments/:id/view',auth,storyViewAllowed,async(req,res)=>{
