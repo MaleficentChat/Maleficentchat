@@ -7982,7 +7982,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
       const trend=(likes*1.5+comments*2)/(Math.pow(ageHours+2,0.65));
       items.push({
         id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},
-        mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,caption:row.caption||'',hashtags:row.hashtags||[],
+        mediaUrl:'/api/mal-feed/'+row.id+'/media',mediaType:row.media_type,coverUrl:row.cover_url||'',caption:row.caption||'',hashtags:row.hashtags||[],
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
         remixType:row.remix_type||'',musicTitle:row.music_title||'',musicTrackId:row.music_track_id||'',musicArtist:row.music_artist||'',playbackSpeed:Number(row.playback_speed)||1,
@@ -8082,6 +8082,72 @@ app.post('/api/mal-feed/follow/:userId',auth,featureAllowed('mal_feed_access'),a
     res.json({following:!existing.rowCount});
   }catch(error){console.error('Mal Feed follow update failed:',error?.message||error);res.status(500).json({error:'Could not update creator follow.'});}
 });
+app.get('/api/mal-feed/creator/:userId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req),creator=findUser(req.params.userId);if(!creator)return res.status(404).json({error:'Creator not found.'});
+ try{
+  const [counts,followers,following]=await Promise.all([
+   pool.query("SELECT (SELECT COUNT(*)::int FROM mc_reel_follows WHERE creator_id=$1) AS followers,(SELECT COUNT(*)::int FROM mc_reel_follows WHERE follower_id=$1) AS following,(SELECT COUNT(*)::int FROM mc_reels WHERE user_id=$1) AS reels",[Number(creator.id)]),
+   pool.query("SELECT u.id,u.username,u.avatar FROM mc_reel_follows f JOIN users u ON u.id=f.follower_id WHERE f.creator_id=$1 ORDER BY f.created_at DESC LIMIT 500",[Number(creator.id)]),
+   pool.query("SELECT u.id,u.username,u.avatar FROM mc_reel_follows f JOIN users u ON u.id=f.creator_id WHERE f.follower_id=$1 ORDER BY f.created_at DESC LIMIT 500",[Number(creator.id)])
+  ]);
+  const c=counts.rows[0]||{};res.set('Cache-Control','no-store');
+  res.json({creator:{id:String(creator.id),username:creator.username,avatar:creator.avatar||''},counts:{followers:Number(c.followers)||0,following:Number(c.following)||0,reels:Number(c.reels)||0},isFollowing:(await pool.query("SELECT 1 FROM mc_reel_follows WHERE follower_id=$1 AND creator_id=$2",[Number(viewer.id),Number(creator.id)])).rowCount>0,followers:followers.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||''})),following:following.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||''}))});
+ }catch(error){console.error('Creator profile load failed:',error?.message||error);res.status(500).json({error:'Could not load creator details.'});}
+});
+app.get('/api/mal-feed/insights',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req);
+ try{
+  const [summary,top,followers]=await Promise.all([
+   pool.query("SELECT COUNT(DISTINCT r.id)::int AS reels,COUNT(DISTINCT l.user_id||':'||l.reel_id)::int AS likes,COUNT(DISTINCT c.id)::int AS comments,COUNT(DISTINCT sv.user_id||':'||sv.reel_id)::int AS saves FROM mc_reels r LEFT JOIN mc_reel_likes l ON l.reel_id=r.id LEFT JOIN mc_reel_comments c ON c.reel_id=r.id LEFT JOIN mc_reel_saves sv ON sv.reel_id=r.id WHERE r.user_id=$1",[Number(viewer.id)]),
+   pool.query("SELECT r.id,r.caption,r.created_at,(SELECT COUNT(*)::int FROM mc_reel_likes l WHERE l.reel_id=r.id) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c WHERE c.reel_id=r.id) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves s WHERE s.reel_id=r.id) AS saves FROM mc_reels r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 50",[Number(viewer.id)]),
+   pool.query("SELECT COUNT(*)::int AS total FROM mc_reel_follows WHERE creator_id=$1",[Number(viewer.id)])
+  ]);
+  const totals=summary.rows[0]||{};res.set('Cache-Control','no-store');
+  res.json({period:'all-time',totals:{reels:Number(totals.reels)||0,likes:Number(totals.likes)||0,comments:Number(totals.comments)||0,saves:Number(totals.saves)||0,followers:Number(followers.rows[0]?.total)||0},reels:top.rows.map(x=>({id:String(x.id),caption:x.caption||'',createdAt:x.created_at,likes:Number(x.likes)||0,comments:Number(x.comments)||0,saves:Number(x.saves)||0}))});
+ }catch(error){console.error('Mal Feed insights failed:',error?.message||error);res.status(500).json({error:'Could not load creator insights.'});}
+});
+app.post('/api/mal-feed/:id/cover',auth,featureAllowed('mal_feed_access'),upload.single('cover'),async(req,res)=>{
+ const viewer=current(req),file=req.file;if(!file)return res.status(400).json({error:'Choose a cover image.'});
+ if(!String(file.mimetype||'').startsWith('image/')){await discardUploadedMedia(file);return res.status(415).json({error:'Cover must be an image.'});}
+ try{const q=await pool.query("UPDATE mc_reels SET cover_url=$1 WHERE id=$2 AND user_id=$3 RETURNING id,cover_url",[('/uploads/'+file.filename),Number(req.params.id),Number(viewer.id)]);if(!q.rowCount){await discardUploadedMedia(file);return res.status(404).json({error:'Your Reel was not found.'});}res.json({ok:true,coverUrl:q.rows[0].cover_url});}
+ catch(error){await discardUploadedMedia(file);res.status(500).json({error:'Could not save Reel cover.'});}
+});
+app.get('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req);
+ try{const q=await pool.query("SELECT p.*,u.username,u.avatar,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments_count,EXISTS(SELECT 1 FROM mc_post_likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked FROM mc_posts p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100",[Number(viewer.id)]);
+ const posts=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;posts.push({id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},mediaUrls:row.media_urls||[],caption:row.caption||'',hashtags:row.hashtags||[],likesCount:Number(row.likes_count)||0,commentsCount:Number(row.comments_count)||0,liked:!!row.liked,isMine:String(owner.id)===String(viewer.id),createdAt:row.created_at});}
+ res.set('Cache-Control','no-store');res.json({posts});}
+ catch(error){console.error('Mal Feed posts load failed:',error?.message||error);res.status(500).json({error:'Could not load posts.'});}
+});
+app.post('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),upload.array('files',10),async(req,res)=>{
+ const user=current(req),files=Array.isArray(req.files)?req.files:[],caption=cleanText(req.body?.caption||'').trim().slice(0,2200),audience=String(req.body?.audience||'everyone').toLowerCase();
+ if(!files.length)return res.status(400).json({error:'Choose at least one photo or video.'});
+ if(files.length>10||files.some(f=>!String(f.mimetype||'').startsWith('image/')&&!String(f.mimetype||'').startsWith('video/'))){for(const f of files)await discardUploadedMedia(f);return res.status(415).json({error:'Posts accept up to 10 photos or videos.'});}
+ if(!['everyone','friends','selected'].includes(audience)){for(const f of files)await discardUploadedMedia(f);return res.status(400).json({error:'Choose a valid audience.'});}
+ let selected=[];try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{}if(!Array.isArray(selected))selected=[];selected=[...new Set(selected.map(String).filter(x=>/^\d+$/.test(x)))].slice(0,100);
+ if(audience==='selected'){selected=selected.filter(id=>areAcceptedFriends(user,findUser(id)));if(!selected.length){for(const f of files)await discardUploadedMedia(f);return res.status(400).json({error:'Select at least one accepted friend.'});}}else selected=[];
+ const urls=files.map(f=>'/uploads/'+f.filename);
+ try{const q=await pool.query("INSERT INTO mc_posts(user_id,media_urls,caption,hashtags,audience,selected_user_ids) VALUES($1,$2::jsonb,$3,$4::jsonb,$5,$6::jsonb) RETURNING id,media_urls,caption,hashtags,created_at",[Number(user.id),JSON.stringify(urls),caption,JSON.stringify(mcReelHashtags(String(caption.match(/#[\p{L}\p{N}_]+/gu)||'').split(','))),audience,JSON.stringify(selected)]);const row=q.rows[0];res.status(201).json({ok:true,post:{id:String(row.id),mediaUrls:row.media_urls,caption:row.caption,hashtags:row.hashtags,createdAt:row.created_at,user:{id:String(user.id),username:user.username,avatar:user.avatar||''}}});}
+ catch(error){for(const f of files)await discardUploadedMedia(f);console.error('Post publish failed:',error?.message||error);res.status(500).json({error:'Could not publish this post.'});}
+});
+app.post('/api/mal-feed/posts/:id/like',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req);try{const post=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[Number(req.params.id)]);if(!post.rowCount)return res.sendStatus(404);const owner=findUser(post.rows[0].user_id);if(!owner||!canViewMcReel(viewer,owner,post.rows[0]))return res.sendStatus(404);
+ const prior=await pool.query("DELETE FROM mc_post_likes WHERE post_id=$1 AND user_id=$2 RETURNING post_id",[Number(req.params.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked)await pool.query("INSERT INTO mc_post_likes(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(req.params.id),Number(viewer.id)]);const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_post_likes WHERE post_id=$1",[Number(req.params.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
+ catch(error){res.status(500).json({error:'Could not update post like.'});}
+});
+app.get('/api/mal-feed/posts/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ try{const q=await pool.query("SELECT u.id,u.username,u.avatar,l.created_at FROM mc_post_likes l JOIN users u ON u.id=l.user_id WHERE l.post_id=$1 ORDER BY l.created_at DESC LIMIT 500",[Number(req.params.id)]);res.json({users:q.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||''}))});}
+ catch(error){res.status(500).json({error:'Could not load post likes.'});}
+});
+app.get('/api/mal-feed/posts/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ try{const q=await pool.query("SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.avatar FROM mc_post_comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=$1 ORDER BY c.created_at ASC LIMIT 300",[Number(req.params.id)]);res.json({comments:q.rows.map(x=>({id:String(x.id),body:x.body,createdAt:x.created_at,user:{id:String(x.user_id),username:x.username,avatar:x.avatar||''}}))});}
+ catch(error){res.status(500).json({error:'Could not load post comments.'});}
+});
+app.post('/api/mal-feed/posts/:id/comments',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const body=cleanText(req.body?.body||'').trim().slice(0,600);if(!body)return res.status(400).json({error:'Write a comment first.'});
+ try{const q=await pool.query("INSERT INTO mc_post_comments(post_id,user_id,body) SELECT p.id,$2,$3 FROM mc_posts p WHERE p.id=$1 RETURNING id,body,created_at",[Number(req.params.id),Number(current(req).id),body]);if(!q.rowCount)return res.sendStatus(404);res.status(201).json({comment:{id:String(q.rows[0].id),body,createdAt:q.rows[0].created_at}});}
+ catch(error){res.status(500).json({error:'Could not post comment.'});}
+});
 app.get('/api/mal-feed/:id/media',auth,async(req,res)=>{
   const viewer=current(req);
   try{
@@ -8176,6 +8242,11 @@ app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(r
     const count=await pool.query('SELECT COUNT(*)::int AS count FROM mc_reel_likes WHERE reel_id=$1',[Number(req.params.id)]);
     res.json({liked:!existing.rowCount,likesCount:Number(count.rows[0].count)});
   }catch(error){res.status(500).json({error:'Could not update Reel like.'});}
+});
+app.get('/api/mal-feed/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.status(404).json({error:'Reel not found.'});
+ try{const q=await pool.query("SELECT u.id,u.username,u.avatar,l.created_at FROM mc_reel_likes l JOIN users u ON u.id=l.user_id WHERE l.reel_id=$1 ORDER BY l.created_at DESC LIMIT 500",[Number(req.params.id)]);res.set('Cache-Control','no-store');res.json({users:q.rows.map(x=>({id:String(x.id),username:x.username,displayName:x.username,avatar:x.avatar||'',likedAt:x.created_at}))});}
+ catch(error){res.status(500).json({error:'Could not load Reel likes.'});}
 });
 app.post('/api/mal-feed/:id/save',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
   const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);
