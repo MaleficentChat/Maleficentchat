@@ -369,6 +369,9 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
 
 
 
+    CREATE TABLE IF NOT EXISTS mc_music_tracks(id BIGSERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(100) NOT NULL,artist VARCHAR(100) NOT NULL,language VARCHAR(12) NOT NULL CHECK(language IN ('hindi','english','other')),genre VARCHAR(50) NOT NULL,mood VARCHAR(40) NOT NULL DEFAULT '',audio_key TEXT NOT NULL,audio_mime VARCHAR(100) NOT NULL,status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),rights_confirmed_at TIMESTAMPTZ NOT NULL,reviewed_by INT REFERENCES users(id) ON DELETE SET NULL,reviewed_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE INDEX IF NOT EXISTS mc_music_tracks_catalog_idx ON mc_music_tracks(status,created_at DESC,id DESC);
+    CREATE INDEX IF NOT EXISTS mc_music_tracks_user_idx ON mc_music_tracks(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS doodles(
       id BIGSERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
