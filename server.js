@@ -8020,7 +8020,7 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
   let musicTrackId=String(req.body?.musicTrackId||'').trim().slice(0,80),musicTitle='',musicArtist='';
   if(musicTrackId){
     try{
-      const track=await wsosGetTrack(musicTrackId);
+      const track=await getCommunityMusicTrack(musicTrackId);
       if(!track||track.id!==musicTrackId)throw new Error('Selected track is not in the free CC0 music library.');
       musicTitle=track.title;musicArtist=track.artist;
     }catch(error){await discardUploadedMedia(file);return res.status(error.status||400).json({error:error.message||'Could not verify the selected free music track.'});}
