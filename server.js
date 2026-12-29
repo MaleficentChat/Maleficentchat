@@ -8038,12 +8038,12 @@ async function wsosMusicCatalog(){
   const response=await fetch('https://wsos.app/music',{headers:{'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'en-US,en;q=0.9','Referer':'https://wsos.app/','User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Sec-Fetch-Dest':'document','Sec-Fetch-Mode':'navigate','Sec-Fetch-Site':'same-origin'},signal:AbortSignal.timeout(18000)});
   if(!response.ok)throw Object.assign(new Error('The free music provider returned HTTP '+response.status+'. Please retry shortly.'),{status:502});
   const html=await response.text(),tracks=[],seen=new Set();
-  const knownGenres=['Drum & Bass','Tech House','Bossa Nova','Future Bass','Synthwave','Afrobeats','Dancehall','Reggaeton','Bachata','Amapiano','Chillhop','Downtempo','Deep House','Classical','Cinematic','Ambient','Acoustic','Country','Gospel','Holiday','Trance','Techno','Disco','Funk','Jazz','R&B','Soul','Blues','Piano','Pop','Hip-Hop','House','Trap','Latin','Reggae','World','Bhangra','Kids','EDM'];
+  const knownGenres=['Drum & Bass','Tech House','UK Garage','Bossa Nova','Future Bass','Synthwave','Afrobeats','Dancehall','Reggaeton','Bachata','Amapiano','Chillhop','Lo-Fi','Downtempo','Deep House','Classical','Cinematic','Ambient','Acoustic','Country','Gospel','Holiday','Trance','Techno','Disco','Funk','Jazz','R&B','Soul','Blues','Piano','Pop','Hip-Hop','House','Trap','Latin','Reggae','World','Bhangra','Kids','EDM'];
   const genreMoods={
     Chill:['Lo-Fi','Chillhop','Ambient','Downtempo','Bossa Nova','Jazz','Acoustic','Piano'],
     Romantic:['R&B','Soul','Bachata','Pop','Jazz','Acoustic'],
     Happy:['Pop','Funk','Gospel','Kids','Afrobeats','Bhangra'],
-    Dance:['EDM','House','Tech House','Dancehall','Reggaeton','Amapiano','Disco','Drum & Bass','Trance','Techno','Bhangra'],
+    Dance:['EDM','House','Tech House','UK Garage','Dancehall','Reggaeton','Amapiano','Disco','Drum & Bass','Trance','Techno','Bhangra'],
     Cinematic:['Cinematic','Classical','Ambient','Piano'],
     Funny:['Kids','Funk','Jazz','Disco'],
     Aesthetic:['Synthwave','Lo-Fi','Piano','Ambient','Acoustic','Jazz','Bossa Nova'],
