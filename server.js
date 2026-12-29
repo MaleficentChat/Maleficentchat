@@ -11515,7 +11515,7 @@ async function processDueReminders(){
 }
 
 // Mal Feed social extensions share the existing MC account and PostgreSQL identity.
-const malFeedSocial=installMalFeedSocial(app,{pool,auth,featureAllowed,current,findUser,areAcceptedFriends,privateMessagesBlocked,canViewMcReel,canViewMcMoment,notify,cleanText});
+const malFeedSocial=installMalFeedSocial(app,{pool,auth,featureAllowed,featureGrantAllowed,current,findUser,areAcceptedFriends,privateMessagesBlocked,canViewMcReel,canViewMcMoment,notify,cleanText,privateMessageSendRateWait,id,db,io});
 
 // Render/production bootstrap: initialize PostgreSQL state before accepting traffic,
 // then bind to Render's assigned PORT (or 3000 locally).
