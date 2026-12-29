@@ -362,10 +362,13 @@ async function friendsForPM(){const w=modal("Choose a friend",'<div class="mf-fo
 function openReel(id,w){if(w)w.remove();const r=reels.find(x=>String(x.id)===String(id));if(!r)return;activeId=String(id);render();const el=root()?.querySelector(".mf-card[data-id=\""+CSS.escape(String(id))+"\"]");el?.scrollIntoView({block:"start"});el?.querySelector("video")?.play().catch(()=>{});}
 async function reportReel(id){const w=modal("Report Reel",'<form class="mf-form" id="mfReport"><label>Reason<select name="reason" required><option value="">Choose a reason</option><option>Harassment</option><option>Hate or abusive content</option><option>Sexual content</option><option>Violence</option><option>Spam or scam</option><option>Other</option></select></label><label>Details<textarea name="details" maxlength="600"></textarea></label><button class="mf-primary">Submit report</button></form>');w.querySelector("#mfReport").onsubmit=async e=>{e.preventDefault();try{await api("/api/mal-feed/"+id+"/report",{method:"POST",body:JSON.stringify({reason:e.target.reason.value,details:e.target.details.value})});w.remove();toast("Report submitted.");}catch(err){toast(err.message);}};}
 function reelMore(id){
- const w=modal("Reel options",'<div class="mf-list-buttons"><button data-copy>Copy link</button><button data-hide>Not interested</button><button data-report>Report Reel</button></div>');w.classList.add("mf-options-sheet");
+ const current=reels.find(r=>String(r.id)===String(id));
+ const deleteAction=current?.isMine?'<button data-delete-reel>⌫　Delete this Reel</button>':"";
+ const w=modal("Reel options",'<div class="mf-list-buttons"><button data-copy>Copy link</button><button data-hide>Not interested</button><button data-report>Report Reel</button>'+deleteAction+'</div>');w.classList.add("mf-options-sheet");
  w.querySelector("[data-copy]").onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+"/?reel="+encodeURIComponent(id));toast("Reel link copied.");}catch(e){toast("Could not copy link.");}};
  w.querySelector("[data-hide]").onclick=()=>{w.remove();toast("We will show you fewer Reels like this.");};
  w.querySelector("[data-report]").onclick=()=>{w.remove();reportReel(id);};
+ w.querySelector("[data-delete-reel]")?.addEventListener("click",()=>{w.remove();remove(id);});
 }
 function globalMore(){
  const current=reels.find(r=>String(r.id)===String(activeId)),creator=!!current?.isMine;
