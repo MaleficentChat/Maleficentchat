@@ -46,53 +46,32 @@ document.addEventListener("click", event => {
 }, true);
 
 
-// PM interaction: only a deliberate long-press opens the floating action panel.
-// Use Pointer Events once (including Android touch) so touchend/pointerup cannot
-// race and cancel the same gesture. A normal tap never changes message state.
-const dmPressState={timer:null,longPressed:false,suppressClick:false,startX:0,startY:0};
-function clearDMPressTimer(){if(dmPressState.timer)window.clearTimeout(dmPressState.timer);dmPressState.timer=null;}
-function openDMActionPanel(message){
- if(!message?.isConnected)return;
- document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
- message.classList.add("dm-actions-open");
- dmPressState.longPressed=true;
- dmPressState.suppressClick=true;
-}
-function startDMLongPress(message,x,y){
- clearDMPressTimer();
- dmPressState.longPressed=false;
- dmPressState.suppressClick=false;
- dmPressState.startX=x;dmPressState.startY=y;
- dmPressState.timer=window.setTimeout(()=>{dmPressState.timer=null;openDMActionPanel(message);},500);
-}
-document.addEventListener("pointerdown",event=>{
- const target=event.target instanceof Element?event.target:event.target?.parentElement;
- const message=target?.closest("#dmMessages .dm-msg[data-dmid]");
- if(!message||event.button!==0||target.closest("a,input,textarea,select,video,audio,[contenteditable='true'],.quoted,.reaction,.reaction-picker,.dm-message-actions"))return;
- startDMLongPress(message,event.clientX,event.clientY);
-},{capture:true,passive:true});
-document.addEventListener("pointermove",event=>{
- if(dmPressState.timer&&(Math.abs(event.clientX-dmPressState.startX)>10||Math.abs(event.clientY-dmPressState.startY)>10))clearDMPressTimer();
-},{capture:true,passive:true});
-document.addEventListener("pointerup",()=>{clearDMPressTimer();},true);
-document.addEventListener("pointercancel",()=>{clearDMPressTimer();},true);
-document.addEventListener("contextmenu",event=>{
- const target=event.target instanceof Element?event.target:event.target?.parentElement;
- if(target?.closest("#dmMessages .dm-msg[data-dmid]")){event.preventDefault();event.stopPropagation();}
-},true);
+// PM message actions are opened only by tapping the visible ⋯ control.
+// A normal tap on the message body never opens the action row.
 document.addEventListener("click",event=>{
  const target=event.target instanceof Element?event.target:event.target?.parentElement;
  if(!target)return;
- const list=target.closest("#dmMessages");
- if(!list){
+ const trigger=target.closest("#dmMessages .dm-actions-trigger");
+ if(trigger){
+  event.preventDefault();event.stopPropagation();
+  const message=trigger.closest(".dm-msg[data-dmid]");
+  if(!message)return;
+  const wasOpen=message.classList.contains("dm-actions-open");
   document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
+  if(!wasOpen)message.classList.add("dm-actions-open");
   return;
  }
- // A long-press only reveals the action row. Never swallow the next click:
- // on touch devices the synthetic click after pointerup is inconsistent,
- // and suppressing a later button click made Reply require a second tap.
- dmPressState.suppressClick=false;
+ if(!target.closest("#dmMessages .dm-message-actions")){
+  document.querySelectorAll("#dmMessages .dm-msg.dm-actions-open").forEach(node=>node.classList.remove("dm-actions-open"));
+ }
 },true);
+if(!document.getElementById("mcDMActionTriggerStyle")){
+ const style=document.createElement("style");
+ style.id="mcDMActionTriggerStyle";
+ style.textContent="#dmMessages .dm-msg{position:relative}#dmMessages .dm-actions-trigger{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:2px;right:2px;z-index:3;width:30px;height:30px;padding:0;border:0;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.10));color:var(--text,inherit);font-size:20px;line-height:1;cursor:pointer}#dmMessages .dm-msg.theirs .dm-actions-trigger{right:2px}#dmMessages .dm-msg.mine .dm-actions-trigger{right:2px}#dmMessages .dm-msg .msg-body{padding-right:30px}#dmMessages .dm-msg.dm-actions-open .dm-actions-trigger{background:var(--surface-3,rgba(255,255,255,.17))}";
+ document.head.appendChild(style);
+}
+
 // Keep the Customised Text shortcut reliable across profile-menu rerenders and nested click handlers.
 document.addEventListener("click", event => {
   const button = event.target instanceof Element ? event.target.closest("#profileCustomisedText") : null;
@@ -6845,7 +6824,7 @@ function dmMessageHTML(message, messages, user) {
 
         ${!message.deleted ? (message.albumId?mcAlbumPreviewHTML(message,messages,true):dmMediaPreviewHTML(message)) : ""}
 
-        <div class="msg-actions dm-message-actions">
+        <button type="button" class="dm-actions-trigger" aria-label="Message options" title="Message options">⋯</button>\n        <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
           ${message.text && !message.deleted && canFeature("translate_messages") ? `<button type="button" class="mini dm-action-icon" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;dm&quot;)" title="Translate to English" aria-label="Translate to English">文</button>` : ""}
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
