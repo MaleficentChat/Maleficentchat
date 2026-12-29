@@ -17,6 +17,7 @@ const multer=require("multer");
 const {Server}=require("socket.io");
 const {validateMediaFile}=require("./media-validation");
 const {createQuizSystem}=require("./quiz-system");
+const installMalFeedSocial=require("./mal-feed-social");
 let quizSystem=null;
 
 const {initDB,loadState,persistState,pool}=require("./db");
@@ -11505,11 +11506,15 @@ async function processDueReminders(){
   }catch(error){console.error("Reminder scheduler failed:",error?.message||error);}
 }
 
+// Mal Feed social extensions share the existing MC account and PostgreSQL identity.
+const malFeedSocial=installMalFeedSocial(app,{pool,auth,featureAllowed,current,findUser,areAcceptedFriends,privateMessagesBlocked,canViewMcReel,canViewMcMoment,notify,cleanText});
+
 // Render/production bootstrap: initialize PostgreSQL state before accepting traffic,
 // then bind to Render's assigned PORT (or 3000 locally).
 (async function bootstrap(){
   try {
     await initDB();
+    await malFeedSocial.ensureSchema();
     await seedCuratedFilterWords();
     await ensureNameStickerSchema();
     await ensureStickerPackShopSchema();
