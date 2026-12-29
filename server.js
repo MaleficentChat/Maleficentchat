@@ -7927,10 +7927,11 @@ app.delete('/api/doodles/:id',auth,featureAllowed('doodle_studio_save'),async(re
 });
 
 async function cleanupExpiredMcMoments(){
-  const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING media_url");
+  const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING id,media_url");
   for(const row of expired.rows){
+    const retained=await pool.query("SELECT 1 FROM mc_story_highlight_items WHERE moment_id=$1 OR media_url=$2 LIMIT 1",[Number(row.id),String(row.media_url||"")]).catch(()=>({rowCount:0}));
     const key=String(row.media_url||'').replace('/uploads/','');
-    if(key){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
+    if(key&&!retained.rowCount){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
   }
 }
 function canViewMcMoment(viewer,owner,moment){
@@ -8366,7 +8367,7 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
   try{overlay=JSON.parse(String(req.body?.overlayData||'{}'));}catch{overlay={};}
   if(!overlay||typeof overlay!=='object'||Array.isArray(overlay))overlay={};
   const poll=overlay.poll&&typeof overlay.poll==='object'?overlay.poll:{};const pollOptions=Array.isArray(poll.options)?poll.options.map(x=>String(cleanText(x||'').trim()).slice(0,40)).filter(Boolean).slice(0,4):[];
-  const mentionIds=Array.isArray(overlay.mentionUserIds)?[...new Set(overlay.mentionUserIds.map(String).filter(x=>/^\\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,10):[];
+  const mentionIds=Array.isArray(overlay.mentionUserIds)?[...new Set(overlay.mentionUserIds.map(String).filter(x=>/^\d+$/.test(x)))].filter(id=>areAcceptedFriends(user,findUser(id))).slice(0,10):[];
   overlay={text:String(overlay.text||'').slice(0,240),sticker:String(overlay.sticker||'').slice(0,24),filter:String(overlay.filter||'none').slice(0,24),doodle:String(overlay.doodle||'').slice(0,120000),music:String(overlay.music||'').slice(0,100),poll:pollOptions.length>=2?{question:String(cleanText(poll.question||'').slice(0,100)),options:pollOptions}:{},question:overlay.question&&typeof overlay.question==='object'?{prompt:String(cleanText(overlay.question.prompt||'').slice(0,100))}:{},slider:overlay.slider&&typeof overlay.slider==='object'?{prompt:String(cleanText(overlay.slider.prompt||'').slice(0,100)),emoji:'❤️'}:{},mentionUserIds:mentionIds};
   const mediaUrl=req.file?'/uploads/'+req.file.filename:'';
   try{
