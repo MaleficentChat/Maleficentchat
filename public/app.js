@@ -68,7 +68,7 @@ document.addEventListener("click",event=>{
 if(!document.getElementById("mcDMActionTriggerStyle")){
  const style=document.createElement("style");
  style.id="mcDMActionTriggerStyle";
- style.textContent="#dmMessages .dm-msg{position:relative}#dmMessages .dm-actions-trigger{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:2px;right:2px;z-index:3;width:30px;height:30px;padding:0;border:0;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.10));color:var(--text,inherit);font-size:20px;line-height:1;cursor:pointer}#dmMessages .dm-msg.theirs .dm-actions-trigger{right:2px}#dmMessages .dm-msg.mine .dm-actions-trigger{right:2px}#dmMessages .dm-msg .msg-body{padding-right:30px}#dmMessages .dm-msg.dm-actions-open .dm-actions-trigger{background:var(--surface-3,rgba(255,255,255,.17))}";
+ style.textContent="#dmMessages .dm-msg{position:relative;display:flex;align-items:flex-end;gap:5px}#dmMessages .dm-actions-trigger{display:inline-flex;align-items:center;justify-content:center;position:static;flex:0 0 25px;width:25px;height:28px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text,inherit);font-size:19px;line-height:1;cursor:pointer;order:2}#dmMessages .dm-msg.theirs .dm-message-avatar{order:1}#dmMessages .dm-msg.theirs .dm-actions-trigger{order:2}#dmMessages .dm-msg.theirs .msg-body{order:3}#dmMessages .dm-msg.mine .dm-message-receipt{order:1;margin-right:auto;align-self:flex-end}#dmMessages .dm-msg.mine .msg-body{order:2;margin-left:auto}#dmMessages .dm-msg.mine .dm-actions-trigger{order:3}#dmMessages .dm-msg.mine .dm-message-avatar{order:4}#dmMessages .dm-msg .msg-body{padding-right:0;min-width:0}#dmMessages .dm-msg.dm-actions-open .dm-actions-trigger{background:var(--surface-3,rgba(255,255,255,.17))}#dmMessages .dm-message-receipt{font-size:12px;line-height:1;white-space:nowrap;opacity:.78;padding:0 2px 5px}";
  document.head.appendChild(style);
 }
 
@@ -5029,7 +5029,8 @@ function messageHTML(message) {
   const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor||state.user?.bubbleColor||message?.bubbleColor||""): "";
   const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor||state.user?.messageTextColor||message?.messageTextColor||""):String(message?.messageTextColor||"");
   const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont||state.user?.messageFont||message?.messageFont||""):String(message?.messageFont||"");
-  const effectiveMessageFontSize=Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
+  const isPhillipMessage=!!(message?.isPhillipBot||message?.isPhillip||String(message?.bot||message?.username||message?.displayName||"").trim().toLowerCase()==="phillip");
+  const effectiveMessageFontSize=isPhillipMessage?18:Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
   const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect||state.user?.messageTextEffect||message?.messageTextEffect||""):String(message?.messageTextEffect||"");
   const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
   const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
@@ -6802,6 +6803,7 @@ function dmMessageHTML(message, messages, user) {
       data-dmid="${esc(message.id)}"
     >
       ${isMine ? "" : avatarHTML}
+      ${isMine ? "" : '<button type="button" class="dm-actions-trigger" aria-label="Message options" title="Message options">⋯</button>'}
       <div class="msg-body">
         ${
           message.replyTo && quoted && !quoted.deleted
@@ -6836,7 +6838,7 @@ function dmMessageHTML(message, messages, user) {
         ${!message.deleted ? (message.albumId?mcAlbumPreviewHTML(message,messages,true):dmMediaPreviewHTML(message)) : ""}
 
         ${message.pinned ? '<div class="dm-pinned-message-label">📌 Pinned</div>' : ""}
-        <button type="button" class="dm-actions-trigger" aria-label="Message options" title="Message options">⋯</button>\n        <div class="msg-actions dm-message-actions">
+        <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
           ${message.text && !message.deleted && canFeature("translate_messages") ? `<button type="button" class="mini dm-action-icon" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;dm&quot;)" title="Translate to English" aria-label="Translate to English">文</button>` : ""}
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
@@ -6845,8 +6847,9 @@ function dmMessageHTML(message, messages, user) {
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
         </div>
       </div>
+      ${isMine ? '<button type="button" class="dm-actions-trigger" aria-label="Message options" title="Message options">⋯</button>' : ""}
       ${isMine ? avatarHTML : ""}
-      ${isMine ? `<div class="dm-message-receipt" aria-label="${message.read ? "Seen" : "Sent"}">${message.read ? "✓✓ Seen" : "✓ Sent"}</div>` : ""}
+      ${isMine ? `<div class="dm-message-receipt" aria-label="${message.read ? "Seen" : "Sent"}">${message.read ? "✓✓" : "✓"}</div>` : ""}
     </div>
   `;
 }
