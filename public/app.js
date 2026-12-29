@@ -10272,7 +10272,7 @@ document.addEventListener("click", async event => {
     if(canEdit)actions.push(["edit","✏️ Edit room"]);
     if(canDelete)actions.push(["delete","🗑 Delete room"]);
     if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
-    actions.push(["pinned","📌 Pinned messages"],["invite","🔐 Room code"]);
+    actions.push(["pinned","📌 Pinned messages"],["invite","🔐 Room code"],["roomstaff","👥 Room staff"]);
 
     const roomMenuActionsHTML=actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("");
     // Use the same right-side navigation drawer as People/navigation panels.
@@ -10326,6 +10326,7 @@ document.addEventListener("click", async event => {
           else if (action==="pinned") withRoomOptionsContext(targetRoomId,showPinnedMessages);
           else if (action==="youtube") openYoutubePanel(targetRoomId);
           else if (action==="invite") showInvite(room);
+           else if (action==="roomstaff") openRoomStaffList(targetRoomId);
           else if (action==="presence-settings") openPresenceModes();
         } catch (error) {
           console.error("Room menu action failed:", error);
@@ -10583,6 +10584,33 @@ async function deleteRoom() {
     renderRooms();
   } catch (error) {
     toast(error.message);
+  }
+}
+
+async function openRoomStaffList(roomId=state.currentRoom){
+  const room=state.rooms.find(r=>String(r.id)===String(roomId));
+  if(!room)return;
+  const render=staff=>{
+    const labels={ROOM_OWNER:"Room Owner",ROOM_ADMIN:"Room Admin",ROOM_MODERATOR:"Room Moderator"};
+    const rows=(staff||[]).map(item=>{
+      const user=item?.user||{};
+      return '<article class="mc-room-staff-row">'+avatar(user)+'<div class="mc-room-staff-user"><b>'+esc(user.displayName||user.username||"Member")+'</b><small>@'+esc(user.username||"unknown")+'</small></div><span class="mc-room-staff-role">'+esc(labels[item?.role]||"Room Staff")+'</span></article>';
+    }).join("");
+    showCompactActionPanel('<section class="mc-room-staff-list"><h2>👥 Room staff</h2><div class="mc-room-staff-rows">'+(rows||'<p class="muted">No room staff have been assigned yet.</p>')+'</div></section>');
+    const styleId="mc-room-staff-list-style";
+    if(!document.getElementById(styleId)){
+      const style=document.createElement("style");style.id=styleId;
+      style.textContent=".mc-room-staff-list{display:flex;flex-direction:column;gap:7px}.mc-room-staff-list h2{margin:0 28px 3px 0}.mc-room-staff-rows{display:flex;flex-direction:column;gap:5px;max-height:min(58dvh,440px);overflow:auto;overscroll-behavior:contain}.mc-room-staff-row{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 8px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:9px;background:var(--panel-2,rgba(255,255,255,.035))}.mc-room-staff-row .avatar{width:30px;height:30px;flex:0 0 30px}.mc-room-staff-user{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}.mc-room-staff-user b{font-size:11px;overflow-wrap:anywhere}.mc-room-staff-user small{font-size:10px;color:var(--muted,#9aa8ba)}.mc-room-staff-role{font-size:9px;font-weight:750;color:var(--accent,var(--accent-color,#9ab9ef));text-align:right}";
+      document.head.appendChild(style);
+    }
+  };
+  showCompactActionPanel('<section class="mc-room-staff-list"><h2>👥 Room staff</h2><p class="muted">Loading room staff…</p></section>');
+  try{
+    const data=await api(`/api/rooms/${encodeURIComponent(roomId)}/staff`);
+    render(Array.isArray(data?.staff)?data.staff:[]);
+  }catch(error){
+    showCompactActionPanel('<section class="mc-room-staff-list"><h2>👥 Room staff</h2><p class="muted">Could not load room staff. Please try again.</p></section>');
+    console.warn("Room staff list failed:",error?.message||error);
   }
 }
 
