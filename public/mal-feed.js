@@ -142,35 +142,54 @@ async function draftAll(){const db=await draftOpen();return new Promise((resolve
 async function draftDelete(id){const db=await draftOpen();return new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete(id);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error||new Error("Could not delete this draft."));};});}
 function modal(title,body){const host=root();host.querySelector(".mf-modal-bg")?.remove();const bg=document.createElement("div");bg.className="mf-modal-bg";bg.innerHTML='<section class="mf-modal" role="dialog" aria-modal="true"><header class="mf-modal-head"><b>'+esc(title)+'</b><button type="button" aria-label="Close">×</button></header>'+body+'</section>';host.appendChild(bg);bg.querySelector(".mf-modal-head button").onclick=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)bg.remove();};return bg;}
 function action(type,icon,label,active){return '<div class="mf-action-wrap"><button type="button" class="mf-action '+(active?"active":"")+(active?'" aria-pressed="true"':'" aria-pressed="false"')+' data-action="'+type+'" aria-label="'+type+'">'+icon+'</button><span>'+esc(label)+'</span></div>';}
-function card(r){const u=r.user||{},followControl=!r.isMine?'<button type="button" class="mf-follow-btn" data-follow-creator="' + esc(u.id) + '" aria-pressed="' + String(followedCreators.has(String(u.id))) + '">' + (followedCreators.has(String(u.id))?"Following":"Follow") + '</button>':"",avatar=u.avatar?'<img class="mf-avatar" src="'+esc(u.avatar)+'">':'<span class="mf-avatar" style="display:grid;place-items:center">'+esc((u.username||"?").slice(0,1).toUpperCase())+'</span>';return '<article class="mf-card" data-id="'+esc(r.id)+'"><video class="mf-video '+filterClass(r.filterName)+'" data-speed="'+esc(r.playbackSpeed||1)+'" src="'+esc(r.mediaUrl)+'" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><div class="mf-video-error">This Reel could not be played.<br>Try refreshing the feed.</div><div class="mf-shade"></div><div class="mf-info"><div class="mf-user" data-user="'+esc(u.id)+'">'+avatar+' @'+esc(u.username||"member")+(r.remixType?' · '+esc(r.remixType):'')+followControl+'</div><div class="mf-caption">'+esc(r.caption||"")+'</div><div class="mf-tags">'+esc((r.hashtags||[]).map(x=>"#"+x).join(" "))+'</div><div class="mf-music">♫ '+esc(r.musicTitle||"Original audio")+(r.musicArtist?' · '+esc(r.musicArtist):'')+'</div></div><div class="mf-actions">'+action("sound","🔇","Sound off",false)+action("like",r.liked?"♥":"♡",r.likesCount||0,r.liked)+action("comments","♡",r.commentsCount||0,false)+action("share","↗","Share",false)+action("save",r.saved?"▣":"♧",r.saved?"Saved":"Save",!!r.saved)+action("more","···","More",false)+'</div></article>';}
+function card(r){const u=r.user||{},followControl=!r.isMine?'<button type="button" class="mf-follow-btn" data-follow-creator="' + esc(u.id) + '" aria-pressed="' + String(followedCreators.has(String(u.id))) + '">' + (followedCreators.has(String(u.id))?"Following":"Follow") + '</button>':"",avatar=u.avatar?'<img class="mf-avatar" src="'+esc(u.avatar)+'">':'<span class="mf-avatar" style="display:grid;place-items:center">'+esc((u.username||"?").slice(0,1).toUpperCase())+'</span>';return '<article class="mf-card" data-id="'+esc(r.id)+'"><video class="mf-video '+filterClass(r.filterName)+'" data-speed="'+esc(r.playbackSpeed||1)+'" data-src="'+esc(r.mediaUrl)+'" loop playsinline webkit-playsinline preload="none"></video><div class="mf-video-error">This Reel could not be played.<br>Try refreshing the feed.</div><div class="mf-shade"></div><div class="mf-info"><div class="mf-user" data-user="'+esc(u.id)+'">'+avatar+' @'+esc(u.username||"member")+(r.remixType?' · '+esc(r.remixType):'')+followControl+'</div><div class="mf-caption">'+esc(r.caption||"")+'</div><div class="mf-tags">'+esc((r.hashtags||[]).map(x=>"#"+x).join(" "))+'</div><div class="mf-music">♫ '+esc(r.musicTitle||"Original audio")+(r.musicArtist?' · '+esc(r.musicArtist):'')+'</div></div><div class="mf-actions">'+action("sound","🔇","Sound off",false)+action("like",r.liked?"♥":"♡",r.likesCount||0,r.liked)+action("comments","♡",r.commentsCount||0,false)+action("share","↗","Share",false)+action("save",r.saved?"▣":"♧",r.saved?"Saved":"Save",!!r.saved)+action("more","···","More",false)+'</div></article>';}
 function feedNav(){return '<nav class="mf-bottom" aria-label="Mal Feed navigation"><button type="button" data-pms><span>✉</span><small>PMs</small></button><button type="button" data-create><span>＋</span><small>Add Reel</small></button><button type="button" data-my-reels><span>▤</span><small>My Reels</small></button><button type="button" data-global-more><span>⋯</span><small>More</small></button></nav>';}
 function bindFeedNav(host){host.querySelectorAll("[data-create]").forEach(b=>b.onclick=()=>composer());host.querySelector("[data-my-reels]")?.addEventListener("click",()=>myReels("mine"));host.querySelector("[data-global-more]")?.addEventListener("click",globalMore);host.querySelector("[data-pms]")?.addEventListener("click",friendsForPM);}
 function setupPlayback(scroll){
  const videos=[...scroll.querySelectorAll(".mf-video")];
  const pauseOthers=active=>videos.forEach(v=>{if(v!==active&&!v.paused)v.pause();});
+ const ensureSource=v=>{if(!v.src&&v.dataset.src){v.src=v.dataset.src;v.load();}};
+ const startVideo=async v=>{
+  ensureSource(v);
+  v.loop=true;
+  v.muted=false;
+  v.defaultMuted=false;
+  v.playsInline=true;
+  v.playbackRate=Number(v.dataset.speed||1);
+  try{await v.play();const btn=v.closest(".mf-card")?.querySelector('[data-action="sound"]');if(btn){btn.textContent="🔊";btn.nextElementSibling.textContent="Sound on";btn.setAttribute("aria-label","Mute Reel");}}
+  catch(err){
+   /* Mobile browsers may block autoplay with audio. Keep audio enabled as the default,
+      but start muted so the feed still plays; one tap enables sound. */
+   v.muted=true;
+   try{await v.play();}catch(_){}
+   const btn=v.closest(".mf-card")?.querySelector('[data-action="sound"]');if(btn){btn.textContent="🔇";btn.nextElementSibling.textContent="Sound off";btn.setAttribute("aria-label","Unmute Reel");}
+  }
+ };
+ const onVisible=entries=>{
+  entries.forEach(entry=>{
+   const video=entry.target;
+   if(entry.isIntersecting&&entry.intersectionRatio>=.65){
+    pauseOthers(video);
+    const card=video.closest(".mf-card"),nextId=card?.dataset.id;
+    if(nextId&&String(nextId)!==String(activeId))reelAudios.forEach(a=>a.pause());
+    if(nextId)activeId=String(nextId);
+    startVideo(video);
+    const next=video.closest(".mf-card")?.nextElementSibling?.querySelector(".mf-video");
+    if(next)ensureSource(next);
+   }else if(!entry.isIntersecting&&!video.paused)video.pause();
+  });
+ };
  if("IntersectionObserver" in window){
-  const observer=new IntersectionObserver(entries=>{
-   entries.forEach(entry=>{
-    const video=entry.target;
-    if(entry.isIntersecting&&entry.intersectionRatio>=.65){
-     pauseOthers(video);
-     const card=video.closest(".mf-card"),nextId=card?.dataset.id;
-     if(nextId&&String(nextId)!==String(activeId))reelAudios.forEach(a=>a.pause());
-     if(nextId)activeId=String(nextId);
-     video.playbackRate=Number(video.dataset.speed||1);
-     video.play().catch(()=>{});
-    }else if(!entry.isIntersecting&&!video.paused)video.pause();
-   });
-  },{root:scroll,threshold:[0,.25,.65,.9]});
-  videos.forEach(v=>{v.addEventListener("error",()=>v.closest(".mf-card")?.classList.add("media-error"));v.addEventListener("playing",()=>v.closest(".mf-card")?.classList.remove("media-error"));v.addEventListener("click",()=>{if(v.paused)v.play().catch(()=>{});else v.pause();});observer.observe(v);});
+  const observer=new IntersectionObserver(onVisible,{root:scroll,threshold:[0,.25,.65,.9]});
+  videos.forEach(v=>{v.addEventListener("error",()=>v.closest(".mf-card")?.classList.add("media-error"));v.addEventListener("playing",()=>v.closest(".mf-card")?.classList.remove("media-error"));v.addEventListener("click",()=>{if(v.paused)startVideo(v);else v.pause();});observer.observe(v);});
  }else{
-  videos.forEach((v,i)=>{v.playbackRate=Number(v.dataset.speed||1);v.addEventListener("error",()=>v.closest(".mf-card")?.classList.add("media-error"));v.addEventListener("playing",()=>v.closest(".mf-card")?.classList.remove("media-error"));if(i===0)v.play().catch(()=>{});v.addEventListener("click",()=>{if(v.paused)v.play().catch(()=>{});else v.pause();});});
+  videos.forEach((v,i)=>{v.addEventListener("error",()=>v.closest(".mf-card")?.classList.add("media-error"));v.addEventListener("playing",()=>v.closest(".mf-card")?.classList.remove("media-error"));if(i===0)startVideo(v);v.addEventListener("click",()=>{if(v.paused)startVideo(v);else v.pause();});});
  }
 }
 function feedHeading(){return '<header class="mf-feed-heading"><b>🎬 Mal Feed</b><button type="button" class="mf-feed-close" data-close-feed aria-label="Close Mal Feed">×</button></header>';}
 function bindFeedClose(host){const button=host.querySelector('[data-close-feed]');if(!button)return;button.onclick=event=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();closeFeed();};}
 function render(){const host=root();if(!host)return;const heading=feedHeading();const nav=feedNav();if(!reels.length){host.innerHTML=heading+'<div class="mf-empty"><h2>Your Mal Feed starts here</h2><p>Share short videos with friends and discover Reels.</p><button class="mf-primary" data-create>＋ Create your first Reel</button></div>'+nav;}else{if(!reels.some(x=>String(x.id)===String(activeId)))activeId=String(reels[0].id);host.innerHTML=heading+'<div class="mf-scroll" id="mfScroll">'+reels.map(card).join("")+'</div>'+nav;const scroll=host.querySelector("#mfScroll");scroll.onclick=click;scroll.ondblclick=e=>{if(e.target.closest("button"))return;const c=e.target.closest("[data-id]");if(c)like(c.dataset.id,true);};scroll.onscroll=()=>{const cards=[...scroll.querySelectorAll(".mf-card")];let best=cards[0],dist=Infinity;cards.forEach(c=>{const d=Math.abs(c.getBoundingClientRect().top-scroll.getBoundingClientRect().top);if(d<dist){dist=d;best=c;}});if(best){const nextId=best.dataset.id;if(String(nextId)!==String(activeId)){reelAudios.forEach((a,key)=>{if(key!==String(nextId))a.pause();});}activeId=nextId;}};let swipeStart=null;scroll.addEventListener("touchstart",e=>{const t=e.touches?.[0];if(t)swipeStart={x:t.clientX,y:t.clientY};},{passive:true});scroll.addEventListener("touchend",e=>{const t=e.changedTouches?.[0];if(!t||!swipeStart)return;const dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(dx < -85 && Math.abs(dx)>Math.abs(dy)*1.25){const c=[...scroll.querySelectorAll(".mf-card")].find(x=>String(x.dataset.id)===String(activeId)),u=reels.find(x=>String(x.id)===String(c?.dataset.id))?.user;if(u&&typeof window.renderUserProfileModal==="function")window.renderUserProfileModal(u,{});}},{passive:true});setupPlayback(scroll);}bindFeedClose(host);bindFeedNav(host);}
-async function click(e){const follow=e.target.closest("[data-follow-creator]");if(follow){e.stopPropagation();const creatorId=String(follow.dataset.followCreator);try{const d=await api("/api/mal-feed/follow/"+encodeURIComponent(creatorId),{method:"POST",body:"{}"});if(d.following)followedCreators.add(creatorId);else followedCreators.delete(creatorId);follow.textContent=d.following?"Following":"Follow";follow.setAttribute("aria-pressed",String(!!d.following));}catch(err){toast(err.message);}return;}const user=e.target.closest("[data-user]");if(user){const r=reels.find(x=>String(x.id)===user.closest("[data-id]")?.dataset.id);if(r&&typeof window.renderUserProfileModal==="function")window.renderUserProfileModal(r.user,{});return;}const b=e.target.closest("[data-action]");if(!b)return;e.stopPropagation();const id=b.closest("[data-id]").dataset.id,type=b.dataset.action;if(type==="sound"){const video=b.closest(".mf-card")?.querySelector(".mf-video");if(!video)return;video.muted=!video.muted;video.defaultMuted=video.muted;b.textContent=video.muted?"🔇":"🔊";b.nextElementSibling.textContent=video.muted?"Sound off":"Sound on";b.setAttribute("aria-label",video.muted?"Unmute Reel":"Mute Reel");if(!video.muted)video.play().catch(()=>{});return;}if(type==="like")return like(id);if(type==="comments")return comments(id);if(type==="share")return share(id);if(type==="save")return save(id);if(type==="more")return reelMore(id);}
+async function click(e){const follow=e.target.closest("[data-follow-creator]");if(follow){e.stopPropagation();const creatorId=String(follow.dataset.followCreator);try{const d=await api("/api/mal-feed/follow/"+encodeURIComponent(creatorId),{method:"POST",body:"{}"});if(d.following)followedCreators.add(creatorId);else followedCreators.delete(creatorId);follow.textContent=d.following?"Following":"Follow";follow.setAttribute("aria-pressed",String(!!d.following));}catch(err){toast(err.message);}return;}const user=e.target.closest("[data-user]");if(user){const r=reels.find(x=>String(x.id)===user.closest("[data-id]")?.dataset.id);if(r&&typeof window.renderUserProfileModal==="function")window.renderUserProfileModal(r.user,{});return;}const b=e.target.closest("[data-action]");if(!b)return;e.stopPropagation();const id=b.closest("[data-id]").dataset.id,type=b.dataset.action;if(type==="sound"){const video=b.closest(".mf-card")?.querySelector(".mf-video");if(!video)return;video.muted=!video.muted;video.defaultMuted=video.muted;b.textContent=video.muted?"🔇":"🔊";b.nextElementSibling.textContent=video.muted?"Sound off":"Sound on";b.setAttribute("aria-label",video.muted?"Unmute Reel":"Mute Reel");if(!video.muted){video.play().catch(()=>{});video.volume=1;}return;}if(type==="like")return like(id);if(type==="comments")return comments(id);if(type==="share")return share(id);if(type==="save")return save(id);if(type==="more")return reelMore(id);}
 async function toggleReelSound(id){
  const r=reels.find(x=>String(x.id)===String(id));if(!r?.musicTrackId)return toast("This Reel uses original audio.");
  try{
