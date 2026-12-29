@@ -8324,7 +8324,7 @@ app.get('/api/moments',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
   try{
     await cleanupExpiredMcMoments();
-    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count,EXISTS(SELECT 1 FROM mc_moment_views mine WHERE mine.moment_id=m.id AND mine.user_id=$1) AS seen_by_me FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500",[Number(viewer.id)]);
+    const {rows}=await pool.query("SELECT m.id,m.user_id,m.moment_type,m.media_url,m.caption,m.text_content,m.audience,m.selected_user_ids,m.overlay_data,m.created_at,m.expires_at,(SELECT COUNT(*)::int FROM mc_moment_views v WHERE v.moment_id=m.id) AS views_count,EXISTS(SELECT 1 FROM mc_moment_views mine WHERE mine.moment_id=m.id AND mine.user_id=$1) AS seen_by_me,(SELECT COUNT(*)::int FROM mc_moment_likes ml WHERE ml.moment_id=m.id) AS likes_count,EXISTS(SELECT 1 FROM mc_moment_likes mine_like WHERE mine_like.moment_id=m.id AND mine_like.user_id=$1) AS liked_by_me FROM mc_moments m WHERE m.expires_at>NOW() ORDER BY m.created_at DESC LIMIT 500",[Number(viewer.id)]);
     const grouped=new Map();
     for(const row of rows){
       const owner=findUser(row.user_id);
@@ -8332,7 +8332,7 @@ app.get('/api/moments',auth,storyViewAllowed,async(req,res)=>{
       if(String(owner.id)!==String(viewer.id)&&owner.hideMode)continue;
       const key=String(owner.id);
       if(!grouped.has(key))grouped.set(key,{user:safeUser(owner),moments:[]});
-      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,seenByMe:!!row.seen_by_me,isMine:String(owner.id)===String(viewer.id)});
+      grouped.get(key).moments.push({id:String(row.id),type:row.moment_type,mediaUrl:row.media_url||'',caption:row.caption||'',textContent:row.text_content||'',overlayData:row.overlay_data||{},createdAt:row.created_at,expiresAt:row.expires_at,viewsCount:Number(row.views_count)||0,likesCount:Number(row.likes_count)||0,likedByMe:!!row.liked_by_me,seenByMe:!!row.seen_by_me,isMine:String(owner.id)===String(viewer.id)});
     }
     const stories=[...grouped.values()].sort((a,b)=>new Date(b.moments[0]?.createdAt||0)-new Date(a.moments[0]?.createdAt||0));
     res.json({stories});
@@ -8368,6 +8368,11 @@ app.post('/api/moments',auth,featureAllowed('story_post'),upload.single('file'),
     const row=result.rows[0];
     res.status(201).json({ok:true,moment:{id:String(row.id),type:row.moment_type,mediaUrl:row.media_url,caption:row.caption,textContent:row.text_content,overlayData:row.overlay_data,createdAt:row.created_at,expiresAt:row.expires_at,isMine:true}});
   }catch(error){if(req.file)await discardUploadedMedia(req.file);console.error('MC Moment create failed:',error?.message||error);res.status(500).json({error:'Could not publish your Moment.'});}
+});
+app.post('/api/moments/:id/like',auth,storyViewAllowed,async(req,res)=>{
+ const viewer=current(req);try{const found=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[req.params.id]);if(!found.rowCount)return res.sendStatus(404);const row=found.rows[0],owner=findUser(row.user_id);if(!owner||!canViewMcMoment(viewer,owner,row))return res.sendStatus(404);
+ const prior=await pool.query("DELETE FROM mc_moment_likes WHERE moment_id=$1 AND user_id=$2 RETURNING moment_id",[Number(row.id),Number(viewer.id)]);const liked=!prior.rowCount;if(liked)await pool.query("INSERT INTO mc_moment_likes(moment_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[Number(row.id),Number(viewer.id)]);const count=await pool.query("SELECT COUNT(*)::int AS n FROM mc_moment_likes WHERE moment_id=$1",[Number(row.id)]);res.json({liked,likesCount:Number(count.rows[0].n)});}
+ catch(error){res.status(500).json({error:'Could not react to this Story.'});}
 });
 app.post('/api/moments/:id/view',auth,storyViewAllowed,async(req,res)=>{
   const viewer=current(req);
