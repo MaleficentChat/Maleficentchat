@@ -704,10 +704,15 @@ function renderMinimizedDMs(){
 
   // Keep the room menu, minimized private-chat avatars, and People toggle together.
   const roomOptions=mcGetById("roomMenu");
+  const feedShortcut=mcGetById("malFeedShortcut");
   let spacer=mcGetById("mainChatMinimizedSpacer");
   if(!spacer){spacer=document.createElement("div");spacer.id="mainChatMinimizedSpacer";spacer.setAttribute("aria-hidden","true");}
   const peopleToggle=mcGetById("openOnlinePanel");
   if(roomOptions&&roomOptions.parentNode!==mainDock)mainDock.appendChild(roomOptions);
+  if(feedShortcut&&feedShortcut.parentNode!==mainDock){
+    if(roomOptions&&roomOptions.parentNode===mainDock)roomOptions.after(feedShortcut);
+    else mainDock.appendChild(feedShortcut);
+  }
   if(spacer.parentNode!==mainDock)mainDock.appendChild(spacer);
   if(peopleToggle&&peopleToggle.parentNode!==mainDock)mainDock.appendChild(peopleToggle);
 
