@@ -8087,7 +8087,7 @@ app.post('/api/mal-feed/follow/:userId',auth,featureAllowed('mal_feed_access'),a
   }catch(error){console.error('Mal Feed follow update failed:',error?.message||error);res.status(500).json({error:'Could not update creator follow.'});}
 });
 app.get('/api/mal-feed/creator/:userId',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
- const viewer=current(req),creator=findUser(req.params.userId);if(!creator)return res.status(404).json({error:'Creator not found.'});
+ const viewer=current(req),creator=findUser(req.params.userId);if(!creator||privateMessagesBlocked(viewer,creator)||(creator.hideMode&&String(viewer.id)!==String(creator.id)))return res.status(404).json({error:'Creator not found.'});
  try{
   const [counts,followers,following]=await Promise.all([
    pool.query("SELECT (SELECT COUNT(*)::int FROM mc_reel_follows WHERE creator_id=$1) AS followers,(SELECT COUNT(*)::int FROM mc_reel_follows WHERE follower_id=$1) AS following,(SELECT COUNT(*)::int FROM mc_reels WHERE user_id=$1) AS reels",[Number(creator.id)]),
