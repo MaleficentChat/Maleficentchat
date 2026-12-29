@@ -6036,6 +6036,33 @@ app.delete("/api/dm/messages/:messageId",auth,featureAllowed("private_messages")
   }
 });
 
+app.post("/api/dm/:id/messages/:messageId/pin",auth,featureAllowed("private_messages"),async(req,res)=>{
+  const u=current(req),peer=findUser(req.params.id),messageId=String(req.params.messageId||""),pinned=req.body?.pinned===true;
+  if(!peer||String(peer.id)===String(u.id))return res.status(404).json({error:"Conversation not found."});
+  if(!messageId||messageId.length>160)return res.status(400).json({error:"Invalid message id."});
+  if(privateMessagesBlocked(u,peer))return res.status(403).json({error:"Messaging blocked."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const pairKey=[Number(u.id),Number(peer.id)].sort((x,y)=>x-y).join(":");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["dm-pin:"+pairKey]);
+    const found=await client.query("SELECT id,data FROM private_messages WHERE id=$1 AND ((sender_id=$2 AND receiver_id=$3) OR (sender_id=$3 AND receiver_id=$2)) FOR UPDATE",[messageId,Number(u.id),Number(peer.id)]);
+    if(!found.rowCount||found.rows[0].data?.deleted===true){await client.query("ROLLBACK");return res.status(404).json({error:"Message not found."});}
+    const wasPinned=found.rows[0].data?.pinned===true;
+    if(pinned&&!wasPinned){
+      const count=await client.query("SELECT COUNT(*)::int AS total FROM private_messages WHERE ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)) AND data->'pinned'='true'::jsonb AND data->'deleted' IS DISTINCT FROM 'true'::jsonb",[Number(u.id),Number(peer.id)]);
+      if(Number(count.rows[0]?.total||0)>=3){await client.query("ROLLBACK");return res.status(409).json({error:"You can pin up to 3 messages in this chat. Unpin one to add another."});}
+    }
+    const updated=await client.query("UPDATE private_messages SET data=COALESCE(data,'{}'::jsonb)||jsonb_build_object('pinned',$3::boolean,'pinnedAt',CASE WHEN $3 THEN $4::bigint ELSE NULL END,'pinnedBy',CASE WHEN $3 THEN $5::text ELSE NULL END) WHERE id=$1 AND ((sender_id=$2 AND receiver_id=$6) OR (sender_id=$6 AND receiver_id=$2)) RETURNING sender_id,receiver_id,data",[messageId,Number(u.id),pinned,Date.now(),String(u.id),Number(peer.id)]);
+    await client.query("COMMIT");
+    const row=updated.rows[0],message=row.data;
+    const index=(db.privateMessages||[]).findIndex(item=>String(item.id)===messageId);if(index>=0)db.privateMessages[index]=message;
+    io.to("user:"+row.sender_id).emit("dm-updated",{message});io.to("user:"+row.receiver_id).emit("dm-updated",{message});
+    res.set("Cache-Control","no-store");res.json({ok:true,message});
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});console.error("Private message pin update failed:",error.message);res.status(500).json({error:"Could not update pinned message. Please try again."});}
+  finally{client.release();}
+});
+
 app.post(
   "/api/dm/:id/read",
   auth,
