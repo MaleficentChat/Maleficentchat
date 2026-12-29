@@ -7927,9 +7927,10 @@ app.delete('/api/doodles/:id',auth,featureAllowed('doodle_studio_save'),async(re
 });
 
 async function cleanupExpiredMcMoments(){
+  await pool.query("INSERT INTO mc_story_archive(moment_id,owner_id,moment_type,media_url,caption,text_content,overlay_data,audience,selected_user_ids,created_at,expires_at) SELECT id,user_id,moment_type,COALESCE(media_url,''),COALESCE(caption,''),COALESCE(text_content,''),COALESCE(overlay_data,'{}'::jsonb),COALESCE(audience,'friends'),COALESCE(selected_user_ids,'[]'::jsonb),created_at,expires_at FROM mc_moments WHERE expires_at<=NOW() ON CONFLICT(moment_id) DO NOTHING");
   const expired=await pool.query("DELETE FROM mc_moments WHERE expires_at<=NOW() RETURNING id,media_url");
   for(const row of expired.rows){
-    const retained=await pool.query("SELECT 1 FROM mc_story_highlight_items WHERE moment_id=$1 OR media_url=$2 LIMIT 1",[Number(row.id),String(row.media_url||"")]).catch(()=>({rowCount:0}));
+    const retained=await pool.query("SELECT 1 FROM mc_story_highlight_items WHERE moment_id=$1 OR media_url=$2 UNION ALL SELECT 1 FROM mc_story_archive WHERE moment_id=$1 OR media_url=$2 LIMIT 1",[Number(row.id),String(row.media_url||"")]).catch(()=>({rowCount:0}));
     const key=String(row.media_url||'').replace('/uploads/','');
     if(key&&!retained.rowCount){await pool.query("DELETE FROM stored_media WHERE media_key=$1",[key]).catch(()=>{});await fs.promises.unlink(path.join(UP,key)).catch(()=>{});}
   }
