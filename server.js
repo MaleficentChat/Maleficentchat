@@ -1867,6 +1867,9 @@ app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
+  // Exact Render service hostname is also a supported entry point for users
+  // opening the app from an older install shortcut or a direct Render URL.
+  "https://maleficentchat-74cd.onrender.com",
   ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
@@ -1877,6 +1880,7 @@ const ALLOWED_ORIGINS = new Set(
 for (const origin of [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
+  "https://maleficentchat-74cd.onrender.com",
 ]) {
   ALLOWED_ORIGINS.add(origin);
 }
@@ -1884,6 +1888,9 @@ app.use((req,res,next)=>{
   const origin=req.headers.origin;
   const safeMethods=["GET","HEAD","OPTIONS"];
   if(origin&&!ALLOWED_ORIGINS.has(origin)&&!safeMethods.includes(req.method)){
+    // Keep a minimal diagnostic so an unexpected deployed origin can be
+    // identified without logging request bodies, cookies, or user data.
+    console.warn("[CORS_BLOCKED]",JSON.stringify({origin,method:req.method,path:req.path}));
     return res.status(403).json({error:"Origin is not allowed for this request."});
   }
   if(origin && ALLOWED_ORIGINS.has(origin)){
