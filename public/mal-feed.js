@@ -89,21 +89,21 @@ function styles(){
  .mf-studio-track{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid #ffffff12}
  .mf-studio-track>div{display:grid;gap:3px;min-width:0}.mf-studio-track b{font-size:12px}.mf-studio-track small{color:#9f96a8;font-size:10px}
  .mf-studio-track button,.mf-studio-more,.mf-studio-original{min-height:32px;padding:6px 10px;border:1px solid #ffffff1b;border-radius:8px;background:#30223c;color:#f4eafa;font-size:11px;font-weight:700}
- .mf-studio-tool-panel audio{width:100%;height:34px}.mf-studio-details{display:grid;gap:13px;padding-top:12px}.mf-studio-details[hidden]{display:none}
+ .mf-studio-tool-panel audio{width:100%;height:34px}.mf-studio-details{display:grid;gap:13px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));position:fixed;z-index:8;inset:calc(60px + env(safe-area-inset-top)) 0 calc(70px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:#08080d}.mf-studio-details[hidden]{display:none}
  .mf-studio-details-head{display:flex;align-items:center;justify-content:space-between}.mf-studio-details-head button{border:0;background:transparent;color:#d7b2f0;font-size:12px}.mf-studio-details-head b{font-size:17px}
  .mf-studio-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #ffffff18;border-radius:13px;background:#17131d}
  .mf-studio-cover>div{display:grid;gap:3px}.mf-studio-cover span{font-size:21px;color:#d5b0f2}.mf-studio-cover b{font-size:12px}.mf-studio-cover small{color:#a99fb1;font-size:10px}
  .mf-studio-cover label{padding:9px 10px;border-radius:9px;background:#33243e;color:#f2e8f8;font-size:10px}.mf-studio-cover input{display:block;width:150px;max-width:100%;font-size:10px}
- .mf-studio-details>label{display:grid;gap:7px;color:#e9e1ed;font-size:12px;font-weight:700}
+ .mf-studio-details>label{display:grid;gap:7px;color:#e9e1ed;font-size:12px;font-weight:700}.mf-studio-details .mf-friend-results,.mf-studio-details .mf-friend-chips{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.mf-studio-details .mf-friend-results button,.mf-studio-details .mf-friend-chips button{display:flex;width:100%;min-height:46px;align-items:center;justify-content:flex-start;padding:11px 14px;border:1px solid #ffffff18;border-radius:12px;background:linear-gradient(135deg,#211b2a,#17141e);color:#eee;font-size:14px;font-weight:700;text-align:left;box-sizing:border-box;transition:background .16s ease,border-color .16s ease,transform .16s ease}.mf-studio-details .mf-friend-results button:active,.mf-studio-details .mf-friend-chips button:active{background:#49305f;border-color:#b78aff;transform:scale(.99)}
  .mf-studio-details textarea,.mf-studio-details input:not([type=radio]):not([type=checkbox]){width:100%;box-sizing:border-box;padding:12px;border:1px solid #ffffff1b;border-radius:11px;background:#15121b;color:#fff;font:inherit}
  .mf-studio-details textarea{min-height:95px;resize:vertical}.mf-studio-details .mf-friend-results button,.mf-studio-details .mf-friend-chips button{padding:8px 10px;border:1px solid #ffffff18;border-radius:9px;background:#251d2d;color:#eee;font-size:11px}
  .mf-studio-setting{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid #ffffff16;border-radius:11px;background:#17131d;font-size:12px}
  .mf-studio-audience{display:grid;gap:9px;padding:12px;border:1px solid #ffffff16;border-radius:11px;background:#17131d}.mf-studio-audience>b{margin-bottom:3px;font-size:13px}.mf-studio-audience label{display:flex;align-items:center;gap:9px;color:#eee;font-size:12px}.mf-studio-audience input{accent-color:#b17bd7}
- .mf-studio-footer{display:grid;grid-template-columns:.8fr 1.5fr;gap:9px;padding:11px 15px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ffffff16;background:#0c0a10}
+ .mf-studio-footer{position:relative;z-index:10;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);flex:0 0 auto;gap:9px;padding:11px 15px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ffffff16;background:#0c0a10;box-sizing:border-box}
  .mf-studio-footer button{min-height:46px;border-radius:12px;font-size:12px;font-weight:800}.mf-studio-draft{border:1px solid #ffffff20;background:#211b27;color:#eee}
  @media(max-width:420px){.mf-studio-scroll{padding:10px 11px 16px}.mf-studio-preview{max-height:44dvh}.mf-studio-tools{gap:4px}.mf-studio-tools button{font-size:9px;min-height:56px}.mf-studio-tools button span{font-size:18px}.mf-studio-top{padding:10px 13px}}
  .mf-modal-bg.mf-reel-creator{align-items:stretch;padding:0;background:#080910;backdrop-filter:none;-webkit-backdrop-filter:none}
- .mf-modal-bg.mf-reel-creator .mf-modal{display:flex;flex-direction:column;width:min(100%,760px);height:100dvh;max-height:100dvh;min-height:0;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));overflow:hidden;border:0;border-radius:0;background:linear-gradient(160deg,#171522,#090b12 72%);box-shadow:none}
+ .mf-modal-bg.mf-reel-creator .mf-modal{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,760px);height:100dvh;max-height:100dvh;min-height:0;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));overflow:hidden;border:0;border-radius:0;background:linear-gradient(160deg,#171522,#090b12 72%);box-shadow:none}
  .mf-modal-bg.mf-reel-creator .mf-modal:before{display:none}
  .mf-modal-bg.mf-reel-creator .mf-modal-head{flex:0 0 48px;min-height:48px;margin:0 0 10px;border-bottom:1px solid #ffffff16}
  .mf-modal-bg.mf-reel-creator .mf-modal-head b{font-size:19px;letter-spacing:.1px}
@@ -220,10 +220,10 @@ async function exportEditedVideo(state){
   canvas.width=720;canvas.height=1280;
   if(state.musicTrackId){
    const audioResponse=await fetch("/api/mal-feed/music/"+encodeURIComponent(state.musicTrackId)+"/audio",{credentials:"same-origin"});
-   if(!audioResponse.ok)throw new Error("The selected music could not be loaded for export. Choose another track or use original audio.");
+   if(!audioResponse.ok){state.musicTrackId="";state.musicTitle="";state.musicArtist="";state.musicPreviewUrl="";toast("The music provider is unavailable right now. Publishing with original audio instead.");}else{
    const audioBlob=await audioResponse.blob();if(!audioBlob.size)throw new Error("The selected music track is empty.");
    musicUrl=URL.createObjectURL(audioBlob);musicAudio=document.createElement("audio");musicAudio.src=musicUrl;musicAudio.preload="auto";
-   await new Promise((resolve,reject)=>{musicAudio.oncanplay=resolve;musicAudio.onerror=()=>reject(new Error("The selected music could not be decoded for export."));musicAudio.load();});
+   await new Promise((resolve,reject)=>{musicAudio.oncanplay=resolve;musicAudio.onerror=()=>reject(new Error("The selected music could not be decoded for export."));musicAudio.load();});}
   }
   if(audioContext){
    const destination=audioContext.createMediaStreamDestination();
