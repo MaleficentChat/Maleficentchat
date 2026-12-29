@@ -1867,8 +1867,7 @@ app.use(express.urlencoded({extended:true}));
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://malchat.dpdns.org",
   "https://www.malchat.dpdns.org",
-  "https://maleficentchat-74cd.onrender.com",
-];
+  ];
 const ALLOWED_ORIGINS = new Set(
   String(process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(","))
     .split(",").map(value => value.trim()).filter(value => value && ![".onrender.com",".up.railway.app"].some(suffix => value.toLowerCase().endsWith(suffix)))
