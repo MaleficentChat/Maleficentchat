@@ -8098,7 +8098,7 @@ app.get('/api/mal-feed/insights',auth,featureAllowed('mal_feed_access'),async(re
  const viewer=current(req);
  try{
   const [summary,top,followers]=await Promise.all([
-   pool.query("SELECT COUNT(DISTINCT r.id)::int AS reels,COUNT(DISTINCT l.user_id||':'||l.reel_id)::int AS likes,COUNT(DISTINCT c.id)::int AS comments,COUNT(DISTINCT sv.user_id||':'||sv.reel_id)::int AS saves FROM mc_reels r LEFT JOIN mc_reel_likes l ON l.reel_id=r.id LEFT JOIN mc_reel_comments c ON c.reel_id=r.id LEFT JOIN mc_reel_saves sv ON sv.reel_id=r.id WHERE r.user_id=$1",[Number(viewer.id)]),
+   pool.query("SELECT COUNT(*)::int AS reels,(SELECT COUNT(*)::int FROM mc_reel_likes l JOIN mc_reels r ON r.id=l.reel_id WHERE r.user_id=$1) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c JOIN mc_reels r ON r.id=c.reel_id WHERE r.user_id=$1) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves sv JOIN mc_reels r ON r.id=sv.reel_id WHERE r.user_id=$1) AS saves FROM mc_reels r WHERE r.user_id=$1",[Number(viewer.id)]),
    pool.query("SELECT r.id,r.caption,r.created_at,(SELECT COUNT(*)::int FROM mc_reel_likes l WHERE l.reel_id=r.id) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c WHERE c.reel_id=r.id) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves s WHERE s.reel_id=r.id) AS saves FROM mc_reels r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 50",[Number(viewer.id)]),
    pool.query("SELECT COUNT(*)::int AS total FROM mc_reel_follows WHERE creator_id=$1",[Number(viewer.id)])
   ]);
