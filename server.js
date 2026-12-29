@@ -5050,7 +5050,7 @@ app.get("/api/messages/:id/reactions/users",auth,async(req,res)=>{
     if(!room)return res.status(404).json({error:"Room not found."});
     const user=current(req);if(!requirePrivateRoomAccess(req,res,room,user))return;
     const ids=new Set((Array.isArray(message.reactions?.[emoji])?message.reactions[emoji]:[]).map(String));
-    const users=(db.users||[]).filter(item=>ids.has(String(item.id))).map(item=>({id:item.id,username:item.username,displayName:item.displayName||item.username}));
+    const users=(db.users||[]).filter(item=>ids.has(String(item.id))).map(item=>({id:item.id,username:item.username,displayName:item.displayName||item.username,avatar:item.avatar||""}));
     res.json({users});
   }catch(error){console.error("Reaction users lookup failed:",error);res.status(500).json({error:"Could not load reaction users."});}
 });
