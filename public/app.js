@@ -6766,7 +6766,38 @@ function dmTextIsMedia(text){
     || /^https?:\/\/\S+$/i.test(raw) && /(?:\.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:\?.*)?$|youtube\.com|youtu\.be)/i.test(raw);
 }
 
+function ensureDMPinnedBannerStyles(){
+  if(document.getElementById("mcDMPinnedBannerFitStyle"))return;
+  const style=document.createElement("style");
+  style.id="mcDMPinnedBannerFitStyle";
+  style.textContent=`
+    #modal:has(.dm-chat-header) #dmPinnedMessages,
+    #modalBody #dmPinnedMessages{
+      display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+      align-self:stretch!important;width:100%!important;max-width:100%!important;
+      min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
+      box-sizing:border-box!important;overflow:visible!important;
+      padding:6px 10px!important;gap:5px!important;
+    }
+    #dmPinnedMessages .dm-pinned-item{
+      display:block!important;flex:0 0 auto!important;width:100%!important;
+      min-width:0!important;max-width:100%!important;height:auto!important;min-height:34px!important;
+      box-sizing:border-box!important;overflow:visible!important;
+      white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+      text-align:left!important;padding:7px 10px!important;line-height:1.35!important;
+    }
+    #dmPinnedMessages .dm-pinned-preview{
+      display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+      white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+      overflow-wrap:anywhere!important;word-break:break-word!important;
+      line-height:1.35!important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function updateDMPinnedBanner(){
+  ensureDMPinnedBannerStyles();
   const bar=mcGetById("dmPinnedMessages");if(!bar)return;
   const pinned=(state.dmMessages||[]).filter(message=>message?.pinned&&!message.deleted).sort((x,y)=>Number(x.pinnedAt||0)-Number(y.pinnedAt||0)).slice(0,3);
   bar.classList.toggle("hidden",!pinned.length);
