@@ -1,0 +1,119 @@
+"use strict";
+
+module.exports = function installMalFeedSocial(app, d) {
+  const {pool,auth,featureAllowed,current,findUser,areAcceptedFriends,privateMessagesBlocked,canViewMcReel,canViewMcMoment,notify,cleanText}=d;
+  const idOf=v=>/^\d{1,18}$/.test(String(v||""))?Number(v):0;
+  const safeLink=v=>{try{const u=new URL(String(v||""));return ["https:","http:"].includes(u.protocol)?u.toString().slice(0,500):"";}catch{return "";}};
+  async function ensureSchema(){
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_feed_collections(id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,name TEXT NOT NULL,kind TEXT NOT NULL DEFAULT 'mixed' CHECK(kind IN ('mixed','posts','reels')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(user_id,name))");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_feed_collection_items(id BIGSERIAL PRIMARY KEY,collection_id BIGINT NOT NULL REFERENCES mc_feed_collections(id) ON DELETE CASCADE,item_kind TEXT NOT NULL CHECK(item_kind IN ('post','reel')),item_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(collection_id,item_kind,item_id))");
+    await pool.query("CREATE INDEX IF NOT EXISTS mc_feed_collection_items_owner_idx ON mc_feed_collection_items(collection_id,created_at DESC)");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_feed_not_interested(user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,item_kind TEXT NOT NULL CHECK(item_kind IN ('post','reel')),item_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_id,item_kind,item_id))");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_feed_close_friends(owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,friend_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(owner_id,friend_id),CHECK(owner_id<>friend_id))");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_moment_interactions(id BIGSERIAL PRIMARY KEY,moment_id BIGINT NOT NULL REFERENCES mc_moments(id) ON DELETE CASCADE,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('poll','question','slider','reaction')),payload JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(moment_id,user_id,kind))");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlights(id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,cover_url TEXT NOT NULL DEFAULT '',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlight_items(id BIGSERIAL PRIMARY KEY,highlight_id BIGINT NOT NULL REFERENCES mc_story_highlights(id) ON DELETE CASCADE,moment_id BIGINT NOT NULL,media_url TEXT NOT NULL DEFAULT '',moment_type TEXT NOT NULL DEFAULT 'photo',caption TEXT NOT NULL DEFAULT '',text_content TEXT NOT NULL DEFAULT '',overlay_data JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),position INTEGER NOT NULL DEFAULT 0,UNIQUE(highlight_id,moment_id))");
+    await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false");
+    await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS tagged_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb");
+    await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ");
+    await pool.query("ALTER TABLE mc_reels ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false");
+    await pool.query("ALTER TABLE mc_post_comments ADD COLUMN IF NOT EXISTS parent_id BIGINT REFERENCES mc_post_comments(id) ON DELETE CASCADE");
+    await pool.query("ALTER TABLE mc_post_comments ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ");
+    await pool.query("CREATE INDEX IF NOT EXISTS mc_post_comments_parent_idx ON mc_post_comments(post_id,parent_id,created_at)");
+  }
+  const gate=featureAllowed("mal_feed_access");
+  app.get("/api/mal-feed/collections",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id);
+    const q=await pool.query("SELECT c.id,c.name,c.kind,c.created_at,COUNT(i.id)::int AS item_count FROM mc_feed_collections c LEFT JOIN mc_feed_collection_items i ON i.collection_id=c.id WHERE c.user_id=$1 GROUP BY c.id ORDER BY c.created_at DESC",[uid]);
+    res.json({collections:q.rows.map(x=>({...x,id:String(x.id),itemCount:Number(x.item_count)||0}))});
+  });
+  app.post("/api/mal-feed/collections",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),name=String(cleanText(req.body?.name||"").trim()).slice(0,48),kind=["mixed","posts","reels"].includes(req.body?.kind)?req.body.kind:"mixed";
+    if(!name)return res.status(400).json({error:"Enter a collection name."});
+    try{const q=await pool.query("INSERT INTO mc_feed_collections(user_id,name,kind) VALUES($1,$2,$3) RETURNING id,name,kind,created_at",[uid,name,kind]);res.status(201).json({collection:{...q.rows[0],id:String(q.rows[0].id)}});}
+    catch(e){if(e.code==="23505")return res.status(409).json({error:"A collection with that name already exists."});throw e;}
+  });
+  app.get("/api/mal-feed/collections/:id/items",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),cid=idOf(req.params.id);const c=await pool.query("SELECT id FROM mc_feed_collections WHERE id=$1 AND user_id=$2",[cid,uid]);if(!c.rowCount)return res.sendStatus(404);
+    const q=await pool.query("SELECT item_kind,item_id,created_at FROM mc_feed_collection_items WHERE collection_id=$1 ORDER BY created_at DESC",[cid]);res.json({items:q.rows.map(x=>({kind:x.item_kind,id:String(x.item_id),createdAt:x.created_at}))});
+  });
+  app.post("/api/mal-feed/collections/:id/items",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),cid=idOf(req.params.id),kind=String(req.body?.kind||""),item=idOf(req.body?.itemId);
+    if(!cid||!item||!["post","reel"].includes(kind))return res.status(400).json({error:"Choose a valid post or Reel."});
+    const c=await pool.query("SELECT id FROM mc_feed_collections WHERE id=$1 AND user_id=$2",[cid,uid]);if(!c.rowCount)return res.sendStatus(404);
+    const table=kind==="post"?"mc_posts":"mc_reels",q=await pool.query("SELECT * FROM "+table+" WHERE id=$1",[item]);if(!q.rowCount)return res.sendStatus(404);
+    const owner=findUser(q.rows[0].user_id);if(!owner||!canViewMcReel(current(req),owner,q.rows[0]))return res.sendStatus(404);
+    await pool.query("INSERT INTO mc_feed_collection_items(collection_id,item_kind,item_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[cid,kind,item]);res.json({ok:true});
+  });
+  app.delete("/api/mal-feed/collections/:id/items/:kind/:itemId",auth,gate,async(req,res)=>{
+    const cid=idOf(req.params.id),item=idOf(req.params.itemId),kind=String(req.params.kind),uid=Number(current(req).id);
+    await pool.query("DELETE FROM mc_feed_collection_items i USING mc_feed_collections c WHERE i.collection_id=c.id AND c.user_id=$1 AND c.id=$2 AND i.item_kind=$3 AND i.item_id=$4",[uid,cid,kind,item]);res.json({ok:true});
+  });
+  app.post("/api/mal-feed/not-interested/:kind/:itemId",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),kind=String(req.params.kind),item=idOf(req.params.itemId);
+    if(!item||!["post","reel"].includes(kind))return res.status(400).json({error:"Invalid feed item."});
+    await pool.query("INSERT INTO mc_feed_not_interested(user_id,item_kind,item_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[uid,kind,item]);res.json({ok:true});
+  });
+  app.get("/api/mal-feed/close-friends",auth,gate,async(req,res)=>{
+    const q=await pool.query("SELECT u.id,u.username,u.avatar FROM mc_feed_close_friends f JOIN users u ON u.id=f.friend_id WHERE f.owner_id=$1 ORDER BY f.created_at DESC",[Number(current(req).id)]);
+    res.json({friends:q.rows.map(x=>({id:String(x.id),username:x.username,avatar:x.avatar||""}))});
+  });
+  app.put("/api/mal-feed/close-friends",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),ids=Array.isArray(req.body?.userIds)?[...new Set(req.body.userIds.map(idOf).filter(x=>x&&x!==uid))].slice(0,500):[];
+    const valid=[];for(const id of ids){const u=findUser(String(id));if(u&&areAcceptedFriends(current(req),u)&&!privateMessagesBlocked(current(req),u))valid.push(id);}
+    const client=await pool.connect();try{await client.query("BEGIN");await client.query("DELETE FROM mc_feed_close_friends WHERE owner_id=$1",[uid]);if(valid.length)await client.query("INSERT INTO mc_feed_close_friends(owner_id,friend_id) SELECT $1,x FROM unnest($2::bigint[]) x ON CONFLICT DO NOTHING",[uid,valid]);await client.query("COMMIT");res.json({ok:true,count:valid.length});}catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+  });
+  app.post("/api/moments/:id/interaction",auth,featureAllowed("story_view"),async(req,res)=>{
+    const viewer=current(req),momentId=idOf(req.params.id),kind=String(req.body?.kind||""),payload=req.body?.payload&&typeof req.body.payload==="object"?req.body.payload:{};
+    if(!momentId||!["poll","question","slider","reaction"].includes(kind))return res.status(400).json({error:"Invalid Story interaction."});
+    const q=await pool.query("SELECT * FROM mc_moments WHERE id=$1 AND expires_at>NOW()",[momentId]);if(!q.rowCount)return res.sendStatus(404);
+    const owner=findUser(q.rows[0].user_id);if(!owner||!canViewMcMoment(viewer,owner,q.rows[0]))return res.sendStatus(404);
+    const data=q.rows[0].overlay_data||{};
+    if(kind==="poll"){const options=Array.isArray(data.poll?.options)?data.poll.options:[];const choice=Number(payload.choice);if(!Number.isInteger(choice)||choice<0||choice>=options.length)return res.status(400).json({error:"Choose a valid poll option."});}
+    if(kind==="slider"){const value=Number(payload.value);if(!Number.isFinite(value)||value<0||value>100)return res.status(400).json({error:"Choose a valid slider value."});}
+    if(kind==="question"&&!String(payload.answer||"").trim())return res.status(400).json({error:"Write an answer first."});
+    if(kind==="reaction"&&!/^(❤️|😂|😮|😢|😡|👍|🔥)$/.test(String(payload.reaction||"")))return res.status(400).json({error:"Choose a valid reaction."});
+    const safe=kind==="poll"?{choice:Number(payload.choice)}:kind==="slider"?{value:Number(payload.value)}:kind==="question"?{answer:String(cleanText(payload.answer||"").slice(0,500))}:{reaction:String(payload.reaction)};
+    await pool.query("INSERT INTO mc_moment_interactions(moment_id,user_id,kind,payload) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT(moment_id,user_id,kind) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()",[momentId,Number(viewer.id),kind,JSON.stringify(safe)]);
+    if(kind==="poll"){const counts=await pool.query("SELECT payload->>'choice' AS choice,COUNT(*)::int AS votes FROM mc_moment_interactions WHERE moment_id=$1 AND kind='poll' GROUP BY payload->>'choice'",[momentId]);return res.json({ok:true,votes:counts.rows.map(x=>({choice:Number(x.choice),count:Number(x.votes)}))});}
+    res.json({ok:true});
+  });
+  app.post("/api/mal-feed/highlights",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),title=String(cleanText(req.body?.title||"").trim()).slice(0,40),ids=Array.isArray(req.body?.momentIds)?[...new Set(req.body.momentIds.map(idOf).filter(Boolean))].slice(0,50):[];
+    if(!title||!ids.length)return res.status(400).json({error:"Add a title and at least one Story."});
+    const moments=await pool.query("SELECT id,moment_type,media_url,caption,text_content,overlay_data FROM mc_moments WHERE user_id=$1 AND id=ANY($2::bigint[]) ORDER BY created_at ASC",[uid,ids]);if(!moments.rowCount)return res.status(400).json({error:"No eligible Stories were found."});
+    const client=await pool.connect();try{await client.query("BEGIN");const h=await client.query("INSERT INTO mc_story_highlights(user_id,title,cover_url) VALUES($1,$2,$3) RETURNING id,title,cover_url,created_at",[uid,title,moments.rows[0].media_url||""]);for(let i=0;i<moments.rows.length;i++){const m=moments.rows[i];await client.query("INSERT INTO mc_story_highlight_items(highlight_id,moment_id,media_url,moment_type,caption,text_content,overlay_data,position) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) ON CONFLICT DO NOTHING",[h.rows[0].id,m.id,m.media_url||"",m.moment_type,m.caption||"",m.text_content||"",JSON.stringify(m.overlay_data||{}),i]);}await client.query("COMMIT");res.status(201).json({highlight:{...h.rows[0],id:String(h.rows[0].id)}});}catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+  });
+  app.get("/api/mal-feed/highlights/:userId",auth,gate,async(req,res)=>{
+    const target=findUser(req.params.userId);if(!target)return res.sendStatus(404);
+    const viewer=current(req);if(String(target.id)!==String(viewer.id)&&privateMessagesBlocked(viewer,target))return res.sendStatus(404);
+    const q=await pool.query("SELECT h.id,h.title,h.cover_url,h.created_at,COUNT(i.id)::int AS story_count FROM mc_story_highlights h LEFT JOIN mc_story_highlight_items i ON i.highlight_id=h.id WHERE h.user_id=$1 GROUP BY h.id ORDER BY h.created_at DESC",[Number(target.id)]);
+    res.json({highlights:q.rows.map(x=>({...x,id:String(x.id),storyCount:Number(x.story_count)||0}))});
+  });
+  app.get("/api/mal-feed/highlights/:id/items",auth,gate,async(req,res)=>{
+    const viewer=current(req),q=await pool.query("SELECT h.*,u.id AS owner_id FROM mc_story_highlights h JOIN users u ON u.id=h.user_id WHERE h.id=$1",[idOf(req.params.id)]);if(!q.rowCount)return res.sendStatus(404);
+    const owner=findUser(q.rows[0].owner_id);if(!owner||privateMessagesBlocked(viewer,owner))return res.sendStatus(404);
+    const items=await pool.query("SELECT moment_id,moment_type,media_url,caption,text_content,overlay_data,position FROM mc_story_highlight_items WHERE highlight_id=$1 ORDER BY position,id",[idOf(req.params.id)]);
+    res.json({items:items.rows.map(x=>({...x,momentId:String(x.moment_id)}))});
+  });
+  app.patch("/api/mal-feed/posts/:id",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),postId=idOf(req.params.id),caption=String(cleanText(req.body?.caption||"").trim()).slice(0,2200);
+    const q=await pool.query("UPDATE mc_posts SET caption=$1,hashtags=$2::jsonb,edited_at=NOW() WHERE id=$3 AND user_id=$4 RETURNING id,caption,edited_at",[caption,JSON.stringify([...new Set((caption.match(/#[\\p{L}\\p{N}_]+/gu)||[]).map(x=>x.slice(1))].slice(0,12)),postId,uid]);
+    if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({ok:true,post:{id:String(q.rows[0].id),caption:q.rows[0].caption,editedAt:q.rows[0].edited_at}});
+  });
+  app.post("/api/mal-feed/:kind/:id/pin",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),kind=String(req.params.kind),item=idOf(req.params.id);if(!["posts","reels"].includes(kind)||!item)return res.status(400).json({error:"Invalid content."});
+    const table=kind==="posts"?"mc_posts":"mc_reels",q=await pool.query("UPDATE "+table+" SET is_pinned=NOT is_pinned WHERE id=$1 AND user_id=$2 RETURNING is_pinned",[item,uid]);
+    if(!q.rowCount)return res.status(404).json({error:"Content not found or not yours."});res.json({ok:true,pinned:!!q.rows[0].is_pinned});
+  });
+  app.put("/api/mal-feed/posts/:id/tags",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),postId=idOf(req.params.id),ids=Array.isArray(req.body?.userIds)?[...new Set(req.body.userIds.map(idOf).filter(Boolean))].slice(0,30):[];
+    const valid=[];for(const id of ids){const u=findUser(String(id));if(u&&areAcceptedFriends(current(req),u)&&!privateMessagesBlocked(current(req),u))valid.push(id);}
+    const q=await pool.query("UPDATE mc_posts SET tagged_user_ids=$1::jsonb WHERE id=$2 AND user_id=$3 RETURNING id,tagged_user_ids",[JSON.stringify(valid),postId,uid]);if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({ok:true,userIds:(q.rows[0].tagged_user_ids||[]).map(String)});
+  });
+  app.get("/api/mal-feed/posts/:id/insights",auth,gate,async(req,res)=>{
+    const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
+    if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({insights:{likes:Number(q.rows[0].likes)||0,comments:Number(q.rows[0].comments)||0,saves:Number(q.rows[0].saves)||0}});
+  });
+  return {ensureSchema};
+};
