@@ -8247,7 +8247,7 @@ app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(r
 app.post('/api/mal-feed/:id/view',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.sendStatus(404);
  const seconds=Math.max(0,Math.min(61,Number(req.body?.seconds)||0)),completed=!!req.body?.completed;
- try{await pool.query("INSERT INTO mc_reel_views(reel_id,user_id,view_date,watched_seconds,completed) VALUES($1,$2,CURRENT_DATE,$3,$4) ON CONFLICT(reel_id,user_id,view_date) DO UPDATE SET watched_seconds=GREATEST(mc_reel_views.watched_seconds,EXCLUDED.watched_seconds),completed=mc_reel_views.completed OR EXCLUDED.completed,updated_at=NOW()",[Number(req.params.id),Number(viewer.id),seconds,completed]);res.json({ok:true});}
+ try{await pool.query("INSERT INTO mc_reel_views(reel_id,user_id,view_date,watched_seconds,completed) VALUES($1,$2,CURRENT_DATE,$3,$4) ON CONFLICT(reel_id,user_id,view_date) DO UPDATE SET watched_seconds=LEAST(86400,mc_reel_views.watched_seconds+EXCLUDED.watched_seconds),completed=mc_reel_views.completed OR EXCLUDED.completed,updated_at=NOW()",[Number(req.params.id),Number(viewer.id),seconds,completed]);res.json({ok:true});}
  catch(error){res.status(500).json({error:'Could not record Reel insights.'});}
 });
 app.get('/api/mal-feed/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
