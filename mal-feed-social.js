@@ -15,6 +15,8 @@ module.exports = function installMalFeedSocial(app, d) {
     await pool.query("CREATE TABLE IF NOT EXISTS mc_story_highlight_items(id BIGSERIAL PRIMARY KEY,highlight_id BIGINT NOT NULL REFERENCES mc_story_highlights(id) ON DELETE CASCADE,moment_id BIGINT NOT NULL,media_url TEXT NOT NULL DEFAULT '',moment_type TEXT NOT NULL DEFAULT 'photo',caption TEXT NOT NULL DEFAULT '',text_content TEXT NOT NULL DEFAULT '',overlay_data JSONB NOT NULL DEFAULT '{}'::jsonb,audience TEXT NOT NULL DEFAULT 'friends',selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),position INTEGER NOT NULL DEFAULT 0,UNIQUE(highlight_id,moment_id))");
     await pool.query("ALTER TABLE mc_story_highlight_items ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'friends'");
     await pool.query("ALTER TABLE mc_story_highlight_items ADD COLUMN IF NOT EXISTS selected_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb");
+    await pool.query("CREATE TABLE IF NOT EXISTS mc_post_views(post_id BIGINT NOT NULL REFERENCES mc_posts(id) ON DELETE CASCADE,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,view_count INTEGER NOT NULL DEFAULT 1,viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(post_id,user_id))");
+    await pool.query("CREATE INDEX IF NOT EXISTS mc_post_views_post_idx ON mc_post_views(post_id,viewed_at DESC)");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS tagged_user_ids JSONB NOT NULL DEFAULT '[]'::jsonb");
     await pool.query("ALTER TABLE mc_posts ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ");
@@ -140,9 +142,14 @@ module.exports = function installMalFeedSocial(app, d) {
     const valid=[];for(const id of ids){const u=findUser(String(id));if(u&&areAcceptedFriends(current(req),u)&&!privateMessagesBlocked(current(req),u))valid.push(id);}
     const q=await pool.query("UPDATE mc_posts SET tagged_user_ids=$1::jsonb WHERE id=$2 AND user_id=$3 RETURNING id,tagged_user_ids",[JSON.stringify(valid),postId,uid]);if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});for(const id of valid){if(id!==uid)await notify(id,"mention","You were tagged in a post","@"+String(current(req).username||"Someone")+" tagged you in a post.","/mal-feed",uid);}res.json({ok:true,userIds:(q.rows[0].tagged_user_ids||[]).map(String)});
   });
+  app.post("/api/mal-feed/posts/:id/view",auth,gate,async(req,res)=>{
+    const viewer=current(req),postId=idOf(req.params.id),q=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[postId]);
+    if(!q.rowCount)return res.sendStatus(404);const owner=findUser(q.rows[0].user_id);if(!owner||!canViewMcReel(viewer,owner,q.rows[0]))return res.sendStatus(404);
+    await pool.query("INSERT INTO mc_post_views(post_id,user_id,view_count,viewed_at) VALUES($1,$2,1,NOW()) ON CONFLICT(post_id,user_id) DO UPDATE SET view_count=mc_post_views.view_count+1,viewed_at=NOW()",[postId,Number(viewer.id)]);res.json({ok:true});
+  });
   app.get("/api/mal-feed/posts/:id/insights",auth,gate,async(req,res)=>{
-    const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
-    if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({insights:{likes:Number(q.rows[0].likes)||0,comments:Number(q.rows[0].comments)||0,saves:Number(q.rows[0].saves)||0}});
+    const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves,(SELECT COALESCE(SUM(v.view_count),0)::int FROM mc_post_views v WHERE v.post_id=p.id) AS views,(SELECT COUNT(*)::int FROM mc_post_views v WHERE v.post_id=p.id) AS unique_viewers FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
+    if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({insights:{likes:Number(q.rows[0].likes)||0,comments:Number(q.rows[0].comments)||0,saves:Number(q.rows[0].saves)||0,views:Number(q.rows[0].views)||0,uniqueViewers:Number(q.rows[0].unique_viewers)||0}});
   });
   app.put("/api/mal-feed/social/profile/:userId/verified",auth,gate,async(req,res)=>{
     const actor=current(req),target=findUser(req.params.userId);
