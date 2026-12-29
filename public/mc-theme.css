@@ -34869,3 +34869,41 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   background:linear-gradient(145deg,rgba(205,132,91,.19),rgba(255,255,255,.055));
   border-color:rgba(225,151,108,.58);
 }
+
+
+/* The relocated Mal Feed control shares the minimized chat dock row with Room options. */
+#mainChatMinimizedDock #malFeedShortcut{
+  position:relative!important;
+  inset:auto!important;
+  order:1!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  min-width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  max-height:42px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  color:#e2e2e2!important;
+  font-size:22px!important;
+  line-height:1!important;
+  transform:none!important;
+}
+#mainChatMinimizedDock #malFeedShortcut:hover,
+#mainChatMinimizedDock #malFeedShortcut:focus,
+#mainChatMinimizedDock #malFeedShortcut:active{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  transform:none!important;
+  filter:none!important;
+}
