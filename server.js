@@ -8064,7 +8064,7 @@ async function wsosMusicCatalog(){
     if(!title||title.length>120)title=slug.replace(/-/g,' ').replace(/\b\w/g,x=>x.toUpperCase());
     const moods=Object.entries(genreMoods).filter(([,genres])=>genres.some(g=>g.toLowerCase()===genre.toLowerCase())).map(([mood])=>mood);
     if(!moods.length&&genre==='Instrumental')moods.push('Instrumental');
-    tracks.push({id:slug,title,artist:'WSOS CC0 Music',previewUrl:'https://wsos.app/media/music/'+slug+'.m4a',duration:0,moods,genres:[genre],instrumental:true,explicit:false,source:'WSOS CC0',license:'CC0 1.0',trackUrl:'https://wsos.app/music/'+slug});
+    tracks.push({id:slug,title,artist:'WSOS CC0 Music',previewUrl:'/api/mal-feed/music/'+slug+'/audio',duration:0,moods,genres:[genre],instrumental:true,explicit:false,source:'WSOS CC0',license:'CC0 1.0',trackUrl:'https://wsos.app/music/'+slug});
   }
   if(!tracks.length)throw Object.assign(new Error('Could not read the free music catalogue. Please try again later.'),{status:502});
   wsosMusicCache={tracks,expiresAt:Date.now()+10*60*1000};
@@ -8096,6 +8096,18 @@ app.get('/api/mal-feed/music/:trackId',auth,featureAllowed('mal_feed_access'),as
   }catch(error){res.status(error.status||502).json({error:error.message||'Could not retrieve this music track.'});}
 });
 
+app.get('/api/mal-feed/music/:trackId/audio',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+  try{
+    const track=await wsosGetTrack(req.params.trackId);
+    if(!track)return res.status(404).json({error:'This music track is not available in the CC0 library.'});
+    const response=await fetch('https://wsos.app/media/music/'+encodeURIComponent(track.id)+'.m4a',{headers:{'Accept':'audio/mp4,audio/*;q=0.9,*/*;q=0.5','User-Agent':'Mozilla/5.0 (compatible; MaleficentChat/1.0)'},signal:AbortSignal.timeout(20000)});
+    if(!response.ok)return res.status(502).json({error:'The selected music preview is temporarily unavailable.'});
+    const bytes=Buffer.from(await response.arrayBuffer());
+    if(!bytes.length||bytes.length>20*1024*1024)return res.status(502).json({error:'The selected music file is unavailable or too large.'});
+    res.set({'Content-Type':response.headers.get('content-type')||'audio/mp4','Content-Length':String(bytes.length),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
+    res.end(bytes);
+  }catch(error){console.error('Mal Feed music audio proxy failed:',error?.message||error);if(!res.headersSent)res.status(502).json({error:'Could not load this music track.'});}
+});
 app.get('/api/mal-feed/friends',auth,featureAllowed('mal_feed_access'),(req,res)=>{
   const viewer=current(req);
   const friends=(db.friends||[]).filter(f=>String(f.status||'').toUpperCase()==='ACCEPTED'&&(String(f.a)===String(viewer.id)||String(f.b)===String(viewer.id)))
