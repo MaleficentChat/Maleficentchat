@@ -10,6 +10,7 @@ assert.ok(tracks.every(row=>Array.isArray(row)&&row.length===2&&row.every(value=
   "Every bundled track must include a title and genre.");
 assert.ok(tracks.some(([title,genre])=>genre==="Lo-Fi"),"Lo-Fi tracks must be present.");
 assert.ok(tracks.some(([title,genre])=>genre==="UK Garage"),"UK Garage tracks must be present.");
+assert.ok(server.includes('if(title==="Porch Light Hours")return "porch-light";'),"The first WSOS track must use its verified download filename.");
 assert.ok(server.includes('require("./wsos-music-catalog")'),"The server must use the bundled music catalogue.");
 assert.ok(!server.includes("fetch('https://wsos.app/music'"),"Catalogue loading must not scrape the provider page at runtime.");
 assert.ok(server.includes("https://wsos.app/media/music/"),"Audio previews must continue to use the CC0 media endpoint.");
