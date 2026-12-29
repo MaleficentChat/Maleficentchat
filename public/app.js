@@ -1417,7 +1417,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
   const messageSignatures=new Map();
   const ownStyleKey=JSON.stringify([state.user?.settings?.bubbleColor||"",state.user?.settings?.messageTextColor||"",state.user?.settings?.messageFont||"",state.user?.settings?.messageTextEffect||""]);
   const signature=requestedRoom+":"+ownStyleKey+":"+reconciled.map(m=>{
-    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont,m.messageTextEffect]);
+    const itemSignature=JSON.stringify([m.id,m.text,m.edited,m.deleted,m.pinned,m.reactions,m.attachment,m.messageTextColor,m.messageFont,m.messageFontSize,m.messageTextEffect]);
     messageSignatures.set(String(m.id),itemSignature);
     return itemSignature;
   }).join("|");
@@ -1436,7 +1436,7 @@ async function refreshRoomMessageList(roomId,{force=false}={}){
     const messageId=String(message.id);
     const existing=existingNodes.get(messageId);
     const previous=previousMessages.get(messageId);
-    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor,previous.messageFont,previous.messageTextEffect]):null);
+    const previousSignature=roomMessageSyncItemSignatures.get(messageId)??(previous?JSON.stringify([previous.id,previous.text,previous.edited,previous.deleted,previous.pinned,previous.reactions,previous.attachment,previous.messageTextColor,previous.messageFont,previous.messageFontSize,previous.messageTextEffect]):null);
     const changed=previousSignature!==messageSignatures.get(messageId);
     if(existing&&!changed){existingNodes.delete(messageId);continue;}
     const html=messageHTML(message);
@@ -1703,7 +1703,8 @@ async function start() {
     if(!user?.id)return;
     const userId=String(user.id);
     const color=String(user.settings?.messageTextColor||"");
-    const font=String(user.settings?.messageFont||"");
+    const fontSize=Math.max(12,Math.min(32,Number(user.settings?.messageFontSize)||20));
+    const font=String(user.settings?.messageFont||"");    const font=String(user.settings?.messageFont||"");
     const effect=String(user.settings?.messageTextEffect||"");
     if(state.user&&String(state.user.id)===userId)state.user=user;
     const list=mcGetById("messages");
@@ -1714,6 +1715,7 @@ async function start() {
       if(String(message.userId)!==userId||message.system||message.isBot)continue;
       message.messageTextColor=color;
       message.messageFont=font;
+      message.messageFontSize=fontSize;
       message.messageTextEffect=effect;
       const existing=visibleNodes.get(String(message.id));
       if(!existing)continue;
@@ -3129,8 +3131,18 @@ function openMcChatOptions(){
   const body=getContent();
   if(tab==="home"){
    setHeader("💬 Chat options",false);
-   body.innerHTML='<button type="button" class="profile-quick-item mcco-menu-item" data-open="sounds"><span class="mcco-menu-icon">🔊</span><span class="mcco-menu-copy"><b>Sounds</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="bubble"><span class="mcco-menu-icon">💬</span><span class="mcco-menu-copy"><b>Chat bubble</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="profile-border"><span class="mcco-menu-icon">🖼️</span><span class="mcco-menu-copy"><b>Profile border</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="username-studio"><span class="mcco-menu-icon">✨</span><span class="mcco-menu-copy"><b>Username studio</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="name-sticker"><span class="mcco-menu-icon">🎀</span><span class="mcco-menu-copy"><b>Animated name sticker</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="theme"><span class="mcco-menu-icon">🎨</span><span class="mcco-menu-copy"><b>Theme</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="customised-text"><span class="mcco-menu-icon">✏️</span><span class="mcco-menu-copy"><b>Customised text</b></span><span class="mcco-chevron">›</span></button>';
-   body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="theme"){render("theme");return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}if(["profile-border","username-studio","name-sticker"].includes(destination)){restore(true);if(destination==="profile-border")openProfileEffects();else if(destination==="username-studio")openUsernameStudio();else openAnimatedNameStickers();return;}render(destination);}));
+   body.innerHTML='<button type="button" class="profile-quick-item mcco-menu-item" data-open="font-size" data-mc-feature="font_size"><span class="mcco-menu-icon">🔠</span><span class="mcco-menu-copy"><b>Font Size</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="sounds"><span class="mcco-menu-icon">🔊</span><span class="mcco-menu-copy"><b>Sounds</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="bubble"><span class="mcco-menu-icon">💬</span><span class="mcco-menu-copy"><b>Chat bubble</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="profile-border"><span class="mcco-menu-icon">🖼️</span><span class="mcco-menu-copy"><b>Profile border</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="username-studio"><span class="mcco-menu-icon">✨</span><span class="mcco-menu-copy"><b>Username studio</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="name-sticker"><span class="mcco-menu-icon">🎀</span><span class="mcco-menu-copy"><b>Animated name sticker</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="theme"><span class="mcco-menu-icon">🎨</span><span class="mcco-menu-copy"><b>Theme</b></span><span class="mcco-chevron">›</span></button><button type="button" class="profile-quick-item mcco-menu-item" data-open="customised-text"><span class="mcco-menu-icon">✏️</span><span class="mcco-menu-copy"><b>Customised text</b></span><span class="mcco-chevron">›</span></button>';
+   body.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{const destination=button.dataset.open;if(destination==="font-size"){if(!canFeature("font_size")){toast("Font Size is not available for your rank.");return;}render("font-size");return;}if(destination==="theme"){render("theme");return;}if(destination==="customised-text"){restore(true);openCustomisedText();return;}if(["profile-border","username-studio","name-sticker"].includes(destination)){restore(true);if(destination==="profile-border")openProfileEffects();else if(destination==="username-studio")openUsernameStudio();else openAnimatedNameStickers();return;}render(destination);}));
+   return;
+  }
+  if(tab==="font-size"){
+   setHeader("🔠 Font Size",true);
+   let selected=Math.max(12,Math.min(32,Number(state.user?.settings?.messageFontSize)||20));
+   body.innerHTML='<div class="mcco-font-size-preview" id="mccoFontSizePreview" aria-label="Font size preview">Aa</div><input class="mcco-font-size-range" id="mccoFontSizeRange" type="range" min="12" max="32" step="1" value="'+selected+'" aria-label="Font size">';
+   const preview=body.querySelector("#mccoFontSizePreview"),range=body.querySelector("#mccoFontSizeRange");
+   const paint=()=>{preview.style.fontSize=selected+"px";};paint();
+   range.addEventListener("input",()=>{selected=Math.max(12,Math.min(32,Number(range.value)||20));paint();});
+   range.addEventListener("change",async()=>{range.disabled=true;try{const result=await api("/api/profile",{method:"PUT",body:JSON.stringify({messageFontSize:selected})});if(!result?.user)throw new Error("The server did not confirm the saved font size.");state.user=result.user;for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageFontSize=selected;refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});toast("Font size saved.");}catch(error){toast(error.message||"Could not save font size.");range.value=String(Number(state.user?.settings?.messageFontSize)||20);selected=Number(range.value);paint();}finally{range.disabled=false;}});
    return;
   }
   if(tab==="theme"){
@@ -5037,11 +5049,12 @@ function messageHTML(message) {
   const effectiveBubbleColor=isOwnMessage?String(ownSettings.bubbleColor||state.user?.bubbleColor||message?.bubbleColor||""): "";
   const effectiveTextColor=isOwnMessage?String(ownSettings.messageTextColor||state.user?.messageTextColor||message?.messageTextColor||""):String(message?.messageTextColor||"");
   const effectiveMessageFont=isOwnMessage?String(ownSettings.messageFont||state.user?.messageFont||message?.messageFont||""):String(message?.messageFont||"");
+  const effectiveMessageFontSize=Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
   const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect||state.user?.messageTextEffect||message?.messageTextEffect||""):String(message?.messageTextEffect||"");
   const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
   const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
   const safeTextEffect=["glow","shimmer","pulse","rainbow","shadow-aura"].includes(effectiveTextEffect)?effectiveTextEffect:"";
-  const messageVisualStyle=(safeTextColor?"color:"+esc(safeTextColor)+" !important;":"")+(effectiveMessageFont?"font-family:"+esc(effectiveMessageFont)+" !important;":"");
+  const messageVisualStyle=(safeTextColor?"color:"+esc(safeTextColor)+" !important;":"")+(effectiveMessageFont?"font-family:"+esc(effectiveMessageFont)+" !important;":"")+"font-size:"+effectiveMessageFontSize+"px !important;";
   if(isFireworksWishMessage(message))return "";
   if(message?.quizWinner||message?.quizAnswerReveal){
     const winner=!!message.quizWinner;
@@ -11123,6 +11136,7 @@ if(typeof window.ownerFeatureGrantsSpace!=="function"){
    {key:"ai_tone_fixer_room",label:"AI Tone Fixer — Room Chat",group:"Room Chat"},
    {key:"react_message",label:"Message Reactions",group:"Room Chat"},
    {key:"room_summary",label:"Room Summary",group:"Room Chat"},
+   {key:"font_size",label:"Font Size",group:"Room Chat"},
    {key:"ai_tone_fixer_dm",label:"AI Tone Fixer — DMs",group:"Private Messages"},
    {key:"story_view",label:"View Stories",group:"Stories"},
    {key:"story_post",label:"Post Stories",group:"Stories"},
