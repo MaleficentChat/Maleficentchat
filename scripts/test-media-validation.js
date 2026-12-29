@@ -30,4 +30,9 @@ assert.equal(validateMediaFile({buffer:webmAudio,originalname:"voice.weba",mimet
 const webmVideo = Buffer.from([0x1a,0x45,0xdf,0xa3,0x93,0x42,0x82,0x84]);
 assert.deepEqual(validateMediaFile({buffer:webmVideo,originalname:"maleficent-reel.webm",mimetype:"video/webm;codecs=vp9,opus"}),{ok:true,mime:"video/webm"},
   "MediaRecorder WebM codec parameters must not cause valid Reel uploads to be rejected");
+const mp4_3gp = Buffer.from([0x00,0x00,0x00,0x18,0x66,0x74,0x79,0x70,0x33,0x67,0x70,0x34]);
+assert.deepEqual(validateMediaFile({buffer:mp4_3gp,originalname:"camera-recording.3gp",mimetype:"video/3gpp"}),{ok:true,mime:"video/mp4"},
+  "Android 3GP camera recordings must be accepted as MP4-family video");
+assert.deepEqual(validateMediaFile({buffer:mp4_3gp,originalname:"camera-recording.3gpp",mimetype:"video/3gpp"}),{ok:true,mime:"video/mp4"},
+  "3GPP camera recordings must be accepted");
 console.log("Uploaded-media signature validation tests passed.");
