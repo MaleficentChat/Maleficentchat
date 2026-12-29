@@ -143,6 +143,15 @@ module.exports = function installMalFeedSocial(app, d) {
     const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
     if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({insights:{likes:Number(q.rows[0].likes)||0,comments:Number(q.rows[0].comments)||0,saves:Number(q.rows[0].saves)||0}});
   });
+  app.put("/api/mal-feed/social/profile/:userId/verified",auth,gate,async(req,res)=>{
+    const actor=current(req),target=findUser(req.params.userId);
+    if(String(actor.rank||"").toUpperCase()!=="DEVELOPER")return res.status(403).json({error:"Only the Developer can manage verified badges."});
+    if(!target)return res.sendStatus(404);
+    const verified=req.body?.verified===true;
+    await pool.query("UPDATE users SET profile_data=jsonb_set(COALESCE(profile_data,'{}'::jsonb),'{malFeedVerified}',to_jsonb($1::boolean),true) WHERE id=$2",[verified,Number(target.id)]);
+    await notify(target.id,"profile","Verified badge updated",verified?"Your Mal Feed profile is now verified.":"Your Mal Feed verified badge was removed.","/mal-feed",actor.id);
+    res.json({ok:true,verified});
+  });
   app.get("/api/mal-feed/social/profile/:userId",auth,gate,async(req,res)=>{
     const viewer=current(req),target=findUser(req.params.userId);if(!target)return res.sendStatus(404);
     if(privateMessagesBlocked(viewer,target)||(target.hideMode&&String(viewer.id)!==String(target.id)))return res.sendStatus(404);
