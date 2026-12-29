@@ -28,7 +28,10 @@ const EXTENSION_MIME = Object.freeze({
   ".mp4": "video/mp4",
   ".m4v": "video/mp4",
   ".mov": "video/quicktime",
-  ".qt": "video/quicktime"
+  ".qt": "video/quicktime",
+  ".3gp": "video/mp4",
+  ".3gpp": "video/mp4",
+  ".3g2": "video/mp4"
 });
 
 function detectMediaMime(input, originalName = "", claimedMime = "") {
@@ -52,7 +55,7 @@ function detectMediaMime(input, originalName = "", claimedMime = "") {
     if (["mif1","msf1"].includes(brand)) return "image/heif";
     if (brand === "M4A " || brand === "M4B " || brand === "F4A ") return "audio/mp4";
     if (brand === "qt  ") return "video/quicktime";
-    if (["isom","iso2","iso3","iso4","iso5","iso6","mp41","mp42","M4V ","avc1","dash","3gp4","3gp5"].includes(brand)) return "video/mp4";
+    if (["isom","iso2","iso3","iso4","iso5","iso6","mp41","mp42","M4V ","avc1","dash","3gp4","3gp5","3gp6","3gp7","3g2a","3g2b","3g2c","3g2d"].includes(brand)) return "video/mp4";
   }
 
   if (buffer.subarray(0, 4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))) {
@@ -93,7 +96,8 @@ function validateMediaFile(file) {
   if (claimed && claimed !== "application/octet-stream" && claimed !== "binary/octet-stream" &&
       claimed !== detectedMime &&
       !(claimed === "audio/opus" && detectedMime === "audio/ogg") &&
-      !(claimed === "application/ogg" && detectedMime === "audio/ogg")) {
+      !(claimed === "application/ogg" && detectedMime === "audio/ogg") &&
+      !(["video/3gpp","video/3gpp2"].includes(claimed) && detectedMime === "video/mp4")) {
     return { ok: false, error: "The file type does not match its actual content." };
   }
 
