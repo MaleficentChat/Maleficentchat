@@ -67,7 +67,8 @@ function renderCreate(){
  var stage=storyType==="text"
   ?'<div class="mc-story-text" id="mcStoryTextPreview" style="background:linear-gradient(145deg,#6946a0,#29213f)">Your text preview</div>'
   :'<div class="mc-story-media" id="mcStoryMediaPreview"><span class="mc-story-muted">Your '+storyType+' preview will appear here</span></div>';
- panel('<div class="mc-story-create"><header class="mc-story-create-head"><strong>Create Story</strong><button type="button" class="mc-stories-close" id="mcStoryClose" aria-label="Close">×</button></header><div class="mc-story-create-types">'+buttons+'</div><div class="mc-story-create-stage">'+stage+'</div><div class="mc-story-create-editor">'+editor+'</div><footer class="mc-story-create-footer"><span class="mc-story-muted">Visible to friends · 24 hours</span><button type="button" class="mc-story-btn primary" id="mcStoryPublish">Share Story</button></footer></div>');
+ var stickerEditor='<label>Story audience<select id="mcStoryAudience"><option value="friends">Friends</option><option value="everyone">Everyone</option><option value="close_friends">Close Friends</option></select></label><label>Interactive sticker<select id="mcStorySticker"><option value="none">No sticker</option><option value="poll">Live poll</option><option value="question">Question</option><option value="slider">Emoji reaction slider</option><option value="music">Music sticker</option><option value="mention">Mention friends</option></select></label><div id="mcStoryStickerFields"><input id="mcStoryPollQuestion" type="text" maxlength="100" placeholder="Poll question"><input id="mcStoryPollA" type="text" maxlength="40" placeholder="Poll option 1"><input id="mcStoryPollB" type="text" maxlength="40" placeholder="Poll option 2"><input id="mcStoryQuestion" type="text" maxlength="100" placeholder="Ask your followers a question"><input id="mcStorySliderPrompt" type="text" maxlength="100" placeholder="Reaction slider prompt"><input id="mcStoryMusic" type="text" maxlength="100" placeholder="Music title or track name"><input id="mcStoryMentions" type="text" maxlength="200" placeholder="Friend IDs to mention, separated by commas"></div>';
+ panel('<div class="mc-story-create"><header class="mc-story-create-head"><strong>Create Story</strong><button type="button" class="mc-stories-close" id="mcStoryClose" aria-label="Close">×</button></header><div class="mc-story-create-types">'+buttons+'</div><div class="mc-story-create-stage">'+stage+'</div><div class="mc-story-create-editor">'+editor+'</div><div class="mc-story-create-editor">'+stickerEditor+'</div><footer class="mc-story-create-footer"><span class="mc-story-muted">Choose who can see this Story · 24 hours</span><button type="button" class="mc-story-btn primary" id="mcStoryPublish">Share Story</button></footer></div>');
  $("mcStoriesPanel").classList.add("mc-stories-create");
  $("mcStoryClose").onclick=closePanel;
  $("mcStoriesPanel").querySelectorAll("[data-story-type]").forEach(function(b){b.onclick=function(){storyType=b.dataset.storyType;renderCreate();};});
@@ -76,9 +77,16 @@ function renderCreate(){
  $("mcStoryPublish").onclick=publish;
 }
 async function publish(){
- var btn=$("mcStoryPublish"),form=new FormData();form.set("type",storyType);
+ var btn=$("mcStoryPublish"),form=new FormData();form.set("type",storyType);form.set("audience",$("mcStoryAudience")?.value||"friends");
  if(storyType==="text")form.set("textContent",$("mcStoryText").value);
  else{var file=$("mcStoryFile").files[0];if(!file)return toast("Choose a "+storyType+" first.");form.set("file",file);form.set("caption",$("mcStoryCaption").value||"");}
+ var sticker=$("mcStorySticker")?.value||"none",overlay={};
+ if(sticker==="poll")overlay.poll={question:$("mcStoryPollQuestion").value,options:[$("mcStoryPollA").value,$("mcStoryPollB").value].filter(Boolean)};
+ if(sticker==="question")overlay.question={prompt:$("mcStoryQuestion").value};
+ if(sticker==="slider")overlay.slider={prompt:$("mcStorySliderPrompt").value,emoji:"❤️"};
+ if(sticker==="music")overlay.music=$("mcStoryMusic").value;
+ if(sticker==="mention")overlay.mentionUserIds=String($("mcStoryMentions").value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,10);
+ form.set("overlayData",JSON.stringify(overlay));
  btn.disabled=true;btn.textContent="Sharing…";
  try{await api("/api/moments",{method:"POST",body:form,uploadProgress:true});closePanel();await refresh();toast("Your story has been shared.");}
  catch(e){toast(e.message||"Could not share story.");btn.disabled=false;btn.textContent="Share Story";}
