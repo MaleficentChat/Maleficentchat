@@ -7989,7 +7989,7 @@ app.get('/api/mal-feed',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
         audience:row.audience,likesCount:likes,commentsCount:comments,liked:!!row.liked_by_me,saved:!!row.saved_by_me,
         allowDuet:!!row.allow_duet,allowStitch:!!row.allow_stitch,remixOf:row.remix_of?String(row.remix_of):null,
         remixType:row.remix_type||'',musicTitle:row.music_title||'',musicTrackId:row.music_track_id||'',musicArtist:row.music_artist||'',playbackSpeed:Number(row.playback_speed)||1,
-        filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],allowComments:row.allow_comments!==false,createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
+        filterName:row.filter_name||'none',taggedUserIds:row.tagged_user_ids||[],isPinned:!!row.is_pinned,allowComments:row.allow_comments!==false,createdAt:row.created_at,isMine:String(owner.id)===String(viewer.id),
         _friend:friend,_trend:trend
       });
     }
@@ -8118,7 +8118,7 @@ app.post('/api/mal-feed/:id/cover',auth,featureAllowed('mal_feed_access'),upload
 app.get('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req);
  try{const q=await pool.query("SELECT p.*,u.username,u.avatar,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments_count,EXISTS(SELECT 1 FROM mc_post_likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked FROM mc_posts p JOIN users u ON u.id=p.user_id WHERE NOT EXISTS(SELECT 1 FROM mc_feed_not_interested ni WHERE ni.user_id=$1 AND ni.item_kind='post' AND ni.item_id=p.id) ORDER BY p.is_pinned DESC,p.created_at DESC LIMIT 100",[Number(viewer.id)]);
- const posts=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;posts.push({id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},mediaUrls:row.media_urls||[],caption:row.caption||'',hashtags:row.hashtags||[],likesCount:Number(row.likes_count)||0,commentsCount:Number(row.comments_count)||0,liked:!!row.liked,isMine:String(owner.id)===String(viewer.id),createdAt:row.created_at});}
+ const posts=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;posts.push({id:String(row.id),user:{id:String(owner.id),username:owner.username,displayName:owner.displayName||owner.username,avatar:owner.avatar||''},mediaUrls:row.media_urls||[],caption:row.caption||'',hashtags:row.hashtags||[],likesCount:Number(row.likes_count)||0,commentsCount:Number(row.comments_count)||0,liked:!!row.liked,isPinned:!!row.is_pinned,taggedUserIds:row.tagged_user_ids||[],isMine:String(owner.id)===String(viewer.id),createdAt:row.created_at});}
  res.set('Cache-Control','no-store');res.json({posts});}
  catch(error){console.error('Mal Feed posts load failed:',error?.message||error);res.status(500).json({error:'Could not load posts.'});}
 });
