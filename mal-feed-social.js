@@ -26,6 +26,23 @@ module.exports = function installMalFeedSocial(app, d) {
     await pool.query("CREATE INDEX IF NOT EXISTS mc_post_comments_parent_idx ON mc_post_comments(post_id,parent_id,created_at)");
   }
   const gate=featureAllowed("mal_feed_access");
+  app.post("/api/mal-feed/posts/:id/share",auth,gate,async(req,res)=>{
+    const sender=current(req),peer=findUser(req.body?.peerId),postId=idOf(req.params.id);
+    const found=await pool.query("SELECT * FROM mc_posts WHERE id=$1",[postId]);
+    if(!found.rowCount)return res.status(404).json({error:"Post not found."});
+    const post=found.rows[0],owner=findUser(post.user_id);
+    if(!owner||!canViewMcReel(sender,owner,post))return res.status(404).json({error:"Post not found."});
+    if(!peer||String(peer.id)===String(sender.id)||privateMessagesBlocked(sender,peer))return res.status(400).json({error:"Choose a valid chat recipient."});
+    if(!d.featureGrantAllowed(sender,"private_messages"))return res.status(403).json({error:"Private messaging is not available for your rank."});
+    const policy=String(peer.settings?.privateChatAccess||"on"),friends=areAcceptedFriends(sender,peer),staff=["MOD","ADMIN","SUPER ADMIN","ELITE","GUARDIAN","COOWNER","OWNER","DEVELOPER"].includes(String(sender.rank||"").toUpperCase());
+    if(policy==="off"||(policy==="friends"&&!friends)||(policy==="staff"&&!staff))return res.status(403).json({error:"This person does not accept messages from your account."});
+    const wait=d.privateMessageSendRateWait(sender.id);if(wait>0){res.set("Retry-After",String(wait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:wait});}
+    let urls=post.media_urls||[];if(typeof urls==="string"){try{urls=JSON.parse(urls);}catch{urls=[];}}if(!Array.isArray(urls))urls=[];
+    const media=String(urls[0]||""),ext=media.split("?")[0].split(".").pop().toLowerCase(),type=["mp4","webm","mov","3gp"].includes(ext)?"video/mp4":"image/jpeg";
+    const message={id:d.id(),from:String(sender.id),to:String(peer.id),text:"▧ Shared a post with you",attachment:media?{url:media,type,name:"Mal Feed Post"}:null,time:Date.now(),read:false,delivered:true,postId:String(postId),postCaption:String(post.caption||"").slice(0,500)};
+    try{await pool.query("INSERT INTO private_messages(id,sender_id,receiver_id,message,data,created_at) VALUES($1,$2,$3,$4,$5::jsonb,NOW())",[message.id,Number(sender.id),Number(peer.id),message.text,JSON.stringify(message)]);d.db.privateMessages.push(message);d.io.to("user:"+sender.id).emit("dm",message);d.io.to("user:"+peer.id).emit("dm",message);if(String(owner.id)!==String(sender.id))await notify(owner.id,"share","Your post was shared","@"+String(sender.username||"Someone")+" shared your post in a private chat.","/mal-feed",sender.id);res.json({ok:true,message});}
+    catch(error){console.error("Post share failed:",error);res.status(500).json({error:"Could not share post to chat."});}
+  });
   app.get("/api/mal-feed/history",auth,gate,async(req,res)=>{
     const viewer=current(req),q=await pool.query("SELECT v.reel_id,v.updated_at,v.watched_seconds,r.*,u.username,u.avatar FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id JOIN users u ON u.id=r.user_id WHERE v.user_id=$1 ORDER BY v.updated_at DESC LIMIT 150",[Number(viewer.id)]);
     const items=[];for(const row of q.rows){const owner=findUser(row.user_id);if(!owner||!canViewMcReel(viewer,owner,row))continue;items.push({id:String(row.reel_id),caption:row.caption||"",mediaUrl:"/api/mal-feed/"+row.reel_id+"/media",watchedSeconds:Number(row.watched_seconds)||0,watchedAt:row.updated_at,user:{id:String(owner.id),username:owner.username,avatar:owner.avatar||""}});}
