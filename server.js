@@ -595,7 +595,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "dual_dp"
 ].map(key=>[key,true])));
 
-const FEATURE_GRANT_POLICY_VERSION=35
+const FEATURE_GRANT_POLICY_VERSION=36
 const COMMAND_KEYS=["rose","bread","brain","welcome","punch","punchoff","turn","turnoff","ship","bank","convert","steal","roast","aura","anonymous","abrakadabra","clear"];
 function canonicalRankGrantList(values){
   const valid=new Set([...Object.keys(rankSystem.aliases||{}),...rankSystem.definitions.map(r=>r.key)]);
@@ -624,6 +624,10 @@ function ensureFeatureGrants(){
   // Initial user-approved grant: VIP and higher can use Chat Reminders.
   if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.chat_reminders).length){
     db.settings.feature_grants.chat_reminders=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
+  }
+  // User-approved Font Size access: VIP and every higher rank.
+  if(featureGrantPolicyUpgrade&&!canonicalRankGrantList(db.settings.feature_grants.font_size).length){
+    db.settings.feature_grants.font_size=FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP"));
   }
   for(const [legacyKey,canonicalKey] of Object.entries(FEATURE_GRANT_ALIASES)){
     if(!Array.isArray(db.settings.feature_grants[legacyKey]))continue;
