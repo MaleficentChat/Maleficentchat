@@ -1,4 +1,4 @@
-const CACHE="maleficent-chat-v65-init-recovery-20261226";
+const CACHE="maleficent-chat-v66-mal-feed-editor-20261229";
 
 // Do not pre-download the multi-megabyte application bundles during service-worker
 // installation. Versioned JS/CSS are cached on first use and reused thereafter.
