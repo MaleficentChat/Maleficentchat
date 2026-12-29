@@ -2023,6 +2023,13 @@ async function start() {
     }
     loadDMList().catch(()=>{});
   });
+  state.socket.on("dm:cleared",notice=>{
+    if(String(notice?.peerId||"")!==String(state.dmUserId||""))return;
+    state.dmMessages=[];dmHistoryState={peerId:String(state.dmUserId),oldestId:"",hasMore:false,loading:false,loadingAll:false};
+    const list=mcGetById("dmMessages");if(list)list.innerHTML='<p class="muted">No private messages yet.</p>';
+    const pins=mcGetById("dmPinnedMessages");if(pins){pins.innerHTML="";pins.classList.add("hidden");}
+    loadDMList().catch(()=>{});
+  });
   state.socket.on("dm", message => {
     if(String(message?.from??message?.senderId??"")!==String(state.user?.id??""))mcPlayChatSound("private");
     refreshTopDMUnreadBadge();
@@ -7024,6 +7031,7 @@ async function openDM(id) {
         </div>
         <div class="dm-chat-actions">
           <button type="button" class="mini dm-settings-toggle" id="dmChatSettingsBtn" title="Conversation settings" aria-expanded="false">⚙️</button>
+          ${canFeature("clear_private_messages")&&String(id)!=="system-bot"&&String(id)!==String(state.user?.id)?'<button type="button" class="mini dm-clear-pms-button" id="dmClearPmsBtn" title="Clear private messages" aria-label="Clear private messages">🧹</button>':""}
           <button type="button" class="mini mc-dm-live-header-stop hidden" id="dmLiveLocationHeaderStop" title="Stop sharing live location" aria-label="Stop sharing live location">📍̸</button>
           
           <button type="button" class="mini dm-minimize-button" id="dmChatMinimizeBtn" title="Minimize conversation" aria-label="Minimize conversation">−</button>
@@ -7139,6 +7147,18 @@ async function openDM(id) {
     mcGetById('dmToolsDrawer')?.addEventListener('click',event=>{const tool=event.target.closest('[data-dm-tool]');if(!tool)return;const kind=tool.dataset.dmTool;closeQuickActions(mcGetById('dmToolsDrawer'),mcGetById('dmToolsToggle'));if(kind==='attach'){mcGetById('dmFile')?.click();return;}if(kind==='voice'){openDMVoiceRecorder(id);return;}if(kind==='sticker'){openDMStickerPicker(id);return;}if(kind==='gif'){openGifPicker(id);return;}if(kind==='youtube'){openYoutubePanel(id);return;}if(kind==='doodle'){openDoodleComposer(id);return;}});
     const dmSettings=mcGetById('dmChatSettingsMenu'),dmSettingsBtn=mcGetById('dmChatSettingsBtn');
     dmSettingsBtn?.addEventListener('click',()=>{dmSettings?.classList.toggle('hidden');dmSettingsBtn.setAttribute('aria-expanded',String(!dmSettings?.classList.contains('hidden')));});
+    mcGetById("dmClearPmsBtn")?.addEventListener("click",async()=>{
+      if(!confirm("Clear the entire private conversation with "+String(user.displayName||user.username||"this user")+" for both participants? This cannot be undone."))return;
+      const button=mcGetById("dmClearPmsBtn");if(button)button.disabled=true;
+      try{
+        const result=await api("/api/dm/"+encodeURIComponent(id)+"/clear",{method:"DELETE"});
+        state.dmMessages=[];dmHistoryState={peerId:String(id),oldestId:"",hasMore:false,loading:false,loadingAll:false};
+        const list=mcGetById("dmMessages");if(list)list.innerHTML='<p class="muted">No private messages yet.</p>';
+        const pins=mcGetById("dmPinnedMessages");if(pins){pins.innerHTML="";pins.classList.add("hidden");}
+        loadDMList().catch(()=>{});
+        toast("Private conversation cleared. "+Number(result.removed||0)+" messages removed.");
+      }catch(error){toast(error.message||"Could not clear private messages.");if(button)button.disabled=false;}
+    });
     mcGetById('dmChatCloseBtn')?.addEventListener('click',closeModal);
     mcGetById('dmChatMinimizeBtn')?.addEventListener('click',event=>{
       event.preventDefault();
