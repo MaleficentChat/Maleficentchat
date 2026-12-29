@@ -399,7 +399,7 @@ function reelMore(id){
  const w=modal("Reel options",'<div class="mf-list-buttons"><button data-copy>Copy link</button>'+pin+'<button data-hide>Not interested</button><button data-report>Report Reel</button></div>');w.classList.add("mf-options-sheet");
  w.querySelector("[data-copy]").onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+"/?reel="+encodeURIComponent(id));toast("Reel link copied.");}catch(e){toast("Could not copy link.");}};
  w.querySelector("[data-pin-reel]")?.addEventListener("click",async()=>{try{const d=await api("/api/mal-feed/reels/"+encodeURIComponent(id)+"/pin",{method:"POST",body:"{}"});if(reel)reel.isPinned=d.pinned;w.remove();toast(d.pinned?"Reel pinned to your profile.":"Reel unpinned.");}catch(e){toast(e.message||"Could not pin Reel.");}});
- w.querySelector("[data-hide]").onclick=async()=>{try{await api("/api/mal-feed/not-interested/reel/"+encodeURIComponent(id),{method:"POST",body:"{}"});w.remove();root()?.querySelector(".mf-card[data-id=\\""+CSS.escape(String(id))+"\\"]")?.remove();toast("We will show you fewer Reels like this.");}catch(e){toast(e.message||"Could not update your feed.");}};
+ w.querySelector("[data-hide]").onclick=async()=>{try{await api("/api/mal-feed/not-interested/reel/"+encodeURIComponent(id),{method:"POST",body:"{}"});w.remove();root()?.querySelector(`.mf-card[data-id="${CSS.escape(String(id))}"]`)?.remove();toast("We will show you fewer Reels like this.");}catch(e){toast(e.message||"Could not update your feed.");}};
  w.querySelector("[data-report]").onclick=()=>{w.remove();reportReel(id);};
 }
 function globalMore(){
