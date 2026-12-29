@@ -8034,7 +8034,10 @@ app.post('/api/mal-feed',auth,featureAllowed('mal_feed_access'),upload.single('f
 const wsosBundledMusic=require("./wsos-music-catalog");
 let wsosMusicCache={expiresAt:0,tracks:[]};
 function wsosSlug(value){
-  return String(value||"").normalize("NFKD").replace(/\p{Diacritic}/gu,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
+  const title=String(value||"").trim();
+  // WSOS publishes one track under a shortened download filename.
+  if(title==="Porch Light Hours")return "porch-light";
+  return title.normalize("NFKD").replace(/\p{Diacritic}/gu,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
 }
 async function wsosMusicCatalog(){
   if(wsosMusicCache.expiresAt>Date.now()&&wsosMusicCache.tracks.length)return wsosMusicCache.tracks;
