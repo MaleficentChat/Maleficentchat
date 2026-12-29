@@ -95,6 +95,7 @@ module.exports = function installMalFeedSocial(app, d) {
     if(kind==="reaction"&&!/^(❤️|😂|😮|😢|😡|👍|🔥)$/.test(String(payload.reaction||"")))return res.status(400).json({error:"Choose a valid reaction."});
     const safe=kind==="poll"?{choice:Number(payload.choice)}:kind==="slider"?{value:Number(payload.value)}:kind==="question"?{answer:String(cleanText(payload.answer||"").slice(0,500))}:{reaction:String(payload.reaction)};
     await pool.query("INSERT INTO mc_moment_interactions(moment_id,user_id,kind,payload) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT(moment_id,user_id,kind) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()",[momentId,Number(viewer.id),kind,JSON.stringify(safe)]);
+    if(String(owner.id)!==String(viewer.id))await notify(owner.id,"story-interaction","Story interaction","@"+String(viewer.username||"Someone")+" interacted with your Story.","/mal-feed",viewer.id);
     if(kind==="poll"){const counts=await pool.query("SELECT payload->>'choice' AS choice,COUNT(*)::int AS votes FROM mc_moment_interactions WHERE moment_id=$1 AND kind='poll' GROUP BY payload->>'choice'",[momentId]);return res.json({ok:true,votes:counts.rows.map(x=>({choice:Number(x.choice),count:Number(x.votes)}))});}
     res.json({ok:true});
   });
@@ -136,7 +137,7 @@ module.exports = function installMalFeedSocial(app, d) {
   app.put("/api/mal-feed/posts/:id/tags",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id),postId=idOf(req.params.id),ids=Array.isArray(req.body?.userIds)?[...new Set(req.body.userIds.map(idOf).filter(Boolean))].slice(0,30):[];
     const valid=[];for(const id of ids){const u=findUser(String(id));if(u&&areAcceptedFriends(current(req),u)&&!privateMessagesBlocked(current(req),u))valid.push(id);}
-    const q=await pool.query("UPDATE mc_posts SET tagged_user_ids=$1::jsonb WHERE id=$2 AND user_id=$3 RETURNING id,tagged_user_ids",[JSON.stringify(valid),postId,uid]);if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({ok:true,userIds:(q.rows[0].tagged_user_ids||[]).map(String)});
+    const q=await pool.query("UPDATE mc_posts SET tagged_user_ids=$1::jsonb WHERE id=$2 AND user_id=$3 RETURNING id,tagged_user_ids",[JSON.stringify(valid),postId,uid]);if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});for(const id of valid){if(id!==uid)await notify(id,"mention","You were tagged in a post","@"+String(current(req).username||"Someone")+" tagged you in a post.","/mal-feed",uid);}res.json({ok:true,userIds:(q.rows[0].tagged_user_ids||[]).map(String)});
   });
   app.get("/api/mal-feed/posts/:id/insights",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id),postId=idOf(req.params.id),q=await pool.query("SELECT p.id,(SELECT COUNT(*)::int FROM mc_post_likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*)::int FROM mc_post_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*)::int FROM mc_feed_collection_items i WHERE i.item_kind='post' AND i.item_id=p.id) AS saves FROM mc_posts p WHERE p.id=$1 AND p.user_id=$2",[postId,uid]);
