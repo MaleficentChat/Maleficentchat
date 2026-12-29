@@ -4710,6 +4710,32 @@ async function renderOnline(tab=onlinePanelTab,searchQuery=""){
     }
     const roomRoleIcon={ROOM_MODERATOR:"🛡️",ROOM_ADMIN:"👑",ROOM_OWNER:"🎩"};
     const roomRoleLabel={ROOM_MODERATOR:"Room Moderator",ROOM_ADMIN:"Room Admin",ROOM_OWNER:"Room Owner"};
+    if(tab==="searchusers"){
+      mcGetById("onlinePanelTitle").textContent="Search users";
+      const root=mcGetById("onlineUsers");
+      root.innerHTML='<section class="mc-search-users"><input id="mcSearchUsersQuery" type="search" placeholder="Search username or display name…" autocomplete="off" aria-label="Search users"><div class="mc-search-users-filters"><label>Gender<select id="mcSearchUsersGender"><option value="all">All</option><option value="male">Male</option><option value="female">Female</option></select></label><label>Sort by<select id="mcSearchUsersSort"><option value="username">Username</option><option value="display">Display name</option><option value="rank">Rank</option><option value="joined">Recently joined</option><option value="online">Online first</option></select></label></div><div id="mcSearchUsersResults" class="online-user-grid"></div></section>';
+      const styleId="mc-search-users-style";
+      if(!document.getElementById(styleId)){
+        const style=document.createElement("style");style.id=styleId;
+        style.textContent=".mc-search-users{display:flex;flex-direction:column;gap:8px;padding:2px 1px 8px}.mc-search-users>input{width:100%;height:36px;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel-2,var(--surface-2));color:var(--text);font:inherit;font-size:12px}.mc-search-users-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mc-search-users-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--muted);font-size:10px;font-weight:700}.mc-search-users-filters select{width:100%;height:32px;min-width:0;padding:5px 7px;border:1px solid var(--border);border-radius:8px;background:var(--panel-2,var(--surface-2));color:var(--text);font:inherit;font-size:11px}.mc-search-users .online-user{cursor:pointer}";
+        document.head.appendChild(style);
+      }
+      const query=mcGetById("mcSearchUsersQuery"),gender=mcGetById("mcSearchUsersGender"),sort=mcGetById("mcSearchUsersSort"),results=mcGetById("mcSearchUsersResults");
+      const draw=()=>{
+        const q=(query.value||"").trim().toLocaleLowerCase();
+        let found=onlinePanelCache.filter(u=>!isPeopleBot(u)&&!u.invisible);
+        if(q)found=found.filter(u=>String(u.username||"").toLocaleLowerCase().includes(q)||String(u.displayName||"").toLocaleLowerCase().includes(q));
+        if(gender.value!=="all")found=found.filter(u=>String(u.gender||u.profile?.gender||u.profile_data?.gender||"").toLowerCase()===gender.value);
+        const mode=sort.value;
+        found.sort((x,y)=>mode==="display"?String(x.displayName||x.username||"").localeCompare(String(y.displayName||y.username||"")):mode==="rank"?((rankOrder[rankSystem.normalize(y.rank)]??-1)-(rankOrder[rankSystem.normalize(x.rank)]??-1))||String(x.username||"").localeCompare(String(y.username||"")):mode==="joined"?Number(y.createdAt||y.joinedAt||0)-Number(x.createdAt||x.joinedAt||0):mode==="online"?(Number(y.online)-Number(x.online))||String(x.username||"").localeCompare(String(y.username||"")):String(x.username||"").localeCompare(String(y.username||"")));
+        results.innerHTML=found.map(u=>'<div class="online-user '+(u.online?'is-online':'is-offline')+'" role="button" tabindex="0" data-search-user="'+esc(u.id)+'">'+avatar(u)+'<div class="online-user-copy"><div class="online-user-heading"><b>'+esc(u.displayName||u.username||"Member")+'</b></div><small>@'+esc(u.username||"unknown")+'</small></div><span class="people-user-rank-country">'+rankBadgeIcon(u.rank)+'</span></div>').join("")||'<div class="online-empty"><b>No matching users</b><span>Try another name or gender filter.</span></div>';
+        results.querySelectorAll("[data-search-user]").forEach(el=>{const open=()=>openUser(el.dataset.searchUser);el.addEventListener("click",open);el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}});});
+      };
+      query.addEventListener("input",draw);gender.addEventListener("change",draw);sort.addEventListener("change",draw);draw();
+      document.querySelectorAll("#onlineTabs [data-online-tab]").forEach(b=>b.classList.toggle("active",b.dataset.onlineTab===onlinePanelTab));
+      const overallCount=mcGetById("onlineCount");if(overallCount){overallCount.textContent="";overallCount.hidden=true;}
+      return;
+    }
     const online=onlinePanelCache.filter(u=>u.online&&!u.invisible);
     const friendIds=new Set((friendsData.users||[]).map(u=>u.id));
     const offline=onlinePanelCache.filter(u=>!u.online&&!u.invisible);
