@@ -126,7 +126,8 @@ module.exports = function installMalFeedSocial(app, d) {
   });
   app.patch("/api/mal-feed/posts/:id",auth,gate,async(req,res)=>{
     const uid=Number(current(req).id),postId=idOf(req.params.id),caption=String(cleanText(req.body?.caption||"").trim()).slice(0,2200);
-    const q=await pool.query("UPDATE mc_posts SET caption=$1,hashtags=$2::jsonb,edited_at=NOW() WHERE id=$3 AND user_id=$4 RETURNING id,caption,edited_at",[caption,JSON.stringify([...new Set((caption.match(/#[\\p{L}\\p{N}_]+/gu)||[]).map(x=>x.slice(1))].slice(0,12)),postId,uid]);
+    const hashtags=[...new Set((caption.match(/#[A-Za-z0-9_]+/g)||[]).map(x=>x.slice(1)))].slice(0,12);
+    const q=await pool.query("UPDATE mc_posts SET caption=$1,hashtags=$2::jsonb,edited_at=NOW() WHERE id=$3 AND user_id=$4 RETURNING id,caption,edited_at",[caption,JSON.stringify(hashtags),postId,uid]);
     if(!q.rowCount)return res.status(404).json({error:"Post not found or not yours."});res.json({ok:true,post:{id:String(q.rows[0].id),caption:q.rows[0].caption,editedAt:q.rows[0].edited_at}});
   });
   app.post("/api/mal-feed/:kind/:id/pin",auth,gate,async(req,res)=>{
