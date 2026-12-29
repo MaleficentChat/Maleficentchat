@@ -8108,7 +8108,7 @@ app.get('/api/mal-feed/insights',auth,featureAllowed('mal_feed_access'),async(re
 });
 app.post('/api/mal-feed/:id/cover',auth,featureAllowed('mal_feed_access'),upload.single('cover'),async(req,res)=>{
  const viewer=current(req),file=req.file;if(!file)return res.status(400).json({error:'Choose a cover image.'});
- if(!String(file.mimetype||'').startsWith('image/')){await discardUploadedMedia(file);return res.status(415).json({error:'Cover must be an image.'});}
+ if(await checkRestrictedMediaUpload(req,res,viewer,file))return;if(!String(file.mimetype||'').startsWith('image/')){await discardUploadedMedia(file);return res.status(415).json({error:'Cover must be an image.'});}
  try{const q=await pool.query("UPDATE mc_reels SET cover_url=$1 WHERE id=$2 AND user_id=$3 RETURNING id,cover_url",[('/uploads/'+file.filename),Number(req.params.id),Number(viewer.id)]);if(!q.rowCount){await discardUploadedMedia(file);return res.status(404).json({error:'Your Reel was not found.'});}res.json({ok:true,coverUrl:q.rows[0].cover_url});}
  catch(error){await discardUploadedMedia(file);res.status(500).json({error:'Could not save Reel cover.'});}
 });
@@ -8123,6 +8123,7 @@ app.post('/api/mal-feed/posts',auth,featureAllowed('mal_feed_access'),upload.arr
  const user=current(req),files=Array.isArray(req.files)?req.files:[],caption=cleanText(req.body?.caption||'').trim().slice(0,2200),audience=String(req.body?.audience||'everyone').toLowerCase();
  if(!files.length)return res.status(400).json({error:'Choose at least one photo or video.'});
  if(files.length>10||files.some(f=>!String(f.mimetype||'').startsWith('image/')&&!String(f.mimetype||'').startsWith('video/'))){for(const f of files)await discardUploadedMedia(f);return res.status(415).json({error:'Posts accept up to 10 photos or videos.'});}
+ for(const file of files){if(await checkRestrictedMediaUpload(req,res,user,file)){for(const other of files)if(other!==file)await discardUploadedMedia(other);return;}}
  if(!['everyone','friends','selected'].includes(audience)){for(const f of files)await discardUploadedMedia(f);return res.status(400).json({error:'Choose a valid audience.'});}
  let selected=[];try{selected=JSON.parse(String(req.body?.selectedUserIds||'[]'));}catch{}if(!Array.isArray(selected))selected=[];selected=[...new Set(selected.map(String).filter(x=>/^\d+$/.test(x)))].slice(0,100);
  if(audience==='selected'){selected=selected.filter(id=>areAcceptedFriends(user,findUser(id)));if(!selected.length){for(const f of files)await discardUploadedMedia(f);return res.status(400).json({error:'Select at least one accepted friend.'});}}else selected=[];
