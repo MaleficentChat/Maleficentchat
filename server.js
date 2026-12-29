@@ -8095,15 +8095,15 @@ app.get('/api/mal-feed/creator/:userId',auth,featureAllowed('mal_feed_access'),a
  }catch(error){console.error('Creator profile load failed:',error?.message||error);res.status(500).json({error:'Could not load creator details.'});}
 });
 app.get('/api/mal-feed/insights',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
- const viewer=current(req);
+ const viewer=current(req),days=[7,30,90].includes(Number(req.query.days))?Number(req.query.days):30;
  try{
   const [summary,top,followers]=await Promise.all([
-   pool.query("SELECT COUNT(*)::int AS reels,(SELECT COUNT(*)::int FROM mc_reel_likes l JOIN mc_reels r ON r.id=l.reel_id WHERE r.user_id=$1) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c JOIN mc_reels r ON r.id=c.reel_id WHERE r.user_id=$1) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves sv JOIN mc_reels r ON r.id=sv.reel_id WHERE r.user_id=$1) AS saves FROM mc_reels r WHERE r.user_id=$1",[Number(viewer.id)]),
-   pool.query("SELECT r.id,r.caption,r.created_at,(SELECT COUNT(*)::int FROM mc_reel_likes l WHERE l.reel_id=r.id) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c WHERE c.reel_id=r.id) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves s WHERE s.reel_id=r.id) AS saves FROM mc_reels r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 50",[Number(viewer.id)]),
+   pool.query("SELECT COUNT(*)::int AS reels,(SELECT COUNT(*)::int FROM mc_reel_likes l JOIN mc_reels r ON r.id=l.reel_id WHERE r.user_id=$1 AND r.created_at>=NOW()-($2::int*INTERVAL '1 day')) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c JOIN mc_reels r ON r.id=c.reel_id WHERE r.user_id=$1 AND r.created_at>=NOW()-($2::int*INTERVAL '1 day')) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves sv JOIN mc_reels r ON r.id=sv.reel_id WHERE r.user_id=$1 AND r.created_at>=NOW()-($2::int*INTERVAL '1 day')) AS saves,(SELECT COUNT(*)::int FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id WHERE r.user_id=$1 AND v.view_date>=CURRENT_DATE-($2::int-1)) AS views,(SELECT COUNT(DISTINCT v.user_id)::int FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id WHERE r.user_id=$1 AND v.view_date>=CURRENT_DATE-($2::int-1)) AS unique_viewers,(SELECT COALESCE(SUM(v.watched_seconds),0)::numeric(12,1) FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id WHERE r.user_id=$1 AND v.view_date>=CURRENT_DATE-($2::int-1)) AS watch_seconds,(SELECT COALESCE(ROUND(AVG(CASE WHEN v.completed THEN 100.0 ELSE 0.0 END)::numeric,1),0) FROM mc_reel_views v JOIN mc_reels r ON r.id=v.reel_id WHERE r.user_id=$1 AND v.view_date>=CURRENT_DATE-($2::int-1)) AS completion_rate FROM mc_reels r WHERE r.user_id=$1 AND r.created_at>=NOW()-($2::int*INTERVAL '1 day')",[Number(viewer.id),days]),
+   pool.query("SELECT r.id,r.caption,r.created_at,(SELECT COUNT(*)::int FROM mc_reel_likes l WHERE l.reel_id=r.id) AS likes,(SELECT COUNT(*)::int FROM mc_reel_comments c WHERE c.reel_id=r.id) AS comments,(SELECT COUNT(*)::int FROM mc_reel_saves s WHERE s.reel_id=r.id) AS saves,(SELECT COUNT(*)::int FROM mc_reel_views v WHERE v.reel_id=r.id AND v.view_date>=CURRENT_DATE-($2::int-1)) AS views,(SELECT COALESCE(ROUND(AVG(CASE WHEN v.completed THEN 100.0 ELSE 0.0 END)::numeric,1),0) FROM mc_reel_views v WHERE v.reel_id=r.id AND v.view_date>=CURRENT_DATE-($2::int-1)) AS completion_rate FROM mc_reels r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 50",[Number(viewer.id),days]),
    pool.query("SELECT COUNT(*)::int AS total FROM mc_reel_follows WHERE creator_id=$1",[Number(viewer.id)])
   ]);
-  const totals=summary.rows[0]||{};res.set('Cache-Control','no-store');
-  res.json({period:'all-time',totals:{reels:Number(totals.reels)||0,likes:Number(totals.likes)||0,comments:Number(totals.comments)||0,saves:Number(totals.saves)||0,followers:Number(followers.rows[0]?.total)||0},reels:top.rows.map(x=>({id:String(x.id),caption:x.caption||'',createdAt:x.created_at,likes:Number(x.likes)||0,comments:Number(x.comments)||0,saves:Number(x.saves)||0}))});
+  const t=summary.rows[0]||{};res.set('Cache-Control','no-store');
+  res.json({period:days,totals:{reels:Number(t.reels)||0,likes:Number(t.likes)||0,comments:Number(t.comments)||0,saves:Number(t.saves)||0,followers:Number(followers.rows[0]?.total)||0,views:Number(t.views)||0,uniqueViewers:Number(t.unique_viewers)||0,watchSeconds:Number(t.watch_seconds)||0,completionRate:Number(t.completion_rate)||0},reels:top.rows.map(x=>({id:String(x.id),caption:x.caption||'',createdAt:x.created_at,likes:Number(x.likes)||0,comments:Number(x.comments)||0,saves:Number(x.saves)||0,views:Number(x.views)||0,completionRate:Number(x.completion_rate)||0}))});
  }catch(error){console.error('Mal Feed insights failed:',error?.message||error);res.status(500).json({error:'Could not load creator insights.'});}
 });
 app.post('/api/mal-feed/:id/cover',auth,featureAllowed('mal_feed_access'),upload.single('cover'),async(req,res)=>{
@@ -8242,6 +8242,12 @@ app.post('/api/mal-feed/:id/like',auth,featureAllowed('mal_feed_access'),async(r
     const count=await pool.query('SELECT COUNT(*)::int AS count FROM mc_reel_likes WHERE reel_id=$1',[Number(req.params.id)]);
     res.json({liked:!existing.rowCount,likesCount:Number(count.rows[0].count)});
   }catch(error){res.status(500).json({error:'Could not update Reel like.'});}
+});
+app.post('/api/mal-feed/:id/view',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
+ const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.sendStatus(404);
+ const seconds=Math.max(0,Math.min(61,Number(req.body?.seconds)||0)),completed=!!req.body?.completed;
+ try{await pool.query("INSERT INTO mc_reel_views(reel_id,user_id,view_date,watched_seconds,completed) VALUES($1,$2,CURRENT_DATE,$3,$4) ON CONFLICT(reel_id,user_id,view_date) DO UPDATE SET watched_seconds=GREATEST(mc_reel_views.watched_seconds,EXCLUDED.watched_seconds),completed=mc_reel_views.completed OR EXCLUDED.completed,updated_at=NOW()",[Number(req.params.id),Number(viewer.id),seconds,completed]);res.json({ok:true});}
+ catch(error){res.status(500).json({error:'Could not record Reel insights.'});}
 });
 app.get('/api/mal-feed/:id/likes',auth,featureAllowed('mal_feed_access'),async(req,res)=>{
  const viewer=current(req),found=await mcReelVisibleRow(viewer,req.params.id);if(!found)return res.status(404).json({error:'Reel not found.'});
