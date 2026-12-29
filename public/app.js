@@ -2017,6 +2017,7 @@ async function start() {
         // original update immediately, as well as the edited message itself.
         const scrollTop=list.scrollTop,wasNearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
         list.innerHTML=(state.dmMessages||[]).map(message=>dmMessageHTML(message,state.dmMessages,state.dmPeerUser)).join("");
+        updateDMPinnedBanner();
         if(wasNearBottom){pruneDMMessageWindow(list);dmScrollAfterAppend(list);}else list.scrollTop=scrollTop;
       }
     }
@@ -6762,6 +6763,16 @@ function dmTextIsMedia(text){
     || /^https?:\/\/\S+$/i.test(raw) && /(?:\.(?:gif|png|jpe?g|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac)(?:\?.*)?$|youtube\.com|youtu\.be)/i.test(raw);
 }
 
+function updateDMPinnedBanner(){
+  const bar=mcGetById("dmPinnedMessages");if(!bar)return;
+  const pinned=(state.dmMessages||[]).filter(message=>message?.pinned&&!message.deleted).sort((x,y)=>Number(x.pinnedAt||0)-Number(y.pinnedAt||0)).slice(0,3);
+  bar.classList.toggle("hidden",!pinned.length);
+  bar.innerHTML=pinned.length?'<div class="dm-pinned-head">📌 Pinned messages</div>'+pinned.map((message,index)=>{
+    const preview=String(message.text||"").trim()||(message.attachment?"Photo or attachment":"Message");
+    return '<button type="button" class="dm-pinned-item" data-dm-pinned-jump="'+esc(message.id)+'"><span class="dm-pinned-index">'+(index+1)+'</span><span class="dm-pinned-preview">'+esc(preview.slice(0,100))+'</span><span aria-hidden="true">›</span></button>';
+  }).join(""):"";
+}
+
 function dmMessageHTML(message, messages, user) {
   if(message?.deleted||(message?.albumId&&Number(message.albumIndex)>0))return "";
   const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted&&canFeature("delete_own_messages")
@@ -6824,10 +6835,12 @@ function dmMessageHTML(message, messages, user) {
 
         ${!message.deleted ? (message.albumId?mcAlbumPreviewHTML(message,messages,true):dmMediaPreviewHTML(message)) : ""}
 
+        ${message.pinned ? '<div class="dm-pinned-message-label">📌 Pinned</div>' : ""}
         <button type="button" class="dm-actions-trigger" aria-label="Message options" title="Message options">⋯</button>\n        <div class="msg-actions dm-message-actions">
           <button type="button" class="mini dm-action-icon ${canFeature("reply_messages")?"":"hidden"}" onclick="replyDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Reply" aria-label="Reply">↩</button>
           ${message.text && !message.deleted && canFeature("translate_messages") ? `<button type="button" class="mini dm-action-icon" onclick="translateMessageText(&quot;${esc(message.id)}&quot;,&quot;dm&quot;)" title="Translate to English" aria-label="Translate to English">文</button>` : ""}
           ${message.text && !message.deleted ? `<button type="button" class="mini dm-action-icon" onclick="forwardDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(user.id)}&quot;)" title="Forward" aria-label="Forward">↗</button>` : ""}
+          ${!message.deleted ? '<button type="button" class="mini dm-action-icon" data-dm-pin="'+esc(message.id)+'" title="Pin or unpin" aria-label="Pin or unpin message">📌</button>' : ""}
           ${deleteAction}
           ${!isMine && !message.deleted ? `<button type="button" class="mini dm-action-icon dm-report-icon" onclick="reportDMMsg(&quot;${esc(message.id)}&quot;,&quot;${esc(senderId)}&quot;)" title="Report" aria-label="Report">⚑</button>` : ""}
         </div>
@@ -6987,6 +7000,7 @@ async function openDM(id) {
 <button type="button" data-dm-action="report">⚑ <span><b>Report</b><small>Report this conversation</small></span></button></div></div>
       </div>
       
+      <div id="dmPinnedMessages" class="dm-pinned-bar hidden" aria-label="Pinned messages"></div>
       <div
         id="dmMessages"
         class="messages dm-message-list"
@@ -7102,7 +7116,28 @@ async function openDM(id) {
       event.preventDefault();event.stopPropagation();
       openPeoplePublicProfile(profile.dataset.dmOpenProfile);
     },true);
+    mcGetById("modalBody")?.addEventListener("click",event=>{
+      const jump=event.target?.closest?.("[data-dm-pinned-jump]");if(!jump)return;
+      const target=mcGetById("dmMessages")?.querySelector('[data-dmid="'+CSS.escape(String(jump.dataset.dmPinnedJump||""))+'"]');
+      if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("dm-pinned-highlight");setTimeout(()=>target.classList.remove("dm-pinned-highlight"),1800);}
+    });
+    updateDMPinnedBanner();
     mcGetById('dmMessages')?.addEventListener("click",async event=>{
+      const pinButton=event.target?.closest?.("[data-dm-pin]");
+      if(pinButton){
+        event.preventDefault();event.stopPropagation();
+        const messageId=String(pinButton.dataset.dmPin||""),message=(state.dmMessages||[]).find(item=>String(item.id)===messageId);
+        if(!message||message.deleted||!state.dmUserId)return;
+        pinButton.disabled=true;
+        try{
+          const result=await api("/api/dm/"+encodeURIComponent(state.dmUserId)+"/messages/"+encodeURIComponent(messageId)+"/pin",{method:"POST",body:JSON.stringify({pinned:!message.pinned})});
+          const updated=result.message||{...message,pinned:!message.pinned};
+          state.dmMessages=(state.dmMessages||[]).map(item=>String(item.id)===messageId?{...item,...updated}:item);
+          const list=mcGetById("dmMessages");if(list&&state.dmPeerUser)list.innerHTML=state.dmMessages.map(item=>dmMessageHTML(item,state.dmMessages,state.dmPeerUser)).join("");
+          updateDMPinnedBanner();toast(updated.pinned?"Message pinned for both people.":"Message unpinned.");
+        }catch(error){toast(error.message||"Could not update pinned message.");pinButton.disabled=false;}
+        return;
+      }
       const button=event.target?.closest?.("[data-dm-delete]");
       if(!button)return;
       const messageId=String(button.dataset.dmDelete||"");
