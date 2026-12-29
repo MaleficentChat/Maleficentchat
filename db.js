@@ -368,6 +368,16 @@ CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(reel_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS mc_reel_views(
+      reel_id BIGINT NOT NULL REFERENCES mc_reels(id) ON DELETE CASCADE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      view_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      watched_seconds NUMERIC(8,2) NOT NULL DEFAULT 0,
+      completed BOOLEAN NOT NULL DEFAULT false,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(reel_id,user_id,view_date)
+    );
+    CREATE INDEX IF NOT EXISTS mc_reel_views_user_idx ON mc_reel_views(user_id,view_date DESC);
     CREATE TABLE IF NOT EXISTS mc_reel_follows(
       follower_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       creator_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
