@@ -832,7 +832,7 @@ function buildXpStats(u){
 app.get('/api/me/preferences',auth,(req,res)=>{
   const u=current(req);
   res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.json({preferences:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,enterToSend:u.settings?.enterToSend===true,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.timeZone||u.settings?.timeZone||"",chatWallpaper:u.settings?.chatWallpaper||""}});
+  res.json({preferences:{privateChatAccess:u.settings?.privateChatAccess||"on",autoPlayProfileMusic:!!u.settings?.autoPlayProfileMusic,friendRequestsEnabled:u.settings?.friendRequestsEnabled!==false,enterToSend:u.settings?.enterToSend===true,loginMethod:u.settings?.loginMethod||"username_display",timeZone:u.timeZone||u.settings?.timeZone||"",chatWallpaper:u.settings?.chatWallpaper||"",roomChatWallpapers:u.settings?.roomChatWallpapers&&typeof u.settings.roomChatWallpapers==="object"?u.settings.roomChatWallpapers:{}}});
 });
 app.get('/api/me/xp-stats',auth,(req,res)=>{
   const u=current(req);
@@ -10458,6 +10458,12 @@ app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
     const wallpaper=String(req.body.chatWallpaper||"");
     if(wallpaper.length>2800000||(wallpaper&&!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(wallpaper)))return res.status(400).json({error:"Invalid wallpaper image. Use PNG, JPG, WEBP or GIF under 2 MB."});
     u.settings.chatWallpaper=wallpaper;
+  }
+  if(req.body.roomChatWallpapers!==undefined){
+    if(!featureGrantAllowed(u,"chat_wallpaper"))return res.status(403).json({error:"Wallpaper is not available for your rank."});
+    const entries=req.body.roomChatWallpapers&&typeof req.body.roomChatWallpapers==="object"&&!Array.isArray(req.body.roomChatWallpapers)?Object.entries(req.body.roomChatWallpapers):null;
+    if(!entries||entries.length>40||entries.some(([roomId,value])=>!String(roomId).trim()||typeof value!=="string"||value.length>2800000||(value&&!/^data:image\\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value))))return res.status(400).json({error:"Invalid room wallpaper settings."});
+    u.settings.roomChatWallpapers=Object.fromEntries(entries.filter(([,value])=>value));
   }
   const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs',...usernameStudioKeys,'chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor','chatSoundPrefs'];
   for(const k of allowed) if(req.body[k]!==undefined) u.settings[k]=req.body[k];
