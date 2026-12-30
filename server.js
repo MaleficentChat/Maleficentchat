@@ -10158,6 +10158,57 @@ io.on(
       io.emit("presence");
     });
 
+
+    // Live walkie-talkie signaling. Audio stays peer-to-peer; the server never records it.
+    socket.on("voice:join",(request,acknowledge)=>{
+      const ack=typeof acknowledge==="function"?acknowledge:()=>{};
+      const roomId=String(request?.roomId||"");
+      const user=findUser(socket.data.userId);
+      const room=db.rooms.find(item=>String(item.id)===roomId);
+      if(!user||!room||String(socket.data.roomId||"")!==roomId||!socket.rooms.has("room:"+roomId)||!verifyRoomJoinToken(socket.data.roomJoinToken,user.id,room)||!roomAgeAllowed(user,room)||!roomJoinPolicyAllowed(user,room,{existingJoinToken:true})){
+        ack({ok:false,error:"Join the chat room first, then open Voice Room."});return;
+      }
+      if(socket.data.voiceRoomId&&String(socket.data.voiceRoomId)!==roomId){
+        const previous=String(socket.data.voiceRoomId);
+        socket.to("voice:"+previous).emit("voice:peer-left",{roomId:previous,socketId:socket.id});
+        socket.leave("voice:"+previous);
+        socket.data.voiceRoomId=null;
+      }
+      const voiceRoom="voice:"+roomId;
+      const memberIds=[...(io.sockets.adapter.rooms.get(voiceRoom)||new Set())].filter(id=>id!==socket.id);
+      if(memberIds.length>=5){ack({ok:false,error:"This Voice Room is full. It supports up to 6 people at once."});return;}
+      if(socket.data.voiceRoomId===roomId){ack({ok:true,peers:[]});return;}
+      socket.join(voiceRoom);
+      socket.data.voiceRoomId=roomId;
+      const name=String(user.displayName||user.username||"Member").slice(0,48);
+      socket.to(voiceRoom).emit("voice:peer-joined",{roomId,socketId:socket.id,userId:String(user.id),name});
+      const peers=memberIds.map(id=>{
+        const peerSocket=io.sockets.sockets.get(id);
+        const peerUser=peerSocket?findUser(peerSocket.data.userId):null;
+        return {socketId:id,name:String(peerUser?.displayName||peerUser?.username||"Participant").slice(0,48)};
+      });
+      ack({ok:true,peers});
+    });
+    socket.on("voice:leave",request=>{
+      const roomId=String(request?.roomId||socket.data.voiceRoomId||"");
+      if(!roomId||String(socket.data.voiceRoomId||"")!==roomId)return;
+      socket.to("voice:"+roomId).emit("voice:peer-left",{roomId,socketId:socket.id});
+      socket.leave("voice:"+roomId);
+      socket.data.voiceRoomId=null;
+    });
+    socket.on("voice:signal",request=>{
+      const roomId=String(request?.roomId||""),targetId=String(request?.to||"");
+      const signal=request?.signal;
+      if(!roomId||!targetId||String(socket.data.voiceRoomId||"")!==roomId||!socket.rooms.has("voice:"+roomId)||!signal||typeof signal!=="object")return;
+      const target=io.sockets.sockets.get(targetId);
+      if(!target||String(target.data?.voiceRoomId||"")!==roomId||!target.rooms.has("voice:"+roomId))return;
+      let size=0;
+      try{size=Buffer.byteLength(JSON.stringify(signal));}catch{return;}
+      if(size>200000)return;
+      if(!(signal.type==="offer"||signal.type==="answer"||signal.candidate))return;
+      io.to(targetId).emit("voice:signal",{roomId,from:socket.id,signal});
+    });
+
     socket.on("typing", d=>{
       const u=findUser(socket.data.userId);
       const roomId=String(socket.data.roomId||"");
@@ -10183,6 +10234,11 @@ io.on(
     socket.on(
       "disconnect",
       ()=>{
+        if(socket.data.voiceRoomId){
+          const voiceRoomId=String(socket.data.voiceRoomId);
+          socket.to("voice:"+voiceRoomId).emit("voice:peer-left",{roomId:voiceRoomId,socketId:socket.id});
+          socket.data.voiceRoomId=null;
+        }
         const u=findUser(socket.data.userId);
         if(!u)return;
         setTimeout(()=>{

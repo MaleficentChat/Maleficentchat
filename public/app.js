@@ -1656,6 +1656,7 @@ async function start() {
   }
 
   state.socket = io();
+  mcBindVoiceSocket(state.socket);
   state.socket.on("chat:turn",payload=>{mcApplyTurnChat(Number(payload?.until)||0);});
   state.socket.on("reminder:due",payload=>mcShowReminderPopup(payload));
   // Reconcile the open room every 2 seconds. Socket.IO remains the instant path;
@@ -10406,7 +10407,7 @@ document.addEventListener("click", async event => {
     if(canEdit)actions.push(["edit","✏️ Edit room"]);
     if(canDelete)actions.push(["delete","🗑 Delete room"]);
     if(canFeature("room_announcement"))actions.push(["announcement","📢 Room announcement"]);
-    actions.push(["pinned","📌 Pinned messages"],["invite","🔐 Room code"],["roomstaff","👥 Room staff"]);
+    actions.push(["voice","🎙️ Voice Room"],["pinned","📌 Pinned messages"],["invite","🔐 Room code"],["roomstaff","👥 Room staff"]);
 
     const roomMenuActionsHTML=actions.map(([key,label]) => '<button type="button" class="room-menu-action" data-room-menu-action="'+key+'">'+label+'</button>').join("");
     // Use the same right-side navigation drawer as People/navigation panels.
@@ -10457,6 +10458,7 @@ document.addEventListener("click", async event => {
           else if (action==="pin") toggleRoomPinById(targetRoomId);
           else if (action==="delete") deleteRoomById(targetRoomId);
           else if (action==="announcement") postRoomAnnouncementForRoom(targetRoomId);
+          else if (action==="voice") mcOpenVoiceRoom(targetRoomId);
           else if (action==="pinned") withRoomOptionsContext(targetRoomId,showPinnedMessages);
           else if (action==="youtube") openYoutubePanel(targetRoomId);
           else if (action==="invite") showInvite(room);
@@ -11350,3 +11352,190 @@ async function mcSetupDMLiveLocation(peerId,peer){
  style.textContent=".mc-dm-live-panel,.mc-dm-live-status,.mc-dm-live-card{position:relative;flex:0 0 auto;margin:6px 10px;padding:10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:13px;background:var(--panel-bg,var(--card-bg,rgba(20,25,38,.96)));box-shadow:0 3px 12px rgba(0,0,0,.12)}.mc-dm-live-panel.hidden,.mc-dm-live-status.hidden,.mc-dm-live-card.hidden{display:none!important}.mc-dm-live-panel-head,.mc-dm-live-status{display:flex;align-items:center;justify-content:space-between;gap:10px}.mc-dm-live-panel-head button{border:0;background:transparent;color:inherit;font-size:22px}.mc-dm-live-durations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}.mc-dm-live-durations button{min-height:34px;padding:5px 3px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--text,inherit);font-size:11px}.mc-dm-live-durations button.selected{border-color:var(--accent,#6c9bd2);background:var(--surface-3,rgba(100,150,220,.18))}.mc-dm-live-panel>p{margin:6px 0 0;font-size:11px}.mc-dm-live-panel>#dmLiveLocationStart{width:100%;min-height:36px}.mc-dm-live-card{max-width:min(92%,520px);align-self:flex-start;margin:10px 12px 10px 58px;box-sizing:border-box}.mc-dm-live-message-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.mc-dm-live-status{display:none!important}.mc-dm-live-header-stop{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:34px;border:1px solid rgba(230,75,85,.55)!important;border-radius:10px!important;background:rgba(190,45,58,.16)!important;color:#ff7a83!important;font-size:18px!important}.mc-dm-live-header-stop.hidden{display:none!important}.mc-dm-live-header-stop:disabled{opacity:.65}.mc-dm-live-status-copy{display:grid;gap:3px;min-width:0}.mc-dm-live-status-copy small,.mc-dm-live-card-copy small{font-size:11px;color:var(--muted,#9aa6b5)}.mc-dm-live-status #dmLiveLocationStop{flex:0 0 auto;min-height:36px;padding:7px 12px;border:0;border-radius:9px;background:var(--danger,#b93b4b);color:#fff;font-weight:750}.mc-dm-live-map iframe{display:block;width:100%;height:150px;border:0;border-radius:9px;background:var(--surface-2)}.mc-dm-live-card-copy{display:grid;gap:5px;padding-top:8px}.mc-dm-live-card-copy>div{display:flex;align-items:center;justify-content:space-between}.mc-dm-live-pill{font-size:10px;font-weight:800;letter-spacing:.05em;color:#fff;background:#159b65;border-radius:20px;padding:3px 8px}.mc-dm-live-open-map{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;color:var(--text,inherit);text-decoration:none;font-size:12px;font-weight:700}.mc-dm-live-open-map:hover{background:var(--surface-2,rgba(255,255,255,.08))}@media(max-height:560px){.mc-dm-live-map iframe{height:105px}}";
  document.head.appendChild(style);
 })();
+
+
+// ==================== MC LIVE WALKIE-TALKIE VOICE ROOM ====================
+// Peer-to-peer live audio only. No audio is recorded or written to chat history.
+let mcVoiceRoomState=null;
+function mcVoiceRoomParticipantsHTML(){
+  if(!mcVoiceRoomState)return "";
+  const people=[{id:"self",name:String(state.user?.displayName||state.user?.username||"You"),self:true},...Array.from(mcVoiceRoomState.participants.values())];
+  return people.map(person=>'<div class="mc-voice-person" data-voice-person="'+(person.self?"self":esc(person.id))+'"><span class="mc-voice-avatar">'+(person.self?"🎙️":"👤")+'</span><span class="mc-voice-person-name">'+esc(person.name||"Participant")+(person.self?" · You":"")+'</span><span class="mc-voice-person-status">'+(person.self?(mcVoiceRoomState.speaking?"Speaking":"Listening"):"Connected")+'</span></div>').join("");
+}
+function mcVoiceRoomPaint(){
+  if(!mcVoiceRoomState)return;
+  const list=document.getElementById("mcVoicePeople");
+  if(list)list.innerHTML=mcVoiceRoomParticipantsHTML();
+  const button=document.getElementById("mcVoiceTalk");
+  if(button){
+    button.classList.toggle("is-speaking",!!mcVoiceRoomState.speaking);
+    button.setAttribute("aria-pressed",String(!!mcVoiceRoomState.speaking));
+    button.disabled=!mcVoiceRoomState.localStream||!mcVoiceRoomState.joined;
+  }
+  const status=document.getElementById("mcVoiceStatus");
+  if(status)status.textContent=mcVoiceRoomState.status||"Connected · Release to listen";
+}
+function mcVoiceRoomShow(roomName){
+  document.getElementById("mcVoiceRoomOverlay")?.remove();
+  const overlay=document.createElement("section");
+  overlay.id="mcVoiceRoomOverlay";
+  overlay.className="mc-voice-overlay";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Voice Room walkie-talkie");
+  overlay.innerHTML='<div class="mc-voice-shell"><header class="mc-voice-head"><div><b>🎙️ Voice Room</b><small>'+esc(roomName||"Live walkie-talkie")+'</small></div><button type="button" id="mcVoiceClose" aria-label="Close Voice Room">×</button></header><div class="mc-voice-content"><div class="mc-voice-live"><span class="mc-voice-live-dot"></span><b>LIVE WALKIE-TALKIE</b><small>No chat · No recordings · Live voice only</small></div><div id="mcVoicePeople" class="mc-voice-people"></div><div class="mc-voice-talk-wrap"><button type="button" id="mcVoiceTalk" class="mc-voice-talk" disabled><span>🎙️</span><b>HOLD TO TALK</b><small>Release to listen</small></button><div id="mcVoiceStatus" class="mc-voice-status" aria-live="polite">Connecting…</div></div></div><footer class="mc-voice-foot"><button type="button" id="mcVoiceLeave" class="mc-voice-leave">Leave Voice Room</button></footer><div id="mcVoiceAudio" class="mc-voice-audio" aria-hidden="true"></div></div>';
+  document.body.appendChild(overlay);
+  document.getElementById("mcVoiceClose")?.addEventListener("click",()=>mcCloseVoiceRoom());
+  document.getElementById("mcVoiceLeave")?.addEventListener("click",()=>mcCloseVoiceRoom());
+  const talk=document.getElementById("mcVoiceTalk");
+  const start=event=>{if(!mcVoiceRoomState?.localStream||!mcVoiceRoomState.joined)return;event?.preventDefault?.();mcVoiceRoomState.speaking=true;mcVoiceRoomState.localStream.getAudioTracks().forEach(track=>track.enabled=true);mcVoiceRoomPaint();};
+  const stop=event=>{if(!mcVoiceRoomState)return;event?.preventDefault?.();mcVoiceRoomState.speaking=false;mcVoiceRoomState.localStream?.getAudioTracks().forEach(track=>track.enabled=false);mcVoiceRoomPaint();};
+  talk?.addEventListener("pointerdown",event=>{if(talk.setPointerCapture)try{talk.setPointerCapture(event.pointerId);}catch{}start(event);});
+  ["pointerup","pointercancel","lostpointercapture","pointerleave"].forEach(name=>talk?.addEventListener(name,stop));
+  talk?.addEventListener("contextmenu",event=>event.preventDefault());
+  talk?.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){if(!event.repeat)start(event);}});
+  talk?.addEventListener("keyup",event=>{if(event.code==="Space"||event.code==="Enter")stop(event);});
+  mcVoiceRoomPaint();
+}
+function mcVoiceRoomCleanupPeer(peerId){
+  const peer=mcVoiceRoomState?.peers.get(String(peerId));
+  if(!peer)return;
+  try{peer.pc.ontrack=null;peer.pc.onicecandidate=null;peer.pc.close();}catch{}
+  peer.audio?.remove();
+  mcVoiceRoomState.peers.delete(String(peerId));
+  mcVoiceRoomState.participants.delete(String(peerId));
+  mcVoiceRoomPaint();
+}
+function mcVoiceRoomSendSignal(peerId,signal){
+  const current=mcVoiceRoomState;
+  if(!current||!state.socket?.connected)return;
+  state.socket.emit("voice:signal",{roomId:current.roomId,to:String(peerId),signal});
+}
+async function mcVoiceRoomCreatePeer(peerId,person,initiator){
+  const current=mcVoiceRoomState,key=String(peerId);
+  if(!current||current.peers.has(key))return current?.peers.get(key);
+  if(!window.RTCPeerConnection)throw new Error("This browser does not support live voice rooms.");
+  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  const record={pc,audio:null,pendingIce:[]};
+  current.peers.set(key,record);
+  if(person)current.participants.set(key,{id:key,name:person.name||"Participant"});
+  current.localStream.getAudioTracks().forEach(track=>pc.addTrack(track,current.localStream));
+  pc.onicecandidate=event=>{if(event.candidate)mcVoiceRoomSendSignal(key,{candidate:event.candidate});};
+  pc.ontrack=event=>{
+    const stream=event.streams?.[0]||new MediaStream([event.track]);
+    let audio=record.audio;
+    if(!audio){
+      audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("playsinline","");
+      audio.dataset.voicePeer=key;document.getElementById("mcVoiceAudio")?.appendChild(audio);record.audio=audio;
+    }
+    audio.srcObject=stream;
+    audio.play().catch(()=>{const status=document.getElementById("mcVoiceStatus");if(status)status.textContent="Tap the page once to enable incoming audio.";});
+  };
+  pc.onconnectionstatechange=()=>{
+    if(["failed","closed"].includes(pc.connectionState))mcVoiceRoomCleanupPeer(key);
+  };
+  if(initiator){
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    mcVoiceRoomSendSignal(key,pc.localDescription);
+  }
+  return record;
+}
+async function mcVoiceRoomFlushIce(record){
+  if(!record?.pc?.remoteDescription)return;
+  const pending=record.pendingIce.splice(0);
+  for(const candidate of pending){try{await record.pc.addIceCandidate(candidate);}catch(error){console.warn("Voice ICE candidate rejected:",error?.message||error);}}
+}
+async function mcVoiceRoomHandleSignal(packet){
+  const current=mcVoiceRoomState;
+  const from=String(packet?.from||""),signal=packet?.signal;
+  if(!current||!from||!signal)return;
+  try{
+    let record=current.peers.get(from);
+    if(signal.type==="offer"){
+      if(!record)record=await mcVoiceRoomCreatePeer(from,current.participants.get(from)||{name:"Participant"},false);
+      await record.pc.setRemoteDescription(signal);
+      await mcVoiceRoomFlushIce(record);
+      const answer=await record.pc.createAnswer();
+      await record.pc.setLocalDescription(answer);
+      mcVoiceRoomSendSignal(from,record.pc.localDescription);
+    }else if(signal.type==="answer"){
+      if(!record)return;
+      await record.pc.setRemoteDescription(signal);
+      await mcVoiceRoomFlushIce(record);
+    }else if(signal.candidate){
+      if(!record){let queue=current.pendingIce.get(from);if(!queue){queue=[];current.pendingIce.set(from,queue);}queue.push(signal.candidate);return;}
+      if(record.pc.remoteDescription)await record.pc.addIceCandidate(signal.candidate);
+      else record.pendingIce.push(signal.candidate);
+    }
+  }catch(error){console.warn("Voice signaling failed:",error?.message||error);if(document.getElementById("mcVoiceStatus"))document.getElementById("mcVoiceStatus").textContent="A connection could not be established. Try leaving and rejoining.";}
+}
+function mcBindVoiceSocket(socket){
+  if(!socket||socket.__mcVoiceBound)return;
+  socket.__mcVoiceBound=true;
+  socket.on("voice:peer-joined",packet=>{
+    if(!mcVoiceRoomState||String(packet?.roomId)!==String(mcVoiceRoomState.roomId)||!packet?.socketId)return;
+    mcVoiceRoomState.participants.set(String(packet.socketId),{id:String(packet.socketId),name:packet.name||"Participant"});
+    mcVoiceRoomPaint();
+  });
+  socket.on("voice:peer-left",packet=>{
+    if(!mcVoiceRoomState||String(packet?.roomId)!==String(mcVoiceRoomState.roomId))return;
+    mcVoiceRoomCleanupPeer(packet?.socketId);
+  });
+  socket.on("voice:signal",packet=>{if(mcVoiceRoomState&&String(packet?.roomId)===String(mcVoiceRoomState.roomId))mcVoiceRoomHandleSignal(packet);});
+  socket.on("disconnect",()=>{
+    if(!mcVoiceRoomState)return;
+    mcCloseVoiceRoom();
+    toast("Voice Room disconnected. Rejoin to talk again.");
+  });
+}
+async function mcOpenVoiceRoom(roomId){
+  const id=String(roomId||state.currentRoom||"");
+  if(!id){toast("Join a room before opening Voice Room.");return;}
+  if(String(state.currentRoom||"")!==id){const joined=await joinRoom(id);if(!joined)return;}
+  if(mcVoiceRoomState){if(mcVoiceRoomState.roomId===id)return;mcCloseVoiceRoom();}
+  const room=(state.rooms||[]).find(item=>String(item.id)===id);
+  mcVoiceRoomState={roomId:id,localStream:null,peers:new Map(),participants:new Map(),pendingIce:new Map(),speaking:false,joined:false,status:"Connecting to Voice Room…"};
+  window.__mcVoiceRoomActiveRoom=id;
+  mcVoiceRoomShow(room?.name||"Voice Room");
+  try{
+    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access needs a secure browser connection.");
+    const socket=state.socket;
+    if(!socket?.connected)throw new Error("Chat connection is offline. Please reconnect and try again.");
+    const ready=await authenticateSocketAndJoinRoom(socket,false);
+    if(!ready)throw new Error("Could not verify your room connection. Please rejoin the chat room.");
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    if(!mcVoiceRoomState||mcVoiceRoomState.roomId!==id){stream.getTracks().forEach(track=>track.stop());return;}
+    mcVoiceRoomState.localStream=stream;
+    stream.getAudioTracks().forEach(track=>track.enabled=false);
+    mcVoiceRoomState.status="Joining live audio…";
+    socket.emit("voice:join",{roomId:id},async result=>{
+      if(!mcVoiceRoomState||mcVoiceRoomState.roomId!==id)return;
+      if(!result?.ok){mcVoiceRoomState.status=result?.error||"Could not join Voice Room.";mcVoiceRoomPaint();toast(mcVoiceRoomState.status);return;}
+      mcVoiceRoomState.joined=true;
+      mcVoiceRoomState.status="Connected · Hold to talk, release to listen";
+      for(const peer of result.peers||[]){
+        if(!peer?.socketId)continue;
+        mcVoiceRoomState.participants.set(String(peer.socketId),{id:String(peer.socketId),name:peer.name||"Participant"});
+      }
+      mcVoiceRoomPaint();
+      for(const peer of result.peers||[]){if(peer?.socketId)await mcVoiceRoomCreatePeer(peer.socketId,peer,true);}
+    });
+  }catch(error){
+    if(mcVoiceRoomState){mcVoiceRoomState.status=error?.message||"Could not start Voice Room.";mcVoiceRoomPaint();}
+    toast(error?.message||"Could not start Voice Room.");
+  }
+}
+function mcCloseVoiceRoom(){
+  const current=mcVoiceRoomState;
+  if(!current)return;
+  if(current.speaking)current.localStream?.getAudioTracks().forEach(track=>track.enabled=false);
+  if(state.socket?.connected&&current.joined)state.socket.emit("voice:leave",{roomId:current.roomId});
+  current.peers.forEach(peer=>{try{peer.pc.close();}catch{}peer.audio?.remove();});
+  current.localStream?.getTracks().forEach(track=>track.stop());
+  mcVoiceRoomState=null;
+  window.__mcVoiceRoomActiveRoom=null;
+  document.getElementById("mcVoiceRoomOverlay")?.remove();
+}
+mcBindVoiceSocket(state.socket);
+mcGetById("backRooms")?.addEventListener("click",()=>mcCloseVoiceRoom());
