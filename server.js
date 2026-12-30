@@ -650,6 +650,7 @@ function ensureFeatureGrants(){
   // Guardian → CoOwner → Owner visibility tiers. Owners can change every threshold
   // independently in Feature Granting; all unrelated new features remain OFF.
   const ipInspectionGrantDefaults={
+    chat_wallpaper:FEATURE_GRANT_RANKS.slice(FEATURE_GRANT_RANKS.indexOf("VIP")),
     ip_inspection_email:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],
     ip_inspection_location:["GUARDIAN","COOWNER","OWNER","DEVELOPER"],
     ip_inspection_ip_address:["COOWNER","OWNER","DEVELOPER"],
