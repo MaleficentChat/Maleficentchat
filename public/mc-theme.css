@@ -3417,25 +3417,12 @@ body.party-mode-active .msg.dm-msg .chat-gif{
 .arcade-game-heading>span{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:13px;background:rgba(173, 173, 173, .15);font-size:1.5rem}
 .arcade-game-heading h2{margin:0;font-size:1.1rem}.arcade-game-heading p{margin:4px 0 0;color:var(--muted,#acacac);font-size:.82rem}
 .arcade-game-heading>b{margin-left:auto;white-space:nowrap;font-size:.78rem;color:#b9b9b9}
-.arcade-game-stats,.number-stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;width:100%}
-.arcade-game-stats span,.number-stats span{padding:8px 13px;border:1px solid var(--border);border-radius:10px;color:var(--muted,#acacac);font-size:.82rem}.arcade-game-stats b,.number-stats b{color:var(--text,#f7f7f7)}
-.memory-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;width:min(100%,420px)}
-.memory-card{aspect-ratio:1;border:1px solid rgba(173, 173, 173, .3);border-radius:13px;background:linear-gradient(145deg,#282828,#171717);color:#e0e0e0;font-size:clamp(1.2rem,5vw,2rem);box-shadow:inset 0 1px rgba(255, 255, 255, .04);transition:transform .12s}
-.memory-card:not(:disabled):hover{transform:translateY(-2px);border-color:#b9b9b9}
-.memory-card.revealed{background:rgba(173, 173, 173, .15);border-color:rgba(202, 202, 202, .7)}.memory-card.matched{background:rgba(215, 215, 215, .1);border-color:rgba(215, 215, 215, .35);opacity:.8}
 .arcade-status{margin:0;text-align:center;color:var(--muted,#acacac);line-height:1.5}
 .tic-status{color:#dddddd;font-weight:750}
 .tic-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,320px)}
 .tic-cell{aspect-ratio:1;border:1px solid rgba(173, 173, 173, .28);border-radius:14px;background:rgba(28, 28, 28, .92);color:#dddddd;font-size:clamp(2rem,9vw,3rem);font-weight:800}
 .tic-cell:disabled{cursor:default}.tic-cell.tic-x{color:#b9b9b9}.tic-cell.tic-o{color:#c3c3c3}
-.reaction-pad{width:100%;min-height:220px;border:1px solid rgba(173, 173, 173, .3);border-radius:20px;background:linear-gradient(145deg,#2b2b2b,#151515);color:#f7f7f7;font-size:clamp(1.2rem,4vw,1.8rem);font-weight:850}
-.reaction-pad.wait{background:linear-gradient(145deg,#373737,#1b1b1b);border-color:#8a8a8a}.reaction-pad.go{background:linear-gradient(145deg,#616161,#2f2f2f);border-color:#a4a4a4;color:#ffffff}.reaction-pad.early{background:linear-gradient(145deg,#373737,#1b1b1b);border-color:#8a8a8a}
-.number-question{padding:22px 34px;border:1px solid rgba(173, 173, 173, .28);border-radius:16px;background:rgba(28, 28, 28, .92);font-size:clamp(2rem,8vw,3.2rem);font-weight:850}
-.number-options{display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:9px;width:min(100%,360px)}
-.number-options button{padding:15px;border:1px solid rgba(173, 173, 173, .3);border-radius:12px;background:rgba(35, 35, 35, .95);color:var(--text,#f7f7f7);font-size:1.1rem;font-weight:750}
-.number-options button:hover{border-color:#b9b9b9;background:rgba(173, 173, 173, .18)}
-.number-finish{display:grid;justify-items:center;gap:4px;padding:25px;color:var(--muted,#acacac)}.number-finish b{color:#dddddd;font-size:3.5rem}
-@media(max-width:640px){.arcade-game-grid{grid-template-columns:minmax(0,1fr)}.arcade-welcome{padding:17px}.arcade-orb{flex-basis:54px;width:54px;height:54px;border-radius:17px;font-size:1.7rem}.arcade-game-card{padding:12px}.arcade-card-icon{flex-basis:42px;width:42px;height:42px}.arcade-play{font-size:.74rem}.arcade-game-heading{gap:9px;padding:11px}.arcade-game-heading>b{font-size:.7rem}.memory-board{gap:6px}.memory-card{border-radius:10px}.reaction-pad{min-height:180px}}
+@media(max-width:640px){.arcade-game-grid{grid-template-columns:minmax(0,1fr)}.arcade-welcome{padding:17px}.arcade-orb{flex-basis:54px;width:54px;height:54px;border-radius:17px;font-size:1.7rem}.arcade-game-card{padding:12px}.arcade-card-icon{flex-basis:42px;width:42px;height:42px}.arcade-play{font-size:.74rem}.arcade-game-heading{gap:9px;padding:11px}.arcade-game-heading>b{font-size:.7rem}}
 
 /* Privacy controls and profile country/social links */
 .privacy-control-modal{max-width:560px}.privacy-control-list{display:grid;gap:8px;max-height:58vh;overflow:auto;margin:14px 0}.privacy-control-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 12px;border:1px solid rgba(173, 173, 173, .22);border-radius:11px;background:rgba(19, 19, 19, .7);cursor:pointer}.privacy-control-row span{display:grid;gap:4px}.privacy-control-row small{color:var(--muted,#aaaaaa);font-size:12px}.privacy-control-row input{width:19px;height:19px;accent-color:#8a8a8a;flex:0 0 auto}.profile-extra a{color:#dbdbdb;text-decoration:none}.profile-extra a:hover{text-decoration:underline}.profile-country{font-weight:700}
