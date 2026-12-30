@@ -5998,7 +5998,7 @@ app.post("/api/dm/:id",auth,featureAllowed("private_messages"),upload.single("fi
   if(privateMessagesBlocked(u,v))return res.status(403).json({error:"Messaging blocked"});
   const rateWait=privateMessageSendRateWait(u.id);
   if(rateWait>0){if(req.file)await discardUploadedMedia(req.file);res.set("Retry-After",String(rateWait));return res.status(429).json({error:"You are sending private messages too quickly. Please wait.",retryAfter:rateWait});}
-  if(req.file&&!/^(image|audio)\//i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Private-message attachments must be image or audio files."});}
+  if(req.file&&!/^(image|audio|video)\//i.test(String(req.file.mimetype||""))){await discardUploadedMedia(req.file);return res.status(415).json({error:"Private-message attachments must be image, video or audio files."});}
   const stickerEmoji=String(req.body.stickerEmoji||"").trim(),stickerMedia=req.body.stickerMedia||null,stickerPackId=String(req.body.stickerPackId||"").trim(),stickerId=String(req.body.stickerId||"").trim();
   if(stickerPackId){const pack=MC_STICKER_PACKS.find(item=>item.id===stickerPackId);if(!pack||!pack.stickers.includes(stickerId))return res.status(400).json({error:"Invalid sticker pack item."});const owned=await pool.query("SELECT 1 FROM sticker_pack_ownership WHERE user_id=$1 AND pack_id=$2",[Number(u.id),stickerPackId]);if(!owned.rowCount)return res.status(403).json({error:"Collect this sticker pack before using its stickers."});}
   if(stickerEmoji&&!/\p{Extended_Pictographic}/u.test(stickerEmoji))return res.status(400).json({error:"Choose a valid sticker."});
