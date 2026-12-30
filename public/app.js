@@ -11396,9 +11396,12 @@ function mcVoiceRoomPaint(){
     button.classList.toggle("is-speaking",!!mcVoiceRoomState.speaking);
     button.setAttribute("aria-pressed",String(!!mcVoiceRoomState.speaking));
     button.disabled=!mcVoiceRoomState.localStream||!mcVoiceRoomState.joined;
+    const label=button.querySelector("b"),hint=button.querySelector("small");
+    if(label)label.textContent=mcVoiceRoomState.speaking?"TAP TO STOP":"TAP TO SPEAK";
+    if(hint)hint.textContent=mcVoiceRoomState.speaking?"Tap again to listen":"Tap to start speaking";
   }
   const status=document.getElementById("mcVoiceStatus");
-  if(status)status.textContent=mcVoiceRoomState.status||"Connected · Release to listen";
+  if(status)status.textContent=mcVoiceRoomState.speaking?"You're speaking · Tap again to listen":"Connected · Tap to speak";
 }
 function mcVoiceRoomShow(roomName){
   document.getElementById("mcVoiceRoomOverlay")?.remove();
@@ -11408,18 +11411,19 @@ function mcVoiceRoomShow(roomName){
   overlay.setAttribute("role","dialog");
   overlay.setAttribute("aria-modal","true");
   overlay.setAttribute("aria-label","Voice Room walkie-talkie");
-  overlay.innerHTML='<div class="mc-voice-shell"><header class="mc-voice-head"><div><b>🎙️ Voice Room</b><small>'+esc(roomName||"Live walkie-talkie")+'</small></div><button type="button" id="mcVoiceClose" aria-label="Close Voice Room">×</button></header><div class="mc-voice-content"><div class="mc-voice-live"><span class="mc-voice-live-dot"></span><b>LIVE WALKIE-TALKIE</b><small>No chat · No recordings · Live voice only</small></div><div id="mcVoicePeople" class="mc-voice-people"></div><div class="mc-voice-talk-wrap"><button type="button" id="mcVoiceTalk" class="mc-voice-talk" disabled><span>🎙️</span><b>HOLD TO TALK</b><small>Release to listen</small></button><div id="mcVoiceStatus" class="mc-voice-status" aria-live="polite">Connecting…</div></div></div><footer class="mc-voice-foot"><button type="button" id="mcVoiceLeave" class="mc-voice-leave">Leave Voice Room</button></footer><div id="mcVoiceAudio" class="mc-voice-audio" aria-hidden="true"></div></div>';
+  overlay.innerHTML='<div class="mc-voice-shell"><header class="mc-voice-head"><div><b>🎙️ Voice Room</b><small>'+esc(roomName||"Live walkie-talkie")+'</small></div><button type="button" id="mcVoiceClose" aria-label="Close Voice Room">×</button></header><div class="mc-voice-content"><div class="mc-voice-live"><span class="mc-voice-live-dot"></span><b>LIVE WALKIE-TALKIE</b><small>No chat · No recordings · Live voice only</small></div><div id="mcVoicePeople" class="mc-voice-people"></div><div class="mc-voice-talk-wrap"><button type="button" id="mcVoiceTalk" class="mc-voice-talk" aria-pressed="false" disabled><span>🎙️</span><b>TAP TO SPEAK</b><small>Tap to start speaking</small></button><div id="mcVoiceStatus" class="mc-voice-status" aria-live="polite">Connecting…</div></div></div><footer class="mc-voice-foot"><button type="button" id="mcVoiceLeave" class="mc-voice-leave">Leave Voice Room</button></footer><div id="mcVoiceAudio" class="mc-voice-audio" aria-hidden="true"></div></div>';
   document.body.appendChild(overlay);
   document.getElementById("mcVoiceClose")?.addEventListener("click",()=>mcCloseVoiceRoom());
   document.getElementById("mcVoiceLeave")?.addEventListener("click",()=>mcCloseVoiceRoom());
   const talk=document.getElementById("mcVoiceTalk");
-  const start=event=>{if(!mcVoiceRoomState?.localStream||!mcVoiceRoomState.joined)return;event?.preventDefault?.();mcVoiceRoomState.speaking=true;mcVoiceRoomState.localStream.getAudioTracks().forEach(track=>track.enabled=true);mcVoiceRoomPaint();};
-  const stop=event=>{if(!mcVoiceRoomState)return;event?.preventDefault?.();mcVoiceRoomState.speaking=false;mcVoiceRoomState.localStream?.getAudioTracks().forEach(track=>track.enabled=false);mcVoiceRoomPaint();};
-  talk?.addEventListener("pointerdown",event=>{if(talk.setPointerCapture)try{talk.setPointerCapture(event.pointerId);}catch{}start(event);});
-  ["pointerup","pointercancel","lostpointercapture","pointerleave"].forEach(name=>talk?.addEventListener(name,stop));
+  talk?.addEventListener("click",event=>{
+    event.preventDefault();
+    if(!mcVoiceRoomState?.localStream||!mcVoiceRoomState.joined)return;
+    mcVoiceRoomState.speaking=!mcVoiceRoomState.speaking;
+    mcVoiceRoomState.localStream.getAudioTracks().forEach(track=>track.enabled=mcVoiceRoomState.speaking);
+    mcVoiceRoomPaint();
+  });
   talk?.addEventListener("contextmenu",event=>event.preventDefault());
-  talk?.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){if(!event.repeat)start(event);}});
-  talk?.addEventListener("keyup",event=>{if(event.code==="Space"||event.code==="Enter")stop(event);});
   mcVoiceRoomPaint();
 }
 function mcVoiceRoomCleanupPeer(peerId){
