@@ -157,8 +157,16 @@
   function applyChatWallpaper(value){
     const messages=$("messages");if(!messages)return;
     const valid=typeof value==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value);
-    messages.style.backgroundImage=valid?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")':"";
-    messages.style.backgroundSize=valid?"cover":"";messages.style.backgroundPosition=valid?"center":"";messages.style.backgroundRepeat=valid?"no-repeat":"";
+    // The theme stylesheet intentionally resets chat backgrounds with !important.
+    // Apply the personal wallpaper as inline important styles so it wins that reset.
+    if(valid){
+      messages.style.setProperty("background-image",'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")',"important");
+      messages.style.setProperty("background-size","cover","important");
+      messages.style.setProperty("background-position","center","important");
+      messages.style.setProperty("background-repeat","no-repeat","important");
+    }else{
+      ["background-image","background-size","background-position","background-repeat"].forEach(property=>messages.style.removeProperty(property));
+    }
   }
   function openWallpaper(){
     const root=panelShell("🖼️ Wallpaper");root.classList.add("mc-space-chat-panel");
