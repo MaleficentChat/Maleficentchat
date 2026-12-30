@@ -2036,3 +2036,33 @@ html body #dmMessages > .dm-msg.theirs > .msg-body {
 #mcQuickUserPopover .quick-user-meta-row>span{display:inline-block!important;line-height:1.35!important}
 #mcQuickUserPopover .quick-user-country-line{display:flex!important;align-items:center!important;justify-content:center!important;min-height:22px;line-height:1}
 #mcQuickUserPopover .quick-user-country-line .people-user-country-flag{display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;line-height:1!important;min-width:22px!important}
+
+
+/* PM quote preview: keep it attached to the composer on every screen size. */
+.dm-composer>.dm-replybar{
+  order:-1;
+  flex:0 0 100%;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  margin:0 0 2px;
+  padding:8px 10px;
+  border:1px solid var(--border,rgba(255,255,255,.14));
+  border-left:3px solid var(--accent,#a855f7);
+  border-radius:10px;
+  background:var(--panel-soft,var(--panel,#171522));
+}
+.dm-composer>.dm-replybar .dm-reply-content{width:100%;min-width:0;align-items:center;gap:10px}
+.dm-composer>.dm-replybar .dm-reply-content>div{flex:1 1 auto;min-width:0}
+.dm-composer>.dm-replybar .dm-reply-preview{
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+  line-height:1.35;
+}
+.dm-composer>.dm-replybar #dmCancelReply{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;padding:0}
