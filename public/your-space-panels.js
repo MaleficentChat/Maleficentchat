@@ -156,11 +156,12 @@
 
   function applyChatWallpaper(value){
     const messages=$("messages");if(!messages)return;
-    const valid=typeof value==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value);
-    // The theme stylesheet intentionally resets chat backgrounds with !important.
-    // Apply the personal wallpaper as inline important styles so it wins that reset.
+    const settings=user().settings||{},roomId=String(typeof state!=="undefined"?state.currentRoom||"":"");
+    const roomMap=settings.roomChatWallpapers&&typeof settings.roomChatWallpapers==="object"?settings.roomChatWallpapers:{};
+    const selected=roomId&&Object.prototype.hasOwnProperty.call(roomMap,roomId)?roomMap[roomId]:(value!==undefined?value:settings.chatWallpaper||"");
+    const valid=typeof selected==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(selected);
     if(valid){
-      messages.style.setProperty("background-image",'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")',"important");
+      messages.style.setProperty("background-image",'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+selected+'")',"important");
       messages.style.setProperty("background-size","cover","important");
       messages.style.setProperty("background-position","center","important");
       messages.style.setProperty("background-repeat","no-repeat","important");
@@ -168,29 +169,56 @@
       ["background-image","background-size","background-position","background-repeat"].forEach(property=>messages.style.removeProperty(property));
     }
   }
+  window.mcApplyRoomChatWallpaper=()=>applyChatWallpaper();
   function openWallpaper(){
     const root=panelShell("🖼️ Wallpaper");root.classList.add("mc-space-chat-panel");
-    const current=String(user().settings?.chatWallpaper||"");
+    const settings=user().settings||{},roomId=String(typeof state!=="undefined"?state.currentRoom||"":"");
+    const roomMap=settings.roomChatWallpapers&&typeof settings.roomChatWallpapers==="object"?settings.roomChatWallpapers:{};
+    let pendingValue="",saving=false;
+    const current=String(Object.prototype.hasOwnProperty.call(roomMap,roomId)?roomMap[roomId]||"":settings.chatWallpaper||"");
     const preview=document.createElement("div");preview.style.cssText="height:112px;border-radius:10px;border:1px solid var(--border);background-color:var(--panel-2);background-size:cover;background-position:center;overflow:hidden";
     if(current)preview.style.backgroundImage='url("'+current+'")';root.appendChild(preview);
     const form=document.createElement("div");form.className="mc-space-form";form.style.marginTop="10px";root.appendChild(form);
     const pick=document.createElement("label");pick.className="mc-space-save";pick.style.cssText+=";display:flex;align-items:center;justify-content:center;padding:0 10px";pick.textContent="Choose from Gallery";
     const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif";input.hidden=true;pick.appendChild(input);form.appendChild(pick);
+    const globalButton=document.createElement("button");globalButton.type="button";globalButton.className="mc-space-save";globalButton.textContent="Set as global";form.appendChild(globalButton);
+    const roomButton=document.createElement("button");roomButton.type="button";roomButton.className="mc-space-save";roomButton.textContent="Set for this room";form.appendChild(roomButton);
     const clear=document.createElement("button");clear.type="button";clear.style.cssText="min-height:35px;border:1px solid var(--border);border-radius:9px;background:var(--panel-2);color:var(--text);font:inherit;font-size:12px;cursor:pointer";clear.textContent="Remove wallpaper";form.appendChild(clear);
     const note=document.createElement("small");note.className="mc-space-panel-note";note.textContent="Main Chat and public rooms only. Private messages are not changed.";form.appendChild(note);
+    const setBusy=busy=>{saving=busy;[globalButton,roomButton,clear].forEach(button=>button.disabled=busy);};
+    async function saveWallpaper(destination){
+      if(saving)return;
+      const value=pendingValue||current;
+      if(!value){if(typeof toast==="function")toast("Choose a wallpaper first.");return;}
+      if(destination==="room"&&!roomId){if(typeof toast==="function")toast("Join a room before setting a room wallpaper.");return;}
+      setBusy(true);
+      try{
+        const body=destination==="global"?{chatWallpaper:value}:{roomChatWallpapers:{...roomMap,[roomId]:value}};
+        const result=await api("/api/settings",{method:"PUT",body:JSON.stringify(body)});
+        state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{})};
+        if(destination==="global")state.user.settings.chatWallpaper=value;
+        else state.user.settings.roomChatWallpapers={...(state.user.settings.roomChatWallpapers||{}),[roomId]:value};
+        pendingValue="";applyChatWallpaper();preview.style.backgroundImage='url("'+value+'")';
+        if(typeof toast==="function")toast(destination==="global"?"Global wallpaper saved.":"Room wallpaper saved.");
+      }catch(error){if(typeof toast==="function")toast(error.message||"Could not save wallpaper.");}
+      finally{setBusy(false);}
+    }
+    globalButton.onclick=()=>saveWallpaper("global");
+    roomButton.onclick=()=>saveWallpaper("room");
     input.onchange=()=>{const file=input.files?.[0];if(!file)return;
       if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)){if(typeof toast==="function")toast("Choose PNG, JPG, WEBP or GIF.");return;}
       if(file.size>2*1024*1024){if(typeof toast==="function")toast("Choose an image smaller than 2 MB.");return;}
-      const reader=new FileReader();reader.onload=async()=>{const value=String(reader.result||"");try{
-        pick.style.opacity=".6";const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({chatWallpaper:value})});
-        state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),chatWallpaper:value};applyChatWallpaper(value);preview.style.backgroundImage='url("'+value+'")';
-        if(typeof toast==="function")toast("Wallpaper saved.");
-      }catch(error){if(typeof toast==="function")toast(error.message||"Could not save wallpaper.");}finally{pick.style.opacity="";}};
-      reader.onerror=()=>{if(typeof toast==="function")toast("Could not read that image.");};reader.readAsDataURL(file);
+      const reader=new FileReader();reader.onload=()=>{pendingValue=String(reader.result||"");preview.style.backgroundImage='url("'+pendingValue+'")';};reader.onerror=()=>{if(typeof toast==="function")toast("Could not read that image.");};reader.readAsDataURL(file);
     };
-    clear.onclick=async()=>{clear.disabled=true;try{const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({chatWallpaper:""})});
-      state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),chatWallpaper:""};applyChatWallpaper("");preview.style.backgroundImage="";
-    }catch(error){if(typeof toast==="function")toast(error.message||"Could not remove wallpaper.");}finally{clear.disabled=false;}};
+    clear.onclick=async()=>{if(saving)return;setBusy(true);try{
+      const hasRoomOverride=!!roomId&&Object.prototype.hasOwnProperty.call(roomMap,roomId),nextMap={...roomMap};
+      if(hasRoomOverride)delete nextMap[roomId];
+      const body=hasRoomOverride?{roomChatWallpapers:nextMap}:{chatWallpaper:""};
+      const result=await api("/api/settings",{method:"PUT",body:JSON.stringify(body)});
+      state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),roomChatWallpapers:nextMap};
+      if(!hasRoomOverride)state.user.settings.chatWallpaper="";
+      applyChatWallpaper();preview.style.backgroundImage="";
+    }catch(error){if(typeof toast==="function")toast(error.message||"Could not remove wallpaper.");}finally{setBusy(false);}};
   }
   function openTheme(){
     const root=panelShell("🎨 Theme");root.classList.add("mc-space-theme-panel");
