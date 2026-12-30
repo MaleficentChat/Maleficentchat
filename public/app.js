@@ -1683,7 +1683,7 @@ async function start() {
     if(!user?.id)return;
     const userId=String(user.id);
     const color=String(user.settings?.messageTextColor||"");
-    const fontSize=Math.max(12,Math.min(32,Number(user.settings?.messageFontSize)||20));
+    const fontSize=Math.max(12,Math.min(32,Number(user.settings?.messageFontSize)||12));
     const font=String(user.settings?.messageFont||"");
     const effect=String(user.settings?.messageTextEffect||"");
     if(state.user&&String(state.user.id)===userId)state.user=user;
@@ -3125,12 +3125,12 @@ function openMcChatOptions(){
   }
   if(tab==="font-size"){
    setHeader("🔠 Font Size",true);
-   let selected=Math.max(12,Math.min(32,Number(state.user?.settings?.messageFontSize)||20));
+   let selected=Math.max(12,Math.min(32,Number(state.user?.settings?.messageFontSize)||12));
    body.innerHTML='<div class="mcco-font-size-preview" id="mccoFontSizePreview" aria-label="Font size preview">Aa</div><input class="mcco-font-size-range" id="mccoFontSizeRange" type="range" min="12" max="32" step="1" value="'+selected+'" aria-label="Font size">';
    const preview=body.querySelector("#mccoFontSizePreview"),range=body.querySelector("#mccoFontSizeRange");
    const paint=()=>{preview.style.fontSize=selected+"px";};paint();
-   range.addEventListener("input",()=>{selected=Math.max(12,Math.min(32,Number(range.value)||20));paint();});
-   range.addEventListener("change",async()=>{range.disabled=true;try{const result=await api("/api/profile",{method:"PUT",body:JSON.stringify({messageFontSize:selected})});if(!result?.user)throw new Error("The server did not confirm the saved font size.");state.user=result.user;for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageFontSize=selected;refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});toast("Font size saved.");}catch(error){toast(error.message||"Could not save font size.");range.value=String(Number(state.user?.settings?.messageFontSize)||20);selected=Number(range.value);paint();}finally{range.disabled=false;}});
+   range.addEventListener("input",()=>{selected=Math.max(12,Math.min(32,Number(range.value)||12));paint();});
+   range.addEventListener("change",async()=>{range.disabled=true;try{const result=await api("/api/profile",{method:"PUT",body:JSON.stringify({messageFontSize:selected})});if(!result?.user)throw new Error("The server did not confirm the saved font size.");state.user=result.user;for(const message of state.messages||[])if(String(message.userId)===String(state.user.id)&&!message.system&&!message.isBot&&!message.isQuizBot)message.messageFontSize=selected;refreshRoomMessageList(state.currentRoom,{force:true}).catch(()=>{});toast("Font size saved.");}catch(error){toast(error.message||"Could not save font size.");range.value=String(Number(state.user?.settings?.messageFontSize)||12);selected=Number(range.value);paint();}finally{range.disabled=false;}});
    return;
   }
   if(tab==="theme"){
@@ -5040,7 +5040,7 @@ function messageHTML(message) {
   const phillipIdentity=[message?.bot,message?.username,message?.displayName,message?.senderName,message?.name].some(value=>/^@?phillip(?:\\b|[-_ ])?/i.test(String(value||"").trim()));
   const isPhillipMessage=!!(message?.isPhillipBot||message?.isPhillip||message?.isPhillipUser||phillipIdentity);
   // Phillip follows Aurora's standard bot-message typography and never inherits a user's custom font size.
-  const effectiveMessageFontSize=isPhillipMessage?16:Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||20));
+  const effectiveMessageFontSize=isPhillipMessage?12:Math.max(12,Math.min(32,Number(isOwnMessage?(ownSettings.messageFontSize||message?.messageFontSize):(message?.messageFontSize))||12));
   const effectiveTextEffect=isOwnMessage?String(ownSettings.messageTextEffect||state.user?.messageTextEffect||message?.messageTextEffect||""):String(message?.messageTextEffect||"");
   const safeBubbleColor=/^#[0-9a-f]{6}$/i.test(effectiveBubbleColor)?effectiveBubbleColor:"";
   const safeTextColor=/^#[0-9a-f]{6}$/i.test(effectiveTextColor)?effectiveTextColor:"";
