@@ -4453,6 +4453,7 @@ async function performRoomJoin(id, options = {}) {
 
     // Enter the chat immediately. Ancillary room data must never block message history.
     state.currentRoom=id;
+    window.mcApplyRoomChatWallpaper?.();
     state.messages=[];
     roomHistoryState={roomId:id,oldestId:"",hasMore:false,loading:false};
     roomMessageSyncSignature="";
