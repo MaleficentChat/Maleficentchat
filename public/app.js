@@ -7146,6 +7146,10 @@ async function openDM(id) {
       </form>
     `);
     applyFeatureVisibility(mcGetById("modalBody"));
+    // Keep the initial reply preview inside the sticky composer, just like a newly selected reply.
+    const initialDMReplybar=mcGetById("modalBody")?.querySelector(".dm-replybar");
+    const initialDMForm=mcGetById("dmForm");
+    if(initialDMReplybar&&initialDMForm)initialDMForm.insertBefore(initialDMReplybar,initialDMForm.firstChild);
     mcSetupDMLiveLocation(String(id),user);
 
     // Dock the global site header to the top while a PM is open, then start
@@ -7481,7 +7485,7 @@ function replyDMMsg(messageId, userId) {
     const bar=document.createElement("div");
     bar.id="dmReplybar";bar.className="dm-replybar";
     bar.innerHTML='<div class="dm-reply-content"><div><strong>↪ Replying to '+esc(state.dmReplyAuthor||"User")+'</strong><div class="dm-reply-preview">'+esc(state.dmReplyText||"Message")+'</div></div><button type="button" class="mini danger" id="dmCancelReply" aria-label="Cancel reply">×</button></div>';
-    form.parentNode.insertBefore(bar,form);
+    form.insertBefore(bar,form.firstChild);
     mcGetById("dmCancelReply")?.addEventListener("click",cancelDMReply);
     mcGetById("dmText")?.focus();
   } else {
@@ -7494,7 +7498,7 @@ function replyDMMsg(messageId, userId) {
       const bar=document.createElement("div");
       bar.id="dmReplybar";bar.className="dm-replybar";
       bar.innerHTML='<div class="dm-reply-content"><div><strong>↪ Replying to '+esc(state.dmReplyAuthor||"User")+'</strong><div class="dm-reply-preview">'+esc(state.dmReplyText||"Message")+'</div></div><button type="button" class="mini danger" id="dmCancelReply" aria-label="Cancel reply">×</button></div>';
-      activeForm.parentNode.insertBefore(bar,activeForm);
+      activeForm.insertBefore(bar,activeForm.firstChild);
       mcGetById("dmCancelReply")?.addEventListener("click",cancelDMReply);
       activeForm.querySelector("#dmText")?.focus();
     }else{
