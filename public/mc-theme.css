@@ -34907,3 +34907,28 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
   transform:none!important;
   filter:none!important;
 }
+
+
+/* Consistent grayscale treatment for offline People cards in every tab. */
+#onlinePanel .online-user.people-offline-card,
+#onlineUsers .online-user.people-offline-card{
+  background:var(--panel-2)!important;
+  border-color:var(--border)!important;
+  filter:grayscale(.82) saturate(.28)!important;
+  opacity:.82!important;
+}
+#onlinePanel .online-user.people-offline-card .avatar,
+#onlineUsers .online-user.people-offline-card .avatar{
+  filter:grayscale(1)!important;
+  opacity:.82!important;
+}
+#onlinePanel .online-user.people-offline-card .online-user-copy b,
+#onlinePanel .online-user.people-offline-card .online-user-copy small,
+#onlineUsers .online-user.people-offline-card .online-user-copy b,
+#onlineUsers .online-user.people-offline-card .online-user-copy small{
+  color:var(--muted)!important;
+}
+#onlinePanel .online-user.people-offline-card .people-user-mood,
+#onlineUsers .online-user.people-offline-card .people-user-mood{
+  color:var(--muted)!important;
+}
