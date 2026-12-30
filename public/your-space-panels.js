@@ -153,6 +153,37 @@
       row.append(icon,copy,amount);list.appendChild(row);
     });
   }
+
+  function applyChatWallpaper(value){
+    const messages=$("messages");if(!messages)return;
+    const valid=typeof value==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value);
+    messages.style.backgroundImage=valid?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")':"";
+    messages.style.backgroundSize=valid?"cover":"";messages.style.backgroundPosition=valid?"center":"";messages.style.backgroundRepeat=valid?"no-repeat":"";
+  }
+  function openWallpaper(){
+    const root=panelShell("🖼️ Wallpaper");root.classList.add("mc-space-chat-panel");
+    const current=String(user().settings?.chatWallpaper||"");
+    const preview=document.createElement("div");preview.style.cssText="height:112px;border-radius:10px;border:1px solid var(--border);background-color:var(--panel-2);background-size:cover;background-position:center;overflow:hidden";
+    if(current)preview.style.backgroundImage='url("'+current+'")';root.appendChild(preview);
+    const form=document.createElement("div");form.className="mc-space-form";form.style.marginTop="10px";root.appendChild(form);
+    const pick=document.createElement("label");pick.className="mc-space-save";pick.style.cssText+=";display:flex;align-items:center;justify-content:center;padding:0 10px";pick.textContent="Choose from Gallery";
+    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif";input.hidden=true;pick.appendChild(input);form.appendChild(pick);
+    const clear=document.createElement("button");clear.type="button";clear.style.cssText="min-height:35px;border:1px solid var(--border);border-radius:9px;background:var(--panel-2);color:var(--text);font:inherit;font-size:12px;cursor:pointer";clear.textContent="Remove wallpaper";form.appendChild(clear);
+    const note=document.createElement("small");note.className="mc-space-panel-note";note.textContent="Main Chat and public rooms only. Private messages are not changed.";form.appendChild(note);
+    input.onchange=()=>{const file=input.files?.[0];if(!file)return;
+      if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)){if(typeof toast==="function")toast("Choose PNG, JPG, WEBP or GIF.");return;}
+      if(file.size>2*1024*1024){if(typeof toast==="function")toast("Choose an image smaller than 2 MB.");return;}
+      const reader=new FileReader();reader.onload=async()=>{const value=String(reader.result||"");try{
+        pick.style.opacity=".6";const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({chatWallpaper:value})});
+        state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),chatWallpaper:value};applyChatWallpaper(value);preview.style.backgroundImage='url("'+value+'")';
+        if(typeof toast==="function")toast("Wallpaper saved.");
+      }catch(error){if(typeof toast==="function")toast(error.message||"Could not save wallpaper.");}finally{pick.style.opacity="";}};
+      reader.onerror=()=>{if(typeof toast==="function")toast("Could not read that image.");};reader.readAsDataURL(file);
+    };
+    clear.onclick=async()=>{clear.disabled=true;try{const result=await api("/api/settings",{method:"PUT",body:JSON.stringify({chatWallpaper:""})});
+      state.user=state.user||{};state.user.settings={...(state.user.settings||{}),...(result.settings||{}),chatWallpaper:""};applyChatWallpaper("");preview.style.backgroundImage="";
+    }catch(error){if(typeof toast==="function")toast(error.message||"Could not remove wallpaper.");}finally{clear.disabled=false;}};
+  }
   function openTheme(){
     const root=panelShell("🎨 Theme");root.classList.add("mc-space-theme-panel");
     const grid=document.createElement("div");grid.className="mc-space-theme-grid";root.appendChild(grid);
@@ -180,6 +211,7 @@
     if(name)name.textContent=u.displayName||u.username||"User";
     if(handle)handle.textContent=u.username?"@"+u.username:"Account shortcuts";
   }
+  $("profileWallpaper")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();$("topProfileDropdown")?.classList.add("hidden");openWallpaper();});
   $("profileLevelInfo")?.addEventListener("click",event=>{
     event.preventDefault();event.stopPropagation();
     $("topProfileDropdown")?.classList.add("hidden");
@@ -212,7 +244,7 @@
       };
     });
   }
-  if(typeof api==="function")api("/api/me/preferences").then(result=>{const p=result.preferences||{};state.user=state.user||{};state.user.timeZone=p.timeZone||"";state.user.settings={...(state.user.settings||{}),...p};}).catch(()=>{});
+  if(typeof api==="function")api("/api/me/preferences").then(result=>{const p=result.preferences||{};state.user=state.user||{};state.user.timeZone=p.timeZone||"";state.user.settings={...(state.user.settings||{}),...p};applyChatWallpaper(p.chatWallpaper||"");}).catch(()=>{});
   window.mcOpenCompactPanel=function(title,build){const root=panelShell(title);if(typeof build==='function')build(root);return root;};
   window.mcCloseCompactPanel=closePanel;
   updateIdentity();
