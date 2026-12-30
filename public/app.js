@@ -5946,10 +5946,30 @@ function launchArcadeGame(game){
  if(game==="tic"){
   let board=Array(9).fill(""),done=false,robotThinking=false;const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   const winner=()=>wins.find(line=>line.every(i=>board[i]&&board[i]===board[line[0]]));
-  const minimax=(turn,depth,alpha,beta)=>{const w=winner();if(w)return w[0]==="O"?10-depth:depth-10;if(board.every(Boolean))return 0;
-   if(turn==="O"){let best=-Infinity;for(let i=0;i<9;i++)if(!board[i]){board[i]="O";best=Math.max(best,minimax("X",depth+1,alpha,beta));board[i]="";alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
-   let best=Infinity;for(let i=0;i<9;i++)if(!board[i]){board[i]="X";best=Math.min(best,minimax("O",depth+1,alpha,beta));board[i]="";beta=Math.min(beta,best);if(beta<=alpha)break;}return best;};
-  const robot=()=>{let best=-Infinity,choices=[];for(let i=0;i<9;i++)if(!board[i]){board[i]="O";const score=minimax("X",0,-Infinity,Infinity);board[i]="";if(score>best){best=score;choices=[i];}else if(score===best)choices.push(i);}if(choices.length)board[choices[Math.floor(Math.random()*choices.length)]]="O";};
+  // Exact minimax: take forced wins, block every immediate threat, and never
+  // choose a move that loses when a draw or win is available.
+  const minimaxMemo=new Map();
+  const minimax=(turn,depth)=>{
+   const w=winner();if(w)return w[0]==="O"?100-depth:depth-100;
+   if(board.every(Boolean))return 0;
+   const key=board.join("")+"|"+turn;
+   if(minimaxMemo.has(key))return minimaxMemo.get(key);
+   let best=turn==="O"?-Infinity:Infinity;
+   for(const i of [4,0,2,6,8,1,3,5,7])if(!board[i]){
+    board[i]=turn;const score=minimax(turn==="O"?"X":"O",depth+1);board[i]="";
+    best=turn==="O"?Math.max(best,score):Math.min(best,score);
+   }
+   minimaxMemo.set(key,best);return best;
+  };
+  const robot=()=>{
+   let best=-Infinity,choice=-1;
+   // Prefer the centre, then corners, then edges when moves are equally strong.
+   for(const i of [4,0,2,6,8,1,3,5,7])if(!board[i]){
+    board[i]="O";const score=minimax("X",1);board[i]="";
+    if(score>best){best=score;choice=i;}
+   }
+   if(choice>=0)board[choice]="O";
+  };
   const draw=()=>{const win=winner();done=!!win||board.every(Boolean);root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>⭕</span><div><h2>Tic-Tac-Toe</h2><p>You are X · Robot is O</p></div></header><div class="tic-status">'+(win?(win[0]==="X"?"🎉 You win!":"🤖 Robot wins!"):done?"It’s a draw!":robotThinking?"🤖 Robot is thinking…":"Your turn — choose a square.")+'</div><div class="tic-board">'+board.map((v,i)=>'<button class="tic-cell '+(v==="X"?"tic-x":v==="O"?"tic-o":"")+'" data-tic="'+i+'" '+(v||done||robotThinking?'disabled':'')+'>'+v+'</button>').join("")+'</div><button class="primary" data-tic-reset>Play again</button></section>';bindBack();
    root.querySelectorAll("[data-tic]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.tic);if(done||robotThinking||board[i])return;board[i]="X";if(winner()||board.every(Boolean)){draw();return;}robotThinking=true;draw();arcadeGameTimer=setTimeout(()=>{if(!root.querySelector("[data-tic-reset]"))return;robot();robotThinking=false;draw();},220);});
    root.querySelector("[data-tic-reset]").onclick=()=>launchArcadeGame("tic");};
