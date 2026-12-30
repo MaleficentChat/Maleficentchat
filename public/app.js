@@ -11416,7 +11416,8 @@ async function mcVoiceRoomCreatePeer(peerId,person,initiator){
   if(!current||current.peers.has(key))return current?.peers.get(key);
   if(!window.RTCPeerConnection)throw new Error("This browser does not support live voice rooms.");
   const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
-  const record={pc,audio:null,pendingIce:[]};
+  const record={pc,audio:null,pendingIce:current.pendingIce.get(key)||[]};
+  current.pendingIce.delete(key);
   current.peers.set(key,record);
   if(person)current.participants.set(key,{id:key,name:person.name||"Participant"});
   current.localStream.getAudioTracks().forEach(track=>pc.addTrack(track,current.localStream));
@@ -11511,7 +11512,7 @@ async function mcOpenVoiceRoom(roomId){
     mcVoiceRoomState.status="Joining live audio…";
     socket.emit("voice:join",{roomId:id},async result=>{
       if(!mcVoiceRoomState||mcVoiceRoomState.roomId!==id)return;
-      if(!result?.ok){mcVoiceRoomState.status=result?.error||"Could not join Voice Room.";mcVoiceRoomPaint();toast(mcVoiceRoomState.status);return;}
+      if(!result?.ok){mcVoiceRoomState.localStream?.getTracks().forEach(track=>track.stop());mcVoiceRoomState.localStream=null;mcVoiceRoomState.status=result?.error||"Could not join Voice Room.";mcVoiceRoomPaint();toast(mcVoiceRoomState.status);return;}
       mcVoiceRoomState.joined=true;
       mcVoiceRoomState.status="Connected · Hold to talk, release to listen";
       for(const peer of result.peers||[]){
@@ -11522,7 +11523,7 @@ async function mcOpenVoiceRoom(roomId){
       for(const peer of result.peers||[]){if(peer?.socketId)await mcVoiceRoomCreatePeer(peer.socketId,peer,true);}
     });
   }catch(error){
-    if(mcVoiceRoomState){mcVoiceRoomState.status=error?.message||"Could not start Voice Room.";mcVoiceRoomPaint();}
+    if(mcVoiceRoomState){mcVoiceRoomState.localStream?.getTracks().forEach(track=>track.stop());mcVoiceRoomState.localStream=null;mcVoiceRoomState.status=error?.message||"Could not start Voice Room.";mcVoiceRoomPaint();}
     toast(error?.message||"Could not start Voice Room.");
   }
 }
