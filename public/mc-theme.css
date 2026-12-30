@@ -34958,3 +34958,20 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 .mc-voice-leave{width:100%;min-height:44px;border:1px solid rgba(248,113,113,.32);border-radius:12px;background:rgba(185,55,55,.16);color:#ffc1c1;font-weight:800}
 .mc-voice-audio{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 @media(max-width:600px){.mc-voice-overlay{padding:8px}.mc-voice-shell{border-radius:15px}.mc-voice-content{padding:13px;gap:14px}.mc-voice-head{padding:12px 14px}}
+
+/* Chess vs robot — responsive arcade board */
+#viewGames .arcade-chess-view{width:100%;max-width:560px;margin:0 auto;gap:12px}
+.arcade-chess-status{width:100%;padding:10px 12px;border:1px solid rgba(170,190,215,.2);border-radius:11px;background:rgba(35,48,63,.55);color:var(--text,#f4f4f4);font-size:13px;font-weight:750;text-align:center;box-sizing:border-box}
+.arcade-chess-board{width:min(100%,min(78vw,520px));aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:5px solid #343b46;border-radius:9px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.28);touch-action:manipulation}
+.arcade-chess-square{position:relative;min-width:0;min-height:0;padding:0;border:0;border-radius:0!important;display:grid;place-items:center;aspect-ratio:1}
+.arcade-chess-square.light{background:#eee3ce!important;color:#20242a!important}.arcade-chess-square.dark{background:#789078!important;color:#20242a!important}
+.arcade-chess-square.selected{box-shadow:inset 0 0 0 4px #f5ce54!important}.arcade-chess-square.target{box-shadow:inset 0 0 0 3px rgba(250,210,80,.65)!important}
+.arcade-chess-square.target i{position:absolute;width:23%;height:23%;border-radius:50%;background:rgba(24,45,30,.42);pointer-events:none}
+.arcade-chess-square.target:has(.chess-piece) i{width:85%;height:85%;background:transparent;border:4px solid rgba(24,45,30,.42);box-sizing:border-box}
+.chess-piece{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(21px,7.1vw,48px);line-height:1;display:block;user-select:none;pointer-events:none}
+.chess-piece.white-piece{color:#fffdf3;text-shadow:0 1px 2px #171717,1px 0 1px #171717,-1px 0 1px #171717,0 -1px 1px #171717}
+.chess-piece.black-piece{color:#161a1e;text-shadow:0 1px 1px rgba(255,255,255,.3)}
+.chess-rank,.chess-file{position:absolute;font-size:clamp(7px,1.7vw,10px);font-weight:800;line-height:1;opacity:.7;pointer-events:none}
+.chess-rank{top:3px;left:4px}.chess-file{right:4px;bottom:3px}
+.arcade-chess-controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;width:100%}.arcade-chess-controls button{min-width:112px}.arcade-chess-controls button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.arcade-chess-board{width:min(100%,88vw);border-width:3px}.chess-piece{font-size:clamp(22px,9vw,39px)}.arcade-chess-view{padding:10px!important}}

@@ -5886,82 +5886,87 @@ function setPartyMode(enabled){
 /* ---------------- MALefICENT ARCADE ---------------- */
 let arcadeGameTimer=null,arcadeInterval=null;
 function renderArcade(){
-  const root=mcGetById("gamesRoot");if(!root)return;
-  if(arcadeGameTimer){clearTimeout(arcadeGameTimer);arcadeGameTimer=null;}if(arcadeInterval){clearInterval(arcadeInterval);arcadeInterval=null;}
-  root.innerHTML=`
-    <section class="arcade-home">
-      <div class="arcade-game-grid">
-        <button class="arcade-game-card" data-arcade-game="memory"><span class="arcade-card-icon arcade-violet">🧠</span><span class="arcade-card-copy"><b>Memory Match</b><small>Flip cards, find pairs, beat your best.</small><em>Solo · Focus</em></span><span class="arcade-play">Play ↗</span></button>
-        <button class="arcade-game-card" data-arcade-game="tic"><span class="arcade-card-icon arcade-pink">⭕</span><span class="arcade-card-copy"><b>Tic-Tac-Toe</b><small>A classic head-to-head challenge.</small><em>2 players · Same device</em></span><span class="arcade-play">Play ↗</span></button>
-        <button class="arcade-game-card" data-arcade-game="reaction"><span class="arcade-card-icon arcade-mint">⚡</span><span class="arcade-card-copy"><b>Reaction Rush</b><small>Wait for the signal, then tap fast.</small><em>Solo · Reflex</em></span><span class="arcade-play">Play ↗</span></button>
-        <button class="arcade-game-card" data-arcade-game="number"><span class="arcade-card-icon arcade-gold">🔢</span><span class="arcade-card-copy"><b>Number Sprint</b><small>Solve quick puzzles before time runs out.</small><em>Solo · 30 seconds</em></span><span class="arcade-play">Play ↗</span></button>
-      </div>
-      <div class="arcade-footnote">✧ Your game progress stays in this session. Multiplayer matchmaking and cross-device scores aren’t enabled in this arcade yet.</div>
-    </section>`;
-  root.querySelectorAll("[data-arcade-game]").forEach(btn=>btn.onclick=()=>launchArcadeGame(btn.dataset.arcadeGame));
+ const root=mcGetById("gamesRoot");if(!root)return;
+ if(arcadeGameTimer){clearTimeout(arcadeGameTimer);arcadeGameTimer=null;}if(arcadeInterval){clearInterval(arcadeInterval);arcadeInterval=null;}
+ root.innerHTML=`<section class="arcade-home"><div class="arcade-game-grid">
+ <button class="arcade-game-card" data-arcade-game="chess"><span class="arcade-card-icon arcade-violet">♟️</span><span class="arcade-card-copy"><b>Chess</b><small>Challenge the robot in a full chess game.</small><em>1 player · vs Robot</em></span><span class="arcade-play">Play ↗</span></button>
+ <button class="arcade-game-card" data-arcade-game="tic"><span class="arcade-card-icon arcade-pink">⭕</span><span class="arcade-card-copy"><b>Tic-Tac-Toe</b><small>Play X against the arcade robot.</small><em>1 player · vs Robot</em></span><span class="arcade-play">Play ↗</span></button>
+ </div><div class="arcade-footnote">✧ Choose a game and challenge the robot.</div></section>`;
+ root.querySelectorAll("[data-arcade-game]").forEach(btn=>btn.onclick=()=>launchArcadeGame(btn.dataset.arcadeGame));
 }
-async function loadDoodleLibrary(){
-  const list=mcGetById("doodleLibrary");if(!list)return;
-  try{
-    const data=await api("/api/doodles");
-    const drawings=Array.isArray(data.doodles)?data.doodles:[];
-    list.innerHTML=drawings.length?drawings.map(d=>`<article class="card doodle-library-item"><div><b>${esc(d.title||"Untitled doodle")}</b><p class="muted">${esc(fmt(d.createdAt||d.created_at))}</p></div><div class="toolbar"><button type="button" data-doodle-view="${esc(d.id)}">View</button><button type="button" data-doodle-delete="${esc(d.id)}">Delete</button></div></article>`).join(""):'<p class="muted">No saved drawings yet. Open Doodle Studio and save your first drawing.</p>';
-    list.querySelectorAll("[data-doodle-view]").forEach(btn=>btn.onclick=async()=>{
-      btn.disabled=true;
-      try{
-        const result=await api("/api/doodles/"+encodeURIComponent(btn.dataset.doodleView)+"/image");
-        if(!/^data:image\/png;base64,/.test(String(result.image||"")))throw Error("Saved drawing image is invalid.");
-        modal(`<div class="doodle-preview"><div class="news-card-top"><h3>${esc(result.title||"Saved doodle")}</h3><button type="button" class="mini" id="doodlePreviewClose">×</button></div><img id="doodlePreviewImage" src="${esc(result.image)}" alt="Saved doodle preview"><p class="muted" id="doodlePreviewStatus">Loading saved drawing…</p></div>`);
-        mcGetById("doodlePreviewClose")?.addEventListener("click",closeModal);
-        const preview=mcGetById("doodlePreviewImage"),status=mcGetById("doodlePreviewStatus");
-        preview?.addEventListener("load",()=>{if(status)status.remove();});
-        preview?.addEventListener("error",()=>{if(status)status.textContent="This saved drawing image could not be decoded. Your saved record has not been deleted.";});
-        // Data URLs can finish decoding before listeners are attached on fast devices.
-        if(preview?.complete&&preview.naturalWidth>0)status?.remove();
-      }catch(e){toast(e.message||"Could not open drawing.");}
-      finally{btn.disabled=false;}
-    });
-    list.querySelectorAll("[data-doodle-delete]").forEach(btn=>btn.onclick=async()=>{
-      if(!confirm("Delete this saved drawing?"))return;
-      btn.disabled=true;
-      try{await api("/api/doodles/"+encodeURIComponent(btn.dataset.doodleDelete),{method:"DELETE"});toast("Saved drawing deleted.");await loadDoodleLibrary();}
-      catch(e){toast(e.message||"Could not delete drawing.");btn.disabled=false;}
-    });
-  }catch(e){list.innerHTML='<p class="error">'+esc(e.message||"Could not load saved drawings.")+'</p>';}
+
+const arcadeChessGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎",".":""};
+const arcadeChessDirs={n:[-33,-31,-18,-14,14,18,31,33],b:[-17,-15,15,17],r:[-16,-1,1,16],k:[-17,-16,-15,-1,1,15,16,17]};
+const arcadeChessOn=i=>i>=0&&i<128&&!(i&0x88),arcadeChessSide=p=>!p||p==="."?0:p===p.toUpperCase()?1:-1;
+const arcadeChessSq=i=>"abcdefgh"[i&7]+(8-(i>>4));
+function arcadeChessStart(){const b=Array(128).fill(".");const rows=["rnbqkbnr","pppppppp","","","","","PPPPPPPP","RNBQKBNR"];rows.forEach((row,r)=>{for(let f=0;f<row.length;f++)b[r*16+f]=row[f];});return {b,t:1,c:15,ep:-1,half:0,full:1};}
+function arcadeChessApply(s,m){
+ const [f,t,promo,flag]=m,b=s.b.slice(),piece=b[f],captured=b[t];let c=s.c;b[f]=".";b[t]=promo?(s.t===1?promo.toUpperCase():promo):piece;
+ if(flag==="ep")b[t+16*s.t]=".";if(flag==="castle"){const rf=t>f?f+3:f-4,rt=t>f?f+1:f-1;b[rt]=b[rf];b[rf]=".";}
+ if(piece==="K")c&=~3;if(piece==="k")c&=~12;const bits={119:1,112:2,7:4,0:8};
+ if(piece.toLowerCase()==="r")c&=~(bits[f]||0);if(captured.toLowerCase()==="r")c&=~(bits[t]||0);
+ return {b,t:-s.t,c,ep:piece.toLowerCase()==="p"&&Math.abs(t-f)===32?(t+f)/2:-1,half:piece.toLowerCase()==="p"||captured!=="."||flag==="ep"?0:s.half+1,full:s.full+(s.t===-1?1:0)};
 }
+function arcadeChessAttacked(s,target,by){
+ for(let f=0;f<128;f++){if(!arcadeChessOn(f)||arcadeChessSide(s.b[f])!==by)continue;const p=s.b[f].toLowerCase();
+  if(p==="p"){if(target===f-16*by-1||target===f-16*by+1)return true;continue;}
+  for(const d of (arcadeChessDirs[p]||arcadeChessDirs.k))for(let t=f+d;arcadeChessOn(t);t+=d){if(t===target)return true;if(s.b[t]!=="."||p==="n"||p==="k")break;}
+ }return false;
+}
+function arcadeChessChecked(s,color=s.t){return arcadeChessAttacked(s,s.b.indexOf(color===1?"K":"k"),-color);}
+function arcadeChessPseudo(s){
+ const out=[];for(let f=0;f<128;f++){if(!arcadeChessOn(f)||arcadeChessSide(s.b[f])!==s.t)continue;const p=s.b[f].toLowerCase();
+  const add=(t,flag="")=>{if(s.b[t].toLowerCase()==="k")return;if(p==="p"&&(t>>4===0||t>>4===7))for(const q of ["q","r","b","n"])out.push([f,t,q,flag]);else out.push([f,t,"",flag]);};
+  if(p==="p"){const t=f-16*s.t;if(arcadeChessOn(t)&&s.b[t]==="."){add(t);const u=t-16*s.t;if((f>>4)===(s.t===1?6:1)&&s.b[u]===".")add(u);}
+   for(const d of [-1,1]){const u=t+d;if(!arcadeChessOn(u))continue;if(arcadeChessSide(s.b[u])===-s.t)add(u);else if(u===s.ep&&s.b[u]==="."&&s.b[u+16*s.t]===(s.t===1?"p":"P"))add(u,"ep");}
+  }else{
+   for(const d of (arcadeChessDirs[p]||arcadeChessDirs.k))for(let t=f+d;arcadeChessOn(t);t+=d){if(arcadeChessSide(s.b[t])===s.t)break;add(t);if(s.b[t]!=="."||p==="n"||p==="k")break;}
+   const home=s.t===1?116:4,rook=s.t===1?"R":"r",rights=s.t===1?[1,2]:[4,8];
+   if(p==="k"&&f===home&&!arcadeChessChecked(s)){if((s.c&rights[0])&&s.b[f+3]===rook&&s.b[f+1]==="."&&s.b[f+2]==="."&&!arcadeChessAttacked(s,f+1,-s.t)&&!arcadeChessAttacked(s,f+2,-s.t))add(f+2,"castle");if((s.c&rights[1])&&s.b[f-4]===rook&&s.b[f-1]==="."&&s.b[f-2]==="."&&s.b[f-3]==="."&&!arcadeChessAttacked(s,f-1,-s.t)&&!arcadeChessAttacked(s,f-2,-s.t))add(f-2,"castle");}
+  }
+ }return out;
+}
+function arcadeChessLegal(s){return arcadeChessPseudo(s).filter(m=>!arcadeChessChecked(arcadeChessApply(s,m),s.t));}
+function arcadeChessKey(s){return s.b.join("")+":"+s.t+":"+s.c+":"+s.ep;}
+function arcadeChessInsufficient(s){const pieces=[];for(let i=0;i<128;i++)if(arcadeChessOn(i)&&s.b[i]!=="."&&s.b[i].toLowerCase()!=="k")pieces.push([s.b[i].toLowerCase(),((i>>4)+(i&7))%2]);return !pieces.length||(pieces.length===1&&["b","n"].includes(pieces[0][0]))||(pieces.every(p=>p[0]==="b")&&new Set(pieces.map(p=>p[1])).size===1);}
+function arcadeChessStatus(history){const s=history[history.length-1],moves=arcadeChessLegal(s),check=arcadeChessChecked(s),repeats=history.filter(p=>arcadeChessKey(p)===arcadeChessKey(s)).length;
+ if(!moves.length)return {done:true,text:check?(s.t===1?"Checkmate — Robot wins!":"Checkmate — You win!"):"Draw — stalemate."};
+ if(arcadeChessInsufficient(s))return {done:true,text:"Draw — insufficient material."};if(s.half>=150||repeats>=5)return {done:true,text:"Draw — "+(s.half>=150?"75-move rule.":"fivefold repetition.")};
+ return {done:false,text:(s.t===1?"Your turn":"Robot is thinking…")+(check?" · Check":"")};
+}
+function arcadeChessValue(s){const values={p:100,n:320,b:335,r:500,q:900,k:0};let score=0;for(let i=0;i<128;i++)if(arcadeChessOn(i)&&s.b[i]!==".")score+=arcadeChessSide(s.b[i])*(values[s.b[i].toLowerCase()]||0);return score;}
+function arcadeChessSearch(s,depth,alpha,beta){const moves=arcadeChessLegal(s),check=arcadeChessChecked(s);if(!moves.length)return check?(s.t===1?-100000-depth:100000+depth):0;if(arcadeChessInsufficient(s))return 0;if(depth===0)return arcadeChessValue(s);
+ if(s.t===1){let best=-Infinity;for(const m of moves){best=Math.max(best,arcadeChessSearch(arcadeChessApply(s,m),depth-1,alpha,beta));alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
+ let best=Infinity;for(const m of moves){best=Math.min(best,arcadeChessSearch(arcadeChessApply(s,m),depth-1,alpha,beta));beta=Math.min(beta,best);if(beta<=alpha)break;}return best;
+}
+function arcadeChessRobotMove(s){const moves=arcadeChessLegal(s);if(!moves.length)return null;let best=Infinity,choices=[];for(const m of moves){const value=arcadeChessSearch(arcadeChessApply(s,m),2,-Infinity,Infinity);if(value<best){best=value;choices=[m];}else if(value===best)choices.push(m);}return choices[Math.floor(Math.random()*choices.length)];}
 function launchArcadeGame(game){
-  const root=mcGetById("gamesRoot");if(!root)return;
-  if(arcadeGameTimer){clearTimeout(arcadeGameTimer);arcadeGameTimer=null;}if(arcadeInterval){clearInterval(arcadeInterval);arcadeInterval=null;}
-  const back='<button class="mini arcade-back" data-arcade-back>← All games</button>';
-  if(game==="memory"){
-    const symbols=["🌙","🦇","🕷️","🖤","🔮","🥀","🗝️","✨"];
-    const cards=[...symbols,...symbols].sort(()=>Math.random()-.5).map((symbol,i)=>({symbol,id:i,open:false,matched:false}));
-    let moves=0,found=0,locked=false;
-    const draw=()=>{root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>🧠</span><div><h2>Memory Match</h2><p>Find every matching pair.</p></div><b>'+found+'/8 pairs</b></header><div class="arcade-game-stats"><span>Moves <b>'+moves+'</b></span><span>Pairs <b>'+found+'/8</b></span></div><div class="memory-board">'+cards.map(c=>'<button class="memory-card '+(c.matched?'matched':c.open?'revealed':'')+'" data-memory="'+c.id+'" '+(c.matched||c.open?'disabled':'')+' aria-label="'+(c.matched||c.open?c.symbol:'Hidden card')+'">'+(c.matched||c.open?c.symbol:'✦')+'</button>').join('')+'</div><p class="arcade-status">'+(found===8?'✨ Perfect match! You cleared the board in '+moves+' moves.':'Tap two cards to reveal their symbols.')+'</p><button class="primary" data-memory-restart>↻ Restart</button></section>';bindBack();root.querySelectorAll('[data-memory]').forEach(b=>b.onclick=()=>{if(locked)return;const c=cards.find(x=>x.id===Number(b.dataset.memory));if(!c||c.matched||c.open)return;c.open=true;const open=cards.filter(x=>x.open&&!x.matched);drawKeepMemory();if(open.length===2){moves++;locked=true;if(open[0].symbol===open[1].symbol){open.forEach(x=>{x.matched=true;x.open=false});found++;locked=false;draw()}else arcadeGameTimer=setTimeout(()=>{open.forEach(x=>x.open=false);locked=false;draw()},700)}});root.querySelector('[data-memory-restart]').onclick=()=>launchArcadeGame('memory');};
-    const drawKeepMemory=()=>{cards.filter(c=>c.open&&!c.matched).forEach(c=>{const b=root.querySelector('[data-memory="'+c.id+'"]');if(b){b.classList.add('revealed');b.textContent=c.symbol;b.disabled=true;}})};
-    draw();return;
-  }
-  if(game==="tic"){
-    let board=Array(9).fill(""),turn="X",done=false;
-    const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    const draw=()=>{const winner=wins.find(line=>line.every(i=>board[i]&&board[i]===board[line[0]]));done=!!winner||board.every(Boolean);root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>⭕</span><div><h2>Tic-Tac-Toe</h2><p>Pass the device and take turns.</p></div></header><div class="tic-status">'+(winner?'🎉 Player '+board[winner[0]]+' wins!':done?'It’s a draw!':'Player '+turn+'’s turn')+'</div><div class="tic-board">'+board.map((v,i)=>'<button class="tic-cell '+(v==='X'?'tic-x':v==='O'?'tic-o':'')+'" data-tic="'+i+'" '+(v||done?'disabled':'')+'>'+v+'</button>').join('')+'</div><button class="primary" data-tic-reset>Play again</button></section>';bindBack();root.querySelectorAll('[data-tic]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.tic);if(done||board[i])return;board[i]=turn;turn=turn==="X"?"O":"X";draw()});root.querySelector('[data-tic-reset]').onclick=()=>launchArcadeGame('tic')};
-    draw();return;
-  }
-  if(game==="reaction"){
-    let phase="ready",started=0,delay=0;
-    const draw=(message)=>{root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>⚡</span><div><h2>Reaction Rush</h2><p>Tap only when the panel turns green.</p></div></header><button class="reaction-pad '+phase+'" id="reactionPad">'+(phase==="ready"?"Start test":phase==="wait"?"Wait for green…":phase==="go"?"TAP NOW!":phase==="early"?"Too early! Try again":message||"Your time")+'</button><p class="arcade-status" id="reactionResult">'+(phase==="result"?message:"Keep your eyes on the signal.")+'</p></section>';bindBack();const pad=mcGetById("reactionPad");if(pad)pad.onclick=()=>{if(phase==="ready"||phase==="early"||phase==="result"){phase="wait";draw();delay=900+Math.random()*2600;arcadeGameTimer=setTimeout(()=>{phase="go";started=Date.now();draw()},delay)}else if(phase==="wait"){if(arcadeGameTimer)clearTimeout(arcadeGameTimer);phase="early";draw()}else if(phase==="go"){const ms=Date.now()-started;phase="result";draw(ms+" ms — "+(ms<250?"Lightning fast!":ms<400?"Nice reflexes!":"Try to beat that time."))}}};
-    draw();return;
-  }
-  if(game==="number"){
-    let score=0,left=30,current=null,ended=false;
-    const question=()=>{const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),op=Math.random()<.5?"+":"−";return {text:a+" "+op+" "+b,value:op==="+"?a+b:a-b,options:[]}};
-    const draw=()=>{if(ended){root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>🔢</span><div><h2>Number Sprint</h2><p>Round complete.</p></div></header><div class="number-finish"><b>'+score+'</b><span>correct answers</span></div><button class="primary" data-number-restart>Run it back</button></section>';bindBack();root.querySelector('[data-number-restart]').onclick=()=>launchArcadeGame('number');return}
-      if(!current)current=question();const opts=[current.value,current.value+1,current.value-2,current.value+3].sort(()=>Math.random()-.5);
-      root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>🔢</span><div><h2>Number Sprint</h2><p>Answer as many as you can in 30 seconds.</p></div></header><div class="number-stats"><span>Score <b>'+score+'</b></span><span>Time <b>'+left+'s</b></span></div><div class="number-question">'+current.text+' = ?</div><div class="number-options">'+opts.map(n=>'<button data-number="'+n+'">'+n+'</button>').join('')+'</div><p class="arcade-status" id="numberStatus">Choose the correct answer.</p></section>';bindBack();root.querySelectorAll('[data-number]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.number)===current.value){score++;current=null;}else{const status=mcGetById("numberStatus");if(status)status.textContent="Not quite — keep going!";return}draw()});
-    };
-    draw();arcadeInterval=setInterval(()=>{left--;if(left<=0){clearInterval(arcadeInterval);arcadeInterval=null;ended=true;draw()}else{const time=root.querySelector('.number-stats b:last-child');if(time)time.textContent=left+'s'}},1000);
-    return;
-  }
+ const root=mcGetById("gamesRoot");if(!root)return;if(arcadeGameTimer){clearTimeout(arcadeGameTimer);arcadeGameTimer=null;}if(arcadeInterval){clearInterval(arcadeInterval);arcadeInterval=null;}
+ const back='<button class="mini arcade-back" data-arcade-back>← All games</button>';
+ if(game==="tic"){
+  let board=Array(9).fill(""),done=false,robotThinking=false;const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const winner=()=>wins.find(line=>line.every(i=>board[i]&&board[i]===board[line[0]]));
+  const minimax=(turn,depth,alpha,beta)=>{const w=winner();if(w)return w[0]==="O"?10-depth:depth-10;if(board.every(Boolean))return 0;
+   if(turn==="O"){let best=-Infinity;for(let i=0;i<9;i++)if(!board[i]){board[i]="O";best=Math.max(best,minimax("X",depth+1,alpha,beta));board[i]="";alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
+   let best=Infinity;for(let i=0;i<9;i++)if(!board[i]){board[i]="X";best=Math.min(best,minimax("O",depth+1,alpha,beta));board[i]="";beta=Math.min(beta,best);if(beta<=alpha)break;}return best;};
+  const robot=()=>{let best=-Infinity,choices=[];for(let i=0;i<9;i++)if(!board[i]){board[i]="O";const score=minimax("X",0,-Infinity,Infinity);board[i]="";if(score>best){best=score;choices=[i];}else if(score===best)choices.push(i);}if(choices.length)board[choices[Math.floor(Math.random()*choices.length)]]="O";};
+  const draw=()=>{const win=winner();done=!!win||board.every(Boolean);root.innerHTML='<section class="arcade-play-view">'+back+'<header class="arcade-game-heading"><span>⭕</span><div><h2>Tic-Tac-Toe</h2><p>You are X · Robot is O</p></div></header><div class="tic-status">'+(win?(win[0]==="X"?"🎉 You win!":"🤖 Robot wins!"):done?"It’s a draw!":robotThinking?"🤖 Robot is thinking…":"Your turn — choose a square.")+'</div><div class="tic-board">'+board.map((v,i)=>'<button class="tic-cell '+(v==="X"?"tic-x":v==="O"?"tic-o":"")+'" data-tic="'+i+'" '+(v||done||robotThinking?'disabled':'')+'>'+v+'</button>').join("")+'</div><button class="primary" data-tic-reset>Play again</button></section>';bindBack();
+   root.querySelectorAll("[data-tic]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.tic);if(done||robotThinking||board[i])return;board[i]="X";if(winner()||board.every(Boolean)){draw();return;}robotThinking=true;draw();arcadeGameTimer=setTimeout(()=>{if(!root.querySelector("[data-tic-reset]"))return;robot();robotThinking=false;draw();},220);});
+   root.querySelector("[data-tic-reset]").onclick=()=>launchArcadeGame("tic");};
+  draw();return;
+ }
+ if(game==="chess"){
+  let history=[arcadeChessStart()],selected=-1,thinking=false,finished=false;const current=()=>history[history.length-1];
+  const render=()=>{const s=current(),status=arcadeChessStatus(history),moves=arcadeChessLegal(s),targets=moves.filter(m=>m[0]===selected).map(m=>m[1]);finished=status.done;let squares="";
+   for(let rank=0;rank<8;rank++)for(let file=0;file<8;file++){const i=rank*16+file,p=s.b[i],isSelected=selected===i,isTarget=targets.includes(i),light=(rank+file)%2===1;
+    squares+='<button type="button" class="arcade-chess-square '+(light?"light":"dark")+(isSelected?" selected":"")+(isTarget?" target":"")+'" data-chess-square="'+i+'" aria-label="'+arcadeChessSq(i)+' '+(p==="."?"empty":p)+'">'+(p!=="."?'<span class="chess-piece '+(arcadeChessSide(p)===1?"white-piece":"black-piece")+'">'+arcadeChessGlyph[p]+'</span>':"")+(isTarget?"<i></i>":"")+(file===0?'<small class="chess-rank">'+(8-rank)+'</small>':"")+(rank===7?'<small class="chess-file">'+"abcdefgh"[file]+'</small>':"")+'</button>';
+   }
+   root.innerHTML='<section class="arcade-play-view arcade-chess-view">'+back+'<header class="arcade-game-heading"><span>♟️</span><div><h2>Chess vs Robot</h2><p>You play White · Robot plays Black</p></div></header><div class="arcade-chess-status">'+(thinking?"🤖 Robot is thinking…":status.text)+'</div><div class="arcade-chess-board" role="group" aria-label="Chess board">'+squares+'</div><div class="arcade-chess-controls"><button type="button" class="primary" data-chess-undo '+(history.length<3||thinking?"disabled":"")+'>↶ Undo turn</button><button type="button" data-chess-reset>↻ New game</button></div><p class="arcade-status">'+(finished?"Game over. Start a new game to play again.":thinking?"The robot is choosing its move.":"Select one of your white pieces, then tap a highlighted square.")+'</p></section>';bindBack();
+   root.querySelectorAll("[data-chess-square]").forEach(button=>button.onclick=()=>{if(thinking||finished)return;const i=Number(button.dataset.chessSquare),legal=arcadeChessLegal(current());if(selected>=0){const candidates=legal.filter(m=>m[0]===selected&&m[1]===i);if(candidates.length){const chosen=candidates.find(m=>m[2]==="q")||candidates[0];history.push(arcadeChessApply(current(),chosen));selected=-1;render();if(!arcadeChessStatus(history).done){thinking=true;render();arcadeGameTimer=setTimeout(()=>{if(!root.querySelector(".arcade-chess-board"))return;const reply=arcadeChessRobotMove(current());if(reply)history.push(arcadeChessApply(current(),reply));thinking=false;selected=-1;render();},260);}return;}}
+    if(arcadeChessSide(current().b[i])===1){selected=selected===i?-1:i;render();}else{selected=-1;render();}});
+   root.querySelector("[data-chess-undo]").onclick=()=>{if(thinking||history.length<3)return;history=history.slice(0,-2);selected=-1;finished=false;render();};root.querySelector("[data-chess-reset]").onclick=()=>launchArcadeGame("chess");
+  };render();return;
+ }
 }
 function bindBack(){const b=mcGetById("gamesRoot")?.querySelector("[data-arcade-back]");if(b)b.onclick=renderArcade;}
 function openDoodleComposer(dmTarget=null){
