@@ -536,6 +536,7 @@ const FEATURE_GRANT_CATALOG=Object.freeze(Object.fromEntries([
   "staff_notifications",
   "manage_bans",
   "audit_log_access",
+  "manage_log_management",
   "audit_log_delete",
   "inspect_similar_ips",
   "site_hard_refresh",
@@ -7569,13 +7570,17 @@ function auditVisibilityKey(row){
   return "staff_actions";
 }
 function filterAuditRowsForRank(rows,user){
-  // The audit_log_access rank grant is the only rank-based access gate.
-  // Per-category visibility toggles may hide categories, but cannot impose a second rank ladder.
   const settings=db.settings?.audit_log_visibility||{};
+  const userRank=rankSystem.normalize(user?.rank);
+  const userOrder=rankSystem.order[userRank]??-1;
   return (rows||[]).filter(row=>{
     const key=auditVisibilityKey(row);
     if(!key)return false;
-    return settings[key]?.enabled!==false;
+    const rule=settings[key]||{};
+    if(rule.enabled===false)return false;
+    const minimumRank=rankSystem.normalize(rule.minimumRank||"ADMIN");
+    const minimumOrder=rankSystem.order[minimumRank]??rankSystem.order.ADMIN;
+    return userOrder>=minimumOrder;
   });
 }
 app.delete("/api/staff/system-center/audit/:id",auth,featureAllowed("audit_log_delete"),async(req,res)=>{
@@ -7595,6 +7600,30 @@ app.post("/api/staff/system-center/audit/clear",auth,featureAllowed("audit_log_s
     save();
     res.json({ok:true,cleared:Number(deleted.rowCount||0)});
   }catch(error){console.error("Audit log clearing failed:",error);res.status(500).json({error:"Could not clear audit logs."});}
+});
+app.get("/api/staff/log-management",auth,featureAllowed("manage_log_management"),(req,res)=>{
+  const keys=["deleted_messages","rank_changes","account_changes","feature_permissions","moderation_actions","reports","room_changes","gold_transactions","site_settings","private_messages","file_uploads","profile_changes","staff_actions"];
+  const settings=db.settings?.audit_log_visibility||{};
+  const visibility=Object.fromEntries(keys.map(key=>[key,{enabled:settings[key]?.enabled!==false,minimumRank:rankSystem.normalize(settings[key]?.minimumRank||"ADMIN")}]));
+  res.json({keys,visibility,ranks:FEATURE_GRANT_RANKS});
+});
+app.put("/api/staff/log-management",auth,featureAllowed("manage_log_management"),async(req,res)=>{
+  const keys=["deleted_messages","rank_changes","account_changes","feature_permissions","moderation_actions","reports","room_changes","gold_transactions","site_settings","private_messages","file_uploads","profile_changes","staff_actions"];
+  const incoming=req.body?.visibility;
+  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({error:"Provide log visibility settings."});
+  const next={...(db.settings.audit_log_visibility||{})};
+  for(const key of keys){
+    if(incoming[key]===undefined)continue;
+    const rule=incoming[key],minimumRank=rankSystem.normalize(rule?.minimumRank||"ADMIN");
+    if(!rule||typeof rule!=="object"||!FEATURE_GRANT_RANKS.includes(minimumRank))return res.status(400).json({error:"Invalid visibility rule for "+key+"."});
+    next[key]={enabled:rule.enabled!==false,minimumRank};
+  }
+  db.settings.audit_log_visibility=next;
+  try{
+    await pool.query("INSERT INTO settings(key,value) VALUES('audit_log_visibility',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[JSON.stringify(next)]);
+    const actor=current(req);log(actor,"AUDIT_LOG_VISIBILITY_CHANGE","site",{categories:Object.keys(incoming)});
+    res.json({ok:true,visibility:next});
+  }catch(error){console.error("Log management save failed:",error);res.status(500).json({error:"Could not save log visibility settings."});}
 });
 app.get("/api/staff/system-center/audit",auth,async(req,res)=>{
   const actor=current(req);
