@@ -5559,9 +5559,10 @@ app.all("/api/dm/:id/wallpaper",auth,featureAllowed("private_messages"),async(re
   const wallpaper=String(req.body?.wallpaper||"");
   if(wallpaper&&(wallpaper.length>2800000||!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(wallpaper)))return res.status(400).json({error:"Choose a valid PNG, JPG, WEBP or GIF image smaller than 2 MB."});
   await pool.query("INSERT INTO dm_conversation_settings(user_low,user_high,wallpaper,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(user_low,user_high) DO UPDATE SET wallpaper=EXCLUDED.wallpaper,updated_at=NOW()",[low,high,wallpaper]);
-  const payload={peerId:String(actor.id),wallpaper};
-  io.to("user:"+actor.id).emit("dm:wallpaper",payload);
-  io.to("user:"+peer.id).emit("dm:wallpaper",{peerId:String(peer.id),wallpaper});
+  // Each recipient tracks the other participant as state.dmUserId.
+  // Send that recipient-specific peer ID so both clients accept the live update.
+  io.to("user:"+actor.id).emit("dm:wallpaper",{peerId:String(peer.id),wallpaper});
+  io.to("user:"+peer.id).emit("dm:wallpaper",{peerId:String(actor.id),wallpaper});
   res.json({ok:true,wallpaper});
 });
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
