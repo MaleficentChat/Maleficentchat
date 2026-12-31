@@ -91,30 +91,6 @@
 
 .feature-grant-rank-checks{display:flex;flex-wrap:wrap;gap:6px;max-width:720px}.feature-grant-rank-checks label{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid var(--border,#3a3a3a);border-radius:7px;font-size:11px;white-space:nowrap}.feature-grant-rank-checks input{margin:0}.feature-grant-row>div:first-child{min-width:170px;max-width:240px}.feature-grant-row>div:first-child small{display:block}.feature-grant-row{display:flex;flex-direction:column;align-items:stretch!important;gap:10px!important}.feature-grant-name{display:block;margin:0}.feature-grant-rank-select{display:block;width:100%;min-width:0;box-sizing:border-box}
 
-/* Suggestions history: keep the list readable and scroll it independently as entries grow. */
-#viewSuggestions #suggestionsList{
-  display:flex;
-  flex:0 0 auto;
-  flex-direction:column;
-  gap:12px;
-  min-height:140px;
-  max-height:min(62vh,680px);
-  overflow-y:auto;
-  overflow-x:hidden;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-gutter:stable;
-  padding:2px 8px 8px 2px;
-  align-content:flex-start;
-}
-#viewSuggestions #suggestionsList > *{flex:0 0 auto;min-width:0}
-#viewSuggestions #suggestionsList::-webkit-scrollbar{width:8px}
-#viewSuggestions #suggestionsList::-webkit-scrollbar-thumb{background:rgba(150,170,195,.42);border-radius:10px}
-#viewSuggestions #suggestionsList{scrollbar-width:thin;scrollbar-color:rgba(150,170,195,.42) transparent}
-@media(max-width:700px){
-  #viewSuggestions #suggestionsList{max-height:56vh;min-height:120px}
-}
-
 /* Profile editor compact layout — applies to both the active editor and legacy fallback panel. */
 #viewProfile #myProfileSettings .settings-list,
 #viewProfile #fallbackAccountOptions,
@@ -507,9 +483,7 @@
     <div id="staff"></div>
     <div id="owner"></div>
   </div>
-  <div id="viewAdminLogs" class="view hidden"></div>
-  <div id="viewSuggestions" class="view hidden"><div class="topbar"><div><h2>💡 Suggestions</h2><p class="muted">Report a feature that is not working, suggest an improvement, or request an additional feature.</p></div></div><section class="card suggestions-submit-card"><form id="suggestionForm" class="stack"><label for="suggestionCategory">Reason for suggestion</label><select id="suggestionCategory" required><option value="Feature not working">Feature not working</option><option value="Improvement suggestion">Improvement suggestion</option><option value="Additional feature">Additional feature</option></select><label for="suggestionDescription">Describe your suggestion</label><textarea id="suggestionDescription" rows="5" maxlength="4000" required placeholder="Describe the issue or feature in detail…"></textarea><div class="toolbar"><span class="muted">Only the Developer can view submitted suggestions.</span><button class="primary" type="submit">Submit suggestion</button></div></form></section><div id="suggestionsList" class="stack"></div></div>
-  <div id="viewShop" class="view hidden"><div class="topbar"><div><h2>🛍️ Rank Shop</h2><p class="muted">Premium requests and Gold-funded Verified rank.</p></div></div><div id="rankShop" class="shop-grid"></div></div>
+  <div id="viewAdminLogs" class="view hidden"></div><div id="viewShop" class="view hidden"><div class="topbar"><div><h2>🛍️ Rank Shop</h2><p class="muted">Premium requests and Gold-funded Verified rank.</p></div></div><div id="rankShop" class="shop-grid"></div></div>
   <div id="viewRules" class="view hidden"><div class="topbar"><div><h2>📜 Rules</h2><p class="muted">Community rules for Maleficent Chat.</p></div></div><div id="communityRules" class="community-rules-list"><p class="muted">Loading rules…</p></div></div>
   <div id="viewGuide" class="view hidden"><div class="topbar"><div><h2>📘 Rank Guide</h2><p class="muted">Instructions and information for your current rank.</p></div></div><div id="guideContent" class="stack"></div></div>
 </main>
