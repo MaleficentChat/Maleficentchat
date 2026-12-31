@@ -7547,26 +7547,28 @@ app.get("/api/staff/system-center",auth,async(req,res)=>{
 function auditVisibilityKey(row){
   const action=String(row?.action||"").toUpperCase();
   const source=String(row?.source||"").toUpperCase();
-  // Room moderation also contains words such as MUTE/KICK/BLOCK; classify it
-  // as a room event before the generic moderation/rank category checks.
   if(/^ROOM_/.test(action))return "room_changes";
-  if(/FEATURE_ACCESS/.test(action))return "feature_permissions";
+  if(/FEATURE_ACCESS|FEATURE_GRANT|FEATURE_PERMISSION/.test(action))return "feature_permissions";
   if(/INVISIBLE_MODE/.test(action))return null;
-  if(/LOGIN|LOGOUT/.test(action)&&!/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return null;
-  if(/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return "account_changes";
-  if(/RANK/.test(action))return "rank_changes";
+  if(/REGISTER|REGISTRATION|USER_REGISTER/.test(action))return "account_registrations";
+  if(/LOGIN|LOGOUT|AUTH|PASSWORD_RESET|SESSION/.test(action))return "authentication_events";
   if(/MESSAGE.*DELETE|DELETE.*MESSAGE/.test(action))return "deleted_messages";
-  if(/MESSAGE.*EDIT|EDIT.*MESSAGE/.test(action))return null;
+  if(/MESSAGE.*EDIT|EDIT.*MESSAGE/.test(action))return "message_edits";
+  if(/PRIVATE_MESSAGE_INSPECTION|DM_INSPECTION|PRIVATE_SEARCH/.test(action))return "private_message_inspections";
+  if(/PRIVATE|\\bDM\\b/.test(action))return "private_messages";
+  if(/MESSAGE|CHAT/.test(action))return "message_activity";
+  if(/RANK/.test(action))return "rank_changes";
   if(/REPORT/.test(action))return "reports";
   if(/BAN|UNBAN|MUTE|KICK|WARN|MODERAT/.test(action))return "moderation_actions";
   if(/ROOM/.test(action))return "room_changes";
+  if(/DIAMOND/.test(action))return "diamond_transactions";
   if(/GOLD|TRANSFER|CURRENCY/.test(action))return "gold_transactions";
-  if(/PRIVATE|\bDM\b/.test(action))return "private_messages";
   if(/UPLOAD|ATTACHMENT|FILE/.test(action))return "file_uploads";
-  if(/PROFILE|AVATAR|BIO/.test(action))return "profile_changes";
-  if(/SETTING|CONFIG/.test(action))return "site_settings";
+  if(/PROFILE|AVATAR|BIO|DUAL_DP/.test(action))return "profile_changes";
+  if(/SETTING|CONFIG|POLICY/.test(action))return "site_settings";
+  if(/IP_|NETWORK|SECURITY|INSPECT/.test(action))return "security_events";
   if(/ACCOUNT|USER_/.test(action))return "account_changes";
-  if(/STAFF/.test(source+" "+action))return "staff_actions";
+  if(/STAFF/.test(source+" "+action))return "staff_inspections";
   return "staff_actions";
 }
 function filterAuditRowsForRank(rows,user){
