@@ -3199,12 +3199,12 @@ function openCustomisedText(){
    "#mcCustomisedTextPanel .mcct-head h2{font-size:16px;line-height:1.25;margin:0;font-weight:800}",
    "#mcCustomisedTextPanel .mcct-close{width:29px;height:29px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:18px;cursor:pointer}",
    "#mcCustomisedTextPanel .mcct-preview{min-height:48px;display:flex;align-items:center;padding:11px 12px;margin-bottom:12px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.055);font-size:15px;font-weight:650;overflow-wrap:anywhere}",
-   "#messages .mc-message-text-content[class*='mc-text-effect-']{display:inline-block;max-width:100%;}",
-   "#messages .mc-message-text-content.mc-text-effect-glow{text-shadow:0 0 5px currentColor,0 0 11px currentColor;animation:mcTextGlow 2.4s ease-in-out infinite alternate}",
-   "#messages .mc-message-text-content.mc-text-effect-shimmer{background-image:linear-gradient(100deg,currentColor 0%,currentColor 35%,#fff 50%,currentColor 65%,currentColor 100%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:mcTextShimmer 2.8s linear infinite}",
-   "#messages .mc-message-text-content.mc-text-effect-pulse{animation:mcTextPulse 2.1s ease-in-out infinite}",
-   "#messages .mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:mcTextRainbow 5s linear infinite}",
-   "#messages .mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed;animation:mcTextAura 3s ease-in-out infinite alternate}",
+   ".mc-message-text-content[class*='mc-text-effect-']{display:inline-block;max-width:100%;}",
+   ".mc-message-text-content.mc-text-effect-glow{text-shadow:0 0 5px currentColor,0 0 11px currentColor;animation:mcTextGlow 2.4s ease-in-out infinite alternate}",
+   ".mc-message-text-content.mc-text-effect-shimmer{background-image:linear-gradient(100deg,currentColor 0%,currentColor 35%,#fff 50%,currentColor 65%,currentColor 100%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:mcTextShimmer 2.8s linear infinite}",
+   ".mc-message-text-content.mc-text-effect-pulse{animation:mcTextPulse 2.1s ease-in-out infinite}",
+   ".mc-message-text-content.mc-text-effect-rainbow{background:linear-gradient(90deg,#ff5d8f,#ffc857,#5ee6a8,#59c7ff,#b58cff,#ff5d8f);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:mcTextRainbow 5s linear infinite}",
+   ".mc-message-text-content.mc-text-effect-shadow-aura{text-shadow:0 0 4px currentColor,0 0 9px #9b5cff,0 0 17px #7c3aed;animation:mcTextAura 3s ease-in-out infinite alternate}",
    "#mcctPreview{display:inline-block;max-width:100%;}",
    "#mcctPreview.mc-text-effect-glow{text-shadow:0 0 5px currentColor,0 0 11px currentColor;animation:mcTextGlow 2.4s ease-in-out infinite alternate}",
    "#mcctPreview.mc-text-effect-shimmer{background-image:linear-gradient(100deg,currentColor 0%,currentColor 35%,#fff 50%,currentColor 65%,currentColor 100%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:mcTextShimmer 2.8s linear infinite}",
@@ -6856,6 +6856,15 @@ function updateDMPinnedBanner(){
 
 function dmMessageHTML(message, messages, user) {
   if(message?.deleted||(message?.albumId&&Number(message.albumIndex)>0))return "";
+  const isMine=String(message.from)===String(state.user?.id);
+  const sender=isMine?state.user:user;
+  const textSettings=sender?.settings||{};
+  const textColor=String(message.messageTextColor??textSettings.messageTextColor??"");
+  const textFont=String(message.messageFont??textSettings.messageFont??"");
+  const textEffect=String(message.messageTextEffect??textSettings.messageTextEffect??"");
+  const safeTextColor=/^#[0-9a-f]{6}$/i.test(textColor)?textColor:"";
+  const safeTextEffect=["glow","shimmer","pulse","rainbow","shadow-aura"].includes(textEffect)?textEffect:"";
+  const textStyle=(safeTextColor?"color:"+esc(safeTextColor)+" !important;":"")+(textFont?"font-family:"+esc(textFont)+" !important;":"");
   const deleteAction=String(message.from)===String(state.user?.id)&&!message.deleted&&canFeature("delete_own_messages")
     ? '<button type="button" class="mini danger dm-delete-icon" data-dm-delete="'+esc(message.id)+'" title="Delete message" aria-label="Delete message">🗑</button>'
     : "";
@@ -6871,8 +6880,6 @@ function dmMessageHTML(message, messages, user) {
     ? (quoted.deleted ? "Deleted message" : quotedMessagePlainPreview(quoted))
     : null;
 
-  const isMine=String(message.from)===String(state.user.id);
-  const sender=isMine?state.user:user;
   const senderId=String(sender?.id||"");
   const senderAvatar=message.avatar||sender?.avatar||"";
   const senderProfile={...sender,id:senderId,avatar:senderAvatar};
@@ -6909,7 +6916,7 @@ function dmMessageHTML(message, messages, user) {
 
         ${
           !message.deleted && message.text && !message.youtube?.videoId && !dmTextIsMedia(message.text)
-            ? `<div class="msg-text">${esc(message.text)}</div>`
+            ? `<div class="msg-text mc-message-text-content${safeTextEffect?" mc-text-effect-"+safeTextEffect:""}" style="${textStyle}">${esc(message.text)}</div>`
             : ""
         }
 
