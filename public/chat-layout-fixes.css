@@ -400,3 +400,25 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
   background:#d83b4b!important;color:#fff!important;font-size:10px!important;font-weight:800!important;
   line-height:1!important;pointer-events:none!important;
 }
+
+/* Keep the unread count separate from the display name in the full Messages inbox. */
+#dmList .dm-inbox-title{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-width:0!important;
+  width:100%!important;
+}
+#dmList .dm-inbox-title>b{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#dmList .dm-inbox-title>.dm-unread-badge{
+  position:static!important;
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+}
