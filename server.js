@@ -221,6 +221,8 @@ const phillipRoomCooldowns = new Map();
 const phillipRoomMessageCounts = new Map();
 const phillipRoomActiveConversations = new Map();
 const phillipRoomJoinCooldowns = new Map();
+// Debounce duplicate HTTP join retries before socket membership is established.
+const roomEntryAnnouncementAt = new Map();
 const loginAttemptWindows = new Map();
 const roomPasswordAttemptWindows = new Map();
 const privateMessageSendWindows=new Map();
@@ -3773,7 +3775,15 @@ app.post(
     io.emit("presence");
 
     if(shouldAnnounceRoomEntry&&!u.hideMode&&!u.invisible){
-      systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
+      const roomEntryNoticeKey=String(r.id)+":"+String(u.id),noticeNow=Date.now();
+      const lastRoomEntryNotice=Number(roomEntryAnnouncementAt.get(roomEntryNoticeKey)||0);
+      if(noticeNow-lastRoomEntryNotice>15000){
+        roomEntryAnnouncementAt.set(roomEntryNoticeKey,noticeNow);
+        if(roomEntryAnnouncementAt.size>10000){
+          for(const [key,time] of roomEntryAnnouncementAt)if(noticeNow-Number(time)>60000)roomEntryAnnouncementAt.delete(key);
+        }
+        systemNotice(`${u.displayName||u.username} has joined the room ${r.name}.`,r.id,{userId:u.id,username:u.username,displayName:u.displayName||u.username});
+      }
       // Phillip may naturally welcome a newcomer or returning member, with per-user
       // and per-room cooldowns so a busy room does not turn into repeated greetings.
       setImmediate(()=>{
