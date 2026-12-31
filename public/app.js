@@ -705,7 +705,19 @@ function renderMinimizedDMs(){
       button.title="Switch to "+(item.user?.displayName||item.user?.username||"private chat");
       button.setAttribute("aria-label",button.title);
       button.innerHTML=avatar(item.user||{},"avatar");
-      button.addEventListener("click",()=>restoreMinimizedDM(item.id));
+      const unread=Math.max(0,Number(item.unreadCount)||0);
+      if(unread){
+        const badge=document.createElement("span");
+        badge.className="dm-minimized-unread";
+        badge.textContent=unread>99?"99+":String(unread);
+        badge.setAttribute("aria-label",unread+" unread messages");
+        button.appendChild(badge);
+      }
+      button.addEventListener("click",()=>{
+        restoreMinimizedDM(item.id);
+        if(mcGetById("dmList"))loadDMList().catch(()=>{});
+        refreshTopDMUnreadBadge();
+      });
       if(dock===mainDock&&peopleToggle?.parentNode===mainDock)mainDock.insertBefore(button,peopleToggle);
       else dock.appendChild(button);
     });
@@ -726,8 +738,10 @@ function minimizeActiveDM(){
   const overlay=mcGetById("modal"),body=mcGetById("modalBody");
   if(!overlay||overlay.classList.contains("hidden")||!body?.querySelector(".dm-chat-header")||!state.dmUserId)return;
   const id=String(state.dmUserId),existing=minimizedDMWindows.findIndex(x=>x.id===id);
-  const item={id,user:state.dmPeerUser||{},nodes:Array.from(body.childNodes)};
-  if(existing>=0)minimizedDMWindows.splice(existing,1);
+  const item={id,user:state.dmPeerUser||{},unreadCount:0,nodes:Array.from(body.childNodes)};
+  // Only one private conversation may be minimized at a time. Replacing it
+  // releases the previous conversation's detached DOM and media nodes.
+  minimizedDMWindows.length=0;
   minimizedDMWindows.push(item);body.replaceChildren();modalHistory.length=0;
   overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");
   renderMinimizedDMs();
@@ -746,6 +760,8 @@ function restoreMinimizedDM(id){
   overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");modalHistory.length=0;
   renderMinimizedDMs();
   requestAnimationFrame(()=>{const list=mcGetById("dmMessages");if(list)scrollDMToBottom(list,true);});
+  refreshActiveDMMessageList(item.id).catch(error=>console.warn("Restored private-message refresh failed:",error?.message||error));
+  refreshTopDMUnreadBadge();
 }
 
 function scrollDMToBottom(list,immediate=false){
@@ -10129,7 +10145,7 @@ async function toggleMessagesDropdown(refresh=false){
  if(!refresh)box.innerHTML='<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted notification-empty">Loading conversations…</p>';
  try{const d=await api("/api/dm/conversations"),nicknames=(await api("/api/private-nicknames").catch(()=>({nicknames:{}}))).nicknames||{},lastOpenedId=safeStorage.getItem("mc_dm_last_opened_"+String(state.user?.id||""))||"";
  const stamp=c=>Number(c.lastMessage?.time||c.lastMessage?.createdAt||c.lastMessage?.created_at||0),all=(d.conversations||[]).slice().sort((a,b)=>{const p=c=>Number(Number(c.unreadCount||0)>0)?2:(String(c.user?.id)===lastOpenedId?1:0);return p(b)-p(a)||stamp(b)-stamp(a);}),unread=all.reduce((n,c)=>n+Number(c.unreadCount||0),0);
- box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unread} unread</small></div><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button></div><div class="dm-header-conversations">${all.slice(0,20).map(c=>{const u=c.user||{},id=String(u.id||""),last=c.lastMessage||{};return `<article class="dm-header-row"><button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" aria-label="Open profile of ${esc(u.displayName||u.username||"user")}">${avatar(u)}</button><button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?"unread":""}" data-header-dm="${esc(id)}"><b>${esc(nicknames[id]||u.displayName||u.username||"User")} ${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':""}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':""}</button></article>`;}).join("")||'<p class="muted notification-empty">No conversations yet.</p>'}</div>`;
+ box.innerHTML=`<div class="notification-dropdown-head"><div><b>✉ Messages</b><small class="notification-unread-summary">${unread} unread</small></div><button class="mini" id="refreshHeaderDM" type="button" title="Refresh conversations">↻</button></div><div class="dm-header-conversations">${all.slice(0,20).map(c=>{const u=c.user||{},id=String(u.id||""),last=c.lastMessage||{};return `<article class="dm-header-row"><button type="button" class="dm-header-avatar" data-header-profile="${esc(id)}" aria-label="Open profile of ${esc(u.displayName||u.username||"user")}">${avatar(u)}</button><button type="button" class="notification-dropdown-item dm-header-item ${Number(c.unreadCount||0)?"unread":""}" data-header-dm="${esc(id)}"><b><span class="dm-header-name">${esc(nicknames[id]||u.displayName||u.username||"User")}</span>${Number(c.unreadCount||0)?'<span class="dm-unread-badge">'+Number(c.unreadCount)+'</span>':""}</b>${last.time||last.createdAt||last.created_at?'<small>'+esc(fmt(last.time||last.createdAt||last.created_at))+'</small>':""}</button></article>`;}).join("")||'<p class="muted notification-empty">No conversations yet.</p>'}</div>`;
  box.querySelector("#refreshHeaderDM")?.addEventListener("click",()=>toggleMessagesDropdown(true));box.querySelectorAll("[data-header-profile]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();openUser(b.dataset.headerProfile);}));box.querySelectorAll("[data-header-dm]").forEach(b=>b.onclick=()=>{box.classList.add("hidden");openDM(b.dataset.headerDm);});
  }catch(error){box.innerHTML=`<div class="notification-dropdown-head"><b>✉ Messages</b></div><p class="muted">${esc(error.message||"Could not load private messages.")}</p>`;box.classList.remove("hidden");}
 }
@@ -10234,6 +10250,9 @@ async function refreshTopDMUnreadBadge(){
     // per-conversation unread counts so the header badge matches what users see.
     const data=await api("/api/dm/conversations");
     const conversations=Array.isArray(data.conversations)?data.conversations:[];
+    const unreadByPeer=new Map(conversations.map(conversation=>[String(conversation.user?.id||""),Math.max(0,Number(conversation.unreadCount)||0)]));
+    minimizedDMWindows.forEach(item=>{item.unreadCount=unreadByPeer.get(String(item.id))||0;});
+    renderMinimizedDMs();
     const count=conversations.reduce((total,conversation)=>total+Math.max(0,Number(conversation.unreadCount)||0),0);
     for(const id of ["topDmDot","dmDot"]){
       const el=mcGetById(id);if(!el)continue;
