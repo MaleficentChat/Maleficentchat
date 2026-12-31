@@ -2255,7 +2255,7 @@ function updateNav() {
   }
 
   const currentStaffRank=rankSystem.normalize(state.user?.rank);
-  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","report_resolve","report_assign","manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails","view_user_history","delete_user_history","view_system_center","audit_log_access","audit_log_delete","audit_log_settings","manage_site_refresh","site_hard_refresh","view_cleared_room_messages","delete_cleared_room_evidence","manage_owner_space","manage_feature_granting","manage_rank_feature_grants","inspect_ip_details","inspect_similar_ips","staff_application_review","delete_staff_applications","system_notifications","staff_notifications","manage_mutes","manage_kicks","manage_bans","manage_warnings","moderation_actions","manage_settings","inspect_private_messages","premium_granting","grant_premium","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
+  const staffSpaceFeatureKeys=["view_staff_dashboard","manage_reports","report_resolve","report_assign","manage_log_management","manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails","view_user_history","delete_user_history","view_system_center","audit_log_access","audit_log_delete","audit_log_settings","manage_site_refresh","site_hard_refresh","view_cleared_room_messages","delete_cleared_room_evidence","manage_owner_space","manage_feature_granting","manage_rank_feature_grants","inspect_ip_details","inspect_similar_ips","staff_application_review","delete_staff_applications","system_notifications","staff_notifications","manage_mutes","manage_kicks","manage_bans","manage_warnings","moderation_actions","manage_settings","inspect_private_messages","premium_granting","grant_premium","manage_gold","manage_diamonds","manage_xp_level","manage_ranks","manage_staff_accounts","staff_rank_assignment","manage_economy_settings","manage_premium_settings","manage_notifications_settings","manage_community_features","manage_push_notifications","manage_news","delete_news","news_pin","manage_profile_photos","manage_profile_borders","manage_name_stickers","manage_username_studio"];
   const isStaffToolsController=rankSystem.normalize(state.user?.rank)==="DEVELOPER" || (rankSystem.normalize(state.user?.rank)==="OWNER" && String(state.user?.username||"")==="Maleficent");
   const canAccessStaffTools=isStaffToolsController || staffSpaceFeatureKeys.some(canFeature);
   document.querySelectorAll(".staff-only").forEach(el =>
@@ -2264,7 +2264,7 @@ function updateNav() {
   const staffPanelGrantMap={
     overview:["view_staff_dashboard"],reports:["manage_reports","report_resolve","report_assign"],
     moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
-    applications:["staff_application_review"],logs:["audit_log_access"],
+    applications:["staff_application_review"],logs:["audit_log_access","manage_log_management"],
     filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
     cleared:["view_cleared_room_messages"],ip:["inspect_ip_details"],network:[],
     notifications:["system_notifications"],"private-messages":["inspect_private_messages"],
@@ -2757,7 +2757,7 @@ async function renderView() {
   if(state.view==="staffApplications"&&!canFeature("staff_application_submit")){state.view="rooms";toast("Staff applications are not available for your rank.");return renderView();}
   // The authenticated /api/staff/dashboard endpoint is the authority for this view.
   // Do not reject from a possibly stale client-side grant snapshot before the server can decide.
-  if(state.view==="adminLogs"&&!canFeature("audit_log_access")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
+  if(state.view==="adminLogs"&&!canFeature("audit_log_access")&&!canFeature("manage_log_management")){state.view="rooms";toast("Admin logs are not available for your rank.");return renderView();}
   // The People directory is the existing room-side panel, not a standalone .view.
   if(state.view==="users"){
     mcGetById("sidebar")?.classList.remove("open");
@@ -2827,7 +2827,7 @@ async function renderView() {
     case "adminLogs": {
       const host=mcGetById("viewAdminLogs");
       if(!host)return;
-      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2><form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${canFeature("audit_log_settings")?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
+      host.innerHTML=`<section class="card admin-activity-logs-card"><h2>📋 Admin Logs</h2>${canFeature("manage_log_management")?'<button class="mini" type="button" id="openLogManagement">⚙️ Log Management</button>':""}<form id="systemAuditSearchForm" class="toolbar"><input id="systemAuditSearch" type="search" maxlength="100" placeholder="Search staff, action, target or details"><button class="mini primary" type="submit">Search</button><button class="mini" type="button" id="showAllAuditRows">↻ Refresh</button>${canFeature("audit_log_settings")?'<button class="mini danger" type="button" id="clearAuditLogs">🗑️ Clear logs</button>':""}</form><div id="systemAuditRows" class="stack"><p class="muted">Loading admin activity logs…</p></div></section>`;
       const target=mcGetById("systemAuditRows");
       const loadAudit=async(query="")=>{
         if(!target)return;
@@ -2857,6 +2857,7 @@ async function renderView() {
         catch(error){button.disabled=false;toast(error.message||"Could not delete this audit entry.");}
       });
       loadAudit();
+      mcGetById("openLogManagement")?.addEventListener("click",openLogManagement);
       mcGetById("systemAuditSearchForm")?.addEventListener("submit",event=>{event.preventDefault();loadAudit((mcGetById("systemAuditSearch")?.value||"").trim());});
       mcGetById("showAllAuditRows")?.addEventListener("click",()=>{if(mcGetById("systemAuditSearch"))mcGetById("systemAuditSearch").value="";loadAudit();});
       mcGetById("clearAuditLogs")?.addEventListener("click",async()=>{if(!canFeature("audit_log_settings")){toast("Audit log management has not been granted to your rank.");return;}if(!confirm("Permanently clear all existing audit logs? New logs will continue appearing normally."))return;const button=mcGetById("clearAuditLogs");if(button){button.disabled=true;button.textContent="Clearing…";}try{await api("/api/staff/system-center/audit/clear",{method:"POST",body:JSON.stringify({confirmation:"CLEAR AUDIT LOGS"})});toast("All existing audit logs cleared.");loadAudit();}catch(error){toast(error.message||"Could not clear logs.");}finally{if(button){button.disabled=false;button.textContent="🗑️ Clear logs";}}});
@@ -9708,6 +9709,23 @@ async function showIpInsights(user){
     mcGetById('closeIpInsights')?.addEventListener('click',closeModal);
   }catch(e){modal('<div class="about-card"><h2>🔎 Account insights</h2><p class="muted">'+esc(e.message||'Could not load insights.')+'</p><button class="primary" id="closeIpInsightsError">Close</button></div>');mcGetById('closeIpInsightsError')?.addEventListener('click',closeModal);}
 }
+async function openLogManagement(){
+ if(!canFeature("manage_log_management")){toast("Log Management has not been granted to your rank.");return;}
+ try{
+  const data=await api("/api/staff/log-management"),ranks=data.ranks||[],visibility=data.visibility||{};
+  const labels={deleted_messages:"Deleted messages",rank_changes:"Rank changes",account_changes:"Account changes",feature_permissions:"Feature permissions",moderation_actions:"Moderation actions",reports:"Reports",room_changes:"Room changes",gold_transactions:"Gold transactions",site_settings:"Site settings",private_messages:"Private messages",file_uploads:"File uploads",profile_changes:"Profile changes",staff_actions:"Other staff actions"};
+  const options='<option value="OFF">Hidden from all ranks</option>'+ranks.map(rank=>'<option value="'+esc(rank)+'">'+esc(rank.replaceAll("_"," "))+'+</option>').join("");
+  const rows=(data.keys||[]).map(key=>'<label class="mc-feature-grant-row"><span>'+esc(labels[key]||key)+'</span><select data-log-min="'+esc(key)+'">'+options+'</select></label>').join("");
+  modal('<section class="mc-feature-grants"><h2>⚙️ Log Management</h2><p class="muted">Choose the minimum rank allowed to see each log category. That rank and higher ranks can see it. Off hides the category from everyone.</p>'+rows+'<div class="toolbar"><button type="button" class="primary" id="saveLogManagement">Save log access</button></div></section>');
+  (data.keys||[]).forEach(key=>{const select=mcGetById("modalBody")?.querySelector('[data-log-min="'+key+'"]');if(select)select.value=visibility[key]?.enabled===false?"OFF":(visibility[key]?.minimumRank||"ADMIN");});
+  mcGetById("saveLogManagement")?.addEventListener("click",async()=>{
+   const button=mcGetById("saveLogManagement");button.disabled=true;button.textContent="Saving…";
+   const next={};(data.keys||[]).forEach(key=>{const value=mcGetById("modalBody")?.querySelector('[data-log-min="'+key+'"]')?.value||"OFF";next[key]={enabled:value!=="OFF",minimumRank:value==="OFF"?"ADMIN":value};});
+   try{await api("/api/staff/log-management",{method:"PUT",body:JSON.stringify({visibility:next})});closeModal();toast("Log visibility settings saved.");if(state.view==="adminLogs")await renderView();}
+   catch(error){toast(error.message||"Could not save log settings.");button.disabled=false;button.textContent="Save log access";}
+  });
+ }catch(error){toast(error.message||"Could not open Log Management.");}
+}
 function findUserName(id){
   return state.allUsers?.find(u=>u.id===id)?.username || (id?String(id).slice(0,12):'Unknown');
 }
@@ -11365,10 +11383,11 @@ if(typeof window.ownerFeatureGrantsSpace!=="function"){
    {key:"ai_tone_fixer_dm",label:"AI Tone Fixer — DMs",group:"Private Messages"},
    {key:"story_view",label:"View Stories",group:"Stories"},
    {key:"story_post",label:"Post Stories",group:"Stories"},
-   {key:"manage_stories",label:"Manage Stories",group:"Stories"}
+   {key:"manage_stories",label:"Manage Stories",group:"Stories"},
+    {key:"manage_log_management",label:"Log Management",group:"Staff Tools"}
   ];
   const options='<option value="">Off</option>'+ranks.map(rank=>'<option value="'+esc(rank)+'">'+esc(rank.replaceAll("_"," "))+'+</option>').join("");
-  const content='<section class="mc-feature-grants"><p class="muted">Choose the minimum rank. That rank and every higher rank will receive access.</p>'+["Room Chat","Private Messages","Stories"].map(group=>'<h3>'+group+'</h3>'+rows.filter(row=>row.group===group).map(row=>'<label class="mc-feature-grant-row"><span>'+row.label+'</span><select data-feature-grant="'+row.key+'">'+options+'</select></label>').join("")).join("")+'<div class="toolbar"><button type="button" class="primary" id="mcSaveChatFeatureGrants">Save access</button></div></section>';
+  const content='<section class="mc-feature-grants"><p class="muted">Choose the minimum rank. That rank and every higher rank will receive access.</p>'+["Room Chat","Private Messages","Stories","Staff Tools"].map(group=>'<h3>'+group+'</h3>'+rows.filter(row=>row.group===group).map(row=>'<label class="mc-feature-grant-row"><span>'+row.label+'</span><select data-feature-grant="'+row.key+'">'+options+'</select></label>').join("")).join("")+'<div class="toolbar"><button type="button" class="primary" id="mcSaveChatFeatureGrants">Save access</button></div></section>';
   modal(content);
   rows.forEach(row=>{const select=mcGetById("modalBody")?.querySelector('[data-feature-grant="'+row.key+'"]');if(select)select.value=Array.isArray(current[row.key])&&current[row.key].length?current[row.key][0]:"";});
   mcGetById("mcSaveChatFeatureGrants")?.addEventListener("click",async()=>{
