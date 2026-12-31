@@ -7019,7 +7019,7 @@ async function openDMWallpaperPanel(peerId,peer){
   try{
     const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper");
     if(!document.body.contains(panel))return;
-    saved=String(result.wallpaper||"");paint(saved);
+    saved=String(result.wallpaper||"");paint(saved);requestAnimationFrame(()=>applyDMWallpaper(saved));
   }catch(error){toast(error.message||"Could not load the conversation wallpaper.");closeDMWallpaperPanel();return;}
   fileInput.onchange=()=>{
     const file=fileInput.files?.[0];if(!file)return;
@@ -7028,8 +7028,8 @@ async function openDMWallpaperPanel(peerId,peer){
     const reader=new FileReader();reader.onload=()=>{pending=String(reader.result||"");paint(pending);};reader.onerror=()=>toast("Could not read that image.");reader.readAsDataURL(file);
   };
   const setBusy=value=>{busy=value;save.disabled=value;remove.disabled=value;save.textContent=value?"Saving…":"Save";};
-  save.onclick=async()=>{if(busy)return;const wallpaper=pending||saved;if(!wallpaper){toast("Choose a wallpaper first.");return;}setBusy(true);try{const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper})});saved=String(result.wallpaper||wallpaper);pending="";paint(saved);toast("Shared conversation wallpaper saved.");}catch(error){toast(error.message||"Could not save wallpaper.");}finally{setBusy(false);}};
-  remove.onclick=async()=>{if(busy)return;setBusy(true);try{await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper:""})});saved="";pending="";fileInput.value="";paint("");toast("Conversation wallpaper removed.");}catch(error){toast(error.message||"Could not remove wallpaper.");}finally{setBusy(false);}};
+  save.onclick=async()=>{if(busy)return;const wallpaper=pending||saved;if(!wallpaper){toast("Choose a wallpaper first.");return;}setBusy(true);try{const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper})});saved=String(result.wallpaper||wallpaper);pending="";paint(saved);applyDMWallpaper(saved);toast("Shared conversation wallpaper saved.");}catch(error){toast(error.message||"Could not save wallpaper.");}finally{setBusy(false);}};
+  remove.onclick=async()=>{if(busy)return;setBusy(true);try{await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper:""})});saved="";pending="";fileInput.value="";paint("");applyDMWallpaper("");toast("Conversation wallpaper removed.");}catch(error){toast(error.message||"Could not remove wallpaper.");}finally{setBusy(false);}};
 }
 function applyDMWallpaper(value){
   const list=document.getElementById("dmMessages");if(!list)return;
