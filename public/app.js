@@ -7080,10 +7080,22 @@ async function openDMWallpaperPanel(peerId,peer){
   remove.onclick=async()=>{if(busy)return;setBusy(true);try{await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper:""})});saved="";pending="";fileInput.value="";paint("");applyDMWallpaper("");toast("Conversation wallpaper removed.");}catch(error){toast(error.message||"Could not remove wallpaper.");}finally{setBusy(false);}};
 }
 function applyDMWallpaper(value){
-  const list=document.getElementById("dmMessages");if(!list)return;
-  const valid=typeof value==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value);
-  if(valid){list.style.backgroundImage='linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")';list.style.backgroundSize="cover";list.style.backgroundPosition="center";list.style.backgroundRepeat="no-repeat";}
-  else{list.style.removeProperty("background-image");list.style.removeProperty("background-size");list.style.removeProperty("background-position");list.style.removeProperty("background-repeat");}
+  const list=document.querySelector("#modal #dmMessages")||document.getElementById("dmMessages");
+  if(!list)return;
+  const wallpaper=typeof value==="string"?value.trim():"";
+  const valid=wallpaper.length<=2800000&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(wallpaper);
+  if(valid){
+    // Inline important styles keep the shared image above legacy PM background rules.
+    list.style.setProperty("background-image",'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper+'")',"important");
+    list.style.setProperty("background-size","cover","important");
+    list.style.setProperty("background-position","center center","important");
+    list.style.setProperty("background-repeat","no-repeat","important");
+    list.style.setProperty("background-color","transparent","important");
+    list.dataset.dmWallpaperApplied="true";
+  }else{
+    ["background-image","background-size","background-position","background-repeat","background-color"].forEach(property=>list.style.removeProperty(property));
+    delete list.dataset.dmWallpaperApplied;
+  }
 }
 async function openDM(id) {
   const openRequest=(window.__mcDMOpenRequest=(Number(window.__mcDMOpenRequest)||0)+1);
