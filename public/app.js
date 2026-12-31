@@ -9038,6 +9038,19 @@ function usernameHistory() {
   modal('<div class="mc-name-history"><h2>Name History</h2><p class="muted">History of username and display name changes.</p><div class="mc-name-history-list">'+(rows||'<p class="muted">No name changes recorded yet.</p>')+'</div></div>');
 }
 
+async function cancelAccountDeletion(){
+  try{
+    const status=await api("/api/me/deletion");
+    if(!status.pending){toast("No account deletion is currently scheduled.");return;}
+    const scheduled=status.request?.scheduled_for?new Date(status.request.scheduled_for).toLocaleString():"the scheduled date";
+    if(!confirm("Cancel the scheduled account deletion for "+scheduled+" and keep your account?"))return;
+    await api("/api/me/deletion",{method:"DELETE"});
+    const deleteButton=document.querySelector('button[onclick="deleteAccount()"]');
+    if(deleteButton){deleteButton.querySelector("b").textContent="Delete account";deleteButton.querySelector("small").textContent="No deletion is scheduled. You can request it again anytime.";}
+    toast("Account deletion cancelled. Your account is safe.");
+  }catch(error){toast(error.message);}
+}
+
 async function deleteAccount() {
   const button=document.querySelector('button[onclick="deleteAccount()"]');
   try{
