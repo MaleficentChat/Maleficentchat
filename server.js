@@ -9115,7 +9115,8 @@ function featureGrantAllowed(u,key){
   const configured=db.settings?.feature_grants?.[grantKey];
   return Array.isArray(configured)&&canonicalRankGrantList(configured).includes(rankName);
 }
-app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();const grants=Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]));const minimumRanks=Object.fromEntries(Object.entries(grants).map(([key,values])=>[key,FEATURE_GRANT_RANKS.find(rank=>values.includes(rank))||'OFF']));res.json({ranks:FEATURE_GRANT_RANKS,features:FEATURE_GRANT_CATALOG,grants,minimumRanks});});
+const HIDDEN_FEATURE_GRANT_KEYS=new Set(['doodle_studio','doodle_studio_share','gif_sending','gif_search','chat_file_upload','media_access','emojis_stickers','fireworks_wish','snow_effect']);
+app.get('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),(req,res)=>{ensureFeatureGrants();const grants=Object.fromEntries(Object.entries(db.settings.feature_grants).map(([key,values])=>[key,canonicalRankGrantList(values)]));const minimumRanks=Object.fromEntries(Object.entries(grants).map(([key,values])=>[key,FEATURE_GRANT_RANKS.find(rank=>values.includes(rank))||'OFF']));const features=Object.fromEntries(Object.entries(FEATURE_GRANT_CATALOG).filter(([key])=>!HIDDEN_FEATURE_GRANT_KEYS.has(key)));res.json({ranks:FEATURE_GRANT_RANKS,features,grants,minimumRanks});});
 app.put('/api/owner/feature-grants',auth,featureAllowed('manage_feature_granting'),async(req,res)=>{
   ensureFeatureGrants();
   const incoming=req.body?.grants;
